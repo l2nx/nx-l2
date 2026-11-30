@@ -217,6 +217,8 @@ The glossary has 318 terms in 11 areas; the collisions of widely reused words ar
 
 ## 4. Combat and stats
 
+Stat tokens and their labels: [Stats](/core/glossary-stats/).
+
 | Term                                                                   | Definition                                                                                                                                     | Names in build families                                                        | Client / protocol                                                                    | Game term            | Collisions                                                                                                               |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | <a id="stat"></a>`stat` (concept)                                      | Calculated characteristic of a creature: P.Atk, M.Def, speed, crit...                                                                          | Mobius `Stat`; aCis and L2J lineage `Stats`                                    | `UserInfo` (Essence masks `STATS`, `SPEED`)                                          | stat                 | `stat` is the general calculated value; `base-stat` is the six primaries.                                                |
