@@ -42,6 +42,13 @@ class CharSelectedTest {
     }
 
     @Test
+    void read_shouldReadNoTitleAsNull() {
+        final String body = BODY.replace(s("Hunter"), s(""));
+
+        assertThat(read(body, CharSelected::read).title()).isNull();
+    }
+
+    @Test
     void read_shouldFail_whenTheLevelIsMissing() {
         final String body = BODY.substring(0, BODY.length() - 8);
 

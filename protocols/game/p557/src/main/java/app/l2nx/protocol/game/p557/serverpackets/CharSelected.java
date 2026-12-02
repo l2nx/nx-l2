@@ -14,6 +14,7 @@ import lombok.Builder;
  * The selected character up to its level. The bytes the server sends after the level are not carried: read ignores
  * them and write sends none.
  *
+ * @param title {@code null} for none
  * @param playOk1 the session key part the login server handed out
  */
 @Builder(toBuilder = true)
@@ -37,7 +38,7 @@ public record CharSelected(
         implements GameServerPacket {
     public CharSelected {
         Objects.requireNonNull(name, "name");
-        Objects.requireNonNull(title, "title");
+        OptionalText.requireNotEmpty(title, "title");
     }
 
     public static CharSelected read(ByteBuf body) {
@@ -45,7 +46,7 @@ public record CharSelected(
             final CharSelectedBuilder packet = CharSelected.builder()
                     .name(Wire.readString(in))
                     .objectId(in.readIntLE())
-                    .title(Wire.readString(in))
+                    .title(OptionalText.read(in))
                     .playOk1(in.readIntLE())
                     .clanId(in.readIntLE());
             in.skipBytes(4);
