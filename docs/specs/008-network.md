@@ -36,8 +36,16 @@ client protocol becomes an adapter in front of a game that knows no packets. Sta
 | `chronicles/<c>/server` `network/protocol/<id>/`                      | one client protocol adapter: wire records to commands, view events to wire records                                                   |
 
 `libs/network` knows no game rules and no protocol; it knows bytes, frames and the Lineage 2 cipher primitives
-(LE Blowfish, rolling XOR, XOR checksum). The keys, opcodes and layouts of a protocol live in its `protocols/` module, which depends on `libs/network` and Netty buffers only, so the load harness uses it as the server does
-([spec 009](009-load-harness.md)).
+(LE Blowfish, rolling XOR, XOR checksum). The keys, opcodes and layouts of a protocol live in its `protocols/` module,
+so the load harness uses it as the server does ([spec 009](009-load-harness.md)) and a client outside this
+repository can use it too (§8 Wire codecs, Published protocol modules).
+
+The codec part of `libs/network` (`codec`: `Wire`, `PacketWriter`, `CodeTable`, `FrameCipher`,
+`PacketDecodeException`; `crypt`: the cipher primitives) is a library of its own that depends on Netty buffers only;
+the transport (bootstraps, pipeline handlers, limits, metrics, Spring configuration) stays in `libs/network` on top
+of it. A `protocols/` module depends on the codec library only, so its consumer does not pull the transport, Spring
+or Micrometer. Today the codec still lives in `libs/network` and the protocol modules depend on all of it; the split
+is tracked in §15.
 
 ## 3. Configuration
 
@@ -346,8 +354,28 @@ conditional fields and nested loops and has no Java writer.
   in `Init` (`c621`); a game protocol is `protocols/game/p<version>`, named by the first protocol version its client
   sends (`p267` for 267 to 273; later `p140`, `p557`). Its server adapter carries the same id
   (`network/protocol/p267`).
-- **Modules:** `protocols/login/c621` and `protocols/game/p267`, which holds the keys and the frame cipher of the
-  High Five client in both directions and, from the first migrated slices on, its codecs.
+- **Modules:** `protocols/login/c621`, `protocols/game/p267`, which holds the keys and the frame cipher of the
+  High Five client in both directions and, from the first migrated slices on, its codecs, and `protocols/game/p557`,
+  the wire records of the Essence 557 client, shared by its server adapter
+  ([#28](https://github.com/l2nx/nx-l2/issues/28)) and by external clients.
+
+#### Published protocol modules
+
+The protocol modules are published as Maven artifacts to the L2NX open-source repository (`maven-oss`, the same one
+the L2NX adapter is published to), together with the codec library they depend on, so that a client outside this
+repository plays the wire with the same records, keys and frame ciphers as the server. The first external consumer
+is the client side of the L2NX platform's headless sessions (a `protocol-adapter` on the client side, see the
+glossary), which logs in with `c621` and plays `p557`. A consumer gets wire records and ciphers only: game types and
+the mapping to its own commands and events stay in its adapter, as in the load harness.
+
+- **Why here:** the modules belong to the client protocols this server implements; their golden tests and the
+  server adapter keep them correct, so every consumer gets the layouts the server itself plays. Publishing is what
+  [spec 001 §2](001-project-design.md#licenses) foresees for the permissive modules: the protocol modules hold
+  Apache 2.0 and MIT files only.
+- **Rejected: a module in the platform's private libraries.** This repository is public and cannot depend on a
+  private library, so the server would keep its own copy and the layouts would exist twice for good.
+- **Rejected: a separate repository for the protocols.** It moves `c621` and `p267` away from the server that
+  owns and tests them, and every protocol change would cost a release and a bump on this side as well.
 
 ### Legacy routes during the migration
 
@@ -633,6 +661,8 @@ Stage 4 is done when:
 
 - Client protocol 140 over High Five content: [#27](https://github.com/l2nx/nx-l2/issues/27).
 - Client protocol 557 over High Five content: [#28](https://github.com/l2nx/nx-l2/issues/28).
+- Publishing the protocol modules to `maven-oss`, the codec library split from `libs/network` and the
+  `protocols/game/p557` wire records (§8 Published protocol modules): [#222](https://github.com/l2nx/nx-l2/issues/222).
 - Edge gateway: [#4](https://github.com/l2nx/nx-l2/issues/4).
 - Database work and password hashing off the GS-link stream's lane:
   [#93](https://github.com/l2nx/nx-l2/issues/93).

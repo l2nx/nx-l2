@@ -188,7 +188,7 @@ libs/                 knows no game rules; reusable by any server
   boot                app.l2nx.boot        Spring Boot auto-configuration shared by the servers
   database            app.l2nx.database    schema check, Instant/timestamptz bridge, PostgreSQL test fixtures (spec 006)
   logging             app.l2nx.logging     rate-limited log shared by servers, the network library and load bots
-  network             app.l2nx.network     Netty transport (framing, cipher primitives, server/client)
+  network             app.l2nx.network     Netty transport (framing, pipeline, limits, server/client) over the codec library
   gslink              app.l2nx.gslink      GS-link gRPC contract (proto, stubs, secret interceptors)
   telemetry           app.l2nx.telemetry   Micrometer
 engine/               Lineage 2 mechanics shared by every chronicle
@@ -199,6 +199,7 @@ engine/               Lineage 2 mechanics shared by every chronicle
 protocols/            one client wire protocol each, named by client protocol version (spec 008 §8)
   login/c621          app.l2nx.protocol.login.c621   login protocol revision c621
   game/p267           app.l2nx.protocol.game.p267    game protocol of the High Five client (267–273)
+  game/p557           app.l2nx.protocol.game.p557    game protocol of the Essence 557 client
 login/
   server              app.l2nx.login       login logic, protocol variants, GS-link; Liquibase changelog
   boot                app.l2nx.login.boot  launcher; runtime files (config, data) in src/dist
@@ -221,6 +222,10 @@ build-logic/          Gradle convention plugins
 What goes where:
 
 - **`libs/`** holds infrastructure that knows no game rules. Login and every game server use it.
+- **`protocols/`** holds the wire of each client protocol, used by the servers and the load bots alike. Its
+  modules and the codec library under them (packet reader and writer over `ByteBuf`, cipher primitives, split
+  from the transport in `libs/network`) are published to `maven-oss` for clients outside this repository
+  ([spec 008 §8](008-network.md#published-protocol-modules)).
 - **`engine/`** knows _how_: moving, seeing a target, talking to L2NX.
 - **`chronicles/<chronicle>/server`** knows _what_ the chronicle is: classes, damage formulas, enchanting,
   olympiad, the chronicle's client packets. Today almost all Mobius code lands here; it moves into `engine/`
