@@ -6,6 +6,10 @@ package app.l2nx.load.protocol.p267.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.PacketDecodeException;
+import app.l2nx.codec.crypt.GameFrameCipher;
+import app.l2nx.codec.test.GoldenBytes;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.Attack;
@@ -32,12 +36,8 @@ import app.l2nx.load.bot.observation.StatusChanged;
 import app.l2nx.load.protocol.p267.RecordingListener;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.Connections;
-import app.l2nx.network.codec.Frames;
-import app.l2nx.network.codec.PacketDecodeException;
-import app.l2nx.network.test.GoldenBytes;
 import app.l2nx.protocol.game.p267.ChatChannel;
-import app.l2nx.protocol.game.p267.crypt.GameFrameCipher;
-import app.l2nx.protocol.game.p267.crypt.GameXorKeys;
+import app.l2nx.protocol.game.p267.GameXorKeys;
 import app.l2nx.protocol.game.p267.serverpackets.ActionFailed;
 import app.l2nx.protocol.game.p267.serverpackets.CharCreateFail;
 import app.l2nx.protocol.game.p267.serverpackets.CharCreateOk;
@@ -104,7 +104,7 @@ class GameExchangeTest {
     private final RecordingListener listener = new RecordingListener();
     private final GameExchange exchange = new GameExchange(TICKET, listener, ticker::nanoTime);
     private final List<Long> frameTimes = Collections.synchronizedList(new ArrayList<>());
-    private final GameFrameCipher serverCipher = new GameFrameCipher();
+    private final GameFrameCipher serverCipher = GameFrameCipher.server();
     private final EmbeddedChannel client = connect();
     private final EmbeddedChannel server = new EmbeddedChannel();
 

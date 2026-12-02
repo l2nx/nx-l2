@@ -4,9 +4,11 @@
  */
 package app.l2nx.network.codec;
 
-import app.l2nx.network.crypt.GameXorCipher;
-import app.l2nx.network.crypt.LittleEndianBlowfishCipher;
-import app.l2nx.network.crypt.XorChecksum;
+import app.l2nx.codec.FrameCipher;
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.crypt.GameXorCipher;
+import app.l2nx.codec.crypt.LittleEndianBlowfishCipher;
+import app.l2nx.codec.crypt.XorChecksum;
 import app.l2nx.network.metrics.NetworkMetrics;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;

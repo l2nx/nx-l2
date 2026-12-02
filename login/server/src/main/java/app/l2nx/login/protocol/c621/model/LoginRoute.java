@@ -26,8 +26,8 @@
  */
 package app.l2nx.login.protocol.c621.model;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.login.network.LoginClient;
-import app.l2nx.network.codec.PacketDecodeException;
 import app.l2nx.protocol.login.c621.clientpackets.LoginClientOpcode;
 import io.netty.buffer.ByteBuf;
 import java.util.Set;

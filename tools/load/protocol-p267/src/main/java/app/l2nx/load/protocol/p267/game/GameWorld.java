@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.protocol.p267.game;
 
+import app.l2nx.codec.Bodies;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.Attack;
@@ -25,7 +26,6 @@ import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
 import app.l2nx.load.protocol.SessionListener;
-import app.l2nx.protocol.game.p267.Bodies;
 import app.l2nx.protocol.game.p267.ChatChannel;
 import app.l2nx.protocol.game.p267.clientpackets.Action;
 import app.l2nx.protocol.game.p267.clientpackets.Appearing;

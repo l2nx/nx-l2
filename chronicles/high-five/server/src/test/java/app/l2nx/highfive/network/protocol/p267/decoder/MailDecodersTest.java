@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.command.CancelMail;
 import app.l2nx.engine.mail.command.DeleteReceivedMail;
@@ -25,7 +26,6 @@ import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
-import app.l2nx.network.codec.PacketDecodeException;
 import app.l2nx.protocol.game.p267.clientpackets.RequestCancelPostAttachment;
 import app.l2nx.protocol.game.p267.clientpackets.RequestDeleteReceivedPost;
 import app.l2nx.protocol.game.p267.clientpackets.RequestDeleteSentPost;

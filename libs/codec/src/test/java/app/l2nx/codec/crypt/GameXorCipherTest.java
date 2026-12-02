@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.network.crypt;
+package app.l2nx.codec.crypt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -50,7 +50,7 @@ class GameXorCipherTest {
     }
 
     private static List<String[]> read() throws IOException {
-        try (InputStream in = GameXorCipherTest.class.getResourceAsStream("/app/l2nx/network/crypt/game-xor.csv")) {
+        try (InputStream in = GameXorCipherTest.class.getResourceAsStream("/app/l2nx/codec/crypt/game-xor.csv")) {
             return new String(in.readAllBytes(), StandardCharsets.US_ASCII)
                     .lines()
                     .filter(line -> !line.startsWith("#") && !line.isBlank())

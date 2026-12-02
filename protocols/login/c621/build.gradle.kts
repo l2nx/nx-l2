@@ -1,9 +1,11 @@
 plugins {
-    id("nx-l2.java-conventions")
+    id("nx-l2.publishing-conventions")
 }
 
-dependencies {
-    api(project(":libs:network"))
+description = "Lineage 2 login protocol revision c621: wire records, keys and the frame cipher of both sides"
 
-    testImplementation(testFixtures(project(":libs:network")))
+dependencies {
+    api(project(":libs:codec"))
+
+    testImplementation(testFixtures(project(":libs:codec")))
 }

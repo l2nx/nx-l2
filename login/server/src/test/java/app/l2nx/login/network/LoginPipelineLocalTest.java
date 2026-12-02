@@ -13,6 +13,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.codec.crypt.LittleEndianBlowfishCipher;
+import app.l2nx.codec.crypt.XorChecksum;
 import app.l2nx.login.account.AccountInfo;
 import app.l2nx.login.account.AccountRepository;
 import app.l2nx.login.account.AccountService;
@@ -31,11 +33,9 @@ import app.l2nx.login.protocol.c621.handler.RequestServerLoginHandler;
 import app.l2nx.login.session.AddressBans;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.ScrambledKeyPair;
+import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.CloseReason;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.network.config.NetworkProperties;
-import app.l2nx.network.crypt.LittleEndianBlowfishCipher;
-import app.l2nx.network.crypt.XorChecksum;
 import app.l2nx.network.exec.BlockingTaskExecutor;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.DropReason;
@@ -306,7 +306,6 @@ class LoginPipelineLocalTest {
             return payload;
         }
 
-        /** The 128-byte RSA block of the High Five client: login at 0x5E, password at 0x6C. */
         private byte[] credentials(String login, String password) throws Exception {
             final byte[] block = new byte[128];
             final byte[] user = login.getBytes(StandardCharsets.US_ASCII);
@@ -428,12 +427,13 @@ class LoginPipelineLocalTest {
                 .handler(new ChannelInitializer<>() {
                     @Override
                     protected void initChannel(Channel ch) {
-                        ch.pipeline().addLast(Frames.decoder(4096), new SimpleChannelInboundHandler<ByteBuf>() {
-                            @Override
-                            protected void channelRead0(ChannelHandlerContext ctx, ByteBuf frame) {
-                                received.add(ByteBufUtil.getBytes(frame));
-                            }
-                        });
+                        ch.pipeline()
+                                .addLast(L2Pipeline.frameDecoder(4096), new SimpleChannelInboundHandler<ByteBuf>() {
+                                    @Override
+                                    protected void channelRead0(ChannelHandlerContext ctx, ByteBuf frame) {
+                                        received.add(ByteBufUtil.getBytes(frame));
+                                    }
+                                });
                     }
                 })
                 .connect(address)

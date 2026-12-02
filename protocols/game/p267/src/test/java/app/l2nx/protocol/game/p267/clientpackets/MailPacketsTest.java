@@ -4,18 +4,18 @@
  */
 package app.l2nx.protocol.game.p267.clientpackets;
 
-import static app.l2nx.network.test.GoldenBytes.read;
-import static app.l2nx.network.test.GoldenBytes.written;
-import static app.l2nx.protocol.game.p267.WireHex.c;
-import static app.l2nx.protocol.game.p267.WireHex.d;
-import static app.l2nx.protocol.game.p267.WireHex.h;
-import static app.l2nx.protocol.game.p267.WireHex.q;
-import static app.l2nx.protocol.game.p267.WireHex.s;
+import static app.l2nx.codec.test.GoldenBytes.read;
+import static app.l2nx.codec.test.GoldenBytes.written;
+import static app.l2nx.codec.test.WireHex.c;
+import static app.l2nx.codec.test.WireHex.d;
+import static app.l2nx.codec.test.WireHex.h;
+import static app.l2nx.codec.test.WireHex.q;
+import static app.l2nx.codec.test.WireHex.s;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;

@@ -4,6 +4,7 @@
  */
 package app.l2nx.network.codec;
 
+import app.l2nx.codec.Frames;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 

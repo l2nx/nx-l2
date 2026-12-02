@@ -7,8 +7,8 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import app.l2nx.codec.Frames;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.network.codec.PacketWriter;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.UnpooledByteBufAllocator;

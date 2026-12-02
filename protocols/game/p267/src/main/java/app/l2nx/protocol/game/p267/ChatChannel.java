@@ -4,7 +4,7 @@
  */
 package app.l2nx.protocol.game.p267;
 
-import app.l2nx.network.codec.CodeTable;
+import app.l2nx.codec.CodeTable;
 
 /** The chat channel ids of the High Five client, in client packets and server packets alike. */
 public enum ChatChannel {

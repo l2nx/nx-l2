@@ -4,6 +4,8 @@
  */
 package app.l2nx.load.protocol.p267;
 
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.Login;
 import app.l2nx.load.bot.model.LoadBotState;
@@ -13,8 +15,6 @@ import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.PipelineNames;
-import app.l2nx.network.codec.Frames;
-import app.l2nx.network.codec.PacketDecodeException;
 import app.l2nx.protocol.login.c621.clientpackets.AuthGameGuard;
 import app.l2nx.protocol.login.c621.clientpackets.RequestAuthLogin;
 import app.l2nx.protocol.login.c621.clientpackets.RequestServerList;

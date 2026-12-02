@@ -134,3 +134,4 @@ lists what is open.
 - [#189](https://github.com/l2nx/nx-l2/issues/189) Stop LoginServerLinkTest shutdown timeout test from failing intermittently
 - [#221](https://github.com/l2nx/nx-l2/issues/221) Enchant and conditional skills of a weapon or armor are lost when its XML has no stats, conditions or capsuled_items
 - [#222](https://github.com/l2nx/nx-l2/issues/222) Publish the wire protocol modules and add client protocol 557 records
+- [#223](https://github.com/l2nx/nx-l2/issues/223) Make the client packets byte-identical to the stock client of each protocol

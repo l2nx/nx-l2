@@ -4,10 +4,10 @@
  */
 package app.l2nx.protocol.login.c621.crypt;
 
-import app.l2nx.network.codec.FrameCipher;
-import app.l2nx.network.crypt.LittleEndianBlowfishCipher;
-import app.l2nx.network.crypt.RollingXor;
-import app.l2nx.network.crypt.XorChecksum;
+import app.l2nx.codec.FrameCipher;
+import app.l2nx.codec.crypt.LittleEndianBlowfishCipher;
+import app.l2nx.codec.crypt.RollingXor;
+import app.l2nx.codec.crypt.XorChecksum;
 import io.netty.buffer.ByteBuf;
 import java.util.function.IntSupplier;
 
@@ -46,7 +46,7 @@ public final class LoginFrameCipher implements FrameCipher {
         return new LoginFrameCipher(true, sessionKey, xorKeys);
     }
 
-    /** Decrypts {@code Init} with the static key; the session key from it is set with {@link #sessionKey}. */
+    /** The session key from {@code Init} is set with {@link #sessionKey}. */
     public static LoginFrameCipher client() {
         return new LoginFrameCipher(false, null, null);
     }

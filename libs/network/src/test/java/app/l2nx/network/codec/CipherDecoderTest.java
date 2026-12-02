@@ -6,10 +6,11 @@ package app.l2nx.network.codec;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.codec.test.XorTestCipher;
+import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.test.TestChannels;
-import app.l2nx.network.test.XorTestCipher;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
@@ -19,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class CipherDecoderTest {
     // The tail handler consumes every message that reaches it, so the read tests leave it out.
     private final EmbeddedChannel channel =
-            TestChannels.embedded(Frames.decoder(16 * 1024), new CipherDecoder(new XorTestCipher(1)));
+            TestChannels.embedded(L2Pipeline.frameDecoder(16 * 1024), new CipherDecoder(new XorTestCipher(1)));
 
     @Test
     void channelRead_shouldDecryptInPlaceAndCountBytes() {

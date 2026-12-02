@@ -4,16 +4,16 @@
  */
 package app.l2nx.protocol.login.c621.clientpackets;
 
-import static app.l2nx.network.test.GoldenBytes.hex;
-import static app.l2nx.network.test.GoldenBytes.pattern;
-import static app.l2nx.network.test.GoldenBytes.read;
-import static app.l2nx.network.test.GoldenBytes.written;
+import static app.l2nx.codec.test.GoldenBytes.hex;
+import static app.l2nx.codec.test.GoldenBytes.pattern;
+import static app.l2nx.codec.test.GoldenBytes.read;
+import static app.l2nx.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.codec.PacketDecodeException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

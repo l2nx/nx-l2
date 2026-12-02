@@ -4,6 +4,9 @@
  */
 package app.l2nx.load.protocol.p267.game;
 
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.PacketDecodeException;
+import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
@@ -18,16 +21,13 @@ import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.PipelineNames;
-import app.l2nx.network.codec.Frames;
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.protocol.game.p267.GameXorKeys;
 import app.l2nx.protocol.game.p267.clientpackets.AuthLogin;
 import app.l2nx.protocol.game.p267.clientpackets.CharacterCreate;
 import app.l2nx.protocol.game.p267.clientpackets.CharacterSelect;
 import app.l2nx.protocol.game.p267.clientpackets.EnterWorld;
 import app.l2nx.protocol.game.p267.clientpackets.ProtocolVersion;
 import app.l2nx.protocol.game.p267.clientpackets.RequestRestart;
-import app.l2nx.protocol.game.p267.crypt.GameFrameCipher;
-import app.l2nx.protocol.game.p267.crypt.GameXorKeys;
 import app.l2nx.protocol.game.p267.serverpackets.CharCreateFail;
 import app.l2nx.protocol.game.p267.serverpackets.CharSelected;
 import app.l2nx.protocol.game.p267.serverpackets.CharSelectionInfo;

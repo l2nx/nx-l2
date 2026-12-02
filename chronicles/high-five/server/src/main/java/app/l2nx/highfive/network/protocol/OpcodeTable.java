@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.network.protocol;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.engine.core.session.command.Command;
-import app.l2nx.network.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.BitSet;

@@ -7,9 +7,9 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.session.SessionKey;
-import app.l2nx.network.codec.PacketDecodeException;
 import app.l2nx.protocol.game.p267.clientpackets.AuthLogin;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;

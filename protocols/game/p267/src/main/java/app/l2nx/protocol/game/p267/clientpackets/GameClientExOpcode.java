@@ -4,7 +4,7 @@
  */
 package app.l2nx.protocol.game.p267.clientpackets;
 
-import app.l2nx.network.codec.CodeTable;
+import app.l2nx.codec.CodeTable;
 import io.netty.buffer.ByteBuf;
 
 /** Extended client opcodes: the {@link #PREFIX} byte, then the opcode as a little-endian short. */

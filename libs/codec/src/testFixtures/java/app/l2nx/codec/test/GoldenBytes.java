@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.network.test;
+package app.l2nx.codec.test;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -26,7 +26,7 @@ public final class GoldenBytes {
         }
     }
 
-    /** Reads the body that follows the opcode; the buffer is released whatever the reader does. */
+    /** {@code body} is hex without the opcode. */
     public static <T> T read(String body, Function<ByteBuf, T> reader) {
         final ByteBuf in = Unpooled.wrappedBuffer(HEX.parseHex(body));
         try {

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.network.test;
+package app.l2nx.codec.test;
 
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.UnpooledByteBufAllocator;
@@ -11,8 +11,8 @@ import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
 /**
- * Checks the test JVM for leaked buffers once, after its last test: the forced full GC the check needs stops every
- * test running beside it, so a check per test container stalled parallel tests for seconds.
+ * Checks for leaked buffers once, after the JVM's last test: the check's forced full GC stalls parallel tests, so a
+ * per-container check cost seconds.
  */
 public final class NettyLeakCheck implements BeforeAllCallback {
     private static final int TRIGGER_ALLOCATIONS = 64;
@@ -33,7 +33,6 @@ public final class NettyLeakCheck implements BeforeAllCallback {
         return collectLeaks(System::gc);
     }
 
-    // GC only while a tracked buffer is unreleased: otherwise nothing can leak.
     static List<String> collectLeaks(Runnable gc) {
         if (LeakRecorder.openTrackers() == 0) {
             return LeakRecorder.drain();

@@ -4,8 +4,8 @@
  */
 package app.l2nx.protocol.game.p267.serverpackets;
 
-import app.l2nx.network.codec.PacketDecodeException;
-import app.l2nx.network.codec.Wire;
+import app.l2nx.codec.PacketDecodeException;
+import app.l2nx.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 

@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p267;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
@@ -19,7 +20,6 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMark
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.config.NetworkProperties;
-import app.l2nx.protocol.game.p267.crypt.GameFrameCipher;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
@@ -40,7 +40,7 @@ class P267AdapterTest {
     private final EmbeddedChannel channel = new EmbeddedChannel();
     // Serialization only: the channel has no outbound queue.
     private final GameConnection connection = new GameConnection(
-            channel, new GameFrameCipher(), null, Connections.metrics(channel), NetworkProperties.defaults());
+            channel, GameFrameCipher.server(), null, Connections.metrics(channel), NetworkProperties.defaults());
 
     @AfterEach
     void tearDown() {

@@ -4,7 +4,7 @@
  */
 package app.l2nx.protocol.game.p267.serverpackets.reason;
 
-import app.l2nx.network.codec.CodeTable;
+import app.l2nx.codec.CodeTable;
 
 public enum CharCreateFailReason {
     /** "Your character creation has failed." */

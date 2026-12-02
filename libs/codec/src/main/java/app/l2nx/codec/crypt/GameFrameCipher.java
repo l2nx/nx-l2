@@ -2,15 +2,14 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.protocol.game.p267.crypt;
+package app.l2nx.codec.crypt;
 
-import app.l2nx.network.codec.FrameCipher;
-import app.l2nx.network.crypt.GameXorCipher;
+import app.l2nx.codec.FrameCipher;
 import io.netty.buffer.ByteBuf;
 
 /**
- * On the server side the key packet itself stays clear: the first frame encoded after {@link #setKey} switches the
- * rolling XOR on for both directions, so inbound frames sent before the client had the key also pass in clear.
+ * The rolling XOR of a game connection. On the server the first frame encoded after {@link #setKey} is the key packet:
+ * it passes in clear and switches the XOR on for both directions. The client switches it on at {@code setKey}.
  */
 public final class GameFrameCipher implements FrameCipher {
     private final GameXorCipher xor = new GameXorCipher();
@@ -18,14 +17,18 @@ public final class GameFrameCipher implements FrameCipher {
     private boolean keyed;
     private boolean enabled;
 
-    public GameFrameCipher() {
-        this(false);
-    }
-
     private GameFrameCipher(boolean clientSide) {
         this.clientSide = clientSide;
     }
 
+    public static GameFrameCipher server() {
+        return new GameFrameCipher(false);
+    }
+
+    /**
+     * Enabled as soon as keyed, so key it only when the key packet says the client encrypts; an unkeyed cipher passes
+     * everything in clear.
+     */
     public static GameFrameCipher client() {
         return new GameFrameCipher(true);
     }

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.protocol.game.p267;
+package app.l2nx.codec.test;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -33,6 +33,7 @@ public final class WireHex {
         return hex(out -> out.writeDoubleLE(value));
     }
 
+    /** {@code S}: UTF-16LE units and a 0 unit. */
     public static String s(String text) {
         return hex(out -> {
             for (int i = 0; i < text.length(); i++) {

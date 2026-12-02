@@ -2,12 +2,10 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.network.codec;
+package app.l2nx.codec;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
-import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
-import java.nio.ByteOrder;
 
 /**
  * Lineage 2 frame: a little-endian 2-byte length that counts itself, then the payload.
@@ -23,11 +21,6 @@ public final class Frames {
     }
 
     private Frames() {}
-
-    /** Hands out retained slices of the cumulation, which the cipher decrypts in place. */
-    public static LengthFieldBasedFrameDecoder decoder(int maxFrame) {
-        return new LengthFieldBasedFrameDecoder(ByteOrder.LITTLE_ENDIAN, maxFrame, 0, HEADER, -HEADER, HEADER, true);
-    }
 
     public static ByteBuf allocate(ByteBufAllocator alloc, int payloadHint) {
         return alloc.buffer(HEADER + payloadHint).writeZero(HEADER);
@@ -51,6 +44,35 @@ public final class Frames {
     }
 
     /**
+     * @throws IllegalArgumentException when the frame has no header room or would exceed the length field
+     */
+    public static int sealedLength(ByteBuf frame, FrameCipher cipher) {
+        final int payload = frame.readableBytes() - HEADER;
+        if (payload < 0) {
+            throw new IllegalArgumentException("Frame of " + frame.readableBytes() + " bytes has no header room");
+        }
+        final int length = HEADER + cipher.encryptedLength(payload);
+        if (length > MAX_LENGTH) {
+            throw new IllegalArgumentException("Frame of " + length + " bytes exceeds the length field");
+        }
+        return length;
+    }
+
+    /**
+     * Encrypts the payload in place and writes the length. The frame must not be {@link #isShared shared}; it is left
+     * untouched when it throws.
+     */
+    public static void seal(ByteBuf frame, FrameCipher cipher) {
+        final int sealedLength = sealedLength(frame, cipher);
+        final int start = frame.readerIndex();
+        final int payload = frame.readableBytes() - HEADER;
+        frame.ensureWritable(sealedLength - frame.readableBytes());
+        cipher.encrypt(frame, start + HEADER, payload);
+        frame.writerIndex(start + sealedLength);
+        frame.setShortLE(start, sealedLength);
+    }
+
+    /**
      * A plain duplicate shares the reference count of its root, so every holder sees the others; a pooled
      * {@code retainedDuplicate()} keeps its own count and hides them.
      */
@@ -59,8 +81,8 @@ public final class Frames {
     }
 
     /**
-     * True while another holder can still read this content; such a frame must not be encrypted in place. The whole
-     * unwrap chain is checked: a leak-aware wrapper adds a level between a pooled derived buffer and its root.
+     * True while another holder can still read this content. The whole unwrap chain is checked: a leak-aware wrapper
+     * adds a level between a pooled derived buffer and its root.
      */
     public static boolean isShared(ByteBuf frame) {
         for (ByteBuf level = frame; level != null; level = level.unwrap()) {

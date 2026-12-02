@@ -4,6 +4,8 @@
  */
 package app.l2nx.network.codec;
 
+import app.l2nx.codec.FrameCipher;
+import app.l2nx.codec.Frames;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;

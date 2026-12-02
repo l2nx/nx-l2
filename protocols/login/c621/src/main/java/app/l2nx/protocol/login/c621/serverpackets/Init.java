@@ -26,7 +26,7 @@
  */
 package app.l2nx.protocol.login.c621.serverpackets;
 
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.protocol.login.c621.crypt.ScrambledModulus;
 import io.netty.buffer.ByteBuf;
 import java.util.Arrays;

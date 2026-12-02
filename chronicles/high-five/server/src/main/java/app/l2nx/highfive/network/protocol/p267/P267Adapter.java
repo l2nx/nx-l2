@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267;
 
+import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.ServerConfig;
@@ -13,7 +14,6 @@ import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPackets;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.KeyPacket;
 import app.l2nx.protocol.game.p267.serverpackets.ServerClose;

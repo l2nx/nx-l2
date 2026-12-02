@@ -4,14 +4,14 @@
  */
 package app.l2nx.protocol.game.p267.clientpackets;
 
-import static app.l2nx.network.test.GoldenBytes.read;
-import static app.l2nx.network.test.GoldenBytes.written;
-import static app.l2nx.protocol.game.p267.WireHex.c;
-import static app.l2nx.protocol.game.p267.WireHex.d;
+import static app.l2nx.codec.test.GoldenBytes.read;
+import static app.l2nx.codec.test.GoldenBytes.written;
+import static app.l2nx.codec.test.WireHex.c;
+import static app.l2nx.codec.test.WireHex.d;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.codec.PacketDecodeException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

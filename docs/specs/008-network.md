@@ -21,31 +21,39 @@ client protocol becomes an adapter in front of a game that knows no packets. Sta
 
 ## 2. Layout
 
-| Module / package                                                      | Holds                                                                                                                                |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `libs/network` (`app.l2nx.network`)                                   | bootstraps, transport selection, framing, cipher contract and handler, frame encoder, limits, metrics, the cipher primitives         |
-| `libs/logging` (`app.l2nx.logging`)                                   | the rate-limited log every server, the network library and the load bots share                                                       |
-| `protocols/{login,game}/<id>` (`app.l2nx.protocol.{login,game}.<id>`) | one wire protocol: opcodes, wire records with their codecs, the protocol's keys and frame cipher (§8 Wire codecs)                    |
-| `engine/core` `session`                                               | session queue, session states, command dispatch, `ClientPort` ([wiring-layout §4](003-engine-core/wiring-layout.md#4-layout))        |
-| `login/server` `protocol/<variant>/`                                  | the login server's side of one login protocol: handshake, decoder, a handler per client packet, accepted states                      |
-| `libs/gslink` (`app.l2nx.gslink`)                                     | the GS-link contract: `.proto` (`l2nx.gslink.v1`), generated stubs, the shared-secret interceptors, `l2nx.gslink` settings           |
-| `login/server` `gslink`                                               | login side of the GS-link: the gRPC service and one stream adapter per game server (`GameServerLink`)                                |
-| `login/server` `gameserver`, `account`                                | the registration policy of game servers (`GameServerRegistry`) and the account rules of the login and the GS-link (`AccountService`) |
-| `chronicles/<c>/server` `login`                                       | the game server's side of the login server as a slice: online accounts, server listing, `LoginPort`, the login commands              |
-| `chronicles/<c>/server` `network`                                     | game pipeline, version handshake, protocol registry, `gslink/` (the gRPC client of the GS-link, adapter of `LoginPort`)              |
-| `chronicles/<c>/server` `network/protocol/<id>/`                      | one client protocol adapter: wire records to commands, view events to wire records                                                   |
+| Module / package                                                      | Holds                                                                                                                                          |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `libs/codec` (`app.l2nx.codec`)                                       | the wire codec: `Wire`, `Bodies`, `CodeTable`, `Frames`, `FrameCipher`, `PacketDecodeException`; `crypt`: cipher primitives, `GameFrameCipher` |
+| `libs/network` (`app.l2nx.network`)                                   | bootstraps, transport selection, frame decoder, cipher handler, frame encoder, limits, metrics                                                 |
+| `libs/logging` (`app.l2nx.logging`)                                   | the rate-limited log every server, the network library and the load bots share                                                                 |
+| `protocols/{login,game}/<id>` (`app.l2nx.protocol.{login,game}.<id>`) | one wire protocol: opcodes, wire records with their codecs, the protocol's keys; the login protocol's frame cipher (§8 Wire codecs)            |
+| `engine/core` `session`                                               | session queue, session states, command dispatch, `ClientPort` ([wiring-layout §4](003-engine-core/wiring-layout.md#4-layout))                  |
+| `login/server` `protocol/<variant>/`                                  | the login server's side of one login protocol: handshake, decoder, a handler per client packet, accepted states                                |
+| `libs/gslink` (`app.l2nx.gslink`)                                     | the GS-link contract: `.proto` (`l2nx.gslink.v1`), generated stubs, the shared-secret interceptors, `l2nx.gslink` settings                     |
+| `login/server` `gslink`                                               | login side of the GS-link: the gRPC service and one stream adapter per game server (`GameServerLink`)                                          |
+| `login/server` `gameserver`, `account`                                | the registration policy of game servers (`GameServerRegistry`) and the account rules of the login and the GS-link (`AccountService`)           |
+| `chronicles/<c>/server` `login`                                       | the game server's side of the login server as a slice: online accounts, server listing, `LoginPort`, the login commands                        |
+| `chronicles/<c>/server` `network`                                     | game pipeline, version handshake, protocol registry, `gslink/` (the gRPC client of the GS-link, adapter of `LoginPort`)                        |
+| `chronicles/<c>/server` `network/protocol/<id>/`                      | one client protocol adapter: wire records to commands, view events to wire records                                                             |
 
-`libs/network` knows no game rules and no protocol; it knows bytes, frames and the Lineage 2 cipher primitives
-(LE Blowfish, rolling XOR, XOR checksum). The keys, opcodes and layouts of a protocol live in its `protocols/` module,
-so the load harness uses it as the server does ([spec 009](009-load-harness.md)) and a client outside this
-repository can use it too (§8 Wire codecs, Published protocol modules).
+`libs/codec` and `libs/network` know no game rules and no protocol; they know bytes, frames and the Lineage 2 cipher
+primitives (LE Blowfish, rolling XOR, XOR checksum). The game frame cipher `GameFrameCipher` lives there too: the
+rolling XOR of a game connection, with the clear protocol version and key packet before it, is the same in every game
+protocol, which hands it only the key it builds from its key packet. The keys, opcodes and layouts of a protocol, and
+the frame cipher of the login protocol (static key, `Init` XOR pass, checksum), live in its `protocols/` module, so
+the load harness uses it as the server does ([spec 009](009-load-harness.md)) and a client outside this repository
+can use it too (§8 Wire codecs, Published protocol modules).
 
-The codec part of `libs/network` (`codec`: `Wire`, `PacketWriter`, `CodeTable`, `FrameCipher`,
-`PacketDecodeException`; `crypt`: the cipher primitives) is a library of its own that depends on Netty buffers only;
-the transport (bootstraps, pipeline handlers, limits, metrics, Spring configuration) stays in `libs/network` on top
-of it. A `protocols/` module depends on the codec library only, so its consumer does not pull the transport, Spring
-or Micrometer. Today the codec still lives in `libs/network` and the protocol modules depend on all of it; the split
-is tracked in §15.
+`libs/codec` is the codec library: it depends on Netty buffers (`netty-buffer`) only, and its malformed-input error
+`PacketDecodeException` is a plain `RuntimeException`, not a Netty codec type. `Wire` reads and writes the strings
+(UTF-16LE, terminated by a 0 unit and read with a cap, or sized by a leading unit count); `Bodies` turns a read past
+the end of a body into a `PacketDecodeException` and refuses a list count the rest of the body cannot hold. `Frames`
+writes a frame: header room, the payload, then `seal` encrypts it in place, appends the cipher's padding and checksum
+and writes the length. The transport (bootstraps, the frame decoder, pipeline handlers, limits, metrics, Spring
+configuration) is `libs/network` on top of it: `FrameEncoder` seals through `Frames.seal` after copying a shared
+frame, and the tail handler treats `PacketDecodeException` as malformed input like a Netty `DecoderException`.
+`PacketWriter` and `OutgoingPacket` stay in `libs/network`: only the High Five legacy packets use them. A
+`protocols/` module depends on `libs/codec` only, so its consumer does not pull the transport, Spring or Micrometer.
 
 ## 3. Configuration
 
@@ -344,9 +352,11 @@ conditional fields and nested loops and has no Java writer.
   §5 (capped strings, values copied, a short frame is a `PacketDecodeException`).
 - **Opcodes** are constants of the protocol module; which packet a side accepts in which state is that side's
   decision, not the codec's.
-- **Keys and framing of a protocol** (static keys, the `Init` XOR pass, the credentials block and the scrambled RSA
-  modulus of the login protocol, the XOR keys of a game protocol) live in its module, over the primitives of
-  `libs/network`. Each has both directions where both sides need them.
+- **Keys and framing of a protocol** live in its module, over the primitives of `libs/codec`: the static key, the
+  `Init` XOR pass, the frame cipher, the credentials block and the scrambled RSA modulus of the login protocol, the
+  XOR keys of a game protocol. The game frame cipher itself is one for every game protocol, `GameFrameCipher` in
+  `libs/codec`: the protocol builds the key from its key packet and sets it. Each has both directions where both
+  sides need them.
 - **Golden tests** per codec (bytes to record and back) live in the protocol module and serve both sides.
 - **Names follow the client protocol, not the chronicle.** A chronicle is content; a client protocol is the wire of
   one client family, and clients of other families (Essence, Grand Crusade) are to play the same chronicle through
@@ -354,10 +364,18 @@ conditional fields and nested loops and has no Java writer.
   in `Init` (`c621`); a game protocol is `protocols/game/p<version>`, named by the first protocol version its client
   sends (`p267` for 267 to 273; later `p140`, `p557`). Its server adapter carries the same id
   (`network/protocol/p267`).
-- **Modules:** `protocols/login/c621`, `protocols/game/p267`, which holds the keys and the frame cipher of the
-  High Five client in both directions and, from the first migrated slices on, its codecs, and `protocols/game/p557`,
-  the wire records of the Essence 557 client, shared by its server adapter
-  ([#28](https://github.com/l2nx/nx-l2/issues/28)) and by external clients.
+- **Modules:** `protocols/login/c621`, `protocols/game/p267`, which holds the XOR keys of the High Five client and,
+  from the first migrated slices on, its codecs, and `protocols/game/p557`, the wire records and XOR keys of the
+  Essence 557 client, shared by its server adapter ([#28](https://github.com/l2nx/nx-l2/issues/28)) and by external
+  clients. `p557` holds what a session needs from
+  the login to the world (`ProtocolVersion` to `EnterWorld`), the heartbeat (`NetPing`), the character's status
+  (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`), the session commands
+  (`Logout`, `RequestRestartPoint`, `Appearing`, `ExAutoPlaySetting`) and the server's closing packets. A record
+  carries only the fields its reference sources settle: what follows them is ignored on read and not sent on write
+  (the tail of `CharSelected`), and a value no source gives is written as 0 (the last bytes of `KeyPacket`).
+  `UserInfo` reads its components up to the position and skips the others by their size, since later components
+  may come without one. A protection layer in front of the server (an outer cipher, padding of the first frames, the
+  HWID format) is not part of the protocol: the client that faces it adds it.
 
 #### Published protocol modules
 
@@ -376,6 +394,18 @@ the mapping to its own commands and events stay in its adapter, as in the load h
   private library, so the server would keep its own copy and the layouts would exist twice for good.
 - **Rejected: a separate repository for the protocols.** It moves `c621` and `p267` away from the server that
   owns and tests them, and every protocol change would cost a release and a bump on this side as well.
+
+Release mechanics:
+
+- **Artifacts:** group `app.l2nx`, artifact id = the module's jar name (`libs-codec`, `protocols-login-c621`,
+  `protocols-game-p267`, `protocols-game-p557`), with sources, javadoc and a GPG signature; the POM lists Apache 2.0, and MIT when a main
+  source file of the module carries the MIT header. The convention plugin `nx-l2.publishing-conventions` holds it all.
+- **One version for all of them,** the fallback `version` of that plugin (overridable by `-Pprotocols.version`), so
+  the modules pin each other by it. The Spring Boot BOM manages their versions inside the build only: the POM names
+  the resolved versions and no BOM, and test fixtures are not published.
+- **A `protocols/vX.Y.Z` tag on `main`** runs `.github/workflows/publish.yml`: it refuses a tag outside `main` or a
+  fallback that differs from the tag, checks every published module, then publishes them all. Release = bump the
+  fallback on `main`, then push the tag.
 
 ### Legacy routes during the migration
 
@@ -661,8 +691,8 @@ Stage 4 is done when:
 
 - Client protocol 140 over High Five content: [#27](https://github.com/l2nx/nx-l2/issues/27).
 - Client protocol 557 over High Five content: [#28](https://github.com/l2nx/nx-l2/issues/28).
-- Publishing the protocol modules to `maven-oss`, the codec library split from `libs/network` and the
-  `protocols/game/p557` wire records (§8 Published protocol modules): [#222](https://github.com/l2nx/nx-l2/issues/222).
 - Edge gateway: [#4](https://github.com/l2nx/nx-l2/issues/4).
 - Database work and password hashing off the GS-link stream's lane:
   [#93](https://github.com/l2nx/nx-l2/issues/93).
+- Client packets byte-identical to the stock client of each protocol:
+  [#223](https://github.com/l2nx/nx-l2/issues/223).

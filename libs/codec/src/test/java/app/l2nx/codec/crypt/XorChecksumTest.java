@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.network.crypt;
+package app.l2nx.codec.crypt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class XorChecksumTest {
-    private static final String VECTORS = "/app/l2nx/network/crypt/xor-checksum.csv";
+    private static final String VECTORS = "/app/l2nx/codec/crypt/xor-checksum.csv";
     private static final HexFormat HEX = HexFormat.of();
 
     @Nested

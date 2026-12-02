@@ -4,7 +4,7 @@
  */
 package app.l2nx.protocol.game.p267.clientpackets;
 
-import app.l2nx.network.codec.Wire;
+import app.l2nx.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import java.util.Objects;
 

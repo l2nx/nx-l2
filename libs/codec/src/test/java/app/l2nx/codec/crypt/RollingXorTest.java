@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.network.crypt;
+package app.l2nx.codec.crypt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,7 +26,7 @@ class RollingXorTest {
     @Nested
     class Encrypt {
         @ParameterizedTest(name = "{index}: offset {0}, key {1}")
-        @CsvFileSource(resources = "/app/l2nx/network/crypt/rolling-xor.csv")
+        @CsvFileSource(resources = "/app/l2nx/codec/crypt/rolling-xor.csv")
         void encrypt_shouldMatchGoldenVector(int offset, int key, String input, String output) {
             final byte[] actual = HEX.parseHex(input);
 
@@ -59,7 +59,7 @@ class RollingXorTest {
     @Nested
     class Decrypt {
         @ParameterizedTest(name = "{index}: offset {0}, key {1}")
-        @CsvFileSource(resources = "/app/l2nx/network/crypt/rolling-xor.csv")
+        @CsvFileSource(resources = "/app/l2nx/codec/crypt/rolling-xor.csv")
         void decrypt_shouldRestoreThePlainWords_ofTheGoldenVector(int offset, int key, String input, String output) {
             final byte[] actual = HEX.parseHex(output);
 
@@ -84,7 +84,7 @@ class RollingXorTest {
         BufferKind kind;
 
         @ParameterizedTest(name = "{index}: offset {0}, key {1}")
-        @CsvFileSource(resources = "/app/l2nx/network/crypt/rolling-xor.csv")
+        @CsvFileSource(resources = "/app/l2nx/codec/crypt/rolling-xor.csv")
         void encrypt_shouldMatchGoldenVectorInPlace(int offset, int key, String input, String output) {
             final ByteBuf buf = kind.wrap(HEX.parseHex(input));
             try {
@@ -97,7 +97,7 @@ class RollingXorTest {
         }
 
         @ParameterizedTest(name = "{index}: offset {0}, key {1}")
-        @CsvFileSource(resources = "/app/l2nx/network/crypt/rolling-xor.csv")
+        @CsvFileSource(resources = "/app/l2nx/codec/crypt/rolling-xor.csv")
         void decrypt_shouldRestoreThePlainWordsInPlace(int offset, int key, String input, String output) {
             final ByteBuf buf = kind.wrap(HEX.parseHex(output));
             try {

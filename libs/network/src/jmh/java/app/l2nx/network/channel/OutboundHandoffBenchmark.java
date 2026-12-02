@@ -4,9 +4,9 @@
  */
 package app.l2nx.network.channel;
 
-import app.l2nx.network.codec.FrameCipher;
+import app.l2nx.codec.FrameCipher;
+import app.l2nx.codec.Frames;
 import app.l2nx.network.codec.FrameEncoder;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import io.netty.bootstrap.Bootstrap;

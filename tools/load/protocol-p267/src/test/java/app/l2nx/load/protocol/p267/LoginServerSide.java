@@ -4,9 +4,9 @@
  */
 package app.l2nx.load.protocol.p267;
 
+import app.l2nx.codec.Frames;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.Connections;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.protocol.login.c621.crypt.LoginFrameCipher;
 import app.l2nx.protocol.login.c621.crypt.ScrambledModulus;
 import app.l2nx.protocol.login.c621.serverpackets.Init;
