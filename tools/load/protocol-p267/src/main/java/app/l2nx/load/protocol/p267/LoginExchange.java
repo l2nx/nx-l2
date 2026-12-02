@@ -32,6 +32,7 @@ import app.l2nx.protocol.login.c621.serverpackets.LoginServerPacket;
 import app.l2nx.protocol.login.c621.serverpackets.PlayFail;
 import app.l2nx.protocol.login.c621.serverpackets.PlayOk;
 import app.l2nx.protocol.login.c621.serverpackets.ServerList;
+import app.l2nx.protocol.login.c621.serverpackets.ServerList.CharacterCountsLayout;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.channel.Channel;
@@ -125,7 +126,7 @@ public final class LoginExchange extends ChannelInboundHandlerAdapter {
                 .build()::encode);
     }
 
-    /** The connect did not succeed; ignored once the session is closed, whose close fails a pending connect. */
+    /** Ignored once the session is closed, since the close itself fails a pending connect. */
     public void connectFailed(Throwable cause) {
         fail(cause);
     }
@@ -204,7 +205,7 @@ public final class LoginExchange extends ChannelInboundHandlerAdapter {
             case LOGIN_FAIL -> LoginFail.read(frame);
             case ACCOUNT_KICKED -> AccountKicked.read(frame);
             case LOGIN_OK -> LoginOk.read(frame);
-            case SERVER_LIST -> ServerList.read(frame);
+            case SERVER_LIST -> ServerList.read(frame, CharacterCountsLayout.COUNTED);
             case PLAY_FAIL -> PlayFail.read(frame);
             case PLAY_OK -> PlayOk.read(frame);
             case GG_AUTH -> GGAuth.read(frame);

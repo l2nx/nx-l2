@@ -331,7 +331,7 @@ class LoginExchangeTest {
 
     static Stream<LoginServerPacket> loginRefusals() {
         return Stream.of(
-                new LoginFail(LoginFailReason.REASON_USER_OR_PASS_WRONG),
+                new LoginFail(LoginFailReason.REASON_PASS_WRONG),
                 new AccountKicked(AccountKickedReason.REASON_PERMANENTLY_BANNED));
     }
 

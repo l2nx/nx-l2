@@ -4,19 +4,33 @@
  */
 package app.l2nx.protocol.login.c621.serverpackets;
 
+import static app.l2nx.codec.test.GoldenBytes.bytes;
+import static app.l2nx.codec.test.GoldenBytes.hex;
 import static app.l2nx.codec.test.GoldenBytes.read;
 import static app.l2nx.codec.test.GoldenBytes.written;
+import static app.l2nx.protocol.login.c621.serverpackets.ServerList.CharacterCountsLayout.COUNTED;
+import static app.l2nx.protocol.login.c621.serverpackets.ServerList.CharacterCountsLayout.PER_SERVER_PAIRS;
+import static app.l2nx.protocol.login.c621.serverpackets.ServerList.CharacterCountsLayout.PER_SERVER_TRIPLETS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.codec.PacketDecodeException;
+import app.l2nx.codec.crypt.XorChecksum;
+import app.l2nx.protocol.login.c621.serverpackets.ServerList.CharacterCountsLayout;
 import app.l2nx.protocol.login.c621.serverpackets.ServerList.Characters;
 import app.l2nx.protocol.login.c621.serverpackets.ServerList.Server;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class ServerListTest {
     // 2 servers, last server 1
@@ -27,7 +41,7 @@ class ServerListTest {
     // id 2, 10.0.0.2, port 7778, age 0, no pvp, 0 of 500 players, down, types 4 and 32, brackets
     private static final String SERVER_2 =
             "02" + "0a000002" + "621e0000" + "00" + "00" + "0000" + "f401" + "00" + "24000000" + "01";
-    // unknown short, 2 servers with characters: 3 on server 1 (2 pending deletion: 3600 s, 60 s), 1 on server 2
+    // marker 0, 2 entries: 3 characters on server 1 (2 pending deletion: 3600 s, 60 s), 1 on server 2
     private static final String CHARACTERS =
             "0000" + "02" + "01" + "03" + "02" + "100e0000" + "3c000000" + "02" + "01" + "00";
     private static final String BODY = HEADER + SERVER_1 + SERVER_2 + CHARACTERS;
@@ -93,18 +107,117 @@ class ServerListTest {
 
     @Nested
     class Read {
+        private static final String HEADER_1 = "01" + "01";
+        // LoginFrameCipher.server in the session phase: 4-byte header, a block of padding and an 8-byte trailer
+        private static final int SESSION_HEADER = 4;
+        private static final int BLOCK = 8;
+        private static final int TRAILER = 8;
+
         @Test
         void read_shouldReadBackWhatWriteWrote() {
-            final ServerList actual = read(BODY, ServerList::read);
+            final ServerList actual = read(framed(BODY), body -> ServerList.read(body, COUNTED));
 
             assertThat(actual).isEqualTo(PACKET);
+        }
+
+        @ParameterizedTest(name = "{0}: {1}")
+        @MethodSource("tails")
+        void read_shouldReadTheCharacterCounts_whenTheTailHasTheGivenLayout(
+                CharacterCountsLayout layout, String servers, String tail, List<Characters> expected) {
+            final ServerList actual = read(framed(servers + tail), body -> ServerList.read(body, layout));
+
+            assertThat(actual.characters()).isEqualTo(expected);
+        }
+
+        static Stream<Arguments> tails() {
+            final String oneServer = HEADER_1 + SERVER_1;
+            final String twoServers = HEADER + SERVER_1 + SERVER_2;
+            final Characters threeOnServer1 = characters(1, 3);
+            final Characters oneOnServer2 = characters(2, 1);
+            return Stream.of(
+                    Arguments.of(
+                            COUNTED,
+                            oneServer,
+                            "0000" + "01" + "01" + "03" + "01" + "100e0000",
+                            List.of(threeOnServer1.toBuilder()
+                                    .pendingDeletion(new int[] {3600})
+                                    .build())),
+                    Arguments.of(COUNTED, twoServers, CHARACTERS, PACKET.characters()),
+                    Arguments.of(PER_SERVER_TRIPLETS, oneServer, "a400" + "010300", List.of(threeOnServer1)),
+                    Arguments.of(
+                            PER_SERVER_TRIPLETS,
+                            twoServers,
+                            "a400" + "010300" + "020100",
+                            List.of(threeOnServer1, oneOnServer2)),
+                    Arguments.of(PER_SERVER_PAIRS, oneServer, "a400" + "0103", List.of(threeOnServer1)),
+                    Arguments.of(PER_SERVER_PAIRS, twoServers, "a400", List.of()),
+                    Arguments.of(
+                            PER_SERVER_PAIRS,
+                            twoServers,
+                            "a400" + "0103" + "0201",
+                            List.of(threeOnServer1, oneOnServer2)));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("mismatches")
+        void read_shouldFail_whenTheTailDoesNotHaveTheGivenLayout(
+                String mismatch, CharacterCountsLayout layout, String tail) {
+            final String body = framed(HEADER + SERVER_1 + SERVER_2 + tail);
+
+            assertThatThrownBy(() -> read(body, frame -> ServerList.read(frame, layout)))
+                    .isInstanceOf(PacketDecodeException.class);
+        }
+
+        static Stream<Arguments> mismatches() {
+            return Stream.of(
+                    Arguments.of("counted list behind marker 0xA4", COUNTED, "a400" + "0103" + "0201"),
+                    Arguments.of("triplets behind marker 0", PER_SERVER_TRIPLETS, CHARACTERS),
+                    Arguments.of("pairs behind marker 0", PER_SERVER_PAIRS, CHARACTERS),
+                    Arguments.of("triplets out of server order", PER_SERVER_TRIPLETS, "a400" + "020100" + "010300"),
+                    Arguments.of("pairs out of server order", PER_SERVER_PAIRS, "a400" + "0201" + "0103"),
+                    Arguments.of("triplets read as pairs", PER_SERVER_PAIRS, "a400" + "010300" + "020100"),
+                    Arguments.of("pairs read as triplets", PER_SERVER_TRIPLETS, "a400" + "0103" + "0201"));
+        }
+
+        @Test
+        void read_shouldFail_whenTheBodyStopsInsideTheCharacterCounts() {
+            final String body = HEADER + SERVER_1 + SERVER_2 + "a400" + "0103";
+
+            assertThatThrownBy(() -> read(body, frame -> ServerList.read(frame, PER_SERVER_PAIRS)))
+                    .isInstanceOf(PacketDecodeException.class);
         }
 
         @Test
         void read_shouldFail_whenTheBodyStopsInsideAServer() {
             final String body = HEADER + SERVER_1.substring(0, 10);
 
-            assertThatThrownBy(() -> read(body, ServerList::read)).isInstanceOf(PacketDecodeException.class);
+            assertThatThrownBy(() -> read(body, frame -> ServerList.read(frame, COUNTED)))
+                    .isInstanceOf(PacketDecodeException.class);
+        }
+
+        private static Characters characters(int serverId, int count) {
+            return Characters.builder()
+                    .serverId(serverId)
+                    .count(count)
+                    .pendingDeletion(new int[0])
+                    .build();
+        }
+
+        /**
+         * The body as the server's decrypted session frame carries it: after the packet come zeros up to the length
+         * the server pads to, the checksum in the last word.
+         */
+        private static String framed(String body) {
+            final byte[] packet = bytes("04" + body);
+            final int withHeader = packet.length + SESSION_HEADER;
+            final int length = withHeader + (BLOCK - (withHeader % BLOCK)) + TRAILER;
+            final ByteBuf frame = Unpooled.buffer(length).writeBytes(packet).writeZero(length - packet.length);
+            try {
+                XorChecksum.append(frame, 0, length);
+                return hex(ByteBufUtil.getBytes(frame, 1, length - 1));
+            } finally {
+                frame.release();
+            }
         }
     }
 

@@ -21,7 +21,7 @@ class ReasonCodesTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @ValueSource(ints = {-1, 0x03, 0x39, Integer.MAX_VALUE})
+        @ValueSource(ints = {-1, 0x08, 0x39, Integer.MAX_VALUE})
         void of_shouldBeNull_whenTheCodeIsUnknown(int code) {
             assertThat(LoginFailReason.of(code)).isNull();
         }
@@ -51,7 +51,7 @@ class ReasonCodesTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @ValueSource(ints = {Integer.MIN_VALUE, 0x00, 0x21, Integer.MAX_VALUE})
+        @ValueSource(ints = {Integer.MIN_VALUE, 0x02, 0x21, Integer.MAX_VALUE})
         void of_shouldBeNull_whenTheCodeIsUnknown(int code) {
             assertThat(AccountKickedReason.of(code)).isNull();
         }

@@ -34,17 +34,40 @@ import java.util.List;
 import java.util.Objects;
 import lombok.Builder;
 
-/**
- * @param characters the character counts of the account, per server that reported them
- */
 @Builder(toBuilder = true)
 public record ServerList(List<Server> servers, int lastServer, List<Characters> characters)
         implements LoginServerPacket {
     private static final int IP_SIZE = 4;
+    private static final int COUNTED_MARKER = 0x00;
+    private static final int PER_SERVER_MARKER = 0xA4;
 
     public ServerList {
         servers = List.copyOf(Objects.requireNonNull(servers, "servers"));
         characters = List.copyOf(Objects.requireNonNull(characters, "characters"));
+    }
+
+    /**
+     * The layout of the character counts after the servers. Server families write different ones and the packet does
+     * not tell them apart, so the reader is told which one to expect. With a single server {@link #PER_SERVER_PAIRS}
+     * and {@link #PER_SERVER_TRIPLETS} look alike, so the caller must know the layout.
+     */
+    public enum CharacterCountsLayout {
+        /**
+         * Marker 0, a counter, then per entry: server id, character count, the number of characters pending deletion
+         * and the seconds left for each. Mobius High Five and Interlude, L2J Server and this packet's {@link #write}.
+         */
+        COUNTED,
+        /**
+         * Marker 0xA4, no counter, one entry per listed server in list order: server id, character count, the number
+         * of characters pending deletion and the seconds left for each. L2J High Five forks of the Eternity line.
+         */
+        PER_SERVER_TRIPLETS,
+        /**
+         * Marker 0xA4, no counter, one entry per listed server in list order: server id and character count. Mobius
+         * Classic and Essence. Without character data the server writes the marker alone, which reads as an empty
+         * list.
+         */
+        PER_SERVER_PAIRS
     }
 
     /**
@@ -108,7 +131,7 @@ public record ServerList(List<Server> servers, int lastServer, List<Characters> 
     }
 
     /**
-     * @param pendingDeletion the seconds left until each character of the server pending deletion is deleted
+     * @param pendingDeletion seconds left until deletion, one per character pending deletion
      */
     @Builder(toBuilder = true)
     public record Characters(int serverId, int count, int[] pendingDeletion) {
@@ -146,7 +169,7 @@ public record ServerList(List<Server> servers, int lastServer, List<Characters> 
     /**
      * @param body the packet after its opcode
      */
-    public static ServerList read(ByteBuf body) {
+    public static ServerList read(ByteBuf body, CharacterCountsLayout layout) {
         try {
             final int serverCount = body.readUnsignedByte();
             final int lastServer = body.readUnsignedByte();
@@ -154,26 +177,10 @@ public record ServerList(List<Server> servers, int lastServer, List<Characters> 
             for (int i = 0; i < serverCount; i++) {
                 servers.add(readServer(body));
             }
-            body.skipBytes(2);
-            final int characterCount = body.readUnsignedByte();
-            final List<Characters> characters = new ArrayList<>(characterCount);
-            for (int i = 0; i < characterCount; i++) {
-                final int serverId = body.readUnsignedByte();
-                final int count = body.readUnsignedByte();
-                final int[] pendingDeletion = new int[body.readUnsignedByte()];
-                for (int j = 0; j < pendingDeletion.length; j++) {
-                    pendingDeletion[j] = body.readIntLE();
-                }
-                characters.add(Characters.builder()
-                        .serverId(serverId)
-                        .count(count)
-                        .pendingDeletion(pendingDeletion)
-                        .build());
-            }
             return ServerList.builder()
                     .servers(servers)
                     .lastServer(lastServer)
-                    .characters(characters)
+                    .characters(readCharacters(body, servers, layout))
                     .build();
         } catch (IndexOutOfBoundsException e) {
             throw new PacketDecodeException("ServerList read past the end of its frame", e);
@@ -207,6 +214,52 @@ public record ServerList(List<Server> servers, int lastServer, List<Characters> 
                 out.writeIntLE(seconds);
             }
         }
+    }
+
+    private static List<Characters> readCharacters(ByteBuf body, List<Server> servers, CharacterCountsLayout layout) {
+        final int marker = body.readUnsignedShortLE();
+        final int expectedMarker = layout == CharacterCountsLayout.COUNTED ? COUNTED_MARKER : PER_SERVER_MARKER;
+        if (marker != expectedMarker) {
+            throw new PacketDecodeException("ServerList character counts in layout " + layout + " start with 0x"
+                    + Integer.toHexString(expectedMarker) + ", not 0x" + Integer.toHexString(marker));
+        }
+        if (layout == CharacterCountsLayout.COUNTED) {
+            return readEntries(body, body.readUnsignedByte(), true);
+        }
+        // Mobius writes the pairs only when the server has character data; server ids start at 1, so a zero is padding.
+        if (layout == CharacterCountsLayout.PER_SERVER_PAIRS
+                && body.isReadable()
+                && body.getUnsignedByte(body.readerIndex()) == 0) {
+            return List.of();
+        }
+        final List<Characters> entries =
+                readEntries(body, servers.size(), layout == CharacterCountsLayout.PER_SERVER_TRIPLETS);
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i).serverId() != servers.get(i).id()) {
+                throw new PacketDecodeException("ServerList character counts in layout " + layout + " name server "
+                        + entries.get(i).serverId() + " where the list has server "
+                        + servers.get(i).id());
+            }
+        }
+        return entries;
+    }
+
+    private static List<Characters> readEntries(ByteBuf body, int count, boolean withDeletions) {
+        final List<Characters> entries = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            final int serverId = body.readUnsignedByte();
+            final int characters = body.readUnsignedByte();
+            final int[] pendingDeletion = new int[withDeletions ? body.readUnsignedByte() : 0];
+            for (int j = 0; j < pendingDeletion.length; j++) {
+                pendingDeletion[j] = body.readIntLE();
+            }
+            entries.add(Characters.builder()
+                    .serverId(serverId)
+                    .count(characters)
+                    .pendingDeletion(pendingDeletion)
+                    .build());
+        }
+        return entries;
     }
 
     private static Server readServer(ByteBuf body) {

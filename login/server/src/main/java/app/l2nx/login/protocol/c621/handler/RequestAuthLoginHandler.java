@@ -78,14 +78,14 @@ public final class RequestAuthLoginHandler {
         }
 
         if ((credentials.user() == null) || (credentials.password() == null)) {
-            client.close(LoginFailReason.REASON_USER_OR_PASS_WRONG);
+            client.close(LoginFailReason.REASON_PASS_WRONG);
             return;
         }
 
         final String clientAddr = client.getIp();
         final AccountInfo info = accountService.authenticate(clientAddr, credentials.user(), credentials.password());
         if (info == null) {
-            client.close(LoginFailReason.REASON_USER_OR_PASS_WRONG);
+            client.close(LoginFailReason.REASON_PASS_WRONG);
             return;
         }
 
@@ -120,7 +120,7 @@ public final class RequestAuthLoginHandler {
                 break;
             }
             case INVALID_PASSWORD: {
-                client.close(LoginFailReason.REASON_USER_OR_PASS_WRONG);
+                client.close(LoginFailReason.REASON_PASS_WRONG);
                 break;
             }
             case ACCOUNT_BANNED: {

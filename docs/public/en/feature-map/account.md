@@ -17,7 +17,7 @@ GameGuard reply · command-line login (Ess).
 | --------- | ------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas, ares-melnkovmaxim, mobius-c6 | baseline (Mobius `LoginController` identical in IL/HF/Ess)                                                         |
 | High Five | yes     | nx-l2, l2j-server, sunrise, eternity, premium, lineage2ts                   | same as IL                                                                                                         |
-| Essence   | yes     | mobius-ess (09.2, 04.2)                                                     | `RequestAuthLogin`: command-line-only login mode; wrong password → `ACCESS_FAILED` instead of `USER_OR_PASS_WRONG` |
+| Essence   | yes     | mobius-ess (09.2, 04.2)                                                     | `RequestAuthLogin`: command-line-only login mode; wrong password → `ACCESS_FAILED` instead of `PASS_WRONG`         |
 
 Entry points
 

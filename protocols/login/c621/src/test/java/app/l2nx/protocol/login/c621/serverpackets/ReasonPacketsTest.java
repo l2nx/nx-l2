@@ -16,6 +16,7 @@ import app.l2nx.protocol.login.c621.serverpackets.reason.PlayFailReason;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class ReasonPacketsTest {
@@ -37,8 +38,14 @@ class ReasonPacketsTest {
         }
 
         @Test
+        void read_shouldReadTheWrongPasswordReason_whenTheServerWritesItAsAWord() {
+            assertThat(read("03000000", LoginFail::read))
+                    .isEqualTo(new LoginFail(LoginFailReason.REASON_USER_OR_PASS_WRONG));
+        }
+
+        @Test
         void read_shouldFail_whenTheReasonIsUnknown() {
-            assertThatThrownBy(() -> read("03", LoginFail::read)).isInstanceOf(PacketDecodeException.class);
+            assertThatThrownBy(() -> read("08", LoginFail::read)).isInstanceOf(PacketDecodeException.class);
         }
 
         @Test
@@ -85,6 +92,17 @@ class ReasonPacketsTest {
             final String body = written(new AccountKicked(reason)::write).substring(2);
 
             assertThat(read(body, AccountKicked::read)).isEqualTo(new AccountKicked(reason));
+        }
+
+        @ParameterizedTest(name = "{0} -> {1}")
+        @CsvSource({
+            "00000000, REASON_FALSE_DATA_STEALER_REPORT",
+            "03000000, REASON_SUSPICION_DATA_STEALER",
+            "04000000, REASON_NON_PAYMENT_CELL_PHONE",
+            "40000000, REASON_ACCOUNT_MUST_BE_VERIFIED"
+        })
+        void read_shouldReadTheReason_whenTheServerWritesACodeMobiusLacks(String body, AccountKickedReason expected) {
+            assertThat(read(body, AccountKicked::read)).isEqualTo(new AccountKicked(expected));
         }
 
         @Test

@@ -98,7 +98,7 @@ final class FakeLoginServer implements AutoCloseable {
                                         .loginOk2(LoginServerSide.LOGIN_OK_2)
                                         .build());
                     } else {
-                        sendAndClose(ctx, new LoginFail(LoginFailReason.REASON_USER_OR_PASS_WRONG));
+                        sendAndClose(ctx, new LoginFail(LoginFailReason.REASON_PASS_WRONG));
                     }
                 }
                 case REQUEST_SERVER_LIST -> {

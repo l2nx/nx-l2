@@ -197,7 +197,7 @@ class LoginPipelineLocalTest {
                     .sync();
 
             assertThat(decrypt(received.poll(5, TimeUnit.SECONDS)))
-                    .startsWith(0x01, LoginFailReason.REASON_USER_OR_PASS_WRONG.code());
+                    .startsWith(0x01, LoginFailReason.REASON_PASS_WRONG.code());
             assertClosedWithoutError();
             verify(accounts, after(500).times(1)).findAccountInfo(eq(LOGIN), any());
             assertThat(wrongState()).isZero();
@@ -210,7 +210,7 @@ class LoginPipelineLocalTest {
 
             final byte[] answer = authenticate(LOGIN, "wrongpass");
 
-            assertThat(answer).startsWith(0x01, LoginFailReason.REASON_USER_OR_PASS_WRONG.code());
+            assertThat(answer).startsWith(0x01, LoginFailReason.REASON_PASS_WRONG.code());
             assertClosedWithoutError();
         }
 
@@ -220,7 +220,7 @@ class LoginPipelineLocalTest {
 
             final byte[] answer = authenticate("nobody", PASSWORD);
 
-            assertThat(answer).startsWith(0x01, LoginFailReason.REASON_USER_OR_PASS_WRONG.code());
+            assertThat(answer).startsWith(0x01, LoginFailReason.REASON_PASS_WRONG.code());
             assertClosedWithoutError();
         }
 

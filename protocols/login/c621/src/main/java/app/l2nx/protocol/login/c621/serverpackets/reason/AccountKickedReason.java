@@ -29,10 +29,14 @@ package app.l2nx.protocol.login.c621.serverpackets.reason;
 import app.l2nx.codec.CodeTable;
 
 public enum AccountKickedReason {
+    REASON_FALSE_DATA_STEALER_REPORT(0x00),
     REASON_DATA_STEALER(0x01),
+    REASON_SUSPICION_DATA_STEALER(0x03),
+    REASON_NON_PAYMENT_CELL_PHONE(0x04),
     REASON_GENERIC_VIOLATION(0x08),
     REASON_7_DAYS_SUSPENDED(0x10),
-    REASON_PERMANENTLY_BANNED(0x20);
+    REASON_PERMANENTLY_BANNED(0x20),
+    REASON_ACCOUNT_MUST_BE_VERIFIED(0x40);
 
     private static final CodeTable<AccountKickedReason> BY_CODE = new CodeTable<>(values(), AccountKickedReason::code);
 

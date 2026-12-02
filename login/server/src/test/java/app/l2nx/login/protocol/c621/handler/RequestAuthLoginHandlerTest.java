@@ -90,7 +90,7 @@ class RequestAuthLoginHandlerTest {
 
             handler.handle(client, packet);
 
-            verify(client).close(LoginFailReason.REASON_USER_OR_PASS_WRONG);
+            verify(client).close(LoginFailReason.REASON_PASS_WRONG);
             verify(accounts, never()).authenticate(anyString(), any(), any());
         }
 
