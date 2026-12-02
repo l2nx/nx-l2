@@ -6,9 +6,10 @@ package app.l2nx.network.channel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.network.codec.FrameCipher;
+import app.l2nx.codec.FrameCipher;
+import app.l2nx.codec.Frames;
+import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.codec.FrameEncoder;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import io.netty.bootstrap.Bootstrap;
@@ -72,13 +73,17 @@ class OutboundQueueConcurrencyTest {
                         .handler(new ChannelInitializer<>() {
                             @Override
                             protected void initChannel(Channel ch) {
-                                ch.pipeline().addLast(Frames.decoder(1024), new SimpleChannelInboundHandler<ByteBuf>() {
-                                    @Override
-                                    protected void channelRead0(ChannelHandlerContext ctx, ByteBuf frame) {
-                                        received.add(frame.readLongLE());
-                                        done.countDown();
-                                    }
-                                });
+                                ch.pipeline()
+                                        .addLast(
+                                                L2Pipeline.frameDecoder(1024),
+                                                new SimpleChannelInboundHandler<ByteBuf>() {
+                                                    @Override
+                                                    protected void channelRead0(
+                                                            ChannelHandlerContext ctx, ByteBuf frame) {
+                                                        received.add(frame.readLongLE());
+                                                        done.countDown();
+                                                    }
+                                                });
                             }
                         })
                         .connect(address)
@@ -147,13 +152,17 @@ class OutboundQueueConcurrencyTest {
                         .handler(new ChannelInitializer<>() {
                             @Override
                             protected void initChannel(Channel ch) {
-                                ch.pipeline().addLast(Frames.decoder(1024), new SimpleChannelInboundHandler<ByteBuf>() {
-                                    @Override
-                                    protected void channelRead0(ChannelHandlerContext ctx, ByteBuf frame) {
-                                        received.add(frame.readLongLE());
-                                        done.countDown();
-                                    }
-                                });
+                                ch.pipeline()
+                                        .addLast(
+                                                L2Pipeline.frameDecoder(1024),
+                                                new SimpleChannelInboundHandler<ByteBuf>() {
+                                                    @Override
+                                                    protected void channelRead0(
+                                                            ChannelHandlerContext ctx, ByteBuf frame) {
+                                                        received.add(frame.readLongLE());
+                                                        done.countDown();
+                                                    }
+                                                });
                             }
                         })
                         .connect(address)
@@ -218,13 +227,17 @@ class OutboundQueueConcurrencyTest {
                         .childHandler(new ChannelInitializer<>() {
                             @Override
                             protected void initChannel(Channel ch) {
-                                ch.pipeline().addLast(Frames.decoder(1024), new SimpleChannelInboundHandler<ByteBuf>() {
-                                    @Override
-                                    protected void channelRead0(ChannelHandlerContext ctx, ByteBuf frame) {
-                                        received.add(frame.readIntLE());
-                                        done.countDown();
-                                    }
-                                });
+                                ch.pipeline()
+                                        .addLast(
+                                                L2Pipeline.frameDecoder(1024),
+                                                new SimpleChannelInboundHandler<ByteBuf>() {
+                                                    @Override
+                                                    protected void channelRead0(
+                                                            ChannelHandlerContext ctx, ByteBuf frame) {
+                                                        received.add(frame.readIntLE());
+                                                        done.countDown();
+                                                    }
+                                                });
                             }
                         })
                         .bind(address)

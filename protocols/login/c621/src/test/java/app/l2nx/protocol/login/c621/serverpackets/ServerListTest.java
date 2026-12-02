@@ -4,14 +4,14 @@
  */
 package app.l2nx.protocol.login.c621.serverpackets;
 
-import static app.l2nx.network.test.GoldenBytes.read;
-import static app.l2nx.network.test.GoldenBytes.written;
+import static app.l2nx.codec.test.GoldenBytes.read;
+import static app.l2nx.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.protocol.login.c621.serverpackets.ServerList.Characters;
 import app.l2nx.protocol.login.c621.serverpackets.ServerList.Server;
 import java.util.List;

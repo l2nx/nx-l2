@@ -6,6 +6,7 @@ package app.l2nx.highfive.network;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.network.bootstrap.L2Pipeline;
@@ -16,7 +17,6 @@ import app.l2nx.network.channel.PipelineNames;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
-import app.l2nx.protocol.game.p267.crypt.GameFrameCipher;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -34,7 +34,7 @@ class GameConnectionTest {
     @BeforeEach
     void setUp() {
         channel = TestChannels.embedded();
-        final GameFrameCipher cipher = new GameFrameCipher();
+        final GameFrameCipher cipher = GameFrameCipher.server();
         final NetworkMetrics metrics = Connections.metrics(channel);
         final OutboundQueue outbound = L2Pipeline.install(channel.pipeline(), cipher, properties, metrics);
         connection = new GameConnection(channel, cipher, outbound, metrics, properties);

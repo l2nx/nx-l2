@@ -6,9 +6,9 @@ package app.l2nx.load.protocol.p267;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.load.bot.intent.Login;
 import app.l2nx.load.protocol.p267.game.GameTicket;
-import app.l2nx.network.codec.PacketDecodeException;
 import app.l2nx.protocol.login.c621.clientpackets.AuthGameGuard;
 import app.l2nx.protocol.login.c621.clientpackets.LoginClientOpcode;
 import app.l2nx.protocol.login.c621.clientpackets.RequestAuthLogin;

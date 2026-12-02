@@ -4,7 +4,7 @@
  */
 package app.l2nx.protocol.game.p267.clientpackets;
 
-import app.l2nx.protocol.game.p267.Bodies;
+import app.l2nx.codec.Bodies;
 import io.netty.buffer.ByteBuf;
 
 /** The slot of the chosen character; the client follows it with 14 bytes nobody reads, which must be present. */

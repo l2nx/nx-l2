@@ -9,6 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.test.GoldenBytes;
 import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.MailAction;
 import app.l2nx.engine.mail.MailRefusal;
@@ -44,8 +46,6 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
-import app.l2nx.network.codec.Frames;
-import app.l2nx.network.test.GoldenBytes;
 import app.l2nx.protocol.game.p267.serverpackets.ExChangePostState;
 import app.l2nx.protocol.game.p267.serverpackets.ExNoticePostArrived;
 import app.l2nx.protocol.game.p267.serverpackets.ExNoticePostSent;

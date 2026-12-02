@@ -22,12 +22,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.network.codec.OutgoingPacket;
 import app.l2nx.network.codec.PacketWriter;
 import io.netty.buffer.ByteBuf;

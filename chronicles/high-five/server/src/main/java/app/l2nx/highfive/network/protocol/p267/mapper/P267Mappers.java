@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
+import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.mapper.mail.MailArrivedMapper;
@@ -16,7 +17,6 @@ import app.l2nx.highfive.network.protocol.p267.mapper.mail.ReceivedMailListMappe
 import app.l2nx.highfive.network.protocol.p267.mapper.mail.ReceivedMailOpenedMapper;
 import app.l2nx.highfive.network.protocol.p267.mapper.mail.SentMailListMapper;
 import app.l2nx.highfive.network.protocol.p267.mapper.mail.SentMailOpenedMapper;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;

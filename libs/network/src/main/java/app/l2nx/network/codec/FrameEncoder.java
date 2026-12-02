@@ -4,6 +4,8 @@
  */
 package app.l2nx.network.codec;
 
+import app.l2nx.codec.FrameCipher;
+import app.l2nx.codec.Frames;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.Direction;
 import io.netty.buffer.ByteBuf;
@@ -11,7 +13,6 @@ import io.netty.buffer.ByteBufAllocator;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
-import io.netty.handler.codec.EncoderException;
 
 /**
  * A broadcast hands every session a {@link Frames#share} of one buffer, so a shared frame is copied before encryption;
@@ -48,28 +49,17 @@ public final class FrameEncoder extends ChannelOutboundHandlerAdapter {
     ByteBuf finish(ByteBufAllocator alloc, ByteBuf frame) {
         ByteBuf target = null;
         try {
-            final int payload = frame.readableBytes() - Frames.HEADER;
-            if (payload < 0) {
-                throw new IllegalArgumentException("Frame of " + frame.readableBytes() + " bytes has no header room");
-            }
-
-            final int encrypted = cipher.encryptedLength(payload);
-            if ((Frames.HEADER + encrypted) > Frames.MAX_LENGTH) {
-                throw new EncoderException(
-                        "Frame of " + (Frames.HEADER + encrypted) + " bytes exceeds the length field");
-            }
-            if (Frames.isShared(frame) || frame.isReadOnly() || (frame.maxWritableBytes() < (encrypted - payload))) {
-                target = alloc.buffer(Frames.HEADER + encrypted);
+            final int length = Frames.sealedLength(frame, cipher);
+            if (Frames.isShared(frame)
+                    || frame.isReadOnly()
+                    || (frame.maxWritableBytes() < (length - frame.readableBytes()))) {
+                target = alloc.buffer(length);
                 target.writeBytes(frame, frame.readerIndex(), frame.readableBytes());
             } else {
-                frame.ensureWritable(encrypted - payload);
                 target = frame;
             }
 
-            final int start = target.readerIndex();
-            cipher.encrypt(target, start + Frames.HEADER, payload);
-            target.writerIndex(start + Frames.HEADER + encrypted);
-            target.setShortLE(start, Frames.HEADER + encrypted);
+            Frames.seal(target, cipher);
             if (target != frame) {
                 frame.release();
             }

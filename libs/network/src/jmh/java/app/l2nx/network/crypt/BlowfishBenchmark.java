@@ -4,6 +4,7 @@
  */
 package app.l2nx.network.crypt;
 
+import app.l2nx.codec.crypt.LittleEndianBlowfishCipher;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.SplittableRandom;

@@ -7,20 +7,16 @@ package app.l2nx.protocol.login.c621.crypt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
-import app.l2nx.network.codec.FrameEncoder;
-import app.l2nx.network.codec.Frames;
-import app.l2nx.network.crypt.LittleEndianBlowfishCipher;
-import app.l2nx.network.crypt.RollingXor;
-import app.l2nx.network.crypt.XorChecksum;
-import app.l2nx.network.metrics.NetworkMetrics;
-import app.l2nx.network.test.TestChannels;
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.crypt.LittleEndianBlowfishCipher;
+import app.l2nx.codec.crypt.RollingXor;
+import app.l2nx.codec.crypt.XorChecksum;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
-import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.buffer.UnpooledByteBufAllocator;
 import java.util.Arrays;
 import java.util.HexFormat;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,12 +28,6 @@ class LoginFrameCipherTest {
     private static final int XOR_KEY = 0x1234ABCD;
 
     private final LoginFrameCipher cipher = LoginFrameCipher.server(SESSION_KEY, () -> XOR_KEY);
-    private final EmbeddedChannel channel = TestChannels.embedded(new FrameEncoder(cipher, NetworkMetrics.noop()));
-
-    @AfterEach
-    void closeChannel() {
-        channel.finishAndReleaseAll();
-    }
 
     @Nested
     class EncryptedLength {
@@ -233,14 +223,14 @@ class LoginFrameCipherTest {
     }
 
     private byte[] encode(byte[] payload) {
-        return encode(Frames.allocate(channel.alloc(), payload.length).writeBytes(payload));
+        return encode(Frames.allocate(UnpooledByteBufAllocator.DEFAULT, payload.length)
+                .writeBytes(payload));
     }
 
     private byte[] encode(ByteBuf frame) {
-        channel.writeOutbound(frame);
-        final ByteBuf written = channel.readOutbound();
-        final byte[] bytes = ByteBufUtil.getBytes(written);
-        written.release();
+        Frames.seal(frame, cipher);
+        final byte[] bytes = ByteBufUtil.getBytes(frame);
+        frame.release();
         return bytes;
     }
 

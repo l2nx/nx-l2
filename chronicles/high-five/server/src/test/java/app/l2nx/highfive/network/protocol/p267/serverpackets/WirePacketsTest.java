@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import static app.l2nx.codec.test.GoldenBytes.written;
 import static app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessageTest.d;
-import static app.l2nx.network.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;

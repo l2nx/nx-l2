@@ -7,9 +7,12 @@ package app.l2nx.network.codec;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.codec.FrameCipher;
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.test.TestAllocators;
+import app.l2nx.codec.test.XorTestCipher;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
-import app.l2nx.network.test.XorTestCipher;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.AbstractByteBufAllocator;
 import io.netty.buffer.ByteBuf;
@@ -19,7 +22,6 @@ import io.netty.buffer.Unpooled;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.embedded.EmbeddedChannel;
-import io.netty.handler.codec.EncoderException;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
@@ -35,7 +37,7 @@ class FrameEncoderTest {
             final UnaryOperator<ByteBuf> share = Frames::share;
             final UnaryOperator<ByteBuf> retainedDuplicate = ByteBuf::retainedDuplicate;
             final UnaryOperator<ByteBuf> retainedSlice = ByteBuf::retainedSlice;
-            return TestChannels.allocators()
+            return TestAllocators.all()
                     .flatMap(alloc -> Stream.of(
                             Arguments.of(alloc, "share", share),
                             Arguments.of(alloc, "retainedDuplicate", retainedDuplicate),
@@ -43,7 +45,7 @@ class FrameEncoderTest {
         }
 
         @ParameterizedTest
-        @MethodSource("app.l2nx.network.test.TestChannels#allocators")
+        @MethodSource("app.l2nx.codec.test.TestAllocators#all")
         void finish_shouldEncryptInPlace_whenBufferIsNotShared(ByteBufAllocator alloc) {
             final ByteBuf frame = payload(alloc, 0x11);
 
@@ -73,7 +75,7 @@ class FrameEncoderTest {
         }
 
         @ParameterizedTest
-        @MethodSource("app.l2nx.network.test.TestChannels#allocators")
+        @MethodSource("app.l2nx.codec.test.TestAllocators#all")
         void finish_shouldEncryptTheLastHolderInPlace_afterTheOthersReleased(ByteBufAllocator alloc) {
             final ByteBuf original = payload(alloc, 0x11);
             final ByteBuf last = Frames.share(original);
@@ -87,7 +89,7 @@ class FrameEncoderTest {
         }
 
         @ParameterizedTest
-        @MethodSource("app.l2nx.network.test.TestChannels#allocators")
+        @MethodSource("app.l2nx.codec.test.TestAllocators#all")
         void finish_shouldGrowForPadding_whenCipherNeedsTailroom(ByteBufAllocator alloc) {
             final ByteBuf frame = alloc.buffer(5)
                     .writeZero(Frames.HEADER)
@@ -103,7 +105,7 @@ class FrameEncoderTest {
         }
 
         @ParameterizedTest
-        @MethodSource("app.l2nx.network.test.TestChannels#allocators")
+        @MethodSource("app.l2nx.codec.test.TestAllocators#all")
         void finish_shouldReleaseAndFail_whenFrameHasNoHeaderRoom(ByteBufAllocator alloc) {
             final ByteBuf frame = alloc.buffer(1).writeByte(1);
 
@@ -132,8 +134,22 @@ class FrameEncoderTest {
 
             assertThatThrownBy(() -> new FrameEncoder(new XorTestCipher(8), NetworkMetrics.noop())
                             .finish(UnpooledByteBufAllocator.DEFAULT, frame))
-                    .isInstanceOf(EncoderException.class);
+                    .isInstanceOf(IllegalArgumentException.class);
             assertThat(frame.refCnt()).isZero();
+        }
+
+        @Test
+        void finish_shouldFailBeforeCopying_whenASharedFrameExceedsTheLengthField() {
+            final ByteBuf original = oversize();
+            final ByteBuf shared = Frames.share(original);
+            final CountingAllocator alloc = new CountingAllocator();
+
+            assertThatThrownBy(() -> new FrameEncoder(FrameCipher.NONE, NetworkMetrics.noop()).finish(alloc, shared))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            assertThat(alloc.allocations).isZero();
+            assertThat(original.refCnt()).isEqualTo(1);
+            original.release();
         }
     }
 
@@ -167,7 +183,7 @@ class FrameEncoderTest {
             final ChannelFuture written = channel.writeOneOutbound(frame);
             channel.flushOutbound();
 
-            assertThat(written.cause()).isInstanceOf(EncoderException.class);
+            assertThat(written.cause()).isInstanceOf(IllegalArgumentException.class);
             assertThat(frame.refCnt()).isZero();
             assertThat((Object) channel.readOutbound()).isNull();
             channel.finishAndReleaseAll();
@@ -187,7 +203,27 @@ class FrameEncoderTest {
         return frame;
     }
 
-    /** Hands out buffers that cannot grow past one byte, so copying a frame into them fails. */
+    private static final class CountingAllocator extends AbstractByteBufAllocator {
+        private int allocations;
+
+        @Override
+        protected ByteBuf newHeapBuffer(int initialCapacity, int maxCapacity) {
+            allocations++;
+            return Unpooled.buffer(initialCapacity, maxCapacity);
+        }
+
+        @Override
+        protected ByteBuf newDirectBuffer(int initialCapacity, int maxCapacity) {
+            allocations++;
+            return Unpooled.directBuffer(initialCapacity, maxCapacity);
+        }
+
+        @Override
+        public boolean isDirectBufferPooled() {
+            return false;
+        }
+    }
+
     private static final class OneByteAllocator extends AbstractByteBufAllocator {
         @Override
         protected ByteBuf newHeapBuffer(int initialCapacity, int maxCapacity) {

@@ -4,14 +4,14 @@
  */
 package app.l2nx.highfive.network.protocol;
 
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
-import app.l2nx.network.codec.Frames;
-import app.l2nx.network.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import java.util.List;

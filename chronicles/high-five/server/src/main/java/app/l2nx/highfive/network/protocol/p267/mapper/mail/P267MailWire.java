@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper.mail;
 
+import app.l2nx.codec.Frames;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.engine.mail.view.Augmentation;
@@ -15,7 +16,6 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.logging.RateLimitedLog;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.ItemBlock;
 import app.l2nx.protocol.game.p267.serverpackets.PostSender;
 import java.time.Instant;

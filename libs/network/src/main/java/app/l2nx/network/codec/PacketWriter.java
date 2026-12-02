@@ -4,6 +4,7 @@
  */
 package app.l2nx.network.codec;
 
+import app.l2nx.codec.Wire;
 import io.netty.buffer.ByteBuf;
 
 public final class PacketWriter {

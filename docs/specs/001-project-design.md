@@ -42,9 +42,10 @@ and 1005 MIT Java files in the core, plus 924 GPLv3 and 367 MIT scripts.
 
 **GPLv3 is pushed out, not kept** ([#1](https://github.com/l2nx/nx-l2/issues/1)):
 
-- **`libs/*` and `engine/*` hold no GPLv3 file.** They are Apache 2.0 / MIT from the first commit and can be
-  published as permissive artifacts for any emulator. A Mobius GPLv3 file needed there is rewritten first; until
-  then it stays in its chronicle.
+- **`libs/*`, `engine/*` and `protocols/*` hold no GPLv3 file.** They are Apache 2.0 / MIT from the first commit and
+  can be published as permissive artifacts for any emulator; `protocols/*` and the codec library under them are
+  published ([spec 008 §8](008-network.md#published-protocol-modules)). A Mobius GPLv3 file needed there is rewritten
+  first; until then it stays in its chronicle. CI fails on a GPLv3 file in any of them.
 - **A chronicle module turns permissive when its last GPLv3 file is rewritten.** CI prints the GPLv3 file count
   per module from the SPDX headers (§2, REUSE).
 - **While GPLv3 files remain, the build is distributed under GPLv3:** anyone may distribute and modify it, with
@@ -186,6 +187,7 @@ The move is mechanical because a chronicle is one self-contained directory (§4)
 ```
 libs/                 knows no game rules; reusable by any server
   boot                app.l2nx.boot        Spring Boot auto-configuration shared by the servers
+  codec               app.l2nx.codec       wire codec: packet reader and writer, frames, cipher primitives over Netty buffers
   database            app.l2nx.database    schema check, Instant/timestamptz bridge, PostgreSQL test fixtures (spec 006)
   logging             app.l2nx.logging     rate-limited log shared by servers, the network library and load bots
   network             app.l2nx.network     Netty transport (framing, pipeline, limits, server/client) over the codec library
@@ -223,9 +225,9 @@ What goes where:
 
 - **`libs/`** holds infrastructure that knows no game rules. Login and every game server use it.
 - **`protocols/`** holds the wire of each client protocol, used by the servers and the load bots alike. Its
-  modules and the codec library under them (packet reader and writer over `ByteBuf`, cipher primitives, split
-  from the transport in `libs/network`) are published to `maven-oss` for clients outside this repository
-  ([spec 008 §8](008-network.md#published-protocol-modules)).
+  modules and the codec library under them (`libs/codec`: packet reader and writer over `ByteBuf`, frames, cipher
+  primitives; the transport `libs/network` builds on it) are published to `maven-oss` for clients outside this
+  repository ([spec 008 §8](008-network.md#published-protocol-modules)).
 - **`engine/`** knows _how_: moving, seeing a target, talking to L2NX.
 - **`chronicles/<chronicle>/server`** knows _what_ the chronicle is: classes, damage formulas, enchanting,
   olympiad, the chronicle's client packets. Today almost all Mobius code lands here; it moves into `engine/`

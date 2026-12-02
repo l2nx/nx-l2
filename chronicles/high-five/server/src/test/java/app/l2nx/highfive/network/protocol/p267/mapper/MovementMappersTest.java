@@ -6,9 +6,9 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.test.GoldenBytes;
 import app.l2nx.highfive.movement.view.PositionCorrected;
-import app.l2nx.network.codec.Frames;
-import app.l2nx.network.test.GoldenBytes;
 import app.l2nx.protocol.game.p267.serverpackets.ValidateLocation;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;

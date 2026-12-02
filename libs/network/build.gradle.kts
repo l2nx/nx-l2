@@ -5,6 +5,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":libs:codec"))
     api(libs.netty.handler)
     api(libs.netty.codec.base)
     api(libs.micrometer.core)
@@ -25,6 +26,7 @@ dependencies {
 
     testImplementation(libs.spring.boot.starter.test)
 
+    testFixturesApi(testFixtures(project(":libs:codec")))
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
     testFixturesApi(libs.netty.handler)
     testFixturesApi(platform(libs.junit.bom))

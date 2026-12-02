@@ -7,11 +7,11 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
-import app.l2nx.network.codec.PacketDecodeException;
 import app.l2nx.protocol.game.p267.clientpackets.CannotMoveAnymore;
 import app.l2nx.protocol.game.p267.clientpackets.MoveToLocation;
 import app.l2nx.protocol.game.p267.clientpackets.ValidatePosition;

@@ -4,6 +4,7 @@
  */
 package app.l2nx.network.channel;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.metrics.model.DropReason;
 import io.netty.channel.ChannelHandler.Sharable;
@@ -47,7 +48,9 @@ public final class TailExceptionHandler extends ChannelInboundHandlerAdapter {
      * is a bug whose stack trace is needed.
      */
     public static boolean isExpected(Throwable cause) {
-        return (cause instanceof IOException) || (cause instanceof DecoderException);
+        return (cause instanceof IOException)
+                || (cause instanceof PacketDecodeException)
+                || (cause instanceof DecoderException);
     }
 
     @Override

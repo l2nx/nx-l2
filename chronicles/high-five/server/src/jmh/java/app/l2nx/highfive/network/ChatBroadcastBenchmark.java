@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.network;
 
+import app.l2nx.codec.Frames;
+import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.chat.ChatType;
@@ -11,12 +13,10 @@ import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.network.channel.OutboundQueue;
 import app.l2nx.network.codec.FrameEncoder;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
-import app.l2nx.protocol.game.p267.crypt.GameFrameCipher;
-import app.l2nx.protocol.game.p267.crypt.GameXorKeys;
+import app.l2nx.protocol.game.p267.GameXorKeys;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -39,8 +39,8 @@ import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 
 /**
- * One chat line to N p267 game connections, from {@link Audience#emit} to the bytes the encoder writes, each connection
- * mapping and serializing its own frame: the baseline a replicated fan-out is measured against.
+ * One chat line to N p267 game connections, from {@link Audience#emit} to the bytes the encoder writes; each connection
+ * maps and serializes its own frame.
  */
 @State(Scope.Thread)
 @BenchmarkMode(Mode.AverageTime)
@@ -67,8 +67,8 @@ public class ChatBroadcastBenchmark {
         final P267Adapter adapter = new P267Adapter();
         final List<byte[]> keys = new ArrayList<>(viewers);
         for (int i = 0; i < viewers; i++) {
-            final byte[] key = GameXorKeys.getRandomKey();
-            final GameFrameCipher cipher = new GameFrameCipher();
+            final byte[] key = GameXorKeys.random();
+            final GameFrameCipher cipher = GameFrameCipher.server();
             cipher.setKey(key);
             final NetworkMetrics metrics = NetworkMetrics.noop();
             final OutboundQueue outbound = new OutboundQueue(NetworkProperties.defaults(), metrics);

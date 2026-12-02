@@ -6,7 +6,7 @@ package app.l2nx.network.channel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.network.test.TestChannels;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;

@@ -4,6 +4,9 @@
  */
 package app.l2nx.network.codec;
 
+import app.l2nx.codec.FrameCipher;
+import app.l2nx.codec.Wire;
+import app.l2nx.network.bootstrap.L2Pipeline;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.channel.ChannelHandlerContext;
@@ -44,7 +47,7 @@ public class FrameDecodeBenchmark {
         sink = blackhole;
         final FrameCipher cipher = new FrameEncoderBenchmark.GameXorShape();
         channel = new EmbeddedChannel(
-                Frames.decoder(16 * 1024), new CipherDecoder(cipher), new ChannelInboundHandlerAdapter() {
+                L2Pipeline.frameDecoder(16 * 1024), new CipherDecoder(cipher), new ChannelInboundHandlerAdapter() {
                     @Override
                     public void channelRead(ChannelHandlerContext ctx, Object msg) {
                         final ByteBuf frame = (ByteBuf) msg;

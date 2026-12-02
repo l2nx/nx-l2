@@ -4,7 +4,7 @@
  */
 package app.l2nx.protocol.login.c621.clientpackets;
 
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 

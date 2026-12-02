@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.DeleteFailure;
@@ -30,7 +31,6 @@ import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.login.view.AuthenticationFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.network.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.CharCreateFail;
 import app.l2nx.protocol.game.p267.serverpackets.CharCreateOk;
 import app.l2nx.protocol.game.p267.serverpackets.CharDeleteFail;

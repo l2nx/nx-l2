@@ -4,7 +4,7 @@
  */
 package app.l2nx.protocol.game.p267.serverpackets;
 
-import app.l2nx.network.codec.CodeTable;
+import app.l2nx.codec.CodeTable;
 
 public enum PostState {
     DELETED(0),

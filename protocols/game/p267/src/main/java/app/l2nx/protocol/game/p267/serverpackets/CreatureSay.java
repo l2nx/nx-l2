@@ -4,9 +4,9 @@
  */
 package app.l2nx.protocol.game.p267.serverpackets;
 
-import app.l2nx.network.codec.PacketDecodeException;
-import app.l2nx.network.codec.Wire;
-import app.l2nx.protocol.game.p267.Bodies;
+import app.l2nx.codec.Bodies;
+import app.l2nx.codec.PacketDecodeException;
+import app.l2nx.codec.Wire;
 import app.l2nx.protocol.game.p267.ChatChannel;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
@@ -16,8 +16,6 @@ import java.util.Objects;
 import lombok.Builder;
 
 /**
- * Chat, NPC speech and announcements.
- *
  * @param senderId the speaker's object id, 0 for none
  * @param senderName written when set; otherwise {@code senderNameId} names the speaker
  * @param messageId an NPC string id, {@link #NO_MESSAGE} for free text

@@ -6,6 +6,7 @@ package app.l2nx.highfive.network;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
@@ -17,7 +18,6 @@ import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.RecordingExecutor;
 import app.l2nx.network.test.TestChannels;
-import app.l2nx.protocol.game.p267.crypt.GameFrameCipher;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.time.Instant;
@@ -41,7 +41,7 @@ class GameClientAdapterTest {
         final OutboundQueue outbound = new OutboundQueue(NetworkProperties.defaults(), metrics);
         channel.pipeline().addLast(executor, outbound);
         final GameConnection connection =
-                new GameConnection(channel, new GameFrameCipher(), outbound, metrics, NetworkProperties.defaults());
+                new GameConnection(channel, GameFrameCipher.server(), outbound, metrics, NetworkProperties.defaults());
         connection.accept(new StubAdapter("stub", 273, 0), 273);
         port = new GameClientAdapter(connection);
     }

@@ -164,13 +164,13 @@ flowchart TB
 
 ## Layout
 
-The target layout; the repository has `libs/boot`, `libs/database`, `libs/gslink`, `libs/logging`, `libs/network`, `engine/core`, `engine/mail`,
-`protocols/login/c621`, `protocols/game/p267`, `login/`, `chronicles/high-five/` and `tools/load/`.
+The target layout; the repository has `libs/boot`, `libs/codec`, `libs/database`, `libs/gslink`, `libs/logging`, `libs/network`, `engine/core`, `engine/mail`,
+`protocols/login/c621`, `protocols/game/p267`, `protocols/game/p557`, `login/`, `chronicles/high-five/` and `tools/load/`.
 
 ```
-libs/          infrastructure with no Lineage 2 knowledge: boot, database, gslink (login-link transport), logging, network, telemetry
+libs/          infrastructure with no Lineage 2 knowledge: boot, codec (strings, frames, game frame cipher), database, gslink (login-link transport), logging, network, telemetry
 engine/        mechanics shared by every chronicle: geo, L2NX adapter host, shared core, mail
-protocols/     one wire protocol each: opcodes, packet codecs, keys and frame cipher, shared by servers and load bots
+protocols/     one wire protocol each: opcodes, packet codecs, keys (login: also its frame cipher), shared by servers and load bots
 login/         one login server for every chronicle
 chronicles/    one self-contained directory per chronicle: server, scripts, datapack, boot
 tools/         data preparation from the operator's own client; load/: the load harness (spec 009)

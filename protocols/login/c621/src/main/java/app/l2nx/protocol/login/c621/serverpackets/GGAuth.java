@@ -26,7 +26,7 @@
  */
 package app.l2nx.protocol.login.c621.serverpackets;
 
-import app.l2nx.network.codec.PacketDecodeException;
+import app.l2nx.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 
 /** The answer to {@code AuthGameGuard}: the session id, then four reserved words of zero. */
