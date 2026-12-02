@@ -416,10 +416,11 @@ class LoginServerLinkTest {
 
         @Test
         void authenticate_shouldReportTheLinkDownAndLeaveRegisterFirst_whenTheStreamOpens() throws Exception {
-            connectEntered = new CountDownLatch(1);
+            final CountDownLatch entered = new CountDownLatch(1);
+            connectEntered = entered;
             connectReleased = new CountDownLatch(1);
             final Thread starting = Thread.ofPlatform().start(() -> link.start(GAME_PORT));
-            assertThat(connectEntered.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
 
             final boolean actual = link.authenticate(REQUEST, "player", KEY);
 
