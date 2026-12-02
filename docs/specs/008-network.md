@@ -369,12 +369,13 @@ conditional fields and nested loops and has no Java writer.
   Essence 557 client, shared by its server adapter ([#28](https://github.com/l2nx/nx-l2/issues/28)) and by external
   clients. `p557` holds what a session needs from
   the login to the world (`ProtocolVersion` to `EnterWorld`), the heartbeat (`NetPing`), the character's status
-  (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`), the session commands
+  (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`), the characters and clans in sight
+  (`ExCharInfo`, `PledgeInfo`), the session commands
   (`Logout`, `RequestRestartPoint`, `Appearing`, `ExAutoPlaySetting`) and the server's closing packets. A record
   carries only the fields its reference sources settle: what follows them is ignored on read and not sent on write
   (the tail of `CharSelected`), and a value no source gives is written as 0 (the last bytes of `KeyPacket`).
-  `UserInfo` reads its components up to the position and skips the others by their size, since later components
-  may come without one. A protection layer in front of the server (an outer cipher, padding of the first frames, the
+  `UserInfo` reads its components up to the inventory limit (`0x15`) and skips the unmodelled ones by their size,
+  since the components after it may come without one. An empty title or alliance name on the wire reads as `null`. A protection layer in front of the server (an outer cipher, padding of the first frames, the
   HWID format) is not part of the protocol: the client that faces it adds it.
 
 #### Published protocol modules

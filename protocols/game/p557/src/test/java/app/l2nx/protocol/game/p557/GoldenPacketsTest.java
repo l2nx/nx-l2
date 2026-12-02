@@ -22,11 +22,13 @@ import app.l2nx.protocol.game.p557.clientpackets.RequestRestartPoint;
 import app.l2nx.protocol.game.p557.serverpackets.CharSelected;
 import app.l2nx.protocol.game.p557.serverpackets.CharSelectionInfo;
 import app.l2nx.protocol.game.p557.serverpackets.Die;
+import app.l2nx.protocol.game.p557.serverpackets.ExCharInfo;
 import app.l2nx.protocol.game.p557.serverpackets.ExItemScore;
 import app.l2nx.protocol.game.p557.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p557.serverpackets.KeyPacket;
 import app.l2nx.protocol.game.p557.serverpackets.LogOutOk;
 import app.l2nx.protocol.game.p557.serverpackets.NetPing;
+import app.l2nx.protocol.game.p557.serverpackets.PledgeInfo;
 import app.l2nx.protocol.game.p557.serverpackets.Revive;
 import app.l2nx.protocol.game.p557.serverpackets.ServerClose;
 import app.l2nx.protocol.game.p557.serverpackets.ServerCloseSocket;
@@ -114,11 +116,13 @@ class GoldenPacketsTest {
         server(goldens, "CharSelected", CHAR_SELECTED, CharSelected::read);
         server(goldens, "CharSelectionInfo", CHAR_SELECTION_INFO, CharSelectionInfo::read);
         server(goldens, "Die", DIE, Die::read);
+        server(goldens, "ExCharInfo", EX_CHAR_INFO, ExCharInfo::read);
         server(goldens, "ExItemScore", EX_ITEM_SCORE, ExItemScore::read);
         server(goldens, "KeyPacket", KEY, KeyPacket::read);
         server(goldens, "KeyPacketRefused", KeyPacket.REFUSED, KeyPacket::read);
         server(goldens, "LogOutOk", LogOutOk.INSTANCE, LogOutOk::read);
         server(goldens, "NetPing", new NetPing(0x1234), NetPing::read);
+        server(goldens, "PledgeInfo", PLEDGE_INFO, PledgeInfo::read);
         server(goldens, "Revive", new Revive(0x10000001), Revive::read);
         server(goldens, "ServerClose", ServerClose.INSTANCE, ServerClose::read);
         server(goldens, "ServerCloseSocket", ServerCloseSocket.INSTANCE, ServerCloseSocket::read);
@@ -190,6 +194,25 @@ class GoldenPacketsTest {
             .hideAnimation(false)
             .build();
 
+    private static final ExCharInfo EX_CHAR_INFO = ExCharInfo.builder()
+            .objectId(0x10000002)
+            .race(5)
+            .sex(1)
+            .rootClassId(192)
+            .pvpFlag(1)
+            .reputation(-120)
+            .title("Hunter")
+            .clanId(0x10000010)
+            .allianceId(0x10000020)
+            .classId(193)
+            .x(-71338)
+            .y(258271)
+            .z(-3104)
+            .vehicleId(0)
+            .name("Bob")
+            .dead(true)
+            .build();
+
     private static final ExItemScore EX_ITEM_SCORE = ExItemScore.builder()
             .gearScore(15000)
             .equipment(9000)
@@ -204,6 +227,13 @@ class GoldenPacketsTest {
             .key(bytes("0102030405060708"))
             .encrypted(true)
             .serverId(3)
+            .build();
+
+    private static final PledgeInfo PLEDGE_INFO = PledgeInfo.builder()
+            .serverId(2)
+            .clanId(0x10000010)
+            .clanName("Knights")
+            .allianceName("Order")
             .build();
 
     private static final StatusUpdate STATUS_UPDATE = StatusUpdate.builder()
@@ -257,6 +287,22 @@ class GoldenPacketsTest {
                     .z(-3104)
                     .vehicleId(0)
                     .build())
+            .clan(UserInfo.Clan.builder()
+                    .title("Hunter")
+                    .clanId(0x10000010)
+                    .allianceId(0x10000020)
+                    .build())
+            .social(UserInfo.Social.builder()
+                    .pvpFlag(1)
+                    .reputation(-120)
+                    .noblesse(true)
+                    .hero(true)
+                    .pkKills(1)
+                    .pvpKills(2)
+                    .build())
+            .vitalityFame(
+                    UserInfo.VitalityFame.builder().vitality(140_000).fame(500).build())
+            .inventoryLimit(125)
             .build();
 
     private static final UserInfo USER_INFO_PARTIAL = UserInfo.builder()

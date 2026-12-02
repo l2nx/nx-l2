@@ -18,6 +18,7 @@ public enum GameServerOpcode {
     VERSION_CHECK(0x2E),
     USER_INFO(0x32),
     LOG_OUT_OK(0x84),
+    PLEDGE_INFO(0x89),
     SERVER_CLOSE_SOCKET(0xB0),
     NET_PING(0xD9);
 

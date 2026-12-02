@@ -12,9 +12,8 @@ import java.util.Objects;
 import lombok.Builder;
 
 /**
- * The player's own character as bit-mask-announced components; a component left out is {@code null}. Each but the
- * relation carries a leading size short: read skips unknown components by it and stops after the position, since some
- * servers send later components without a size.
+ * Bit-mask-announced components, {@code null} when absent; all but the relation carry a leading size short. Read
+ * stops after the inventory limit (later components may lack a size); values not carried are written as 0.
  */
 @Builder(toBuilder = true)
 public record UserInfo(
@@ -23,7 +22,11 @@ public record UserInfo(
         BasicInfo basicInfo,
         MaxPoints maxPoints,
         CurrentPoints currentPoints,
-        Position position)
+        Position position,
+        Clan clan,
+        Social social,
+        VitalityFame vitalityFame,
+        Integer inventoryLimit)
         implements GameServerPacket {
     public static final int COMPONENTS = 30;
 
@@ -32,6 +35,12 @@ public record UserInfo(
     private static final int MAX_POINTS = 0x03;
     private static final int CURRENT_POINTS = 0x04;
     private static final int POSITION = 0x0A;
+    private static final int CLAN = 0x0F;
+    private static final int SOCIAL = 0x10;
+    private static final int VITALITY_FAME = 0x11;
+    private static final int INVENTORY_LIMIT = 0x15;
+    private static final int LAST_READ = INVENTORY_LIMIT;
+    private static final int HERO = 2;
 
     private static final int MASK_BYTES = (COMPONENTS + 7) / 8;
     private static final int SIZE = 2;
@@ -41,6 +50,17 @@ public record UserInfo(
     private static final int MAX_POINTS_BYTES = SIZE + (3 * 4);
     private static final int CURRENT_POINTS_BYTES = SIZE + (3 * 4) + (2 * 8) + 8 + 1;
     private static final int POSITION_BYTES = SIZE + (4 * 4);
+    // Clan subunit, the two clan icons, privileges, leader, alliance icon and the matching room around the ids.
+    private static final int CLAN_BYTES = SIZE + 2 + 2 + (4 * 4) + 1 + (2 * 4) + 1;
+    // Social class, then recommendations, AFK animation and two unknown values after the kills.
+    private static final int SOCIAL_BYTES = SIZE + 1 + 4 + 3 + (2 * 4) + (2 * 2) + (3 * 4);
+    private static final int SOCIAL_TAIL = (2 * 2) + (3 * 4);
+    // Vitality bonus between the values; raid points, henna gauge and two unknown bytes after them.
+    private static final int VITALITY_FAME_BYTES = SIZE + 4 + 1 + 4 + 4 + 1 + 2 + 1;
+    private static final int VITALITY_FAME_TAIL = 4 + 1 + 2 + 1;
+    // Mount before the limit; cursed weapon level and two unknown values after it.
+    private static final int INVENTORY_LIMIT_BYTES = SIZE + 2 + 4 + 1 + (2 * 4);
+    private static final int INVENTORY_LIMIT_TAIL = 1 + (2 * 4);
 
     @Builder(toBuilder = true)
     public record BasicInfo(String name, boolean gm, int race, int sex, int rootClassId, int classId, int level) {
@@ -60,6 +80,25 @@ public record UserInfo(
     @Builder(toBuilder = true)
     public record Position(int x, int y, int z, int vehicleId) {}
 
+    /**
+     * @param title {@code null} for none
+     * @param clanId 0 outside a clan
+     * @param allianceId 0 outside an alliance
+     */
+    @Builder(toBuilder = true)
+    public record Clan(String title, int clanId, int allianceId) {
+        public Clan {
+            OptionalText.requireNotEmpty(title, "title");
+        }
+    }
+
+    /** @param reputation signed: negative is the player-kill penalty */
+    @Builder(toBuilder = true)
+    public record Social(int pvpFlag, int reputation, boolean noblesse, boolean hero, int pkKills, int pvpKills) {}
+
+    @Builder(toBuilder = true)
+    public record VitalityFame(int vitality, int fame) {}
+
     public static UserInfo read(ByteBuf body) {
         return Bodies.parse("UserInfo", body, in -> {
             final UserInfoBuilder packet = UserInfo.builder().objectId(in.readIntLE());
@@ -67,7 +106,7 @@ public record UserInfo(
             final int bits = in.readUnsignedShortLE();
             final int mask = in.readerIndex();
             in.skipBytes((bits + 7) / 8);
-            for (int component = 0; component <= Math.min(bits - 1, POSITION); component++) {
+            for (int component = 0; component <= Math.min(bits - 1, LAST_READ); component++) {
                 if (!present(in, mask, component)) {
                     continue;
                 }
@@ -86,6 +125,10 @@ public record UserInfo(
                     case MAX_POINTS -> packet.maxPoints(readMaxPoints(in.readSlice(length)));
                     case CURRENT_POINTS -> packet.currentPoints(readCurrentPoints(in.readSlice(length)));
                     case POSITION -> packet.position(readPosition(in.readSlice(length)));
+                    case CLAN -> packet.clan(readClan(in.readSlice(length)));
+                    case SOCIAL -> packet.social(readSocial(in.readSlice(length)));
+                    case VITALITY_FAME -> packet.vitalityFame(readVitalityFame(in.readSlice(length)));
+                    case INVENTORY_LIMIT -> packet.inventoryLimit(readInventoryLimit(in.readSlice(length)));
                     default -> in.skipBytes(length);
                 }
             }
@@ -118,6 +161,22 @@ public record UserInfo(
         if (position != null) {
             mark(mask, POSITION);
             hint += POSITION_BYTES;
+        }
+        if (clan != null) {
+            mark(mask, CLAN);
+            hint += clanBytes(clan);
+        }
+        if (social != null) {
+            mark(mask, SOCIAL);
+            hint += SOCIAL_BYTES;
+        }
+        if (vitalityFame != null) {
+            mark(mask, VITALITY_FAME);
+            hint += VITALITY_FAME_BYTES;
+        }
+        if (inventoryLimit != null) {
+            mark(mask, INVENTORY_LIMIT);
+            hint += INVENTORY_LIMIT_BYTES;
         }
         out.writeIntLE(hint);
         out.writeShortLE(COMPONENTS);
@@ -159,6 +218,39 @@ public record UserInfo(
             out.writeIntLE(position.z());
             out.writeIntLE(position.vehicleId());
         }
+        if (clan != null) {
+            out.writeShortLE(clanBytes(clan));
+            OptionalText.writeSized(out, clan.title());
+            out.writeShortLE(0);
+            out.writeIntLE(clan.clanId());
+            out.writeZero((3 * 4) + 1);
+            out.writeIntLE(clan.allianceId());
+            out.writeZero(4 + 1);
+        }
+        if (social != null) {
+            out.writeShortLE(SOCIAL_BYTES);
+            out.writeByte(social.pvpFlag());
+            out.writeIntLE(social.reputation());
+            out.writeByte(social.noblesse() ? 1 : 0);
+            out.writeByte(social.hero() ? HERO : 0);
+            out.writeByte(0);
+            out.writeIntLE(social.pkKills());
+            out.writeIntLE(social.pvpKills());
+            out.writeZero(SOCIAL_TAIL);
+        }
+        if (vitalityFame != null) {
+            out.writeShortLE(VITALITY_FAME_BYTES);
+            out.writeIntLE(vitalityFame.vitality());
+            out.writeByte(0);
+            out.writeIntLE(vitalityFame.fame());
+            out.writeZero(VITALITY_FAME_TAIL);
+        }
+        if (inventoryLimit != null) {
+            out.writeShortLE(INVENTORY_LIMIT_BYTES);
+            out.writeShortLE(0);
+            out.writeIntLE(inventoryLimit);
+            out.writeZero(INVENTORY_LIMIT_TAIL);
+        }
     }
 
     private static boolean present(ByteBuf in, int mask, int component) {
@@ -171,6 +263,10 @@ public record UserInfo(
 
     private static int basicInfoBytes(BasicInfo basicInfo) {
         return BASIC_INFO_BYTES + (2 * basicInfo.name().length());
+    }
+
+    private static int clanBytes(Clan clan) {
+        return CLAN_BYTES + (2 * OptionalText.units(clan.title()));
     }
 
     private static BasicInfo readBasicInfo(ByteBuf in) {
@@ -211,5 +307,38 @@ public record UserInfo(
                 .z(in.readIntLE())
                 .vehicleId(in.readIntLE())
                 .build();
+    }
+
+    private static Clan readClan(ByteBuf in) {
+        final String title = OptionalText.readSized(in);
+        in.skipBytes(2);
+        final int clanId = in.readIntLE();
+        in.skipBytes((3 * 4) + 1);
+        return Clan.builder()
+                .title(title)
+                .clanId(clanId)
+                .allianceId(in.readIntLE())
+                .build();
+    }
+
+    private static Social readSocial(ByteBuf in) {
+        final Social.SocialBuilder social = Social.builder()
+                .pvpFlag(in.readUnsignedByte())
+                .reputation(in.readIntLE())
+                .noblesse(in.readByte() != 0)
+                .hero(in.readByte() != 0);
+        in.skipBytes(1);
+        return social.pkKills(in.readIntLE()).pvpKills(in.readIntLE()).build();
+    }
+
+    private static VitalityFame readVitalityFame(ByteBuf in) {
+        final int vitality = in.readIntLE();
+        in.skipBytes(1);
+        return VitalityFame.builder().vitality(vitality).fame(in.readIntLE()).build();
+    }
+
+    private static int readInventoryLimit(ByteBuf in) {
+        in.skipBytes(2);
+        return in.readIntLE();
     }
 }
