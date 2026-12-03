@@ -54,16 +54,9 @@ public final class Wire {
     }
 
     public static String readSizedString(ByteBuf buf) {
-        return readSizedString(buf, Integer.MAX_VALUE);
-    }
-
-    public static String readSizedString(ByteBuf buf, int maxChars) {
         final int length = buf.readUnsignedShortLE();
         if (length > (buf.readableBytes() / 2)) {
             throw new PacketDecodeException("String of " + length + " characters runs past the frame");
-        }
-        if (length > maxChars) {
-            throw new PacketDecodeException("String longer than " + maxChars + " characters");
         }
         final StringBuilder text = new StringBuilder(length);
         for (int i = 0; i < length; i++) {

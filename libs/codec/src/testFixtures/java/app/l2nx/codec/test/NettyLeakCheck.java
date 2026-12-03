@@ -11,8 +11,7 @@ import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
 /**
- * Checks for leaked buffers once, after the JVM's last test: the check's forced full GC stalls parallel tests, so a
- * per-container check cost seconds.
+ * Checks for leaked buffers once, after the JVM's last test: the forced full GC stalls parallel tests.
  */
 public final class NettyLeakCheck implements BeforeAllCallback {
     private static final int TRIGGER_ALLOCATIONS = 64;

@@ -203,10 +203,6 @@ class ServerListTest {
                     .build();
         }
 
-        /**
-         * The body as the server's decrypted session frame carries it: after the packet come zeros up to the length
-         * the server pads to, the checksum in the last word.
-         */
         private static String framed(String body) {
             final byte[] packet = bytes("04" + body);
             final int withHeader = packet.length + SESSION_HEADER;

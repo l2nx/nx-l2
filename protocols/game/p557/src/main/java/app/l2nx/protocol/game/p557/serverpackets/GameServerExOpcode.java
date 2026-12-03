@@ -7,7 +7,6 @@ package app.l2nx.protocol.game.p557.serverpackets;
 import app.l2nx.codec.CodeTable;
 import io.netty.buffer.ByteBuf;
 
-/** Extended server opcodes: the {@link #PREFIX} byte, then the opcode as a little-endian short. */
 public enum GameServerExOpcode {
     EX_CHAR_INFO(0x257),
     EX_ITEM_SCORE(0x390);

@@ -6,7 +6,6 @@ package app.l2nx.protocol.game.p557.serverpackets;
 
 import app.l2nx.codec.CodeTable;
 
-/** Server opcodes that have a record. */
 public enum GameServerOpcode {
     DIE(0x00),
     REVIVE(0x01),

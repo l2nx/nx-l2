@@ -34,7 +34,6 @@ tasks.withType<Javadoc>().configureEach {
     (options as StandardJavadocDocletOptions).addStringOption("Xdoclint:-missing", "-quiet")
 }
 
-// Publishing builds the javadoc jar; failing it here keeps a broken doc from reaching a release tag.
 tasks.named("check") { dependsOn("javadoc") }
 
 // Test fixtures serve this build's tests only.

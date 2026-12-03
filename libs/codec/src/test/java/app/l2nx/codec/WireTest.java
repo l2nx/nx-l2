@@ -64,7 +64,7 @@ class WireTest {
             Wire.writeSizedString(buf, "Ab");
 
             assertThat(ByteBufUtil.getBytes(buf)).containsExactly(2, 0, 'A', 0, 'b', 0);
-            assertThat(Wire.readSizedString(buf, 2)).isEqualTo("Ab");
+            assertThat(Wire.readSizedString(buf)).isEqualTo("Ab");
             assertThat(buf.isReadable()).isFalse();
             buf.release();
         }
@@ -73,18 +73,9 @@ class WireTest {
         void readSizedString_shouldFail_whenTheCountExceedsTheBody() {
             final ByteBuf buf = Unpooled.buffer().writeShortLE(2).writeShortLE('A');
 
-            assertThatThrownBy(() -> Wire.readSizedString(buf, 2))
+            assertThatThrownBy(() -> Wire.readSizedString(buf))
                     .isInstanceOf(PacketDecodeException.class)
                     .hasMessage("String of 2 characters runs past the frame");
-            buf.release();
-        }
-
-        @Test
-        void readSizedString_shouldFail_whenLongerThanBound() {
-            final ByteBuf buf = Unpooled.buffer();
-            Wire.writeSizedString(buf, "abcd");
-
-            assertThatThrownBy(() -> Wire.readSizedString(buf, 3)).isInstanceOf(PacketDecodeException.class);
             buf.release();
         }
 

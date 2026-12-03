@@ -8,9 +8,7 @@ import app.l2nx.codec.Bodies;
 import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 
-/**
- * The character's gear score (Combat Power) and the shares it is made of.
- */
+/** The character's gear score (Combat Power) and the shares it is made of. */
 @Builder(toBuilder = true)
 public record ExItemScore(
         int gearScore, int equipment, int relics, int relicCollection, int adenLab, int ensoul, int bless)

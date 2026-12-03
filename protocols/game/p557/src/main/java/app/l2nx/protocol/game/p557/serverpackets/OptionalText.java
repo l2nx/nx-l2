@@ -11,7 +11,6 @@ import io.netty.buffer.ByteBuf;
 final class OptionalText {
     private OptionalText() {}
 
-    /** An empty text would write and read back as {@code null}: the record takes {@code null} for none. */
     static String requireNotEmpty(String text, String field) {
         if ((text != null) && text.isEmpty()) {
             throw new IllegalArgumentException(field + " is empty: null means none");
