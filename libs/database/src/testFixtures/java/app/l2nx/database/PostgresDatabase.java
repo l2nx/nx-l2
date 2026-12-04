@@ -65,7 +65,9 @@ public final class PostgresDatabase {
         return dataSource;
     }
 
-    private static void migrate(HikariDataSource dataSource, String schema, String changelog) {
+    // Synchronized: Liquibase keeps one FastCheckService per JVM, and a migration that creates its changelog table
+    // clears that cache between another migration's put and get, which fails the other with a NullPointerException.
+    private static synchronized void migrate(HikariDataSource dataSource, String schema, String changelog) {
         final SpringLiquibase liquibase = new SpringLiquibase();
         liquibase.setDataSource(dataSource);
         liquibase.setChangeLog("classpath:" + changelog);
