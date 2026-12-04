@@ -73,7 +73,9 @@ one save point.
 
 - **Balance plus ledger:** stackable values (adena, stackable items) keep a balance with `CHECK (amount >= 0)`; every
   movement also writes an append-only ledger row in the same transaction. The balance serves reads; the ledger serves
-  audit and lets a duplication be removed precisely instead of rolling the world back.
+  audit and lets a duplication be removed precisely instead of rolling the world back. A holder whose every entry and
+  exit is a value transaction (a mail) has a ledger that sums to its live items; a destruction of such an item is a
+  movement too ([spec 010 D22](../010-mail/spec.md#1-decisions)).
 - **Idempotency:** every value transaction carries an `idempotency_key` (`idempotencyKey` in code), the platform's
   name for a business identity stable across retries. The partition creates it (UUIDv7) for a client action; a script
   or the platform passes its own. A committed transaction is recorded in `value_transactions` (its own `id`, the
@@ -90,7 +92,9 @@ one save point.
 - **Durability:** value transactions commit synchronously.
 - **Runner:** `engine/core` `persistence` runs the transaction on Boot's task executor in a `TransactionTemplate` at
   `READ COMMITTED`, so a conditional `UPDATE` racing a committed one re-reads the row instead of failing to serialize;
-  no own executor or pool. Meter `l2nx.value.transaction` (timer, tags `type`, `outcome`).
+  no own executor or pool. Meter `l2nx.value.transaction` (timer, tags `type`, `outcome`). Every retry after a pause
+  (resolving `Unknown`, `runUntilAnswered`, a consumer's deferral) takes its pauses from spring-core `BackOff`
+  (`ExponentialBackOff`) through one helper of this package.
 - **Background queries:** `BackgroundQueries` runs database work that moves no value on the same executor and hands
   the result to a loop. `run(query, resultLoop, onResult)` logs a failure and delivers nothing, for a caller that
   holds nothing until the answer; `run(query, resultLoop, onResult, onFailure)` delivers the failure (a query error or
@@ -106,8 +110,10 @@ one save point.
   delta.
 - **An offline character's items are owned by the database:** the transaction changes them by delta under
   `CHECK (count >= 0)`, merging into an existing stack or inserting a row.
-- **In-flight registry:** while a transaction is in flight for a character, the partition does not save its reserved
-  items and holds its world entry and logout until the outcome. A save of the pre-commit memory would otherwise undo
+- **In-flight registry:** a character takes part in at most one value transaction at a time; a second one is refused
+  before it begins ([spec 010 D20](../010-mail/spec.md#1-decisions)). While a transaction is in flight for a character,
+  the partition does not save its reserved items and holds its world entry and logout until the outcome. The outcome
+  handler ends the mark in `finally`, and the registry accessors check the loop owner. A save of the pre-commit memory would otherwise undo
   a committed move, and a login would load rows the commit is about to change.
 - **Loading:** from the selection until `loadEnded` (the player built from its rows and handed to its session, or the
   load failed), `LoadedCharacters` marks the character loading

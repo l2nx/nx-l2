@@ -9,29 +9,82 @@ Issue: [#150](https://github.com/l2nx/nx-l2/issues/150).
 Companion: [client-protocol.md](client-protocol.md) — what the High Five client does with the mail packets and how
 snapshots are shown in it.
 
+## Summary
+
+The module `engine/mail` owns the mail tables and the flows; a chronicle plugs in through an SPI with a world-loop side
+(live characters and items) and a transaction side (SQL over its own tables) (§3). Every action that moves value
+(send, receive, return, cancel, expiry, character deletion, system mail) is one value transaction of `engine/core`
+persistence with an idempotency key: the world loop checks and reserves, the transaction runs off the loop, the outcome
+comes back to the loop and is applied to memory without writing the database again (§4). A character takes part in at
+most one value transaction at a time (D20). The database is the only store of mail; lists and open mail are
+asynchronous reads (D2).
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant L as World loop
+  participant T as Value transaction (executor)
+  participant DB as PostgreSQL
+  C->>L: mail command
+  L->>L: rules, reserve items, begin in-flight
+  L->>T: submit with idempotency key
+  T->>DB: conditional updates, ledger rows
+  T-->>L: Committed / Replayed / Refused / Failed
+  L->>L: apply to memory, release marks, end in-flight (finally)
+  L-->>C: view events
+```
+
+A refusal changes nothing and answers `MailRefused`; a failure before the commit releases the marks; an unknown
+commit outcome is resolved by looking the key up (§3.5). Whatever the outcome handler does, the in-flight mark and the
+reservation are released (D21). Expiry and the birthday gift are background jobs that use the same transactions
+(§4.5, §4.7).
+
 ## 1. Decisions
 
-| #   | Decision                                                                                                                                                                                                                                                                                                          | Why                                                                                                                                                |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Module `engine/mail` (`app.l2nx.engine.mail`), shared by every chronicle with a postbox; a chronicle implements an SPI (§3)                                                                                                                                                                                       | the overlap is proven against the Mobius trees (below); Interlude has no postbox and does not include the module                                   |
-| D2  | The database is the source of truth; no mail is held in memory. Reads are asynchronous queries off the world loop; no JDBC on a loop thread                                                                                                                                                                       | mail is rare and often addressed to an offline character; a cache would have to stay consistent with offline writes                                |
-| D3  | The database row serializes concurrent changes: `UPDATE ... WHERE attachments = 'ATTACHED'`                                                                                                                                                                                                                       | a receive racing a cancel or an expiry has exactly one winner                                                                                      |
-| D4  | Mail is not a global service ([spec 003 §3](../003-engine-core/spec.md))                                                                                                                                                                                                                                          | follows from D2 and D3: a single writer in memory would only add a cache                                                                           |
-| D5  | Every value move is a value transaction with an `idempotency_key`                                                                                                                                                                                                                                                 | one save point, no duplication or loss; a retry with the same key answers `Replayed`                                                               |
-| D6  | Every attachment is stored as an item snapshot at send time and never changes; it is shown in the mail after the items were taken                                                                                                                                                                                 | attachment history                                                                                                                                 |
-| D7  | Deletion and expiry only hide a mail from a mailbox; the rows stay with the time and the reason                                                                                                                                                                                                                   | history for administration, duplication analysis and the platform                                                                                  |
-| D8  | Rules are settings (`l2nx.mail.*`) with the retail values as module defaults; a chronicle overrides only what differs (Essence: no peace-zone rule, refused in combat and when dead)                                                                                                                              | one module, rules chosen by the operator                                                                                                           |
-| D9  | `custom_mails` and its polling manager are removed; scripts and the platform send through `MailService`                                                                                                                                                                                                           | an outside writer sends a command ([persistence.md §6](../003-engine-core/persistence.md#6-schema-rules))                                          |
-| D10 | The SPI has two sides: the world loop (live objects) and the transaction (SQL over the chronicle's tables: items, characters, block list); the module never writes a chronicle table itself                                                                                                                       | the chronicle owns those tables                                                                                                                    |
-| D11 | An online side is written with absolute values from memory under an owner condition; an offline side by delta under `CHECK (count >= 0)`                                                                                                                                                                          | the database lags an online character's memory until the next save                                                                                 |
-| D12 | While a value transaction is in flight for a character, its reserved items are not saved, and its world entry and logout wait; a pending item does not exist for gameplay: item container lookups, counts and mutations skip it, and only the mail SPI, the stackable merge, weight and the inventory list see it | a save of the pre-commit memory would undo a committed move ([persistence.md §3.1](../003-engine-core/persistence.md#31-online-and-offline-sides)) |
-| D13 | The mail id on the wire is a session-local number (a table of at most two boxes of `mailbox-limit` entries), not a wire handle                                                                                                                                                                                    | mail takes nothing from the global allocator and nothing outlives the session                                                                      |
-| D14 | Snapshots go to the client with synthetic handles `slot + 1`, below the live handle range `0x10000000`                                                                                                                                                                                                            | the client never sends attachment ids back and cannot confuse them with inventory items                                                            |
-| D15 | Receive on a settled mail answers system message 3382, cancel answers 3030                                                                                                                                                                                                                                        | protocol 267 has no "already received" flag; the client shows the buttons whenever items are listed                                                |
-| D16 | Return creates a new mail to the sender with `returned_from_id` and copies of the snapshot rows                                                                                                                                                                                                                   | the original stays in the history as `RETURNED`                                                                                                    |
-| D17 | Deleting a character returns its received `ATTACHED` player mail to the live senders, destroys the attachments nobody can get (system mail, sender gone; ledger records it, the mail settles `DESTROYED`), drops the cash on delivery of its sent mail and nulls its id in the mail rows                          | the names captured at send keep the history readable                                                                                               |
-| D18 | A claim that finds no live item left (destroyed outside mail) settles the mail `DESTROYED` without charging the cash on delivery                                                                                                                                                                                  | nobody pays for an empty mail ([#57](https://github.com/l2nx/nx-l2/issues/57))                                                                     |
-| D19 | Engine modules ship their changelogs under `db/engine/<module>/`, included explicitly by the server changelog; `items.mail_id` gets its foreign key in a chronicle changeset after the include                                                                                                                    | a module cannot know a chronicle's `includeAll` directory ([spec 006 §2](../006-database.md#2-migrations))                                         |
+| #   | Decision                                                                                                                                                                                                                                                                                                          | Why                                                                                                                                                                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | Module `engine/mail` (`app.l2nx.engine.mail`), shared by every chronicle with a postbox; a chronicle implements an SPI (§3)                                                                                                                                                                                       | the overlap is proven against the Mobius trees (below); Interlude has no postbox and does not include the module                                                                                                         |
+| D2  | The database is the source of truth; no mail is held in memory. Reads are asynchronous queries off the world loop; no JDBC on a loop thread                                                                                                                                                                       | mail is rare and often addressed to an offline character; a cache would have to stay consistent with offline writes                                                                                                      |
+| D3  | The database row serializes concurrent changes: `UPDATE ... WHERE attachments = 'ATTACHED'`                                                                                                                                                                                                                       | a receive racing a cancel or an expiry has exactly one winner                                                                                                                                                            |
+| D4  | Mail is not a global service ([spec 003 §3](../003-engine-core/spec.md))                                                                                                                                                                                                                                          | follows from D2 and D3: a single writer in memory would only add a cache                                                                                                                                                 |
+| D5  | Every value move is a value transaction with an `idempotency_key`                                                                                                                                                                                                                                                 | one save point, no duplication or loss; a retry with the same key answers `Replayed`                                                                                                                                     |
+| D6  | Every attachment is stored as an item snapshot at send time and never changes; it is shown in the mail after the items were taken                                                                                                                                                                                 | attachment history                                                                                                                                                                                                       |
+| D7  | Deletion and expiry only hide a mail from a mailbox; the rows stay with the time and the reason                                                                                                                                                                                                                   | history for administration, duplication analysis and the platform                                                                                                                                                        |
+| D8  | Rules are settings (`l2nx.mail.*`) with the retail values as module defaults; a chronicle overrides only what differs (Essence: no peace-zone rule, refused in combat and when dead)                                                                                                                              | one module, rules chosen by the operator                                                                                                                                                                                 |
+| D9  | `custom_mails` and its polling manager are removed; scripts and the platform send through `MailService`                                                                                                                                                                                                           | an outside writer sends a command ([persistence.md §6](../003-engine-core/persistence.md#6-schema-rules))                                                                                                                |
+| D10 | The SPI has two sides: the world loop (live objects) and the transaction (SQL over the chronicle's tables: items, characters, block list); the module never writes a chronicle table itself                                                                                                                       | the chronicle owns those tables                                                                                                                                                                                          |
+| D11 | An online side is written with absolute values from memory under an owner condition; an offline side by delta under `CHECK (count >= 0)`                                                                                                                                                                          | the database lags an online character's memory until the next save                                                                                                                                                       |
+| D12 | While a value transaction is in flight for a character, its reserved items are not saved, and its world entry and logout wait; a pending item does not exist for gameplay: item container lookups, counts and mutations skip it, and only the mail SPI, the stackable merge, weight and the inventory list see it | a save of the pre-commit memory would undo a committed move ([persistence.md §3.1](../003-engine-core/persistence.md#31-online-and-offline-sides))                                                                       |
+| D13 | The mail id on the wire is a session-local number (a table of at most two boxes of `mailbox-limit` entries), not a wire handle                                                                                                                                                                                    | mail takes nothing from the global allocator and nothing outlives the session                                                                                                                                            |
+| D14 | Snapshots go to the client with synthetic handles `slot + 1`, below the live handle range `0x10000000`                                                                                                                                                                                                            | the client never sends attachment ids back and cannot confuse them with inventory items                                                                                                                                  |
+| D15 | Receive on a settled mail answers system message 3382, cancel answers 3030                                                                                                                                                                                                                                        | protocol 267 has no "already received" flag; the client shows the buttons whenever items are listed                                                                                                                      |
+| D16 | Return creates a new mail to the sender with `returned_from_id` and copies of the snapshot rows                                                                                                                                                                                                                   | the original stays in the history as `RETURNED`                                                                                                                                                                          |
+| D17 | Deleting a character returns its received `ATTACHED` player mail to the live senders, destroys the attachments nobody can get (system mail, sender gone; ledger records it, the mail settles `DESTROYED`), drops the cash on delivery of its sent mail and nulls its id in the mail rows                          | the names captured at send keep the history readable                                                                                                                                                                     |
+| D18 | A claim that finds no live item left (destroyed outside mail) settles the mail `DESTROYED` without charging the cash on delivery                                                                                                                                                                                  | nobody pays for an empty mail ([#57](https://github.com/l2nx/nx-l2/issues/57))                                                                                                                                           |
+| D19 | Engine modules ship their changelogs under `db/engine/<module>/`, included explicitly by the server changelog; `items.mail_id` gets its foreign key in a chronicle changeset after the include                                                                                                                    | a module cannot know a chronicle's `includeAll` directory ([spec 006 §2](../006-database.md#2-migrations))                                                                                                               |
+| D20 | A character takes part in at most one value transaction at a time: a mail command whose actor or counterpart is in flight is refused `BUSY`, an expiry whose owner is in flight leaves the mail due                                                                                                               | two transactions of one character check the same pre-commit state: two receives of one stackable template built two stacks and both passed the slot and weight checks ([#169](https://github.com/l2nx/nx-l2/issues/169)) |
+| D21 | An outcome handler releases the reservation and ends the in-flight mark in `finally`; a character that left the world while a read was running ends the command silently                                                                                                                                          | an exception in apply or in an event left the character in flight forever: no logout save, world entry waiting, marks never released ([#167](https://github.com/l2nx/nx-l2/issues/167))                                  |
+| D22 | A claim settled `DESTROYED` answers the receiver with its own notice and tells the sender nothing; every deletion of a live mail item writes its ledger row, so the ledger of a mail holder always sums to the live items of the mail                                                                             | no adena moved, so `COD_PAID` or "attachments taken" would lie; a bulk delete by template left the mail holder at +N forever ([#167](https://github.com/l2nx/nx-l2/issues/167))                                          |
+| D23 | The expiry job walks all due mails by keyset (`expires_at, id`) and defers a mail it could not expire with the module's backoff, in the job's memory                                                                                                                                                              | 200 mails refused forever held the fixed batch and no other mail expired; a deferral column would persist a retry policy nobody reads ([#167](https://github.com/l2nx/nx-l2/issues/167))                                 |
+| D24 | `sendSystem` reports its outcome to the caller; the birthday gift selects every character whose last anniversary has passed and who got no birthday mail since it, off the loop, one character failing alone                                                                                                      | the daily window `[now - 1d, now)` lost a day's gifts on a database failure or a late reset; the selection itself is the retry, the idempotency key keeps it safe ([#168](https://github.com/l2nx/nx-l2/issues/168))     |
+| D25 | Retries with a pause (resolving `Unknown`, `runUntilAnswered`, the expiry deferral) use spring-core `BackOff` (`ExponentialBackOff`) through one helper of `engine/core` persistence                                                                                                                              | the framework type the GS-link already uses ([spec 008 §10](../008-network.md)); an own pause table was a second implementation                                                                                          |
+| D26 | `Replayed` carries the recorded subject to the outcome handler; a replayed send notifies its receiver like a commit                                                                                                                                                                                               | the column was written in every transaction and read by nobody ([#170](https://github.com/l2nx/nx-l2/issues/170))                                                                                                        |
+| D27 | High Five writes item rows through one `Item`-to-row mapping and one insert statement, shared by the legacy item repository and the mail store                                                                                                                                                                    | the mail copy already differed (mana `-1` against `null`, slot outside the inventory); a new `items` column needed two edits ([#170](https://github.com/l2nx/nx-l2/issues/170))                                          |
+| D28 | A character leaves memory (becomes offline for mail) only after its logout save committed; a failed save is logged with its stack trace, counted and retried on a loop timer with backoff while the character stays loaded                                                                                        | mail writes an offline character by delta (D11); releasing it after a failed save let the next save from stale memory overwrite that delta ([#183](https://github.com/l2nx/nx-l2/issues/183))                            |
+
+Rejected alternatives:
+
+- **D20:** refusing only a second await of the same template, or queueing the second transaction behind the first. The
+  first leaves the slot and weight checks of two receives racing; a queue holds a client action on the server with no
+  answer, while the client already retries a refused action.
+- **D22:** narrowing the reconciliation promise instead of recording the deletions: the ledger exists for audit and
+  precise duplication removal ([persistence.md §3](../003-engine-core/persistence.md#3-value-transactions)), a known
+  gap defeats it.
+- **D23:** a `retry_after` column. Restart-safe, but a restart already retries every due mail once, which is the
+  intended behaviour.
+- **D24:** an in-process retry of `Failed` with backoff (lost on restart, and the next daily reset retries anyway), and
+  a stored watermark of the last swept reset (a second state next to the mail rows, which already say who got a gift).
+- **D26:** dropping `subject_id` until the outbox: the replayed send needed it now.
 
 **Overlap proof (D1).** [Spec 001 §4](../001-project-design.md#4-module-layout) moves a mechanic into `engine/` once
 the chronicles are proven identical in it. The Mobius High Five and Essence trees share the limits (name 16, subject
@@ -54,7 +107,7 @@ CREATE TABLE value_transactions (
     id uuid PRIMARY KEY,
     idempotency_key uuid NOT NULL UNIQUE,
     type text NOT NULL CHECK (type IN ('MAIL_SEND', 'MAIL_RECEIVE', 'MAIL_RETURN', 'MAIL_CANCEL', 'MAIL_EXPIRE',
-        'MAIL_CHARACTER_DELETE')),
+        'MAIL_CHARACTER_DELETE', 'ITEM_TEMPLATE_PURGE')),
     -- the main entity of the transaction (a mail); returned on Replayed
     subject_id uuid,
     committed_at timestamptz NOT NULL
@@ -75,8 +128,13 @@ CREATE INDEX value_ledger_transaction_id_idx ON value_ledger (transaction_id);
 CREATE INDEX value_ledger_item_id_idx ON value_ledger (item_id);
 ```
 
-The `type` list grows with each consumer. The ledger records every value move: adena (fee, cash on delivery on both
-sides), stackable items on each side of a move, a non-stackable item as `±1`; append-only.
+The `type` list grows with each consumer; `ITEM_TEMPLATE_PURGE` is the chronicle's bulk removal of items by template
+(an ended event, a template dropped from the datapack) for the rows it finds in mail. The ledger records every value
+move: adena (fee, cash on delivery on both sides), stackable items on each side of a move, a non-stackable item as
+`±1`, the destruction of a live mail item; append-only. Every item enters and leaves a mail through a ledger row, so
+the sum of the ledger of a `MAIL` holder per item equals the live count of that item in the mail (D22). Inventory
+and warehouse holders have no such sum: items enter them outside value transactions (drops, crafting) until E3
+covers those flows.
 
 ### 2.2 Tables of `engine/mail`
 
@@ -272,7 +330,7 @@ record MailChange(UUID mailId, MailChangeType type) {}   // DELETED, READ, ATTAC
 record MailRefused(MailAction action, MailRefusal reason, @Nullable String param) implements ViewEvent {}
 record MailDone(MailNotice notice, @Nullable String name, long adena) implements ViewEvent {}
 // MailAction: SEND, RECEIVE, RETURN, CANCEL, DELETE, READ
-// MailNotice: SENT, RECEIVED, RETURNED, CANCELLED (to the actor); COD_PAID, ATTACHMENTS_TAKEN, RETURNED_TO_YOU,
+// MailNotice: SENT, RECEIVED, RETURNED, CANCELLED, ATTACHMENTS_DESTROYED (to the actor); COD_PAID, ATTACHMENTS_TAKEN, RETURNED_TO_YOU,
 //             EXPIRED_RETURNED (to the sender); CANCELLED_BY_SENDER (to the receiver)
 ```
 
@@ -294,7 +352,7 @@ that action (a settled mail answers 3382 on receive and 3030 on cancel). `MailRe
 
 ```java
 public interface MailService {
-    void sendSystem(SystemMail mail);
+    void sendSystem(SystemMail mail, Executor resultLoop, Consumer<SystemMailOutcome> outcome);
     void hasAttached(UUID characterId, IntSet itemTemplateIds, Executor resultLoop, Consumer<Boolean> result);
     // the character's row is removed only once done got true
     void onCharacterDeleted(UUID characterId, UUID idempotencyKey, Executor resultLoop, Consumer<Boolean> done);
@@ -304,11 +362,15 @@ public interface MailService {
 record SystemMail(UUID receiverId, MailType type, String subject, String body, List<NewItem> items,
         UUID idempotencyKey) {}
 record NewItem(int itemTemplateId, long count, int enchantLevel) {}
+// SENT (committed or replayed), REFUSED (with the reason), FAILED (nothing changed, the caller may send again)
+record SystemMailOutcome(SystemMailResult result, @Nullable MailRefusal refusal) {}
 ```
 
-- `sendSystem` creates the items in the mail inside the send transaction; a repeated key sends nothing again. The
-  High Five birthday gift is the first caller and derives its key from character and year; the platform adapter calls
-  it at stage 5.
+- `sendSystem` creates the items in the mail inside the send transaction; a repeated key sends nothing again. It
+  validates the mail against static data before the transaction and throws for an invalid one (unknown template,
+  blank subject): that is a caller bug, not an outcome. The outcome reaches the caller on `resultLoop`; an `Unknown`
+  commit is resolved first. The High Five birthday gift is the first caller (§4.7) and derives its key from character
+  and anniversary year; the platform adapter calls it at stage 5.
 - `hasAttached` answers the ownership checks of scripts and events that also look into the mailboxes.
 - `onWorldEntered` tells a character entering the world about unread mail.
 
@@ -324,7 +386,7 @@ public interface MailItems {
     void release(Reservation reservation);
     void applyOutgoing(Reservation reservation);            // after commit, without writing the database
     // room for incoming items, the stacks they merge into marked pending; adena is the signed change of the adena row
-    // holder: INVENTORY, or WAREHOUSE for expired attachments of an online owner (stacks null: not loaded, by delta)
+    // holder: INVENTORY, or WAREHOUSE for expired attachments of an online owner
     ReserveResult<IncomingTargets> incomingTargets(
             int characterHandle, HolderType holder, List<AttachmentSnapshot> items, long adena);
     void release(IncomingTargets targets);
@@ -339,7 +401,8 @@ public interface MailParticipants {
     Optional<MailActor> online(UUID characterId);
     boolean loading(UUID characterId);                      // rows being read for a selection: write nothing by delta
     boolean refusesMailFrom(String receiverName, UUID senderId);   // an online receiver's block list or refusal mode
-    void beginTransaction(UUID characterId);                // world entry, logout and save wait until the end
+    // false: the character is already in flight (D20), nothing begun; world entry, logout and save wait until the end
+    boolean beginTransaction(UUID characterId);
     void endTransaction(UUID characterId);
 }
 
@@ -351,7 +414,12 @@ record ParticipantState(boolean peaceZone, boolean inCombat, boolean dead, boole
 `busy` covers trading, store mode and enchanting; `mailBlocked` and `transactionsBlocked` are the chronicle's jail
 rules (no mail at all; no attachments or cash on delivery). `online` also finds a character loaded into a session but
 not yet in the world.
-`beginTransaction` and `endTransaction` cover offline participants too, so a login racing a commit waits.
+`beginTransaction` and `endTransaction` cover offline participants too, so a login racing a commit waits. A handler
+begins every participant before it submits and ends exactly those it began, in `finally` (D21). The registries behind
+them (in-flight characters, pending items, awaited stacks) are owned by the world loop: their accessors check the
+owner like every single-writer state ([execution.md §7.2](../003-engine-core/execution.md#72-locks-removed-from-game-state-e6)), so a call from another thread
+fails instead of corrupting the marks that guard value. A character leaves memory only after its logout save
+committed (D28), so mail never writes by delta a character whose memory is still to be saved.
 A character whose rows are being read for its selection is loading
 ([persistence.md §3.1](../003-engine-core/persistence.md#31-online-and-offline-sides)): `loading(UUID)` answers for
 it, `online` keeps its meaning, and nothing writes its rows by delta. A receive whose cash on delivery goes to a
@@ -383,8 +451,12 @@ An item created after the character's last save has no row yet: its `ItemRowStat
 (`unstoredRow`) and the store inserts it before moving it, so a fresh item or fresh adena can be mailed at once.
 Every `ItemMovement` goes to the runner, which writes its ledger row. A replayed transaction carries its ledger rows
 (`Replayed.movements`): the module reads the rows they name through `rows` and applies them to an online character as
-after a commit. High Five implements the three interfaces in its `mail` slice: `WorldMailItems` and
-`WorldMailParticipants` on the loop, `MailItemRepository` in the transaction. The mapping of `MailType` to the wire, the system sender name and the inventory refresh after a move
+after a commit. Moving a mail item into a character's memory after a commit never writes the database: a part of the
+memory stack that is already gone is dropped from memory only. The transaction side reads nothing the loop owns: the
+`RECEIVER_GM_ONLY` check reads the access levels from an immutable set the chronicle publishes on load and reload.
+High Five implements the three interfaces in its `mail` slice: `WorldMailItems` and
+`WorldMailParticipants` on the loop, `MailItemRepository` in the transaction, the item rows through the shared
+mapping (D27). The mapping of `MailType` to the wire, the system sender name and the inventory refresh after a move
 are protocol code of the chronicle's adapter.
 
 ### 3.5 Value transaction runner (`engine/core` persistence)
@@ -407,7 +479,8 @@ sealed interface ValueOutcome<R> permits Committed, Replayed, Refused, Failed, U
 ```
 
 `ValueTransactionSubmitter` submits a transaction and dispatches its outcome to a `ValueOutcomeHandler`
-(committed, replayed, refused, failed), resolving `Unknown` by lookup with backoff; `BackgroundQueries` runs read-only
+(committed, replayed with the recorded subject (D26), refused, failed), resolving `Unknown` by lookup with spring-core
+`ExponentialBackOff` (D25); `BackgroundQueries` runs read-only
 queries off the loop and delivers them to it. Both are `engine/core` beans used by every slice. The runner executes `execute` in one `TransactionTemplate` on Boot's task executor, records the transaction and its
 ledger rows, and offers the outcome to `resultLoop`; semantics in
 [persistence.md §3](../003-engine-core/persistence.md#3-value-transactions).
@@ -447,7 +520,9 @@ drops out of the list.
    delivery to the sender (online absolute, offline delta or a new adena row); settle `RECEIVED`, or `DESTROYED`
    without charging when no live item is left (D18).
 4. **On commit:** apply to both characters, system messages to both, `MailStateChanged`; after a paid mail a fresh
-   received list, since the client keeps the payment flag of a list it already shows.
+   received list, since the client keeps the payment flag of a list it already shows. A claim settled `DESTROYED`
+   (D18, D22) answers the receiver `MailDone ATTACHMENTS_DESTROYED` and `MailStateChanged`, tells the sender nothing,
+   moves nothing and sends no fresh list.
 
 A payment that would take the sender's adena over the adena limit is refused with `SENDER_ADENA_LIMIT` (the client's
 "the opponent cannot accept the adena"); the receiver can still return the mail. A stackable template the receiver
@@ -465,8 +540,12 @@ created during the transaction is not saved and merges into the committed row, s
 
 ### 4.5 Expiry
 
-`MailExpiry` runs on the background executor every `expiry-poll`: it selects due mails in batches and runs one expiry
-transaction per mail. Attachments still `ATTACHED` move to the warehouse of the sender (the receiver for system mail),
+`MailExpiry` runs on the background executor every `expiry-poll`: it walks every due mail in batches ordered by
+`(expires_at, id)`, each batch starting after the last key of the one before, and runs one expiry transaction per
+mail. A mail it could not expire (refused, failed, or held by an owner in flight or loading) is deferred in the job's
+memory with the module's backoff and skipped until its pause is over, so neither a mail that keeps failing nor a full
+batch of them stops the others; a restart forgets the deferrals and tries each due mail once more. A failure is logged
+once per attempt with its stack trace, a refusal at debug. Attachments still `ATTACHED` move to the warehouse of the sender (the receiver for system mail),
 merged into existing stacks, whether the owner is online or not; an online owner's loaded warehouse is updated on
 commit. An offline receiver of an expired system mail no longer leaves orphaned item rows, a defect of both Mobius
 trees. For an online owner the job first reserves the stacks of the loaded warehouse on the loop, like a receive; a
@@ -484,6 +563,16 @@ mail whose warehouse owner no longer exists the same way. The character row is r
 leaves the character, and the deletion is tried again the next time the character list is shown (a due deletion is
 `now >= deleteAt`, an immediate one sets `deleteAt = now` first).
 
+### 4.7 Birthday gift (High Five)
+
+The script `CharacterBirthday` runs at the daily reset. Off the loop (`BackgroundQueries`), it selects every character
+created at least one year ago whose last anniversary (creation time plus whole years, in UTC) has passed and who has
+no `BIRTHDAY` mail sent at or after that anniversary; for each it sends a `BIRTHDAY` system mail with the configured
+gift, keyed by character and anniversary year. A gift lost to a failure, a late reset or a restart is picked up by the
+next reset, and the key keeps a gift sent twice from arriving twice. One character's send that throws or fails is
+logged with its stack trace and does not stop the rest. The subject and gift are validated when the settings load: a
+blank subject or an unknown gift template stops the server at start, not the reset.
+
 ## 5. Platform events (stage 5)
 
 The adapter will publish one event per committed transaction from the outbox
@@ -493,31 +582,56 @@ the adapter; the transactions above are where they are written.
 
 ## 6. Verification
 
-- **Unit:** every handler on `WorldLoopExtension`, each refusal and each setting; the High Five snapshot of an item
-  with enchant, augmentation, elements and enchant options.
+- **Unit:** every handler on `WorldLoopExtension`, each refusal and each setting; an exception in apply or in an
+  event still releases the reservation and ends the in-flight mark; a second command of a character in flight is
+  refused `BUSY`; a `DESTROYED` claim with an online sender emits only the receiver's notice; an actor gone after the
+  read ends the command silently; the registry accessors fail off the loop. The High Five snapshot of an item with
+  enchant, augmentation, attack and defence elements, enchant options, mana and a time limit (`ItemSnapshots`); the
+  reserve gameplay checks against a real `Player` with a pending item; a failed logout save keeps the character
+  loaded and retries.
 - **PostgreSQL integration (Testcontainers):** the repositories and every transaction; a retry with the same key
   replays; receive against cancel and receive against expiry commit exactly one; a transaction whose connection is
-  killed before commit changes nothing; offline receive and expiry with stack merge; the ledger reconciles with the
-  item counts.
+  killed before commit changes nothing; offline receive and expiry with stack merge; after every flow, a purge by
+  template and a character deletion, the ledger of each mail holder sums to the live items of its mail; the expiry
+  job expires a due mail behind a full batch of mails that keep failing; the birthday selection picks a missed
+  anniversary, skips a character already gifted since it and computes the anniversary year at the New Year boundary;
+  the mail item rows written by the mail store and by the legacy repository are the same row.
 - **Architecture:** `SliceLayoutRules` runs its layout rules over `app.l2nx.engine.mail` (fixed subpackages,
   commands and handlers, view events, ports, repositories, `engine/core` kept off the module's internals), and one
   more rule holds every class of the chronicle root `app.l2nx.highfive` (the protocol adapter, the `mail` slice,
   scripts) to the module's root, `command/` and `view/`: none depends on `system/`, `model/`, `template/` or
   `repository/`. No Spring Modulith verify runs over the engine root: it holds one module, so the verify would compare
   nothing, and the consumers live in the chronicle root. The module depends on no chronicle by its Gradle
-  dependencies; `l2nx.engine.jdbc.on.loop` stays zero in the mail flows (`MailFlowsOffLoopTest`).
+  dependencies. The loop side of the High Five mail slice is every implementation of `MailItems` and `MailParticipants`
+  (found by type, not listed by name) and depends on no repository, `JdbcClient` or `DataSource`; since legacy item
+  code reaches the database through long call chains a static rule cannot follow, the High Five mail flows also run
+  against PostgreSQL behind `JdbcOnLoopDataSourceProxy` and assert `l2nx.engine.jdbc.on.loop` stays zero.
 - **Real client (relay):** send with enchanted, augmented and elemental items and cash on delivery, receive, open the
-  mail again and see the snapshot, press Receive on it, return, cancel, delete, expiry; screenshots for the dev portal
-  page.
+  mail again and see the snapshot, press Receive on it, return, cancel, delete, expiry; a double click on Receive of
+  two mails with the same stackable item gives one stack; a birthday gift; screenshots for the dev portal page.
 
-## 7. Documentation
+## 7. Out of scope
+
+- **The legacy repository's own bulk deletes outside mail** (inventory, warehouse) write no ledger rows: those holders
+  have no ledger sum yet (§2.1); they join when E3 moves their flows onto value transactions
+  ([#155](https://github.com/l2nx/nx-l2/issues/155)).
+- **One transaction per character save** ([#106](https://github.com/l2nx/nx-l2/issues/106)): D28 keeps a failed save
+  from being followed by a delta write; making the save itself atomic is its own issue.
+- **Queueing a command behind a transaction in flight** (D20): refused instead, the client retries.
+
+## 8. Open questions
+
+None.
+
+## 9. Documentation
 
 Dev portal page `docs/public/{en,ru}/features/mail.md` (l2nx.dev `/core/features/mail/`): the functional part with
 in-game screenshots and the technical part (module, value transactions, snapshot, history). The diagrams are
 generated by `docs/diagrams/mail/` (shared helpers in `docs/diagrams/svgkit.py`).
 
-## 8. Deferred
+## 10. Deferred
 
 - Outbox and adapter commands for mail (stage 5, [#13](https://github.com/l2nx/nx-l2/issues/13)).
-- A client patch that hides Receive and Cancel on a settled mail ([client-protocol.md §4](client-protocol.md#4-snapshot-in-the-mail-window)).
-- Trade, warehouses and stores on value transactions (E3).
+- A client patch that hides Receive and Cancel on a settled mail ([#154](https://github.com/l2nx/nx-l2/issues/154),
+  [client-protocol.md §4](client-protocol.md#4-snapshot-in-the-mail-window)).
+- Trade, warehouses and stores on value transactions (E3, [#155](https://github.com/l2nx/nx-l2/issues/155)).
