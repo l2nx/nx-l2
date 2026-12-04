@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.architecture.protocol;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleName;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -44,7 +45,7 @@ final class LegacyRouteRules {
                 .as("only the p267 adapter references server packets");
     }
 
-    // The pipeline picks the protocol's frame cipher, so the crypt package is open to it.
+    // The pipeline picks the protocol's frame cipher, so its key factory is open to it.
     ArchRule wireRecordReferences() {
         return noClasses()
                 .that()
@@ -52,7 +53,7 @@ final class LegacyRouteRules {
                 .and()
                 .resideOutsideOfPackage(root + ADAPTER + "..")
                 .should()
-                .dependOnClassesThat(resideInAPackage(wire + "..").and(not(resideInAPackage(wire + "..crypt.."))))
+                .dependOnClassesThat(resideInAPackage(wire + "..").and(not(simpleName("GameXorKeys"))))
                 .as("only the p267 adapter references wire records")
                 .allowEmptyShould(true);
     }

@@ -4,8 +4,8 @@
  */
 package app.l2nx.architecture.fixture.wellformed.network;
 
-import app.l2nx.architecture.fixture.wellformed.wire.p267.crypt.Key;
+import app.l2nx.architecture.fixture.wellformed.wire.p267.GameXorKeys;
 
 public class ChannelSetup {
-    private final Key key = new Key();
+    private final GameXorKeys key = new GameXorKeys();
 }
