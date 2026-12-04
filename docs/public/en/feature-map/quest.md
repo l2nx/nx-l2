@@ -1,4 +1,6 @@
-# Quests
+---
+title: "Quests"
+---
 
 Scripted quests: the quest engine, quest script catalog, quest list UI and the new-character tutorial.
 

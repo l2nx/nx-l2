@@ -1,4 +1,6 @@
-# Money and currencies
+---
+title: "Money and currencies"
+---
 
 Adena and the secondary currencies of the game.
 

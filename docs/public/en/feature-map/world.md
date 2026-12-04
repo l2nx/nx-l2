@@ -1,4 +1,6 @@
-# World
+---
+title: "World"
+---
 
 World grid and visibility, game time, doors, static objects, fences and map regions.
 

@@ -1,4 +1,6 @@
-# Server and service tasks
+---
+title: "Server and service tasks"
+---
 
 Boot and shutdown, configuration, thread pools, persistence, resets, announcements, network layer and remote administration.
 

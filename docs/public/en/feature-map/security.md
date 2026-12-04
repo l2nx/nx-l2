@@ -1,4 +1,6 @@
-# Anti-cheat and protection
+---
+title: "Anti-cheat and protection"
+---
 
 Flood protection, punishments, HWID, captcha, bot detection and client guards.
 

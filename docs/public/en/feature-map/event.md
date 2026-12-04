@@ -1,4 +1,6 @@
-# Events
+---
+title: "Events"
+---
 
 Seasonal events, custom mini events, PvP events and event-specific client windows.
 

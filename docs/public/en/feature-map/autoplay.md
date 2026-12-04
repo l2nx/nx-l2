@@ -1,4 +1,6 @@
-# Player automation
+---
+title: "Player automation"
+---
 
 Player automation: auto-hunting, automatic use of skills and items, auto-potions and offline play.
 

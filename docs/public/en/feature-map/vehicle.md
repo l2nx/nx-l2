@@ -1,4 +1,6 @@
-# Vehicles
+---
+title: "Vehicles"
+---
 
 Boats, airships and Essence shuttles.
 

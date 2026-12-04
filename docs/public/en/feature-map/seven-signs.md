@@ -1,4 +1,6 @@
-# Seven Signs
+---
+title: "Seven Signs"
+---
 
 The Seven Signs cycle, Festival of Darkness, Dimensional Rift, catacombs and Mammon.
 

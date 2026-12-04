@@ -1,4 +1,6 @@
-# Raid bosses and epics
+---
+title: "Raid bosses and epics"
+---
 
 Raid and epic boss state, raid points, announcements and boss information.
 

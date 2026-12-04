@@ -1,4 +1,6 @@
-# Server economy
+---
+title: "Server economy"
+---
 
 Server-side regulators: rates, taxes, manor, merchant prices.
 

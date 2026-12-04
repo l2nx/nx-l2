@@ -1,4 +1,6 @@
-# Fishing
+---
+title: "Fishing"
+---
 
 Fishing, catch rewards and the fishing championship.
 

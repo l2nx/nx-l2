@@ -1,4 +1,6 @@
-# Clan halls and fortresses
+---
+title: "Clan halls and fortresses"
+---
 
 Clan-owned residences other than castles: clan halls, their functions, auctions and sieges, fortresses and fortress sieges.
 

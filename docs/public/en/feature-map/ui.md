@@ -1,4 +1,6 @@
-# Client interface
+---
+title: "Client interface"
+---
 
 Server side of client UI features: shortcuts, macros, key bindings, radar, localization, cinematics.
 

@@ -1,4 +1,6 @@
-# Premium and shop
+---
+title: "Premium and shop"
+---
 
 Paid and quasi-paid monetisation: premium accounts, Item Mall, VIP, services.
 

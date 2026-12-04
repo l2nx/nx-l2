@@ -1,4 +1,6 @@
-# Market and auctions
+---
+title: "Market and auctions"
+---
 
 Asynchronous trade through the server: auctions, commission house, world exchange.
 

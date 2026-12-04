@@ -1,4 +1,6 @@
-# PvP, PK and karma
+---
+title: "PvP, PK and karma"
+---
 
 PvP flag, karma and PK handling, cursed weapons, anti-feed, rewards and special PvP systems.
 

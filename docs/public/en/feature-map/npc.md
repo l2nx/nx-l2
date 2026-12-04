@@ -1,4 +1,6 @@
-# NPCs and dialogs
+---
+title: "NPCs and dialogs"
+---
 
 NPC templates, dialog HTML, bypass routing and service NPCs (buffers, observers, newbie helpers).
 

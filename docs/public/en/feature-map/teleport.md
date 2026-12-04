@@ -1,4 +1,6 @@
-# Teleports
+---
+title: "Teleports"
+---
 
 Gatekeeper teleports, escape and unstuck, bookmarks and the Essence teleport features.
 

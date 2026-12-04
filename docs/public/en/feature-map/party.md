@@ -1,4 +1,6 @@
-# Party
+---
+title: "Party"
+---
 
 Temporary player groups: membership, loot and experience sharing, matching rooms and command channels.
 

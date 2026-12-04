@@ -1,4 +1,6 @@
-# Character growth systems
+---
+title: "Character growth systems"
+---
 
 Character power-up systems outside level and equipment: collections, relics, spirits and other Essence-style progressions.
 

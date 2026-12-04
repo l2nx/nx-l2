@@ -1,4 +1,6 @@
-# Mail
+---
+title: "Mail"
+---
 
 Player and system letters with attachments.
 

@@ -1,4 +1,6 @@
-# Social
+---
+title: "Social"
+---
 
 Social ties between players: friends, block list, mail contacts, social actions, couples and mentoring.
 

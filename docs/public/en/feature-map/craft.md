@@ -1,4 +1,6 @@
-# Crafting
+---
+title: "Crafting"
+---
 
 Recipes, manufacturing and the private workshop.
 

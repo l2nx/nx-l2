@@ -1,4 +1,6 @@
-# Administration
+---
+title: "Administration"
+---
 
 GM commands grouped by purpose, access levels, GM chat and petitions.
 

@@ -1,4 +1,6 @@
-# Items and inventory
+---
+title: "Items and inventory"
+---
 
 Items as entities, the inventory, warehouses and movement of items between containers.
 

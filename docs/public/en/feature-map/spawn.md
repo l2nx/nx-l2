@@ -1,4 +1,6 @@
-# Spawning
+---
+title: "Spawning"
+---
 
 Spawn data, respawn, corpse decay, day/night spawns, random spawns, champions and stat multipliers.
 

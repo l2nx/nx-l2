@@ -1,4 +1,6 @@
-# Rewards and activities
+---
+title: "Rewards and activities"
+---
 
 Daily missions, attendance, achievements and other reward systems.
 

@@ -1,4 +1,6 @@
-# Lineage 2 feature map
+---
+title: "Lineage 2 feature map"
+---
 
 A feature-by-feature map of Lineage 2 server mechanics for three versions of the game — Interlude, High Five and Essence — built from the source code of the Mobius trees and of other open-source server builds. For every feature the map gives a short description, which versions have it, which builds show it, where to start reading the code, which network packets belong to it, and how other projects fixed bugs in it.
 

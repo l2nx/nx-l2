@@ -1,4 +1,6 @@
-# Mini-games
+---
+title: "Mini-games"
+---
 
 Self-contained games inside the world: lottery, races, arenas, dice and Essence games.
 

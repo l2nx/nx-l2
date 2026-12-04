@@ -1,4 +1,6 @@
-# Rankings
+---
+title: "Rankings"
+---
 
 Character, PvP, clan and pet rankings and the bonuses tied to them.
 

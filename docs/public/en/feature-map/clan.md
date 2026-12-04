@@ -1,4 +1,6 @@
-# Clan
+---
+title: "Clan"
+---
 
 Permanent player communities: creation, membership, ranks and privileges, subunits, levels and reputation, skills, crests, wars, warehouse, notice and recruitment.
 

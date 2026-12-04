@@ -1,4 +1,6 @@
-# Pets and summons
+---
+title: "Pets and summons"
+---
 
 Pets, servitors, baby pets, tamed beasts, mounts, decoys and traps.
 

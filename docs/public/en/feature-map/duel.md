@@ -1,4 +1,6 @@
-# Duels
+---
+title: "Duels"
+---
 
 One-on-one and party duels.
 

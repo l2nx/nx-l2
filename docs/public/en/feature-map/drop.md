@@ -1,4 +1,6 @@
-# Drop and spoil
+---
+title: "Drop and spoil"
+---
 
 Drop calculation, spoil and sweep, loot protection, herbs, soul crystals, treasure chests and loot helpers.
 

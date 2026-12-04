@@ -1,4 +1,6 @@
-# Sieges and castles
+---
+title: "Sieges and castles"
+---
 
 Castle sieges and everything around them: schedule, headquarters, artifact capture, towers and golems, guards and mercenaries, castle management, Territory War and dungeons.
 

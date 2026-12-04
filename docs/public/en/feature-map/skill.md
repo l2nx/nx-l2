@@ -1,4 +1,6 @@
-# Skills
+---
+title: "Skills"
+---
 
 Skill engine: data, learning, casting, effects, buffs and debuffs, and the skill-based subsystems (cubics, transformations).
 

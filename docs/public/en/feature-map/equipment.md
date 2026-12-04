@@ -1,4 +1,6 @@
-# Equipment and enhancement
+---
+title: "Equipment and enhancement"
+---
 
 Equipping items and everything that strengthens a specific piece of equipment.
 

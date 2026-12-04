@@ -1,4 +1,6 @@
-# Character
+---
+title: "Character"
+---
 
 Character life cycle, progression by level and class, and character state that is not tied to equipment.
 

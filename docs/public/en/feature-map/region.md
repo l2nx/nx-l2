@@ -1,4 +1,6 @@
-# Regional systems
+---
+title: "Regional systems"
+---
 
 Area scripts and region-bound content: Hellbound, Gracia seeds, Four Sepulchers, Ketra and Varka, Dragon Valley, blood altars, Orc Fortress.
 

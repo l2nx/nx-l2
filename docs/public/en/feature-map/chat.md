@@ -1,4 +1,6 @@
-# Chat
+---
+title: "Chat"
+---
 
 Chat channels, world chat, filters, moderation and chat commands.
 

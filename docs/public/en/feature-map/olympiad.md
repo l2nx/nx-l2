@@ -1,4 +1,6 @@
-# Olympiad
+---
+title: "Olympiad"
+---
 
 Olympiad cycle, registration, matches, observation, heroes and rankings.
 

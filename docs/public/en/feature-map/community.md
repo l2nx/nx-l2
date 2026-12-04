@@ -1,4 +1,6 @@
-# Community Board
+---
+title: "Community Board"
+---
 
 The Community Board (Alt+B) window: routing engine, forums and the custom service shell.
 

@@ -1,4 +1,6 @@
-# NPC and mob AI
+---
+title: "NPC and mob AI"
+---
 
 AI engine, aggro, walking routes, minions, AI scripts and fake players.
 

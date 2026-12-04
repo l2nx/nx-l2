@@ -1,4 +1,6 @@
-# Reflections
+---
+title: "Reflections"
+---
 
 Instanced zones (reflections): engine, script catalog, re-entry cooldowns, timed hunting zones and related Essence systems.
 

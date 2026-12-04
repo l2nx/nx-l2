@@ -1,4 +1,6 @@
-# Account and login
+---
+title: "Account and login"
+---
 
 Everything before a character appears in the world: the login server, the login-to-game link and account protection.
 

@@ -1,4 +1,6 @@
-# Combat
+---
+title: "Combat"
+---
 
 Combat: attacks, damage formulas, the stat engine and everything that decides the outcome of a hit.
 

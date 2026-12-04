@@ -1,4 +1,6 @@
-# Trade
+---
+title: "Trade"
+---
 
 Item exchange between players and with NPCs: trade window, private stores, NPC shops, multisell.
 

@@ -1,4 +1,6 @@
-# Alliance
+---
+title: "Alliance"
+---
 
 Unions of clans under a leader clan: creation, membership and crest.
 
