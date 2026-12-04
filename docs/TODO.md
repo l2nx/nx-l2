@@ -82,7 +82,7 @@ lists what is open.
 - [#99](https://github.com/l2nx/nx-l2/issues/99) Keep the loop out of overload spirals: coalesce missed fixed-rate runs, time-budget the deadlines phase
 - [#102](https://github.com/l2nx/nx-l2/issues/102) Close the gaps in the architecture rules: scheduled work, randomness and slice layout gates
 - [#103](https://github.com/l2nx/nx-l2/issues/103) Cut engine loop overhead and attribute heavy tasks in the meters
-- [#104](https://github.com/l2nx/nx-l2/issues/104) Set database statement, lock and connection timeouts and resize the pool for the single-writer loop
+- [#104](https://github.com/l2nx/nx-l2/issues/104) Size the game connection pool and task executor for write-behind
 - [#105](https://github.com/l2nx/nx-l2/issues/105) Update memory only after commit in clan destruction
 - [#106](https://github.com/l2nx/nx-l2/issues/106) Save a character in one transaction
 - [#107](https://github.com/l2nx/nx-l2/issues/107) Enforce the repository handle contract and issue handles only on demand

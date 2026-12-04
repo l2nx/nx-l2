@@ -8,15 +8,16 @@ PostgreSQL. Part of [spec 003](spec.md). Database choice: [spec 001 §5.1](../00
 
 Every persistent object has a UUIDv7 key; the client sees short wire handles mapped to it (§1, §2). Items and adena
 move only through value transactions: the partition reserves the items in memory, the persistence executor commits
-the move and the ledger, the partition applies the outcome (§3). Everything else is saved write-behind: dirty state
-is snapshotted on the loop and written off it (§4). Platform events leave through an outbox in the same transaction
+the move and the ledger, the partition applies the outcome (§3). Everything else is saved write-behind: each aggregate (a character, a pet)
+is compared on the loop with its last committed rows every 30 s, and only the difference is written off the loop in
+one transaction (§4). Platform events leave through an outbox in the same transaction
 (§5). A character's rows have one writer at a time: the partition while the character is loaded, the database while
 it is offline, and writers wait while it loads (§3.1, §6).
 
 ```mermaid
 flowchart TB
-    Loop["World loop (owns loaded characters)"] -->|"reserve, snapshot"| Exec["Persistence executor"]
-    Exec -->|"commit move + ledger + outbox"| DB[("PostgreSQL")]
+    Loop["World loop (owns loaded characters)"] -->|"reserve, row-changes"| Exec["Persistence executor"]
+    Exec -->|"commit move + ledger + outbox, saves"| DB[("PostgreSQL")]
     Exec -->|"outcome, loaded rows"| Loop
     DB -->|"outbox relay"| Platform["Adapter / Kafka"]
 ```
@@ -110,9 +111,10 @@ one save point.
   delta.
 - **An offline character's items are owned by the database:** the transaction changes them by delta under
   `CHECK (count >= 0)`, merging into an existing stack or inserting a row.
-- **In-flight registry:** a character takes part in at most one value transaction at a time; a second one is refused
-  before it begins ([spec 010 D20](../010-mail/spec.md#1-decisions)). While a transaction is in flight for a character,
-  the partition does not save its reserved items and holds its world entry and logout until the outcome. The outcome
+- **In-flight registry** (`InFlightAggregates`): an aggregate has at most one write in flight, a value transaction or
+  a write-behind save (§4.3); a second value transaction is refused before it begins
+  ([spec 010 D20](../010-mail/spec.md#1-decisions)). While a transaction is in flight for a character, the partition
+  does not save its reserved items and holds its world entry and logout until the outcome. The outcome
   handler ends the mark in `finally`, and the registry accessors check the loop owner. A save of the pre-commit memory would otherwise undo
   a committed move, and a login would load rows the commit is about to change.
 - **Loading:** from the selection until `loadEnded` (the player built from its rows and handed to its session, or the
@@ -141,25 +143,115 @@ the other transfers move onto the same runner one by one.
 ## 4. Write-behind
 
 Everything that is not a value transfer: position, experience, HP and MP, effects, skills, quest progress, settings.
+It is saved by aggregate on a window: the loop compares what it holds with what was last committed and hands only the
+difference to the executor, which writes it in one transaction ([#69](https://github.com/l2nx/nx-l2/issues/69),
+[#106](https://github.com/l2nx/nx-l2/issues/106)).
 
+```mermaid
+flowchart TB
+    Timer["Loop timer, every 1 s"] -->|"aggregate due, not in flight"| Diff["Diff rows against saved-rows (loop)"]
+    Diff -->|"empty"| Skip["Nothing to write"]
+    Diff -->|"row-changes"| Write["One transaction on the task executor"]
+    Write -->|"commit"| Saved["Saved-rows replaced, in-flight ended (loop)"]
+    Write -->|"failure"| Keep["Saved-rows kept, in-flight ended: next window writes it again"]
+```
+
+### 4.1 Aggregates and parts
+
+- **An aggregate** (`Aggregate`) is a UUIDv7 entity saved as a whole, with its own window: a character, a pet. Every
+  persisted row has exactly one owner aggregate.
+- **An aggregate part** (`AggregatePart<K, R>`) is one table of an aggregate: `Map<K, R> rows()` of immutable records
+  keyed by the row's key. A part belongs to the slice that owns its table (§6, E10); the aggregate lists its parts
+  in parent-to-child order of their foreign keys.
+- **Class-dependent parts hold every class of the character** (skills, shortcuts, henna, skill reuse saves): the load
+  reads the rows of all subclasses, and a class change switches the active set without a query. Cost: up to four sets
+  in memory instead of one.
+- **A pet is an aggregate of its own,** with its own window; its inventory is loaded with the owning character, not
+  read on the loop when the pet is summoned.
+- **Items reserved by a value transaction** (`pending`, §3) are left out of `rows()` until the outcome: the
+  transaction owns them meanwhile, and a save of the reserved state would undo a committed move.
 - **Game-time state is stored without game-time instants,** since game time restarts with the process:
   - effects store their remaining duration and tick phase and stand still while the player is offline
     ([effects.md §9](effects.md#9-persistence));
   - cooldowns of skills and items store the wall-clock instant they end, so offline time counts; on load the
     remaining part becomes a game-time deadline.
 
-- **Dirty tracking per component;** changes to the same key within the window are coalesced.
-- **Window about 30 s** (`write-behind-interval`, configurable); a crash loses at most that much progress, never
-  values.
-- **Batches are written on the persistence executor,** ordered per character; routine autosave may use
-  `SET LOCAL synchronous_commit = off`.
-- **Logout and shutdown save synchronously:** a character is not released until its state is written (spec 002 stop
-  order: engine stop saves players).
+### 4.2 Change detection
+
+- **Saved-rows** (`SavedRows`) are the last committed copy of each part. The rows the load read become the first
+  saved-rows; the same record type is read and written.
+- **Row-changes** (`RowChanges<K, R>`) are the keyed difference of `rows()` against the saved-rows, computed on the
+  loop: a new or changed key is an upsert, a key that disappeared is a delete. A new item is a new key. An empty
+  difference does no database work. The records are immutable, so the write off the loop reads the same frozen rows
+  the diff saw.
+- **Saved-rows change only after a commit.** A failed write leaves them as they were, so the next diff finds the same
+  changes again: no retry of its own. A value transaction that commits replaces the saved-rows of the rows it wrote,
+  so the next diff neither writes them again nor reverts them.
+- **No dirty flags:** `storedInDb`, `existsInDb`, `lastChange` of items and the `changed` / `deleted` fields of
+  `AbstractVariables` go away; every mutation path is covered by the diff without remembering to mark anything.
+- **SQL stays in the repositories** on `JdbcClient`: a batched `INSERT ... ON CONFLICT DO UPDATE` and a
+  `DELETE ... WHERE key IN (...)` per part, all parts of one save in one `TransactionTemplate`. Upserts run parent to
+  child, deletes child to parent.
+
+### 4.3 Schedule and ordering
+
+- **Window 30 s per aggregate** (`write-behind-interval`, configurable), staggered by an offset from the aggregate's
+  id so saves spread evenly; a 1 s loop timer starts the aggregates that are due.
+- **One write in flight per aggregate** (`InFlightAggregates`, the in-flight registry of §3.1 generalized from
+  characters): a save and a value transaction share it, and a value transaction occupies every aggregate it touches.
+  An aggregate due while in flight is started on a later check. Different aggregates write in parallel.
+- **Commit mode:** a periodic save runs `SET LOCAL synchronous_commit = off`, so a PostgreSQL crash may lose a fraction
+  of a second of them; logout, unload and shutdown saves commit synchronously. Values are not affected: value
+  transactions always commit synchronously (§3).
+- **Logout and unload** save before the character leaves memory; a failed save keeps it loaded and is retried by
+  `ScheduledRetry` ([spec 010 D28](../010-mail/spec.md#1-decisions)).
+- **Shutdown waits until every aggregate is saved,** retrying failures through `ScheduledRetry` without a time limit
+  (spec 002 stop order: engine stop saves players). Lost progress is worse than a long stop.
+- **A crash loses at most one window** of progress, never values.
 - **Change capture lags by the window.** The adapter's change capture reads the database, so the platform sees
   write-behind state up to one window late; value operations reach it at commit through the outbox (§5).
-- **No JDBC on a partition thread.** A synchronous query on a loop thread is a defect and is reported by metrics and a
-  warning. TODO: the legacy JDBC runs on the world loop from the E6 cutover until write-behind moves it off
+
+### 4.4 Failures and metrics
+
+- **A failed write** (database down, lost connection, constraint violation) rolls the transaction back whole, keeps
+  the saved-rows and ends the in-flight mark; the next window writes the same changes. A permanent failure (a bug)
+  repeats every window with an `ERROR` log line and a counted failure until it is fixed; the aggregate is never
+  dropped, since dropping it loses its data.
+- **Meters** (Micrometer, tag `aggregate` = type): `l2nx.persistence.save` (timer of the transaction, tag
+  `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of the
+  diff on the loop) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
+  signal that saves fail).
+- **No JDBC on a partition thread.** A synchronous query on a loop thread is a defect, reported by the meter
+  `l2nx.engine.jdbc.on.loop` and a warning. TODO: the legacy JDBC of managers and runtime reads still runs on the world
+  loop after the character moves to write-behind
   ([#69](https://github.com/l2nx/nx-l2/issues/69), [execution.md §7.1](execution.md#71-work-routed-into-the-world-partition-e6)).
+
+### 4.5 Executor and pool
+
+- **Writes run on Boot's `applicationTaskExecutor`,** shared with value transactions and background queries; no
+  executor of its own, since the in-flight registry already orders writes per aggregate.
+- **The executor and the Hikari pool are sized together and explicitly** (`spring.task.execution.pool.*`,
+  `spring.datasource.hikari.maximum-pool-size`): once no game thread holds a connection, the pool serves only the
+  executor. The numbers come from the diff benchmark and the E0 run and are recorded in
+  [spec 006 §1](../006-database.md#1-one-database-a-schema-per-server) ([#104](https://github.com/l2nx/nx-l2/issues/104)).
+
+### 4.6 Steps and decisions
+
+- **E4 first step: the whole character.** The mechanism, every character part, the removal of every immediate write
+  of character rows (about seventy call sites: item `updateDatabase`, skills, shortcuts, macros, quest variables,
+  relations, summons) and of the class-change reads. Then managers by groups, runtime reads on the loop, and finally
+  the meter at 0 under the E0 run with the ArchUnit rule against JDBC on loop threads switched on (#69).
+- **The lobby's character deletion** stays a separate `BackgroundQueries` operation: it deletes an offline character,
+  not an aggregate in memory.
+- **Snapshot diff, not dirty flags.** Flags (item `storedInDb` / `lastChange`, the `changed` field of variables) need
+  every mutation path to mark the state, and a missed mark is a silently lost write; the diff costs a comparison of
+  immutable records per window, measured by `l2nx.persistence.diff`.
+- **Not an ORM.** Hibernate and the like bring a session, lazy loading and their own flush order onto the loop; the
+  diff is a few dozen lines over records, and the SQL stays visible in the repositories.
+- **One window per aggregate, staggered, not one global flush:** a global flush writes every character at once and
+  turns the window into a load spike.
+- **No statement or lock timeouts as a stopgap** ([#104](https://github.com/l2nx/nx-l2/issues/104)): they only guarded
+  the loop against JDBC that this step removes; nobody plays on the build meanwhile.
 
 ## 5. Outbox
 

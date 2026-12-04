@@ -40,7 +40,9 @@ servers from MariaDB.
   the role is. Hikari keeps `auto-commit=true`; transactions are opened explicitly (§5).
 - **Pools fit the database's connection limit.** Both pools are fixed-size, as Hikari recommends (`minimum-idle`
   left at its default, the maximum): the game server 20 connections, since game threads still run JDBC directly
-  until write-behind (spec 003), the login server 5. Every process on one database adds its maximum, and the sum
+  until write-behind (spec 003), the login server 5. Write-behind sizes the game server's pool and Boot's task
+  executor together, from the diff benchmark and the E0 run
+  ([spec 003 persistence §4.5](003-engine-core/persistence.md#45-executor-and-pool)). Every process on one database adds its maximum, and the sum
   stays well below `max_connections` (100 by default, 3 reserved for superusers); an operator who raises a pool or
   adds game servers raises `max_connections` with it.
 
