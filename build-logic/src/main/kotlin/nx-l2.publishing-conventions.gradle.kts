@@ -81,7 +81,9 @@ publishing {
                 // A local, since the action may not capture the script for the configuration cache.
                 val licenseHeaders = mainSources
                 withXml {
+                    // REUSE-IgnoreStart
                     if (licenseHeaders.any { it.readText().contains("SPDX-License-Identifier: MIT") }) {
+                    // REUSE-IgnoreEnd
                         val licenses = (asNode().get("licenses") as NodeList)[0] as Node
                         licenses.appendNode("license").apply {
                             appendNode("name", "The MIT License")
