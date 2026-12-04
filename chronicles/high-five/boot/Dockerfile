@@ -7,7 +7,7 @@
 # The stop saves every online player and runs until the save is done, so the container needs a stop timeout well above the
 # save time instead of the Docker default of 10 s (docker stop --time, Compose stop_grace_period).
 
-FROM eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa
+FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
 
 RUN groupadd --system l2nx && useradd --system --gid l2nx --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin l2nx
 
