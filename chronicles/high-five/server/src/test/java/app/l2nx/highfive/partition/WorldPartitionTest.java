@@ -137,4 +137,43 @@ class WorldPartitionTest {
             assertThat(outcome).hasValue("passed");
         }
     }
+
+    @Nested
+    class ValueRegistries {
+        static Stream<Arguments> registries() {
+            return Stream.of(
+                    entry("inFlightCharacters", WorldPartition::inFlightCharacters),
+                    entry("pendingItems", WorldPartition::pendingItems),
+                    entry("awaitedStacks", WorldPartition::awaitedStacks));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("registries")
+        void registry_shouldThrow_whenAskedForOffTheLoop(String name, ThrowingCallable registry) {
+            WorldPartition.bind(loop);
+
+            assertThatIllegalStateException().isThrownBy(registry).withMessageContaining("touched from thread");
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("registries")
+        void registry_shouldBeGiven_whenAskedForInPass(String name, ThrowingCallable registry) {
+            WorldPartition.bind(loop);
+            final AtomicReference<Throwable> failure = new AtomicReference<>();
+            loop.execute(() -> {
+                try {
+                    registry.call();
+                } catch (Throwable e) {
+                    failure.set(e);
+                }
+            });
+
+            runPass();
+            assertThat(failure).hasNullValue();
+        }
+
+        private static Arguments entry(String name, ThrowingCallable registry) {
+            return Arguments.of(name, registry);
+        }
+    }
 }

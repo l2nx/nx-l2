@@ -44,6 +44,31 @@ class LoadedCharactersTest {
     }
 
     @Nested
+    class WhenReleased {
+        @Test
+        void whenReleased_shouldRunAtOnce_whenNoPlayerIsInMemory() {
+            final List<String> ran = new ArrayList<>();
+
+            loaded.whenReleased(characterId, () -> ran.add("select"));
+
+            assertThat(ran).containsExactly("select");
+        }
+
+        @Test
+        void whenReleased_shouldWaitUntilThePlayerLeavesMemory_evenInTheWorld() {
+            final List<String> ran = new ArrayList<>();
+            loaded.loaded(characterId, player);
+            loaded.entered(characterId, player);
+
+            loaded.whenReleased(characterId, () -> ran.add("select"));
+            assertThat(ran).isEmpty();
+
+            loaded.release(characterId, player);
+            assertThat(ran).containsExactly("select");
+        }
+    }
+
+    @Nested
     class StartLoading {
         @Test
         void startLoading_shouldRefuse_whenTheCharacterIsLoadingAlready() {

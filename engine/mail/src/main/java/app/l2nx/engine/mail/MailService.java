@@ -9,21 +9,21 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
-/** What scripts, the platform and the chronicle ask of the postbox outside the client's commands. */
 public interface MailService {
     /**
-     * Creates the items in the mail inside the send transaction; a repeated key sends nothing again.
+     * Creates the items in the mail inside the send transaction; a repeated key sends nothing again and answers
+     * {@link SystemMailResult#SENT}.
      *
+     * @param outcome called once on {@code resultLoop}, after an unknown commit outcome was resolved
      * @throws IllegalArgumentException at once, before anything is sent, for an item the chronicle cannot create
      */
-    void sendSystem(SystemMail mail);
+    void sendSystem(SystemMail mail, Executor resultLoop, Consumer<SystemMailOutcome> outcome);
 
     void hasAttached(UUID characterId, IntSet itemTemplateIds, Executor resultLoop, Consumer<Boolean> result);
 
     /**
-     * Returns received player mail to living senders, destroys attachments nobody else can get (settled
-     * {@code DESTROYED}) and drops cash on delivery of sent mail, in one transaction. Remove the character's row only
-     * once {@code done} got {@code true}.
+     * Settles the character's mail in one transaction: returns received mail to living senders, destroys the rest.
+     * Remove the character's row only once {@code done} got {@code true}.
      */
     void onCharacterDeleted(UUID characterId, UUID idempotencyKey, Executor resultLoop, Consumer<Boolean> done);
 

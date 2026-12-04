@@ -13,7 +13,7 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record ItemRowState(
-        int itemHandle, UUID itemId, UUID ownerId, int itemTemplateId, long count, CommittedItemRow unstoredRow) {
+        int itemHandle, UUID itemId, UUID ownerId, int itemTemplateId, long count, UnstoredRow unstoredRow) {
     public ItemRowState withCount(long newCount) {
         return toBuilder().count(newCount).build();
     }

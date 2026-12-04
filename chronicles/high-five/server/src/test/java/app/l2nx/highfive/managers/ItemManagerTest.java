@@ -6,6 +6,7 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -53,6 +55,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.InOrder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -60,11 +63,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemManagerTest {
     private static final int EVENT_ITEM = 20_000_001;
+    private static final int OTHER_EVENT_ITEM = 20_000_002;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final ItemRepository items = mock(ItemRepository.class);
     private final ClanRepository clans = mock(ClanRepository.class);
+    private final WorldMail worldMail = mock(WorldMail.class);
     private final EtcItem eventTemplate =
             new EtcItem(new StatSet(Map.of("item_id", EVENT_ITEM, "name", "Event Token")));
     private final List<Item> spawned = new ArrayList<>();
@@ -80,7 +85,8 @@ class ItemManagerTest {
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                mock(TransactionTemplate.class));
+                mock(TransactionTemplate.class),
+                worldMail);
     }
 
     @AfterEach
@@ -89,14 +95,14 @@ class ItemManagerTest {
     }
 
     @Nested
-    class DestroyItemsOfTemplate {
+    class DestroyItemsOfTemplates {
         @Test
-        void destroyItemsOfTemplate_shouldDestroyItemInMemory_whenClanWarehouseHoldsIt() {
+        void destroyItemsOfTemplates_shouldDestroyItemInMemory_whenClanWarehouseHoldsIt() {
             final ItemContainer warehouse = loadClanWarehouse();
             final Item token = item();
             WorldLoopExtension.runInPass(() -> warehouse.addItem(ItemProcessType.NONE, token, null, null));
 
-            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplate(EVENT_ITEM));
+            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
 
             assertThat(WorldLoopExtension.callInPass(warehouse::getItems)).doesNotContain(token);
             assertThat(WorldLoopExtension.callInPass(token::getCount)).isZero();
@@ -106,10 +112,18 @@ class ItemManagerTest {
         }
 
         @Test
-        void destroyItemsOfTemplate_shouldKeepRowOfLoadedItem_whenNoContainerHoldsIt() {
+        void destroyItemsOfTemplates_shouldPurgeTheMailOnce_forAllTheTemplates() {
+            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM, OTHER_EVENT_ITEM)));
+
+            verify(worldMail).purgeItemTemplates(List.of(EVENT_ITEM, OTHER_EVENT_ITEM));
+            verify(items).deleteByItemIdExcept(OTHER_EVENT_ITEM, List.of(), Set.of());
+        }
+
+        @Test
+        void destroyItemsOfTemplates_shouldKeepRowOfLoadedItem_whenNoContainerHoldsIt() {
             final Item inTransit = item();
 
-            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplate(EVENT_ITEM));
+            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
 
             final int inTransitId = objectIdOf(inTransit);
             assertThat(findObject(inTransitId)).isSameAs(inTransit);
@@ -117,12 +131,12 @@ class ItemManagerTest {
         }
 
         @Test
-        void destroyItemsOfTemplate_shouldRemoveItemFromGround_whenItLiesThere() {
+        void destroyItemsOfTemplates_shouldRemoveItemFromGround_whenItLiesThere() {
             final Item dropped = item();
 
             final boolean spawnedAfter = WorldLoopExtension.callInPass(() -> {
                 dropped.setSpawned(true);
-                manager.destroyItemsOfTemplate(EVENT_ITEM);
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
                 return dropped.isSpawned();
             });
 
@@ -132,11 +146,11 @@ class ItemManagerTest {
         }
 
         @Test
-        void destroyItemsOfTemplate_shouldKeepTheRowsOfABusyOwner_andDestroyThemOnceItIsSettled() {
+        void destroyItemsOfTemplates_shouldKeepTheRowsOfABusyOwner_andDestroyThemOnceItIsSettled() {
             when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(ownerId))).thenReturn(Set.of(ownerId));
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().startLoading(ownerId);
-                manager.destroyItemsOfTemplate(EVENT_ITEM);
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
             });
 
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
@@ -148,7 +162,7 @@ class ItemManagerTest {
         }
 
         @Test
-        void destroyItemsOfTemplate_shouldKeepOnlyTheSettledOwnersStillLoadedItems_whenItSettles() {
+        void destroyItemsOfTemplates_shouldKeepOnlyTheSettledOwnersStillLoadedItems_whenItSettles() {
             when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(ownerId))).thenReturn(Set.of(ownerId));
             final Item owned = item();
             final Item foreign = item();
@@ -156,7 +170,7 @@ class ItemManagerTest {
                 owned.setOwnerId(registry.handleOf(ownerId));
                 foreign.setOwnerId(registry.handleOf(EntityIds.next()));
                 WorldPartition.loadedCharacters().startLoading(ownerId);
-                manager.destroyItemsOfTemplate(EVENT_ITEM);
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
             });
 
             WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().loadEnded(ownerId));
@@ -165,15 +179,37 @@ class ItemManagerTest {
         }
 
         @Test
-        void destroyItemsOfTemplate_shouldThrowAndKeepRows_whenCalledOffTheWorldLoop() {
+        void destroyItemsOfTemplates_shouldDestroyTheOwnersItemsAndThenPurgeTheMail_whenItsTransactionEnds() {
+            final Item pending = item();
+            WorldLoopExtension.runInPass(() -> {
+                pending.setOwnerId(registry.handleOf(ownerId));
+                WorldPartition.inFlightCharacters().tryBegin(ownerId);
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
+            });
+
+            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(objectIdOf(pending)), Set.of());
+            verify(items, never()).deleteOfOwnerByItemIdExcept(EVENT_ITEM, ownerId, List.of());
+            verify(worldMail, never()).purgeItemTemplates(List.of(EVENT_ITEM));
+            WorldLoopExtension.runInPass(() -> {
+                World.removeObject(pending);
+                WorldPartition.inFlightCharacters().end(ownerId);
+            });
+
+            final InOrder order = inOrder(items, worldMail);
+            order.verify(items).deleteOfOwnerByItemIdExcept(EVENT_ITEM, ownerId, List.of());
+            order.verify(worldMail).purgeItemTemplates(List.of(EVENT_ITEM));
+        }
+
+        @Test
+        void destroyItemsOfTemplates_shouldThrowAndKeepRows_whenCalledOffTheWorldLoop() {
             final Item token = item();
 
-            assertThatThrownBy(() -> manager.destroyItemsOfTemplate(EVENT_ITEM))
+            assertThatThrownBy(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("touched from thread");
 
             assertThat(findObject(objectIdOf(token))).isSameAs(token);
-            verifyNoInteractions(items);
+            verifyNoInteractions(items, worldMail);
         }
     }
 

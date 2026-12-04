@@ -8,6 +8,7 @@ import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.References;
+import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.item.model.StoredItem;
@@ -21,12 +22,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Items owned by a character (inventory, paperdoll, warehouse, freight, pet) or a clan (clan warehouse). Rows attached
- * to a mail belong to the mail module: no write by handle here touches one.
+ * Items owned by a character or a clan. Rows attached to a mail belong to the mail module: no write by handle and no
+ * bulk delete here touches one; it inserts its rows through {@link #insert(ItemColumns)}.
  */
 @Repository
 @RequiredArgsConstructor
@@ -54,11 +56,14 @@ public class ItemRepository {
         FROM items
         WHERE item_template_id = ? AND custom_type1 = ?\
         """;
+    // A row stored meanwhile is left as it is: a value transaction may insert an unsaved item before its own save.
     private static final String INSERT_ITEM = """
         INSERT INTO items (
-            id, owner_id, item_template_id, count, location, location_slot, enchant_level,
+            id, owner_id, mail_id, item_template_id, count, location, location_slot, enchant_level,
             custom_type1, custom_type2, mana_left, expires_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\
+        VALUES (:id, :ownerId, :mailId, :itemTemplateId, :count, :location, :locationSlot, :enchantLevel,
+                :customType1, :customType2, :manaLeft, :expiresAt)
+        ON CONFLICT (id) DO NOTHING\
         """;
     // A late save cannot pull back a row a value transaction moved into a mail.
     private static final String UPDATE_ITEM = """
@@ -74,14 +79,14 @@ public class ItemRepository {
     private static final String DELETE_BY_OWNER = "DELETE FROM items WHERE owner_id = ? RETURNING id";
     private static final String DELETE_BY_OWNER_AND_TEMPLATE =
             "DELETE FROM items WHERE owner_id = ? AND item_template_id = ?";
-    private static final String DELETE_BY_TEMPLATE = "DELETE FROM items WHERE item_template_id = ?";
     private static final String SELECT_OWNERS_OF_TEMPLATES = """
         SELECT DISTINCT owner_id FROM items WHERE item_template_id IN (:templateIds) AND owner_id IN (:owners)\
         """;
-    // Items in mail transit have no owner and are removed too.
+    // Items in a mail move value and are purged through the mail ledger, never here.
     private static final String DELETE_BY_TEMPLATES_EXCEPT_STAFF = """
         DELETE FROM items i
         WHERE i.item_template_id IN (:templateIds)
+          AND i.mail_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM characters c WHERE c.id = i.owner_id AND c.access_level > 0)\
         """;
     private static final String AND_NOT_OWNED_BY = " AND (i.owner_id IS NULL OR i.owner_id NOT IN (:owners))";
@@ -155,42 +160,56 @@ public class ItemRepository {
 
     /**
      * @param ownerId the character or clan handle
+     * @throws DuplicateKeyException when the row is stored already
      */
     public void insert(int ownerId, ItemRow item) {
-        jdbcClient
-                .sql(INSERT_ITEM)
-                .param(registry.idOf(item.objectId()))
-                .param(References.required(registry, ownerId))
-                .param(item.itemId())
-                .param(item.count())
-                .param(item.location().name())
-                .param(slot(item))
-                .param(item.enchantLevel())
-                .param(item.customType1())
-                .param(item.customType2())
-                .param(mana(item))
-                .param(JdbcTimes.utc(item.expiresAt()))
-                .update();
+        final ItemColumns columns =
+                ItemColumns.of(registry.idOf(item.objectId()), References.required(registry, ownerId), item);
+        if (!insert(columns)) {
+            throw new DuplicateKeyException("Item " + columns.id() + " is stored already");
+        }
+    }
+
+    /** @return {@code false} when the row is stored already, which is left as it is */
+    public boolean insert(ItemColumns columns) {
+        return jdbcClient
+                        .sql(INSERT_ITEM)
+                        .param("id", columns.id())
+                        .param("ownerId", columns.ownerId())
+                        .param("mailId", columns.mailId())
+                        .param("itemTemplateId", columns.itemTemplateId())
+                        .param("count", columns.count())
+                        .param("location", columns.location().name())
+                        .param("locationSlot", columns.locationSlot())
+                        .param("enchantLevel", columns.enchantLevel())
+                        .param("customType1", columns.customType1())
+                        .param("customType2", columns.customType2())
+                        .param("manaLeft", columns.manaLeft())
+                        .param("expiresAt", JdbcTimes.utc(columns.expiresAt()))
+                        .update()
+                == 1;
     }
 
     /**
      * @param ownerId the character or clan handle
      */
     public void update(int ownerId, ItemRow item) {
-        registry.findId(item.objectId())
-                .ifPresent(id -> jdbcClient
-                        .sql(UPDATE_ITEM)
-                        .param(References.required(registry, ownerId))
-                        .param(item.count())
-                        .param(item.location().name())
-                        .param(slot(item))
-                        .param(item.enchantLevel())
-                        .param(item.customType1())
-                        .param(item.customType2())
-                        .param(mana(item))
-                        .param(JdbcTimes.utc(item.expiresAt()))
-                        .param(id)
-                        .update());
+        registry.findId(item.objectId()).ifPresent(id -> {
+            final ItemColumns columns = ItemColumns.of(id, References.required(registry, ownerId), item);
+            jdbcClient
+                    .sql(UPDATE_ITEM)
+                    .param(columns.ownerId())
+                    .param(columns.count())
+                    .param(columns.location().name())
+                    .param(columns.locationSlot())
+                    .param(columns.enchantLevel())
+                    .param(columns.customType1())
+                    .param(columns.customType2())
+                    .param(columns.manaLeft())
+                    .param(JdbcTimes.utc(columns.expiresAt()))
+                    .param(id)
+                    .update();
+        });
     }
 
     public void unequipAll(int characterId) {
@@ -223,10 +242,6 @@ public class ItemRepository {
                 .orElse(0);
     }
 
-    public void deleteByItemId(int itemId) {
-        jdbcClient.sql(DELETE_BY_TEMPLATE).param(itemId).update();
-    }
-
     public Set<UUID> findOwnersOfTemplate(int itemId, Collection<UUID> owners) {
         return findOwnersOfTemplates(List.of(itemId), owners);
     }
@@ -247,11 +262,11 @@ public class ItemRepository {
         deleteByItemIdExcept(itemId, keptObjectIds, List.of());
     }
 
-    // Items in mail transit have no owner and are removed too.
+    /** Leaves the rows in a mail: they move value and are purged through the mail ledger. */
     public void deleteByItemIdExcept(int itemId, Collection<Integer> keptObjectIds, Collection<UUID> keptOwners) {
         final Map<String, Object> params = new HashMap<>();
         params.put("templateId", itemId);
-        String where = "item_template_id = :templateId";
+        String where = "item_template_id = :templateId AND mail_id IS NULL";
         if (!keptOwners.isEmpty()) {
             where += " AND (owner_id IS NULL OR owner_id NOT IN (:owners))";
             params.put("owners", keptOwners);
@@ -348,16 +363,5 @@ public class ItemRepository {
                 .mana(manaLeft == null ? -1 : manaLeft)
                 .expiresAt(JdbcTimes.instant(rs, "expires_at"))
                 .build();
-    }
-
-    private static Integer slot(ItemRow item) {
-        return switch (item.location()) {
-            case INVENTORY, PAPERDOLL, PET_EQUIP -> item.locationSlot();
-            default -> null;
-        };
-    }
-
-    private static Integer mana(ItemRow item) {
-        return item.mana() < 0 ? null : item.mana();
     }
 }

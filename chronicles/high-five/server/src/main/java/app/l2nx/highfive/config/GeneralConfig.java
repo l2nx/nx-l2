@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -36,10 +37,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class GeneralConfig {
 
-    // File
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
-    // Constants
     public static boolean EVERYBODY_HAS_ADMIN_RIGHTS;
     public static boolean SERVER_GMONLY;
     public static boolean GM_HERO_AURA;
@@ -191,6 +190,14 @@ public class GeneralConfig {
     public static long MULTISELL_AMOUNT_LIMIT;
     public static boolean ENABLE_FALLING_DAMAGE;
     public static boolean DEBUFF_DURATION_USES_RESISTS;
+
+    /** Runs once item templates are loaded; fails startup when the birthday gift names none. */
+    public static void checkBirthdayGift(IntPredicate itemTemplateExists) {
+        if (!itemTemplateExists.test(ALT_BIRTHDAY_GIFT)) {
+            throw new IllegalStateException("Config 'AltBirthdayGift' in file '" + GENERAL_CONFIG_FILE
+                    + "' names no item template: " + ALT_BIRTHDAY_GIFT);
+        }
+    }
 
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
@@ -348,7 +355,7 @@ public class GeneralConfig {
         CUSTOM_BUYLIST_LOAD = config.getBoolean("CustomBuyListLoad", false);
         BOOKMARK_CONSUME_ITEM_ID = config.getInt("BookmarkConsumeItemId", -1);
         ALT_BIRTHDAY_GIFT = config.getInt("AltBirthdayGift", 22187);
-        ALT_BIRTHDAY_MAIL_SUBJECT = config.getString("AltBirthdayMailSubject", "Happy Birthday!");
+        ALT_BIRTHDAY_MAIL_SUBJECT = config.getNonBlankString("AltBirthdayMailSubject", "Happy Birthday!");
         ALT_BIRTHDAY_MAIL_TEXT = config.getString(
                 "AltBirthdayMailText",
                 "Hello Adventurer!! Seeing as you're one year older now, I thought I would send you some birthday cheer :) Please find your birthday pack attached. May these gifts bring you joy and happiness on this very special day."

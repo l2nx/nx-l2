@@ -198,7 +198,7 @@ class WorldLifecycleTest {
             final AtomicBoolean ended = new AtomicBoolean();
             final AtomicBoolean endedBeforeShutdown = new AtomicBoolean();
             onTheWorldLoop(() -> {
-                WorldPartition.inFlightCharacters().begin(characterId);
+                WorldPartition.inFlightCharacters().tryBegin(characterId);
                 WorldPartition.loop()
                         .schedule(
                                 () -> {
@@ -223,7 +223,7 @@ class WorldLifecycleTest {
         @Test
         void stop_shouldShutDownAfterTheBound_whenATransactionStaysInFlight() throws Exception {
             lifecycle.start();
-            onTheWorldLoop(() -> WorldPartition.inFlightCharacters().begin(EntityIds.next()));
+            onTheWorldLoop(() -> WorldPartition.inFlightCharacters().tryBegin(EntityIds.next()));
 
             lifecycle.stop();
 

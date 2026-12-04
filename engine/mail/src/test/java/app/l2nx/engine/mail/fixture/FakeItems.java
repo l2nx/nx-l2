@@ -41,6 +41,7 @@ public final class FakeItems implements MailItems {
     private final List<List<CommittedItemRow>> appliedIncoming = new ArrayList<>();
     private MailRefusal incomingRefusal;
     private RuntimeException incomingFailure;
+    private RuntimeException applyFailure;
 
     public record Item(int handle, UUID id, UUID ownerId, int itemTemplateId, long count) {
         ItemRowState state() {
@@ -102,6 +103,10 @@ public final class FakeItems implements MailItems {
 
     public synchronized void failIncoming(RuntimeException failure) {
         this.incomingFailure = failure;
+    }
+
+    public synchronized void failApply(RuntimeException failure) {
+        this.applyFailure = failure;
     }
 
     public synchronized void refuseIncoming(MailRefusal reason) {
@@ -170,6 +175,7 @@ public final class FakeItems implements MailItems {
 
     @Override
     public synchronized void applyOutgoing(Reservation reservation) {
+        throwApplyFailure();
         final Map<UUID, Item> inventory = inventories.get(reservation.characterHandle());
         if (reservation.adena() != null) {
             change(inventory, reservation.adena().itemId(), -reservation.adenaAmount());
@@ -236,6 +242,7 @@ public final class FakeItems implements MailItems {
 
     @Override
     public synchronized void applyIncoming(IncomingTargets targets, List<CommittedItemRow> committedRows) {
+        throwApplyFailure();
         unmark(targets);
         appliedIncoming.add(List.copyOf(committedRows));
     }
@@ -247,6 +254,14 @@ public final class FakeItems implements MailItems {
 
     public static boolean stackable(int itemTemplateId) {
         return itemTemplateId == ADENA || itemTemplateId < 100;
+    }
+
+    private void throwApplyFailure() {
+        if (applyFailure != null) {
+            final RuntimeException failure = applyFailure;
+            applyFailure = null;
+            throw failure;
+        }
     }
 
     private void unmark(IncomingTargets targets) {

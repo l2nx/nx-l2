@@ -22,19 +22,25 @@
  */
 package app.l2nx.highfive.network;
 
+import app.l2nx.engine.core.persistence.ScheduledRetry;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Metrics;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.backoff.BackOffExecution;
 
 /**
  * @author NB4L1, Mobius
@@ -43,6 +49,9 @@ import org.slf4j.LoggerFactory;
 public class Disconnection {
 
     private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
+    private static final Counter SAVE_FAILURES = Counter.builder("l2nx.character.logout.save.failures")
+            .description("Logout saves that failed")
+            .register(Metrics.globalRegistry);
 
     private final GameClient client;
     private final Player player;
@@ -79,47 +88,115 @@ public class Disconnection {
     }
 
     /**
-     * Stores the player's data and deletes it if the player is online, once no value transaction of the character is
-     * in flight: a save of the memory before its outcome would undo the committed move.
+     * Waits until no value transaction of the character is in flight: a save of memory before its outcome would undo
+     * the committed move. A failed save is retried with the character still loaded: mail writes an offline character by
+     * delta, which a later save of stale memory would overwrite. One retry chain per player; a later logout leaves it to the chain.
      */
     public void storeAndDelete() {
         if (player == null) {
-            store();
+            if (client != null) {
+                ACCOUNTING_LOG.info("Logged out, {}", client);
+            }
             return;
         }
         IdManager.getInstance()
                 .findId(player.getObjectId())
                 .ifPresentOrElse(
-                        id -> WorldPartition.inFlightCharacters().whenIdle(id, () -> storeAndRelease(id)), this::store);
+                        id -> WorldPartition.inFlightCharacters().whenIdle(id, () -> {
+                            if (!WorldPartition.loadedCharacters().isSaveRetried(player)) {
+                                storeAndRelease(id, ScheduledRetry.pauses());
+                            }
+                        }),
+                        this::store);
     }
 
-    private void storeAndRelease(UUID characterId) {
+    private void storeAndRelease(UUID characterId, BackOffExecution pauses) {
         try {
-            store();
+            player.storeMe();
+        } catch (RuntimeException e) {
+            SAVE_FAILURES.increment();
+            keepLoaded(characterId);
+            final long pause = pauses.nextBackOff();
+            log.error("Could not save {} on logout; it stays loaded and is saved again in {} ms", player, pause, e);
+            WorldPartition.loop().schedule(() -> retry(characterId, pauses), pause, TimeUnit.MILLISECONDS);
+            WorldPartition.loadedCharacters().markSaveRetried(characterId, player);
+            return;
+        }
+        logOutAndRelease(characterId);
+    }
+
+    /**
+     * The loop stops after the shutdown saves, before the next retry would run: every player whose logout save is still
+     * tried again gets one last attempt.
+     */
+    public static void storeRetriedOnShutdown() {
+        WorldPartition.loadedCharacters()
+                .saveRetried()
+                .forEach((player, characterId) -> WorldPartition.inFlightCharacters()
+                        .whenIdle(characterId, () -> Disconnection.of(player).storeLastTime(characterId)));
+    }
+
+    private void storeLastTime(UUID characterId) {
+        try {
+            player.storeMe();
+        } catch (RuntimeException e) {
+            SAVE_FAILURES.increment();
+            log.error("Could not save {} on shutdown; its changes since the last save are lost", player, e);
+            return;
+        }
+        logOutAndRelease(characterId);
+    }
+
+    private void logOutAndRelease(UUID characterId) {
+        try {
+            logOut();
         } finally {
             WorldPartition.loadedCharacters().release(characterId, player);
         }
     }
 
+    // A player restored without a selection (an offline trader) is registered too, so a selection waits for its save.
+    private void keepLoaded(UUID characterId) {
+        final LoadedCharacters loaded = WorldPartition.loadedCharacters();
+        if (loaded.find(characterId).isEmpty()) {
+            loaded.loaded(characterId, player);
+            if (World.getPlayer(player.getObjectId()) == player) {
+                loaded.entered(characterId, player);
+            }
+        }
+    }
+
+    // A shutdown save may have released the player before this retry.
+    private void retry(UUID characterId, BackOffExecution pauses) {
+        WorldPartition.inFlightCharacters().whenIdle(characterId, () -> {
+            if (WorldPartition.loadedCharacters().isSaveRetried(player)) {
+                storeAndRelease(characterId, pauses);
+            }
+        });
+    }
+
+    // A character without an id was never stored, so mail cannot address it: one attempt.
     private void store() {
         try {
-            if (player != null) {
-                player.storeMe();
+            player.storeMe();
+        } catch (RuntimeException e) {
+            SAVE_FAILURES.increment();
+            log.error("Could not save {} on logout", player, e);
+        }
+        logOut();
+    }
 
-                if (player.isOnline()) {
-                    player.deleteMe();
+    private void logOut() {
+        try {
+            if (player.isOnline()) {
+                player.deleteMe();
 
-                    ACCOUNTING_LOG.info("Logged out, {}", player);
-                }
-            } else if (client != null) {
-                ACCOUNTING_LOG.info("Logged out, {}", client);
+                ACCOUNTING_LOG.info("Logged out, {}", player);
             }
-        } catch (Exception e) {
-            log.warn("Problem with storeAndDelete: {}", e.getMessage());
+        } catch (RuntimeException e) {
+            log.error("Could not take {} out of the world on logout", player, e);
         } finally {
-            if (player != null) {
-                WorldPartition.loadedGameAccounts().detach(player, player.getAccountId());
-            }
+            WorldPartition.loadedGameAccounts().detach(player, player.getAccountId());
         }
     }
 

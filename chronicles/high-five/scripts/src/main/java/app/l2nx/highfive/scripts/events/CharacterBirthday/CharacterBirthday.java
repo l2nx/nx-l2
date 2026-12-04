@@ -26,14 +26,9 @@
  */
 package app.l2nx.highfive.scripts.events.CharacterBirthday;
 
-import app.l2nx.engine.mail.MailType;
-import app.l2nx.engine.mail.NewItem;
-import app.l2nx.engine.mail.SystemMail;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CharacterBirthdayManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
@@ -41,19 +36,11 @@ import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.repository.character.model.BirthdayCharacter;
 import app.l2nx.highfive.util.LocationUtil;
-import com.github.f4b6a3.uuid.UuidCreator;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Nyaran, Mobius
  */
-@Slf4j
 public class CharacterBirthday extends Script {
     private static final int ALEGRIA = 32600;
     private static final int[] GATEKEEPERS = {
@@ -115,38 +102,7 @@ public class CharacterBirthday extends Script {
     @RegisterEvent(EventType.ON_DAILY_RESET)
     @RegisterType(ListenerRegisterType.GLOBAL)
     public void onDailyReset(OnDailyReset event) {
-        int birthdayGiftCount = 0;
-        try {
-            final Instant now = ClockBridge.wallClock().instant();
-            for (BirthdayCharacter character :
-                    CharacterBirthdayManager.getInstance().findBirthdays(now.minus(Duration.ofDays(1)), now)) {
-                final String text = GeneralConfig.ALT_BIRTHDAY_MAIL_TEXT
-                        .replace("$c1", character.name())
-                        .replace("$s1", Integer.toString(character.age()));
-                WorldMail.getInstance()
-                        .sendSystem(SystemMail.builder()
-                                .receiverId(character.id())
-                                .type(MailType.BIRTHDAY)
-                                .subject(GeneralConfig.ALT_BIRTHDAY_MAIL_SUBJECT)
-                                .body(text.isBlank() ? null : text)
-                                .items(List.of(NewItem.builder()
-                                        .itemTemplateId(GeneralConfig.ALT_BIRTHDAY_GIFT)
-                                        .count(1)
-                                        .build()))
-                                .idempotencyKey(giftKey(character))
-                                .build());
-                birthdayGiftCount++;
-            }
-        } catch (RuntimeException e) {
-            log.warn("Error checking birthdays. {}", e.getMessage());
-        }
-
-        log.info("{} birthday gifts submitted.", birthdayGiftCount);
-    }
-
-    /** A repeated daily reset sends a character one gift per anniversary. */
-    private static UUID giftKey(BirthdayCharacter character) {
-        return UuidCreator.getNameBasedSha1(character.id(), MailType.BIRTHDAY.name() + " " + character.year());
+        CharacterBirthdayManager.getInstance().sendGifts(ClockBridge.wallClock().instant());
     }
 
     public static void main(String[] args) {

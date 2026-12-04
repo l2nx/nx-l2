@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
@@ -98,7 +99,8 @@ class RecipeManagerTest {
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                transactions);
+                transactions,
+                mock(WorldMail.class));
 
         final Field field = Player.class.getDeclaredField("inventory");
         field.setAccessible(true);

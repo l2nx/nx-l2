@@ -65,6 +65,7 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
 import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
+import app.l2nx.highfive.data.xml.ItemData;
 
 /**
  * Central configuration loader for initializing all server configuration components.<br>
@@ -73,10 +74,19 @@ import app.l2nx.highfive.config.custom.WeddingConfig;
  * @author Mobius
  */
 public class ConfigLoader {
+    public static void reload() {
+        init();
+        checkItemTemplates();
+    }
+
+    /** Needs loaded item templates, so at start it runs after the settings, not inside {@link #init()}. */
+    public static void checkItemTemplates() {
+        GeneralConfig.checkBirthdayGift(itemTemplateId -> ItemData.getInstance().getTemplate(itemTemplateId) != null);
+    }
+
     public static void init() {
         ServerConfig.load();
 
-        // Main configurations.
         ConquerableHallSiegeConfig.load();
         DevelopmentConfig.load();
         FeatureConfig.load();
@@ -92,7 +102,6 @@ public class ConfigLoader {
         RatesConfig.load();
         UndergroundColiseumConfig.load();
 
-        // Custom configurations.
         AllowedPlayerRacesConfig.load();
         AutoPlayConfig.load();
         AutoPotionsConfig.load();

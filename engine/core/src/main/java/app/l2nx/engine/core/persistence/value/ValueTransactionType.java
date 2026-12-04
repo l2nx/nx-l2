@@ -11,5 +11,6 @@ public enum ValueTransactionType {
     MAIL_RETURN,
     MAIL_CANCEL,
     MAIL_EXPIRE,
-    MAIL_CHARACTER_DELETE
+    MAIL_CHARACTER_DELETE,
+    ITEM_TEMPLATE_PURGE
 }

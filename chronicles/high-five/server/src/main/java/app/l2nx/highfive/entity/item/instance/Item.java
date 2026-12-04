@@ -30,6 +30,7 @@ import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
@@ -85,6 +86,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpawnItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemRow;
@@ -326,8 +328,8 @@ public class Item extends WorldObject {
     }
 
     /**
-     * A copy of the array, so a caller cannot add or drop an attribute; the {@link Elementals} in it are the item's own
-     * state, shared, and a value change on one writes into the item.
+     * A copy: callers cannot add or drop an attribute, but a value change on a shared {@link Elementals} writes
+     * through.
      */
     public Elementals[] getElementals() {
         WorldPartition.checkOwner();
@@ -884,7 +886,8 @@ public class Item extends WorldObject {
         }
     }
 
-    private List<ItemElemental> elementalRows() {
+    public List<ItemElemental> elementalRows() {
+        WorldPartition.checkOwner();
         final List<ItemElemental> rows = new ArrayList<>();
         if (elementals != null) {
             for (Elementals elemental : elementals) {
@@ -1177,12 +1180,16 @@ public class Item extends WorldObject {
 
     /**
      * Whether a value transaction in flight reserved the item or awaits a new stackable row; see
-     * {@link ItemContainer} for how pending items are treated.
+     * {@link ItemContainer}.
      */
     public boolean isPending() {
         WorldPartition.checkOwner();
-        return WorldPartition.pendingItems().isPending(getObjectId())
-                || (!existsInDb && WorldPartition.awaitedStacks().isAwaited(ownerId, id));
+        return isPending(WorldPartition.pendingItems(), WorldPartition.awaitedStacks());
+    }
+
+    public boolean isPending(PendingItems pending, AwaitedStacks awaited) {
+        WorldPartition.checkOwner();
+        return pending.isPending(getObjectId()) || (!existsInDb && awaited.isAwaited(ownerId, id));
     }
 
     public boolean hasRow() {
@@ -1196,9 +1203,7 @@ public class Item extends WorldObject {
         storedInDb = false;
     }
 
-    /**
-     * @return the stored item, or {@code null} when its template is unknown
-     */
+    /** Returns {@code null} when the template is unknown. */
     public static Item restoreFromDb(int ownerId, ItemRow row) {
         WorldPartition.checkOwner();
         final Item inst = fromRow(ownerId, row);
@@ -1318,7 +1323,8 @@ public class Item extends WorldObject {
         }
     }
 
-    private ItemRow toRow() {
+    public ItemRow toRow() {
+        WorldPartition.checkOwner();
         return ItemRow.builder()
                 .objectId(getObjectId())
                 .itemId(id)
@@ -1478,8 +1484,7 @@ public class Item extends WorldObject {
         }
     }
 
-    // Walks of the attribute array need no copy: a bonus change touches the player's stats, never the item's
-    // attributes.
+    // No copy needed: a bonus change touches the player's stats, never the item's attributes.
     public void updateElementAttrBonus(Player player) {
         WorldPartition.checkOwner();
         if (elementals == null) {

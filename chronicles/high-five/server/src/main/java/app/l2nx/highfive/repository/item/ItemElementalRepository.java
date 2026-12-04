@@ -61,12 +61,16 @@ public class ItemElementalRepository {
         return elementals;
     }
 
+    @Transactional
+    public void replaceAll(int objectId, Collection<ItemElemental> elementals) {
+        replaceAll(References.required(registry, objectId), elementals);
+    }
+
     /**
      * Skips NONE ({@code -1}) and negative-value elementals: restore never applies them.
      */
     @Transactional
-    public void replaceAll(int objectId, Collection<ItemElemental> elementals) {
-        final UUID itemId = References.required(registry, objectId);
+    public void replaceAll(UUID itemId, Collection<ItemElemental> elementals) {
         jdbcClient.sql(DELETE_ELEMENTALS).param(itemId).update();
         final List<Object[]> rows = elementals.stream()
                 .filter(elemental -> (elemental.element() >= 0) && (elemental.value() >= 0))

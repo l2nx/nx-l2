@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.persistence.value.InFlightCharacters;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -42,6 +43,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemCreate;
@@ -65,6 +67,7 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -89,22 +92,25 @@ public class ItemManager {
     private final ItemElementalRepository elementalRepository;
     private final ItemVariableRepository variableRepository;
     private final TransactionTemplate transactionTemplate;
+    private final WorldMail worldMail;
 
     public ItemManager(
             ItemRepository itemRepository,
             ItemAugmentationRepository augmentationRepository,
             ItemElementalRepository elementalRepository,
             ItemVariableRepository variableRepository,
-            TransactionTemplate transactionTemplate) {
+            TransactionTemplate transactionTemplate,
+            WorldMail worldMail) {
         this.itemRepository = itemRepository;
         this.augmentationRepository = augmentationRepository;
         this.elementalRepository = elementalRepository;
         this.variableRepository = variableRepository;
         this.transactionTemplate = transactionTemplate;
+        this.worldMail = worldMail;
         instance = this;
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static ItemManager getInstance() {
         final ItemManager current = instance;
         if (current == null) {
@@ -113,37 +119,15 @@ public class ItemManager {
         return current;
     }
 
-    /**
-     * Creates a new item based on the specified parameters and logs the creation process.<br>
-     * This overloaded version does not require a reference object.
-     * @param process an ItemProcessType identifier of the process triggering this action
-     * @param itemId the item ID of the item to be created
-     * @param count the quantity of the item for stackable items
-     * @param actor the player requesting the item creation
-     * @return the created item
-     */
     public static Item createItem(ItemProcessType process, int itemId, long count, Player actor) {
         return createItem(process, itemId, count, actor, null);
     }
 
-    /**
-     * Creates an item with a specified ID, quantity, and logs the creation.<br>
-     * This method handles loot privileges, adds the item to the world, configures logging settings and notifies scripts of the creation.
-     * @param process an ItemProcessType identifier for the process triggering the action (e.g., "LOOT" or "BUY")
-     * @param itemId the unique ID of the item to create
-     * @param count the quantity of the item for stackable items
-     * @param actor the creature (typically a player) requesting the item creation
-     * @param reference an object referencing the action, such as an NPC selling an item or previous item in transformation
-     * @return the created item with the specified parameters
-     */
     public static Item createItem(ItemProcessType process, int itemId, long count, Creature actor, Object reference) {
-        // Create and Init the Item corresponding to the Item Identifier.
         final Item item = new Item(IdManager.getInstance().getNextId(), itemId);
         if ((process == ItemProcessType.LOOT) && !PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(itemId)) {
             ScheduledFuture<?> itemLootShedule;
-            if ((reference instanceof Attackable) && ((Attackable) reference).isRaid()) // Loot privilege for raids.
-            {
-                // If in CommandChannel and was killing a World/RaidBoss.
+            if ((reference instanceof Attackable) && ((Attackable) reference).isRaid()) {
                 final Attackable raid = (Attackable) reference;
                 if ((raid.getFirstCommandChannelAttacked() != null) && !PlayerConfig.AUTO_LOOT_RAIDS) {
                     item.setOwnerId(raid.getFirstCommandChannelAttacked().getLeaderObjectId());
@@ -162,10 +146,8 @@ public class ItemManager {
             }
         }
 
-        // Add the Item object to the World.
         World.addObject(item);
 
-        // Set Item parameters.
         if (item.isStackable() && (count > 1)) {
             item.setCount(count);
         }
@@ -214,7 +196,6 @@ public class ItemManager {
                     "Object referencing this action is: " + referenceName);
         }
 
-        // Notify to scripts.
         if (EventDispatcher.getInstance().hasListener(EventType.ON_ITEM_CREATE, item.getTemplate())) {
             EventDispatcher.getInstance()
                     .notifyEventAsync(
@@ -229,14 +210,6 @@ public class ItemManager {
         return item;
     }
 
-    /**
-     * Destroys the specified item, making it unusable, removes it from the world and logs the deletion.<br>
-     * This method also handles special cases, such as deleting pets associated with pet control items.
-     * @param process an ItemProcessType identifier for the process triggering this action
-     * @param item the item instance to be destroyed
-     * @param actor the player requesting the item destruction
-     * @param reference an object referencing the action, such as an NPC or another item
-     */
     public static void destroyItem(ItemProcessType process, Item item, Player actor, Object reference) {
         final long old = item.getCount();
         item.setCount(0);
@@ -323,11 +296,6 @@ public class ItemManager {
         return itemRepository.findLotteryTickets(ticketItemId, lotteryId);
     }
 
-    /**
-     * Stores a new item together with the augmentation and elementals it got before its first save.
-     *
-     * @param augmentationId {@code null} for an item without augmentation
-     */
     public void insertItem(int ownerId, ItemRow item, Integer augmentationId, Collection<ItemElemental> elementals) {
         transactionTemplate.executeWithoutResult(status -> {
             itemRepository.insert(ownerId, item);
@@ -358,10 +326,43 @@ public class ItemManager {
 
     /**
      * Rows of unloaded items are deleted after the scan; only the single writer stops a container loading them meanwhile.
-     * The rows attached to a mail go too, so a claim of that mail finds them gone and settles it destroyed.
+     * Mail rows go through the mail ledger, so a claim finds them destroyed. A character with a value transaction in
+     * flight is cleaned once it ends, and the mail purge waits for the last such character.
      */
-    public void destroyItemsOfTemplate(int itemId) {
+    public void destroyItemsOfTemplates(List<Integer> itemIds) {
         WorldPartition.checkOwner();
+        final List<Integer> templates = List.copyOf(itemIds);
+        forEachTemplate(templates, this::destroyItemsOfTemplate);
+
+        final InFlightCharacters inFlight = WorldPartition.inFlightCharacters();
+        final Set<UUID> transacting = inFlight.characters();
+        if (transacting.isEmpty()) {
+            worldMail.purgeItemTemplates(templates);
+            return;
+        }
+        final int[] waiting = {transacting.size()};
+        for (UUID characterId : transacting) {
+            inFlight.whenIdle(characterId, () -> {
+                forEachTemplate(templates, itemId -> destroyItemsOfTemplateOf(characterId, itemId));
+                waiting[0]--;
+                if (waiting[0] == 0) {
+                    worldMail.purgeItemTemplates(templates);
+                }
+            });
+        }
+    }
+
+    private static void forEachTemplate(List<Integer> itemIds, IntConsumer destroy) {
+        for (int itemId : itemIds) {
+            try {
+                destroy.accept(itemId);
+            } catch (RuntimeException e) {
+                log.warn("Could not destroy the items of template {}: {}", itemId, e.getMessage(), e);
+            }
+        }
+    }
+
+    private void destroyItemsOfTemplate(int itemId) {
         destroyLoaded(loadedItems(itemId, item -> true));
 
         final List<Integer> stillLoaded = objectIds(loadedItems(itemId, item -> true));
@@ -510,10 +511,6 @@ public class ItemManager {
         variableRepository.deleteAll(objectId);
     }
 
-    /**
-     * Runnable class that resets the owner of an item to 0 after a specified time interval. <br>
-     * This is typically used for loot items that need a temporary owner before becoming free to collect.
-     */
     protected static class ResetOwner implements Runnable {
         Item item;
 
@@ -523,7 +520,6 @@ public class ItemManager {
 
         @Override
         public void run() {
-            // Set owner id to 0 only when location is VOID.
             if (item.getItemLocation() == ItemLocation.VOID) {
                 item.setOwnerId(0);
             }

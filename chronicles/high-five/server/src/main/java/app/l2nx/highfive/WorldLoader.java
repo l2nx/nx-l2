@@ -215,6 +215,7 @@ public class WorldLoader {
 
         printSection("Items");
         ItemData.getInstance();
+        ConfigLoader.checkItemTemplates();
         EnchantItemGroupsData.getInstance();
         EnchantItemData.getInstance();
         EnchantItemOptionsData.getInstance();

@@ -8,6 +8,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.value.ValueContext;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
 import app.l2nx.engine.mail.AttachmentState;
+import app.l2nx.engine.mail.ItemRowState;
 import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailSettings;
@@ -17,9 +18,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * What the module's value transactions write through: the mail tables, the chronicle's item store and the settings a
- * new mail takes its expiry from. A caller hands it to the transactions it builds; only they reach into it, from the
- * runner's database transaction, so nothing here touches a game object.
+ * What the module's value transactions write through; only they reach into it, from the runner's database
+ * transaction, so nothing here touches a game object.
  */
 @Component
 @RequiredArgsConstructor
@@ -34,7 +34,6 @@ public final class MailWriter {
         final MailRow original = mails.settleReturned(mailId, receiverId, now)
                 .orElseThrow(() -> new ValueRefusal(MailRefusal.NOT_RETURNABLE));
         final UUID returnedId = EntityIds.next();
-        // The returned mail goes from the one who returned it, hidden from that side's sent box at once.
         mails.insert(MailRow.builder()
                 .id(returnedId)
                 .type(original.type())
@@ -58,7 +57,14 @@ public final class MailWriter {
                 .build();
     }
 
-    /** Destroys the live items of a mail nobody can get any more and settles it {@code DESTROYED}. */
+    /**
+     * The store writes an online row's absolute count from its state, so a second write to the adena row in the same
+     * transaction must start from the count the first one left.
+     */
+    static ItemRowState afterAdenaChange(ItemRowState row, ItemRowState adena, long delta) {
+        return row.itemId().equals(adena.itemId()) ? row.withCount(row.count() + delta) : row;
+    }
+
     void destroy(ValueContext context, UUID mailId, AttachmentState from) throws ValueRefusal {
         if (!mails.destroy(mailId, from, context.now())) {
             throw new ValueRefusal(MailRefusal.FAILED);

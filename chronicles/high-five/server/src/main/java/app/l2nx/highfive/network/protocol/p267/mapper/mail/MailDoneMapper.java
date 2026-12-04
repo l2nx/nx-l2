@@ -42,6 +42,10 @@ public final class MailDoneMapper implements OutboundMapper<MailDone> {
             case EXPIRED_RETURNED ->
                 MessageShownMapper.map(
                         SystemMessageId.THE_MAIL_WAS_RETURNED_DUE_TO_THE_EXCEEDED_WAITING_TIME, List.of(), viewer);
+            // The client has no text for attachments that no longer exist; this one claims no receipt.
+            case ATTACHMENTS_DESTROYED ->
+                MessageShownMapper.map(
+                        SystemMessageId.THE_OFFER_ON_THE_PRODUCT_HAS_ALREADY_BEEN_RETRACTED, List.of(), viewer);
         };
     }
 

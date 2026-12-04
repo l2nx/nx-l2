@@ -106,20 +106,18 @@ public class AdminReload implements IAdminCommandHandler {
     public boolean onCommand(String command, Player activeChar) {
         final StringTokenizer st = new StringTokenizer(command, " ");
         final String actualCommand = st.nextToken();
-        // //reload_menu - Opens the reload panel.
         if (actualCommand.equalsIgnoreCase("admin_reload_menu")) {
             showReloadMenu(activeChar, 0);
             return true;
         }
 
-        // //reload_menu_page <n> - Pagination nav from menu buttons.
         if (actualCommand.equalsIgnoreCase("admin_reload_menu_page")) {
             final int page = st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : 0;
             showReloadMenu(activeChar, page);
             return true;
         }
 
-        // //reload <type> [value] - Actual reload, confirmDlg="true" set in admincommands.xml file.
+        // confirmDlg="true" is set for admin_reload in admincommands.xml.
         if (actualCommand.equalsIgnoreCase("admin_reload")) {
             if (!st.hasMoreTokens()) {
                 showReloadMenu(activeChar, 0);
@@ -149,7 +147,7 @@ public class AdminReload implements IAdminCommandHandler {
                     break;
                 }
                 case "config": {
-                    ConfigLoader.init();
+                    ConfigLoader.reload();
                     AdminData.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Configs.");
                     break;
                 }
@@ -482,15 +480,13 @@ public class AdminReload implements IAdminCommandHandler {
             }
 
             activeChar.sendSysMessage(
-                    "WARNING: There are several known issues regarding this feature. Reloading server data during runtime is STRONGLY NOT RECOMMENDED for live servers, just for developing environments.");
+                    "WARNING: There are several known issues regarding this feature. Reloading server data during"
+                            + " runtime is STRONGLY NOT RECOMMENDED for live servers, just for developing environments.");
         }
 
         return true;
     }
 
-    /**
-     * Builds and sends the reload panel HTML with pagination. Commands are sorted A-Z. Two columns, ITEMS_PER_PAGE rows per page.
-     */
     private static final int ITEMS_PER_PAGE = 16; // 2 cols x 8 rows.
 
     // @formatter:off
@@ -569,13 +565,11 @@ public class AdminReload implements IAdminCommandHandler {
 
         final StringBuilder html = new StringBuilder();
 
-        // Value input field.
         html.append("<table width=260 cellspacing=0 cellpadding=0><tr>");
         html.append("<td fixwidth=50>Value:</td>");
         html.append("<td fixwidth=150 height=25><edit var=\"value\" width=148></td>");
         html.append("</tr></table><br>");
 
-        // 2-column button grid.
         html.append("<table width=260>");
         for (int i = start; i < end; i += 2) {
             html.append("<tr>");
@@ -592,7 +586,6 @@ public class AdminReload implements IAdminCommandHandler {
         }
         html.append("</table>");
 
-        // Pagination bar.
         if (totalPages > 1) {
             html.append("<table width=260><tr>");
 
@@ -602,8 +595,8 @@ public class AdminReload implements IAdminCommandHandler {
                         .append(page - 1);
                 html.append("\" width=75 height=21 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">");
             } else {
-                html.append(
-                        "<button value=\"◄ Prev\" action=\"\" width=75 height=21 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">");
+                html.append("<button value=\"◄ Prev\" action=\"\" width=75 height=21 back=\"L2UI_CT1.Button_DF_Down\""
+                        + " fore=\"L2UI_CT1.Button_DF\">");
             }
             html.append("</td>");
 
@@ -619,8 +612,8 @@ public class AdminReload implements IAdminCommandHandler {
                         .append(page + 1);
                 html.append("\" width=75 height=21 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">");
             } else {
-                html.append(
-                        "<button value=\"Next ►\" action=\"\" width=75 height=21 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">");
+                html.append("<button value=\"Next ►\" action=\"\" width=75 height=21 back=\"L2UI_CT1.Button_DF_Down\""
+                        + " fore=\"L2UI_CT1.Button_DF\">");
             }
             html.append("</td>");
 

@@ -11,8 +11,19 @@ final class MailHandlers {
     private MailHandlers() {}
 
     static SendMailHandler send(MailWorld world) {
+        return send(world, world.submitter);
+    }
+
+    static SendMailHandler send(MailWorld world, ValueTransactionSubmitter submitter) {
         return new SendMailHandler(
-                world.settings, world.participants, world.items, world.submitter, world.writer, world.clock);
+                world.settings,
+                world.participants,
+                world.items,
+                submitter,
+                world.writer,
+                world.queries,
+                world.mails,
+                world.clock);
     }
 
     static ReceiveAttachmentsHandler receive(MailWorld world) {
@@ -27,7 +38,7 @@ final class MailHandlers {
                 world.queries,
                 world.mails,
                 world.attachments,
-                world.store,
+                world.replayedRows,
                 submitter,
                 world.writer);
     }
@@ -44,7 +55,7 @@ final class MailHandlers {
                 world.queries,
                 world.mails,
                 world.attachments,
-                world.store,
+                world.replayedRows,
                 submitter,
                 world.writer);
     }

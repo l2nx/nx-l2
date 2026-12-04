@@ -9,7 +9,7 @@ import lombok.Builder;
 
 /**
  * @param age full years since the character was created
- * @param year the year of this anniversary
+ * @param year the year of the last anniversary, in UTC
  */
 @Builder(toBuilder = true)
 public record BirthdayCharacter(UUID id, String name, int age, int year) {}

@@ -5,7 +5,7 @@
 package app.l2nx.engine.mail.system;
 
 import app.l2nx.engine.core.clock.GameClock;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.ScheduledRetry;
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
@@ -14,10 +14,8 @@ import app.l2nx.engine.core.persistence.value.ValueTransactionType;
 import app.l2nx.engine.mail.CommittedItemRow;
 import app.l2nx.engine.mail.IncomingTargets;
 import app.l2nx.engine.mail.MailActor;
-import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailItems;
 import app.l2nx.engine.mail.MailParticipants;
-import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.repository.ExpireTransaction;
@@ -25,6 +23,7 @@ import app.l2nx.engine.mail.repository.MailAttachmentRepository;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.repository.MailWriter;
+import app.l2nx.engine.mail.repository.ReplayedRows;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.engine.mail.view.MailChangeType;
@@ -33,6 +32,7 @@ import app.l2nx.engine.mail.view.MailNotice;
 import app.l2nx.engine.mail.view.MailStateChanged;
 import com.github.f4b6a3.uuid.UuidCreator;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -40,15 +40,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
+import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
+import org.springframework.util.backoff.BackOffExecution;
 
 /**
- * Expires due mail every {@code expiry-poll}; attachments go to their owner's warehouse, destroyed when the owner is
- * gone. Runs whether the postbox is enabled or not, so no mail keeps its items forever.
+ * Attachments of due mail go to the owner's warehouse, destroyed when the owner is gone. Runs even when the postbox is
+ * disabled, so no mail keeps its items forever. A mail that fails is deferred in memory with {@link ScheduledRetry}
+ * backoff and the cursor moves past it; a restart forgets the deferrals.
  */
 @Slf4j
 @Component
@@ -63,12 +66,17 @@ public class MailExpiry implements SmartLifecycle {
     private final MailAttachmentRepository attachments;
     private final MailParticipants participants;
     private final MailItems items;
-    private final MailItemStore store;
-    private final BackgroundQueries queries;
+    private final ReplayedRows replayedRows;
     private final ValueTransactionSubmitter submitter;
     private final MailWriter writer;
-    // Mails with an expiry in flight, touched on the loop only: a later poll that selects one again skips it.
+    // Loop only. A later poll that selects an in-flight mail again skips it.
     private final Set<UUID> expiring = new HashSet<>();
+    // Loop only.
+    private final Map<UUID, Deferral> deferred = new HashMap<>();
+    // Polls only (they never overlap). Mails due in this walk from the oldest.
+    private final Set<UUID> walked = new HashSet<>();
+    // Polls only. Last mail of the previous batch; null starts from the oldest.
+    private MailRow cursor;
     private volatile ScheduledFuture<?> task;
 
     @Override
@@ -90,69 +98,79 @@ public class MailExpiry implements SmartLifecycle {
         return task != null;
     }
 
-    /** One batch of each kind; runs on the scheduler, never on a loop. */
+    /** Runs on the scheduler, never on a loop. */
     public void poll() {
         try {
             final Instant now = clock.wallClock().instant();
             final List<MailRow> hidden = mails.expireWithoutAttachments(now, BATCH);
-            final List<MailRow> due = mails.findDueAttached(now, BATCH);
-            if (hidden.isEmpty() && due.isEmpty()) {
+            if (!hidden.isEmpty()) {
+                participants.loop().execute(() -> hidden.forEach(this::notifyHidden));
+            }
+            final List<MailRow> batch = mails.findDueAttached(now, cursor, BATCH);
+            if (!batch.isEmpty()) {
+                final List<UUID> ids = batch.stream().map(MailRow::id).toList();
+                final Map<UUID, List<AttachmentSnapshot>> snapshots = attachments.findByMails(ids);
+                participants
+                        .loop()
+                        .execute(() ->
+                                batch.forEach(mail -> expire(mail, snapshots.getOrDefault(mail.id(), List.of()))));
+                walked.addAll(ids);
+            }
+            if (batch.size() == BATCH) {
+                cursor = batch.getLast();
                 return;
             }
-            final Map<UUID, List<AttachmentSnapshot>> snapshots =
-                    attachments.findByMails(due.stream().map(MailRow::id).toList());
-            participants.loop().execute(() -> {
-                hidden.forEach(this::notifyHidden);
-                due.forEach(mail -> expire(mail, snapshots.getOrDefault(mail.id(), List.of())));
-            });
+            cursor = null;
+            // A deferred mail settled another way is due no more.
+            final Set<UUID> due = Set.copyOf(walked);
+            walked.clear();
+            participants.loop().execute(() -> deferred.keySet().retainAll(due));
         } catch (RuntimeException e) {
             log.error("Mail expiry poll failed", e);
         }
     }
 
-    // On the loop: the owner is held in flight until the outcome, so its world entry cannot load the rows halfway.
+    // The owner stays in flight until the outcome, so its world entry cannot load the rows halfway.
     private void expire(MailRow mail, List<AttachmentSnapshot> snapshots) {
-        final UUID owner = mail.expiryOwner();
-        if ((owner != null) && participants.loading(owner)) {
+        final Deferral deferral = deferred.get(mail.id());
+        if ((deferral != null) && clock.wallClock().instant().isBefore(deferral.retryAt())) {
             return;
         }
         if (!expiring.add(mail.id())) {
             return;
         }
-        if (owner != null) {
-            participants.beginTransaction(owner);
+        final UUID owner = mail.expiryOwner();
+        if ((owner != null) && (participants.loading(owner) || !participants.beginTransaction(owner))) {
+            log.debug(
+                    "Expiry of mail {} deferred: its owner {} is loading or in another transaction", mail.id(), owner);
+            expiring.remove(mail.id());
+            defer(mail.id());
+            return;
         }
+        final Optional<MailActor> online;
+        final IncomingTargets warehouse;
         try {
-            start(mail, owner, snapshots);
+            online = owner == null ? Optional.empty() : participants.online(owner);
+            warehouse = online.isEmpty() ? null : reserveWarehouse(online.get(), snapshots);
         } catch (RuntimeException e) {
-            // Nothing was submitted, so nothing is held: the mail stays due and the next poll tries it again.
             log.error("Expiry of mail {} not started", mail.id(), e);
-            end(mail.id(), owner);
+            notExpired(mail.id(), owner);
+            return;
         }
+        if (online.isPresent() && (warehouse == null)) {
+            log.debug("Expiry of mail {} deferred: a stack of the warehouse of {} is held", mail.id(), owner);
+            notExpired(mail.id(), owner);
+            return;
+        }
+        submit(mail, owner, online, warehouse);
     }
 
-    private void start(MailRow mail, UUID owner, List<AttachmentSnapshot> snapshots) {
-        final Optional<MailActor> online = owner == null ? Optional.empty() : participants.online(owner);
-        IncomingTargets reserved = null;
-        if (online.isPresent()) {
-            switch (items.incomingTargets(online.get().characterHandle(), HolderType.WAREHOUSE, snapshots, 0)) {
-                case ReserveResult.Refused<IncomingTargets> refused -> {
-                    // A stack another transaction holds: the mail stays due, and a later poll expires it.
-                    end(mail.id(), owner);
-                    return;
-                }
-                case ReserveResult.Reserved<IncomingTargets> targets -> reserved = targets.value();
-            }
-        }
-        final IncomingTargets warehouse = reserved;
-        try {
-            submit(mail, owner, online, warehouse);
-        } catch (RuntimeException e) {
-            if (warehouse != null) {
-                items.release(warehouse);
-            }
-            throw e;
-        }
+    /** @return {@code null} when another transaction holds a stack of the warehouse */
+    private IncomingTargets reserveWarehouse(MailActor owner, List<AttachmentSnapshot> snapshots) {
+        return switch (items.incomingTargets(owner.characterHandle(), HolderType.WAREHOUSE, snapshots, 0)) {
+            case ReserveResult.Refused<IncomingTargets> refused -> null;
+            case ReserveResult.Reserved<IncomingTargets> targets -> targets.value();
+        };
     }
 
     private void submit(MailRow mail, UUID owner, Optional<MailActor> online, IncomingTargets warehouse) {
@@ -171,32 +189,29 @@ public class MailExpiry implements SmartLifecycle {
             }
 
             @Override
-            public void replayed(List<ItemMovement> movements) {
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
                 if (warehouse == null) {
                     expired(mail, owner, online, null, List.of());
                     return;
                 }
-                final List<UUID> itemIds = warehouse.changedItems(movements);
-                queries.runUntilAnswered(
-                        () -> store.rows(itemIds),
-                        participants.loop(),
-                        rows -> expired(mail, owner, online, warehouse, rows));
+                replayedRows.read(
+                        movements,
+                        List.of(warehouse),
+                        rows -> expired(mail, owner, online, warehouse, rows.getFirst()));
             }
 
             @Override
             public void refused(Enum<?> reason, String param) {
-                if (warehouse != null) {
-                    items.release(warehouse);
-                }
-                if (reason != MailRefusal.ALREADY_RECEIVED) {
-                    log.warn("Expiry of mail {} refused: {}", mail.id(), reason);
-                }
-                end(mail.id(), owner);
+                log.debug("Expiry of mail {} refused: {}", mail.id(), reason);
+                release(warehouse);
+                notExpired(mail.id(), owner);
             }
 
+            // The runner logged the failure with its cause.
             @Override
             public void failed() {
-                refused(MailRefusal.FAILED, null);
+                release(warehouse);
+                notExpired(mail.id(), owner);
             }
         });
     }
@@ -208,15 +223,42 @@ public class MailExpiry implements SmartLifecycle {
             Optional<MailActor> online,
             IncomingTargets warehouse,
             List<CommittedItemRow> rows) {
+        try {
+            if (warehouse != null) {
+                items.applyIncoming(warehouse, rows);
+            }
+            notifyHidden(mail);
+            // The attachments went back to the one they came from, not on to the receiver of a system mail.
+            if ((owner != null) && owner.equals(mail.originatorId())) {
+                online.ifPresent(actor -> actor.port().emit(MailDone.of(MailNotice.EXPIRED_RETURNED)));
+            }
+        } finally {
+            release(warehouse);
+            deferred.remove(mail.id());
+            end(mail.id(), owner);
+        }
+    }
+
+    private void notExpired(UUID mailId, UUID owner) {
+        end(mailId, owner);
+        defer(mailId);
+    }
+
+    private void defer(UUID mailId) {
+        final Deferral earlier = deferred.get(mailId);
+        final BackOffExecution pauses = earlier == null ? ScheduledRetry.pauses() : earlier.pauses();
+        deferred.put(
+                mailId,
+                Deferral.builder()
+                        .pauses(pauses)
+                        .retryAt(clock.wallClock().instant().plusMillis(pauses.nextBackOff()))
+                        .build());
+    }
+
+    private void release(IncomingTargets warehouse) {
         if (warehouse != null) {
-            items.applyIncoming(warehouse, rows);
+            items.release(warehouse);
         }
-        notifyHidden(mail);
-        // The attachments went back to the one they came from, not on to the receiver of a system mail.
-        if ((owner != null) && owner.equals(mail.originatorId())) {
-            online.ifPresent(actor -> actor.port().emit(MailDone.of(MailNotice.EXPIRED_RETURNED)));
-        }
-        end(mail.id(), owner);
     }
 
     private void end(UUID mailId, UUID owner) {
@@ -239,4 +281,7 @@ public class MailExpiry implements SmartLifecycle {
                 .online(characterId)
                 .ifPresent(actor -> actor.port().emit(MailStateChanged.of(box, mailId, MailChangeType.DELETED)));
     }
+
+    @Builder(toBuilder = true)
+    private record Deferral(BackOffExecution pauses, Instant retryAt) {}
 }

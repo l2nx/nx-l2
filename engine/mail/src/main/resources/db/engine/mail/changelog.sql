@@ -30,7 +30,8 @@ CREATE TABLE mails (
 
 CREATE INDEX mails_inbox_idx ON mails (receiver_id) WHERE receiver_deleted_at IS NULL AND expired_at IS NULL;
 CREATE INDEX mails_outbox_idx ON mails (sender_id) WHERE sender_deleted_at IS NULL AND expired_at IS NULL;
-CREATE INDEX mails_due_idx ON mails (expires_at) WHERE expired_at IS NULL;
+CREATE INDEX mails_due_idx ON mails (expires_at, id) WHERE expired_at IS NULL;
+CREATE INDEX mails_birthday_idx ON mails (receiver_id, sent_at) WHERE type = 'BIRTHDAY';
 -- Whole columns for the foreign key actions on a character or mail delete and for dropping cash on delivery.
 CREATE INDEX mails_sender_id_idx ON mails (sender_id);
 CREATE INDEX mails_receiver_id_idx ON mails (receiver_id);

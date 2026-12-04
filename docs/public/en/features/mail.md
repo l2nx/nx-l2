@@ -154,7 +154,7 @@ concurrent duplicate blocks on the first and then replays it.
 
 **Resolving `Unknown`.** The lookup claims the key itself under a short lock timeout: it blocks on a transaction still
 committing, conflicts if it committed (`Replayed`), otherwise succeeds and is rolled back, which fences the original
-(`Failed`). A timeout is `Unknown` again; lookups back off 1, 5, 30, then 60 s. Marks stay until resolved, so a save
+(`Failed`). A timeout is `Unknown` again; lookups back off 1, 5, 25, then 60 s. Marks stay until resolved, so a save
 cannot overwrite moved rows.
 
 Isolation is `READ COMMITTED`: a conditional update racing a committed one re-evaluates the row instead of failing to
@@ -168,6 +168,16 @@ serialize. Commits are synchronous. Meter: `l2nx.value.transaction` (timer, tags
 
 While a transaction is in flight, the character's reserved items are excluded from saves and world entry and logout
 wait for the outcome, so neither a pre-commit save nor a login races the commit.
+
+**One transaction per character.** A character takes part in at most one value transaction at a time. A mail command
+whose actor or counterpart is already in flight is refused with `BUSY` and the client retries; the command is not
+queued. Two transactions of one character would check the same pre-commit state (two receives of one stackable
+template built two stacks). An expiry whose owner is in flight leaves the letter due for the next poll. The outcome
+handler always releases the reservation and ends the in-flight mark, even when applying the result fails.
+
+**Logout.** A character becomes offline for mail, and is written by delta, only after its logout save committed. A
+failed save is logged with its stack trace, counted and retried on a loop timer with backoff while the character stays
+loaded and in the world, like a character whose client dropped; a stale save can never overwrite a mail delta.
 
 ### Item snapshot
 
@@ -206,7 +216,12 @@ stateDiagram-v2
 - **Return** creates a new letter to the sender (`returned_from_id`, same type, no COD, own expiry); live items move to
   it, its snapshot rows are copies; the original stays `RETURNED`.
 - **Destroyed:** a receive with no live item left settles without charging COD; character deletion destroys
-  unreceivable attachments and records them in the ledger.
+  unreceivable attachments and records them in the ledger. Attachments destroyed by an item template purge settle the
+  same way: the receiver gets a dedicated notice, the sender is told nothing, and every deleted live item writes its
+  ledger row, so the ledger of a mail holder always sums to the live items of the mail.
+- **Expiry** runs one batch of 200 due letters per poll, continuing after a keyset cursor (`expires_at`, `id`) kept
+  between polls and starting over when a batch comes back short. A letter that could not be expired is deferred with
+  backoff in the job's memory, so refused letters cannot hold the batch and starve the rest.
 - A side may delete a letter only once it is no longer `ATTACHED`.
 
 ### Mail types
@@ -218,6 +233,12 @@ stateDiagram-v2
 | `BIRTHDAY` | the client's birthday sender | no            |
 
 Wire values are protocol code of the chronicle adapter.
+
+**Birthday gift.** The daily task selects every character whose last anniversary has passed and who has received no
+birthday mail since, off the world loop, instead of a fixed 24 h window: a day lost to a database failure or a late
+reset is caught up by the next run, and the idempotency key (character and year) keeps a repeat safe. One character
+failing does not stop the others. `AltBirthdayMailSubject` must not be blank and `AltBirthdayGift` must name an
+existing item template; otherwise the server does not start, and a config reload stops with the same error.
 
 ### History
 

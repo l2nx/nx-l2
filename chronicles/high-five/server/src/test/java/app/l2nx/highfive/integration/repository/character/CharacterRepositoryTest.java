@@ -24,15 +24,12 @@ import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 @ResourceLock("characters.online_status")
 class CharacterRepositoryTest extends RepositoryTest {
@@ -692,27 +689,62 @@ class CharacterRepositoryTest extends RepositoryTest {
 
     @Nested
     class FindBirthdays {
-        @ParameterizedTest(name = "created {0} h before now -> birthday")
-        @ValueSource(longs = {8760 + 1, 8760 + 23})
-        void findBirthdays_shouldReturnCharacter_whenAnniversaryInWindow(long hoursBeforeNow) {
-            final Instant createdAt = NOW.minus(Duration.ofHours(hoursBeforeNow));
-            final UUID id = insertCharacter(EntityIds.next(), createdAt);
+        @Test
+        void findBirthdays_shouldCountTheAnniversaryYearInUtc_whenCreatedOnNewYearsEve() {
+            final UUID id = insertCharacter(EntityIds.next(), Instant.parse("2025-12-31T23:30:00Z"));
 
-            final List<BirthdayCharacter> actual = repository.findBirthdays(NOW.minus(Duration.ofDays(1)), NOW);
+            final List<BirthdayCharacter> actual = repository.findBirthdays(NOW);
 
-            assertThat(actual)
-                    .contains(birthday(
-                            id, name(id), 1, createdAt.atOffset(ZoneOffset.UTC).getYear() + 1));
+            assertThat(actual).contains(birthday(id, name(id), 1, 2026));
         }
 
-        @ParameterizedTest(name = "created {0} h before now -> no birthday")
-        @ValueSource(longs = {8760 - 1, 8760 + 25, 23})
-        void findBirthdays_shouldSkipCharacter_whenAnniversaryOutsideWindow(long hoursBeforeNow) {
-            final UUID id = insertCharacter(EntityIds.next(), NOW.minus(Duration.ofHours(hoursBeforeNow)));
+        @Test
+        void findBirthdays_shouldCountTheAnniversaryYearInUtc_whenCreatedOnNewYearsDay() {
+            final UUID id = insertCharacter(EntityIds.next(), Instant.parse("2026-01-01T00:30:00Z"));
 
-            final List<BirthdayCharacter> actual = repository.findBirthdays(NOW.minus(Duration.ofDays(1)), NOW);
+            final List<BirthdayCharacter> actual = repository.findBirthdays(NOW);
+
+            assertThat(actual).contains(birthday(id, name(id), 1, 2027));
+        }
+
+        @Test
+        void findBirthdays_shouldPickAMissedAnniversary_whenNoGiftWasSentSinceIt() {
+            final UUID id = insertCharacter(EntityIds.next(), Instant.parse("2025-06-10T12:00:00Z"));
+            insertBirthdayMail(id, Instant.parse("2025-06-10T12:00:00Z"));
+
+            final List<BirthdayCharacter> actual = repository.findBirthdays(NOW);
+
+            assertThat(actual).contains(birthday(id, name(id), 1, 2026));
+        }
+
+        @Test
+        void findBirthdays_shouldSkipTheCharacter_whenTheGiftWasSentAtOrAfterTheAnniversary() {
+            final UUID id = insertCharacter(EntityIds.next(), Instant.parse("2025-06-11T12:00:00Z"));
+            insertBirthdayMail(id, Instant.parse("2026-06-11T12:00:00Z"));
+
+            final List<BirthdayCharacter> actual = repository.findBirthdays(NOW);
 
             assertThat(actual).extracting(BirthdayCharacter::id).doesNotContain(id);
+        }
+
+        @Test
+        void findBirthdays_shouldSkipTheCharacter_whenNotAYearOldYet() {
+            final UUID id = insertCharacter(EntityIds.next(), NOW.minus(Duration.ofDays(364)));
+
+            final List<BirthdayCharacter> actual = repository.findBirthdays(NOW);
+
+            assertThat(actual).extracting(BirthdayCharacter::id).doesNotContain(id);
+        }
+
+        private static void insertBirthdayMail(UUID receiverId, Instant sentAt) {
+            JDBC.sql("""
+                INSERT INTO mails (id, type, receiver_id, receiver_name, subject, attachments, sent_at, expires_at)
+                VALUES (?, 'BIRTHDAY', ?, 'receiver', 'Happy birthday', 'NONE', ?, ?)                """)
+                    .param(EntityIds.next())
+                    .param(receiverId)
+                    .param(JdbcTimes.utc(sentAt))
+                    .param(JdbcTimes.utc(sentAt.plus(Duration.ofDays(15))))
+                    .update();
         }
     }
 

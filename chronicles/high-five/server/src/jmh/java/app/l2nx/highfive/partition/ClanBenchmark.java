@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
@@ -108,7 +109,8 @@ public class ClanBenchmark {
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                mock(TransactionTemplate.class));
+                mock(TransactionTemplate.class),
+                mock(WorldMail.class));
         clan = new Clan(CLAN_ID);
 
         for (int i = 0; i < WARS; i++) {

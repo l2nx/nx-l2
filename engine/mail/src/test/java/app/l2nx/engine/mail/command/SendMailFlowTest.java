@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.HolderType;
+import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.MailAction;
@@ -17,6 +18,7 @@ import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.fixture.FakeItems;
 import app.l2nx.engine.mail.fixture.FakeParticipants;
+import app.l2nx.engine.mail.fixture.LosingTransactions;
 import app.l2nx.engine.mail.fixture.MailWorld;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class SendMailFlowTest {
@@ -99,7 +102,7 @@ class SendMailFlowTest {
                     .containsExactly(MailSent.INSTANCE, MailDone.of(MailNotice.SENT));
             assertThat(FakeParticipants.port(receiver).events()).containsExactly(MailArrived.FRESH);
             assertThat(world.items.pending()).isFalse();
-            assertThat(world.participants.inFlight(sender.characterId())).isZero();
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
         }
 
         @Test
@@ -142,6 +145,24 @@ class SendMailFlowTest {
             assertThat(world.count(Holder.inventory(sender.characterId()), FakeItems.ADENA))
                     .isZero();
         }
+
+        @ParameterizedTest(name = "result lost as {0}")
+        @EnumSource(LosingTransactions.Loss.class)
+        void handle_shouldNotifyTheReceiver_whenTheResultIsLost(LosingTransactions.Loss loss) {
+            final MailActor receiver = world.online("Receiver");
+            world.give(sender, FakeItems.ADENA, 100);
+
+            MailHandlers.send(
+                            world,
+                            new ValueTransactionSubmitter(
+                                    new LosingTransactions(world.transactions, loss), world.scheduler))
+                    .handle(sender, mail("Receiver", List.of(), null));
+
+            assertThat(FakeParticipants.port(sender).events())
+                    .containsExactly(MailSent.INSTANCE, MailDone.of(MailNotice.SENT));
+            assertThat(FakeParticipants.port(receiver).events()).containsExactly(MailArrived.FRESH);
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
+        }
     }
 
     @Nested
@@ -169,7 +190,7 @@ class SendMailFlowTest {
             assertThat(world.count(Holder.inventory(sender.characterId()), SWORD))
                     .isOne();
             assertThat(world.items.released()).hasSize(1);
-            assertThat(world.participants.inFlight(sender.characterId())).isZero();
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
         }
 
         static Stream<Arguments> refusedInTheTransaction() {

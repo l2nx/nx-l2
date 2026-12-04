@@ -13,12 +13,12 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.List;
+import java.util.stream.Stream;
 
 // TODO: generalize to all game code once E4 moves JDBC off the loop (#69), next to dropping JdbcOnLoopListener.
 final class LoopSideJdbcRules {
-    /** The High Five side of the mail SPI the module calls on the world loop. */
     static final List<String> MAIL_LOOP_SIDE =
-            List.of("app.l2nx.highfive.mail.WorldMailItems", "app.l2nx.highfive.mail.WorldMailParticipants");
+            List.of("app.l2nx.engine.mail.MailItems", "app.l2nx.engine.mail.MailParticipants");
 
     static final DescribedPredicate<JavaClass> DATABASE_ACCESS = simpleNameEndingWith("Repository")
             .or(annotatedWith("org.springframework.stereotype.Repository"))
@@ -32,18 +32,24 @@ final class LoopSideJdbcRules {
 
     private LoopSideJdbcRules() {}
 
-    /** Their database work belongs to the value transactions and background queries, never to the loop. */
-    static ArchRule loopSideTouchesNoDatabase(List<String> names) {
+    /** Checks direct dependencies only: legacy item code reaches the database through call chains this rule cannot follow. */
+    static ArchRule loopSideTouchesNoDatabase(List<String> loopSideInterfaces) {
         final DescribedPredicate<JavaClass> loopSide = DescribedPredicate.describe(
-                "are " + String.join(", ", names) + " or nested in them",
-                type -> names.stream()
-                        .anyMatch(name ->
-                                type.getName().equals(name) || type.getName().startsWith(name + "$")));
-        // An empty match fails, so a renamed class cannot slip out of the rule.
+                "implement " + String.join(", ", loopSideInterfaces) + " or are nested in an implementation",
+                type -> Stream.concat(Stream.of(type), enclosing(type))
+                        .anyMatch(candidate -> implementsAny(candidate, loopSideInterfaces)));
         return noClasses()
                 .that(loopSide)
                 .should()
                 .dependOnClassesThat(DATABASE_ACCESS)
                 .allowEmptyShould(false);
+    }
+
+    private static boolean implementsAny(JavaClass type, List<String> interfaces) {
+        return !type.isInterface() && interfaces.stream().anyMatch(type::isAssignableTo);
+    }
+
+    private static Stream<JavaClass> enclosing(JavaClass type) {
+        return type.getEnclosingClass().stream().flatMap(outer -> Stream.concat(Stream.of(outer), enclosing(outer)));
     }
 }

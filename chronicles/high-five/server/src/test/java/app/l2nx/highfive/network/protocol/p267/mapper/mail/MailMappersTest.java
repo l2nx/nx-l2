@@ -508,7 +508,14 @@ class MailMappersTest {
     @Nested
     class MailDoneMapping {
         @ParameterizedTest(name = "{0}")
-        @CsvSource({"SENT, 3009", "RECEIVED, 3012", "RETURNED, 3010", "CANCELLED, 3011", "EXPIRED_RETURNED, 3068"})
+        @CsvSource({
+            "SENT, 3009",
+            "RECEIVED, 3012",
+            "RETURNED, 3010",
+            "CANCELLED, 3011",
+            "EXPIRED_RETURNED, 3068",
+            "ATTACHMENTS_DESTROYED, 3381"
+        })
         void map_shouldBeTheSuccessMessage_whenTheNoticeNamesNobody(MailNotice notice, int expected) {
             assertThat(new MailDoneMapper().map(MailDone.of(notice), null))
                     .isEqualTo(new SystemMessage(expected, List.of()));

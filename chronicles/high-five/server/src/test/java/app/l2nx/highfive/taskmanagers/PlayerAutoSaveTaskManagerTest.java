@@ -64,7 +64,7 @@ class PlayerAutoSaveTaskManagerTest {
         @Test
         void autoSave_shouldWaitForTheValueTransactionInFlight() {
             WorldLoopExtension.runInPass(() -> {
-                WorldPartition.inFlightCharacters().begin(characterId);
+                WorldPartition.inFlightCharacters().tryBegin(characterId);
                 PlayerAutoSaveTaskManager.autoSave(player);
             });
             verify(player, never()).autoSave();
@@ -78,7 +78,7 @@ class PlayerAutoSaveTaskManagerTest {
         @Test
         void autoSave_shouldSkipThePlayer_whenItLeftWhileWaiting() {
             WorldLoopExtension.runInPass(() -> {
-                WorldPartition.inFlightCharacters().begin(characterId);
+                WorldPartition.inFlightCharacters().tryBegin(characterId);
                 PlayerAutoSaveTaskManager.autoSave(player);
             });
             when(player.isOnline()).thenReturn(false);

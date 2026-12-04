@@ -56,11 +56,11 @@ public class ItemAugmentationRepository {
     }
 
     public void save(int objectId, int augmentationId) {
-        jdbcClient
-                .sql(UPSERT_AUGMENTATION)
-                .param(References.required(registry, objectId))
-                .param(augmentationId)
-                .update();
+        save(References.required(registry, objectId), augmentationId);
+    }
+
+    public void save(UUID itemId, int augmentationId) {
+        jdbcClient.sql(UPSERT_AUGMENTATION).param(itemId).param(augmentationId).update();
     }
 
     public void delete(int objectId) {

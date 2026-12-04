@@ -130,7 +130,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         });
     }
 
-    /** @return whether a load started; the load then releases the session */
+    /** @return true when a load started or the selection waits for a save; that path then releases the session */
     private boolean selectOnce(GameClient client, int slot, UUID characterId) {
         if (client.getConnectionState() != SessionState.AUTHED) {
             return false;
@@ -166,6 +166,14 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
                 Disconnection.of(previousClient, previous).storeAndCloseWith(WorldLeft.INSTANCE);
             } else {
                 Disconnection.of(previous).storeAndDelete();
+            }
+
+            // Its save is still to come (a transaction in flight, or a failed save tried again): the selection runs
+            // anew once the saved player has left memory, so the load reads the saved rows.
+            if (WorldPartition.loadedCharacters().find(characterId).isPresent()) {
+                WorldPartition.loadedCharacters()
+                        .whenReleased(characterId, () -> afterOtherLoads(client, slot, characterId));
+                return true;
             }
         }
 

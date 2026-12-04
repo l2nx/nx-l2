@@ -11,7 +11,6 @@ import app.l2nx.engine.core.persistence.value.ValueRefusal;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
 import app.l2nx.engine.mail.AttachmentState;
-import app.l2nx.engine.mail.ItemRowState;
 import app.l2nx.engine.mail.ItemTransfer;
 import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailRefusal;
@@ -25,12 +24,8 @@ import java.util.UUID;
 import lombok.Builder;
 
 /**
- * A player sends a mail: the receiver is checked and both mailboxes are locked inside the transaction, the fee leaves
- * the sender and the reserved items move into the mail.
- *
  * @param body {@code null} when the mail has none
  * @param codAdena {@code null} without cash on delivery
- * @param reservation the sender's items and the fee
  */
 @Builder(toBuilder = true)
 public record SendTransaction(
@@ -104,21 +99,15 @@ public record SendTransaction(
             final ItemTransfer fee =
                     store.adena(Holder.inventory(senderId), -reservation.adenaAmount(), reservation.adena());
             context.recordAll(fee.movements());
-            items = afterAdenaChange(items, reservation.adena(), -reservation.adenaAmount());
+            items = items.stream()
+                    .map(item -> new ReservedItem(
+                            MailWriter.afterAdenaChange(item.row(), reservation.adena(), -reservation.adenaAmount()),
+                            item.count()))
+                    .toList();
         }
         if (!items.isEmpty()) {
             context.recordAll(store.toMail(mailId, items));
         }
         return Sent.builder().mailId(mailId).receiverId(receiver.id()).build();
-    }
-
-    // The store writes an online row's absolute count from its state, so the move of attached adena after the fee
-    // must start from the count the fee left.
-    private static List<ReservedItem> afterAdenaChange(List<ReservedItem> items, ItemRowState adena, long delta) {
-        return items.stream()
-                .map(item -> item.row().itemId().equals(adena.itemId())
-                        ? new ReservedItem(item.row().withCount(item.row().count() + delta), item.count())
-                        : item)
-                .toList();
     }
 }

@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
@@ -17,17 +18,19 @@ import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Characters being read and characters in memory, spawned or not. A value transaction treats a built one as online
- * and a loading one as busy; offline-row writers wait until it is settled (in the world or out of memory).
- * Loop-confined.
+ * Characters being read and characters in memory. A value transaction treats a built one as online and a loading one
+ * as busy; offline-row writers wait until it is settled. Loop-confined.
  */
 @Slf4j
 public final class LoadedCharacters {
     private final Map<UUID, Player> players = new HashMap<>();
     private final Set<UUID> loading = new HashSet<>();
     private final Set<UUID> entered = new HashSet<>();
+    // By instance: an old player's retried save must not hold back a newer player of the same character.
+    private final Map<Player, UUID> saveRetried = new IdentityHashMap<>();
     private final Map<UUID, Queue<Runnable>> afterLoad = new HashMap<>();
     private final Map<UUID, Queue<Runnable>> afterSettle = new HashMap<>();
+    private final Map<UUID, Queue<Runnable>> afterRelease = new HashMap<>();
 
     public boolean startLoading(UUID characterId) {
         return loading.add(characterId);
@@ -56,10 +59,25 @@ public final class LoadedCharacters {
     }
 
     public void release(UUID characterId, Player player) {
+        saveRetried.remove(player);
         if (players.remove(characterId, player)) {
             entered.remove(characterId);
             settle(characterId);
+            drain(characterId, afterRelease, players::containsKey);
         }
+    }
+
+    public void markSaveRetried(UUID characterId, Player player) {
+        saveRetried.put(player, characterId);
+    }
+
+    public boolean isSaveRetried(Player player) {
+        return saveRetried.containsKey(player);
+    }
+
+    /** A copy: a save of one of them releases it. */
+    public Map<Player, UUID> saveRetried() {
+        return new IdentityHashMap<>(saveRetried);
     }
 
     public Optional<Player> find(UUID characterId) {
@@ -94,6 +112,15 @@ public final class LoadedCharacters {
             return;
         }
         afterSettle.computeIfAbsent(characterId, id -> new ArrayDeque<>()).add(work);
+    }
+
+    /** A selection waits here for a player whose logout save is still tried again: its memory is newer than its rows. */
+    public void whenReleased(UUID characterId, Runnable work) {
+        if (!players.containsKey(characterId)) {
+            runIsolated(characterId, work);
+            return;
+        }
+        afterRelease.computeIfAbsent(characterId, id -> new ArrayDeque<>()).add(work);
     }
 
     private void settle(UUID characterId) {

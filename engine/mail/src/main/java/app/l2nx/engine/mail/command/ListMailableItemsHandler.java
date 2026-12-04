@@ -33,8 +33,8 @@ class ListMailableItemsHandler implements ContextCommandHandler<MailActor, ListM
 
     @Override
     public void handle(MailActor actor, ListMailableItems command) {
-        final MailRefusal refusal =
-                MailRules.refusal(settings, participants.state(actor.characterHandle()), true, false);
+        final MailRefusal refusal = MailRules.refusal(
+                settings, participants.state(actor.characterHandle()).orElseThrow(), true, false);
         if (refusal != null) {
             actor.port().emit(MailRefused.of(MailAction.SEND, refusal));
             return;

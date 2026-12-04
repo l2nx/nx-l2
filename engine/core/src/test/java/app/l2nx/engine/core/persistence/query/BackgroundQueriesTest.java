@@ -161,7 +161,7 @@ class BackgroundQueriesTest {
                     .containsExactly(
                             Instant.EPOCH.plus(Duration.ofSeconds(1)),
                             Instant.EPOCH.plus(Duration.ofSeconds(5)),
-                            Instant.EPOCH.plus(Duration.ofSeconds(30)),
+                            Instant.EPOCH.plus(Duration.ofSeconds(25)),
                             Instant.EPOCH.plus(Duration.ofSeconds(60)));
         }
 

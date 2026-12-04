@@ -17,6 +17,7 @@ import app.l2nx.engine.mail.MailParticipants;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailRules;
 import app.l2nx.engine.mail.MailSettings;
+import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.repository.MailWriter;
@@ -29,14 +30,14 @@ import app.l2nx.engine.mail.view.MailNotice;
 import app.l2nx.engine.mail.view.MailRefused;
 import app.l2nx.engine.mail.view.MailStateChanged;
 import java.util.List;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * The receiver sends the attachments back in a new mail to the sender. Only mail rows move, no character's items, so
- * nobody is reserved or held in flight.
+ * Only mail rows move, no character's items, so nobody is reserved or held in flight.
  */
 @Slf4j
 @Component
@@ -64,13 +65,20 @@ class ReturnMailHandler implements ContextCommandHandler<MailActor, ReturnMail> 
                 () -> mails.findReceived(command.mailId(), actor.characterId()),
                 participants.loop(),
                 found -> found.ifPresentOrElse(
-                        row -> returnMail(actor, row),
+                        row -> returnIfPresent(actor, row),
                         () -> log.debug(
                                 "{} asked to return mail {} that is not in its box", actor.name(), command.mailId())));
     }
 
-    private void returnMail(MailActor actor, MailRow row) {
-        final MailRefusal ruled = MailRules.refusal(settings, participants.state(actor.characterHandle()), true, false);
+    // A receiver that left the world while the mail was read has nobody to answer.
+    private void returnIfPresent(MailActor actor, MailRow row) {
+        if (participants.online(actor.characterId()).filter(actor::equals).isPresent()) {
+            participants.state(actor.characterHandle()).ifPresent(state -> returnMail(actor, state, row));
+        }
+    }
+
+    private void returnMail(MailActor actor, ParticipantState state, MailRow row) {
+        final MailRefusal ruled = MailRules.refusal(settings, state, true, false);
         if (ruled != null) {
             refuse(actor, ruled);
             return;
@@ -92,7 +100,7 @@ class ReturnMailHandler implements ContextCommandHandler<MailActor, ReturnMail> 
             }
 
             @Override
-            public void replayed(List<ItemMovement> movements) {
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
                 returned(actor, row);
             }
 

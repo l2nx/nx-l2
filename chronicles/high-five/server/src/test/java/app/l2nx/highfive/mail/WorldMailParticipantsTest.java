@@ -88,7 +88,14 @@ class WorldMailParticipantsTest {
         @Test
         void state_shouldAllowEverything_forAnIdlePlayer() {
             assertThat(participants.state(handle))
-                    .isEqualTo(ParticipantState.builder().tradeAllowed(true).build());
+                    .contains(ParticipantState.builder().tradeAllowed(true).build());
+        }
+
+        @Test
+        void state_shouldBeEmpty_whenTheCharacterIsNotInTheWorld() {
+            world.when(() -> World.getPlayer(handle)).thenReturn(null);
+
+            assertThat(participants.state(handle)).isEmpty();
         }
 
         @Test
@@ -99,7 +106,7 @@ class WorldMailParticipantsTest {
             when(accessLevel.allowTransaction()).thenReturn(false);
 
             assertThat(participants.state(handle))
-                    .isEqualTo(ParticipantState.builder()
+                    .contains(ParticipantState.builder()
                             .peaceZone(true)
                             .dead(true)
                             .gm(true)
@@ -111,7 +118,7 @@ class WorldMailParticipantsTest {
         void state_shouldMarkCombat(Combat combat) {
             combat.apply(WorldMailParticipantsTest.this);
 
-            assertThat(participants.state(handle).inCombat()).isTrue();
+            assertThat(participants.state(handle).orElseThrow().inCombat()).isTrue();
         }
 
         @ParameterizedTest(name = "{0}")
@@ -119,7 +126,7 @@ class WorldMailParticipantsTest {
         void state_shouldMarkBusy(Busy busy) {
             busy.apply(player);
 
-            assertThat(participants.state(handle).busy()).isTrue();
+            assertThat(participants.state(handle).orElseThrow().busy()).isTrue();
         }
 
         @ParameterizedTest(name = "jailed {0}, disable transaction {1}, disable chat {2}")
@@ -139,7 +146,7 @@ class WorldMailParticipantsTest {
             GeneralConfig.JAIL_DISABLE_TRANSACTION = disableTransaction;
             GeneralConfig.JAIL_DISABLE_CHAT = disableChat;
 
-            final ParticipantState actual = participants.state(handle);
+            final ParticipantState actual = participants.state(handle).orElseThrow();
 
             assertThat(actual.mailBlocked()).isEqualTo(mailBlocked);
             assertThat(actual.transactionsBlocked()).isEqualTo(transactionsBlocked);
@@ -227,14 +234,27 @@ class WorldMailParticipantsTest {
     @Nested
     class Transactions {
         @Test
+        void beginTransaction_shouldRefuseASecondTransaction_whenTheCharacterIsInFlight() {
+            final AtomicBoolean first = new AtomicBoolean();
+            final AtomicBoolean second = new AtomicBoolean(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                first.set(participants.beginTransaction(characterId));
+                second.set(participants.beginTransaction(characterId));
+                participants.endTransaction(characterId);
+            });
+
+            assertThat(first).isTrue();
+            assertThat(second).isFalse();
+        }
+
+        @Test
         void endTransaction_shouldReleaseTheWorkWaitingForTheCharacter() {
             final AtomicBoolean saved = new AtomicBoolean();
 
             WorldLoopExtension.runInPass(() -> {
                 participants.beginTransaction(characterId);
-                participants.beginTransaction(characterId);
                 WorldPartition.inFlightCharacters().whenIdle(characterId, () -> saved.set(true));
-                participants.endTransaction(characterId);
             });
             assertThat(saved).isFalse();
 

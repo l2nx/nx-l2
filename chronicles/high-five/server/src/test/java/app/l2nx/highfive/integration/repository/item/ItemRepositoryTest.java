@@ -392,18 +392,6 @@ class ItemRepositoryTest extends RepositoryTest {
     @Nested
     class DeleteByItemId {
         @Test
-        void deleteByItemId_shouldRemoveTheTemplateForEveryOwner() {
-            final int template = uniqueTemplate();
-            insertItem(insertCharacter(), template, 1);
-            insertItem(insertClan(), template, 1);
-
-            repository.deleteByItemId(template);
-
-            assertThat(count("SELECT count(*) FROM items WHERE item_template_id = ?", template))
-                    .isZero();
-        }
-
-        @Test
         void deleteByItemIdExcept_shouldKeepOnlyTheGivenItems() {
             final int template = uniqueTemplate();
             final UUID owner = insertCharacter();
@@ -430,12 +418,12 @@ class ItemRepositoryTest extends RepositoryTest {
         }
 
         @Test
-        void deleteByItemIdExcept_shouldKeepTheRowsOfTheKeptOwners_andDeleteOwnerlessRows() {
+        void deleteByItemIdExcept_shouldKeepTheRowsOfTheKeptOwners_andTheRowsInMail() {
             final int template = uniqueTemplate();
             final UUID keptOwner = insertCharacter();
             final UUID kept = insertItem(keptOwner, template, 1);
             insertItem(insertCharacter(), template, 1);
-            insertItem(null, template, ItemLocation.MAIL, null, insertMail(insertCharacter()));
+            final UUID inMail = insertItem(null, template, ItemLocation.MAIL, null, insertMail(insertCharacter()));
 
             repository.deleteByItemIdExcept(template, List.of(), Set.of(keptOwner));
 
@@ -443,7 +431,7 @@ class ItemRepositoryTest extends RepositoryTest {
                             .param(template)
                             .query(UUID.class)
                             .list())
-                    .containsExactly(kept);
+                    .containsExactlyInAnyOrder(kept, inMail);
         }
 
         @Test
@@ -488,7 +476,7 @@ class ItemRepositoryTest extends RepositoryTest {
     @Nested
     class DeleteExceptStaff {
         @Test
-        void deleteExceptStaff_shouldKeepItemsOfStaffOnly() {
+        void deleteExceptStaff_shouldKeepItemsOfStaffAndTheRowsInMail() {
             final int template = uniqueTemplate();
             final UUID staff = insertCharacter();
             JDBC.sql("UPDATE characters SET access_level = 100 WHERE id = ?")
@@ -497,7 +485,7 @@ class ItemRepositoryTest extends RepositoryTest {
             final UUID kept = insertItem(staff, template, 1);
             insertItem(insertCharacter(), template, 1);
             insertItem(insertClan(), template, 1);
-            insertItem(null, template, ItemLocation.MAIL, null, insertMail(insertCharacter()));
+            final UUID inMail = insertItem(null, template, ItemLocation.MAIL, null, insertMail(insertCharacter()));
             final UUID otherTemplate = insertItem(insertCharacter(), ADENA, 1);
 
             repository.deleteExceptStaff(List.of(template, uniqueTemplate()));
@@ -506,17 +494,18 @@ class ItemRepositoryTest extends RepositoryTest {
                             .param(template)
                             .query(UUID.class)
                             .list())
-                    .containsExactly(kept);
+                    .containsExactlyInAnyOrder(kept, inMail);
             assertThat(count("SELECT count(*) FROM items WHERE id = ?", otherTemplate))
                     .isOne();
         }
 
         @Test
-        void deleteExceptStaff_shouldSpareTheKeptOwners() {
+        void deleteExceptStaff_shouldSpareTheKeptOwnersAndTheRowsInMail() {
             final int template = uniqueTemplate();
             final UUID busy = insertCharacter();
             final UUID kept = insertItem(busy, template, 1);
             insertItem(insertCharacter(), template, 1);
+            final UUID inMail = insertItem(null, template, ItemLocation.MAIL, null, insertMail(insertCharacter()));
 
             repository.deleteExceptStaff(List.of(template), Set.of(busy));
 
@@ -524,7 +513,7 @@ class ItemRepositoryTest extends RepositoryTest {
                             .param(template)
                             .query(UUID.class)
                             .list())
-                    .containsExactly(kept);
+                    .containsExactlyInAnyOrder(kept, inMail);
         }
 
         @Test

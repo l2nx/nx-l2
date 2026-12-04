@@ -24,6 +24,7 @@
 package app.l2nx.highfive.entity.itemcontainer;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
+import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.item.model.StoredItem;
@@ -55,26 +57,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 
 /**
- * Items keyed by object id in insertion order, the order the client lists them in and replay relies on. Every walk
- * that calls out (destroys, saves, packets) runs over a copy, since the call may add or remove an item.
+ * Items keyed by object id in insertion order, the order the client lists them in. Walks that call out run over a copy.
  *
- * <p>A pending item ({@link Item#isPending()}) does not exist for gameplay. Lookups by object or template id, the item
- * lists, the counts and the adena balance leave it out, so a destroy or move by template id takes a free instance and
- * a check before a mutation sees what the mutation can take. Handed a pending item anyway, {@code transferItem},
- * {@code destroyItem}, {@code dropItem} and {@code equipItem} refuse it with {@code null} or no effect.
- *
- * <p>What has to see the memory as held reads it internally or through the {@code ...IncludingPending} accessors:
- * the stackable merge of {@code addItem} and of a {@code transferItem} target (the commit keeps what a pending stack
- * took in meanwhile as a delta), the mail SPI that reserves, releases and applies, the size and weight, the adena
- * limit and the inventory window, which shows the item until the commit moves it. Whether a new item needs a slot is
- * answered from the gameplay view: an outgoing commit turns what merged into a pending stack into a new one. The
- * paperdoll keeps a worn pending stack (ammunition a mail adds to) with its stats. Saves skip a pending item, as
- * writing the pre-commit memory would undo the commit.
+ * <p>A pending item ({@link Item#isPending()}) does not exist for gameplay: lookups, lists, counts and the adena
+ * balance leave it out and mutators refuse it. The {@code ...IncludingPending} accessors, stackable merges, size and
+ * weight see it; saves skip it, as writing the pre-commit memory would undo the commit.
  * @author Advi
  */
 @Slf4j
 @SingleWriter
 public abstract class ItemContainer {
+    private static final Predicate<Item> NOTHING_PENDING = _ -> false;
+
     // An item's object id never changes while it sits in a container: only airships and monsters refresh theirs.
     private final Int2ObjectLinkedOpenHashMap<Item> byObjectId = new Int2ObjectLinkedOpenHashMap<>();
     private final ObjectCollection<Item> liveItems = ObjectCollections.unmodifiable(byObjectId.values());
@@ -90,27 +84,29 @@ public abstract class ItemContainer {
         return liveItems;
     }
 
-    /** The gameplay view of {@link #liveItems()}, under the same walk rule: the items less the pending ones. */
+    /** {@link #liveItems()} less the pending items, under the same walk rule. */
     protected final Iterable<Item> freeItems() {
-        return anyPending() ? items(_ -> true, true) : liveItems;
+        final Predicate<Item> pending = pending();
+        return pending == NOTHING_PENDING ? liveItems : items(_ -> true, pending);
     }
 
     /**
-     * The gameplay view of {@link #liveItems()}, under the same walk rule: the items {@code filter} accepts, less the
-     * pending ones. The filter runs first, since the pending check costs two lookups.
+     * As {@link #freeItems()}, limited to what {@code filter} accepts; it runs first, the pending check costs two
+     * lookups.
      */
     protected final Iterable<Item> freeItems(Predicate<? super Item> filter) {
-        return items(filter, anyPending());
+        return items(filter, pending());
     }
 
-    // A value transaction in flight is rare: while none holds an item, no walk pays the per-item pending check.
-    private static boolean anyPending() {
-        return !WorldPartition.pendingItems().isEmpty()
-                || !WorldPartition.awaitedStacks().isEmpty();
+    // Registries are read once per walk: while no transaction holds an item, no walk pays the per-item pending check.
+    private static Predicate<Item> pending() {
+        final PendingItems pending = WorldPartition.pendingItems();
+        final AwaitedStacks awaited = WorldPartition.awaitedStacks();
+        return pending.isEmpty() && awaited.isEmpty() ? NOTHING_PENDING : item -> item.isPending(pending, awaited);
     }
 
-    private Iterable<Item> items(Predicate<? super Item> filter, boolean skipPending) {
-        return () -> new FilteredItems(liveItems.iterator(), filter, skipPending);
+    private Iterable<Item> items(Predicate<? super Item> filter, Predicate<Item> pending) {
+        return () -> new FilteredItems(liveItems.iterator(), filter, pending);
     }
 
     public String getName() {
@@ -150,11 +146,11 @@ public abstract class ItemContainer {
     }
 
     private void collect(List<? super Item> into, Predicate<Item> filter, boolean includePending) {
-        final boolean skipPending = !includePending && anyPending();
+        final Predicate<Item> pending = includePending ? NOTHING_PENDING : pending();
         // The filter is the caller's code and may add or remove an item, so it runs over a copy.
         try (Snapshot<Item> snapshot = ScratchBuffers.snapshot(byObjectId.values())) {
             for (Item item : snapshot) {
-                if (filter.test(item) && !(skipPending && item.isPending())) {
+                if (filter.test(item) && !pending.test(item)) {
                     into.add(item);
                 }
             }
@@ -196,7 +192,7 @@ public abstract class ItemContainer {
     private Item findByItemId(int itemId, Item itemToIgnore, boolean includePending) {
         final Predicate<Item> match = item -> (item.getId() == itemId) && !item.equals(itemToIgnore);
         final Iterator<Item> found =
-                items(match, !includePending && anyPending()).iterator();
+                items(match, includePending ? NOTHING_PENDING : pending()).iterator();
         return found.hasNext() ? found.next() : null;
     }
 
@@ -214,17 +210,13 @@ public abstract class ItemContainer {
         return (item == null) || item.isPending() ? null : item;
     }
 
-    /**
-     * @param enchantLevel the item enchant level, use -1 to match any enchant level
-     */
+    /** @param enchantLevel -1 matches any enchant level */
     public long getInventoryItemCount(int itemId, int enchantLevel) {
         WorldPartition.checkOwner();
         return countItems(itemId, enchantLevel, true);
     }
 
-    /**
-     * @param enchantLevel the item enchant level, use -1 to match any enchant level
-     */
+    /** @param enchantLevel -1 matches any enchant level */
     public long getInventoryItemCount(int itemId, int enchantLevel, boolean includeEquipped) {
         WorldPartition.checkOwner();
         return countItems(itemId, enchantLevel, includeEquipped);
@@ -317,9 +309,8 @@ public abstract class ItemContainer {
     }
 
     /**
-     * @param countValue Quantity of items to be transfered, capped at the count present
-     * @return the target's item, {@code null} when the count is not positive, the container does not hold the item, or
-     *     the item is pending
+     * The count is capped at the count present. Returns {@code null} when it is not positive, the container does not
+     * hold the item, or the item is pending.
      */
     public Item transferItem(
             ItemProcessType process,
@@ -437,10 +428,7 @@ public abstract class ItemContainer {
         return adena == null ? 0 : adena.getCount();
     }
 
-    /**
-     * Puts in an item built from a row a value transaction committed to this container: the row is stored, so nothing
-     * is written.
-     */
+    /** Adds an item built from a row a committed value transaction stored; nothing is written. */
     public void addCommitted(Item item) {
         WorldPartition.checkOwner();
         World.addObject(item);
@@ -451,9 +439,8 @@ public abstract class ItemContainer {
     }
 
     /**
-     * Changes the count of an item as a committed value transaction already changed its row; nothing is written.
-     *
-     * @return {@code false} when the container does not hold the item or nothing of it would be left
+     * Memory-side count change of a committed row, nothing written; {@code false} when the item is absent or nothing
+     * would be left.
      */
     public boolean changeCommitted(Item item, long delta) {
         WorldPartition.checkOwner();
@@ -468,10 +455,8 @@ public abstract class ItemContainer {
     }
 
     /**
-     * Takes an item out of memory after a committed value transaction moved its row away or deleted it; nothing is
-     * written.
-     *
-     * @return {@code false} when the container does not hold the item
+     * Memory-side removal after a committed transaction moved or deleted the row, nothing written; {@code false} when
+     * the item is absent.
      */
     public boolean removeCommitted(Item item) {
         WorldPartition.checkOwner();
@@ -616,20 +601,20 @@ public abstract class ItemContainer {
     private static final class FilteredItems implements Iterator<Item> {
         private final Iterator<Item> items;
         private final Predicate<? super Item> filter;
-        private final boolean skipPending;
+        private final Predicate<Item> pending;
         private Item next;
 
-        FilteredItems(Iterator<Item> items, Predicate<? super Item> filter, boolean skipPending) {
+        FilteredItems(Iterator<Item> items, Predicate<? super Item> filter, Predicate<Item> pending) {
             this.items = items;
             this.filter = filter;
-            this.skipPending = skipPending;
+            this.pending = pending;
         }
 
         @Override
         public boolean hasNext() {
             while ((next == null) && items.hasNext()) {
                 final Item item = items.next();
-                if (filter.test(item) && !(skipPending && item.isPending())) {
+                if (filter.test(item) && !pending.test(item)) {
                     next = item;
                 }
             }

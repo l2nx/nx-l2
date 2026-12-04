@@ -18,6 +18,22 @@ class InFlightCharactersTest {
     private final UUID characterId = EntityIds.next();
 
     @Nested
+    class TryBegin {
+        @Test
+        void tryBegin_shouldRefuseAndBeginNothing_whenTheCharacterIsAlreadyInFlight() {
+            final List<String> ran = new ArrayList<>();
+            assertThat(inFlight.tryBegin(characterId)).isTrue();
+            inFlight.whenIdle(characterId, () -> ran.add("save"));
+
+            assertThat(inFlight.tryBegin(characterId)).isFalse();
+            inFlight.end(characterId);
+
+            assertThat(ran).containsExactly("save");
+            assertThat(inFlight.isInFlight(characterId)).isFalse();
+        }
+    }
+
+    @Nested
     class WhenIdle {
         @Test
         void whenIdle_shouldRunAtOnce_whenNothingIsInFlight() {
@@ -29,15 +45,13 @@ class InFlightCharactersTest {
         }
 
         @Test
-        void whenIdle_shouldRunInArrivalOrder_afterTheLastTransactionEnded() {
+        void whenIdle_shouldRunInArrivalOrder_afterTheTransactionEnded() {
             final List<String> ran = new ArrayList<>();
-            inFlight.begin(characterId);
-            inFlight.begin(characterId);
+            inFlight.tryBegin(characterId);
             inFlight.whenIdle(characterId, () -> ran.add("save"));
             inFlight.whenIdle(characterId, () -> ran.add("logout"));
-
-            inFlight.end(characterId);
             assertThat(ran).isEmpty();
+
             inFlight.end(characterId);
 
             assertThat(ran).containsExactly("save", "logout");
@@ -46,7 +60,7 @@ class InFlightCharactersTest {
         @Test
         void end_shouldRunTheLaterWork_whenAnEarlierTaskFails() {
             final List<String> ran = new ArrayList<>();
-            inFlight.begin(characterId);
+            inFlight.tryBegin(characterId);
             inFlight.whenIdle(characterId, () -> {
                 throw new IllegalStateException("broken");
             });
@@ -73,8 +87,8 @@ class InFlightCharactersTest {
         @Test
         void characters_shouldListOnlyTheCharactersInFlight() {
             final UUID other = EntityIds.next();
-            inFlight.begin(characterId);
-            inFlight.begin(other);
+            inFlight.tryBegin(characterId);
+            inFlight.tryBegin(other);
             inFlight.end(other);
 
             assertThat(inFlight.characters()).containsExactly(characterId);

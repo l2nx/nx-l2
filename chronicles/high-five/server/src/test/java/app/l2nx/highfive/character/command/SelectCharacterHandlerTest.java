@@ -4,10 +4,15 @@
  */
 package app.l2nx.highfive.character.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +24,9 @@ import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -26,6 +34,7 @@ import app.l2nx.highfive.util.FloodProtectors;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -85,7 +94,7 @@ class SelectCharacterHandlerTest {
         @Test
         void handle_shouldWaitForTheValueTransactionInFlight_beforeLoadingTheCharacter() {
             WorldLoopExtension.runInPass(() -> {
-                WorldPartition.inFlightCharacters().begin(characterId);
+                WorldPartition.inFlightCharacters().tryBegin(characterId);
                 handler.handle(client, new SelectCharacter(SLOT));
             });
             verify(client, never()).getConnectionState();
@@ -108,6 +117,37 @@ class SelectCharacterHandlerTest {
             final InOrder order = inOrder(session);
             order.verify(session).hold();
             order.verify(session).release();
+        }
+
+        @Test
+        void handle_shouldLoadAfterThePreviousPlayerIsSaved_whenItsLogoutSaveIsTriedAgain() {
+            final Player previous = mock(Player.class);
+            when(previous.getObjectId()).thenReturn(registry.handleOf(characterId));
+            doThrow(new IllegalStateException("database down"))
+                    .doNothing()
+                    .when(previous)
+                    .storeMe();
+            when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
+            when(client.getPlayerLock()).thenReturn(new ReentrantLock());
+            new IdManager(registry);
+            try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
+                punishments.when(PunishmentManager::getInstance).thenReturn(mock(PunishmentManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.loadedCharacters().loaded(characterId, previous);
+                    handler.handle(client, new SelectCharacter(SLOT));
+                });
+                verify(loader, never()).load(any(), any(), any());
+                verify(session, never()).release();
+
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+                final InOrder order = inOrder(previous, loader);
+                order.verify(previous, times(2)).storeMe();
+                order.verify(loader).load(eq(characterId), eq(client), any());
+            }
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.loadedCharacters().find(characterId)))
+                    .isEmpty();
         }
 
         @Test

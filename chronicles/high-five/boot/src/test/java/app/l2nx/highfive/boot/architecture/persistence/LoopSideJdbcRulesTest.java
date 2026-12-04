@@ -18,10 +18,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class LoopSideJdbcRulesTest {
-    private static boolean hasViolation(Class<?> loopSide) {
+    private static final ArchRule RULE =
+            LoopSideJdbcRules.loopSideTouchesNoDatabase(List.of(LoopSideJdbcFixtures.LoopSide.class.getName()));
+
+    private static boolean hasViolation(Class<?>... loopSide) {
         final JavaClasses classes = new ClassFileImporter().importClasses(loopSide);
-        final ArchRule rule = LoopSideJdbcRules.loopSideTouchesNoDatabase(List.of(loopSide.getName()));
-        return rule.evaluate(classes).hasViolation();
+        return RULE.evaluate(classes).hasViolation();
     }
 
     @Nested
@@ -34,22 +36,34 @@ class LoopSideJdbcRulesTest {
                     LoopSideJdbcFixtures.UsesDataSource.class,
                     LoopSideJdbcFixtures.UsesRepository.class
                 })
-        void rule_shouldReport_whenALoopSideClassReachesTheDatabase(Class<?> fixture) {
+        void rule_shouldReport_whenAnImplementationReachesTheDatabase(Class<?> fixture) {
             assertThat(hasViolation(fixture)).isTrue();
         }
 
         @Test
-        void rule_shouldPass_whenTheLoopSideClassTouchesNoDatabase() {
+        void rule_shouldReport_whenAClassNestedInAnImplementationReachesTheDatabase() {
+            assertThat(hasViolation(
+                            LoopSideJdbcFixtures.HoldsJdbcInANestedClass.class,
+                            LoopSideJdbcFixtures.HoldsJdbcInANestedClass.Rows.class))
+                    .isTrue();
+        }
+
+        @Test
+        void rule_shouldPass_whenTheImplementationTouchesNoDatabase() {
             assertThat(hasViolation(LoopSideJdbcFixtures.Clean.class)).isFalse();
         }
 
         @Test
-        void rule_shouldFail_whenNoLoopSideClassIsFound() {
-            final JavaClasses classes = new ClassFileImporter().importClasses(LoopSideJdbcFixtures.Clean.class);
+        void rule_shouldNotCheck_aClassThatImplementsNoLoopSideInterface() {
+            assertThat(hasViolation(LoopSideJdbcFixtures.Clean.class, LoopSideJdbcFixtures.NotLoopSide.class))
+                    .isFalse();
+        }
 
-            final ArchRule rule = LoopSideJdbcRules.loopSideTouchesNoDatabase(List.of("app.l2nx.highfive.mail.Gone"));
+        @Test
+        void rule_shouldFail_whenNoImplementationIsFound() {
+            final JavaClasses classes = new ClassFileImporter().importClasses(LoopSideJdbcFixtures.NotLoopSide.class);
 
-            assertThatThrownBy(() -> rule.evaluate(classes))
+            assertThatThrownBy(() -> RULE.evaluate(classes))
                     .isInstanceOf(AssertionError.class)
                     .hasMessageContaining("failed to check any classes");
         }

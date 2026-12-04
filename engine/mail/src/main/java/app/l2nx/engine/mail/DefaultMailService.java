@@ -37,29 +37,33 @@ class DefaultMailService implements MailService {
     private final MailSettings settings;
 
     @Override
-    public void sendSystem(SystemMail mail) {
+    public void sendSystem(SystemMail mail, Executor resultLoop, Consumer<SystemMailOutcome> outcome) {
         store.checkCreatable(mail.items());
-        submitter.submit(new SystemSendTransaction(writer, mail), participants.loop(), new ValueOutcomeHandler<>() {
+        // The receiver is told on the world loop, which knows who is online.
+        submitter.submit(new SystemSendTransaction(writer, mail), resultLoop, new ValueOutcomeHandler<>() {
             @Override
             public void committed(SendTransaction.Sent result) {
+                outcome.accept(SystemMailOutcome.SENT);
                 participants
-                        .online(result.receiverId())
-                        .ifPresent(receiver -> receiver.port().emit(MailArrived.FRESH));
+                        .loop()
+                        .execute(() -> participants
+                                .online(result.receiverId())
+                                .ifPresent(receiver -> receiver.port().emit(MailArrived.FRESH)));
             }
 
             @Override
-            public void replayed(List<ItemMovement> movements) {
-                log.debug("System mail {} was sent before", mail.idempotencyKey());
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
+                outcome.accept(SystemMailOutcome.SENT);
             }
 
             @Override
             public void refused(Enum<?> reason, String param) {
-                log.warn("System mail {} to {} not sent: {}", mail.idempotencyKey(), mail.receiverId(), reason);
+                outcome.accept(SystemMailOutcome.refused(MailRefusal.of(reason)));
             }
 
             @Override
             public void failed() {
-                refused(MailRefusal.FAILED, null);
+                outcome.accept(SystemMailOutcome.FAILED);
             }
         });
     }
@@ -90,7 +94,7 @@ class DefaultMailService implements MailService {
             }
 
             @Override
-            public void replayed(List<ItemMovement> movements) {
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
                 done.accept(true);
             }
 

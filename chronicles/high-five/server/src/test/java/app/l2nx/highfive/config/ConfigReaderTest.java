@@ -74,4 +74,25 @@ class ConfigReaderTest {
                     .hasMessageContaining("Period");
         }
     }
+
+    @Nested
+    class GetNonBlankString {
+        @Test
+        void getNonBlankString_shouldReturnTheTrimmedValue() throws IOException {
+            final String actual = reader("Subject =  Happy Birthday!  ").getNonBlankString("Subject", "Default");
+
+            assertThat(actual).isEqualTo("Happy Birthday!");
+        }
+
+        @ParameterizedTest(name = "[{0}]")
+        @ValueSource(strings = {"", "   "})
+        void getNonBlankString_shouldThrowNamingKeyAndFile_whenBlank(String value) throws IOException {
+            final ConfigReader reader = reader("Subject =" + value);
+
+            assertThatThrownBy(() -> reader.getNonBlankString("Subject", "Default"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Subject")
+                    .hasMessageContaining("Test.ini");
+        }
+    }
 }

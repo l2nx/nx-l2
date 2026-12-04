@@ -5,6 +5,7 @@
 package app.l2nx.engine.mail.system;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.HolderType;
@@ -22,6 +23,8 @@ import app.l2nx.engine.mail.view.MailDone;
 import app.l2nx.engine.mail.view.MailNotice;
 import app.l2nx.engine.mail.view.MailStateChanged;
 import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Queue;
 import java.util.UUID;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Nested;
@@ -30,6 +33,7 @@ import org.junit.jupiter.api.Test;
 class MailExpiryTest {
     static final int ARROW = 17;
     static final int SWORD = 1000;
+    static final Duration FIRST_PAUSE = Duration.ofSeconds(1);
 
     @AutoClose
     private final MailWorld world = new MailWorld(MailSettings.defaults());
@@ -42,8 +46,7 @@ class MailExpiryTest {
             world.attachments,
             world.participants,
             world.items,
-            world.store,
-            world.queries,
+            world.replayedRows,
             world.submitter,
             world.writer);
 
@@ -84,7 +87,7 @@ class MailExpiryTest {
                     });
             assertThat(world.ledger(HolderType.WAREHOUSE, sender, ARROW)).isEqualTo(20);
             assertThat(world.mails.findReceived(mailId, receiver)).isEmpty();
-            assertThat(world.participants.inFlight(sender)).isZero();
+            assertThat(world.participants.inFlight(sender)).isFalse();
         }
 
         @Test
@@ -97,12 +100,32 @@ class MailExpiryTest {
             expiry.poll();
 
             assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
-            assertThat(world.participants.inFlight(sender)).isZero();
+            assertThat(world.participants.inFlight(sender)).isFalse();
             world.participants.loaded(sender);
+            world.clock.advanceWall(FIRST_PAUSE);
             expiry.poll();
             assertThat(world.row(mailId).attachments())
-                    .as("the next poll expires it")
+                    .as("a poll after the pause expires it")
                     .isEqualTo(AttachmentState.EXPIRED);
+        }
+
+        @Test
+        void poll_shouldLeaveTheMailDue_whenTheOwnerIsInAnotherTransaction() {
+            final UUID sender = world.character("Sender");
+            final UUID mailId = attachedMail(sender, world.character("Receiver"), MailType.PLAYER);
+            world.clock.advanceWall(Duration.ofHours(360));
+            world.participants.beginTransaction(sender);
+
+            expiry.poll();
+
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
+            assertThat(world.participants.inFlight(sender))
+                    .as("the other transaction keeps its mark")
+                    .isTrue();
+            world.participants.endTransaction(sender);
+            world.clock.advanceWall(FIRST_PAUSE);
+            expiry.poll();
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.EXPIRED);
         }
 
         @Test
@@ -212,7 +235,7 @@ class MailExpiryTest {
                     });
             assertThat(world.items.appliedIncoming()).hasSize(1);
             assertThat(world.items.pending()).isFalse();
-            assertThat(world.participants.inFlight(sender.characterId())).isZero();
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
         }
 
         @Test
@@ -227,7 +250,7 @@ class MailExpiryTest {
 
             assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
             assertThat(world.transactionsOf("MAIL_EXPIRE")).isZero();
-            assertThat(world.participants.inFlight(sender.characterId())).isZero();
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
         }
 
         @Test
@@ -262,11 +285,12 @@ class MailExpiryTest {
 
             expiry.poll();
             final AttachmentState afterFailure = world.row(mailId).attachments();
-            final int inFlight = world.participants.inFlight(sender.characterId());
+            final boolean inFlight = world.participants.inFlight(sender.characterId());
+            world.clock.advanceWall(FIRST_PAUSE);
             expiry.poll();
 
             assertThat(afterFailure).isEqualTo(AttachmentState.ATTACHED);
-            assertThat(inFlight).isZero();
+            assertThat(inFlight).isFalse();
             assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.EXPIRED);
         }
 
@@ -289,7 +313,103 @@ class MailExpiryTest {
             expiry.poll();
 
             assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
-            assertThat(world.participants.inFlight(sender)).isZero();
+            assertThat(world.participants.inFlight(sender)).isFalse();
+        }
+
+        @Test
+        void poll_shouldTryADeferredMailAgainOnlyAfterItsPause() {
+            final UUID sender = world.character("Sender");
+            final UUID full = UUID.randomUUID();
+            world.store.insert(
+                    full, sender, HolderType.WAREHOUSE.name(), null, FakeItems.ADENA, FakeItems.ADENA_LIMIT - 10);
+            final UUID mailId = world.insert(world.mail(sender, world.character("Receiver"))
+                    .attachments(AttachmentState.ATTACHED)
+                    .build());
+            world.attach(mailId, FakeItems.ADENA, 100);
+            world.clock.advanceWall(Duration.ofHours(360));
+            expiry.poll();
+            world.store.deleteItem(full);
+
+            expiry.poll();
+            final AttachmentState withinThePause = world.row(mailId).attachments();
+            world.clock.advanceWall(FIRST_PAUSE);
+            expiry.poll();
+
+            assertThat(withinThePause).isEqualTo(AttachmentState.ATTACHED);
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.EXPIRED);
+        }
+
+        @Test
+        void poll_shouldExpireADueMail_behindAFullBatchOfMailsThatKeepFailing() {
+            final UUID stuck = world.character("Stuck");
+            final UUID receiver = world.character("Receiver");
+            world.store.insert(
+                    UUID.randomUUID(),
+                    stuck,
+                    HolderType.WAREHOUSE.name(),
+                    null,
+                    FakeItems.ADENA,
+                    FakeItems.ADENA_LIMIT - 10);
+            for (int i = 0; i < MailExpiry.BATCH; i++) {
+                final UUID refused = world.insert(world.mail(stuck, receiver)
+                        .attachments(AttachmentState.ATTACHED)
+                        .build());
+                world.attach(refused, FakeItems.ADENA, 100);
+            }
+            world.clock.advanceWall(Duration.ofSeconds(1));
+            final UUID sender = world.character("Sender");
+            final UUID behind = attachedMail(sender, receiver, MailType.PLAYER);
+            world.clock.advanceWall(Duration.ofHours(360));
+
+            expiry.poll();
+            final AttachmentState afterTheFullBatch = world.row(behind).attachments();
+            expiry.poll();
+
+            assertThat(afterTheFullBatch).isEqualTo(AttachmentState.ATTACHED);
+            assertThat(world.row(behind).attachments()).isEqualTo(AttachmentState.EXPIRED);
+            assertThat(world.count(Holder.warehouse(sender), SWORD)).isOne();
+        }
+
+        @Test
+        void poll_shouldStartOneBatch_andTheRestOnTheNextPoll() {
+            for (int i = 0; i <= MailExpiry.BATCH; i++) {
+                final UUID mailId = world.insert(world.mail(null, null)
+                        .type(MailType.SYSTEM)
+                        .attachments(AttachmentState.ATTACHED)
+                        .build());
+                world.attach(mailId, ARROW, 1);
+            }
+            world.clock.advanceWall(Duration.ofHours(360));
+
+            expiry.poll();
+            final int afterOnePoll = world.transactionsOf("MAIL_EXPIRE");
+            expiry.poll();
+
+            assertThat(afterOnePoll).isEqualTo(MailExpiry.BATCH);
+            assertThat(world.transactionsOf("MAIL_EXPIRE")).isEqualTo(MailExpiry.BATCH + 1);
+        }
+
+        @Test
+        void poll_shouldReleaseAndEnd_whenApplyingTheCommitThrows() {
+            final MailActor sender = world.online("Sender");
+            world.store(sender, ARROW, 5);
+            final UUID mailId = attachedMail(sender.characterId(), world.character("Receiver"), MailType.PLAYER);
+            world.clock.advanceWall(Duration.ofHours(360));
+            world.items.failApply(new IllegalStateException("broken"));
+            final Queue<Runnable> loop = new ArrayDeque<>();
+            world.participants.loop(loop::add);
+
+            expiry.poll();
+
+            assertThatThrownBy(() -> {
+                        while (!loop.isEmpty()) {
+                            loop.remove().run();
+                        }
+                    })
+                    .hasMessage("broken");
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.EXPIRED);
+            assertThat(world.items.pending()).isFalse();
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
         }
 
         @Test

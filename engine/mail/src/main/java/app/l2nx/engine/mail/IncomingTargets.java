@@ -11,8 +11,6 @@ import java.util.UUID;
 import lombok.Builder;
 
 /**
- * @param stacks stacks the incoming items merge into; {@code null} when the holder is not in memory, so rows arrive by
- *     delta and nothing is applied
  * @param adena the adena row the transaction changes; {@code null} when none
  * @param newStackTemplates stackable templates the holder has no stack of; the transaction stores a new row of each
  */
@@ -24,7 +22,7 @@ public record IncomingTargets(
         ItemRowState adena,
         List<Integer> newStackTemplates) {
     public IncomingTargets {
-        stacks = stacks == null ? null : List.copyOf(stacks);
+        stacks = List.copyOf(stacks);
         newStackTemplates = newStackTemplates == null ? List.of() : List.copyOf(newStackTemplates);
     }
 

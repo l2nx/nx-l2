@@ -9,11 +9,12 @@ import javax.sql.DataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Each nested class stands in for a loop-side class; only {@link Clean} touches no database. */
 public final class LoopSideJdbcFixtures {
     private LoopSideJdbcFixtures() {}
 
-    public static final class Clean {
+    public interface LoopSide {}
+
+    public static final class Clean implements LoopSide {
         private final List<String> names = List.of();
 
         int size() {
@@ -21,26 +22,36 @@ public final class LoopSideJdbcFixtures {
         }
     }
 
-    public static final class UsesJdbcClient {
+    public static final class UsesJdbcClient implements LoopSide {
         private JdbcClient jdbc;
     }
 
-    public static final class UsesJdbcTemplate {
+    public static final class UsesJdbcTemplate implements LoopSide {
         int count(JdbcTemplate jdbc) {
             return jdbc.queryForObject("SELECT 1", Integer.class);
         }
     }
 
-    public static final class UsesDataSource {
+    public static final class UsesDataSource implements LoopSide {
         private DataSource dataSource;
     }
 
-    public static final class UsesRepository {
+    public static final class UsesRepository implements LoopSide {
         private final ItemRepository items = new ItemRepository();
 
         int count() {
             return items.count();
         }
+    }
+
+    public static final class HoldsJdbcInANestedClass implements LoopSide {
+        public static final class Rows {
+            private JdbcClient jdbc;
+        }
+    }
+
+    public static final class NotLoopSide {
+        private JdbcClient jdbc;
     }
 
     public static final class ItemRepository {

@@ -4,7 +4,7 @@
  */
 package app.l2nx.engine.core.persistence.query;
 
-import app.l2nx.engine.core.persistence.value.RetryBackoff;
+import app.l2nx.engine.core.persistence.ScheduledRetry;
 import java.time.Duration;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
@@ -69,40 +69,14 @@ public class BackgroundQueries {
 
     /**
      * Reads what memory must follow after a commit. The commit is real and the caller's reservations stay until memory
-     * follows it, so a failed read is tried again after the pauses of {@link RetryBackoff} until it answers.
+     * follows it, so a failed read is tried again after the pauses of {@link ScheduledRetry} until it answers.
      */
     public <T> void runUntilAnswered(Supplier<T> query, Executor resultLoop, Consumer<T> onResult) {
-        attempt(query, resultLoop, onResult, 0);
+        attempt(query, resultLoop, onResult, new ScheduledRetry(scheduler, "Read of the rows a commit needs"));
     }
 
-    private <T> void attempt(Supplier<T> query, Executor resultLoop, Consumer<T> onResult, int attempt) {
-        try {
-            executor.execute(() -> {
-                final T result;
-                try {
-                    result = query.get();
-                } catch (RuntimeException e) {
-                    retry(query, resultLoop, onResult, attempt, e);
-                    return;
-                }
-                deliver(resultLoop, onResult, result);
-            });
-        } catch (RejectedExecutionException e) {
-            retry(query, resultLoop, onResult, attempt, e);
-        }
-    }
-
-    private <T> void retry(
-            Supplier<T> query, Executor resultLoop, Consumer<T> onResult, int attempt, RuntimeException cause) {
-        final Duration pause = RetryBackoff.pause(attempt);
-        log.warn("Rows a commit needs could not be read, reading again in {}", pause, cause);
-        try {
-            scheduler.schedule(
-                    () -> attempt(query, resultLoop, onResult, attempt + 1),
-                    scheduler.getClock().instant().plus(pause));
-        } catch (TaskRejectedException e) {
-            log.error("Rows a commit needs are not read again: the scheduler has stopped", e);
-        }
+    private <T> void attempt(Supplier<T> query, Executor resultLoop, Consumer<T> onResult, ScheduledRetry retry) {
+        submit(query, resultLoop, onResult, e -> retry.again(() -> attempt(query, resultLoop, onResult, retry), e));
     }
 
     private static <T> void deliver(Executor loop, Consumer<T> onResult, T result) {

@@ -7,10 +7,13 @@ package app.l2nx.highfive.mechanics.olympiad;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterClanAlly;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -18,16 +21,22 @@ import app.l2nx.highfive.repository.olympiad.HeroDiaryRepository;
 import app.l2nx.highfive.repository.olympiad.HeroRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.util.StatSet;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class HeroTest {
     private static final int CHARACTER_ID = 268_480_000;
     private static final int CLAN_ID = 268_435_456;
@@ -35,6 +44,7 @@ class HeroTest {
 
     private final CharacterRepository characters = mock(CharacterRepository.class);
     private final ClanTable clanTable = mock(ClanTable.class);
+    private final WorldMail worldMail = mock(WorldMail.class);
 
     private MockedStatic<ClanTable> clanTableBridge;
     private Hero hero;
@@ -48,7 +58,8 @@ class HeroTest {
                 mock(HeroDiaryRepository.class),
                 mock(OlympiadFightRepository.class),
                 characters,
-                mock(ItemRepository.class));
+                mock(ItemRepository.class),
+                worldMail);
     }
 
     @AfterEach
@@ -91,6 +102,18 @@ class HeroTest {
             assertThat(stats.getInt(Hero.CLAN_CREST)).isEqualTo(11);
             assertThat(stats.getString(Hero.ALLY_NAME)).isEqualTo("Ally");
             assertThat(stats.getInt(Hero.ALLY_CREST)).isEqualTo(22);
+        }
+    }
+
+    @Nested
+    class ComputeNewHeroes {
+        @Test
+        void computeNewHeroes_shouldPurgeTheHeroItemsInMail_throughTheMailLedger() {
+            WorldLoopExtension.runInPass(() -> hero.computeNewHeroes(List.of()));
+
+            final ArgumentCaptor<List<Integer>> templates = ArgumentCaptor.captor();
+            verify(worldMail).purgeItemTemplates(templates.capture());
+            assertThat(templates.getValue()).contains(6842, 6611, 9390);
         }
     }
 }

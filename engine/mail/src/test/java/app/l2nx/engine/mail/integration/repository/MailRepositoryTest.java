@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -569,12 +570,34 @@ class MailRepositoryTest {
                     .expiresAt(MailWorld.START.minusSeconds(180))
                     .build());
 
-            assertThat(world.mails.findDueAttached(MailWorld.START, 10))
+            assertThat(world.mails.findDueAttached(MailWorld.START, null, 10))
                     .extracting(MailRow::id)
                     .containsExactly(earlier, later);
-            assertThat(world.mails.findDueAttached(MailWorld.START, 1))
+            assertThat(world.mails.findDueAttached(MailWorld.START, null, 1))
                     .extracting(MailRow::id)
                     .containsExactly(earlier);
+        }
+
+        @Test
+        void findDueAttached_shouldContinueAfterTheGivenMail_whenSeveralFallDueAtOnce() {
+            final Instant due = MailWorld.START.minusSeconds(60);
+            for (int i = 0; i < 4; i++) {
+                attached(world.mail(sender, receiver).expiresAt(due));
+            }
+            attached(world.mail(sender, receiver).expiresAt(MailWorld.START.minusSeconds(120)));
+            final List<MailRow> expected = world.mails.findDueAttached(MailWorld.START, null, 10);
+
+            final List<MailRow> first = world.mails.findDueAttached(MailWorld.START, null, 2);
+            final List<MailRow> second = world.mails.findDueAttached(MailWorld.START, first.getLast(), 2);
+            final List<MailRow> third = world.mails.findDueAttached(MailWorld.START, second.getLast(), 2);
+            final List<MailRow> rest = world.mails.findDueAttached(MailWorld.START, third.getLast(), 2);
+
+            assertThat(Stream.of(first, second, third).flatMap(List::stream))
+                    .extracting(MailRow::id)
+                    .containsExactlyElementsOf(
+                            expected.stream().map(MailRow::id).toList());
+            assertThat(third).hasSize(1);
+            assertThat(rest).isEmpty();
         }
     }
 

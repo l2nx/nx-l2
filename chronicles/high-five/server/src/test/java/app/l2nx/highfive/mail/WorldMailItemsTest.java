@@ -30,6 +30,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -41,6 +42,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.mail.repository.MailItemRow;
+import app.l2nx.highfive.mail.repository.UnstoredItem;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -49,12 +51,19 @@ import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
+import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.util.StatSet;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import it.unimi.dsi.fastutil.ints.IntList;
+import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -75,6 +84,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -113,6 +123,7 @@ class WorldMailItemsTest {
             template(BOUND_ID, Map.of("is_tradable", false)),
             HEAVY_ID,
             template(HEAVY_ID, Map.of("weight", 50)));
+    private final List<WorldObject> inWorld = new ArrayList<>();
     private MockedStatic<World> world;
     private MockedStatic<ItemData> itemData;
     private MockedStatic<EnchantItemOptionsData> enchantOptions;
@@ -133,25 +144,24 @@ class WorldMailItemsTest {
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                transactions);
+                transactions,
+                mock(WorldMail.class));
 
         when(player.getObjectId()).thenReturn(handle);
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
         when(player.getInventoryLimit()).thenReturn(10);
         when(player.getMaxLoad()).thenReturn(100);
-        when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenAnswer(call -> {
-            final Item item = inventory.getItemByObjectId(call.getArgument(0));
-            final long count = call.getArgument(1);
-            return ((item == null)
-                            || item.isPending()
-                            || (count > item.getCount())
-                            || ((count > 1) && !item.isStackable()))
-                    ? null
-                    : item;
-        });
+        install("inventory", inventory);
+        when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
         world = mockStatic(World.class);
         world.when(() -> World.getPlayer(handle)).thenReturn(player);
+        world.when(() -> World.addObject(any())).thenAnswer(call -> {
+            inWorld.add(call.getArgument(0));
+            return call.callRealMethod();
+        });
+        world.when(() -> World.findObject(anyInt())).thenCallRealMethod();
+        world.when(() -> World.removeObject(any())).thenCallRealMethod();
         final ItemData data = mock(ItemData.class);
         when(data.getTemplate(anyInt())).thenAnswer(call -> templates.get(call.<Integer>getArgument(0)));
         itemData = mockStatic(ItemData.class);
@@ -164,6 +174,7 @@ class WorldMailItemsTest {
 
     @AfterEach
     void tearDown() {
+        WorldLoopExtension.runInPass(() -> inWorld.forEach(World::removeObject));
         world.close();
         itemData.close();
         enchantOptions.close();
@@ -279,25 +290,29 @@ class WorldMailItemsTest {
         void reserve_shouldCarryTheWholeRow_whenTheItemAndTheFeeHaveNoRowYet() {
             final Reservation actual = WorldLoopExtension.callInPass(() -> {
                 final Item fresh = new Item(registry.allocateTransient(), templates.get(SWORD_ID));
+                World.addObject(fresh);
                 inventory.addItem(ItemProcessType.NONE, fresh, null, null);
                 fresh.setEnchantLevel(4);
                 inventory.addItem(ItemProcessType.NONE, Inventory.ADENA_ID, 1_000, null, null);
                 return reserved(List.of(new ItemCount(fresh.getObjectId(), 1)), 100);
             });
 
-            assertThat(actual.items().getFirst().row().unstoredRow()).isInstanceOfSatisfying(MailItemRow.class, row -> {
-                assertThat(row.itemId())
-                        .isEqualTo(actual.items().getFirst().row().itemId());
-                assertThat(row.ownerId()).isEqualTo(characterId);
-                assertThat(row.location()).isEqualTo(ItemLocation.INVENTORY);
-                assertThat(row.locationSlot()).isZero();
-                assertThat(row.itemTemplateId()).isEqualTo(SWORD_ID);
-                assertThat(row.count()).isOne();
-                assertThat(row.enchantLevel()).isEqualTo(4);
-            });
+            assertThat(actual.items().getFirst().row().unstoredRow())
+                    .isInstanceOfSatisfying(UnstoredItem.class, unstored -> {
+                        final ItemColumns row = unstored.columns();
+                        assertThat(row.id())
+                                .isEqualTo(actual.items().getFirst().row().itemId());
+                        assertThat(row.ownerId()).isEqualTo(characterId);
+                        assertThat(row.location()).isEqualTo(ItemLocation.INVENTORY);
+                        assertThat(row.locationSlot()).isZero();
+                        assertThat(row.itemTemplateId()).isEqualTo(SWORD_ID);
+                        assertThat(row.count()).isOne();
+                        assertThat(row.enchantLevel()).isEqualTo(4);
+                    });
             assertThat(actual.adena().unstoredRow())
                     .isInstanceOfSatisfying(
-                            MailItemRow.class, row -> assertThat(row.count()).isEqualTo(1_000));
+                            UnstoredItem.class,
+                            unstored -> assertThat(unstored.columns().count()).isEqualTo(1_000));
         }
 
         @Test
@@ -387,6 +402,38 @@ class WorldMailItemsTest {
             assertThat(actual).isEqualTo(5);
             assertThat(arrows[1]).isNotSameAs(arrows[0]);
             assertThat(WorldLoopExtension.callInPass(arrows[1]::hasRow)).isFalse();
+        }
+
+        @Test
+        void applyOutgoing_shouldDropTheStackFromMemoryOnlyAndLogIt_whenMemoryLostMoreOfItThanItsRow() {
+            final Item[] arrows = new Item[1];
+            final UUID[] itemId = new UUID[1];
+            final Logger mailItemsLog = (Logger) LoggerFactory.getLogger(WorldMailItems.class);
+            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+            logs.start();
+            mailItemsLog.addAppender(logs);
+            final long actual;
+            try {
+                actual = WorldLoopExtension.callInPass(() -> {
+                    arrows[0] = stored(ARROW_ID, 10);
+                    itemId[0] = registry.idOf(arrows[0].getObjectId());
+                    stored(Inventory.ADENA_ID, 1_000);
+                    final Reservation reservation = reserved(List.of(new ItemCount(arrows[0].getObjectId(), 4)), 100);
+                    arrows[0].setCount(3);
+                    mailItems.applyOutgoing(reservation);
+                    return inventory.getInventoryItemCount(ARROW_ID, -1);
+                });
+            } finally {
+                mailItemsLog.detachAppender(logs);
+                logs.stop();
+            }
+
+            assertThat(actual).isZero();
+            verifyNoInteractions(itemRows);
+            assertThat(logs.list).singleElement().satisfies(event -> {
+                assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+                assertThat(event.getFormattedMessage()).contains(itemId[0].toString(), "3 left", "4 to take");
+            });
         }
     }
 
@@ -747,5 +794,15 @@ class WorldMailItemsTest {
         all.put("item_id", itemTemplateId);
         all.put("name", "Item " + itemTemplateId);
         return new EtcItem(new StatSet(all));
+    }
+
+    private void install(String name, Object value) {
+        try {
+            final Field field = Player.class.getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(player, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

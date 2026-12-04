@@ -13,10 +13,10 @@ import java.util.concurrent.Executor;
 public interface MailParticipants {
     ContextResolver<MailActor> context();
 
-    /** The world partition, where query results and transaction outcomes are delivered. */
     Executor loop();
 
-    ParticipantState state(int characterHandle);
+    /** Empty for a character out of the world, even one {@link #online} still finds in memory. */
+    Optional<ParticipantState> state(int characterHandle);
 
     Optional<MailActor> online(UUID characterId);
 
@@ -29,8 +29,12 @@ public interface MailParticipants {
     /** Refusal by in-world state the database lacks (a message refusal mode); an offline receiver refuses nothing here. */
     boolean refusesMailFrom(String receiverName, UUID senderId);
 
-    /** Holds the character's world entry, logout and save until the matching {@link #endTransaction}, online or not. */
-    void beginTransaction(UUID characterId);
+    /**
+     * Holds the character's world entry, logout and save until the matching {@link #endTransaction}, online or not.
+     *
+     * @return {@code false} when the character already takes part in a value transaction; nothing is begun then
+     */
+    boolean beginTransaction(UUID characterId);
 
     void endTransaction(UUID characterId);
 }

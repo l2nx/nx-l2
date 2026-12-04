@@ -23,8 +23,4 @@ public record Holder(HolderType type, UUID id) {
     public static Holder warehouse(UUID characterId) {
         return new Holder(HolderType.WAREHOUSE, characterId);
     }
-
-    public static Holder mail(UUID mailId) {
-        return new Holder(HolderType.MAIL, mailId);
-    }
 }

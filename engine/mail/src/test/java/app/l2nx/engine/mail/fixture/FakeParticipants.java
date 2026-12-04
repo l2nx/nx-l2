@@ -26,10 +26,17 @@ public final class FakeParticipants implements MailParticipants {
 
     private final Map<UUID, MailActor> online = new HashMap<>();
     private final Map<Integer, ParticipantState> states = new HashMap<>();
-    private final Map<UUID, Integer> inFlight = new ConcurrentHashMap<>();
+    private final Set<UUID> inFlight = ConcurrentHashMap.newKeySet();
     private final Set<List<Object>> refusals = new HashSet<>();
     private final Set<UUID> loading = new HashSet<>();
+    private final Set<Integer> outOfWorld = new HashSet<>();
     private Executor loop = Runnable::run;
+
+    public enum Departure {
+        LOGGED_OUT,
+        /** Still in memory: before world entry, or while its logout save is tried again. */
+        STILL_LOADED
+    }
 
     public MailActor enter(UUID characterId, int handle, String name) {
         final MailActor actor = MailActor.builder()
@@ -40,11 +47,19 @@ public final class FakeParticipants implements MailParticipants {
                 .build();
         online.put(characterId, actor);
         states.put(handle, IN_TOWN);
+        outOfWorld.remove(handle);
         return actor;
     }
 
     public void leave(UUID characterId) {
         online.remove(characterId);
+    }
+
+    public void depart(UUID characterId, Departure departure) {
+        switch (departure) {
+            case LOGGED_OUT -> leave(characterId);
+            case STILL_LOADED -> outOfWorld.add(online.get(characterId).characterHandle());
+        }
     }
 
     public void state(int handle, ParticipantState state) {
@@ -59,8 +74,8 @@ public final class FakeParticipants implements MailParticipants {
         this.loop = loop;
     }
 
-    public int inFlight(UUID characterId) {
-        return inFlight.getOrDefault(characterId, 0);
+    public boolean inFlight(UUID characterId) {
+        return inFlight.contains(characterId);
     }
 
     public static RecordingPort port(MailActor actor) {
@@ -88,8 +103,10 @@ public final class FakeParticipants implements MailParticipants {
     }
 
     @Override
-    public ParticipantState state(int characterHandle) {
-        return states.getOrDefault(characterHandle, IN_TOWN);
+    public Optional<ParticipantState> state(int characterHandle) {
+        return outOfWorld.contains(characterHandle)
+                ? Optional.empty()
+                : Optional.of(states.getOrDefault(characterHandle, IN_TOWN));
     }
 
     public void startLoading(UUID characterId) {
@@ -116,17 +133,14 @@ public final class FakeParticipants implements MailParticipants {
     }
 
     @Override
-    public void beginTransaction(UUID characterId) {
-        inFlight.merge(characterId, 1, Integer::sum);
+    public boolean beginTransaction(UUID characterId) {
+        return inFlight.add(characterId);
     }
 
     @Override
     public void endTransaction(UUID characterId) {
-        inFlight.compute(characterId, (id, count) -> {
-            if (count == null) {
-                throw new IllegalStateException("No transaction in flight for " + id);
-            }
-            return count == 1 ? null : count - 1;
-        });
+        if (!inFlight.remove(characterId)) {
+            throw new IllegalStateException("No transaction in flight for " + characterId);
+        }
     }
 }

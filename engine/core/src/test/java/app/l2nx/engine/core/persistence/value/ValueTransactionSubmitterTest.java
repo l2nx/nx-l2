@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
@@ -36,6 +37,8 @@ class ValueTransactionSubmitterTest {
             .itemId(EntityIds.next())
             .delta(-100)
             .build();
+
+    private static final UUID SUBJECT = EntityIds.next();
 
     private final QueuedTransactions transactions = new QueuedTransactions();
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
@@ -63,12 +66,12 @@ class ValueTransactionSubmitterTest {
         }
 
         @Test
-        void submit_shouldHandleTheMovements_whenReplayed() {
-            transactions.outcomes.add(new ValueOutcome.Replayed<>(EntityIds.next(), null, List.of(MOVEMENT)));
+        void submit_shouldHandleTheSubjectAndTheMovements_whenReplayed() {
+            transactions.outcomes.add(new ValueOutcome.Replayed<>(EntityIds.next(), SUBJECT, List.of(MOVEMENT)));
 
             submitter.submit(new TestTransaction(), Runnable::run, handler);
 
-            assertThat(handler.calls).containsExactly("replayed " + List.of(MOVEMENT));
+            assertThat(handler.calls).containsExactly("replayed " + SUBJECT + " " + List.of(MOVEMENT));
         }
 
         @Test
@@ -93,14 +96,24 @@ class ValueTransactionSubmitterTest {
     @Nested
     class UnknownOutcome {
         @Test
-        void submit_shouldHandleTheLookedUpMovements_whenTheLookupFindsTheKeyCommitted() {
+        void submit_shouldHandleTheLookedUpSubjectAndMovements_whenTheLookupFindsTheKeyCommitted() {
             transactions.outcomes.add(unknown());
-            transactions.lookups.add(new ValueOutcome.Replayed<>(EntityIds.next(), null, List.of(MOVEMENT)));
+            transactions.lookups.add(new ValueOutcome.Replayed<>(EntityIds.next(), SUBJECT, List.of(MOVEMENT)));
 
             submitter.submit(new TestTransaction(), Runnable::run, handler);
 
-            assertThat(handler.calls).containsExactly("replayed " + List.of(MOVEMENT));
+            assertThat(handler.calls).containsExactly("replayed " + SUBJECT + " " + List.of(MOVEMENT));
             verify(scheduler, never()).schedule(any(Runnable.class), any(Instant.class));
+        }
+
+        @Test
+        void submit_shouldFail_whenTheLookupAnswersCommitted() {
+            transactions.outcomes.add(unknown());
+            transactions.lookups.add(new ValueOutcome.Committed<>(null, EntityIds.next()));
+
+            submitter.submit(new TestTransaction(), Runnable::run, handler);
+
+            assertThat(handler.calls).containsExactly("failed");
         }
 
         @Test
@@ -116,7 +129,7 @@ class ValueTransactionSubmitterTest {
             verify(scheduler).schedule(task.capture(), start.capture());
             task.getValue().run();
 
-            assertThat(start.getValue()).isEqualTo(Instant.EPOCH.plus(RetryBackoff.pause(0)));
+            assertThat(start.getValue()).isEqualTo(Instant.EPOCH.plus(Duration.ofSeconds(1)));
             assertThat(handler.calls).containsExactly("failed");
         }
     }
@@ -176,8 +189,8 @@ class ValueTransactionSubmitterTest {
         }
 
         @Override
-        public void replayed(List<ItemMovement> movements) {
-            calls.add("replayed " + movements);
+        public void replayed(UUID subjectId, List<ItemMovement> movements) {
+            calls.add("replayed " + subjectId + " " + movements);
         }
 
         @Override

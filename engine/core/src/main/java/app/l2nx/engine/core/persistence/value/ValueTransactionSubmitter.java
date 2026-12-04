@@ -4,16 +4,14 @@
  */
 package app.l2nx.engine.core.persistence.value;
 
-import java.time.Duration;
-import java.util.List;
+import app.l2nx.engine.core.persistence.ScheduledRetry;
 import java.util.concurrent.Executor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.task.TaskRejectedException;
 import org.springframework.scheduling.TaskScheduler;
 
 /**
- * An unknown outcome is looked up by its key after the pauses of {@link RetryBackoff} until the database answers, so
+ * An unknown outcome is looked up by its key after the pauses of {@link ScheduledRetry} until the database answers, so
  * every submission ends in one call of its {@link ValueOutcomeHandler}.
  */
 @Slf4j
@@ -27,51 +25,36 @@ public class ValueTransactionSubmitter {
         transactions.submit(transaction, loop, outcome -> {
             switch (outcome) {
                 case ValueOutcome.Committed<R> committed -> handler.committed(committed.result());
-                case ValueOutcome.Replayed<R> replayed -> handler.replayed(replayed.movements());
+                case ValueOutcome.Replayed<R> replayed -> handler.replayed(replayed.subjectId(), replayed.movements());
                 case ValueOutcome.Refused<R> refused -> handler.refused(refused.reason(), refused.param());
                 case ValueOutcome.Failed<R> failed -> handler.failed();
-                case ValueOutcome.Unknown<R> unknown -> lookup(transaction, loop, handler, 0);
+                case ValueOutcome.Unknown<R> unknown -> {
+                    final String work = "Lookup of " + transaction.type() + " " + transaction.idempotencyKey();
+                    lookup(transaction, loop, handler, new ScheduledRetry(scheduler, work));
+                }
             }
         });
     }
 
+    // The rows may have moved, so the caller's reservations stay: a save of memory would overwrite them.
     private <R> void lookup(
-            ValueTransaction<R> transaction, Executor loop, ValueOutcomeHandler<R> handler, int attempt) {
+            ValueTransaction<R> transaction, Executor loop, ValueOutcomeHandler<R> handler, ScheduledRetry retry) {
         transactions.lookup(transaction.type(), transaction.idempotencyKey(), loop, resolved -> {
             switch (resolved) {
-                case ValueOutcome.Replayed<Void> replayed -> handler.replayed(replayed.movements());
-                case ValueOutcome.Committed<Void> committed -> handler.replayed(List.of());
+                case ValueOutcome.Replayed<Void> replayed ->
+                    handler.replayed(replayed.subjectId(), replayed.movements());
+                case ValueOutcome.Committed<Void> committed -> {
+                    log.error(
+                            "Lookup of {} {} answered a commit, which only a submission does",
+                            transaction.type(),
+                            transaction.idempotencyKey());
+                    handler.failed();
+                }
                 case ValueOutcome.Failed<Void> failed -> handler.failed();
                 case ValueOutcome.Refused<Void> refused -> handler.failed();
-                case ValueOutcome.Unknown<Void> still -> retry(transaction, loop, handler, attempt, still);
+                case ValueOutcome.Unknown<Void> still ->
+                    retry.again(() -> lookup(transaction, loop, handler, retry), still.cause());
             }
         });
-    }
-
-    // The caller's reservations stay meanwhile: the rows may have moved, and a save of memory would write over them.
-    private <R> void retry(
-            ValueTransaction<R> transaction,
-            Executor loop,
-            ValueOutcomeHandler<R> handler,
-            int attempt,
-            ValueOutcome.Unknown<Void> unknown) {
-        final Duration pause = RetryBackoff.pause(attempt);
-        log.warn(
-                "Outcome of {} {} still unknown, looking it up again in {}",
-                transaction.type(),
-                transaction.idempotencyKey(),
-                pause,
-                unknown.cause());
-        try {
-            scheduler.schedule(
-                    () -> lookup(transaction, loop, handler, attempt + 1),
-                    scheduler.getClock().instant().plus(pause));
-        } catch (TaskRejectedException e) {
-            log.error(
-                    "Outcome of {} {} is not looked up again: the scheduler has stopped",
-                    transaction.type(),
-                    transaction.idempotencyKey(),
-                    e);
-        }
     }
 }

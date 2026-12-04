@@ -5,6 +5,7 @@
 package app.l2nx.engine.mail.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import app.l2nx.engine.core.persistence.value.Holder;
@@ -18,6 +19,7 @@ import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.fixture.FakeItems;
 import app.l2nx.engine.mail.fixture.FakeParticipants;
+import app.l2nx.engine.mail.fixture.FakeParticipants.Departure;
 import app.l2nx.engine.mail.fixture.LosingTransactions;
 import app.l2nx.engine.mail.fixture.MailWorld;
 import app.l2nx.engine.mail.fixture.TestItemStore;
@@ -91,7 +93,7 @@ class CancelAndReturnFlowTest {
                             MailStateChanged.of(MailBox.RECEIVED, mailId, MailChangeType.DELETED),
                             MailDone.of(MailNotice.CANCELLED_BY_SENDER, "Sender"));
             assertThat(world.mails.findReceived(mailId, receiver.characterId())).isEmpty();
-            assertThat(world.participants.inFlight(sender.characterId())).isZero();
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
         }
 
         @ParameterizedTest(name = "result lost as {0}")
@@ -117,7 +119,7 @@ class CancelAndReturnFlowTest {
                     .extracting(CommittedItemRow::itemId)
                     .contains(arrows.id());
             assertThat(world.items.pending()).isFalse();
-            assertThat(world.participants.inFlight(sender.characterId())).isZero();
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
         }
 
         @Test
@@ -131,6 +133,45 @@ class CancelAndReturnFlowTest {
             assertThat(FakeParticipants.port(sender).events())
                     .endsWith(MailRefused.of(MailAction.CANCEL, MailRefusal.ALREADY_RECEIVED));
             assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.RECEIVED);
+        }
+
+        @Test
+        void handle_shouldRefuseBusy_whenTheSenderIsInAnotherTransaction() {
+            final UUID mailId = attachedMail(MailType.PLAYER);
+            world.participants.beginTransaction(sender.characterId());
+
+            MailHandlers.cancel(world).handle(sender, new CancelMail(mailId));
+
+            assertThat(FakeParticipants.port(sender).events())
+                    .containsExactly(MailRefused.of(MailAction.CANCEL, MailRefusal.BUSY));
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
+            assertThat(world.items.pending()).isFalse();
+        }
+
+        @Test
+        void handle_shouldReleaseAndEnd_whenApplyingTheCommitThrows() {
+            world.give(sender, ARROW, 5);
+            final UUID mailId = attachedMail(MailType.PLAYER);
+            world.items.failApply(new IllegalStateException("broken"));
+
+            assertThatThrownBy(() -> MailHandlers.cancel(world).handle(sender, new CancelMail(mailId)))
+                    .hasMessage("broken");
+
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.CANCELLED);
+            assertThat(world.items.pending()).isFalse();
+            assertThat(world.participants.inFlight(sender.characterId())).isFalse();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(Departure.class)
+        void handle_shouldEndSilently_whenTheSenderLeftTheWorldBeforeTheReadAnswered(Departure departure) {
+            final UUID mailId = attachedMail(MailType.PLAYER);
+            world.participants.depart(sender.characterId(), departure);
+
+            MailHandlers.cancel(world).handle(sender, new CancelMail(mailId));
+
+            assertThat(FakeParticipants.port(sender).events()).isEmpty();
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
         }
     }
 
@@ -190,6 +231,18 @@ class CancelAndReturnFlowTest {
 
             assertThat(FakeParticipants.port(sender).events())
                     .endsWith(MailRefused.of(MailAction.RETURN, MailRefusal.NOT_RETURNABLE));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(Departure.class)
+        void handle_shouldEndSilently_whenTheReceiverLeftTheWorldBeforeTheReadAnswered(Departure departure) {
+            final UUID mailId = attachedMail(MailType.PLAYER);
+            world.participants.depart(receiver.characterId(), departure);
+
+            MailHandlers.returnMail(world).handle(receiver, new ReturnMail(mailId));
+
+            assertThat(FakeParticipants.port(receiver).events()).isEmpty();
+            assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
         }
     }
 }

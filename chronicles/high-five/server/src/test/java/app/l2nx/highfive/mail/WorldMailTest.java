@@ -10,21 +10,28 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
-import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.mail.MailActor;
+import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
+import app.l2nx.engine.core.persistence.value.ValueTransaction;
+import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
+import app.l2nx.engine.core.persistence.value.ValueTransactionType;
 import app.l2nx.engine.mail.MailService;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mail.repository.ItemTemplatePurge;
+import app.l2nx.highfive.mail.repository.MailItemRepository;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -36,10 +43,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import org.springframework.scheduling.TaskScheduler;
 
 @Execution(ExecutionMode.SAME_THREAD)
 class WorldMailTest {
@@ -49,6 +55,9 @@ class WorldMailTest {
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final MailService mailService = mock(MailService.class);
     private final WorldMailParticipants participants = mock(WorldMailParticipants.class);
+    private final ValueTransactionSubmitter submitter = mock(ValueTransactionSubmitter.class);
+    private final MailItemRepository mailItems = mock(MailItemRepository.class);
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final UUID characterId = EntityIds.next();
     private final int handle = registry.handleOf(characterId);
     private final Player player = mock(Player.class);
@@ -68,42 +77,9 @@ class WorldMailTest {
         world.close();
     }
 
-    private WorldMail worldMail(MailSettings settings) {
-        return new WorldMail(mailService, settings, participants, registry);
-    }
-
     private WorldMail worldMail() {
-        return worldMail(MailSettings.defaults());
-    }
-
-    @Nested
-    class Enabled {
-        @ParameterizedTest(name = "l2nx.mail.enabled={0}")
-        @ValueSource(booleans = {true, false})
-        void enabled_shouldFollowTheSettings(boolean enabled) {
-            final WorldMail actual = worldMail(
-                    MailSettings.defaults().toBuilder().enabled(enabled).build());
-
-            assertThat(actual.enabled()).isEqualTo(enabled);
-        }
-    }
-
-    @Nested
-    class OnWorldEntered {
-        @Test
-        void onWorldEntered_shouldTellMailTheCharacterAsActor() {
-            final MailActor actor = MailActor.builder()
-                    .characterHandle(handle)
-                    .characterId(characterId)
-                    .name("Alice")
-                    .port(mock(ClientPort.class))
-                    .build();
-            when(participants.actor(player)).thenReturn(actor);
-
-            worldMail().onWorldEntered(player);
-
-            verify(mailService).onWorldEntered(actor);
-        }
+        return new WorldMail(
+                mailService, MailSettings.defaults(), participants, registry, submitter, mailItems, scheduler);
     }
 
     @Nested
@@ -148,18 +124,59 @@ class WorldMailTest {
     @Nested
     class OnCharacterDeleted {
         @Test
-        void onCharacterDeleted_shouldUseOneKeyPerCharacterOnTheWorldLoop() {
-            final UUID otherCharacter = EntityIds.next();
+        void onCharacterDeleted_shouldUseTheNameBasedKeyOfTheCharacterOnTheWorldLoop() {
+            final UUID deleted = UUID.fromString("01a00000-0000-7000-8000-000000000001");
             final Consumer<Boolean> done = answers::add;
 
-            worldMail().onCharacterDeleted(characterId, done);
-            worldMail().onCharacterDeleted(otherCharacter, done);
+            worldMail().onCharacterDeleted(deleted, done);
 
-            verify(mailService).onCharacterDeleted(characterId, WorldMail.deletionKey(characterId), LOOP, done);
-            verify(mailService).onCharacterDeleted(otherCharacter, WorldMail.deletionKey(otherCharacter), LOOP, done);
-            assertThat(WorldMail.deletionKey(characterId))
-                    .isEqualTo(WorldMail.deletionKey(characterId))
-                    .isNotEqualTo(WorldMail.deletionKey(otherCharacter));
+            verify(mailService)
+                    .onCharacterDeleted(deleted, UUID.fromString("9ef9b43e-9890-5c0e-bf14-ba9d715543aa"), LOOP, done);
+        }
+    }
+
+    @Nested
+    class PurgeItemTemplates {
+        @Test
+        void purgeItemTemplates_shouldSubmitOnePurgeOfTheTemplatesOnTheWorldLoop() {
+            worldMail().purgeItemTemplates(List.of(13539, 57));
+
+            final ArgumentCaptor<ValueTransaction<Integer>> purge = ArgumentCaptor.captor();
+            verify(submitter).submit(purge.capture(), eq(LOOP), any());
+            assertThat(purge.getValue()).isInstanceOfSatisfying(ItemTemplatePurge.class, actual -> {
+                assertThat(actual.type()).isEqualTo(ValueTransactionType.ITEM_TEMPLATE_PURGE);
+                assertThat(actual.itemTemplateIds()).containsExactly(13539, 57);
+            });
+        }
+
+        @Test
+        void purgeItemTemplates_shouldSubmitThePurgeAgainWithTheSameKey_whenItFailed() {
+            when(scheduler.getClock()).thenReturn(Clock.systemUTC());
+            worldMail().purgeItemTemplates(List.of(13539));
+            final ArgumentCaptor<ValueTransaction<Integer>> purges = ArgumentCaptor.captor();
+            final ArgumentCaptor<ValueOutcomeHandler<Integer>> handler = ArgumentCaptor.captor();
+            verify(submitter).submit(purges.capture(), eq(LOOP), handler.capture());
+
+            handler.getValue().failed();
+            final ArgumentCaptor<Runnable> retry = ArgumentCaptor.captor();
+            verify(scheduler).schedule(retry.capture(), any(Instant.class));
+            retry.getValue().run();
+
+            verify(submitter, times(2)).submit(purges.capture(), eq(LOOP), any());
+            assertThat(purges.getAllValues())
+                    .extracting(ValueTransaction::idempotencyKey)
+                    .containsOnly(purges.getAllValues().getFirst().idempotencyKey());
+        }
+
+        @Test
+        void purgeItemTemplates_shouldNotSubmitAgain_whenItCommitted() {
+            worldMail().purgeItemTemplates(List.of(13539));
+            final ArgumentCaptor<ValueOutcomeHandler<Integer>> handler = ArgumentCaptor.captor();
+            verify(submitter).submit(any(), eq(LOOP), handler.capture());
+
+            handler.getValue().committed(2);
+
+            verifyNoInteractions(scheduler);
         }
     }
 }

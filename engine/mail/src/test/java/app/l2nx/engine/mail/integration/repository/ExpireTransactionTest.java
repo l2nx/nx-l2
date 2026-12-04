@@ -229,7 +229,7 @@ class ExpireTransactionTest {
             assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
             assertThat(world.row(mailId).expiredAt()).isNull();
             assertThat(world.row(mailId).settledAt()).isNull();
-            assertThat(world.mails.findDueAttached(MailWorld.START, 10))
+            assertThat(world.mails.findDueAttached(MailWorld.START, null, 10))
                     .extracting(MailRow::id)
                     .containsExactly(mailId);
         }
@@ -248,7 +248,7 @@ class ExpireTransactionTest {
                             .build());
             assertThat(world.row(mailId).attachments()).isEqualTo(AttachmentState.ATTACHED);
             assertThat(world.row(mailId).expiredAt()).isNull();
-            assertThat(world.mails.findDueAttached(MailWorld.START, 10))
+            assertThat(world.mails.findDueAttached(MailWorld.START, null, 10))
                     .extracting(MailRow::id)
                     .containsExactly(mailId);
             assertThat(world.store.itemsInMail(mailId)).hasSize(3);

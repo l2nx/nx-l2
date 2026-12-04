@@ -9,7 +9,7 @@ import app.l2nx.engine.core.persistence.value.InFlightCharacters;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import lombok.Builder;
 
-// TODO: goes once legacy singletons become beans that receive the loop (#41).
+// TODO: remove WorldPartition when legacy singletons become beans that receive the loop (#41).
 
 public final class WorldPartition {
     private static volatile Bound world;
@@ -38,9 +38,11 @@ public final class WorldPartition {
         loop().execute(work);
     }
 
-    /** World loop only. */
+    /** World loop only, checked: a second writer would corrupt the marks that guard value. */
     public static InFlightCharacters inFlightCharacters() {
-        return bound().inFlight();
+        final Bound bound = bound();
+        bound.loop().checkOwner();
+        return bound.inFlight();
     }
 
     /** World loop only. */
@@ -53,14 +55,18 @@ public final class WorldPartition {
         return bound().gameAccounts();
     }
 
-    /** World loop only. */
+    /** World loop only, checked. */
     public static PendingItems pendingItems() {
-        return bound().pending();
+        final Bound bound = bound();
+        bound.loop().checkOwner();
+        return bound.pending();
     }
 
-    /** World loop only. */
+    /** World loop only, checked. */
     public static AwaitedStacks awaitedStacks() {
-        return bound().awaited();
+        final Bound bound = bound();
+        bound.loop().checkOwner();
+        return bound.awaited();
     }
 
     private static Bound bound() {

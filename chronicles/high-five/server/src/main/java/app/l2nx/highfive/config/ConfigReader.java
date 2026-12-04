@@ -43,10 +43,7 @@ public class ConfigReader {
     private final Properties properties = new Properties();
     private final File file;
 
-    /**
-     * Constructs a ConfigReader with the specified file path using the system's default Charset.
-     * @param filePath the path to the configuration file
-     */
+    /** Reads in the platform default charset; a missing or unreadable file leaves the reader empty. */
     public ConfigReader(String filePath) {
         file = new File(filePath);
 
@@ -63,38 +60,18 @@ public class ConfigReader {
         }
     }
 
-    /**
-     * Checks if the specified configuration key exists in the configurations.
-     * @param config the configuration key
-     * @return true if the key exists, false otherwise
-     */
     public boolean containsKey(String config) {
         return properties.containsKey(config);
     }
 
-    /**
-     * Retrieves the value associated with the specified key as a String.
-     * @param config the configuration key
-     * @return the property value as a String, or null if the key does not exist
-     */
     public String getValue(String config) {
         return properties.getProperty(config);
     }
 
-    /**
-     * Returns an unmodifiable collection of all property names that have string values.
-     * @return a {@link Collection} of property names as strings.
-     */
     public Collection<String> getStringPropertyNames() {
         return properties.stringPropertyNames();
     }
 
-    /**
-     * Retrieves the value associated with the specified key as a boolean.
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as a boolean, or the default value if the key does not exist or is malformed
-     */
     public boolean getBoolean(String config, boolean defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {
@@ -114,12 +91,6 @@ public class ConfigReader {
         return defaultValue;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as a byte.
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as a byte, or the default value if the key does not exist or is malformed
-     */
     public byte getByte(String config, byte defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {
@@ -139,12 +110,6 @@ public class ConfigReader {
         return defaultValue;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as a short.
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as a short, or the default value if the key does not exist or is malformed
-     */
     public short getShort(String config, short defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {
@@ -164,12 +129,6 @@ public class ConfigReader {
         return defaultValue;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as an int.
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as an int, or the default value if the key does not exist or is malformed
-     */
     public int getInt(String config, int defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {
@@ -189,12 +148,6 @@ public class ConfigReader {
         return defaultValue;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as a long.
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as a long, or the default value if the key does not exist or is malformed
-     */
     public long getLong(String config, long defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {
@@ -214,22 +167,12 @@ public class ConfigReader {
         return defaultValue;
     }
 
-    /**
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as an int
-     * @throws IllegalStateException if the value is zero or negative, so the server does not start with it
-     */
+    /** Fails startup with {@link IllegalStateException} on a zero or negative value. */
     public int getPositiveInt(String config, int defaultValue) {
         return (int) requirePositive(config, getInt(config, defaultValue));
     }
 
-    /**
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as a long
-     * @throws IllegalStateException if the value is zero or negative, so the server does not start with it
-     */
+    /** Fails startup with {@link IllegalStateException} on a zero or negative value. */
     public long getPositiveLong(String config, long defaultValue) {
         return requirePositive(config, getLong(config, defaultValue));
     }
@@ -243,12 +186,6 @@ public class ConfigReader {
         return value;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as a float.
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as a float, or the default value if the key does not exist or is malformed
-     */
     public float getFloat(String config, float defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {
@@ -268,12 +205,6 @@ public class ConfigReader {
         return defaultValue;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as a double.
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as a double, or the default value if the key does not exist or is malformed
-     */
     public double getDouble(String config, double defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {
@@ -293,12 +224,6 @@ public class ConfigReader {
         return defaultValue;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as a String.
-     * @param config the configuration key
-     * @param defaultValue the default value if the key does not exist
-     * @return the property value as a String, or the default value if the key does not exist
-     */
     public String getString(String config, String defaultValue) {
         final String value = properties.getProperty(config);
         if (value == null) {
@@ -309,14 +234,17 @@ public class ConfigReader {
         return value;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as an enum constant of the specified type.
-     * @param <T> the type of the enum
-     * @param config the configuration key
-     * @param clazz the enum class to parse the value as
-     * @param defaultValue the default value if the key does not exist or is malformed
-     * @return the property value as an enum constant, or the default value if the key does not exist or is malformed
-     */
+    /** Fails startup with {@link IllegalStateException} on a blank value. */
+    public String getNonBlankString(String config, String defaultValue) {
+        final String value = getString(config, defaultValue).strip();
+        if (value.isEmpty()) {
+            throw new IllegalStateException(
+                    "Config '" + config + "' in file '" + file.getName() + "' must not be blank");
+        }
+
+        return value;
+    }
+
     public <T extends Enum<T>> T getEnum(String config, Class<T> clazz, T defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {
@@ -336,13 +264,7 @@ public class ConfigReader {
         return defaultValue;
     }
 
-    /**
-     * Retrieves the value associated with the specified key as an int array.
-     * @param config the configuration key
-     * @param delimiter the separator used to split the string into integers
-     * @param defaultValue the default value as a string if the key does not exist or is malformed
-     * @return the property value, or the default value if the key does not exist or is malformed, as an int array
-     */
+    /** {@code delimiter} is a regex; an unparsable default yields an empty array. */
     public int[] getIntArray(String config, String delimiter, String defaultValue) {
         final String value = properties.getProperty(config);
         if (value != null) {

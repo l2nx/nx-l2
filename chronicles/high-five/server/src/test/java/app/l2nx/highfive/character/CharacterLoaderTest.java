@@ -221,7 +221,7 @@ class CharacterLoaderTest {
                 return Optional.of(stored);
             });
             WorldLoopExtension.runInPass(() -> {
-                WorldPartition.inFlightCharacters().begin(characterId);
+                WorldPartition.inFlightCharacters().tryBegin(characterId);
                 WorldPartition.inFlightCharacters().whenIdle(characterId, () -> order.add("save"));
                 loader.load(characterId, client, built::add);
             });

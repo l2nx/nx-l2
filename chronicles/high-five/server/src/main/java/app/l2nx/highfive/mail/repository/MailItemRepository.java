@@ -28,6 +28,10 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mail.ItemSnapshots;
+import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
+import app.l2nx.highfive.repository.item.ItemElementalRepository;
+import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -35,6 +39,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -81,26 +86,6 @@ public class MailItemRepository implements MailItemStore {
         FROM items
         WHERE id = :id\
         """;
-    private static final String INSERT_ITEM = """
-        INSERT INTO items (
-            id, owner_id, item_template_id, count, enchant_level, location, location_slot, mail_id,
-            custom_type1, custom_type2, mana_left, expires_at)
-        VALUES (:id, :ownerId, :itemTemplateId, :count, :enchantLevel, :location, :locationSlot, :mailId,
-                0, 0, :manaLeft, :expiresAt)\
-        """;
-    // A row stored meanwhile is left as it is: the move that follows writes its count.
-    private static final String INSERT_UNSTORED = """
-        INSERT INTO items (
-            id, owner_id, item_template_id, count, enchant_level, location, location_slot, mail_id,
-            custom_type1, custom_type2, mana_left, expires_at)
-        VALUES (:id, :ownerId, :itemTemplateId, :count, :enchantLevel, :location, :locationSlot, NULL,
-                :customType1, :customType2, :manaLeft, :expiresAt)
-        ON CONFLICT (id) DO NOTHING\
-        """;
-    private static final String INSERT_AUGMENTATION =
-            "INSERT INTO item_augmentations (item_id, augmentation_id) VALUES (?, ?)";
-    private static final String INSERT_ELEMENTAL =
-            "INSERT INTO item_elementals (item_id, element, element_value) VALUES (?, ?, ?)";
     private static final String SELECT_MAIL_ITEMS_FOR_UPDATE =
             "SELECT id, item_template_id, count FROM items WHERE mail_id = ? ORDER BY id FOR UPDATE";
     private static final String MOVE_FROM_MAIL = """
@@ -124,6 +109,11 @@ public class MailItemRepository implements MailItemStore {
     private static final String COUNT_MAIL_ITEMS = "SELECT count(*) FROM items WHERE mail_id = ?";
     private static final String DELETE_MAIL_ITEMS =
             "DELETE FROM items WHERE mail_id = ? RETURNING id, item_template_id, count";
+    private static final String DELETE_MAIL_ITEMS_OF_TEMPLATES = """
+        DELETE FROM items
+        WHERE mail_id IS NOT NULL AND item_template_id IN (:templateIds)
+        RETURNING id, mail_id, item_template_id, count\
+        """;
     private static final String SELECT_ROWS = """
         SELECT i.id, i.owner_id, i.location, i.location_slot, i.item_template_id, i.count, i.enchant_level,
                i.custom_type1, i.custom_type2, i.mana_left, i.expires_at, a.augmentation_id
@@ -139,6 +129,9 @@ public class MailItemRepository implements MailItemStore {
 
     private final JdbcClient jdbcClient;
     private final GameClock clock;
+    private final ItemRepository itemRepository;
+    private final ItemAugmentationRepository augmentations;
+    private final ItemElementalRepository elementals;
 
     @Override
     public Optional<Recipient> findRecipient(String name) {
@@ -226,13 +219,13 @@ public class MailItemRepository implements MailItemStore {
             final Integer manaLeft = template.getDuration() < 0 ? null : template.getDuration();
             final Instant expiresAt = template.getTime() < 0 ? null : now.plus(Duration.ofMinutes(template.getTime()));
             final UUID id = EntityIds.next();
-            insert(NewRow.builder()
+            itemRepository.insert(ItemColumns.builder()
                     .id(id)
+                    .mailId(mailId)
                     .itemTemplateId(item.itemTemplateId())
                     .count(item.count())
                     .enchantLevel(item.enchantLevel())
                     .location(ItemLocation.MAIL)
-                    .mailId(mailId)
                     .manaLeft(manaLeft)
                     .expiresAt(expiresAt)
                     .build());
@@ -357,12 +350,13 @@ public class MailItemRepository implements MailItemStore {
             } else if (delta > 0) {
                 itemId = EntityIds.next();
                 count = checkAdenaLimit(Inventory.ADENA_ID, delta);
-                insert(NewRow.builder()
+                itemRepository.insert(ItemColumns.builder()
                         .id(itemId)
                         .ownerId(holder.id())
                         .itemTemplateId(Inventory.ADENA_ID)
                         .count(delta)
                         .location(location)
+                        .locationSlot(slot(location))
                         .build());
             } else {
                 throw new IllegalStateException(holder + " has no adena to pay " + -delta);
@@ -395,6 +389,19 @@ public class MailItemRepository implements MailItemStore {
         return jdbcClient.sql(DELETE_MAIL_ITEMS).param(mailId).query((rs, rowNum) -> toMailItem(rs)).list().stream()
                 .map(item -> movement(HolderType.MAIL, mailId, item.itemTemplateId(), item.id(), -item.count()))
                 .toList();
+    }
+
+    public List<ItemMovement> destroyOfTemplates(Collection<Integer> itemTemplateIds) {
+        return jdbcClient
+                .sql(DELETE_MAIL_ITEMS_OF_TEMPLATES)
+                .param("templateIds", itemTemplateIds)
+                .query((rs, rowNum) -> movement(
+                        HolderType.MAIL,
+                        rs.getObject("mail_id", UUID.class),
+                        rs.getInt("item_template_id"),
+                        rs.getObject("id", UUID.class),
+                        -rs.getLong("count")))
+                .list();
     }
 
     @Override
@@ -432,43 +439,19 @@ public class MailItemRepository implements MailItemStore {
                 .toList();
     }
 
+    // The same unsaved row may come twice in one transaction (the fee and an attachment); the second insert is a no-op.
     private void insertUnstored(ItemRowState state) {
         if (state.unstoredRow() == null) {
             return;
         }
-        final MailItemRow row = (MailItemRow) state.unstoredRow();
-        final int inserted = jdbcClient
-                .sql(INSERT_UNSTORED)
-                .param("id", row.itemId())
-                .param("ownerId", row.ownerId())
-                .param("itemTemplateId", row.itemTemplateId())
-                .param("count", row.count())
-                .param("enchantLevel", row.enchantLevel())
-                .param("location", row.location().name())
-                .param("locationSlot", row.locationSlot())
-                .param("customType1", row.customType1())
-                .param("customType2", row.customType2())
-                .param("manaLeft", row.manaLeft())
-                .param("expiresAt", JdbcTimes.utc(row.expiresAt()))
-                .update();
-        if (inserted == 0) {
+        final UnstoredItem item = (UnstoredItem) state.unstoredRow();
+        if (!itemRepository.insert(item.columns())) {
             return;
         }
-        if (row.augmentationId() != null) {
-            jdbcClient
-                    .sql(INSERT_AUGMENTATION)
-                    .param(row.itemId())
-                    .param(row.augmentationId())
-                    .update();
+        if (item.augmentationId() != null) {
+            augmentations.save(item.itemId(), item.augmentationId());
         }
-        for (ItemElemental elemental : row.elementals()) {
-            jdbcClient
-                    .sql(INSERT_ELEMENTAL)
-                    .param(row.itemId())
-                    .param(elemental.element())
-                    .param(elemental.value())
-                    .update();
-        }
+        elementals.replaceAll(item.itemId(), item.elementals());
     }
 
     private Stack offlineStack(Holder holder, int itemTemplateId) {
@@ -538,35 +521,12 @@ public class MailItemRepository implements MailItemStore {
         return count;
     }
 
-    private void insert(NewRow row) {
-        jdbcClient
-                .sql(INSERT_ITEM)
-                .param("id", row.id())
-                .param("ownerId", row.ownerId())
-                .param("itemTemplateId", row.itemTemplateId())
-                .param("count", row.count())
-                .param("enchantLevel", row.enchantLevel())
-                .param("location", row.location().name())
-                .param("locationSlot", slot(row.location()))
-                .param("mailId", row.mailId())
-                .param("manaLeft", row.manaLeft())
-                .param("expiresAt", JdbcTimes.utc(row.expiresAt()))
-                .update();
-    }
-
     private static Recipient toRecipient(ResultSet rs) throws SQLException {
         return Recipient.builder()
                 .id(rs.getObject("id", UUID.class))
                 .name(rs.getString("name"))
-                .gm(gm(rs.getInt("access_level")))
+                .gm(AdminData.getInstance().isGm(rs.getInt("access_level")))
                 .build();
-    }
-
-    // Asks for a defined level only: getAccessLevel would add an undefined one to a map the world loop writes.
-    private static boolean gm(int accessLevel) {
-        final AdminData levels = AdminData.getInstance();
-        return levels.hasAccessLevel(accessLevel)
-                && levels.getAccessLevel(accessLevel).isGm();
     }
 
     private static MailItem toMailItem(ResultSet rs) throws SQLException {
@@ -647,16 +607,4 @@ public class MailItemRepository implements MailItemStore {
 
     @Builder(toBuilder = true)
     private record MailItem(UUID id, int itemTemplateId, long count) {}
-
-    @Builder(toBuilder = true)
-    private record NewRow(
-            UUID id,
-            UUID ownerId,
-            int itemTemplateId,
-            long count,
-            int enchantLevel,
-            ItemLocation location,
-            UUID mailId,
-            Integer manaLeft,
-            Instant expiresAt) {}
 }

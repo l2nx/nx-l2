@@ -21,16 +21,15 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.repository.MailItemRow;
+import app.l2nx.highfive.mail.repository.UnstoredItem;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
@@ -39,7 +38,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -272,9 +270,6 @@ class WorldMailItems implements MailItems {
     @Override
     public void applyIncoming(IncomingTargets targets, List<CommittedItemRow> committedRows) {
         release(targets);
-        if (targets.stacks() == null) {
-            return;
-        }
         final Player player = loaded(targets.characterHandle(), targets.characterId());
         if (player == null) {
             log.error("Committed mail items of {} have no character in memory to apply to", targets.characterId());
@@ -384,7 +379,7 @@ class WorldMailItems implements MailItems {
         final boolean inventory = container == player.getInventory();
         final Item unsaved = item.isStackable() ? container.getItemByItemIdIncludingPending(item.getId()) : null;
         if ((unsaved != null) && !unsaved.hasRow()) {
-            // A stack that arrived mid-flight stays unsaved: the committed row absorbs it and the next save stores the
+            // A stack that arrived mid-flight stays unsaved: the committed row absorbs it, the next save stores the
             // sum.
             item.setCount(item.getCount() + unsaved.getCount());
             container.removeCommitted(unsaved);
@@ -399,10 +394,16 @@ class WorldMailItems implements MailItems {
     }
 
     /** Takes {@code count} off a stack whose row stays; a negative count adds. */
-    private static void take(ItemContainer container, Item item, long count, List<Item> changed) {
+    private void take(ItemContainer container, Item item, long count, List<Item> changed) {
         if (!container.changeCommitted(item, -count)) {
-            // Memory lost more of the stack than its row since the reservation: nothing of it is left, so the row goes.
-            container.destroyItem(ItemProcessType.TRANSFER, item, null, null);
+            // A pending item changed outside the containers (a broken invariant); the row is already written, so
+            // only memory drops the stack.
+            log.error(
+                    "Memory lost more of item {} than its committed row: {} left, {} to take; dropped from memory only",
+                    registry.idOf(item.getObjectId()),
+                    item.getCount(),
+                    count);
+            container.removeCommitted(item);
         }
         changed.add(item);
     }
@@ -451,37 +452,11 @@ class WorldMailItems implements MailItems {
                 .build();
     }
 
-    private static MailItemRow unstoredRow(UUID itemId, UUID ownerId, Item item) {
-        final ItemLocation location = item.getItemLocation();
-        final int mana = item.getMana();
-        final List<ItemElemental> elementals = new ArrayList<>();
-        final Elementals[] attributes = item.getElementals();
-        if (attributes != null) {
-            for (Elementals attribute : attributes) {
-                elementals.add(ItemElemental.builder()
-                        .element(attribute.getElement())
-                        .value(attribute.getValue())
-                        .build());
-            }
-        }
-        return MailItemRow.builder()
-                .itemId(itemId)
-                .ownerId(ownerId)
-                .location(location)
-                .locationSlot(
-                        switch (location) {
-                            case INVENTORY, PAPERDOLL, PET_EQUIP -> item.getLocationSlot();
-                            default -> null;
-                        })
-                .itemTemplateId(item.getId())
-                .count(item.getCount())
-                .enchantLevel(item.getEnchantLevel())
-                .customType1(item.getCustomType1())
-                .customType2(item.getCustomType2())
-                .manaLeft(mana < 0 ? null : mana)
-                .expiresAt(item.isTimeLimitedItem() ? Instant.ofEpochMilli(item.getTime()) : null)
+    private static UnstoredItem unstoredRow(UUID itemId, UUID ownerId, Item item) {
+        return UnstoredItem.builder()
+                .columns(ItemColumns.of(itemId, ownerId, item.toRow()))
                 .augmentationId(item.isAugmented() ? item.getAugmentation().getAugmentationId() : null)
-                .elementals(elementals)
+                .elementals(item.elementalRows())
                 .build();
     }
 
@@ -511,9 +486,7 @@ class WorldMailItems implements MailItems {
 
     private static IntSet handles(IncomingTargets targets) {
         final IntSet handles = new IntOpenHashSet();
-        if (targets.stacks() != null) {
-            targets.stacks().forEach(stack -> handles.add(stack.itemHandle()));
-        }
+        targets.stacks().forEach(stack -> handles.add(stack.itemHandle()));
         if (targets.adena() != null) {
             handles.add(targets.adena().itemHandle());
         }

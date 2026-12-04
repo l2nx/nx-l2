@@ -5,6 +5,7 @@
 package app.l2nx.engine.core.persistence.value;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * What a caller of {@link ValueTransactionSubmitter} does with each definite outcome; exactly one method is called, on
@@ -16,8 +17,10 @@ public interface ValueOutcomeHandler<R> {
     /**
      * The transaction committed, but its result is not known here: a replay of the key, or an unknown outcome the
      * lookup found committed.
+     *
+     * @param subjectId the main entity the commit recorded ({@link ValueTransaction#subjectId}), {@code null} when none
      */
-    void replayed(List<ItemMovement> movements);
+    void replayed(UUID subjectId, List<ItemMovement> movements);
 
     /**
      * A condition failed inside the transaction; nothing changed.

@@ -7,7 +7,6 @@ package app.l2nx.highfive.integration.repository.mail;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -18,7 +17,12 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.core.persistence.value.ItemMovement;
+import app.l2nx.engine.core.persistence.value.JdbcValueTransactions;
+import app.l2nx.engine.core.persistence.value.ValueContext;
+import app.l2nx.engine.core.persistence.value.ValueOutcome;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
+import app.l2nx.engine.core.persistence.value.ValueTransaction;
+import app.l2nx.engine.core.persistence.value.ValueTransactionType;
 import app.l2nx.engine.mail.CommittedItemRow;
 import app.l2nx.engine.mail.CreatedItems;
 import app.l2nx.engine.mail.ItemRowState;
@@ -29,22 +33,31 @@ import app.l2nx.engine.mail.Recipient;
 import app.l2nx.engine.mail.ReservedItem;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.mail.repository.ItemTemplatePurge;
 import app.l2nx.highfive.mail.repository.MailItemRepository;
 import app.l2nx.highfive.mail.repository.MailItemRow;
+import app.l2nx.highfive.mail.repository.UnstoredItem;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
+import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
+import app.l2nx.highfive.repository.item.ItemElementalRepository;
+import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemRow;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +68,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 @ResourceLock("PlayerConfig")
 class MailItemRepositoryTest extends RepositoryTest {
@@ -65,7 +79,11 @@ class MailItemRepositoryTest extends RepositoryTest {
     private static final int GM_LEVEL = 8;
 
     private final ManualGameClock clock = new ManualGameClock(NOW, ZoneOffset.UTC);
-    private final MailItemRepository repository = new MailItemRepository(JDBC, clock);
+    private final ItemRepository itemRepository = new ItemRepository(JDBC, registry);
+    private final ItemAugmentationRepository augmentations = new ItemAugmentationRepository(JDBC, registry);
+    private final ItemElementalRepository itemElementals = new ItemElementalRepository(JDBC, JDBC_TEMPLATE, registry);
+    private final MailItemRepository repository =
+            new MailItemRepository(JDBC, clock, itemRepository, augmentations, itemElementals);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private final ItemData items = mock(ItemData.class);
     private final AdminData admins = mock(AdminData.class);
@@ -80,15 +98,11 @@ class MailItemRepositoryTest extends RepositoryTest {
         bind(ItemData.class, ItemData::getInstance, items);
         bind(AdminData.class, AdminData::getInstance, admins);
         bind(EnchantItemOptionsData.class, EnchantItemOptionsData::getInstance, enchantOptions);
-        when(admins.hasAccessLevel(anyInt())).thenReturn(false);
         template(SWORD, false, -1, -1);
         template(ARROW, true, -1, -1);
         template(ADENA, true, -1, -1);
         template(TIMED_RING, false, 60, 120);
-        final AccessLevel gm = mock(AccessLevel.class);
-        when(gm.isGm()).thenReturn(true);
-        when(admins.hasAccessLevel(GM_LEVEL)).thenReturn(true);
-        when(admins.getAccessLevel(GM_LEVEL)).thenReturn(gm);
+        when(admins.isGm(GM_LEVEL)).thenReturn(true);
     }
 
     @AfterEach
@@ -554,6 +568,142 @@ class MailItemRepositoryTest extends RepositoryTest {
     }
 
     @Nested
+    class DestroyOfTemplates {
+        @Test
+        void destroyOfTemplates_shouldDeleteTheRowsInMailOfTheTemplates_withANegativeMovementEach() {
+            final int template = uniqueTemplate();
+            final int otherTemplate = uniqueTemplate();
+            final UUID mail = insertMail();
+            final UUID purged = insertMailItem(mail, template, 3);
+            final UUID kept = insertMailItem(mail, otherTemplate, 2);
+            final UUID owned = insertItem(insertCharacter(), template, ItemLocation.INVENTORY, 0, 1);
+
+            final List<ItemMovement> actual = repository.destroyOfTemplates(List.of(template));
+
+            assertThat(actual).containsExactly(movement(HolderType.MAIL, mail, template, purged, -3));
+            assertThat(exists(purged)).isFalse();
+            assertThat(exists(kept)).isTrue();
+            assertThat(exists(owned)).isTrue();
+        }
+
+        @Test
+        void purge_shouldLeaveTheLedgerOfTheMailEqualToItsLiveItems() {
+            final int template = uniqueTemplate();
+            final int otherTemplate = uniqueTemplate();
+            final UUID owner = insertCharacter();
+            final UUID stack = insertItem(owner, template, ItemLocation.INVENTORY, 0, 5);
+            final UUID other = insertItem(owner, otherTemplate, ItemLocation.INVENTORY, 1, 2);
+            final UUID mail = insertMail();
+            final JdbcValueTransactions runner = new JdbcValueTransactions(
+                    JDBC_TEMPLATE,
+                    new DataSourceTransactionManager(DATA_SOURCE),
+                    Runnable::run,
+                    clock.wallClock(),
+                    new SimpleMeterRegistry());
+            committed(
+                    runner,
+                    new MovingTransaction(context -> repository.toMail(
+                            mail,
+                            List.of(
+                                    new ReservedItem(state(stack, owner, template, 5), 2),
+                                    new ReservedItem(state(other, owner, otherTemplate, 2), 2)))));
+
+            committed(
+                    runner,
+                    ItemTemplatePurge.builder()
+                            .idempotencyKey(EntityIds.next())
+                            .itemTemplateIds(List.of(template))
+                            .items(repository)
+                            .build());
+
+            assertThat(itemsOfMail(mail)).containsExactly(tuple(other, 2L));
+            assertThat(ledgerAgainstLiveItems(mail))
+                    .containsExactlyInAnyOrder(tuple(template, 0L, 0L), tuple(otherTemplate, 2L, 2L));
+            assertThat(transactions("ITEM_TEMPLATE_PURGE")).isPositive();
+        }
+
+        private void committed(JdbcValueTransactions runner, ValueTransaction<?> transaction) {
+            final List<ValueOutcome<?>> outcomes = new ArrayList<>();
+            runner.submit(transaction, Runnable::run, outcomes::add);
+            assertThat(outcomes).singleElement().isInstanceOf(ValueOutcome.Committed.class);
+        }
+
+        private static List<Tuple> ledgerAgainstLiveItems(UUID mailId) {
+            return JDBC.sql("""
+                SELECT l.item_template_id, sum(l.delta) AS ledger,
+                       coalesce((SELECT i.count FROM items i WHERE i.id = l.item_id AND i.mail_id = l.holder_id), 0)
+                           AS live
+                FROM value_ledger l
+                WHERE l.holder_type = 'MAIL' AND l.holder_id = ?
+                GROUP BY l.holder_id, l.item_id, l.item_template_id\
+                """)
+                    .param(mailId)
+                    .query((rs, rowNum) -> tuple(rs.getInt(1), rs.getLong(2), rs.getLong(3)))
+                    .list();
+        }
+
+        private static int transactions(String type) {
+            return JDBC.sql("SELECT count(*) FROM value_transactions WHERE type = ?")
+                    .param(type)
+                    .query(Integer.class)
+                    .single();
+        }
+    }
+
+    @Nested
+    class SharedRow {
+        @Test
+        void toMail_shouldStoreAnUnstoredItem_asTheLegacyRepositoryStoresIt() {
+            final UUID owner = insertCharacter();
+            final UUID mail = insertMail();
+            final ItemRow row = ItemRow.builder()
+                    .objectId(registry.handleOf(EntityIds.next()))
+                    .itemId(ARROW)
+                    .count(10)
+                    .location(ItemLocation.WAREHOUSE)
+                    .locationSlot(7)
+                    .enchantLevel(3)
+                    .customType1(1)
+                    .customType2(2)
+                    .mana(-1)
+                    .expiresAt(NOW.plus(Duration.ofHours(1)))
+                    .build();
+            final List<ItemElemental> elementals = List.of(
+                    ItemElemental.builder().element((byte) 2).value(40).build(),
+                    ItemElemental.builder().element((byte) -1).value(0).build());
+            itemRepository.insert(registry.handleOf(owner), row);
+            augmentations.save(row.objectId(), 5);
+            itemElementals.replaceAll(row.objectId(), elementals);
+            final UUID mailed = EntityIds.next();
+
+            repository.toMail(
+                    mail,
+                    List.of(new ReservedItem(
+                            state(mailed, owner, ARROW, 10).toBuilder()
+                                    .unstoredRow(UnstoredItem.builder()
+                                            .columns(ItemColumns.of(mailed, owner, row))
+                                            .augmentationId(5)
+                                            .elementals(elementals)
+                                            .build())
+                                    .build(),
+                            4)));
+
+            assertThat(storedRow(mailed)).isEqualTo(storedRow(registry.idOf(row.objectId())));
+            assertThat(augmentation(mailed)).isEqualTo(5);
+            assertThat(elementals(mailed)).isEqualTo(elementals(registry.idOf(row.objectId())));
+        }
+
+        private static Map<String, Object> storedRow(UUID itemId) {
+            return JDBC.sql("""
+                SELECT owner_id, mail_id, item_template_id, location, location_slot, enchant_level,
+                       custom_type1, custom_type2, mana_left, expires_at
+                FROM items
+                WHERE id = ?\
+                """).param(itemId).query().singleRow();
+        }
+    }
+
+    @Nested
     class Rows {
         @Test
         void rows_shouldCarryTheAugmentationAndElementals_andLeaveOutMissingRows() {
@@ -607,14 +757,15 @@ class MailItemRepositoryTest extends RepositoryTest {
     }
 
     private static ItemRowState unstored(UUID itemId, UUID ownerId, int itemTemplateId, long count) {
+        final ItemRow row = ItemRow.builder()
+                .itemId(itemTemplateId)
+                .count(count)
+                .location(ItemLocation.INVENTORY)
+                .mana(-1)
+                .build();
         return state(itemId, ownerId, itemTemplateId, count).toBuilder()
-                .unstoredRow(MailItemRow.builder()
-                        .itemId(itemId)
-                        .ownerId(ownerId)
-                        .location(ItemLocation.INVENTORY)
-                        .locationSlot(0)
-                        .itemTemplateId(itemTemplateId)
-                        .count(count)
+                .unstoredRow(UnstoredItem.builder()
+                        .columns(ItemColumns.of(itemId, ownerId, row))
                         .augmentationId(itemTemplateId == SWORD ? 5 : null)
                         .elementals(
                                 itemTemplateId == SWORD
@@ -736,5 +887,28 @@ class MailItemRepositoryTest extends RepositoryTest {
                 .param(mailId)
                 .query((rs, rowNum) -> tuple(rs.getObject("id", UUID.class), rs.getLong("count")))
                 .list();
+    }
+
+    private static int uniqueTemplate() {
+        return 100_000 + (int) (EntityIds.next().getLeastSignificantBits() & 0xFFFFF);
+    }
+
+    private record MovingTransaction(Function<ValueContext, List<ItemMovement>> move)
+            implements ValueTransaction<Void> {
+        @Override
+        public ValueTransactionType type() {
+            return ValueTransactionType.MAIL_SEND;
+        }
+
+        @Override
+        public UUID idempotencyKey() {
+            return EntityIds.next();
+        }
+
+        @Override
+        public Void execute(ValueContext context) {
+            context.recordAll(move.apply(context));
+            return null;
+        }
     }
 }

@@ -85,18 +85,14 @@ public class LongTimeEvent extends Script {
     @Getter
     protected boolean eventPeriod = false;
 
-    // Messages
     protected String onEnterMsg = "";
     protected String endMsg = "";
     protected int enterAnnounceId = -1;
 
-    // NPCs to spawn and their spawn points.
     protected final List<NpcSpawn> spawnList = new ArrayList<>();
 
-    // Drop data for event.
     protected final List<EventDropHolder> dropList = new ArrayList<>();
 
-    // Items to destroy when event ends.
     protected final List<Integer> destroyItemsOnEnd = new ArrayList<>();
 
     protected class NpcSpawn {
@@ -124,7 +120,6 @@ public class LongTimeEvent extends Script {
                 WorldPartition.loop().schedule(new ScheduleStart(), delay, TimeUnit.MILLISECONDS);
                 log.info("Event {} will be started at {}", eventName, startDate);
             } else {
-                // Destroy items that must exist only on event period.
                 destroyItemsOnEnd();
                 log.info("Event {} has passed... Ignored ", eventName);
             }
@@ -133,11 +128,6 @@ public class LongTimeEvent extends Script {
         initialized = true;
     }
 
-    /**
-     * Checks if the given date is within the event period.
-     * @param date the date to check
-     * @return {@code true} if the date is within range
-     */
     private boolean isWithinRange(Date date) {
         return (date.equals(startDate) || date.after(startDate)) && (date.equals(endDate) || date.before(endDate));
     }
@@ -147,20 +137,11 @@ public class LongTimeEvent extends Script {
                 && (date.equals(dropEndDate) || date.before(dropEndDate));
     }
 
-    /**
-     * Checks if the event period is valid (start before end).
-     * @return {@code true} if the period is valid
-     */
     private boolean isValidPeriod() {
         return (startDate != null) && (endDate != null) && startDate.before(endDate);
     }
 
-    /**
-     * Parses a date range string into start and end dates.
-     * @param dateRange the date range string
-     * @param format the date format to use
-     * @return
-     */
+    /** Returns {@code null} when the range cannot be parsed. */
     private Date[] parseDateRange(String dateRange, DateTimeFormatter format) {
         final String[] dates = dateRange.split("-");
         if (dates.length == 2) {
@@ -180,9 +161,6 @@ public class LongTimeEvent extends Script {
         return null;
     }
 
-    /**
-     * Load event configuration file
-     */
     private void loadConfig() {
         new IXmlReader() {
             @Override
@@ -213,12 +191,10 @@ public class LongTimeEvent extends Script {
                                         .getNodeValue()
                                 : null;
 
-                // If no drop period is defined, use the active period as the drop period.
                 if ((dropPeriod == null) || dropPeriod.isEmpty()) {
-                    dropPeriod = period; // Use the same period as the active period.
+                    dropPeriod = period;
                 }
 
-                // Handle active period
                 if (period.length() == 21) {
                     final Date[] range = parseDateRange(period, DATE_FORMAT);
                     if (range != null) {
@@ -236,7 +212,6 @@ public class LongTimeEvent extends Script {
                     }
                 }
 
-                // Handle drop period (may be different from event period).
                 if (dropPeriod.length() == 21) {
                     final Date[] dropRange = parseDateRange(dropPeriod, DATE_FORMAT);
                     if (dropRange != null) {
@@ -254,7 +229,6 @@ public class LongTimeEvent extends Script {
                     }
                 }
 
-                // Check that drop period is inside active period.
                 if (((dropStartDate != null) && dropStartDate.before(startDate))
                         || ((dropEndDate != null) && dropEndDate.after(endDate))) {
                     throw new NullPointerException(
@@ -269,7 +243,6 @@ public class LongTimeEvent extends Script {
 
                 if (startDate.after(today) || isWithinRange(today)) {
                     for (Node n = document.getDocumentElement().getFirstChild(); n != null; n = n.getNextSibling()) {
-                        // Loading droplist
                         if (n.getNodeName().equalsIgnoreCase("droplist")) {
                             for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                                 if (d.getNodeName().equalsIgnoreCase("add")) {
@@ -352,7 +325,6 @@ public class LongTimeEvent extends Script {
                                 }
                             }
                         } else if (n.getNodeName().equalsIgnoreCase("spawnlist")) {
-                            // Loading spawnlist
                             for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                                 if (d.getNodeName().equalsIgnoreCase("add")) {
                                     try {
@@ -397,7 +369,6 @@ public class LongTimeEvent extends Script {
                                 }
                             }
                         } else if (n.getNodeName().equalsIgnoreCase("messages")) {
-                            // Loading Messages
                             for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                                 if (d.getNodeName().equalsIgnoreCase("add")) {
                                     final String msgType = d.getAttributes()
@@ -419,7 +390,6 @@ public class LongTimeEvent extends Script {
                     }
                 }
 
-                // Load destroy item list at all times.
                 for (Node n = document.getDocumentElement().getFirstChild(); n != null; n = n.getNextSibling()) {
                     if (n.getNodeName().equalsIgnoreCase("destroyItemsOnEnd")) {
                         for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
@@ -454,10 +424,8 @@ public class LongTimeEvent extends Script {
     }
 
     protected void startEvent() {
-        // Set Active.
         eventPeriod = true;
 
-        // Add event drops if within the drop period.
         if ((dropStartDate != null)
                 && (dropEndDate != null)
                 && isWithinDropPeriod(new Date(ClockBridge.wallMillis()))) {
@@ -466,35 +434,27 @@ public class LongTimeEvent extends Script {
 
         if (!spawnList.isEmpty()) {
             if (initialized) {
-                // Add spawns on event start.
                 spawnNpcs();
-            } else // Add spawns on server start.
-            {
+            } else {
                 Containers.Global()
                         .addListener(new ConsumerEventListener(
                                 Containers.Global(), EventType.ON_SERVER_START, spawnNpcs, this));
             }
         }
 
-        // Event enter announcement.
         if (!onEnterMsg.isEmpty()) {
-            // Send message on begin.
             World.broadcastToAllOnlinePlayers(onEnterMsg);
 
-            // Add announce for entering players.
             final EventAnnouncement announce = new EventAnnouncement(startDate, endDate, onEnterMsg);
             AnnouncementsTable.getInstance().addAnnouncement(announce);
             enterAnnounceId = announce.getId();
         }
 
-        // Schedule event end.
         final Long millisToEventEnd = endDate.getTime() - ClockBridge.wallMillis();
         WorldPartition.loop().schedule(new ScheduleEnd(), millisToEventEnd, TimeUnit.MILLISECONDS);
     }
 
-    /**
-     * Event spawns must initialize after server loads scripts.
-     */
+    /** Scripts are not loaded yet at construction, so the first spawn waits for the server start. */
     private final Consumer<OnServerStart> spawnNpcs = _ -> {
         spawnNpcs();
         Containers.Global().removeListenerIf(EventType.ON_SERVER_START, listener -> listener.getOwner() == this);
@@ -530,33 +490,24 @@ public class LongTimeEvent extends Script {
     }
 
     protected void stopEvent() {
-        // Set Active.
         eventPeriod = false;
 
-        // Stop event drops.
         EventDropManager.getInstance().removeDrops(this);
 
-        // Destroy items that must exist only on event period.
         destroyItemsOnEnd();
 
-        // Send message on end.
         if (!endMsg.isEmpty()) {
             World.broadcastToAllOnlinePlayers(endMsg);
         }
 
-        // Remove announce for entering players.
         if (enterAnnounceId != -1) {
             AnnouncementsTable.getInstance().deleteAnnouncement(enterAnnounceId);
         }
     }
 
     protected void destroyItemsOnEnd() {
-        for (int itemId : destroyItemsOnEnd) {
-            try {
-                ItemManager.getInstance().destroyItemsOfTemplate(itemId);
-            } catch (RuntimeException e) {
-                log.warn("Could not destroy the items {} of the ended event: {}", itemId, e.getMessage(), e);
-            }
+        if (!destroyItemsOnEnd.isEmpty()) {
+            ItemManager.getInstance().destroyItemsOfTemplates(destroyItemsOnEnd);
         }
     }
 }

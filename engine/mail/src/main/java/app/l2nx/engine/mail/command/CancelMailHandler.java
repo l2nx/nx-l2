@@ -16,18 +16,19 @@ import app.l2nx.engine.mail.CommittedItemRow;
 import app.l2nx.engine.mail.IncomingTargets;
 import app.l2nx.engine.mail.MailAction;
 import app.l2nx.engine.mail.MailActor;
-import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailItems;
 import app.l2nx.engine.mail.MailParticipants;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailRules;
 import app.l2nx.engine.mail.MailSettings;
+import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.repository.CancelTransaction;
 import app.l2nx.engine.mail.repository.MailAttachmentRepository;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.repository.MailWriter;
+import app.l2nx.engine.mail.repository.ReplayedRows;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.engine.mail.view.MailChangeType;
@@ -52,7 +53,7 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
     private final BackgroundQueries queries;
     private final MailRepository mails;
     private final MailAttachmentRepository attachments;
-    private final MailItemStore store;
+    private final ReplayedRows replayedRows;
     private final ValueTransactionSubmitter submitter;
     private final MailWriter writer;
 
@@ -72,14 +73,21 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
                         .map(row -> new Loaded(row, attachments.findByMail(row.id()))),
                 participants.loop(),
                 loaded -> loaded.ifPresentOrElse(
-                        mail -> cancel(actor, mail),
+                        mail -> cancelIfPresent(actor, mail),
                         () -> log.debug(
                                 "{} asked to cancel mail {} that is not in its box", actor.name(), command.mailId())));
     }
 
-    private void cancel(MailActor actor, Loaded mail) {
+    // A sender that left the world while the mail was read has nobody to answer and nothing reserved.
+    private void cancelIfPresent(MailActor actor, Loaded mail) {
+        if (participants.online(actor.characterId()).filter(actor::equals).isPresent()) {
+            participants.state(actor.characterHandle()).ifPresent(state -> cancel(actor, state, mail));
+        }
+    }
+
+    private void cancel(MailActor actor, ParticipantState state, Loaded mail) {
         final MailRow row = mail.row();
-        final MailRefusal ruled = MailRules.refusal(settings, participants.state(actor.characterHandle()), true, true);
+        final MailRefusal ruled = MailRules.refusal(settings, state, true, true);
         if (ruled != null) {
             refuse(actor, ruled);
             return;
@@ -95,37 +103,40 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
     }
 
     private void submit(MailActor actor, MailRow row, IncomingTargets sender) {
+        if (!participants.beginTransaction(actor.characterId())) {
+            items.release(sender);
+            refuse(actor, MailRefusal.BUSY);
+            return;
+        }
         final CancelTransaction cancel = CancelTransaction.builder()
                 .writer(writer)
                 .idempotencyKey(EntityIds.next())
                 .mailId(row.id())
                 .sender(sender)
                 .build();
-        participants.beginTransaction(actor.characterId());
         submitter.submit(cancel, participants.loop(), new ValueOutcomeHandler<>() {
             @Override
             public void committed(List<CommittedItemRow> rows) {
                 cancelled(actor, row, sender, rows);
             }
 
-            // The rows are read back by the ids the ledger names, so memory follows the commit all the same.
             @Override
-            public void replayed(List<ItemMovement> movements) {
-                final List<UUID> itemIds = sender.changedItems(movements);
-                queries.runUntilAnswered(
-                        () -> store.rows(itemIds), participants.loop(), rows -> cancelled(actor, row, sender, rows));
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
+                replayedRows.read(movements, List.of(sender), rows -> cancelled(actor, row, sender, rows.getFirst()));
             }
 
             @Override
             public void refused(Enum<?> reason, String param) {
-                items.release(sender);
-                actor.port()
-                        .emit(MailRefused.builder()
-                                .action(MailAction.CANCEL)
-                                .reason(MailRefusal.of(reason))
-                                .param(param)
-                                .build());
-                participants.endTransaction(actor.characterId());
+                try {
+                    actor.port()
+                            .emit(MailRefused.builder()
+                                    .action(MailAction.CANCEL)
+                                    .reason(MailRefusal.of(reason))
+                                    .param(param)
+                                    .build());
+                } finally {
+                    end(actor, sender);
+                }
             }
 
             @Override
@@ -136,15 +147,23 @@ class CancelMailHandler implements ContextCommandHandler<MailActor, CancelMail> 
     }
 
     private void cancelled(MailActor actor, MailRow row, IncomingTargets sender, List<CommittedItemRow> rows) {
-        items.applyIncoming(sender, rows);
-        actor.port().emit(MailStateChanged.of(MailBox.SENT, row.id(), MailChangeType.ATTACHMENTS_TAKEN));
-        actor.port().emit(MailDone.of(MailNotice.CANCELLED));
-        if (row.receiverId() != null) {
-            participants.online(row.receiverId()).ifPresent(receiver -> {
-                receiver.port().emit(MailStateChanged.of(MailBox.RECEIVED, row.id(), MailChangeType.DELETED));
-                receiver.port().emit(MailDone.of(MailNotice.CANCELLED_BY_SENDER, actor.name()));
-            });
+        try {
+            items.applyIncoming(sender, rows);
+            actor.port().emit(MailStateChanged.of(MailBox.SENT, row.id(), MailChangeType.ATTACHMENTS_TAKEN));
+            actor.port().emit(MailDone.of(MailNotice.CANCELLED));
+            if (row.receiverId() != null) {
+                participants.online(row.receiverId()).ifPresent(receiver -> {
+                    receiver.port().emit(MailStateChanged.of(MailBox.RECEIVED, row.id(), MailChangeType.DELETED));
+                    receiver.port().emit(MailDone.of(MailNotice.CANCELLED_BY_SENDER, actor.name()));
+                });
+            }
+        } finally {
+            end(actor, sender);
         }
+    }
+
+    private void end(MailActor actor, IncomingTargets sender) {
+        items.release(sender);
         participants.endTransaction(actor.characterId());
     }
 

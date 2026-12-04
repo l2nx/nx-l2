@@ -65,12 +65,12 @@ reservation are released (D21). Expiry and the birthday gift are background jobs
 | D20 | A character takes part in at most one value transaction at a time: a mail command whose actor or counterpart is in flight is refused `BUSY`, an expiry whose owner is in flight leaves the mail due                                                                                                               | two transactions of one character check the same pre-commit state: two receives of one stackable template built two stacks and both passed the slot and weight checks ([#169](https://github.com/l2nx/nx-l2/issues/169)) |
 | D21 | An outcome handler releases the reservation and ends the in-flight mark in `finally`; a character that left the world while a read was running ends the command silently                                                                                                                                          | an exception in apply or in an event left the character in flight forever: no logout save, world entry waiting, marks never released ([#167](https://github.com/l2nx/nx-l2/issues/167))                                  |
 | D22 | A claim settled `DESTROYED` answers the receiver with its own notice and tells the sender nothing; every deletion of a live mail item writes its ledger row, so the ledger of a mail holder always sums to the live items of the mail                                                                             | no adena moved, so `COD_PAID` or "attachments taken" would lie; a bulk delete by template left the mail holder at +N forever ([#167](https://github.com/l2nx/nx-l2/issues/167))                                          |
-| D23 | The expiry job walks all due mails by keyset (`expires_at, id`) and defers a mail it could not expire with the module's backoff, in the job's memory                                                                                                                                                              | 200 mails refused forever held the fixed batch and no other mail expired; a deferral column would persist a retry policy nobody reads ([#167](https://github.com/l2nx/nx-l2/issues/167))                                 |
+| D23 | The expiry job starts one batch of due mails per poll, after a keyset cursor (`expires_at, id`) carried between polls, starting over when a batch comes back short, and defers a mail it could not expire with the module's backoff, in the job's memory                                                          | 200 mails refused forever held the fixed batch and no other mail expired; a deferral column would persist a retry policy nobody reads ([#167](https://github.com/l2nx/nx-l2/issues/167))                                 |
 | D24 | `sendSystem` reports its outcome to the caller; the birthday gift selects every character whose last anniversary has passed and who got no birthday mail since it, off the loop, one character failing alone                                                                                                      | the daily window `[now - 1d, now)` lost a day's gifts on a database failure or a late reset; the selection itself is the retry, the idempotency key keeps it safe ([#168](https://github.com/l2nx/nx-l2/issues/168))     |
 | D25 | Retries with a pause (resolving `Unknown`, `runUntilAnswered`, the expiry deferral) use spring-core `BackOff` (`ExponentialBackOff`) through one helper of `engine/core` persistence                                                                                                                              | the framework type the GS-link already uses ([spec 008 §10](../008-network.md)); an own pause table was a second implementation                                                                                          |
 | D26 | `Replayed` carries the recorded subject to the outcome handler; a replayed send notifies its receiver like a commit                                                                                                                                                                                               | the column was written in every transaction and read by nobody ([#170](https://github.com/l2nx/nx-l2/issues/170))                                                                                                        |
 | D27 | High Five writes item rows through one `Item`-to-row mapping and one insert statement, shared by the legacy item repository and the mail store                                                                                                                                                                    | the mail copy already differed (mana `-1` against `null`, slot outside the inventory); a new `items` column needed two edits ([#170](https://github.com/l2nx/nx-l2/issues/170))                                          |
-| D28 | A character leaves memory (becomes offline for mail) only after its logout save committed; a failed save is logged with its stack trace, counted and retried on a loop timer with backoff while the character stays loaded                                                                                        | mail writes an offline character by delta (D11); releasing it after a failed save let the next save from stale memory overwrite that delta ([#183](https://github.com/l2nx/nx-l2/issues/183))                            |
+| D28 | A character leaves memory (becomes offline for mail) only after its logout save committed; a failed save is logged with its stack trace, counted and retried on a loop timer with backoff, one retry at a time per character, while the character stays loaded and in the world, like a character whose client dropped                                                                                        | mail writes an offline character by delta (D11); releasing it after a failed save let the next save from stale memory overwrite that delta ([#183](https://github.com/l2nx/nx-l2/issues/183))                            |
 
 Rejected alternatives:
 
@@ -129,7 +129,9 @@ CREATE INDEX value_ledger_item_id_idx ON value_ledger (item_id);
 ```
 
 The `type` list grows with each consumer; `ITEM_TEMPLATE_PURGE` is the chronicle's bulk removal of items by template
-(an ended event, a template dropped from the datapack) for the rows it finds in mail. The ledger records every value
+(an ended event, a template dropped from the datapack) for the rows it finds in mail; it is submitted once every
+character with a value transaction in flight at the purge went idle, so no move commits a purged template after it,
+and a failed purge is submitted again with the same key. The ledger records every value
 move: adena (fee, cash on delivery on both sides), stackable items on each side of a move, a non-stackable item as
 `±1`, the destruction of a live mail item; append-only. Every item enters and leaves a mail through a ledger row, so
 the sum of the ledger of a `MAIL` holder per item equals the live count of that item in the mail (D22). Inventory
@@ -168,7 +170,9 @@ CREATE TABLE mails (
 
 CREATE INDEX mails_inbox_idx ON mails (receiver_id) WHERE receiver_deleted_at IS NULL AND expired_at IS NULL;
 CREATE INDEX mails_outbox_idx ON mails (sender_id) WHERE sender_deleted_at IS NULL AND expired_at IS NULL;
-CREATE INDEX mails_due_idx ON mails (expires_at) WHERE expired_at IS NULL;
+CREATE INDEX mails_due_idx ON mails (expires_at, id) WHERE expired_at IS NULL;
+-- the birthday gift's check for a gift since the last anniversary
+CREATE INDEX mails_birthday_idx ON mails (receiver_id, sent_at) WHERE type = 'BIRTHDAY';
 -- full indexes for the ON DELETE SET NULL actions, dropping cash on delivery and returned-mail lookups
 CREATE INDEX mails_sender_id_idx ON mails (sender_id);
 CREATE INDEX mails_receiver_id_idx ON mails (receiver_id);
@@ -397,7 +401,7 @@ public interface MailItems {
 public interface MailParticipants {
     ContextResolver<MailActor> context();                   // the character a mail command acts for
     Executor loop();                                        // where results and outcomes are delivered
-    ParticipantState state(int characterHandle);
+    Optional<ParticipantState> state(int characterHandle);   // empty: the character is not in the world
     Optional<MailActor> online(UUID characterId);
     boolean loading(UUID characterId);                      // rows being read for a selection: write nothing by delta
     boolean refusesMailFrom(String receiverName, UUID senderId);   // an online receiver's block list or refusal mode
@@ -419,7 +423,9 @@ begins every participant before it submits and ends exactly those it began, in `
 them (in-flight characters, pending items, awaited stacks) are owned by the world loop: their accessors check the
 owner like every single-writer state ([execution.md §7.2](../003-engine-core/execution.md#72-locks-removed-from-game-state-e6)), so a call from another thread
 fails instead of corrupting the marks that guard value. A character leaves memory only after its logout save
-committed (D28), so mail never writes by delta a character whose memory is still to be saved.
+committed (D28), so mail never writes by delta a character whose memory is still to be saved; a selection of that
+character waits until it is saved and released, then loads the saved rows. A command whose actor left the world while
+its read was running (`state` empty) ends silently (D21).
 A character whose rows are being read for its selection is loading
 ([persistence.md §3.1](../003-engine-core/persistence.md#31-online-and-offline-sides)): `loading(UUID)` answers for
 it, `online` keeps its meaning, and nothing writes its rows by delta. A receive whose cash on delivery goes to a
@@ -540,11 +546,11 @@ created during the transaction is not saved and merges into the committed row, s
 
 ### 4.5 Expiry
 
-`MailExpiry` runs on the background executor every `expiry-poll`: it walks every due mail in batches ordered by
-`(expires_at, id)`, each batch starting after the last key of the one before, and runs one expiry transaction per
-mail. A mail it could not expire (refused, failed, or held by an owner in flight or loading) is deferred in the job's
-memory with the module's backoff and skipped until its pause is over, so neither a mail that keeps failing nor a full
-batch of them stops the others; a restart forgets the deferrals and tries each due mail once more. A failure is logged
+`MailExpiry` runs on the background executor every `expiry-poll`: each poll reads one batch of due mails ordered by
+`(expires_at, id)` after a cursor carried between polls, starting over when a batch comes back short, and runs one
+expiry transaction per mail of it. A mail it could not expire (refused, failed, or held by an owner in flight or
+loading) is deferred in the job's memory with the module's backoff and skipped until its pause is over, and the cursor
+moves past it, so neither a mail that keeps failing nor a full batch of them stops the others; a restart forgets the deferrals and tries each due mail once more. A failure is logged
 once per attempt with its stack trace, a refusal at debug. Attachments still `ATTACHED` move to the warehouse of the sender (the receiver for system mail),
 merged into existing stacks, whether the owner is online or not; an online owner's loaded warehouse is updated on
 commit. An offline receiver of an expired system mail no longer leaves orphaned item rows, a defect of both Mobius
@@ -570,8 +576,8 @@ created at least one year ago whose last anniversary (creation time plus whole y
 no `BIRTHDAY` mail sent at or after that anniversary; for each it sends a `BIRTHDAY` system mail with the configured
 gift, keyed by character and anniversary year. A gift lost to a failure, a late reset or a restart is picked up by the
 next reset, and the key keeps a gift sent twice from arriving twice. One character's send that throws or fails is
-logged with its stack trace and does not stop the rest. The subject and gift are validated when the settings load: a
-blank subject or an unknown gift template stops the server at start, not the reset.
+logged with its stack trace and does not stop the rest. A blank subject or an unknown gift template fails at start
+(the template check runs once item templates are loaded) and fails an admin config reload, not the reset.
 
 ## 5. Platform events (stage 5)
 

@@ -22,7 +22,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * The {@code mails} table. A mail is visible in a box until that side hides it or the expiry job processes it; every
- * change of {@code attachments} is a conditional update from {@code ATTACHED}, so racing changes have one winner.
+ * change of {@code attachments} is a conditional update on the expected state, so racing changes have one winner.
  */
 @Repository
 @RequiredArgsConstructor
@@ -43,13 +43,15 @@ public class MailRepository {
     private static final String FIND_RECEIVED =
             "SELECT " + COLUMNS + " FROM mails WHERE id = ? AND " + RECEIVED_VISIBLE;
     private static final String FIND_SENT = "SELECT " + COLUMNS + " FROM mails WHERE id = ? AND " + SENT_VISIBLE;
+    private static final String FIND = "SELECT " + COLUMNS + " FROM mails WHERE id = ?";
     // A return is never refused for a full box, so the limit picks the mails still holding attachments first.
     private static final String LIST_RECEIVED = """
         SELECT * FROM (
             SELECT %s FROM mails WHERE %s
             ORDER BY (attachments = 'ATTACHED') DESC, sent_at DESC, id DESC
             LIMIT ?) shown
-        ORDER BY sent_at DESC, id DESC        """.formatted(COLUMNS, RECEIVED_VISIBLE);
+        ORDER BY sent_at DESC, id DESC\
+        """.formatted(COLUMNS, RECEIVED_VISIBLE);
     private static final String LIST_SENT =
             "SELECT " + COLUMNS + " FROM mails WHERE " + SENT_VISIBLE + " ORDER BY sent_at DESC, id DESC LIMIT ?";
     private static final String COUNT_RECEIVED = "SELECT count(*) FROM mails WHERE " + RECEIVED_VISIBLE;
@@ -116,13 +118,16 @@ public class MailRepository {
           AND expired_at IS NULL
         RETURNING %s\
         """.formatted(COLUMNS);
-    private static final String FIND_DUE_ATTACHED = """
+    private static final String DUE_ATTACHED = """
         SELECT %s
         FROM mails
-        WHERE expired_at IS NULL AND expires_at <= ? AND attachments = 'ATTACHED'
-        ORDER BY expires_at
+        WHERE expired_at IS NULL AND expires_at <= ? AND attachments = 'ATTACHED'%s
+        ORDER BY expires_at, id
         LIMIT ?\
-        """.formatted(COLUMNS);
+        """;
+    private static final String FIND_DUE_ATTACHED = DUE_ATTACHED.formatted(COLUMNS, "");
+    private static final String FIND_DUE_ATTACHED_AFTER =
+            DUE_ATTACHED.formatted(COLUMNS, " AND (expires_at, id) > (?, ?)");
     private static final String DROP_COD = """
         UPDATE mails SET cod_adena = NULL
         WHERE sender_id = ? AND attachments = 'ATTACHED' AND cod_adena IS NOT NULL\
@@ -175,6 +180,11 @@ public class MailRepository {
                 .optional();
     }
 
+    /** Whatever its visibility. */
+    public Optional<MailRow> find(UUID mailId) {
+        return jdbcClient.sql(FIND).param(mailId).query(MailRepository::row).optional();
+    }
+
     public Optional<MailRow> findSent(UUID mailId, UUID senderId) {
         return jdbcClient
                 .sql(FIND_SENT)
@@ -184,10 +194,7 @@ public class MailRepository {
                 .optional();
     }
 
-    /**
-     * At most {@code limit} mails, newest first; when the box holds more, the mails still holding attachments are the
-     * ones shown.
-     */
+    /** Newest first. */
     public List<MailRow> listReceived(UUID receiverId, int limit) {
         return jdbcClient
                 .sql(LIST_RECEIVED)
@@ -328,11 +335,25 @@ public class MailRepository {
                 .list();
     }
 
-    /** The oldest first. */
-    public List<MailRow> findDueAttached(Instant now, int limit) {
+    /**
+     * The oldest first, by {@code (expires_at, id)}.
+     *
+     * @param after the last mail of the batch before; {@code null} for the first batch
+     */
+    public List<MailRow> findDueAttached(Instant now, MailRow after, int limit) {
+        if (after == null) {
+            return jdbcClient
+                    .sql(FIND_DUE_ATTACHED)
+                    .param(utc(now))
+                    .param(limit)
+                    .query(MailRepository::row)
+                    .list();
+        }
         return jdbcClient
-                .sql(FIND_DUE_ATTACHED)
+                .sql(FIND_DUE_ATTACHED_AFTER)
                 .param(utc(now))
+                .param(utc(after.expiresAt()))
+                .param(after.id())
                 .param(limit)
                 .query(MailRepository::row)
                 .list();

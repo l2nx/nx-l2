@@ -18,5 +18,7 @@ public enum MailNotice {
     /** To the receiver, naming the sender who cancelled the mail. */
     CANCELLED_BY_SENDER,
     /** To the sender of a mail whose attachments came back on expiry. */
-    EXPIRED_RETURNED
+    EXPIRED_RETURNED,
+    /** To the receiver of a mail whose items were all destroyed outside mail: nothing arrived and nothing was paid. */
+    ATTACHMENTS_DESTROYED
 }

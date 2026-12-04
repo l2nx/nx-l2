@@ -23,6 +23,7 @@ import app.l2nx.engine.mail.repository.MailAttachmentRepository;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.repository.MailWriter;
+import app.l2nx.engine.mail.repository.ReplayedRows;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import com.zaxxer.hikari.HikariDataSource;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -64,6 +65,7 @@ public final class MailWorld implements AutoCloseable {
     public final ManualScheduler scheduler = new ManualScheduler();
     public final ValueTransactionSubmitter submitter;
     public final MailWriter writer;
+    public final ReplayedRows replayedRows;
     private final AtomicInteger handles = new AtomicInteger(0x10000000);
 
     public MailWorld(MailSettings settings) {
@@ -96,6 +98,7 @@ public final class MailWorld implements AutoCloseable {
         this.queries = new BackgroundQueries(queryExecutor, scheduler);
         this.submitter = new ValueTransactionSubmitter(transactions, scheduler);
         this.writer = new MailWriter(settings, mails, attachments, store);
+        this.replayedRows = new ReplayedRows(queries, store, participants);
     }
 
     public <R> ValueOutcome<R> run(ValueTransaction<R> transaction) {

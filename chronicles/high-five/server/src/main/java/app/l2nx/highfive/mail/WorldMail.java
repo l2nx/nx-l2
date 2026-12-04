@@ -4,19 +4,32 @@
  */
 package app.l2nx.highfive.mail;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.ScheduledRetry;
+import app.l2nx.engine.core.persistence.value.ItemMovement;
+import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
+import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.mail.MailService;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.SystemMail;
+import app.l2nx.engine.mail.SystemMailOutcome;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mail.repository.ItemTemplatePurge;
+import app.l2nx.highfive.mail.repository.MailItemRepository;
 import com.github.f4b6a3.uuid.UuidCreator;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 
 /** Postbox for the legacy world code: every answer is delivered on the world loop. */
+@Slf4j
 @Component
 public class WorldMail {
     private static final String CHARACTER_DELETED = "CHARACTER_DELETED";
@@ -27,16 +40,25 @@ public class WorldMail {
     private final MailSettings settings;
     private final WorldMailParticipants participants;
     private final IdentityRegistry registry;
+    private final ValueTransactionSubmitter submitter;
+    private final MailItemRepository mailItems;
+    private final TaskScheduler scheduler;
 
     WorldMail(
             MailService mailService,
             MailSettings settings,
             WorldMailParticipants participants,
-            IdentityRegistry registry) {
+            IdentityRegistry registry,
+            ValueTransactionSubmitter submitter,
+            MailItemRepository mailItems,
+            TaskScheduler scheduler) {
         this.mailService = mailService;
         this.settings = settings;
         this.participants = participants;
         this.registry = registry;
+        this.submitter = submitter;
+        this.mailItems = mailItems;
+        this.scheduler = scheduler;
         instance = this;
     }
 
@@ -44,8 +66,8 @@ public class WorldMail {
         return settings.enabled();
     }
 
-    public void sendSystem(SystemMail mail) {
-        mailService.sendSystem(mail);
+    public void sendSystem(SystemMail mail, Consumer<SystemMailOutcome> outcome) {
+        mailService.sendSystem(mail, participants.loop(), outcome);
     }
 
     public void onWorldEntered(Player player) {
@@ -65,19 +87,56 @@ public class WorldMail {
 
     /**
      * Attempts for one character share an idempotency key: a retry settles once, a repeat after the commit answers
-     * {@code true} again.
-     *
-     * @param done {@code true} once the mail is settled and the character's row may go
+     * {@code true} again. {@code done} gets {@code true} once the mail is settled and the character's row may go.
      */
     public void onCharacterDeleted(UUID characterId, Consumer<Boolean> done) {
         mailService.onCharacterDeleted(characterId, deletionKey(characterId), participants.loop(), done);
+    }
+
+    /**
+     * Destroys every mailed item of the templates through the value ledger; the caller does not wait. A failed purge is
+     * resubmitted with its key until it commits.
+     */
+    public void purgeItemTemplates(Collection<Integer> itemTemplateIds) {
+        final ItemTemplatePurge purge = ItemTemplatePurge.builder()
+                .idempotencyKey(EntityIds.next())
+                .itemTemplateIds(List.copyOf(itemTemplateIds))
+                .items(mailItems)
+                .build();
+        submit(
+                purge,
+                new ScheduledRetry(scheduler, "Purge of item templates " + purge.itemTemplateIds() + " from mails"));
+    }
+
+    private void submit(ItemTemplatePurge purge, ScheduledRetry retry) {
+        submitter.submit(purge, participants.loop(), new ValueOutcomeHandler<>() {
+            @Override
+            public void committed(Integer purged) {
+                log.info("Purged {} items of templates {} from mails", purged, purge.itemTemplateIds());
+            }
+
+            @Override
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
+                log.info("Purge of templates {} from mails was committed before", purge.itemTemplateIds());
+            }
+
+            @Override
+            public void refused(Enum<?> reason, String param) {
+                log.error("Purge of templates {} from mails refused: {} {}", purge.itemTemplateIds(), reason, param);
+            }
+
+            @Override
+            public void failed() {
+                retry.again(() -> submit(purge, retry), null);
+            }
+        });
     }
 
     static UUID deletionKey(UUID characterId) {
         return UuidCreator.getNameBasedSha1(characterId, CHARACTER_DELETED);
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: inject the bean into callers' constructors when the legacy world code moves to Spring (#41).
     public static WorldMail getInstance() {
         final WorldMail current = instance;
         if (current == null) {

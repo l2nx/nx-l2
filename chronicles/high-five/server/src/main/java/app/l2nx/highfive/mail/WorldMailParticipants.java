@@ -56,11 +56,11 @@ class WorldMailParticipants implements MailParticipants {
     }
 
     @Override
-    public ParticipantState state(int characterHandle) {
-        final Player player = World.getPlayer(characterHandle);
-        if (player == null) {
-            throw new IllegalStateException("No character " + characterHandle + " in the world");
-        }
+    public Optional<ParticipantState> state(int characterHandle) {
+        return Optional.ofNullable(World.getPlayer(characterHandle)).map(WorldMailParticipants::state);
+    }
+
+    private static ParticipantState state(Player player) {
         final boolean jailed = player.isJailed();
         return ParticipantState.builder()
                 .peaceZone(player.isInsideZone(ZoneId.PEACE))
@@ -106,8 +106,8 @@ class WorldMailParticipants implements MailParticipants {
     }
 
     @Override
-    public void beginTransaction(UUID characterId) {
-        WorldPartition.inFlightCharacters().begin(characterId);
+    public boolean beginTransaction(UUID characterId) {
+        return WorldPartition.inFlightCharacters().tryBegin(characterId);
     }
 
     @Override

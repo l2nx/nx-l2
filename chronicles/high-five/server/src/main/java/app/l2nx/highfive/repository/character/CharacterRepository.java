@@ -142,11 +142,19 @@ public class CharacterRepository {
         LEFT JOIN clans k ON k.id = c.clan_id
         WHERE c.id = ?\
         """;
-    // Latest anniversary of the creation not in the future; age() follows the session time zone.
+    // Ages and anniversaries count in UTC whatever the session time zone; a gift sent since the last anniversary is
+    // that anniversary's, so a missed day is caught up and a repeated one sends nothing.
     private static final String SELECT_BIRTHDAYS = """
-        SELECT id, name, age, extract(year FROM created_at AT TIME ZONE 'UTC')::integer + age AS year
-        FROM (SELECT id, name, created_at, extract(year FROM age(?, created_at))::integer AS age FROM characters) c
-        WHERE age > 0 AND created_at + make_interval(years => age) >= ?\
+        SELECT id, name, age, extract(year FROM anniversary)::integer AS year
+        FROM (SELECT id, name, age, created + make_interval(years => age) AS anniversary
+              FROM (SELECT id, name, created_at AT TIME ZONE 'UTC' AS created,
+                           extract(year FROM age(CAST(? AS timestamptz) AT TIME ZONE 'UTC',
+                                                 created_at AT TIME ZONE 'UTC'))::integer AS age
+                    FROM characters) aged) c
+        WHERE age > 0
+          AND NOT EXISTS (
+              SELECT 1 FROM mails m
+              WHERE m.receiver_id = c.id AND m.type = 'BIRTHDAY' AND m.sent_at >= c.anniversary AT TIME ZONE 'UTC')\
         """;
 
     private final JdbcClient jdbcClient;
@@ -482,14 +490,13 @@ public class CharacterRepository {
     }
 
     /**
-     * @return the characters whose creation anniversary fell between {@code since} and {@code now}, at least one year
-     *     after the creation
+     * @return the characters at least a year old that got no birthday mail since their last anniversary before
+     *     {@code now}
      */
-    public List<BirthdayCharacter> findBirthdays(Instant since, Instant now) {
+    public List<BirthdayCharacter> findBirthdays(Instant now) {
         return jdbcClient
                 .sql(SELECT_BIRTHDAYS)
                 .param(JdbcTimes.utc(now))
-                .param(JdbcTimes.utc(since))
                 .query((rs, rowNum) -> BirthdayCharacter.builder()
                         .id(rs.getObject("id", UUID.class))
                         .name(rs.getString("name"))

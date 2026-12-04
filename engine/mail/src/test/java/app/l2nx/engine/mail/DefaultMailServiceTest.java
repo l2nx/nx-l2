@@ -9,14 +9,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.value.HolderType;
+import app.l2nx.engine.core.persistence.value.ValueOutcome;
+import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.mail.fixture.FakeParticipants;
+import app.l2nx.engine.mail.fixture.FakeTransactions;
 import app.l2nx.engine.mail.fixture.MailWorld;
 import app.l2nx.engine.mail.fixture.TestItemStore;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.view.MailArrived;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Queue;
 import java.util.UUID;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Nested;
@@ -52,12 +57,18 @@ class DefaultMailServiceTest {
 
     @Nested
     class SendSystem {
+        private final List<SystemMailOutcome> outcomes = new ArrayList<>();
+
         @Test
-        void sendSystem_shouldCreateTheItemsInTheMail_whenTheReceiverExists() {
+        void sendSystem_shouldCreateTheItemsInTheMailAndAnswerSentOnTheResultLoop_whenTheReceiverExists() {
             final MailActor receiver = world.online("Receiver");
+            final List<Runnable> resultLoop = new ArrayList<>();
 
-            service.sendSystem(birthday(receiver.characterId(), EntityIds.next()));
+            service.sendSystem(birthday(receiver.characterId(), EntityIds.next()), resultLoop::add, outcomes::add);
+            assertThat(outcomes).isEmpty();
+            resultLoop.forEach(Runnable::run);
 
+            assertThat(outcomes).containsExactly(SystemMailOutcome.SENT);
             final MailRow mail = world.receivedBy(receiver.characterId()).getFirst();
             assertThat(mail.type()).isEqualTo(MailType.BIRTHDAY);
             assertThat(mail.senderId()).isNull();
@@ -73,14 +84,43 @@ class DefaultMailServiceTest {
         }
 
         @Test
-        void sendSystem_shouldSendOnce_whenTheKeyRepeats() {
+        void sendSystem_shouldAnswerInTheOutcomeTask_whenTheResultLoopIsTheWorldLoop() {
+            final Queue<Runnable> loop = new ArrayDeque<>();
+            world.participants.loop(loop::add);
+
+            service.sendSystem(
+                    birthday(world.character("Receiver"), EntityIds.next()), world.participants.loop(), outcomes::add);
+            loop.remove().run();
+
+            assertThat(outcomes).containsExactly(SystemMailOutcome.SENT);
+        }
+
+        @Test
+        void sendSystem_shouldAnswerBeforeTellingTheReceiver_whenTheMailIsSent() {
+            final List<String> steps = new ArrayList<>();
+            world.participants.loop(task -> {
+                steps.add("tell the receiver");
+                task.run();
+            });
+
+            service.sendSystem(
+                    birthday(world.character("Receiver"), EntityIds.next()),
+                    Runnable::run,
+                    outcome -> steps.add("answer " + outcome));
+
+            assertThat(steps).containsExactly("answer " + SystemMailOutcome.SENT, "tell the receiver");
+        }
+
+        @Test
+        void sendSystem_shouldSendOnceAndAnswerSentTwice_whenTheKeyRepeats() {
             final UUID receiver = world.character("Receiver");
             final UUID key = EntityIds.next();
 
-            service.sendSystem(birthday(receiver, key));
-            service.sendSystem(birthday(receiver, key));
+            service.sendSystem(birthday(receiver, key), Runnable::run, outcomes::add);
+            service.sendSystem(birthday(receiver, key), Runnable::run, outcomes::add);
 
             assertThat(world.receivedBy(receiver)).hasSize(1);
+            assertThat(outcomes).containsExactly(SystemMailOutcome.SENT, SystemMailOutcome.SENT);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -92,15 +132,37 @@ class DefaultMailServiceTest {
                     .items(List.of(new NewItem(itemTemplateId, count, 0)))
                     .build();
 
-            assertThatThrownBy(() -> service.sendSystem(mail)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> service.sendSystem(mail, Runnable::run, outcomes::add))
+                    .isInstanceOf(IllegalArgumentException.class);
             assertThat(world.transactionsOf("MAIL_SEND")).isZero();
+            assertThat(outcomes).isEmpty();
         }
 
         @Test
-        void sendSystem_shouldSendNothing_whenTheReceiverDoesNotExist() {
-            service.sendSystem(birthday(UUID.randomUUID(), EntityIds.next()));
+        void sendSystem_shouldAnswerRefusedWithTheReason_whenTheReceiverDoesNotExist() {
+            service.sendSystem(birthday(UUID.randomUUID(), EntityIds.next()), Runnable::run, outcomes::add);
 
             assertThat(world.transactionsOf("MAIL_SEND")).isZero();
+            assertThat(outcomes).containsExactly(SystemMailOutcome.refused(MailRefusal.RECEIVER_NOT_FOUND));
+        }
+
+        @Test
+        void sendSystem_shouldAnswerFailed_whenTheTransactionFails() {
+            final FakeTransactions failing = new FakeTransactions();
+            failing.answer(new ValueOutcome.Failed<>(new IllegalStateException("connection lost")));
+            final DefaultMailService failingService = new DefaultMailService(
+                    world.participants,
+                    world.store,
+                    world.queries,
+                    world.mails,
+                    new ValueTransactionSubmitter(failing, world.scheduler),
+                    world.writer,
+                    MailSettings.defaults());
+
+            failingService.sendSystem(
+                    birthday(world.character("Receiver"), EntityIds.next()), Runnable::run, outcomes::add);
+
+            assertThat(outcomes).containsExactly(SystemMailOutcome.FAILED);
         }
     }
 

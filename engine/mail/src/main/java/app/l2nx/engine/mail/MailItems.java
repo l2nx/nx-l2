@@ -8,7 +8,10 @@ import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import java.util.List;
 
-/** Called on the world loop only. A reservation marks its rows pending until released or applied. */
+/**
+ * Called on the world loop only. Releasing an already released or applied reservation changes nothing, so an outcome
+ * handler releases in {@code finally} whatever its apply did.
+ */
 public interface MailItems {
     List<Integer> mailable(int characterHandle);
 

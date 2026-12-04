@@ -370,6 +370,7 @@ public class Shutdown {
         for (Player player : World.getPlayers()) {
             Disconnection.of(player).storeAndDeleteWith(ServerClose.STATIC_PACKET);
         }
+        Disconnection.storeRetriedOnShutdown();
     }
 
     private final class Countdown implements TimerHandler {

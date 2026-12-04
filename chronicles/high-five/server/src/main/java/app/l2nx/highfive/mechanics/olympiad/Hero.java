@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -115,18 +116,21 @@ public class Hero {
     private final OlympiadFightRepository fightRepository;
     private final CharacterRepository characterRepository;
     private final ItemRepository itemRepository;
+    private final WorldMail worldMail;
 
     public Hero(
             HeroRepository heroRepository,
             HeroDiaryRepository diaryRepository,
             OlympiadFightRepository fightRepository,
             CharacterRepository characterRepository,
-            ItemRepository itemRepository) {
+            ItemRepository itemRepository,
+            WorldMail worldMail) {
         this.heroRepository = heroRepository;
         this.diaryRepository = diaryRepository;
         this.fightRepository = fightRepository;
         this.characterRepository = characterRepository;
         this.itemRepository = itemRepository;
+        this.worldMail = worldMail;
         instance = this;
     }
 
@@ -218,10 +222,6 @@ public class Hero {
         return String.format(format, (fightTime % 3600) / 60) + ":" + String.format(format, fightTime % 60);
     }
 
-    /**
-     * Restore hero message from Db.
-     * @param charId
-     */
     public void loadMessage(int charId) {
         try {
             heroRepository.findMessage(charId).ifPresent(message -> HERO_MESSAGE.put(charId, message));
@@ -637,14 +637,12 @@ public class Hero {
             return;
         }
 
-        // Prepare new data
         final StatSet diaryEntry = new StatSet();
         final String date = DIARY_DATE_FORMAT.format(Instant.ofEpochMilli(ClockBridge.wallMillis())
                 .atZone(ClockBridge.wallClock().getZone()));
         diaryEntry.set("date", date);
         diaryEntry.set("action", template.getName() + " was defeated");
 
-        // Add to old list.
         list.add(diaryEntry);
     }
 
@@ -657,14 +655,12 @@ public class Hero {
             return;
         }
 
-        // Prepare new data
         final StatSet diaryEntry = new StatSet();
         final String date = DIARY_DATE_FORMAT.format(Instant.ofEpochMilli(ClockBridge.wallMillis())
                 .atZone(ClockBridge.wallClock().getZone()));
         diaryEntry.set("date", date);
         diaryEntry.set("action", castle.getName() + " Castle was successfuly taken");
 
-        // Add to old list.
         list.add(diaryEntry);
     }
 
@@ -676,11 +672,6 @@ public class Hero {
         }
     }
 
-    /**
-     * Set new hero message for hero
-     * @param player the player instance
-     * @param message String to set
-     */
     public void setHeroMessage(Player player, String message) {
         if (StringUtils.isBlank(message)) {
             clearHeroMessage(player.getObjectId());
@@ -698,10 +689,6 @@ public class Hero {
         }
     }
 
-    /**
-     * Update hero message in database
-     * @param charId character objid
-     */
     public void saveHeroMessage(int charId) {
         if (!HERO_MESSAGE.containsKey(charId)) {
             return;
@@ -724,6 +711,7 @@ public class Hero {
         } catch (DataAccessException e) {
             log.warn("Heroes: {}", e.getMessage());
         }
+        worldMail.purgeItemTemplates(HERO_ITEM_IDS);
     }
 
     private void removeHeroItems(UUID holder) {
@@ -766,36 +754,18 @@ public class Hero {
         player.broadcastUserInfo();
     }
 
-    /**
-     * Saving task for {@link Hero}<br>
-     * Save all hero messages to DB.
-     */
     public void shutdown() {
         HERO_MESSAGE.keySet().forEach(this::saveHeroMessage);
     }
 
-    /**
-     * Verifies if the given object ID belongs to a claimed hero.
-     * @param objectId the player's object ID to verify
-     * @return {@code true} if there are heros and the player is in the list, {@code false} otherwise
-     */
     public boolean isHero(int objectId) {
         return HEROES.containsKey(objectId) && HEROES.get(objectId).getBoolean(CLAIMED);
     }
 
-    /**
-     * Verifies if the given object ID belongs to an unclaimed hero.
-     * @param objectId the player's object ID to verify
-     * @return {@code true} if player is unclaimed hero
-     */
     public boolean isUnclaimedHero(int objectId) {
         return HEROES.containsKey(objectId) && !HEROES.get(objectId).getBoolean(CLAIMED);
     }
 
-    /**
-     * Claims the hero status for the given player.
-     * @param player the player to become hero
-     */
     public void claimHero(Player player) {
         StatSet hero = HEROES.get(player.getObjectId());
         if (hero == null) {
@@ -817,10 +787,9 @@ public class Hero {
         }
 
         player.setHero(true);
-        player.broadcastPacket(new SocialAction(player.getObjectId(), 20016)); // Hero Animation
+        player.broadcastPacket(new SocialAction(player.getObjectId(), 20016));
         player.broadcastUserInfo();
 
-        // Set Gained hero and reload data.
         setHeroGained(player.getObjectId());
         loadFights(player.getObjectId());
         loadDiary(player.getObjectId());
@@ -828,7 +797,7 @@ public class Hero {
         clearHeroMessage(player.getObjectId());
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static Hero getInstance() {
         final Hero current = instance;
         if (current == null) {

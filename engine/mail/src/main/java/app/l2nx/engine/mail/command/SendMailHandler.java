@@ -6,6 +6,7 @@ package app.l2nx.engine.mail.command;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
@@ -22,6 +23,8 @@ import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
+import app.l2nx.engine.mail.repository.MailRepository;
+import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.repository.MailWriter;
 import app.l2nx.engine.mail.repository.SendTransaction;
 import app.l2nx.engine.mail.view.MailArrived;
@@ -56,6 +59,8 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
     private final MailItems items;
     private final ValueTransactionSubmitter submitter;
     private final MailWriter writer;
+    private final BackgroundQueries queries;
+    private final MailRepository mails;
     private final Duration sendInterval;
     private final TimeMeter time;
     private final Cache<UUID, Bucket> sendTokens;
@@ -66,12 +71,16 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
             MailItems items,
             ValueTransactionSubmitter submitter,
             MailWriter writer,
+            BackgroundQueries queries,
+            MailRepository mails,
             GameClock clock) {
         this.settings = settings;
         this.participants = participants;
         this.items = items;
         this.submitter = submitter;
         this.writer = writer;
+        this.queries = queries;
+        this.mails = mails;
         this.sendInterval = settings.sendInterval();
         this.time = new GameTimeMeter(clock);
         // Maintenance runs on the caller, the loop, instead of the common pool.
@@ -91,7 +100,8 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
     public void handle(MailActor actor, SendMail command) {
         final List<ItemCount> attached = command.items();
         final Long codAdena = command.codAdena();
-        final ParticipantState state = participants.state(actor.characterHandle());
+        final ParticipantState state =
+                participants.state(actor.characterHandle()).orElseThrow();
         final MailRefusal ruled = MailRules.refusal(settings, state, !attached.isEmpty() || (codAdena != null), true);
         if (ruled != null) {
             refuse(actor, ruled);
@@ -162,33 +172,41 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
 
     private void submit(MailActor actor, SendTransaction send) {
         final Reservation reservation = send.reservation();
-        participants.beginTransaction(actor.characterId());
+        if (!participants.beginTransaction(actor.characterId())) {
+            items.release(reservation);
+            refundSendToken(actor.characterId());
+            refuse(actor, MailRefusal.BUSY);
+            return;
+        }
         submitter.submit(send, participants.loop(), new ValueOutcomeHandler<>() {
             @Override
             public void committed(SendTransaction.Sent result) {
                 sent(actor, reservation);
-                participants
-                        .online(result.receiverId())
-                        .ifPresent(receiver -> receiver.port().emit(MailArrived.FRESH));
+                notifyReceiver(result.receiverId());
             }
 
-            // The receiver is not known without the result; it sees the mail at its next list.
             @Override
-            public void replayed(List<ItemMovement> movements) {
+            public void replayed(UUID subjectId, List<ItemMovement> movements) {
                 sent(actor, reservation);
+                queries.run(
+                        () -> mails.find(subjectId).map(MailRow::receiverId),
+                        participants.loop(),
+                        receiverId -> receiverId.ifPresent(SendMailHandler.this::notifyReceiver));
             }
 
             @Override
             public void refused(Enum<?> reason, String param) {
-                items.release(reservation);
-                refundSendToken(actor.characterId());
-                actor.port()
-                        .emit(MailRefused.builder()
-                                .action(MailAction.SEND)
-                                .reason(MailRefusal.of(reason))
-                                .param(param)
-                                .build());
-                participants.endTransaction(actor.characterId());
+                try {
+                    refundSendToken(actor.characterId());
+                    actor.port()
+                            .emit(MailRefused.builder()
+                                    .action(MailAction.SEND)
+                                    .reason(MailRefusal.of(reason))
+                                    .param(param)
+                                    .build());
+                } finally {
+                    end(actor, reservation);
+                }
             }
 
             @Override
@@ -199,10 +217,22 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
     }
 
     private void sent(MailActor actor, Reservation reservation) {
-        items.applyOutgoing(reservation);
-        actor.port().emit(MailSent.INSTANCE);
-        actor.port().emit(MailDone.of(MailNotice.SENT));
+        try {
+            items.applyOutgoing(reservation);
+            actor.port().emit(MailSent.INSTANCE);
+            actor.port().emit(MailDone.of(MailNotice.SENT));
+        } finally {
+            end(actor, reservation);
+        }
+    }
+
+    private void end(MailActor actor, Reservation reservation) {
+        items.release(reservation);
         participants.endTransaction(actor.characterId());
+    }
+
+    private void notifyReceiver(UUID receiverId) {
+        participants.online(receiverId).ifPresent(receiver -> receiver.port().emit(MailArrived.FRESH));
     }
 
     private boolean mailable(MailActor actor, List<ItemCount> attached) {

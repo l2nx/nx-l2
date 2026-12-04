@@ -22,8 +22,7 @@ import java.util.UUID;
 import lombok.Builder;
 
 /**
- * The receiver takes the attachments and pays the cash on delivery to the sender. A mail whose items were all
- * destroyed outside mail settles {@code DESTROYED} without charging anything.
+ * A mail whose items were all destroyed outside mail settles {@code DESTROYED} without charging anything.
  *
  * @param senderId the sender as read with the mail, {@code null} when deleted
  * @param codAdena the cash on delivery as read with the mail, {@code null} for none
@@ -80,7 +79,9 @@ public record ReceiveTransaction(
             final ItemTransfer paid = store.adena(Holder.inventory(receiver.characterId()), -cod, receiver.adena());
             context.recordAll(paid.movements());
             receiverRows.addAll(paid.rows());
-            stacks = afterAdenaChange(stacks, receiver.adena(), -cod);
+            stacks = stacks.stream()
+                    .map(stack -> MailWriter.afterAdenaChange(stack, receiver.adena(), -cod))
+                    .toList();
             final ItemTransfer earned = earned(store, cod);
             context.recordAll(earned.movements());
             senderRows.addAll(earned.rows());
@@ -105,16 +106,5 @@ public record ReceiveTransaction(
             }
             throw refusal;
         }
-    }
-
-    // The store writes an online row's absolute count from its state, so a second write to the adena row in the same
-    // transaction must start from the count the first one left.
-    private static List<ItemRowState> afterAdenaChange(List<ItemRowState> rows, ItemRowState adena, long delta) {
-        if (adena == null) {
-            return rows;
-        }
-        return rows.stream()
-                .map(row -> row.itemId().equals(adena.itemId()) ? row.withCount(row.count() + delta) : row)
-                .toList();
     }
 }

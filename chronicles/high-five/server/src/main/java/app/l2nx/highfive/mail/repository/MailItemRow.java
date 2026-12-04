@@ -13,16 +13,10 @@ import java.util.UUID;
 import lombok.Builder;
 
 /**
- * An item row as a value transaction committed it, or as memory holds an item created since its last save, for the
- * transaction to insert.
- *
  * @param count {@code 0} when the transaction deleted the row: all of it left
  * @param locationSlot {@code null} outside the inventory and the paperdoll
- * @param manaLeft {@code null} for an item without mana
- * @param expiresAt {@code null} for an item without a time limit
- * @param augmentationId {@code null} for an item without one
  * @param arrived the signed count the transaction moved into the row; {@code null} for a row read back outside the
- *     transaction (a replay), where only its state is known, and for a row still to insert
+ *     transaction (a replay), where only its state is known
  */
 @Builder(toBuilder = true)
 public record MailItemRow(

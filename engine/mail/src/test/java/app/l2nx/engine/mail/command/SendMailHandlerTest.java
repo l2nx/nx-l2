@@ -5,9 +5,12 @@
 package app.l2nx.engine.mail.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.ValueOutcome;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.mail.ItemCount;
@@ -20,6 +23,7 @@ import app.l2nx.engine.mail.fixture.FakeItems;
 import app.l2nx.engine.mail.fixture.FakeParticipants;
 import app.l2nx.engine.mail.fixture.FakeTransactions;
 import app.l2nx.engine.mail.fixture.ManualScheduler;
+import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailWriter;
 import app.l2nx.engine.mail.repository.SendTransaction;
 import app.l2nx.engine.mail.view.MailArrived;
@@ -59,6 +63,8 @@ class SendMailHandlerTest {
                 items,
                 new ValueTransactionSubmitter(transactions, scheduler),
                 new MailWriter(settings, null, null, null),
+                new BackgroundQueries(Runnable::run, scheduler),
+                mock(MailRepository.class),
                 clock);
     }
 
@@ -484,6 +490,44 @@ class SendMailHandlerTest {
     }
 
     @Nested
+    class InFlight {
+        @Test
+        void handle_shouldRefuseBusyAndKeepTheInterval_whenTheSenderIsInAnotherTransaction() {
+            give(FakeItems.ADENA, 10_000);
+            final SendMailHandler handler = handler(MailSettings.defaults());
+            participants.beginTransaction(sender.characterId());
+
+            handler.handle(sender, mail(List.of(), null));
+            participants.endTransaction(sender.characterId());
+            transactions.answer(committedTo(receiver));
+            handler.handle(sender, mail(List.of(), null));
+
+            assertThat(FakeParticipants.port(sender).events())
+                    .containsExactly(
+                            MailRefused.of(MailAction.SEND, MailRefusal.BUSY),
+                            MailSent.INSTANCE,
+                            MailDone.of(MailNotice.SENT));
+            assertThat(transactions.submitted()).hasSize(1);
+            assertThat(items.pending()).isFalse();
+        }
+
+        @Test
+        void handle_shouldReleaseAndEnd_whenApplyingTheCommitThrows() {
+            give(FakeItems.ADENA, 10_000);
+            final FakeItems.Item sword = give(SWORD, 1);
+            transactions.answer(committedTo(receiver));
+            items.failApply(new IllegalStateException("broken"));
+
+            assertThatThrownBy(() -> handler(MailSettings.defaults())
+                            .handle(sender, mail(List.of(new ItemCount(sword.handle(), 1)), null)))
+                    .hasMessage("broken");
+
+            assertThat(items.pending()).isFalse();
+            assertThat(participants.inFlight(sender.characterId())).isFalse();
+        }
+    }
+
+    @Nested
     class Outcome {
         @Test
         void handle_shouldApplyAndNotifyBoth_whenCommitted() {
@@ -498,7 +542,7 @@ class SendMailHandlerTest {
             assertThat(FakeParticipants.port(sender).events())
                     .containsExactly(MailSent.INSTANCE, MailDone.of(MailNotice.SENT));
             assertThat(FakeParticipants.port(receiver).events()).containsExactly(MailArrived.FRESH);
-            assertThat(participants.inFlight(sender.characterId())).isZero();
+            assertThat(participants.inFlight(sender.characterId())).isFalse();
         }
 
         @Test
@@ -527,7 +571,7 @@ class SendMailHandlerTest {
             assertThat(items.released()).hasSize(1);
             assertThat(items.pending()).isFalse();
             assertThat(FakeParticipants.port(sender).events()).containsExactly(expected);
-            assertThat(participants.inFlight(sender.characterId())).isZero();
+            assertThat(participants.inFlight(sender.characterId())).isFalse();
         }
 
         static Stream<Arguments> notCommitted() {
@@ -561,7 +605,7 @@ class SendMailHandlerTest {
             assertThat(items.appliedOutgoing()).hasSize(1);
             assertThat(FakeParticipants.port(sender).events())
                     .containsExactly(MailSent.INSTANCE, MailDone.of(MailNotice.SENT));
-            assertThat(participants.inFlight(sender.characterId())).isZero();
+            assertThat(participants.inFlight(sender.characterId())).isFalse();
         }
 
         @Test
@@ -582,12 +626,12 @@ class SendMailHandlerTest {
 
             assertThat(items.pending()).isTrue();
             assertThat(FakeParticipants.port(sender).events()).isEmpty();
-            assertThat(participants.inFlight(sender.characterId())).isOne();
+            assertThat(participants.inFlight(sender.characterId())).isTrue();
             assertThat(scheduler.delays())
                     .containsExactly(
                             Duration.ofSeconds(1),
                             Duration.ofSeconds(5),
-                            Duration.ofSeconds(30),
+                            Duration.ofSeconds(25),
                             Duration.ofSeconds(60),
                             Duration.ofSeconds(60));
 
@@ -596,7 +640,7 @@ class SendMailHandlerTest {
             assertThat(items.appliedOutgoing()).hasSize(1);
             assertThat(FakeParticipants.port(sender).events())
                     .containsExactly(MailSent.INSTANCE, MailDone.of(MailNotice.SENT));
-            assertThat(participants.inFlight(sender.characterId())).isZero();
+            assertThat(participants.inFlight(sender.characterId())).isFalse();
         }
     }
 }

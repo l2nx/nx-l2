@@ -819,7 +819,7 @@ login notification · `/mybirthday` user command · birthday-gated shop products
 | Chronicle | Present | Builds (evidence) | Difference                                                                                                                                                                                         |
 | --------- | ------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | no      | mobius-il         | — (only the unrelated `Q00432_BirthdayPartySong` quest)                                                                                                                                            |
-| High Five | yes     | nx-l2             | baseline: daily-reset task mails `AltBirthdayGift` to characters whose anniversary fell in the last 24 h; Alegria NPC (32600) exchanges the event hat                                              |
+| High Five | yes     | nx-l2             | baseline: daily-reset task mails `AltBirthdayGift` to every character whose last anniversary passed without a birthday mail (catch-up); Alegria NPC (32600) exchanges the event hat                                              |
 | Essence   | differs | mobius-ess        | birthday counter (`checkBirthDay`, `getBirthdays`), `MyBirthday` command, `MailType.BIRTHDAY`, prime-shop min/max birthday filters; no gift-mail task, `ExBirthdayPopup` is defined but never sent |
 
 Entry points
