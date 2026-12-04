@@ -525,8 +525,15 @@ class LoginServerLinkTest {
 
             assertTimeoutPreemptively(SHUTDOWN_TIMEOUT.dividedBy(2), link::shutdown);
 
-            assertThat(connection.received().next().getPublishListing().getStatus())
-                    .isEqualTo(GsLinkProto.ListingStatus.LISTING_STATUS_DOWN);
+            // shutdownNow races the half-close: the login server sees either the DOWN publish and the completion,
+            // or a cancellation, and marks the game server down on both.
+            final Status.Code end = connection.received().awaitEnd().getCode();
+            assertThat(end).isIn(Status.Code.OK, Status.Code.CANCELLED);
+            if (end == Status.Code.OK) {
+                assertThat(connection.received().remaining())
+                        .extracting(message -> message.getPublishListing().getStatus())
+                        .containsExactly(GsLinkProto.ListingStatus.LISTING_STATUS_DOWN);
+            }
             assertThat(channel.isShutdown()).isTrue();
         }
     }
