@@ -8,7 +8,6 @@ import app.l2nx.codec.Bodies;
 import app.l2nx.codec.Wire;
 import app.l2nx.protocol.game.p557.OptionalText;
 import io.netty.buffer.ByteBuf;
-import java.util.Objects;
 import lombok.Builder;
 
 /**
@@ -54,26 +53,26 @@ public record RequestHardWareInfo(
                 "RequestHardWareInfo",
                 body,
                 in -> RequestHardWareInfo.builder()
-                    .macAddress(OptionalText.read(in, MAX_TEXT))
-                    .windowsPlatformId(in.readIntLE())
-                    .windowsMajorVersion(in.readIntLE())
-                    .windowsMinorVersion(in.readIntLE())
-                    .windowsBuildNumber(in.readIntLE())
-                    .directxVersion(in.readIntLE())
-                    .directxRevision(in.readIntLE())
-                    .cpuName(OptionalText.read(in, MAX_TEXT))
-                    .cpuSpeed(in.readIntLE())
-                    .cpuCoreCount(in.readIntLE())
-                    .unknown1(in.readIntLE())
-                    .unknown2(in.readIntLE())
-                    .unknown3(in.readIntLE())
-                    .unknown4(in.readIntLE())
-                    .unknown5(in.readIntLE())
-                    .unknown6(in.readIntLE())
-                    .unknown7(in.readIntLE())
-                    .unknown8(in.readIntLE())
-                    .vgaName(OptionalText.read(in, MAX_TEXT))
-                    .vgaDriverVersion(OptionalText.read(in, MAX_TEXT))
+                        .macAddress(OptionalText.read(in, MAX_TEXT))
+                        .windowsPlatformId(in.readIntLE())
+                        .windowsMajorVersion(in.readIntLE())
+                        .windowsMinorVersion(in.readIntLE())
+                        .windowsBuildNumber(in.readIntLE())
+                        .directxVersion(in.readIntLE())
+                        .directxRevision(in.readIntLE())
+                        .cpuName(OptionalText.read(in, MAX_TEXT))
+                        .cpuSpeed(in.readIntLE())
+                        .cpuCoreCount(in.readIntLE())
+                        .unknown1(in.readIntLE())
+                        .unknown2(in.readIntLE())
+                        .unknown3(in.readIntLE())
+                        .unknown4(in.readIntLE())
+                        .unknown5(in.readIntLE())
+                        .unknown6(in.readIntLE())
+                        .unknown7(in.readIntLE())
+                        .unknown8(in.readIntLE())
+                        .vgaName(OptionalText.read(in, MAX_TEXT))
+                        .vgaDriverVersion(OptionalText.read(in, MAX_TEXT))
                         .build());
     }
 
