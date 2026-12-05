@@ -37,7 +37,6 @@ class ClientInfoPacketsTest {
     class RequestHardWareInfoCodec {
         private static final RequestHardWareInfo PACKET = RequestHardWareInfo.builder()
                 .macAddress("SYNTHETIC-ID-0001")
-                .unknown1(pattern(RequestHardWareInfo.UNKNOWN1_BYTES, 31))
                 .cpuName("Synthetic CPU 8-Core Model")
                 .cpuCoreCount(8)
                 .vgaName("Synthetic GPU 4000 Graphics")
@@ -46,14 +45,12 @@ class ClientInfoPacketsTest {
 
         @Test
         void decode_shouldReadAnEmptyTextAsNull() {
-            final String fixedAfterMac = zeros((6 * 4) + RequestHardWareInfo.UNKNOWN1_BYTES);
-            final String fixedAfterCpu = zeros(4 + 1 + (6 * 4) + 1 + (2 * 4) + 2);
+            final String fixedAfterMac = zeros(6 * 4);
+            final String fixedAfterCpu = zeros(10 * 4);
             final String body = s("") + fixedAfterMac + s("") + fixedAfterCpu + s("") + s("");
 
             assertThat(read(body, RequestHardWareInfo::decode))
-                    .isEqualTo(RequestHardWareInfo.builder()
-                            .unknown1(new byte[RequestHardWareInfo.UNKNOWN1_BYTES])
-                            .build());
+                    .isEqualTo(RequestHardWareInfo.builder().build());
         }
 
         @Test
@@ -68,14 +65,6 @@ class ClientInfoPacketsTest {
         void constructor_shouldRefuseAnEmptyText() {
             final RequestHardWareInfo.RequestHardWareInfoBuilder packet =
                     PACKET.toBuilder().cpuName("");
-
-            assertThatIllegalArgumentException().isThrownBy(packet::build);
-        }
-
-        @Test
-        void constructor_shouldRefuseAnUnknown1OfAnotherLength() {
-            final RequestHardWareInfo.RequestHardWareInfoBuilder packet =
-                    PACKET.toBuilder().unknown1(new byte[RequestHardWareInfo.UNKNOWN1_BYTES + 1]);
 
             assertThatIllegalArgumentException().isThrownBy(packet::build);
         }
