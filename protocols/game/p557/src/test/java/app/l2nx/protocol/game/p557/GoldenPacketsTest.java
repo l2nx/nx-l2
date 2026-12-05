@@ -15,10 +15,40 @@ import app.l2nx.protocol.game.p557.clientpackets.AuthLogin;
 import app.l2nx.protocol.game.p557.clientpackets.CharacterSelect;
 import app.l2nx.protocol.game.p557.clientpackets.EnterWorld;
 import app.l2nx.protocol.game.p557.clientpackets.ExAutoPlaySetting;
+import app.l2nx.protocol.game.p557.clientpackets.ExBrVipProductListReq;
+import app.l2nx.protocol.game.p557.clientpackets.ExRequestClassChangeVerifying;
+import app.l2nx.protocol.game.p557.clientpackets.ExSendSelectedQuestZoneID;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed2F5;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed312;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed319;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed329;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed32D;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed32F;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed331;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed333;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed335;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed337;
+import app.l2nx.protocol.game.p557.clientpackets.ExUnnamed348;
 import app.l2nx.protocol.game.p557.clientpackets.GameClientPacket;
+import app.l2nx.protocol.game.p557.clientpackets.GameGuardReply;
 import app.l2nx.protocol.game.p557.clientpackets.Logout;
 import app.l2nx.protocol.game.p557.clientpackets.ProtocolVersion;
+import app.l2nx.protocol.game.p557.clientpackets.RequestAdenLabBossInfo;
+import app.l2nx.protocol.game.p557.clientpackets.RequestAdenLabTranscendentProbability;
+import app.l2nx.protocol.game.p557.clientpackets.RequestAutoSoulShot;
+import app.l2nx.protocol.game.p557.clientpackets.RequestBRVersion;
+import app.l2nx.protocol.game.p557.clientpackets.RequestCreateSlotProbList;
+import app.l2nx.protocol.game.p557.clientpackets.RequestExTeleportUI;
+import app.l2nx.protocol.game.p557.clientpackets.RequestHardWareInfo;
+import app.l2nx.protocol.game.p557.clientpackets.RequestKeyMapping;
+import app.l2nx.protocol.game.p557.clientpackets.RequestManorList;
+import app.l2nx.protocol.game.p557.clientpackets.RequestPledgeCrest;
+import app.l2nx.protocol.game.p557.clientpackets.RequestPledgeInfo;
+import app.l2nx.protocol.game.p557.clientpackets.RequestPostItemFee;
 import app.l2nx.protocol.game.p557.clientpackets.RequestRestartPoint;
+import app.l2nx.protocol.game.p557.clientpackets.RequestSkillCoolTime;
+import app.l2nx.protocol.game.p557.clientpackets.RequestUserBanInfo;
+import app.l2nx.protocol.game.p557.clientpackets.RequestVipLuckGameInfo;
 import app.l2nx.protocol.game.p557.serverpackets.CharSelected;
 import app.l2nx.protocol.game.p557.serverpackets.CharSelectionInfo;
 import app.l2nx.protocol.game.p557.serverpackets.Die;
@@ -134,20 +164,98 @@ class GoldenPacketsTest {
         client(goldens, "Appearing", Appearing.INSTANCE, Appearing::decode);
         client(goldens, "AuthLogin", AUTH_LOGIN, AuthLogin::decode);
         client(goldens, "CharacterSelect", new CharacterSelect(2), CharacterSelect::decode);
-        client(goldens, "EnterWorld", EnterWorld.INSTANCE, EnterWorld::decode);
+        client(goldens, "EnterWorld", ENTER_WORLD, EnterWorld::decode);
         client(goldens, "ExAutoPlaySetting", AUTO_PLAY, ExAutoPlaySetting::decode);
+        client(goldens, "ExBrVipProductListReq", ExBrVipProductListReq.INSTANCE, ExBrVipProductListReq::decode);
+        client(
+                goldens,
+                "ExRequestClassChangeVerifying",
+                new ExRequestClassChangeVerifying(193),
+                ExRequestClassChangeVerifying::decode);
+        client(
+                goldens,
+                "ExSendSelectedQuestZoneID",
+                new ExSendSelectedQuestZoneID(-1),
+                ExSendSelectedQuestZoneID::decode);
+        client(goldens, "ExUnnamed2F5", new ExUnnamed2F5(7), ExUnnamed2F5::decode);
+        client(goldens, "ExUnnamed312", ExUnnamed312.INSTANCE, ExUnnamed312::decode);
+        client(goldens, "ExUnnamed319", ExUnnamed319.INSTANCE, ExUnnamed319::decode);
+        client(goldens, "ExUnnamed329", ExUnnamed329.INSTANCE, ExUnnamed329::decode);
+        client(goldens, "ExUnnamed32D", ExUnnamed32D.INSTANCE, ExUnnamed32D::decode);
+        client(goldens, "ExUnnamed32F", ExUnnamed32F.INSTANCE, ExUnnamed32F::decode);
+        client(goldens, "ExUnnamed331", new ExUnnamed331(1), ExUnnamed331::decode);
+        client(
+                goldens,
+                "ExUnnamed333",
+                ExUnnamed333.builder().unknown1(4).unknown2(5).build(),
+                ExUnnamed333::decode);
+        client(goldens, "ExUnnamed335", new ExUnnamed335(2), ExUnnamed335::decode);
+        client(goldens, "ExUnnamed337", new ExUnnamed337(3), ExUnnamed337::decode);
+        client(goldens, "ExUnnamed348", ExUnnamed348.INSTANCE, ExUnnamed348::decode);
+        client(
+                goldens,
+                "GameGuardReply",
+                new GameGuardReply(pattern(GameGuardReply.REPLY_BYTES, 21)),
+                GameGuardReply::decode);
         client(goldens, "Logout", Logout.INSTANCE, Logout::decode);
         client(
                 goldens,
                 "NetPing",
-                new app.l2nx.protocol.game.p557.clientpackets.NetPing(0x1234),
+                app.l2nx.protocol.game.p557.clientpackets.NetPing.builder()
+                        .token(0x1234)
+                        .unknown1(7)
+                        .unknown2(9)
+                        .build(),
                 app.l2nx.protocol.game.p557.clientpackets.NetPing::decode);
-        client(goldens, "ProtocolVersion", new ProtocolVersion(557), ProtocolVersion::decode);
+        client(goldens, "ProtocolVersion", PROTOCOL_VERSION, ProtocolVersion::decode);
+        client(
+                goldens,
+                "ProtocolVersionOnly",
+                ProtocolVersion.builder().version(557).aacBlock(new byte[0]).build(),
+                ProtocolVersion::decode);
+        client(goldens, "RequestAdenLabBossInfo", new RequestAdenLabBossInfo(1), RequestAdenLabBossInfo::decode);
+        client(
+                goldens,
+                "RequestAdenLabTranscendentProbability",
+                new RequestAdenLabTranscendentProbability(2),
+                RequestAdenLabTranscendentProbability::decode);
+        client(
+                goldens,
+                "RequestAutoSoulShot",
+                RequestAutoSoulShot.builder().itemId(5789).enable(true).type(2).build(),
+                RequestAutoSoulShot::decode);
+        client(goldens, "RequestBRVersion", new RequestBRVersion(3), RequestBRVersion::decode);
+        client(
+                goldens,
+                "RequestCreateSlotProbList",
+                new RequestCreateSlotProbList(3),
+                RequestCreateSlotProbList::decode);
+        client(goldens, "RequestExTeleportUI", RequestExTeleportUI.INSTANCE, RequestExTeleportUI::decode);
+        client(goldens, "RequestHardWareInfo", HARDWARE_INFO, RequestHardWareInfo::decode);
+        client(goldens, "RequestKeyMapping", RequestKeyMapping.INSTANCE, RequestKeyMapping::decode);
+        client(goldens, "RequestManorList", RequestManorList.INSTANCE, RequestManorList::decode);
+        client(
+                goldens,
+                "RequestPledgeCrest",
+                RequestPledgeCrest.builder().clanId(0x10000010).crestId(0x2001).build(),
+                RequestPledgeCrest::decode);
+        client(goldens, "RequestPledgeInfo", new RequestPledgeInfo(0x10000010), RequestPledgeInfo::decode);
+        client(goldens, "RequestPostItemFee", new RequestPostItemFee(List.of()), RequestPostItemFee::decode);
+        client(
+                goldens,
+                "RequestPostItemFeeItems",
+                new RequestPostItemFee(List.of(
+                        new RequestPostItemFee.Item(0x10000100, 1L),
+                        new RequestPostItemFee.Item(0x10000101, 5_000_000_000L))),
+                RequestPostItemFee::decode);
         client(
                 goldens,
                 "RequestRestartPoint",
                 new RequestRestartPoint(RequestRestartPoint.TOWN),
                 RequestRestartPoint::decode);
+        client(goldens, "RequestSkillCoolTime", RequestSkillCoolTime.INSTANCE, RequestSkillCoolTime::decode);
+        client(goldens, "RequestUserBanInfo", new RequestUserBanInfo(12345), RequestUserBanInfo::decode);
+        client(goldens, "RequestVipLuckGameInfo", RequestVipLuckGameInfo.INSTANCE, RequestVipLuckGameInfo::decode);
         return goldens;
     }
 
@@ -317,7 +425,51 @@ class GoldenPacketsTest {
             .loginOk1(3)
             .loginOk2(4)
             .language(1)
+            .extension(pattern(AuthLogin.MAX_EXTENSION, 90))
             .hwid(pattern(AuthLogin.HWID_BYTES, 3))
+            .build();
+
+    private static final ProtocolVersion PROTOCOL_VERSION = ProtocolVersion.builder()
+            .version(557)
+            .unknown1(0)
+            .playOk2(2)
+            .aacBlock(pattern(ProtocolVersion.AAC_BLOCK_BYTES, 5))
+            .build();
+
+    private static final EnterWorld ENTER_WORLD = EnterWorld.builder()
+            .tracert(pattern(EnterWorld.TRACERT_BYTES, 11))
+            .unknown1(1)
+            .unknown2(2)
+            .unknown3(3)
+            .unknown4(4)
+            .unknown5(pattern(EnterWorld.UNKNOWN5_BYTES, 17))
+            .unknown6(6)
+            .build();
+
+    private static final RequestHardWareInfo HARDWARE_INFO = RequestHardWareInfo.builder()
+            .macAddress("SYNTHETIC-ID-0001")
+            .windowsPlatformId(2)
+            .windowsMajorVersion(10)
+            .windowsMinorVersion(0)
+            .windowsBuildNumber(19045)
+            .directxVersion(12)
+            .directxRevision(1)
+            .unknown1(pattern(RequestHardWareInfo.UNKNOWN1_BYTES, 31))
+            .cpuName("Synthetic CPU 8-Core Model")
+            .cpuSpeed(3000)
+            .cpuCoreCount(8)
+            .unknown2(5)
+            .vgaCount(1)
+            .vgaPcxSpeed(16)
+            .physMemorySlot1(8192)
+            .physMemorySlot2(8192)
+            .physMemorySlot3(0)
+            .unknown3(2)
+            .videoMemory(4096)
+            .unknown4(6)
+            .vgaVersion(0x1234)
+            .vgaName("Synthetic GPU 4000 Graphics")
+            .vgaDriverVersion("10.2.3.4567")
             .build();
 
     private static final ExAutoPlaySetting AUTO_PLAY = ExAutoPlaySetting.builder()

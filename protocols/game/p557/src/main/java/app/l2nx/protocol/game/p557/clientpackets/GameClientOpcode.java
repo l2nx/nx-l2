@@ -13,8 +13,12 @@ public enum GameClientOpcode {
     CHARACTER_SELECT(0x12),
     AUTH_LOGIN(0x2B),
     APPEARING(0x3A),
+    PLEDGE_INFO(0x65),
+    PLEDGE_CREST(0x67),
     REQUEST_RESTART_POINT(0x7D),
-    NET_PING(0xB1);
+    REQUEST_SKILL_COOL_TIME(0xA6),
+    NET_PING(0xB1),
+    GAMEGUARD_REPLY(0xCB);
 
     private static final CodeTable<GameClientOpcode> BY_OPCODE = new CodeTable<>(values(), GameClientOpcode::opcode);
 

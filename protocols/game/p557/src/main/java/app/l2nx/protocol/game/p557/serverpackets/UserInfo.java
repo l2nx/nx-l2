@@ -7,6 +7,7 @@ package app.l2nx.protocol.game.p557.serverpackets;
 import app.l2nx.codec.Bodies;
 import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.codec.Wire;
+import app.l2nx.protocol.game.p557.OptionalText;
 import io.netty.buffer.ByteBuf;
 import java.util.Objects;
 import lombok.Builder;

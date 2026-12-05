@@ -6,8 +6,6 @@ package app.l2nx.protocol.game.p557.clientpackets;
 
 import static app.l2nx.codec.test.GoldenBytes.read;
 import static app.l2nx.codec.test.WireHex.d;
-import static app.l2nx.codec.test.WireHex.h;
-import static app.l2nx.codec.test.WireHex.zeros;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -19,13 +17,8 @@ class SessionPacketsTest {
     @Nested
     class NetPingCodec {
         @Test
-        void decode_shouldReadTheTokenAndIgnoreThePadding() {
-            assertThat(read(d(0x1234) + zeros(4), NetPing::decode)).isEqualTo(new NetPing(0x1234));
-        }
-
-        @Test
-        void decode_shouldFail_whenTheTokenIsMissing() {
-            assertThatThrownBy(() -> read(h(1), NetPing::decode)).isInstanceOf(PacketDecodeException.class);
+        void decode_shouldFail_whenTheBodyIsShorterThanTheStockForm() {
+            assertThatThrownBy(() -> read(d(0x1234) + d(7), NetPing::decode)).isInstanceOf(PacketDecodeException.class);
         }
     }
 

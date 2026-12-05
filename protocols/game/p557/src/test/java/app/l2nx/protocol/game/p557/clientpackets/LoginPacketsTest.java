@@ -21,9 +21,41 @@ import org.junit.jupiter.api.Test;
 class LoginPacketsTest {
     @Nested
     class ProtocolVersionCodec {
+        private static final ProtocolVersion PACKET = ProtocolVersion.builder()
+                .version(557)
+                .unknown1(0)
+                .playOk2(2)
+                .aacBlock(pattern(ProtocolVersion.AAC_BLOCK_BYTES, 5))
+                .build();
+
         @Test
-        void decode_shouldReadTheVersionAndIgnoreTheTail() {
-            assertThat(read(d(557) + zeros(268), ProtocolVersion::decode)).isEqualTo(new ProtocolVersion(557));
+        void decode_shouldReadOnlyTheVersion_whenTheBodyIsShorterThanTheStockForm() {
+            assertThat(read(d(267) + zeros(256), ProtocolVersion::decode))
+                    .isEqualTo(ProtocolVersion.builder()
+                            .version(267)
+                            .aacBlock(new byte[0])
+                            .build());
+        }
+
+        @Test
+        void constructor_shouldRefuseAnAacBlockOfAnotherLength() {
+            final ProtocolVersion.ProtocolVersionBuilder packet =
+                    PACKET.toBuilder().aacBlock(new byte[ProtocolVersion.AAC_BLOCK_BYTES - 1]);
+
+            assertThatIllegalArgumentException().isThrownBy(packet::build);
+        }
+
+        @Test
+        void constructor_shouldRefuseFieldsAfterTheVersion_whenTheAacBlockIsEmpty() {
+            final ProtocolVersion.ProtocolVersionBuilder packet =
+                    PACKET.toBuilder().aacBlock(new byte[0]);
+
+            assertThatIllegalArgumentException().isThrownBy(packet::build);
+        }
+
+        @Test
+        void toString_shouldPrintNeitherTheSessionKeyNorTheAacBlock() {
+            assertThat(PACKET.toString()).isEqualTo("ProtocolVersion[version=557]");
         }
     }
 
@@ -38,14 +70,22 @@ class LoginPacketsTest {
                 .loginOk1(3)
                 .loginOk2(4)
                 .language(1)
+                .extension(new byte[0])
                 .hwid(HWID)
                 .build();
 
         @Test
-        void decode_shouldTakeTheLastBytesAsTheHwid_whenAClientExtensionPrecedesIt() {
-            final String body = s("alice") + KEYS + d(1) + hex(pattern(12, 90)) + hex(HWID);
+        void decode_shouldReadAnEmptyExtension_whenTheHwidFollowsTheLanguage() {
+            final String body = s("alice") + KEYS + d(1) + hex(HWID);
 
             assertThat(read(body, AuthLogin::decode)).isEqualTo(PACKET);
+        }
+
+        @Test
+        void decode_shouldFail_whenTheExtensionIsLongerThanAnyClientSends() {
+            final String body = s("alice") + KEYS + d(1) + zeros(AuthLogin.MAX_EXTENSION + 1) + hex(HWID);
+
+            assertThatThrownBy(() -> read(body, AuthLogin::decode)).isInstanceOf(PacketDecodeException.class);
         }
 
         @Test
@@ -63,6 +103,14 @@ class LoginPacketsTest {
         }
 
         @Test
+        void constructor_shouldRefuseAnExtensionLongerThanAnyClientSends() {
+            final AuthLogin.AuthLoginBuilder packet =
+                    PACKET.toBuilder().extension(new byte[AuthLogin.MAX_EXTENSION + 1]);
+
+            assertThatIllegalArgumentException().isThrownBy(packet::build);
+        }
+
+        @Test
         void constructor_shouldRefuseAHwidOfAnotherLength() {
             final AuthLogin.AuthLoginBuilder packet = PACKET.toBuilder().hwid(new byte[16]);
 
@@ -77,9 +125,35 @@ class LoginPacketsTest {
 
     @Nested
     class EnterWorldCodec {
+        private static final EnterWorld PACKET = EnterWorld.builder()
+                .tracert(pattern(EnterWorld.TRACERT_BYTES, 11))
+                .unknown1(1)
+                .unknown2(2)
+                .unknown3(3)
+                .unknown4(4)
+                .unknown5(pattern(EnterWorld.UNKNOWN5_BYTES, 17))
+                .unknown6(6)
+                .build();
+
         @Test
-        void decode_shouldIgnoreTheBody() {
-            assertThat(read(zeros(104), EnterWorld::decode)).isSameAs(EnterWorld.INSTANCE);
+        void decode_shouldFail_whenTheBodyIsShorterThanTheStockForm() {
+            assertThatThrownBy(() -> read(zeros(103), EnterWorld::decode)).isInstanceOf(PacketDecodeException.class);
+        }
+
+        @Test
+        void constructor_shouldRefuseBlocksOfAnotherLength() {
+            final EnterWorld.EnterWorldBuilder tracert =
+                    PACKET.toBuilder().tracert(new byte[EnterWorld.TRACERT_BYTES - 1]);
+            final EnterWorld.EnterWorldBuilder unknown5 =
+                    PACKET.toBuilder().unknown5(new byte[EnterWorld.UNKNOWN5_BYTES + 1]);
+
+            assertThatIllegalArgumentException().isThrownBy(tracert::build);
+            assertThatIllegalArgumentException().isThrownBy(unknown5::build);
+        }
+
+        @Test
+        void toString_shouldPrintNoneOfTheClientValues() {
+            assertThat(PACKET.toString()).isEqualTo("EnterWorld[]");
         }
     }
 }

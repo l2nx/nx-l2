@@ -2,31 +2,35 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.protocol.game.p557.serverpackets;
+package app.l2nx.protocol.game.p557;
 
 import app.l2nx.codec.Wire;
 import io.netty.buffer.ByteBuf;
 
 /** A text the wire sends empty when there is none, such as a title: {@code null} in the records. */
-final class OptionalText {
+public final class OptionalText {
     private OptionalText() {}
 
-    static String requireNotEmpty(String text, String field) {
+    public static String requireNotEmpty(String text, String field) {
         if ((text != null) && text.isEmpty()) {
             throw new IllegalArgumentException(field + " is empty: null means none");
         }
         return text;
     }
 
-    static String read(ByteBuf in) {
+    public static String read(ByteBuf in) {
         return emptyToNull(Wire.readString(in));
     }
 
-    static String readSized(ByteBuf in) {
+    public static String read(ByteBuf in, int maxChars) {
+        return emptyToNull(Wire.readString(in, maxChars));
+    }
+
+    public static String readSized(ByteBuf in) {
         return emptyToNull(Wire.readSizedString(in));
     }
 
-    static void writeSized(ByteBuf out, String text) {
+    public static void writeSized(ByteBuf out, String text) {
         if (text == null) {
             out.writeShortLE(0);
         } else {
@@ -34,7 +38,7 @@ final class OptionalText {
         }
     }
 
-    static int units(String text) {
+    public static int units(String text) {
         return (text == null) ? 0 : text.length();
     }
 

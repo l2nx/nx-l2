@@ -371,7 +371,9 @@ conditional fields and nested loops and has no Java writer.
   the login to the world (`ProtocolVersion` to `EnterWorld`), the heartbeat (`NetPing`), the character's status
   (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`), the characters and clans in sight
   (`ExCharInfo`, `PledgeInfo`), the session commands
-  (`Logout`, `RequestRestartPoint`, `Appearing`, `ExAutoPlaySetting`) and the server's closing packets. A record
+  (`Logout`, `RequestRestartPoint`, `Appearing`, `ExAutoPlaySetting`), the requests the stock client sends while the
+  world loads and while it idles (§8 [Stock client forms of `p557`](#stock-client-forms-of-p557)) and the server's
+  closing packets. A record
   carries only the fields its reference sources settle: what follows them is ignored on read and not sent on write
   (the tail of `CharSelected`), and a value no source gives is written as 0 (the last bytes of `KeyPacket`).
   `UserInfo` reads its components up to the inventory limit (`0x15`) and skips the unmodelled ones by their size,
@@ -400,10 +402,15 @@ of the client itself, which matches the Mobius Essence 542 enum names for every 
   headless sessions, its protocol adapter); the server reads them and may ignore them.
   - **Rejected: stock values as record defaults.** It would publish values of one machine and anti-cheat in an
     open-source module as if they were the protocol's, and every consumer would send the same fingerprint.
-- **Decoding is strict on the stock form,** except `ProtocolVersion`: a client of another protocol sends only the
-  version and must still get its refusal, so the fields after the version are read when the body has them and are
-  `0` and empty otherwise. `AuthLogin` keeps the bytes between the language and the HWID as `extension` (0 to 12 bytes
-  seen; the stock client sends 12).
+- **Decoding is strict on the stock form,** except `ProtocolVersion`: a body shorter than the stock form is a
+  `PacketDecodeException`, and bytes after it are ignored, as in every other record. A client of another protocol
+  sends only the version and must still get its refusal, so the fields after the version of `ProtocolVersion` are read
+  when the body has them all and are `0` and empty otherwise; a record with an empty AAC block and other non-zero
+  fields cannot be built, since its encoding would drop them. `AuthLogin` keeps the bytes between the language and the
+  HWID as `extension`, 0 to 12 bytes (the stock client sends 12); more is a `PacketDecodeException`.
+- **The hardware strings** of `RequestHardWareInfo` follow the empty title: an empty string on the wire reads as `null`
+  and `null` writes an empty string. No source settles their length; decoding caps each at 256 characters, far above
+  any machine name the captures show (§5).
 - **Golden bytes are synthetic.** The golden table of the module holds bodies of the stock length with made-up values:
   captured bytes carry a login, a character, keys and the machine's identity, and this repository is public. Parity
   with a capture is checked by the consumer that holds it.
