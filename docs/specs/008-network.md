@@ -369,7 +369,7 @@ conditional fields and nested loops and has no Java writer.
   Essence 557 client, shared by its server adapter ([#28](https://github.com/l2nx/nx-l2/issues/28)) and by external
   clients. `p557` holds what a session needs from
   the login to the world (`ProtocolVersion` to `EnterWorld`), the heartbeat (`NetPing`), the character's status
-  (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`), the characters and clans in sight
+  (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`, `ExUserInfoInvenWeight`, `AbnormalStatusUpdate`), the characters and clans in sight
   (`ExCharInfo`, `PledgeInfo`), the session commands
   (`Logout`, `RequestRestartPoint`, `Appearing`, `ExAutoPlaySetting`), the requests the stock client sends while the
   world loads and while it idles (§8 [Stock client forms of `p557`](#stock-client-forms-of-p557)) and the server's

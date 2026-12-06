@@ -8,6 +8,7 @@ import app.l2nx.codec.CodeTable;
 import io.netty.buffer.ByteBuf;
 
 public enum GameServerExOpcode {
+    EX_USER_INFO_INVEN_WEIGHT(0x169),
     EX_CHAR_INFO(0x257),
     EX_ITEM_SCORE(0x390);
 

@@ -8,11 +8,13 @@ import io.netty.buffer.ByteBuf;
 
 /** Writes its opcode and body; the frame header in front of it is the caller's. */
 public sealed interface GameServerPacket
-        permits CharSelected,
+        permits AbnormalStatusUpdate,
+                CharSelected,
                 CharSelectionInfo,
                 Die,
                 ExCharInfo,
                 ExItemScore,
+                ExUserInfoInvenWeight,
                 KeyPacket,
                 LogOutOk,
                 NetPing,

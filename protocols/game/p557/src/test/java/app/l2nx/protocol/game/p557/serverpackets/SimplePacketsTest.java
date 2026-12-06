@@ -31,4 +31,14 @@ class SimplePacketsTest {
 
         assertThat(read(frame.substring(2), PledgeInfo::read)).isEqualTo(packet);
     }
+
+    @Test
+    void exUserInfoInvenWeight_shouldMatchTheCapturedFrame() {
+        final String captured = "fe6901" + "a5ef7910" + "24130000" + "266a6100";
+
+        final ExUserInfoInvenWeight actual = read(captured.substring(6), ExUserInfoInvenWeight::read);
+
+        assertThat(actual).isEqualTo(new ExUserInfoInvenWeight(0x1079efa5, 0x1324, 0x616a26));
+        assertThat(written(actual::write)).isEqualTo(captured);
+    }
 }
