@@ -17,13 +17,16 @@ public sealed interface GameServerPacket
                 ExUserInfoInvenWeight,
                 KeyPacket,
                 LogOutOk,
+                MoveToLocation,
                 NetPing,
                 PledgeInfo,
                 Revive,
                 ServerClose,
                 ServerCloseSocket,
                 StatusUpdate,
+                StopMove,
                 TeleportToLocation,
-                UserInfo {
+                UserInfo,
+                ValidateLocation {
     void write(ByteBuf out);
 }

@@ -76,12 +76,7 @@ public record AbnormalStatusUpdate(List<Abnormal> abnormals) implements GameServ
 
     /** @param remainingSec null for an abnormal without a duration (an aura or a toggle) */
     @Builder(toBuilder = true)
-    public record Abnormal(
-            int skillId,
-            int skillLevel,
-            int skillSubLevel,
-            int abnormalType,
-            Integer remainingSec) {
+    public record Abnormal(int skillId, int skillLevel, int skillSubLevel, int abnormalType, Integer remainingSec) {
         public Abnormal {
             if ((skillLevel < 0) || (skillLevel > 0xFFFF) || (skillSubLevel < 0) || (skillSubLevel > 0xFFFF)) {
                 throw new IllegalArgumentException(
