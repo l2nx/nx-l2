@@ -9,6 +9,7 @@ import io.netty.buffer.ByteBuf;
 /** Writes its opcode and body; the frame header in front of it is the caller's. */
 public sealed interface GameServerPacket
         permits AbnormalStatusUpdate,
+                ActionFail,
                 CharSelected,
                 CharSelectionInfo,
                 Die,

@@ -41,4 +41,14 @@ class SimplePacketsTest {
         assertThat(actual).isEqualTo(new ExUserInfoInvenWeight(0x1079efa5, 0x1324, 0x616a26));
         assertThat(written(actual::write)).isEqualTo(captured);
     }
+
+    @Test
+    void actionFail_shouldMatchTheServerLayout() {
+        final String frame = "1f" + "00000000";
+
+        final ActionFail actual = read(frame.substring(2), ActionFail::read);
+
+        assertThat(actual).isEqualTo(new ActionFail(0));
+        assertThat(written(actual::write)).isEqualTo(frame);
+    }
 }

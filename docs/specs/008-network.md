@@ -370,7 +370,7 @@ conditional fields and nested loops and has no Java writer.
   clients. `p557` holds what a session needs from
   the login to the world (`ProtocolVersion` to `EnterWorld`), the heartbeat (`NetPing`), the character's status
   (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`, `ExUserInfoInvenWeight`, `AbnormalStatusUpdate`), movement (`MoveToLocation`, `StopMove`, `ValidateLocation`), the characters and clans in sight
-  (`ExCharInfo`, `PledgeInfo`), the session commands
+  (`ExCharInfo`, `PledgeInfo`), a refused request (`ActionFail`), the session commands
   (`Logout`, `RequestRestartPoint`, `Appearing`, `ExAutoPlaySetting`), the requests the stock client sends while the
   world loads and while it idles (§8 [Stock client forms of `p557`](#stock-client-forms-of-p557)) and the server's
   closing packets. A record
