@@ -16,6 +16,8 @@ public sealed interface GameServerPacket
                 ExCharInfo,
                 ExItemScore,
                 ExUserInfoInvenWeight,
+                InventoryUpdate,
+                ItemList,
                 KeyPacket,
                 LogOutOk,
                 MoveToLocation,
