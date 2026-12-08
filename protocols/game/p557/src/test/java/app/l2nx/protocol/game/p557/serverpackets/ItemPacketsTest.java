@@ -8,13 +8,17 @@ import static app.l2nx.codec.test.GoldenBytes.read;
 import static app.l2nx.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import app.l2nx.codec.PacketDecodeException;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/** Frames captured from an Essence 557 server after entering the world, a fresh character with nine items. */
+/**
+ * Frames captured from an Essence 557 server after entering the world: a fresh character with nine items, and a
+ * level 15 character with twenty items, armor worn, recorded by a headless session.
+ */
 class ItemPacketsTest {
     private static final String HEADER = "11010000000009000000";
 
@@ -35,6 +39,40 @@ class ItemPacketsTest {
     private static final String INVENTORY_UPDATE =
             "2100010000000100000002000200dc6509111a67010004dc01000000000000050000000000000000000000000001ffff"
                     + "fffff1d8ffff010000feff0000000000000000000000000000";
+
+    private static final String RECORDED_HEADER = "11010000000014000000";
+
+    private static final String RECORDED_PAGE =
+            "110214000000140000000200416c4210ab720100000100000000000000050000000000000000000000000001ffffffff"
+                    + "f1d8ffff010000feff000000000000000000000000000002003a6c42109a290000010500000000000000050000000000"
+                    + "000000000000000001fffffffff1d8ffff010000feff000000000000000000000000000002003b6c421079620a000201"
+                    + "00000000000000050000000000000000000000000001fffffffff1d8ffff010000feff00000000000000000000000000"
+                    + "000200396c421092600a0003c800000000000000050000000000000000000000000001fffffffff1d8ffff010000feff"
+                    + "00000000000000000000000000000200af7d421017670100044903000000000000050000000000000000000000000001"
+                    + "fffffffff1d8ffff010000feff000000000000000000000000000002003c6c42107f610a000501000000000000000500"
+                    + "00000000000000000000000001ffffffff00000000010000feff000000000000000000000000000002003d6c42103381"
+                    + "010006e803000000000000050000000000000000000000000001fffffffff1d8ffff010000feff000000000000000000"
+                    + "00000000000200406c4210b6740100ff0100000000000000000001000040000000000000000001fffffffff1d8ffff01"
+                    + "0000feff000000000000000000000000000002004e89421039000000079c000000000000000400000000000000000000"
+                    + "00000001fffffffff1d8ffff010000feff000000000000000000000000000002001b9542100867010008e80300000000"
+                    + "0000050000000000000000000000000001fffffffff1d8ffff010000feff00000000000000000000000000000200f09f"
+                    + "42100ac20000090600000000000000050000000000000000000000000001fffffffff1d8ffff010000feff0000000000"
+                    + "000000000000000000020057d54210aa8001000a0100000000000000020000000600000000000000000001fffffffff1"
+                    + "d8ffff010000feff000000000000000000000000000002003e6c42107a040000ff010000000000000001000100000400"
+                    + "0000000000000001fffffffff1d8ffff010000feff0000000000000000000000000000020058d54210ab8001000b0100"
+                    + "000000000000020000000600000000000000000001fffffffff1d8ffff010000feff0000000000000000000000000000"
+                    + "02003f6c42107b040000ff0100000000000000010001000008000000000000000001fffffffff1d8ffff010000feff00"
+                    + "00000000000000000000000000020059d54210ac8001000c0100000000000000020000003000000000000000000001ff"
+                    + "fffffff1d8ffff010000feff000000000000000000000000000002005ad54210ad8001000d0100000000000000020000"
+                    + "003000000000000000000001fffffffff1d8ffff010000feff000000000000000000000000000002005bd54210ae8001"
+                    + "000e0100000000000000020000000800000000000000000001fffffffff1d8ffff010000feff00000000000000000000"
+                    + "0000000002002f0443101b6301000f6400000000000000050000000000000000000000000001fffffffff1d8ffff0100"
+                    + "00feff0000000000000000000000000000020030044310d70b000010f401000000000000050000000000000000000000"
+                    + "000001fffffffff1d8ffff010000feff0000000000000000000000000000";
+
+    private static final String RECORDED_REMOVAL =
+            "21000100000001000000030002003c6c42107f610a00000000000000000000050000000000000000000000000001ffff"
+                    + "ffff00000000010000feff0000000000000000000000000000";
 
     @Nested
     class ItemListCodec {
@@ -74,6 +112,22 @@ class ItemPacketsTest {
         }
 
         @Test
+        void read_shouldMatchTheRecordedPage_whenTheCharacterWearsArmor() {
+            final ItemList.Page actual = (ItemList.Page) read(RECORDED_PAGE.substring(2), ItemList::read);
+
+            assertThat(read(RECORDED_HEADER.substring(2), ItemList::read))
+                    .isEqualTo(new ItemList.Header(false, null, List.of(), 20));
+            assertThat(actual.total()).isEqualTo(20);
+            assertThat(actual.items()).hasSize(20);
+            assertThat(actual.items())
+                    .filteredOn(item -> item.equipped() == 1)
+                    .extracting(Item::itemId, Item::type2, Item::bodyPart)
+                    .containsExactlyInAnyOrder(
+                            tuple(95414, 0, 0x4000L), tuple(1146, 1, 0x400L), tuple(1147, 1, 0x800L));
+            assertThat(written(actual::write)).isEqualTo(RECORDED_PAGE);
+        }
+
+        @Test
         void read_shouldReadTheItemBlock_whenTheHeaderCarriesIt() {
             final ItemList.Header header = new ItemList.Header(true, 1, List.of(57, 1060), 3);
 
@@ -101,6 +155,20 @@ class ItemPacketsTest {
                     .extracting(Item::objectId, Item::itemId, Item::count)
                     .containsExactly(0x110965dc, 91930, 476L);
             assertThat(written(actual::write)).isEqualTo(INVENTORY_UPDATE);
+        }
+
+        @Test
+        void read_shouldMatchTheRecordedRemoval() {
+            final InventoryUpdate actual = read(RECORDED_REMOVAL.substring(2), InventoryUpdate::read);
+
+            assertThat(actual.changes())
+                    .singleElement()
+                    .extracting(
+                            InventoryUpdate.Change::type,
+                            change -> change.item().itemId(),
+                            change -> change.item().count())
+                    .containsExactly(InventoryUpdate.ChangeType.REMOVED, 680319, 0L);
+            assertThat(written(actual::write)).isEqualTo(RECORDED_REMOVAL);
         }
 
         @Test
