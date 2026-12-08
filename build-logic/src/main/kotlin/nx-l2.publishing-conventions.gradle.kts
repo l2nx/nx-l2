@@ -12,7 +12,7 @@ val libs = versionCatalogs.named("libs")
 group = "app.l2nx"
 // The published modules release together under one protocols/vX.Y.Z tag; the publish workflow refuses a tag that
 // differs from this fallback, since the modules pin each other by it.
-version = providers.gradleProperty("protocols.version").getOrElse("0.7.1")
+version = providers.gradleProperty("protocols.version").getOrElse("0.8.0")
 
 // The Spring Boot BOM manages versions inside this build only: on implementation it would reach the published
 // metadata as a platform every consumer imports. The POM gets the resolved versions instead (versionMapping below).

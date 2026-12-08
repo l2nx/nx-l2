@@ -45,7 +45,10 @@ public sealed interface GameClientPacket
                 RequestPostItemFee,
                 RequestRestartPoint,
                 RequestSkillCoolTime,
+                RequestTargetCanceld,
                 RequestUserBanInfo,
-                RequestVipLuckGameInfo {
+                ExUserBookmark,
+                RequestVipLuckGameInfo,
+                ValidatePosition {
     void encode(ByteBuf out);
 }
