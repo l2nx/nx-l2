@@ -132,6 +132,7 @@ class ItemPacketsTest {
                     .attribute(new Item.Attribute(0, 150, List.of(0, 0, 0, 0, 0, 0)))
                     .visualId(9999)
                     .ensoul(new Item.Ensoul(List.of(11, 12), List.of(30)))
+                    .reuseDelaySec(30)
                     .petEvolve(new Item.PetEvolve(1, 2, 0, 0, 16025, 1_000_000L))
                     .blessed(true)
                     .build();
@@ -141,12 +142,26 @@ class ItemPacketsTest {
         }
 
         @Test
+        void read_shouldReadTheReuseDelay_whenTheMaskCarriesIt() {
+            final String frame = "0201000000010000001000" + "07000000b319000000" + "0100000000000000" + "0500"
+                    + "0000" + "0000000000000000" + "0000" + "00" + "ffffffff" + "f1d8ffff" + "01" + "0000"
+                    + "1e000000";
+
+            final ItemList.Page actual = (ItemList.Page) read(frame, ItemList::read);
+
+            assertThat(actual.items().getFirst())
+                    .extracting(Item::itemId, Item::count, Item::reuseDelaySec)
+                    .containsExactly(6579, 1L, 30);
+            assertThat(written(actual::write)).isEqualTo("11" + frame);
+        }
+
+        @Test
         void read_shouldRefuse_whenTheMaskHasAnUnknownPart() {
-            final String frame = PAGE.substring(2).replaceFirst("0200a8ef7910", "1200a8ef7910");
+            final String frame = PAGE.substring(2).replaceFirst("0200a8ef7910", "2200a8ef7910");
 
             assertThatThrownBy(() -> read(frame, ItemList::read))
                     .isInstanceOf(PacketDecodeException.class)
-                    .hasMessageContaining("0x12");
+                    .hasMessageContaining("0x22");
         }
     }
 }

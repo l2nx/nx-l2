@@ -27,6 +27,7 @@ import lombok.Builder;
  * @param attribute null when the item carries no element block
  * @param visualId null when the item has no appearance change
  * @param ensoul null when the item carries no soul crystal block
+ * @param reuseDelaySec remaining reuse of the item in seconds, null when the server sends no reuse part
  * @param petEvolve null when the item is not a pet control item with evolve data
  */
 @Builder(toBuilder = true)
@@ -49,15 +50,17 @@ public record Item(
         Attribute attribute,
         Integer visualId,
         Ensoul ensoul,
+        Integer reuseDelaySec,
         PetEvolve petEvolve,
         boolean blessed) {
     private static final int AUGMENTATION = 0x01;
     private static final int ATTRIBUTE = 0x02;
     private static final int VISUAL_ID = 0x04;
     private static final int ENSOUL = 0x08;
+    private static final int REUSE_DELAY = 0x10;
     private static final int PET_EVOLVE = 0x40;
     private static final int BLESSED = 0x80;
-    private static final int KNOWN = AUGMENTATION | ATTRIBUTE | VISUAL_ID | ENSOUL | PET_EVOLVE | BLESSED;
+    private static final int KNOWN = AUGMENTATION | ATTRIBUTE | VISUAL_ID | ENSOUL | REUSE_DELAY | PET_EVOLVE | BLESSED;
 
     static final int MIN_BYTES = 45;
 
@@ -93,6 +96,9 @@ public record Item(
         }
         if ((mask & ENSOUL) != 0) {
             item.ensoul(new Ensoul(options(in), options(in)));
+        }
+        if ((mask & REUSE_DELAY) != 0) {
+            item.reuseDelaySec(in.readIntLE());
         }
         if ((mask & PET_EVOLVE) != 0) {
             item.petEvolve(new PetEvolve(
@@ -142,6 +148,9 @@ public record Item(
             writeOptions(out, ensoul.regular());
             writeOptions(out, ensoul.special());
         }
+        if (reuseDelaySec != null) {
+            out.writeIntLE(reuseDelaySec);
+        }
         if (petEvolve != null) {
             out.writeIntLE(petEvolve.evolve());
             out.writeIntLE(petEvolve.nameId());
@@ -160,6 +169,7 @@ public record Item(
                 | ((attribute != null) ? ATTRIBUTE : 0)
                 | ((visualId != null) ? VISUAL_ID : 0)
                 | ((ensoul != null) ? ENSOUL : 0)
+                | ((reuseDelaySec != null) ? REUSE_DELAY : 0)
                 | ((petEvolve != null) ? PET_EVOLVE : 0)
                 | (blessed ? BLESSED : 0);
     }
