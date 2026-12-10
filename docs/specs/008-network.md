@@ -370,7 +370,7 @@ conditional fields and nested loops and has no Java writer.
   clients. `p557` holds what a session needs from
   the login to the world (`ProtocolVersion` to `EnterWorld`), the heartbeat (`NetPing`), the character's status
   (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`, `ExUserInfoInvenWeight`, `AbnormalStatusUpdate`), movement (`MoveToLocation`, `StopMove`, `ValidateLocation`, `ValidatePosition`), the characters and clans in sight
-  (`ExCharInfo`, `PledgeInfo`), the inventory (`ItemList`, `InventoryUpdate`), casts (`MagicSkillUse`, `MagicSkillCanceled`), teleport bookmarks
+  (`ExCharInfo`, `PledgeInfo`, `NpcInfo`), combat (`Attack`, `MagicSkillLaunched`), automatic use of items (`ExAutoSoulShot`), the inventory (`ItemList`, `InventoryUpdate`), casts (`MagicSkillUse`, `MagicSkillCanceled`), teleport bookmarks
   (`ExGetBookMarkInfo` and the client's `ExUserBookmark` decoder, which tells `RequestBookMarkSlotInfo` and `RequestTeleportBookMark`
   apart by the sub-id and answers `null` for a sub-id without a record),
   a refused request (`ActionFail`), the server's messages (`SystemMessage`), the session commands

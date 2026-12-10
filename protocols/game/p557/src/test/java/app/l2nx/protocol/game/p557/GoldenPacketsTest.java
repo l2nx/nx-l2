@@ -49,15 +49,19 @@ import app.l2nx.protocol.game.p557.clientpackets.RequestRestartPoint;
 import app.l2nx.protocol.game.p557.clientpackets.RequestSkillCoolTime;
 import app.l2nx.protocol.game.p557.clientpackets.RequestUserBanInfo;
 import app.l2nx.protocol.game.p557.clientpackets.RequestVipLuckGameInfo;
+import app.l2nx.protocol.game.p557.serverpackets.Attack;
 import app.l2nx.protocol.game.p557.serverpackets.CharSelected;
 import app.l2nx.protocol.game.p557.serverpackets.CharSelectionInfo;
 import app.l2nx.protocol.game.p557.serverpackets.Die;
+import app.l2nx.protocol.game.p557.serverpackets.ExAutoSoulShot;
 import app.l2nx.protocol.game.p557.serverpackets.ExCharInfo;
 import app.l2nx.protocol.game.p557.serverpackets.ExItemScore;
 import app.l2nx.protocol.game.p557.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p557.serverpackets.KeyPacket;
 import app.l2nx.protocol.game.p557.serverpackets.LogOutOk;
+import app.l2nx.protocol.game.p557.serverpackets.MagicSkillLaunched;
 import app.l2nx.protocol.game.p557.serverpackets.NetPing;
+import app.l2nx.protocol.game.p557.serverpackets.NpcInfo;
 import app.l2nx.protocol.game.p557.serverpackets.PledgeInfo;
 import app.l2nx.protocol.game.p557.serverpackets.Revive;
 import app.l2nx.protocol.game.p557.serverpackets.ServerClose;
@@ -143,15 +147,29 @@ class GoldenPacketsTest {
 
     private static Map<String, Golden> goldens() {
         final Map<String, Golden> goldens = new HashMap<>();
+        server(goldens, "Attack", ATTACK, Attack::read);
+        server(goldens, "AttackTwoHitsFromMobiusLayout", ATTACK_TWO_HITS, Attack::read);
         server(goldens, "CharSelected", CHAR_SELECTED, CharSelected::read);
         server(goldens, "CharSelectionInfo", CHAR_SELECTION_INFO, CharSelectionInfo::read);
         server(goldens, "Die", DIE, Die::read);
+        server(
+                goldens,
+                "ExAutoSoulShot",
+                ExAutoSoulShot.builder().itemId(91930).state(3).type(1).build(),
+                ExAutoSoulShot::read);
         server(goldens, "ExCharInfo", EX_CHAR_INFO, ExCharInfo::read);
         server(goldens, "ExItemScore", EX_ITEM_SCORE, ExItemScore::read);
         server(goldens, "KeyPacket", KEY, KeyPacket::read);
         server(goldens, "KeyPacketRefused", KeyPacket.REFUSED, KeyPacket::read);
         server(goldens, "LogOutOk", LogOutOk.INSTANCE, LogOutOk::read);
+        server(goldens, "MagicSkillLaunched", MAGIC_SKILL_LAUNCHED, MagicSkillLaunched::read);
         server(goldens, "NetPing", new NetPing(0x1234), NetPing::read);
+        server(goldens, "NpcInfo", NPC_INFO, NpcInfo::read);
+        server(goldens, "NpcInfoEmptyName", NPC_INFO_EMPTY_NAME, NpcInfo::read);
+        server(goldens, "NpcInfoEquippedWithTitle", NPC_INFO_EQUIPPED_WITH_TITLE, NpcInfo::read);
+        server(goldens, "NpcInfoEveryComponentFromMobiusLayout", NPC_INFO_EVERY_COMPONENT, NpcInfo::read);
+        server(goldens, "NpcInfoSummonInClan", NPC_INFO_SUMMON_IN_CLAN, NpcInfo::read);
+        server(goldens, "NpcInfoWithoutVisualState", NPC_INFO_WITHOUT_VISUAL_STATE, NpcInfo::read);
         server(goldens, "PledgeInfo", PLEDGE_INFO, PledgeInfo::read);
         server(goldens, "Revive", new Revive(0x10000001), Revive::read);
         server(goldens, "ServerClose", ServerClose.INSTANCE, ServerClose::read);
@@ -269,6 +287,47 @@ class GoldenPacketsTest {
         goldens.put(Direction.CLIENT + " " + name, new Golden(packet, reader));
     }
 
+    private static final Attack ATTACK = Attack.builder()
+            .attackerId(0x10000101)
+            .soulshotVisualSubstitute(0)
+            .hits(List.of(Attack.Hit.builder()
+                    .targetId(0x10000002)
+                    .damage(0)
+                    .flags(Attack.Hit.MISSED)
+                    .grade(1)
+                    .build()))
+            .x(67369)
+            .y(110211)
+            .z(-3710)
+            .targetX(67440)
+            .targetY(110215)
+            .targetZ(-3710)
+            .build();
+
+    private static final Attack ATTACK_TWO_HITS = Attack.builder()
+            .attackerId(0x10000101)
+            .soulshotVisualSubstitute(1)
+            .hits(List.of(
+                    Attack.Hit.builder()
+                            .targetId(0x10000002)
+                            .damage(120)
+                            .flags(Attack.Hit.SHOT_USED)
+                            .grade(2)
+                            .build(),
+                    Attack.Hit.builder()
+                            .targetId(0x10000003)
+                            .damage(95)
+                            .flags(Attack.Hit.CRITICAL | Attack.Hit.SHOT_USED)
+                            .grade(2)
+                            .build()))
+            .x(-71338)
+            .y(258271)
+            .z(-3104)
+            .targetX(-71300)
+            .targetY(258300)
+            .targetZ(-3104)
+            .build();
+
     private static final CharSelected CHAR_SELECTED = CharSelected.builder()
             .name("Alice")
             .objectId(0x10000001)
@@ -335,6 +394,239 @@ class GoldenPacketsTest {
             .key(bytes("0102030405060708"))
             .encrypted(true)
             .serverId(3)
+            .build();
+
+    private static final MagicSkillLaunched MAGIC_SKILL_LAUNCHED = MagicSkillLaunched.builder()
+            .castingType(0)
+            .objectId(0x10000101)
+            .skillId(4072)
+            .skillLevel(6)
+            .targetIds(List.of(0x10000001, 0x10000101))
+            .build();
+
+    private static final NpcInfo NPC_INFO = NpcInfo.builder()
+            .objectId(0x10000101)
+            .spawnAnimation(0)
+            .mask(0xEDBC1CF008L)
+            .attackable(true)
+            .relations(0L)
+            .npcId(20050)
+            .position(NpcInfo.Position.builder().x(-54304).y(116288).z(-3136).build())
+            .heading(23963)
+            .attackCastSpeed(NpcInfo.AttackCastSpeed.builder()
+                    .attackSpeed(333)
+                    .castSpeed(330)
+                    .build())
+            .speedMultipliers(NpcInfo.SpeedMultipliers.builder()
+                    .movement(1.0f)
+                    .attackSpeed(1.21f)
+                    .build())
+            .alive(true)
+            .running(false)
+            .petEvolutionId(0)
+            .currentHp(1265L)
+            .currentMp(234)
+            .maxHp(1265L)
+            .maxMp(234)
+            .visualState(4)
+            .showName(true)
+            .abnormalVisualEffects(List.of())
+            .build();
+
+    private static final NpcInfo NPC_INFO_EQUIPPED_WITH_TITLE = NpcInfo.builder()
+            .objectId(0x10000102)
+            .spawnAnimation(0)
+            .mask(0xEDFC1CF208L)
+            .attackable(false)
+            .relations(0L)
+            .title("Начальник Стражи")
+            .npcId(30332)
+            .position(NpcInfo.Position.builder().x(-14368).y(121225).z(-2968).build())
+            .heading(15672)
+            .attackCastSpeed(NpcInfo.AttackCastSpeed.builder()
+                    .attackSpeed(333)
+                    .castSpeed(330)
+                    .build())
+            .speedMultipliers(NpcInfo.SpeedMultipliers.builder()
+                    .movement(1.0f)
+                    .attackSpeed(1.21f)
+                    .build())
+            .equipment(NpcInfo.Equipment.builder()
+                    .rightHandId(129)
+                    .armorId(0)
+                    .leftHandId(102)
+                    .build())
+            .alive(true)
+            .running(false)
+            .petEvolutionId(0)
+            .currentHp(4229L)
+            .currentMp(28731)
+            .maxHp(4229L)
+            .maxMp(28731)
+            .visualState(4)
+            .showName(true)
+            .abnormalVisualEffects(List.of())
+            .build();
+
+    private static final NpcInfo NPC_INFO_SUMMON_IN_CLAN = NpcInfo.builder()
+            .objectId(0x10000103)
+            .spawnAnimation(0)
+            .mask(0xEDFC1CF278L)
+            .attackable(false)
+            .relations(0L)
+            .title("Spectre")
+            .npcId(16128)
+            .position(NpcInfo.Position.builder().x(148946).y(21121).z(-2054).build())
+            .heading(9942)
+            .attackCastSpeed(NpcInfo.AttackCastSpeed.builder()
+                    .attackSpeed(972)
+                    .castSpeed(961)
+                    .build())
+            .speedMultipliers(NpcInfo.SpeedMultipliers.builder()
+                    .movement(1.4777777f)
+                    .attackSpeed(3.5236666f)
+                    .build())
+            .equipment(NpcInfo.Equipment.builder()
+                    .rightHandId(687012)
+                    .armorId(0)
+                    .leftHandId(0)
+                    .build())
+            .alive(true)
+            .running(true)
+            .petEvolutionId(16128)
+            .currentHp(16496L)
+            .currentMp(5452)
+            .maxHp(16496L)
+            .maxMp(5515)
+            .pvpFlag(0)
+            .reputation(0)
+            .clan(NpcInfo.Clan.builder()
+                    .clanId(0x10000010)
+                    .crestId(8193)
+                    .largeCrestId(0)
+                    .allianceId(0)
+                    .allianceCrestId(0)
+                    .build())
+            .visualState(4)
+            .showName(true)
+            .abnormalVisualEffects(List.of(440))
+            .build();
+
+    private static final NpcInfo NPC_INFO_WITHOUT_VISUAL_STATE = NpcInfo.builder()
+            .objectId(0x10000104)
+            .spawnAnimation(0)
+            .mask(0xEDBC1CF268L)
+            .attackable(false)
+            .relations(0L)
+            .title("Alice")
+            .npcId(15608)
+            .position(NpcInfo.Position.builder().x(147535).y(22713).z(-1976).build())
+            .heading(2683)
+            .attackCastSpeed(NpcInfo.AttackCastSpeed.builder()
+                    .attackSpeed(434)
+                    .castSpeed(400)
+                    .build())
+            .speedMultipliers(NpcInfo.SpeedMultipliers.builder()
+                    .movement(0.954023f)
+                    .attackSpeed(1.4666667f)
+                    .build())
+            .alive(true)
+            .running(true)
+            .petEvolutionId(0)
+            .currentHp(7363L)
+            .currentMp(3874)
+            .maxHp(7363L)
+            .maxMp(3874)
+            .pvpFlag(0)
+            .reputation(0)
+            .visualState(0)
+            .abnormalVisualEffects(List.of())
+            .build();
+
+    private static final NpcInfo NPC_INFO_EMPTY_NAME = NpcInfo.builder()
+            .objectId(0x10000105)
+            .spawnAnimation(0)
+            .mask(0xFDBC1CF008L)
+            .attackable(false)
+            .relations(0L)
+            .npcId(18551)
+            .position(NpcInfo.Position.builder().x(133693).y(7460).z(-4320).build())
+            .heading(59450)
+            .attackCastSpeed(NpcInfo.AttackCastSpeed.builder()
+                    .attackSpeed(333)
+                    .castSpeed(330)
+                    .build())
+            .speedMultipliers(NpcInfo.SpeedMultipliers.builder()
+                    .movement(1.0f)
+                    .attackSpeed(1.21f)
+                    .build())
+            .alive(true)
+            .running(false)
+            .petEvolutionId(0)
+            .currentHp(4800L)
+            .currentMp(2873)
+            .maxHp(4800L)
+            .maxMp(2873)
+            .visualState(4)
+            .showName(true)
+            .abnormalVisualEffects(List.of())
+            .build();
+
+    private static final NpcInfo NPC_INFO_EVERY_COMPONENT = NpcInfo.builder()
+            .objectId(0x10000106)
+            .spawnAnimation(2)
+            .mask(0xFFFFFFFFF8L)
+            .attackable(true)
+            .relations(0x0102030405060708L)
+            .title("Guard")
+            .npcId(20050)
+            .position(NpcInfo.Position.builder().x(-71338).y(258271).z(-3104).build())
+            .heading(16384)
+            .vehicleId(0x10000201)
+            .attackCastSpeed(NpcInfo.AttackCastSpeed.builder()
+                    .attackSpeed(333)
+                    .castSpeed(330)
+                    .build())
+            .speedMultipliers(NpcInfo.SpeedMultipliers.builder()
+                    .movement(1.0f)
+                    .attackSpeed(1.25f)
+                    .build())
+            .equipment(NpcInfo.Equipment.builder()
+                    .rightHandId(158)
+                    .armorId(0)
+                    .leftHandId(18)
+                    .build())
+            .alive(true)
+            .running(true)
+            .swimOrFly(2)
+            .team(1)
+            .enchantEffect(3)
+            .flying(1)
+            .cloneObjectId(0x10000202)
+            .petEvolutionId(4)
+            .displayEffect(5)
+            .transformationId(6)
+            .currentHp(5000000000L)
+            .currentMp(700)
+            .maxHp(6000000000L)
+            .maxMp(800)
+            .summoned(2)
+            .followInfo(NpcInfo.FollowInfo.builder().unknown1(7).unknown2(8).build())
+            .name("Grunt")
+            .nameNpcStringId(1000001)
+            .titleNpcStringId(1000002)
+            .pvpFlag(1)
+            .reputation(-120)
+            .clan(NpcInfo.Clan.builder()
+                    .clanId(0x10000010)
+                    .crestId(8193)
+                    .largeCrestId(8194)
+                    .allianceId(0x10000020)
+                    .allianceCrestId(8195)
+                    .build())
+            .visualState(7)
+            .showName(true)
+            .abnormalVisualEffects(List.of(440, 7))
             .build();
 
     private static final PledgeInfo PLEDGE_INFO = PledgeInfo.builder()
