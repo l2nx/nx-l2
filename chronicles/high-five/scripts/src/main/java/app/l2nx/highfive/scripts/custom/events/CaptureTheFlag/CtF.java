@@ -43,7 +43,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.entity.zone.ZoneForm;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -162,13 +161,7 @@ public class CtF extends Event {
 
     private static final Location MANAGER_SPAWN_LOC = new Location(83425, 148585, -3406, 32938);
     private static final Location BLUE_BUFFER_SPAWN_LOC = new Location(147450, 46913, -3400, 49000);
-    private static final ZoneForm BLUE_SPAWN_LOC =
-            ZoneManager.getInstance().getZoneByName("blue_team_spawn").getZone();
-    private static final ZoneType BLUE_PEACE_ZONE = ZoneManager.getInstance().getZoneByName("colosseum_peace1");
     private static final Location RED_BUFFER_SPAWN_LOC = new Location(151545, 46528, -3400, 16000);
-    private static final ZoneForm RED_SPAWN_LOC =
-            ZoneManager.getInstance().getZoneByName("red_team_spawn").getZone();
-    private static final ZoneType RED_PEACE_ZONE = ZoneManager.getInstance().getZoneByName("colosseum_peace2");
 
     // Settings
     private static final int REGISTRATION_TIME = 10; // Minutes
@@ -197,11 +190,20 @@ public class CtF extends Event {
     private final Lock BLUE_LOCK = new ReentrantLock();
     private final Lock RED_LOCK = new ReentrantLock();
 
+    private static final String BLUE_PEACE_ZONE = "colosseum_peace1";
+    private static final String RED_PEACE_ZONE = "colosseum_peace2";
+    private static final String BLUE_TEAM_SPAWN = "blue_team_spawn";
+    private static final String RED_TEAM_SPAWN = "red_team_spawn";
+
+    private static ZoneType zone(String name) {
+        return ZoneManager.getInstance().getZoneByName(name);
+    }
+
     private CtF() {
         addTalkId(MANAGER, BLUE_TEAM_HEADQUARTERS, RED_TEAM_HEADQUARTERS);
         addFirstTalkId(MANAGER, BLUE_TEAM_HEADQUARTERS, RED_TEAM_HEADQUARTERS);
-        addExitZoneId(BLUE_PEACE_ZONE.getId(), RED_PEACE_ZONE.getId());
-        addEnterZoneId(BLUE_PEACE_ZONE.getId(), RED_PEACE_ZONE.getId());
+        addExitZoneId(zone(BLUE_PEACE_ZONE).getId(), zone(RED_PEACE_ZONE).getId());
+        addEnterZoneId(zone(BLUE_PEACE_ZONE).getId(), zone(RED_PEACE_ZONE).getId());
 
         loadSchedules(HTML_PATH + "config.xml");
     }
@@ -337,14 +339,16 @@ public class CtF extends Event {
                         BLUE_TEAM.add(participant);
                         PVP_WORLD.addAllowed(participant);
                         participant.leaveParty();
-                        participant.teleToLocation(BLUE_SPAWN_LOC.getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
+                        participant.teleToLocation(
+                                zone(BLUE_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
                         participant.setTeam(Team.BLUE);
                         team = false;
                     } else {
                         RED_TEAM.add(participant);
                         PVP_WORLD.addAllowed(participant);
                         participant.leaveParty();
-                        participant.teleToLocation(RED_SPAWN_LOC.getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
+                        participant.teleToLocation(
+                                zone(RED_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
                         participant.setTeam(Team.RED);
                         team = true;
                     }
@@ -655,7 +659,8 @@ public class CtF extends Event {
                 if (player.isDead() && player.isOnEvent()) {
                     if (BLUE_TEAM.contains(player)) {
                         player.setIsPendingRevive(true);
-                        player.teleToLocation(BLUE_SPAWN_LOC.getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
+                        player.teleToLocation(
+                                zone(BLUE_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
 
                         // Make player invulnerable for 30 seconds.
                         GHOST_WALKING.getSkill().applyEffects(player, player);
@@ -664,7 +669,8 @@ public class CtF extends Event {
                         resetActivityTimers(player); // In case player died in peace zone.
                     } else if (RED_TEAM.contains(player)) {
                         player.setIsPendingRevive(true);
-                        player.teleToLocation(RED_SPAWN_LOC.getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
+                        player.teleToLocation(
+                                zone(RED_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
 
                         // Make player invulnerable for 30 seconds.
                         GHOST_WALKING.getSkill().applyEffects(player, player);
@@ -872,30 +878,32 @@ public class CtF extends Event {
             final Player player = creature.asPlayer();
             if (player.isOnEvent()) {
                 // Kick enemy players.
-                if ((zone == BLUE_PEACE_ZONE) && (creature.getTeam() == Team.RED)) {
-                    creature.teleToLocation(RED_SPAWN_LOC.getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
+                if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)) {
+                    creature.teleToLocation(
+                            zone(RED_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
                     sendScreenMessage(player, "Entering the enemy headquarters is prohibited!", 7);
                 }
 
-                if ((zone == RED_PEACE_ZONE) && (creature.getTeam() == Team.BLUE)) {
-                    creature.teleToLocation(BLUE_SPAWN_LOC.getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
+                if ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE)) {
+                    creature.teleToLocation(
+                            zone(BLUE_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
                     sendScreenMessage(player, "Entering the enemy headquarters is prohibited!", 7);
                 }
 
                 // Start inactivity check.
                 if (creature.isPlayer()
                         && //
-                        (((zone == BLUE_PEACE_ZONE) && (creature.getTeam() == Team.BLUE))
+                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE))
                                 || //
-                                ((zone == RED_PEACE_ZONE) && (creature.getTeam() == Team.RED)))) {
+                                ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)))) {
                     resetActivityTimers(player);
                 }
 
                 if (playerIsCarrier(player)
                         && //
-                        (((zone == BLUE_PEACE_ZONE) && (creature.getTeam() == Team.RED))
+                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED))
                                 || //
-                                ((zone == RED_PEACE_ZONE) && (creature.getTeam() == Team.BLUE)))) {
+                                ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE)))) {
                     removeFlagCarrier(player);
                     enemyTeamFlag(player);
 

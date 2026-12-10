@@ -43,11 +43,15 @@ public class QueenShyeed extends Script {
     private static final int RESPAWN = 86400000; // 24 h
     private static final int RANDOM_RESPAWN = 43200000; // 12 h
 
-    // Zones
     // private static final EffectZone MOB_BUFF_ZONE = ZoneManager.getInstance().getZoneById(200103, EffectZone.class);
-    private static final EffectZone MOB_BUFF_DISPLAY_ZONE =
-            ZoneManager.getInstance().getZoneById(200104, EffectZone.class);
-    private static final EffectZone PC_BUFF_ZONE = ZoneManager.getInstance().getZoneById(200105, EffectZone.class);
+
+    private static EffectZone pcBuffZone() {
+        return ZoneManager.getInstance().getZoneById(200105, EffectZone.class);
+    }
+
+    private static EffectZone mobBuffDisplayZone() {
+        return ZoneManager.getInstance().getZoneById(200104, EffectZone.class);
+    }
 
     private QueenShyeed() {
         addKillId(SHYEED);
@@ -77,7 +81,7 @@ public class QueenShyeed extends Script {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.SHYEED_S_CRY_IS_STEADILY_DYING_DOWN);
         startRespawn();
-        PC_BUFF_ZONE.setEnabled(true);
+        pcBuffZone().setEnabled(true);
     }
 
     private void spawnShyeed() {
@@ -90,10 +94,10 @@ public class QueenShyeed extends Script {
 
         final Npc npc = addSpawn(SHYEED, SHYEED_LOC, false, 0);
         startQuestTimer("despawn", 10800000, npc, null);
-        PC_BUFF_ZONE.setEnabled(false);
+        pcBuffZone().setEnabled(false);
 
         // MOB_BUFF_ZONE.setEnabled(true);
-        MOB_BUFF_DISPLAY_ZONE.setEnabled(true);
+        mobBuffDisplayZone().setEnabled(true);
     }
 
     private void startRespawn() {
@@ -103,7 +107,7 @@ public class QueenShyeed extends Script {
         startQuestTimer("respawn", respawnTime, null, null);
 
         // MOB_BUFF_ZONE.setEnabled(false);
-        MOB_BUFF_DISPLAY_ZONE.setEnabled(false);
+        mobBuffDisplayZone().setEnabled(false);
     }
 
     public static void main(String[] args) {

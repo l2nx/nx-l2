@@ -120,10 +120,6 @@ public class Antharas extends Script {
     private static final SkillHolder ANTHARAS_FEAR_SHORT = new SkillHolder(5092, 1); // Antharas Terror (short).
     private static final SkillHolder ANTHARAS_METEOR = new SkillHolder(5093, 1); // Antharas Meteor.
 
-    // Zone.
-    private static final NoRestartZone ANTHARAS_NEST_ZONE =
-            ZoneManager.getInstance().getZoneById(70050, NoRestartZone.class); // Antharas Nest zone.
-
     // Grand boss status.
     private static final int STATUS_ALIVE = 0;
     private static final int STATUS_WAITING = 1;
@@ -197,6 +193,10 @@ public class Antharas extends Script {
     private static int primaryAttackerHate = 0;
     private static int secondaryAttackerHate = 0;
     private static int tertiaryAttackerHate = 0;
+
+    private static NoRestartZone nestZone() {
+        return ZoneManager.getInstance().getZoneById(70050, NoRestartZone.class);
+    }
 
     /**
      * Instantiates Antharas AI and restores persisted state from GrandBossManager.
@@ -275,7 +275,7 @@ public class Antharas extends Script {
                     htmlText = "13001-01.html";
                 } else if (status == STATUS_IN_FIGHT) {
                     htmlText = "13001-02.html";
-                } else if (ANTHARAS_NEST_ZONE.getPlayerCount() >= MAX_PEOPLE) {
+                } else if (nestZone().getPlayerCount() >= MAX_PEOPLE) {
                     htmlText = "13001-04.html";
                 } else if (player.isInParty()) {
                     final Party party = player.getParty();
@@ -287,7 +287,7 @@ public class Antharas extends Script {
                         htmlText = "13001-05.html";
                     } else if (!hasQuestItems(player, ANTHARAS_STONE_ITEM_ID)) {
                         htmlText = "13001-03.html";
-                    } else if (group.getMemberCount() > (MAX_PEOPLE - ANTHARAS_NEST_ZONE.getPlayerCount())) {
+                    } else if (group.getMemberCount() > (MAX_PEOPLE - nestZone().getPlayerCount())) {
                         htmlText = "13001-04.html";
                     } else {
                         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -333,7 +333,7 @@ public class Antharas extends Script {
                 antharasBoss.teleToLocation(ANTHARAS_SPAWN_LOCATION);
                 setStatus(STATUS_IN_FIGHT);
                 lastAttackTime = ClockBridge.gameMillis();
-                ANTHARAS_NEST_ZONE.broadcastPacket(new PlaySound("BS02_A"));
+                nestZone().broadcastPacket(new PlaySound("BS02_A"));
                 startQuestTimer(EVENT_CAMERA_1, 23, antharasBoss, null);
                 break;
             }
@@ -342,8 +342,7 @@ public class Antharas extends Script {
                     break;
                 }
 
-                ANTHARAS_NEST_ZONE.broadcastPacket(
-                        new SpecialCamera(npc, 700, 13, -19, 0, 10000, 20000, 0, 0, 0, 0, 0));
+                nestZone().broadcastPacket(new SpecialCamera(npc, 700, 13, -19, 0, 10000, 20000, 0, 0, 0, 0, 0));
                 startQuestTimer(EVENT_CAMERA_2, 3000, npc, null);
                 break;
             }
@@ -352,8 +351,7 @@ public class Antharas extends Script {
                     break;
                 }
 
-                ANTHARAS_NEST_ZONE.broadcastPacket(
-                        new SpecialCamera(npc, 700, 13, 0, 6000, 10000, 20000, 0, 0, 0, 0, 0));
+                nestZone().broadcastPacket(new SpecialCamera(npc, 700, 13, 0, 6000, 10000, 20000, 0, 0, 0, 0, 0));
                 startQuestTimer(EVENT_CAMERA_3, 10000, npc, null);
                 break;
             }
@@ -362,8 +360,8 @@ public class Antharas extends Script {
                     break;
                 }
 
-                ANTHARAS_NEST_ZONE.broadcastPacket(new SpecialCamera(npc, 3700, 0, -3, 0, 10000, 10000, 0, 0, 0, 0, 0));
-                ANTHARAS_NEST_ZONE.broadcastPacket(new SocialAction(npc.getObjectId(), 1));
+                nestZone().broadcastPacket(new SpecialCamera(npc, 3700, 0, -3, 0, 10000, 10000, 0, 0, 0, 0, 0));
+                nestZone().broadcastPacket(new SocialAction(npc.getObjectId(), 1));
                 startQuestTimer(EVENT_CAMERA_4, 200, npc, null);
                 startQuestTimer(EVENT_SOCIAL, 5200, npc, null);
                 break;
@@ -373,8 +371,7 @@ public class Antharas extends Script {
                     break;
                 }
 
-                ANTHARAS_NEST_ZONE.broadcastPacket(
-                        new SpecialCamera(npc, 1100, 0, -3, 22000, 10000, 30000, 0, 0, 0, 0, 0));
+                nestZone().broadcastPacket(new SpecialCamera(npc, 1100, 0, -3, 22000, 10000, 30000, 0, 0, 0, 0, 0));
                 startQuestTimer(EVENT_CAMERA_5, 10800, npc, null);
                 break;
             }
@@ -383,8 +380,7 @@ public class Antharas extends Script {
                     break;
                 }
 
-                ANTHARAS_NEST_ZONE.broadcastPacket(
-                        new SpecialCamera(npc, 1100, 0, -3, 300, 10000, 7000, 0, 0, 0, 0, 0));
+                nestZone().broadcastPacket(new SpecialCamera(npc, 1100, 0, -3, 300, 10000, 7000, 0, 0, 0, 0, 0));
                 startQuestTimer(EVENT_START_MOVE, 1900, npc, null);
                 break;
             }
@@ -393,7 +389,7 @@ public class Antharas extends Script {
                     break;
                 }
 
-                ANTHARAS_NEST_ZONE.broadcastPacket(new SocialAction(npc.getObjectId(), 2));
+                nestZone().broadcastPacket(new SocialAction(npc.getObjectId(), 2));
                 break;
             }
             case EVENT_START_MOVE: {
@@ -410,11 +406,12 @@ public class Antharas extends Script {
                         4000,
                         nearbyPlayer -> nearbyPlayer.isHero() && GrandBossConfig.ANTHARAS_RECOGNIZE_HERO,
                         nearbyPlayer -> {
-                            ANTHARAS_NEST_ZONE.broadcastPacket(new ExShowScreenMessage(
-                                    NpcStringId.S1_YOU_CANNOT_HOPE_TO_DEFEAT_ME_WITH_YOUR_MEAGER_STRENGTH,
-                                    2,
-                                    4000,
-                                    nearbyPlayer.getName()));
+                            nestZone()
+                                    .broadcastPacket(new ExShowScreenMessage(
+                                            NpcStringId.S1_YOU_CANNOT_HOPE_TO_DEFEAT_ME_WITH_YOUR_MEAGER_STRENGTH,
+                                            2,
+                                            4000,
+                                            nearbyPlayer.getName()));
                         });
 
                 npc.getAI().setIntentionMoveTo(ANTHARAS_MOVE_TARGET_LOCATION);
@@ -453,7 +450,7 @@ public class Antharas extends Script {
 
                 if ((lastAttackTime + INACTIVITY_LIMIT) < ClockBridge.gameMillis()) {
                     setStatus(STATUS_ALIVE);
-                    for (Creature creature : ANTHARAS_NEST_ZONE.getCharactersInside()) {
+                    for (Creature creature : nestZone().getCharactersInside()) {
                         if (creature == null) {
                             continue;
                         }
@@ -526,7 +523,7 @@ public class Antharas extends Script {
                 break;
             }
             case EVENT_CLEAR_ZONE: {
-                for (Creature creature : ANTHARAS_NEST_ZONE.getCharactersInside()) {
+                for (Creature creature : nestZone().getCharactersInside()) {
                     if (creature == null) {
                         continue;
                     }
@@ -629,7 +626,7 @@ public class Antharas extends Script {
             case EVENT_DESPAWN_MINIONS: {
                 if (getStatus() == STATUS_IN_FIGHT) {
                     minionCount = 0;
-                    for (Creature creature : ANTHARAS_NEST_ZONE.getCharactersInside()) {
+                    for (Creature creature : nestZone().getCharactersInside()) {
                         if ((creature != null)
                                 && creature.isNpc()
                                 && ((creature.getId() == ANTHARAS_BEHEMOTH_ID)
@@ -657,7 +654,7 @@ public class Antharas extends Script {
                     cancelQuestTimer(EVENT_TID_FEAR_MOVE_TIMEOVER, antharasBoss, null);
                     cancelQuestTimer(EVENT_TID_FEAR_COOLTIME, antharasBoss, null);
 
-                    for (Creature creature : ANTHARAS_NEST_ZONE.getCharactersInside()) {
+                    for (Creature creature : nestZone().getCharactersInside()) {
                         if (creature == null) {
                             continue;
                         }
@@ -723,7 +720,7 @@ public class Antharas extends Script {
         } else if (npcId == ANTHARAS_NPC_ID) {
             lastAttackTime = ClockBridge.gameMillis();
 
-            if (!ANTHARAS_NEST_ZONE.isCharacterInZone(attacker) || (getStatus() != STATUS_IN_FIGHT)) {
+            if (!nestZone().isCharacterInZone(attacker) || (getStatus() != STATUS_IN_FIGHT)) {
                 log.warn("Player {} attacked Antharas in invalid conditions!", attacker.getName());
                 attacker.teleToLocation(80464, 152294, -3534);
             }
@@ -757,7 +754,7 @@ public class Antharas extends Script {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final int npcId = npc.getId();
         if (npcId == ANTHARAS_NPC_ID) {
-            if ((killer == null) || !ANTHARAS_NEST_ZONE.isCharacterInZone(killer)) {
+            if ((killer == null) || !nestZone().isCharacterInZone(killer)) {
                 log.warn(
                         "Antharas was killed by {} outside of nest zone. Forcing death handling.",
                         ((killer != null) ? killer.getName() : "unknown"));
@@ -765,8 +762,8 @@ public class Antharas extends Script {
 
             antharasBoss = null;
             notifyEvent(EVENT_DESPAWN_MINIONS, null, null);
-            ANTHARAS_NEST_ZONE.broadcastPacket(new SpecialCamera(npc, 1200, 20, -10, 0, 10000, 13000, 0, 0, 0, 0, 0));
-            ANTHARAS_NEST_ZONE.broadcastPacket(new PlaySound("BS01_D"));
+            nestZone().broadcastPacket(new SpecialCamera(npc, 1200, 20, -10, 0, 10000, 13000, 0, 0, 0, 0, 0));
+            nestZone().broadcastPacket(new PlaySound("BS01_D"));
             addSpawn(ANTHARAS_TELEPORT_CUBE_ID, 177615, 114941, -7709, 0, false, TELEPORT_CUBE_DURATION);
 
             final long baseIntervalMillis = GrandBossConfig.ANTHARAS_SPAWN_INTERVAL * 3600000L;
@@ -787,7 +784,7 @@ public class Antharas extends Script {
             resetFightState();
         } else if ((npcId == ANTHARAS_BEHEMOTH_ID)
                 && (killer != null)
-                && ANTHARAS_NEST_ZONE.isCharacterInZone(killer)) {
+                && nestZone().isCharacterInZone(killer)) {
             minionCount--;
         }
     }

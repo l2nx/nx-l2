@@ -116,7 +116,6 @@ class ClanHallTest {
                     Named.of("getDesc", ClanHall::getDesc),
                     Named.of("getLocation", ClanHall::getLocation),
                     Named.of("getZone", ClanHall::getZone),
-                    Named.of("setZone", h -> h.setZone(null)),
                     Named.of("isFree", ClanHall::isFree),
                     Named.of("getDoors", ClanHall::getDoors),
                     Named.of("addDoor", h -> h.addDoor(null)),

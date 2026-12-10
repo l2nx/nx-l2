@@ -1,4 +1,5 @@
 #
-#Wed Oct 21 22:56:47 CEST 2026
+#Thu Dec 10 22:25:48 CET 2026
 a\ repository\ lives\ in\ the\ repository\ package\ of\ its\ slice=aa26011f-44b3-4ed9-8674-dcb580eac375
+no\ fields\ that\ are\ declared\ in\ classes\ that\ are\ game\ code,\ not\ off-loop\ types\ should\ have\ raw\ type\ a\ concurrent\ collection,\ atomic,\ lock,\ synchronizer\ or\ executor\ type\ or\ should\ have\ modifier\ VOLATILE\ and\ no\ classes\ that\ are\ game\ code,\ not\ off-loop\ types\ should\ call\ code\ unit\ where\ a\ constructor\ or\ factory\ of\ a\ concurrent\ collection,\ atomic,\ lock,\ synchronizer\ or\ executor\ type\ or\ should\ call\ method\ where\ a\ java.util.concurrent.locks\ method\ or\ a\ Collections.synchronized*\ wrapper\ and\ classes\ that\ are\ game\ code,\ not\ off-loop\ types\ should\ not\ use\ synchronized\ methods\ or\ blocks,\ because\ game\ state\ has\ one\ writer,\ the\ world\ loop;\ only\ the\ types\ other\ threads\ touch\ keep\ concurrent\ state=fc123f50-9de9-42fa-a5df-5cf7210ae4e9
 only\ the\ p267\ adapter\ references\ server\ packets=8ce524f6-0de0-45c8-8265-a397d57e00fb

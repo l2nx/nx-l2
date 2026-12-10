@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.function.AbstractResidenceFunction;
 import app.l2nx.highfive.entity.residences.function.ResidenceFunctions;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
@@ -67,8 +68,6 @@ public abstract class ClanHall {
     private final String desc;
 
     private final String location;
-
-    private ClanHallZone zone;
 
     protected boolean free = true;
 
@@ -179,12 +178,12 @@ public abstract class ClanHall {
 
     public ClanHallZone getZone() {
         WorldPartition.checkOwner();
-        return zone;
+        return ZoneManager.getInstance().getZoneByResidenceId(id, zoneType());
     }
 
-    public void setZone(ClanHallZone zone) {
-        WorldPartition.checkOwner();
-        this.zone = zone;
+    /** The exact class of this hall's zone, which the zone manager indexes by clan hall id. */
+    protected Class<? extends ClanHallZone> zoneType() {
+        return ClanHallZone.class;
     }
 
     public boolean isFree() {
@@ -224,7 +223,7 @@ public abstract class ClanHall {
 
     public boolean checkIfInZone(int x, int y, int z) {
         WorldPartition.checkOwner();
-        return zone.isInsideZone(x, y, z);
+        return getZone().isInsideZone(x, y, z);
     }
 
     public void free() {
@@ -297,6 +296,7 @@ public abstract class ClanHall {
 
     public void banishForeigners() {
         WorldPartition.checkOwner();
+        final ClanHallZone zone = getZone();
         if (zone != null) {
             zone.banishForeigners(ownerId);
         } else {

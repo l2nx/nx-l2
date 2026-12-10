@@ -23,6 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -37,8 +38,6 @@ public abstract class AbstractResidence extends ListenersContainer {
 
     private String name;
 
-    private ResidenceZone residenceZone = null;
-
     // Fixed by the skill tree at construction, so granting walks it without a copy.
     private final List<SkillHolder> residentialSkills;
 
@@ -51,7 +50,8 @@ public abstract class AbstractResidence extends ListenersContainer {
 
     protected abstract void load();
 
-    protected abstract void initResidenceZone();
+    /** The exact class of this residence's zone, which the zone manager indexes by residence id. */
+    protected abstract Class<? extends ResidenceZone> residenceZoneType();
 
     public int getResidenceId() {
         WorldPartition.checkOwner();
@@ -70,11 +70,7 @@ public abstract class AbstractResidence extends ListenersContainer {
 
     public ResidenceZone getResidenceZone() {
         WorldPartition.checkOwner();
-        return residenceZone;
-    }
-
-    protected void setResidenceZone(ResidenceZone residenceZone) {
-        this.residenceZone = residenceZone;
+        return ZoneManager.getInstance().getZoneByResidenceId(residenceId, residenceZoneType());
     }
 
     public void giveResidentialSkills(Player player) {

@@ -18,7 +18,6 @@ lists what is open.
 - [#156](https://github.com/l2nx/nx-l2/issues/156) Second ownership check on Creature and Player stat delegation
 - [#157](https://github.com/l2nx/nx-l2/issues/157) Remaining group and clan member copies on cold paths
 - [#164](https://github.com/l2nx/nx-l2/issues/164) Ownership checks on the aggro holders cost the hate list 7-21%
-- [#158](https://github.com/l2nx/nx-l2/issues/158) Scripts keep stale zones after ZoneManager.reload
 - [#159](https://github.com/l2nx/nx-l2/issues/159) InstanceManager reload duplicates the instance template names
 - [#160](https://github.com/l2nx/nx-l2/issues/160) ClanHallAuctionManager.reload leaves the old auction timers running
 - [#161](https://github.com/l2nx/nx-l2/issues/161) Single writer for managers, data tables, mechanics and task managers
@@ -122,7 +121,6 @@ lists what is open.
 - [#177](https://github.com/l2nx/nx-l2/issues/177) Move the static world caches and scratch buffers into the loop-scoped registries
 - [#178](https://github.com/l2nx/nx-l2/issues/178) Drop the unused written-out accessors and the hand-kept off-loop method lists
 - [#182](https://github.com/l2nx/nx-l2/issues/182) Resolve Crystal Caverns raiders by id and share one base for the Seed of Destruction mounted troops
-- [#184](https://github.com/l2nx/nx-l2/issues/184) Castle keeps its stale siege zone after ZoneManager.reload
 - [#185](https://github.com/l2nx/nx-l2/issues/185) transferItem takes the count off the source before the target stack exists
 - [#186](https://github.com/l2nx/nx-l2/issues/186) The last arrow of a pending stack is shot for free
 - [#221](https://github.com/l2nx/nx-l2/issues/221) Enchant and conditional skills of a weapon or armor are lost when its XML has no stats, conditions or capsuled_items
@@ -133,3 +131,4 @@ lists what is open.
 - [#227](https://github.com/l2nx/nx-l2/issues/227) SummonEffectTable is never cleared
 - [#228](https://github.com/l2nx/nx-l2/issues/228) Switching subclass carries the old class's effects to the new class
 - [#229](https://github.com/l2nx/nx-l2/issues/229) Offline mode of a manufacture store follows OfflineTradeEnable instead of OfflineCraftEnable
+- [#236](https://github.com/l2nx/nx-l2/issues/236) Clan halls 26-30 ignore one of their two zone polygons

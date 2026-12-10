@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
@@ -55,8 +56,6 @@ public class SiegableHall extends ClanHall {
     private final int[] scheduleConfig;
 
     private SiegeStatus siegeStatus = SiegeStatus.REGISTERING;
-
-    private SiegeZone siegeZone;
 
     private ClanHallSiegeEngine siege;
 
@@ -104,12 +103,7 @@ public class SiegableHall extends ClanHall {
 
     public SiegeZone getSiegeZone() {
         WorldPartition.checkOwner();
-        return siegeZone;
-    }
-
-    public void setSiegeZone(SiegeZone siegeZone) {
-        WorldPartition.checkOwner();
-        this.siegeZone = siegeZone;
+        return ZoneManager.getInstance().getZoneByResidenceId(getId(), SiegeZone.class);
     }
 
     public ClanHallSiegeEngine getSiege() {
@@ -154,7 +148,7 @@ public class SiegableHall extends ClanHall {
     public void setSiege(ClanHallSiegeEngine siegable) {
         WorldPartition.checkOwner();
         siege = siegable;
-        siegeZone.setSiegeInstance(siegable);
+        getSiegeZone().setSiegeInstance(siegable);
     }
 
     public long getNextSiegeTime() {
@@ -221,7 +215,7 @@ public class SiegableHall extends ClanHall {
 
     public void updateSiegeZone(boolean active) {
         WorldPartition.checkOwner();
-        siegeZone.setActive(active);
+        getSiegeZone().setActive(active);
     }
 
     public void showSiegeInfo(Player player) {
@@ -239,5 +233,10 @@ public class SiegableHall extends ClanHall {
     public SiegableHallZone getZone() {
         WorldPartition.checkOwner();
         return (SiegableHallZone) super.getZone();
+    }
+
+    @Override
+    protected Class<SiegableHallZone> zoneType() {
+        return SiegableHallZone.class;
     }
 }

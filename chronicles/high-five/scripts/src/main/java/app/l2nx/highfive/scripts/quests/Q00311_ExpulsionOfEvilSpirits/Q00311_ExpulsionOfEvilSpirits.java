@@ -80,12 +80,16 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
     private static final int SOUL_CORE_COUNT = 10;
     private static final int RAGNA_ORCS_KILLS_COUNT = 100;
     private static final int RAGNA_ORCS_AMULET_COUNT = 10;
-    protected static final ZoneType ALTARZONE = ZoneManager.getInstance().getZoneById(20201);
+    private static final int ALTAR_ZONE_ID = 20201;
     protected static Npc altar;
     private static Npc varangka;
     private static Npc varangkaMinion1;
     private static Npc varangkaMinion2;
     private static long respawnTime = 0;
+
+    private static ZoneType altarZone() {
+        return ZoneManager.getInstance().getZoneById(ALTAR_ZONE_ID);
+    }
 
     public Q00311_ExpulsionOfEvilSpirits() {
         super(311);
@@ -93,7 +97,7 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
         addTalkId(CHAIREN);
         addKillId(MONSTERS.keySet());
         registerQuestItems(SOUL_CORE_CONTAINING_EVIL_SPIRIT, RAGNA_ORCS_AMULET);
-        addEnterZoneId(ALTARZONE.getId());
+        addEnterZoneId(ALTAR_ZONE_ID);
         addAttackId(ALTAR);
 
         try {
@@ -312,7 +316,7 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
                             0);
                 }
 
-                for (Creature creature : ALTARZONE.getCharactersInside()) {
+                for (Creature creature : altarZone().getCharactersInside()) {
                     if ((creature instanceof Attackable)
                             && (creature.getId() >= VARANGKA)
                             && (creature.getId() <= (VARANGKA + 2))) {
@@ -346,7 +350,7 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
 
         @Override
         public void run() {
-            if ((altar != null) && ALTARZONE.isCharacterInZone(player)) {
+            if ((altar != null) && altarZone().isCharacterInZone(player)) {
                 final QuestState qs = player.getQuestState(Q00311_ExpulsionOfEvilSpirits.class.getSimpleName());
                 if (qs == null) {
                     castDebuff(player);
@@ -367,7 +371,7 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
     }
 
     private boolean checkIfSpawned(int npcId) {
-        for (Creature creature : ALTARZONE.getCharactersInside()) {
+        for (Creature creature : altarZone().getCharactersInside()) {
             if (creature.getId() == npcId) {
                 return true;
             }

@@ -90,7 +90,6 @@ public class Fort extends AbstractResidence {
     private Calendar siegeDate;
 
     private Calendar lastOwnedTime;
-    private SiegeZone zone;
 
     private Clan ownerClan = null;
 
@@ -164,7 +163,6 @@ public class Fort extends AbstractResidence {
             loadFunctions();
         }
 
-        initResidenceZone();
         initNpcs(); // load and spawn npcs (Always spawned)
         initSiegeNpcs(); // load suspicious merchants (Despawned 10mins before siege)
 
@@ -250,16 +248,7 @@ public class Fort extends AbstractResidence {
 
     public SiegeZone getZone() {
         WorldPartition.checkOwner();
-        if (this.zone == null) {
-            for (SiegeZone zone : ZoneManager.getInstance().getAllZones(SiegeZone.class)) {
-                if (zone.getSiegeObjectId() == getResidenceId()) {
-                    this.zone = zone;
-                    break;
-                }
-            }
-        }
-
-        return this.zone;
+        return ZoneManager.getInstance().getZoneByResidenceId(getResidenceId(), SiegeZone.class);
     }
 
     @Override
@@ -928,12 +917,7 @@ public class Fort extends AbstractResidence {
     }
 
     @Override
-    protected void initResidenceZone() {
-        for (FortZone zone : ZoneManager.getInstance().getAllZones(FortZone.class)) {
-            if (zone.getResidenceId() == getResidenceId()) {
-                setResidenceZone(zone);
-                break;
-            }
-        }
+    protected Class<FortZone> residenceZoneType() {
+        return FortZone.class;
     }
 }

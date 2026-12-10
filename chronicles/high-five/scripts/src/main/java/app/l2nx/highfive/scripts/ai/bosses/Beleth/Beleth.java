@@ -71,7 +71,6 @@ public class Beleth extends Script {
     private static final int WHIRPOOL = 29125;
 
     // Zones
-    private static final ZoneType ZONE = ZoneManager.getInstance().getZoneById(12018);
     private static final Location BELETH_SPAWN = new Location(16323, 213059, -9357, 49152);
 
     // Skills
@@ -103,8 +102,14 @@ public class Beleth extends Script {
     private long lastAttack;
     private final List<Npc> minions = new CopyOnWriteArrayList<>();
 
+    private static final int ZONE_ID = 12018;
+
+    private static ZoneType zone() {
+        return ZoneManager.getInstance().getZoneById(ZONE_ID);
+    }
+
     private Beleth() {
-        addEnterZoneId(ZONE.getId());
+        addEnterZoneId(ZONE_ID);
         addAttackId(REAL_BELETH, FAKE_BELETH);
         addKillId(REAL_BELETH, FAKE_BELETH);
         addSpawnId(REAL_BELETH, FAKE_BELETH);
@@ -147,7 +152,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN1": {
-                ZONE.getCharactersInside().forEach(c -> {
+                zone().getCharactersInside().forEach(c -> {
                     c.disableAllSkills();
                     c.setInvul(true);
                     c.setImmobilized(true);
@@ -157,30 +162,30 @@ public class Beleth extends Script {
                 camera2 = addSpawn(29121, new Location(16323, 210741, -9357));
                 camera3 = addSpawn(29122, new Location(16323, 213170, -9357));
                 camera4 = addSpawn(29123, new Location(16323, 214917, -9356));
-                ZONE.broadcastPacket(new PlaySound(
+                zone().broadcastPacket(new PlaySound(
                         1, "BS07_A", 1, camera1.getObjectId(), camera1.getX(), camera1.getY(), camera1.getZ()));
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 400, 75, -25, 0, 2500, 0, 0, 1, 0, 0));
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 400, 75, -25, 0, 2500, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 400, 75, -25, 0, 2500, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 400, 75, -25, 0, 2500, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN2", 300, null, null);
                 break;
             }
             case "SPAWN2": {
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 1800, -45, -45, 5000, 5000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 1800, -45, -45, 5000, 5000, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN3", 4900, null, null);
                 break;
             }
             case "SPAWN3": {
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 2500, -120, -45, 5000, 5000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 2500, -120, -45, 5000, 5000, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN4", 4900, null, null);
                 break;
             }
             case "SPAWN4": {
-                ZONE.broadcastPacket(new SpecialCamera(camera2, 2200, 130, 0, 0, 1500, -20, 15, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera2, 2200, 130, 0, 0, 1500, -20, 15, 1, 0, 0));
                 startQuestTimer("SPAWN5", 1400, null, null);
                 break;
             }
             case "SPAWN5": {
-                ZONE.broadcastPacket(new SpecialCamera(camera2, 2300, 100, 0, 2000, 4500, 0, 10, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera2, 2300, 100, 0, 2000, 4500, 0, 10, 1, 0, 0));
                 startQuestTimer("SPAWN6", 2500, null, null);
                 break;
             }
@@ -188,25 +193,25 @@ public class Beleth extends Script {
                 final Door door = DoorData.getInstance().getDoor(DOOR1);
                 door.closeMe();
 
-                ZONE.broadcastPacket(new StaticObjectInfo(door, false));
-                ZONE.broadcastPacket(new DoorStatusUpdate(door));
+                zone().broadcastPacket(new StaticObjectInfo(door, false));
+                zone().broadcastPacket(new DoorStatusUpdate(door));
                 startQuestTimer("SPAWN7", 1700, null, null);
                 break;
             }
             case "SPAWN7": {
-                ZONE.broadcastPacket(new SpecialCamera(camera4, 1500, 210, 0, 0, 1500, 0, 0, 1, 0, 0));
-                ZONE.broadcastPacket(new SpecialCamera(camera4, 900, 255, 0, 5000, 6500, 0, 10, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera4, 1500, 210, 0, 0, 1500, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera4, 900, 255, 0, 5000, 6500, 0, 10, 1, 0, 0));
                 startQuestTimer("SPAWN8", 6000, null, null);
                 break;
             }
             case "SPAWN8": {
                 whirpool = addSpawn(WHIRPOOL, new Location(16323, 214917, -9356));
-                ZONE.broadcastPacket(new SpecialCamera(camera4, 900, 255, 0, 0, 1500, 0, 10, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera4, 900, 255, 0, 0, 1500, 0, 10, 1, 0, 0));
                 startQuestTimer("SPAWN9", 1000, null, null);
                 break;
             }
             case "SPAWN9": {
-                ZONE.broadcastPacket(new SpecialCamera(camera4, 1000, 255, 0, 7000, 17000, 0, 25, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera4, 1000, 255, 0, 7000, 17000, 0, 25, 1, 0, 0));
                 startQuestTimer("SPAWN10", 3000, null, null);
                 break;
             }
@@ -220,7 +225,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN11": {
-                ZONE.broadcastPacket(new SocialAction(beleth.getObjectId(), 1));
+                zone().broadcastPacket(new SocialAction(beleth.getObjectId(), 1));
                 for (int i = 0; i < 6; i++) {
                     final int x = (int) ((150 * Math.cos(i * 1.046666667)) + 16323);
                     final int y = (int) ((150 * Math.sin(i * 1.046666667)) + 213059);
@@ -235,23 +240,23 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN12": {
-                ZONE.broadcastPacket(new SpecialCamera(beleth, 0, 270, -5, 0, 4000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(beleth, 0, 270, -5, 0, 4000, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN13", 3500, null, null);
                 break;
             }
             case "SPAWN13": {
-                ZONE.broadcastPacket(new SpecialCamera(beleth, 800, 270, 10, 3000, 6000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(beleth, 800, 270, 10, 3000, 6000, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN14", 5000, null, null);
                 break;
             }
             case "SPAWN14": {
-                ZONE.broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 0, 5000, 0, 0, 1, 0, 0));
-                ZONE.broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 0, 5000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 0, 5000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 0, 5000, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN15", 100, null, null);
                 break;
             }
             case "SPAWN15": {
-                ZONE.broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 3000, 6000, 0, 5, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera3, 100, 270, 15, 3000, 6000, 0, 5, 1, 0, 0));
                 startQuestTimer("SPAWN16", 1400, null, null);
                 break;
             }
@@ -262,17 +267,17 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN17": {
-                ZONE.broadcastPacket(new MagicSkillUse(beleth, beleth, 5532, 1, 2000, 0));
+                zone().broadcastPacket(new MagicSkillUse(beleth, beleth, 5532, 1, 2000, 0));
                 startQuestTimer("SPAWN18", 2000, null, null);
                 break;
             }
             case "SPAWN18": {
-                ZONE.broadcastPacket(new SpecialCamera(camera3, 700, 270, 20, 1500, 8000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera3, 700, 270, 20, 1500, 8000, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN19", 6900, null, null);
                 break;
             }
             case "SPAWN19": {
-                ZONE.broadcastPacket(new SpecialCamera(camera3, 40, 260, 0, 0, 4000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera3, 40, 260, 0, 0, 4000, 0, 0, 1, 0, 0));
                 for (Npc fakeBeleth : minions) {
                     fakeBeleth.spawnMe();
                     fakeBeleth.disableAllSkills();
@@ -284,22 +289,22 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN20": {
-                ZONE.broadcastPacket(new SpecialCamera(camera3, 40, 280, 0, 0, 4000, 5, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera3, 40, 280, 0, 0, 4000, 5, 0, 1, 0, 0));
                 startQuestTimer("SPAWN21", 3000, null, null);
                 break;
             }
             case "SPAWN21": {
-                ZONE.broadcastPacket(new SpecialCamera(camera3, 5, 250, 5, 0, 13000, 20, 15, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera3, 5, 250, 5, 0, 13000, 20, 15, 1, 0, 0));
                 startQuestTimer("SPAWN22", 1000, null, null);
                 break;
             }
             case "SPAWN22": {
-                ZONE.broadcastPacket(new SocialAction(beleth.getObjectId(), 3));
+                zone().broadcastPacket(new SocialAction(beleth.getObjectId(), 3));
                 startQuestTimer("SPAWN23", 4000, null, null);
                 break;
             }
             case "SPAWN23": {
-                ZONE.broadcastPacket(new MagicSkillUse(beleth, beleth, 5533, 1, 2000, 0));
+                zone().broadcastPacket(new MagicSkillUse(beleth, beleth, 5533, 1, 2000, 0));
                 startQuestTimer("SPAWN24", 6800, null, null);
                 break;
             }
@@ -317,7 +322,7 @@ public class Beleth extends Script {
                 camera3.deleteMe();
                 camera4.deleteMe();
 
-                for (Creature c : ZONE.getCharactersInside()) {
+                for (Creature c : zone().getCharactersInside()) {
                     c.enableAllSkills();
                     c.setInvul(false);
                     c.setImmobilized(false);
@@ -415,26 +420,26 @@ public class Beleth extends Script {
                 camera1 = addSpawn(29122, new Location(16323, 213170, -9357));
                 camera1.broadcastPacket(new PlaySound(
                         1, "BS07_D", 1, camera1.getObjectId(), camera1.getX(), camera1.getY(), camera1.getZ()));
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 400, 110, 25, 4000, 10000, 0, 0, 1, 0, 0));
-                ZONE.broadcastPacket(new SocialAction(beleth.getObjectId(), 5));
+                zone().broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 400, 110, 25, 4000, 10000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SocialAction(beleth.getObjectId(), 5));
                 startQuestTimer("SPAWN27", 4000, null, null);
                 break;
             }
             case "SPAWN27": {
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 400, 295, 25, 4000, 5000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 400, 295, 25, 4000, 5000, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN28", 4500, null, null);
                 break;
             }
             case "SPAWN28": {
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 400, 295, 10, 4000, 11000, 0, 25, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 400, 295, 10, 4000, 11000, 0, 25, 1, 0, 0));
                 startQuestTimer("SPAWN29", 9000, null, null);
                 break;
             }
             case "SPAWN29": {
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 250, 90, 25, 0, 1000, 0, 0, 1, 0, 0));
-                ZONE.broadcastPacket(new SpecialCamera(camera1, 250, 90, 25, 0, 10000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 250, 90, 25, 0, 1000, 0, 0, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera1, 250, 90, 25, 0, 10000, 0, 0, 1, 0, 0));
                 startQuestTimer("SPAWN30", 2000, null, null);
                 break;
             }
@@ -447,21 +452,21 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN31": {
-                ZONE.broadcastPacket(new SpecialCamera(camera2, 800, 180, 0, 0, 4000, 0, 10, 1, 0, 0));
-                ZONE.broadcastPacket(new SpecialCamera(camera2, 800, 180, 0, 0, 4000, 0, 10, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera2, 800, 180, 0, 0, 4000, 0, 10, 1, 0, 0));
+                zone().broadcastPacket(new SpecialCamera(camera2, 800, 180, 0, 0, 4000, 0, 10, 1, 0, 0));
 
                 final Door door2 = DoorData.getInstance().getDoor(DOOR2);
                 door2.openMe();
 
-                ZONE.broadcastPacket(new StaticObjectInfo(door2, false));
-                ZONE.broadcastPacket(new DoorStatusUpdate(door2));
+                zone().broadcastPacket(new StaticObjectInfo(door2, false));
+                zone().broadcastPacket(new DoorStatusUpdate(door2));
                 DoorData.getInstance().getDoor(DOOR3).openMe();
 
                 camera1.deleteMe();
                 camera2.deleteMe();
                 whirpool.deleteMe();
 
-                for (Creature c : ZONE.getCharactersInside()) {
+                for (Creature c : zone().getCharactersInside()) {
                     c.enableAllSkills();
                     c.setInvul(false);
                     c.setImmobilized(false);
@@ -471,7 +476,7 @@ public class Beleth extends Script {
             case "CHECK_ATTACK": {
                 if ((lastAttack + 900000) < ClockBridge.gameMillis()) {
                     GrandBossManager.getInstance().setStatus(REAL_BELETH, ALIVE);
-                    for (Creature creature : ZONE.getCharactersInside()) {
+                    for (Creature creature : zone().getCharactersInside()) {
                         if (creature != null) {
                             if (creature.isNpc()) {
                                 creature.deleteMe();
@@ -657,7 +662,7 @@ public class Beleth extends Script {
             deleteAll();
             npc.deleteMe();
 
-            for (Creature c : ZONE.getCharactersInside()) {
+            for (Creature c : zone().getCharactersInside()) {
                 c.disableAllSkills();
                 c.setInvul(true);
                 c.setImmobilized(true);

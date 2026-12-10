@@ -33,8 +33,9 @@ public abstract class AbstractEventListener {
     @Getter
     private final int priority;
 
+    // Changes only when the container is replaced by its successor (a reloaded zone), so unregisterMe still finds it.
     @Getter
-    private final ListenersContainer container;
+    private ListenersContainer container;
 
     @Getter
     private final EventType type;
@@ -54,6 +55,11 @@ public abstract class AbstractEventListener {
     }
 
     public abstract <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass);
+
+    public AbstractEventListener rebind(ListenersContainer successor) {
+        container = successor;
+        return this;
+    }
 
     public void unregisterMe() {
         container.removeListener(this);

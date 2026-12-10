@@ -103,8 +103,6 @@ public class Castle extends AbstractResidence {
     private long treasury = 0;
 
     private boolean showNpcCrest = false;
-    private SiegeZone zone = null;
-    private ResidenceTeleportZone teleZone;
     private Clan formerOwner = null;
 
     private final ObjectLinkedOpenHashSet<Artefact> artefacts = new ObjectLinkedOpenHashSet<>(1);
@@ -158,7 +156,6 @@ public class Castle extends AbstractResidence {
     public Castle(int castleId) {
         super(castleId);
         load();
-        initResidenceZone();
         if (ownerId != 0) {
             loadFunctions();
             loadDoorUpgrade();
@@ -328,16 +325,7 @@ public class Castle extends AbstractResidence {
 
     public SiegeZone getZone() {
         WorldPartition.checkOwner();
-        if (this.zone == null) {
-            for (SiegeZone zone : ZoneManager.getInstance().getAllZones(SiegeZone.class)) {
-                if (zone.getSiegeObjectId() == getResidenceId()) {
-                    this.zone = zone;
-                    break;
-                }
-            }
-        }
-
-        return this.zone;
+        return ZoneManager.getInstance().getZoneByResidenceId(getResidenceId(), SiegeZone.class);
     }
 
     @Override
@@ -348,16 +336,7 @@ public class Castle extends AbstractResidence {
 
     public ResidenceTeleportZone getTeleZone() {
         WorldPartition.checkOwner();
-        if (teleZone == null) {
-            for (ResidenceTeleportZone zone : ZoneManager.getInstance().getAllZones(ResidenceTeleportZone.class)) {
-                if (zone.getResidenceId() == getResidenceId()) {
-                    teleZone = zone;
-                    break;
-                }
-            }
-        }
-
-        return teleZone;
+        return ZoneManager.getInstance().getZoneByResidenceId(getResidenceId(), ResidenceTeleportZone.class);
     }
 
     public void oustAllPlayers() {
@@ -842,12 +821,7 @@ public class Castle extends AbstractResidence {
     }
 
     @Override
-    protected void initResidenceZone() {
-        for (CastleZone zone : ZoneManager.getInstance().getAllZones(CastleZone.class)) {
-            if (zone.getResidenceId() == getResidenceId()) {
-                setResidenceZone(zone);
-                break;
-            }
-        }
+    protected Class<CastleZone> residenceZoneType() {
+        return CastleZone.class;
     }
 }

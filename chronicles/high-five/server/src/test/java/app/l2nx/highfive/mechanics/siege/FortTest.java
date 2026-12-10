@@ -22,7 +22,6 @@ import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.StaticObjectData;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
-import app.l2nx.highfive.entity.zone.type.FortZone;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -92,7 +91,6 @@ class FortTest {
         staticObjectData.when(StaticObjectData::getInstance).thenReturn(staticObjects);
 
         final ZoneManager zones = mock(ZoneManager.class);
-        when(zones.getAllZones(FortZone.class)).thenReturn(List.of());
         zoneManager = mockStatic(ZoneManager.class);
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
 

@@ -62,6 +62,22 @@ public class ListenersContainer {
         return listener;
     }
 
+    /** Empties this container into {@code successor}, which replaces it (a reloaded zone); listeners are rebound. */
+    public void moveListenersTo(ListenersContainer successor) {
+        WorldPartition.checkOwner();
+        if (listeners == null) {
+            return;
+        }
+
+        final EnumMap<EventType, ObjectArrayList<AbstractEventListener>> moving = listeners;
+        listeners = null;
+        for (ObjectArrayList<AbstractEventListener> registered : moving.values()) {
+            for (AbstractEventListener listener : registered) {
+                successor.addListener(listener.rebind(successor));
+            }
+        }
+    }
+
     public AbstractEventListener removeListener(AbstractEventListener listener) {
         WorldPartition.checkOwner();
         if (listener == null) {

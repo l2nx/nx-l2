@@ -108,9 +108,6 @@ public class Valakas extends Script {
     // Zones.
     private static final int ZONE_ID_LAIR = 12010;
     private static final int ZONE_ID_GROUND = 13010;
-    private static final BossZone ZONE_LAIR = ZoneManager.getInstance().getZoneById(ZONE_ID_LAIR, BossZone.class);
-    private static final NoRestartZone ZONE_GROUND =
-            ZoneManager.getInstance().getZoneById(ZONE_ID_GROUND, NoRestartZone.class);
 
     // Locations.
     private static final Location[] TELEPORT_CUBE_LOCATIONS = {
@@ -192,6 +189,14 @@ public class Valakas extends Script {
     private GrandBoss valakas;
     private Playable currentTarget;
     private long lastAttackTime;
+
+    private static NoRestartZone groundZone() {
+        return ZoneManager.getInstance().getZoneById(ZONE_ID_GROUND, NoRestartZone.class);
+    }
+
+    private static BossZone lairZone() {
+        return ZoneManager.getInstance().getZoneById(ZONE_ID_LAIR, BossZone.class);
+    }
 
     private Valakas() {
         addAttackId(VALAKAS);
@@ -376,7 +381,7 @@ public class Valakas extends Script {
             return;
         }
 
-        if ((ZONE_LAIR != null) && !ZONE_LAIR.isInsideZone(attacker)) {
+        if ((lairZone() != null) && !lairZone().isInsideZone(attacker)) {
             attacker.doDie(attacker);
             return;
         }
@@ -408,9 +413,9 @@ public class Valakas extends Script {
         cancelQuestTimer(EVT_REGEN_TICK, npc, null);
         cancelQuestTimer(EVT_SKILL_TICK, npc, null);
 
-        if (ZONE_LAIR != null) {
-            ZONE_LAIR.broadcastPacket(new PlaySound(1, "B03_D", 0, 0, 0, 0, 0));
-            ZONE_LAIR.broadcastPacket(new SpecialCamera(npc, 1200, 20, -10, 0, 10000, 13000, 0, 0, 0, 0, 0));
+        if (lairZone() != null) {
+            lairZone().broadcastPacket(new PlaySound(1, "B03_D", 0, 0, 0, 0, 0));
+            lairZone().broadcastPacket(new SpecialCamera(npc, 1200, 20, -10, 0, 10000, 13000, 0, 0, 0, 0, 0));
         }
 
         startQuestTimer(EVT_DIE_STEP_1, DIE_STEP_1_DELAY, npc, null);
@@ -446,7 +451,7 @@ public class Valakas extends Script {
 
         startQuestTimer(EVT_SKILL_TICK, 1000L, npc, null);
 
-        if ((ZONE_GROUND != null) && !ZONE_GROUND.isCharacterInZone(npc) && (valakas != null)) {
+        if ((groundZone() != null) && !groundZone().isCharacterInZone(npc) && (valakas != null)) {
             valakas.teleToLocation(LOC_VALAKAS_LAIR);
         }
     }
@@ -500,8 +505,8 @@ public class Valakas extends Script {
             bossManager.setStatus(VALAKAS, STATUS_DORMANT);
             npc.setCurrentHpMp(npc.getMaxHp(), npc.getMaxMp());
 
-            if (ZONE_LAIR != null) {
-                ZONE_LAIR.oustAllPlayers();
+            if (lairZone() != null) {
+                lairZone().oustAllPlayers();
             }
 
             cancelQuestTimer(EVT_REGEN_TICK, npc, null);
@@ -544,11 +549,11 @@ public class Valakas extends Script {
      * @param npc Valakas instance.
      */
     private void broadcastSpawnIntro(Npc npc) {
-        if (ZONE_LAIR == null) {
+        if (lairZone() == null) {
             return;
         }
 
-        for (Player player : ZONE_LAIR.getPlayersInside()) {
+        for (Player player : lairZone().getPlayersInside()) {
             player.sendPacket(new PlaySound(1, "BS03_A", 0, 0, 0, 0, 0));
             player.sendPacket(new SocialAction(npc.getObjectId(), 3));
         }
@@ -597,13 +602,14 @@ public class Valakas extends Script {
         startQuestTimer(EVT_REGEN_TICK, REGEN_TICK_DELAY, npc, null, true);
         startQuestTimer(EVT_SKILL_TICK, SKILL_TICK_DELAY, npc, null, true);
 
-        if ((ZONE_LAIR != null) && GrandBossConfig.VALAKAS_RECOGNIZE_HERO) {
-            for (Player player : ZONE_LAIR.getPlayersInside()) {
+        if ((lairZone() != null) && GrandBossConfig.VALAKAS_RECOGNIZE_HERO) {
+            for (Player player : lairZone().getPlayersInside()) {
                 if (player.isHero()) {
-                    ZONE_LAIR.broadcastPacket(new ExShowScreenMessage(
-                            player.getName() + "!!!! You cannot hope to defeat me with your meager strength.",
-                            2,
-                            4000));
+                    lairZone()
+                            .broadcastPacket(new ExShowScreenMessage(
+                                    player.getName() + "!!!! You cannot hope to defeat me with your meager strength.",
+                                    2,
+                                    4000));
                     break;
                 }
             }
@@ -661,20 +667,21 @@ public class Valakas extends Script {
             int isWide,
             int unk2,
             int unk3) {
-        if (ZONE_LAIR == null) {
+        if (lairZone() == null) {
             return;
         }
 
-        ZONE_LAIR.broadcastPacket(new SpecialCamera(
-                npc, distance, yaw, pitch, time, duration, unk, relYaw, relPitch, isWide, unk2, unk3));
+        lairZone()
+                .broadcastPacket(new SpecialCamera(
+                        npc, distance, yaw, pitch, time, duration, unk, relYaw, relPitch, isWide, unk2, unk3));
     }
 
     /**
      * Ejects all players from lair and returns them to town.
      */
     private void oustPlayersFromLair() {
-        if (ZONE_LAIR != null) {
-            ZONE_LAIR.oustAllPlayers();
+        if (lairZone() != null) {
+            lairZone().oustAllPlayers();
         }
     }
 

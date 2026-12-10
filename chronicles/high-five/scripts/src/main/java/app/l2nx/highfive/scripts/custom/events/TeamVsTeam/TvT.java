@@ -122,8 +122,6 @@ public class TvT extends Event {
     private static final Location RED_BUFFER_SPAWN_LOC = new Location(151545, 46528, -3400, 16000);
     private static final Location BLUE_SPAWN_LOC = new Location(147447, 46722, -3416);
     private static final Location RED_SPAWN_LOC = new Location(151536, 46722, -3416);
-    private static final ZoneType BLUE_PEACE_ZONE = ZoneManager.getInstance().getZoneByName("colosseum_peace1");
-    private static final ZoneType RED_PEACE_ZONE = ZoneManager.getInstance().getZoneByName("colosseum_peace2");
 
     // Settings
     private static final int REGISTRATION_TIME = 10; // Minutes
@@ -148,12 +146,19 @@ public class TvT extends Event {
     private static Npc MANAGER_NPC_INSTANCE = null;
     private static boolean TEAM_FORFEIT = false;
 
+    private static final String BLUE_PEACE_ZONE = "colosseum_peace1";
+    private static final String RED_PEACE_ZONE = "colosseum_peace2";
+
+    private static ZoneType zone(String name) {
+        return ZoneManager.getInstance().getZoneByName(name);
+    }
+
     private TvT() {
         addTalkId(MANAGER);
         addStartNpc(MANAGER);
         addFirstTalkId(MANAGER);
-        addExitZoneId(BLUE_PEACE_ZONE.getId(), RED_PEACE_ZONE.getId());
-        addEnterZoneId(BLUE_PEACE_ZONE.getId(), RED_PEACE_ZONE.getId());
+        addExitZoneId(zone(BLUE_PEACE_ZONE).getId(), zone(RED_PEACE_ZONE).getId());
+        addEnterZoneId(zone(BLUE_PEACE_ZONE).getId(), zone(RED_PEACE_ZONE).getId());
 
         loadSchedules(HTML_PATH + "config.xml");
     }
@@ -692,12 +697,12 @@ public class TvT extends Event {
             final Player player = creature.asPlayer();
             if (player.isOnEvent()) {
                 // Kick enemy players.
-                if ((zone == BLUE_PEACE_ZONE) && (creature.getTeam() == Team.RED)) {
+                if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)) {
                     creature.teleToLocation(RED_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
                     sendScreenMessage(player, "Entering the enemy headquarters is prohibited!", 10);
                 }
 
-                if ((zone == RED_PEACE_ZONE) && (creature.getTeam() == Team.BLUE)) {
+                if ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE)) {
                     creature.teleToLocation(BLUE_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
                     sendScreenMessage(player, "Entering the enemy headquarters is prohibited!", 10);
                 }
@@ -705,9 +710,9 @@ public class TvT extends Event {
                 // Start inactivity check.
                 if (creature.isPlayer()
                         && //
-                        (((zone == BLUE_PEACE_ZONE) && (creature.getTeam() == Team.BLUE))
+                        (((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE))
                                 || //
-                                ((zone == RED_PEACE_ZONE) && (creature.getTeam() == Team.RED)))) {
+                                ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)))) {
                     resetActivityTimers(player);
                 }
             }

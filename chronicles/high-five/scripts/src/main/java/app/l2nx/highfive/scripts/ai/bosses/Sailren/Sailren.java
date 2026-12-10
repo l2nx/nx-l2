@@ -70,8 +70,6 @@ public class Sailren extends Script {
 
     // Zone configuration.
     private static final int SAILREN_ZONE_ID = 70049;
-    private static final NoRestartZone SAILREN_ZONE =
-            ZoneManager.getInstance().getZoneById(SAILREN_ZONE_ID, NoRestartZone.class);
 
     // Location constants.
     private static final Location LAIR_CENTER = new Location(27549, -6638, -2008);
@@ -131,6 +129,10 @@ public class Sailren extends Script {
     private static int killCount = 0;
     private static long lastAttackTime = 0;
 
+    private static NoRestartZone zone() {
+        return ZoneManager.getInstance().getZoneById(SAILREN_ZONE_ID, NoRestartZone.class);
+    }
+
     /**
      * Initializes Sailren AI, validates the zone and restores respawn state from global variables.<br>
      * If the respawn time is in the future, the raid is marked as dead and a status clear timer is scheduled.<br>
@@ -138,7 +140,7 @@ public class Sailren extends Script {
      */
     public Sailren() {
         // Zone must exist; otherwise, disable AI cleanly.
-        if (SAILREN_ZONE == null) {
+        if (zone() == null) {
             log.warn("Sailren zone {} not found. AI disabled.", SAILREN_ZONE_ID);
             return;
         }
@@ -209,47 +211,42 @@ public class Sailren extends Script {
             }
             case EVENT_CAMERA_STEP_ONE: {
                 if (npc != null) {
-                    SAILREN_ZONE.broadcastPacket(
-                            new SpecialCamera(npc, 100, 180, 30, 3000, 1500, 20000, 0, 50, 1, 0, 0));
+                    zone().broadcastPacket(new SpecialCamera(npc, 100, 180, 30, 3000, 1500, 20000, 0, 50, 1, 0, 0));
                     startQuestTimer(EVENT_CAMERA_STEP_TWO, CAMERA_STEP_INTERVAL_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_TWO: {
                 if (npc != null) {
-                    SAILREN_ZONE.broadcastPacket(
-                            new SpecialCamera(npc, 150, 270, 25, 3000, 1500, 20000, 0, 30, 1, 0, 0));
+                    zone().broadcastPacket(new SpecialCamera(npc, 150, 270, 25, 3000, 1500, 20000, 0, 30, 1, 0, 0));
                     startQuestTimer(EVENT_CAMERA_STEP_THREE, CAMERA_STEP_INTERVAL_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_THREE: {
                 if (npc != null) {
-                    SAILREN_ZONE.broadcastPacket(
-                            new SpecialCamera(npc, 160, 360, 20, 3000, 1500, 20000, 10, 15, 1, 0, 0));
+                    zone().broadcastPacket(new SpecialCamera(npc, 160, 360, 20, 3000, 1500, 20000, 10, 15, 1, 0, 0));
                     startQuestTimer(EVENT_CAMERA_STEP_FOUR, CAMERA_STEP_INTERVAL_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_FOUR: {
                 if (npc != null) {
-                    SAILREN_ZONE.broadcastPacket(
-                            new SpecialCamera(npc, 160, 450, 10, 3000, 1500, 20000, 0, 10, 1, 0, 0));
+                    zone().broadcastPacket(new SpecialCamera(npc, 160, 450, 10, 3000, 1500, 20000, 0, 10, 1, 0, 0));
                     startQuestTimer(EVENT_CAMERA_STEP_FIVE, CAMERA_STEP_INTERVAL_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_FIVE: {
                 if (npc != null) {
-                    SAILREN_ZONE.broadcastPacket(
-                            new SpecialCamera(npc, 160, 560, 0, 3000, 1500, 20000, 0, 10, 1, 0, 0));
+                    zone().broadcastPacket(new SpecialCamera(npc, 160, 560, 0, 3000, 1500, 20000, 0, 10, 1, 0, 0));
                     startQuestTimer(EVENT_CAMERA_STEP_SIX, CAMERA_STEP_FIVE_TO_SIX_DELAY_MILLIS, npc, null);
                 }
                 break;
             }
             case EVENT_CAMERA_STEP_SIX: {
                 if (npc != null) {
-                    SAILREN_ZONE.broadcastPacket(new SpecialCamera(npc, 70, 560, 0, 500, 1500, 7000, -15, 20, 1, 0, 0));
+                    zone().broadcastPacket(new SpecialCamera(npc, 70, 560, 0, 500, 1500, 7000, -15, 20, 1, 0, 0));
                 }
                 break;
             }
@@ -363,7 +360,7 @@ public class Sailren extends Script {
         sailren.setImmobilized(true);
 
         // Initial camera shot.
-        SAILREN_ZONE.broadcastPacket(new SpecialCamera(movieNpc, 60, 110, 30, 4000, 1500, 20000, 0, 65, 1, 0, 0));
+        zone().broadcastPacket(new SpecialCamera(movieNpc, 60, 110, 30, 4000, 1500, 20000, 0, 65, 1, 0, 0));
 
         // Start cinematic sequence.
         startQuestTimer(EVENT_ATTACK, SAILREN_INTRO_INVUL_DELAY_MILLIS, sailren, null);
@@ -386,8 +383,8 @@ public class Sailren extends Script {
             raidStatus = STATUS_ALIVE;
         }
 
-        if (SAILREN_ZONE != null) {
-            for (Creature creature : SAILREN_ZONE.getCharactersInside()) {
+        if (zone() != null) {
+            for (Creature creature : zone().getCharactersInside()) {
                 if (creature == null) {
                     continue;
                 }
@@ -413,7 +410,7 @@ public class Sailren extends Script {
             return;
         }
 
-        if ((SAILREN_ZONE == null) || !SAILREN_ZONE.hasPlayersInside()) {
+        if ((zone() == null) || !zone().hasPlayersInside()) {
             return;
         }
 
@@ -436,7 +433,7 @@ public class Sailren extends Script {
      */
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if ((attacker != null) && (SAILREN_ZONE != null) && SAILREN_ZONE.isCharacterInZone(attacker)) {
+        if ((attacker != null) && (zone() != null) && zone().isCharacterInZone(attacker)) {
             lastAttackTime = ClockBridge.gameMillis();
         }
     }
@@ -456,7 +453,7 @@ public class Sailren extends Script {
      */
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if ((killer == null) || (SAILREN_ZONE == null) || !SAILREN_ZONE.isCharacterInZone(killer)) {
+        if ((killer == null) || (zone() == null) || !zone().isCharacterInZone(killer)) {
             return;
         }
 

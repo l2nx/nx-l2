@@ -119,7 +119,6 @@ class SiegableHallTest {
                     Named.of("getSiegeLength", SiegableHall::getSiegeLength),
                     Named.of("getSiegeStatus", SiegableHall::getSiegeStatus),
                     Named.of("getSiegeZone", SiegableHall::getSiegeZone),
-                    Named.of("setSiegeZone", h -> h.setSiegeZone(null)),
                     Named.of("getSiege", SiegableHall::getSiege),
                     Named.of("setSiege", h -> h.setSiege(null)),
                     Named.of("spawnDoor", SiegableHall::spawnDoor),

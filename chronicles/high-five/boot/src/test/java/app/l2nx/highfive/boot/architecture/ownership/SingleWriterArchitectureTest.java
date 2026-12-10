@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.architecture.ownership;
 
+import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
@@ -20,8 +21,9 @@ import java.util.List;
 
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class SingleWriterArchitectureTest {
-    private static final int SINGLE_WRITER_TYPES = 254;
+    private static final int SINGLE_WRITER_TYPES = 255;
     private static final int UNANNOTATED_SUBCLASSES = 10;
+    private static final int OFF_LOOP_TYPES = 16;
 
     @ArchTest
     static final ArchRule noConcurrentState = SingleWriterRules.NO_CONCURRENT_STATE.allowEmptyShould(false);
@@ -39,6 +41,18 @@ class SingleWriterArchitectureTest {
     @ArchTest
     static final ArchRule subclassesAreSingleWriters =
             SingleWriterRules.SUBCLASSES_ARE_SINGLE_WRITERS.allowEmptyShould(false);
+
+    // TODO: unfreeze when every manager, data table, mechanic and script is migrated; the store only shrinks.
+    @ArchTest
+    static final ArchRule noConcurrencyInGameCode = freeze(SingleWriterRules.NO_CONCURRENCY_IN_GAME_CODE);
+
+    @ArchTest
+    static void offLoopTypes_shouldMatchThePin(JavaClasses classes) {
+        assertThat(SingleWriterRules.OFF_LOOP_TYPES)
+                .as("SingleWriterRules.OFF_LOOP_TYPES may only shrink; after removing an entry, set"
+                        + " SingleWriterArchitectureTest.OFF_LOOP_TYPES to the new size")
+                .hasSize(OFF_LOOP_TYPES);
+    }
 
     @ArchTest
     static void singleWriterTypes_shouldMatchThePin(JavaClasses classes) {

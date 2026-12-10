@@ -203,7 +203,11 @@ counts a meter and logs the call site once a minute. Build rules keep it that wa
 in every public method of a marked type and forbids concurrent collections, locks, atomics, `volatile` and public
 mutable fields there; PMD forbids `synchronized`, in the engine and in the scripts. A subclass of a marked type (a
 script extending a monster) carries the mark too, and a test pins the short list of exceptions (static data such as
-templates), which only shrinks.
+templates), which only shrinks. A second ArchUnit gate covers the whole game package, marked or not: no concurrent
+collection, lock, atomic, `volatile` or `synchronized` outside a short allowlist of types that run off the loop by
+design (the loop bridges, the network and login side of a connection, the static data parse pool). The allowlist only
+shrinks, and the violations still left in managers, data tables, scripts and task managers are frozen, so the build
+fails on any new one.
 
 - **What is covered.** The open world and its regions, every world object and creature down to monsters, pets,
   doors and service NPCs, effects and reuse, items and their containers, the player with its holders, stats and
@@ -220,7 +224,9 @@ templates), which only shrinks.
   among others: any player could edit or dismiss any party room; a command channel stayed led by a party leader who
   had left; a passive skill replaced by a new level kept its old tick tasks; a buff-slot effect grew the buff limit
   on every use; clan hall, castle and fort functions kept charging fees after removal; zone settings were never
-  restored on reload; the clan war list packet could announce more records than it sent.
+  restored on reload (residences, castles, forts, clan halls, olympiad tasks and scripts now keep a zone id and look
+  the zone up on use, so a reload never leaves them on a stale zone, and zones without a datapack id keep their
+  generated id over it); the clan war list packet could announce more records than it sent.
 
 | Path (JMH, ns per operation)                  | Before | Single writer |
 | --------------------------------------------- | -----: | ------------: |

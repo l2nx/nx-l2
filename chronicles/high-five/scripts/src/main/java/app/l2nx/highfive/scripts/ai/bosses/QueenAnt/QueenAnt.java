@@ -116,13 +116,14 @@ public class QueenAnt extends Script {
     private static final String VAR_CURRENT_HP = "currentHP";
     private static final String VAR_CURRENT_MP = "currentMP";
 
-    // Boss zone.
-    private static BossZone queenNestZone;
-
     // Runtime references.
     private Monster queenInstance;
     private Monster larvaInstance;
     private final Set<Monster> activeNurses = ConcurrentHashMap.newKeySet();
+
+    private static BossZone queenNestZone() {
+        return ZoneManager.getInstance().getZoneById(12012, BossZone.class);
+    }
 
     /**
      * Initializes Queen Ant AI and restores boss state from the database.
@@ -132,8 +133,6 @@ public class QueenAnt extends Script {
         addKillId(MONITORED_NPC_IDS);
         addAggroRangeEnterId(MONITORED_NPC_IDS);
         addFactionCallId(NURSE_ID);
-
-        queenNestZone = ZoneManager.getInstance().getZoneById(12012, BossZone.class);
 
         final GrandBossManager bossManager = GrandBossManager.getInstance();
         final StatSet bossInfo = bossManager.getStatSet(QUEEN_ANT_ID);
@@ -158,7 +157,7 @@ public class QueenAnt extends Script {
             int locX = bossInfo.getInt("loc_x");
             int locY = bossInfo.getInt("loc_y");
             int locZ = bossInfo.getInt("loc_z");
-            if (!queenNestZone.isInsideZone(locX, locY, locZ)) {
+            if (!queenNestZone().isInsideZone(locX, locY, locZ)) {
                 locX = QUEEN_NEST_X;
                 locY = QUEEN_NEST_Y;
                 locZ = QUEEN_NEST_Z;
@@ -177,14 +176,14 @@ public class QueenAnt extends Script {
     private void spawnBoss(GrandBoss boss) {
         GrandBossManager.getInstance().addBoss(boss);
 
-        if (queenNestZone != null) {
+        if (queenNestZone() != null) {
             final int initialRoll = getRandom(100);
             if (initialRoll < 33) {
-                queenNestZone.movePlayersTo(TELEPORT_LOCATION_ONE);
+                queenNestZone().movePlayersTo(TELEPORT_LOCATION_ONE);
             } else if (getRandom(100) < 50) {
-                queenNestZone.movePlayersTo(TELEPORT_LOCATION_TWO);
+                queenNestZone().movePlayersTo(TELEPORT_LOCATION_TWO);
             } else {
-                queenNestZone.movePlayersTo(TELEPORT_LOCATION_THREE);
+                queenNestZone().movePlayersTo(TELEPORT_LOCATION_THREE);
             }
         }
 
@@ -276,7 +275,7 @@ public class QueenAnt extends Script {
             case EVENT_DISTANCE_CHECK: {
                 if ((queenInstance == null) || queenInstance.isDead()) {
                     cancelQuestTimers(EVENT_DISTANCE_CHECK);
-                } else if ((queenNestZone != null) && !queenNestZone.isInsideZone(queenInstance)) {
+                } else if ((queenNestZone() != null) && !queenNestZone().isInsideZone(queenInstance)) {
                     queenInstance.clearAggroList();
                     queenInstance.getAI().setIntentionMoveTo(new Location(QUEEN_NEST_X, QUEEN_NEST_Y, QUEEN_NEST_Z));
                 }

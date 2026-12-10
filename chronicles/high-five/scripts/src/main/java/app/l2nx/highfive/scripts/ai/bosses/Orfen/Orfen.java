@@ -33,7 +33,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -127,7 +126,6 @@ public class Orfen extends Script {
     // Runtime flags and collections.
     private static final Collection<Attackable> MINIONS = ConcurrentHashMap.newKeySet();
     private static boolean hasTeleported;
-    private static BossZone ZONE;
 
     /**
      * Initializes Orfen AI, restores boss state and schedules respawn if required.
@@ -139,7 +137,6 @@ public class Orfen extends Script {
         addKillId(ORFEN_NPC_ID);
 
         hasTeleported = false;
-        ZONE = GrandBossManager.getInstance().getZone(ORFEN_SPAWN_LOCATIONS[0]);
 
         final GrandBossManager bossManager = GrandBossManager.getInstance();
         final StatSet info = bossManager.getStatSet(ORFEN_NPC_ID);
@@ -257,11 +254,14 @@ public class Orfen extends Script {
                 break;
             }
             case EVENT_CHECK_ORFEN_POSITION: {
+                final boolean inZone = GrandBossManager.getInstance()
+                        .getZone(ORFEN_SPAWN_LOCATIONS[0])
+                        .isInsideZone(npc);
                 if ((hasTeleported && (npc.getCurrentHp() > (npc.getMaxHp() * ORFEN_RETURN_HP_FRACTION)))
-                        || (!ZONE.isInsideZone(npc) && !hasTeleported)) {
+                        || (!inZone && !hasTeleported)) {
                     setSpawnPoint(npc, getRandom(3) + 1);
                     hasTeleported = false;
-                } else if (hasTeleported && !ZONE.isInsideZone(npc)) {
+                } else if (hasTeleported && !inZone) {
                     setSpawnPoint(npc, 0);
                 }
                 break;

@@ -91,8 +91,6 @@ public class Baium extends Script {
 
     // Zone configuration and rooftop area.
     private static final int BAIUM_RIM_ZONE_ID = 70051;
-    private static final NoRestartZone BAIUM_RIM_ZONE =
-            ZoneManager.getInstance().getZoneById(BAIUM_RIM_ZONE_ID, NoRestartZone.class);
 
     // Status flags for Baium lifecycle.
     private static final int STATUS_ALIVE = 0;
@@ -148,6 +146,10 @@ public class Baium extends Script {
     // Runtime state for Baium encounter.
     private volatile GrandBoss baiumInstance;
     private static volatile long lastAttackTime;
+
+    private static NoRestartZone rimZone() {
+        return ZoneManager.getInstance().getZoneById(BAIUM_RIM_ZONE_ID, NoRestartZone.class);
+    }
 
     /**
      * Initializes Baium AI, registers handlers and restores state from boss manager.<br>
@@ -276,20 +278,20 @@ public class Baium extends Script {
             }
             case EVENT_WAKEUP_ACTION: {
                 if ((npc != null) && (baiumInstance != null) && !baiumInstance.isDead()) {
-                    BAIUM_RIM_ZONE.broadcastPacket(new SocialAction(baiumInstance.getObjectId(), 2));
+                    rimZone().broadcastPacket(new SocialAction(baiumInstance.getObjectId(), 2));
                 }
                 break;
             }
             case EVENT_MANAGE_EARTHQUAKE: {
                 if (npc != null) {
-                    BAIUM_RIM_ZONE.broadcastPacket(new Earthquake(npc.getX(), npc.getY(), npc.getZ(), 40, 10));
-                    BAIUM_RIM_ZONE.broadcastPacket(new PlaySound("BS02_A"));
+                    rimZone().broadcastPacket(new Earthquake(npc.getX(), npc.getY(), npc.getZ(), 40, 10));
+                    rimZone().broadcastPacket(new PlaySound("BS02_A"));
                 }
                 break;
             }
             case EVENT_SOCIAL_ACTION: {
                 if (npc != null) {
-                    BAIUM_RIM_ZONE.broadcastPacket(new SocialAction(npc.getObjectId(), 3));
+                    rimZone().broadcastPacket(new SocialAction(npc.getObjectId(), 3));
                     startQuestTimer(EVENT_PLAYER_PORT, 6000, npc, player);
                 }
                 break;
@@ -313,21 +315,22 @@ public class Baium extends Script {
             }
             case EVENT_PLAYER_KILL: {
                 if ((npc != null) && (player != null) && player.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
-                    BAIUM_RIM_ZONE.broadcastPacket(new SocialAction(npc.getObjectId(), 1));
+                    rimZone().broadcastPacket(new SocialAction(npc.getObjectId(), 1));
                     npc.broadcastSay(
                             ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_WAKE_ME_NOW_YOU_SHALL_DIE, player.getName());
                     npc.setTarget(player);
                     npc.doCast(SKILL_BAIUM_PRESENT.getSkill());
                 }
 
-                for (Player insidePlayer : BAIUM_RIM_ZONE.getPlayersInside()) {
+                for (Player insidePlayer : rimZone().getPlayersInside()) {
                     if (insidePlayer.isHero() && GrandBossConfig.BAIUM_RECOGNIZE_HERO) {
-                        BAIUM_RIM_ZONE.broadcastPacket(new ExShowScreenMessage(
-                                NpcStringId
-                                        .NOT_EVEN_THE_GODS_THEMSELVES_COULD_TOUCH_ME_BUT_YOU_S1_YOU_DARE_CHALLENGE_ME_IGNORANT_MORTAL,
-                                2,
-                                4000,
-                                insidePlayer.getName()));
+                        rimZone()
+                                .broadcastPacket(new ExShowScreenMessage(
+                                        NpcStringId
+                                                .NOT_EVEN_THE_GODS_THEMSELVES_COULD_TOUCH_ME_BUT_YOU_S1_YOU_DARE_CHALLENGE_ME_IGNORANT_MORTAL,
+                                        2,
+                                        4000,
+                                        insidePlayer.getName()));
                         break;
                     }
                 }
@@ -371,7 +374,7 @@ public class Baium extends Script {
 
                     if ((currentMostHated != null)
                             && currentMostHated.isPlayer()
-                            && BAIUM_RIM_ZONE.isInsideZone(currentMostHated)) {
+                            && rimZone().isInsideZone(currentMostHated)) {
                         if (archangel.getTarget() != currentMostHated) {
                             archangel.clearAggroList();
                         }
@@ -379,7 +382,7 @@ public class Baium extends Script {
                         addAttackDesire(archangel, currentMostHated);
                     } else {
                         final Playable candidate = World.getFirstVisibleObjectInRange(
-                                archangel, Playable.class, 1000, c -> BAIUM_RIM_ZONE.isInsideZone(c) && !c.isDead());
+                                archangel, Playable.class, 1000, c -> rimZone().isInsideZone(c) && !c.isDead());
                         if (candidate != null) {
                             if (archangel.getTarget() != candidate) {
                                 archangel.clearAggroList();
@@ -429,7 +432,7 @@ public class Baium extends Script {
                 break;
             }
             case EVENT_CLEAR_ZONE: {
-                for (Creature creature : BAIUM_RIM_ZONE.getCharactersInside()) {
+                for (Creature creature : rimZone().getCharactersInside()) {
                     if (creature == null) {
                         continue;
                     }
@@ -474,7 +477,7 @@ public class Baium extends Script {
             }
             case EVENT_DESPAWN_MINIONS: {
                 if (getStatus() == STATUS_IN_FIGHT) {
-                    for (Creature creature : BAIUM_RIM_ZONE.getCharactersInside()) {
+                    for (Creature creature : rimZone().getCharactersInside()) {
                         if ((creature != null) && creature.isNpc() && (creature.getId() == ARCHANGEL_NPC_ID)) {
                             creature.deleteMe();
                         }
@@ -544,10 +547,10 @@ public class Baium extends Script {
             if ((getRandom(100) < 10) && archangel.checkDoCastConditions(SKILL_SPEAR_ATTACK.getSkill())) {
                 if ((mostHated != null)
                         && (npc.calculateDistance3D(mostHated) < 1000)
-                        && BAIUM_RIM_ZONE.isCharacterInZone(mostHated)) {
+                        && rimZone().isCharacterInZone(mostHated)) {
                     archangel.setTarget(mostHated);
                     archangel.doCast(SKILL_SPEAR_ATTACK.getSkill());
-                } else if (BAIUM_RIM_ZONE.isCharacterInZone(attacker)) {
+                } else if (rimZone().isCharacterInZone(attacker)) {
                     archangel.setTarget(attacker);
                     archangel.doCast(SKILL_SPEAR_ATTACK.getSkill());
                 }
@@ -572,13 +575,13 @@ public class Baium extends Script {
      */
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (!BAIUM_RIM_ZONE.isCharacterInZone(killer)) {
+        if (!rimZone().isCharacterInZone(killer)) {
             return;
         }
 
         setStatus(STATUS_DEAD);
         addSpawn(TELEPORT_CUBE_NPC_ID, LOCATION_TELEPORT_CUBE, false, TELEPORT_CUBE_LIFETIME_MILLIS);
-        BAIUM_RIM_ZONE.broadcastPacket(new PlaySound("BS01_D"));
+        rimZone().broadcastPacket(new PlaySound("BS01_D"));
 
         final long baseIntervalMillis = GrandBossConfig.BAIUM_SPAWN_INTERVAL * 3600000L;
         final long randomRangeMillis = GrandBossConfig.BAIUM_SPAWN_RANDOM * 3600000L;
@@ -602,7 +605,7 @@ public class Baium extends Script {
      */
     @Override
     public void onCreatureSee(Npc npc, Creature creature) {
-        if (!BAIUM_RIM_ZONE.isInsideZone(creature) || (creature.isNpc() && (creature.getId() == BAIUM_STONE_NPC_ID))) {
+        if (!rimZone().isInsideZone(creature) || (creature.isNpc() && (creature.getId() == BAIUM_STONE_NPC_ID))) {
             return;
         }
 
@@ -641,7 +644,7 @@ public class Baium extends Script {
         if ((npc != null)
                 && (baiumInstance != null)
                 && !baiumInstance.isDead()
-                && !BAIUM_RIM_ZONE.isCharacterInZone(npc)) {
+                && !rimZone().isCharacterInZone(npc)) {
             baiumInstance.teleToLocation(LOCATION_BAIUM_SPAWN);
         }
     }
@@ -822,7 +825,7 @@ public class Baium extends Script {
                 npc,
                 Player.class,
                 2000,
-                candidate -> (candidate != null) && BAIUM_RIM_ZONE.isInsideZone(candidate) && !candidate.isDead());
+                candidate -> (candidate != null) && rimZone().isInsideZone(candidate) && !candidate.isDead());
     }
 
     @Override

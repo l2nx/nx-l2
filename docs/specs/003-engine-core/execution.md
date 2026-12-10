@@ -533,11 +533,14 @@ silently, fails the build, and a change that annotates or deletes a class update
 synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
 the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
 51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
-partition code. Status: in progress.
+partition code. Status: D1 delivered, D2 to D9 open.
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
-game port lifecycles, `BackgroundTasks`, the published meter values such as `OnlinePlayersGauge`), the Netty and
-GS-link side of a connection (`network`, `network.gslink`, `login`) and the static data parse pool of `IXmlReader`.
+game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
+(`OnlinePlayersGauge`, the unsaved age of `WriteBehindSystem`), the Netty and GS-link side of a connection
+(`GameConnection`, `GameClient`, `LoginServerLink`, the login side under `login`) with the packets it encodes or
+decodes on IO threads (`ServerPacket` broadcast serialization, `P267MailNumbers`), and the static data parse pool of
+`IXmlReader`: sixteen types at D1.
 It is a list of types in the rules, pinned by size, that only shrinks; a type earns its place by a thread other
 than the loop touching it, not by its package, so a game-state holder under `network` (a trade list, a partner
 request) is migrated like any other.
@@ -566,6 +569,17 @@ first instructions. Its existing violations are frozen with `FreezingArchRule` i
 store may only shrink (`allowStoreUpdate`, no store creation); every delivery takes its classes out of it. #161 is
 done when the store holds no violation of this rule. PMD then has nothing left that ArchUnit does not see, and the
 `nx-l2.single-writer-conventions` plugin and its ruleset go, so `synchronized` keeps one tool.
+
+**Zone identity over a reload (D1).** `ZoneManager.reload` builds new zone objects, so nothing keeps one: residences,
+castles, forts, clan halls, olympiad tasks and scripts keep a zone id (or a residence id, resolved through an index
+`load` rebuilds) and look the zone up on use. Zones the datapack gives no id (olympiad arenas, the colosseum peace
+zones) keep their generated id over a reload as long as their type, name and place among namesakes stay, so these
+ids survive zones added before them. The replaced zone of the same type and id hands its runtime state to the new
+one: the settings when the name stays (residence binding, olympiad task), the listeners scripts registered by id and
+the instance id a holder set. Outward the manager returns copies (`getAllZones`), never its registry. Rejected:
+updating zone objects in place on reload (every zone type would need a merge of its shape and parameters); explicit
+datapack ids for every zone a holder keeps (2800 zones carry none, and the 40 copies of one arena differ only by
+order).
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

@@ -192,8 +192,6 @@ public class HeartInfinityAttack extends Script {
     private static final int INSTANCEID = 121;
     private static final int INSTANCEPENALTY = 24;
 
-    private static final ZoneType ZONE = ZoneManager.getInstance().getZoneByName("Heart of Infinity Attack");
-
     private static final int ABYSSGAZE = 32539;
     private static final int ALIVETUMOR = 18708;
     private static final int DEADTUMOR = 32535;
@@ -306,6 +304,10 @@ public class HeartInfinityAttack extends Script {
         {25642, -182733, 211096, -15504, 61439, 0, 1}
     };
     // @formatter:on
+
+    private static ZoneType zone() {
+        return ZoneManager.getInstance().getZoneByName("Heart of Infinity Attack");
+    }
 
     public HeartInfinityAttack() {
         addStartNpc(ABYSSGAZE);
@@ -913,7 +915,7 @@ public class HeartInfinityAttack extends Script {
     }
 
     public void notifyEkimusRoomEntrance(HIAWorld world) {
-        for (Player player : ZONE.getPlayersInside()) {
+        for (Player player : zone().getPlayersInside()) {
             if (player != null) {
                 player.teleToLocation(-179537, 211233, -15472, true);
             }

@@ -55,7 +55,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -95,22 +94,12 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
         new Location(56432, -92864, -1303, 64000)
     };
 
-    private static final ResidenceHallTeleportZone[] TELE_ZONES = new ResidenceHallTeleportZone[6];
-
-    static {
-        final Collection<ResidenceHallTeleportZone> zoneList =
-                ZoneManager.getInstance().getAllZones(ResidenceHallTeleportZone.class);
-        for (ResidenceHallTeleportZone teleZone : zoneList) {
-            if (teleZone.getResidenceId() != BEAST_FARM) {
-                continue;
+    private static void checkTeleportTask(int residenceZoneId) {
+        for (ResidenceHallTeleportZone zone : ZoneManager.getInstance().getAllZones(ResidenceHallTeleportZone.class)) {
+            if ((zone.getResidenceId() == BEAST_FARM) && (zone.getResidenceZoneId() == residenceZoneId)) {
+                zone.checkTeleportTask();
+                return;
             }
-
-            final int id = teleZone.getResidenceZoneId();
-            if ((id < 0) || (id >= 6)) {
-                continue;
-            }
-
-            TELE_ZONES[id] = teleZone;
         }
     }
 
@@ -322,7 +311,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
                 return "35612-00.htm";
             }
 
-            TELE_ZONES[index].checkTeleportTask();
+            checkTeleportTask(index);
             return "35612-01.htm";
         }
 

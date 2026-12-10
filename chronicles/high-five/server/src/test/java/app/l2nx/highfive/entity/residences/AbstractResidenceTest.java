@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.HashSet;
 import java.util.List;
@@ -58,7 +59,9 @@ class AbstractResidenceTest {
             protected void load() {}
 
             @Override
-            protected void initResidenceZone() {}
+            protected Class<ResidenceZone> residenceZoneType() {
+                return ResidenceZone.class;
+            }
         };
     }
 

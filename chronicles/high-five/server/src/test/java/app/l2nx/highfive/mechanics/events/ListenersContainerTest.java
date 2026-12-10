@@ -54,7 +54,8 @@ class ListenersContainerTest {
                     Named.of(
                             "collectListeners",
                             container -> container.collectListeners(EventType.ON_DAILY_RESET, new ArrayList<>())),
-                    Named.of("removeListenerIf", container -> container.removeListenerIf(_ -> true)));
+                    Named.of("removeListenerIf", container -> container.removeListenerIf(_ -> true)),
+                    Named.of("moveListenersTo", container -> container.moveListenersTo(new ListenersContainer())));
         }
     }
 
@@ -110,6 +111,44 @@ class ListenersContainerTest {
 
             assertThat(actual).hasSize(1);
             assertThatThrownBy(() -> actual.clear()).isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class MoveListenersTo {
+        @Test
+        void moveListenersTo_shouldNotifyTheSuccessorOnly_inPriorityOrder() {
+            final List<String> actual = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> {
+                final ListenersContainer replaced = new ListenersContainer();
+                final ListenersContainer successor = new ListenersContainer();
+                successor.addListener(listener(successor, 1, () -> actual.add("successor-own")));
+                replaced.addListener(listener(replaced, 0, () -> actual.add("moved-low")));
+                replaced.addListener(listener(replaced, 5, () -> actual.add("moved-high")));
+
+                replaced.moveListenersTo(successor);
+                EventDispatcher.getInstance().notifyEvent(new OnDailyReset(), replaced);
+                EventDispatcher.getInstance().notifyEvent(new OnDailyReset(), successor);
+            });
+
+            assertThat(actual).containsExactly("moved-high", "successor-own", "moved-low");
+        }
+
+        @Test
+        void unregisterMe_shouldRemoveTheListenerFromTheSuccessor_whenItWasMoved() {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final ListenersContainer replaced = new ListenersContainer();
+                final ListenersContainer successor = new ListenersContainer();
+                final AbstractEventListener moved = replaced.addListener(listener(replaced, 0, null));
+
+                replaced.moveListenersTo(successor);
+                moved.unregisterMe();
+
+                return successor.hasListener(EventType.ON_DAILY_RESET);
+            });
+
+            assertThat(actual).isFalse();
         }
     }
 

@@ -53,7 +53,7 @@ public abstract class ZoneForm {
         final Item item = new Item(IdManager.getInstance().getNextId(), itemId);
         item.setCount(num);
         item.spawnMe(x, y, z + 5);
-        ZoneManager.getInstance().getDebugItems().add(item);
+        ZoneManager.getInstance().addDebugItem(item);
     }
 
     public abstract Location getRandomPoint();

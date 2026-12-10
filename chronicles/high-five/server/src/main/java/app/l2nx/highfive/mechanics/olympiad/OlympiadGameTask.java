@@ -21,6 +21,7 @@ package app.l2nx.highfive.mechanics.olympiad;
 
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -40,8 +41,8 @@ public class OlympiadGameTask implements Runnable {
     private static final int[] BATTLE_START_TIME_SECOND = {10, 5, 4, 3, 2, 1, 0};
     private static final int[] TELEPORT_TO_TOWN_TIMES = {40, 30, 20, 10, 5, 4, 3, 2, 1, 0};
 
-    @Getter
-    private final OlympiadStadiumZone zone;
+    // An id, not the zone: a zone reload replaces the zone object.
+    private final int zoneId;
 
     @Getter
     private AbstractOlympiadGame game;
@@ -51,9 +52,13 @@ public class OlympiadGameTask implements Runnable {
     private int countDown = 0;
 
     public OlympiadGameTask(OlympiadStadiumZone zone, int instanceId) {
-        this.zone = zone;
-        this.zone.setInstanceId(instanceId);
+        zoneId = zone.getId();
+        zone.setInstanceId(instanceId);
         zone.registerTask(this);
+    }
+
+    public OlympiadStadiumZone getZone() {
+        return ZoneManager.getInstance().getZoneById(zoneId, OlympiadStadiumZone.class);
     }
 
     public boolean isRunning() {
@@ -137,7 +142,7 @@ public class OlympiadGameTask implements Runnable {
                     if (countDown > 0) {
                         final SystemMessage sm = new SystemMessage(SystemMessageId.THE_MATCH_WILL_START_IN_S1_SECOND_S);
                         sm.addInt(countDown);
-                        zone.broadcastPacket(sm);
+                        getZone().broadcastPacket(sm);
                     }
 
                     delay = getDelay(BATTLE_START_TIME_FIRST);
@@ -156,7 +161,7 @@ public class OlympiadGameTask implements Runnable {
                     if (countDown > 0) {
                         final SystemMessage sm = new SystemMessage(SystemMessageId.THE_MATCH_WILL_START_IN_S1_SECOND_S);
                         sm.addInt(countDown);
-                        zone.broadcastPacket(sm);
+                        getZone().broadcastPacket(sm);
                     }
 
                     delay = getDelay(BATTLE_START_TIME_SECOND);
@@ -270,12 +275,12 @@ public class OlympiadGameTask implements Runnable {
                 return false;
             }
 
-            zone.closeDoors();
+            getZone().closeDoors();
             if (game.needBuffers()) {
-                zone.spawnBuffers();
+                getZone().spawnBuffers();
             }
 
-            if (!game.portPlayersToArena(zone.getSpawns())) {
+            if (!game.portPlayersToArena(getZone().getSpawns())) {
                 return false;
             }
 
@@ -296,7 +301,7 @@ public class OlympiadGameTask implements Runnable {
     private void openDoors() {
         try {
             game.resetDamage();
-            zone.openDoors();
+            getZone().openDoors();
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
         }
@@ -309,14 +314,14 @@ public class OlympiadGameTask implements Runnable {
     private boolean startBattle() {
         try {
             if (game.needBuffers()) {
-                zone.deleteBuffers();
+                getZone().deleteBuffers();
             }
 
             if (game.checkBattleStatus() && game.makeCompetitionStart()) {
                 // game successfully started
-                game.broadcastOlympiadInfo(zone);
-                zone.broadcastPacket(new SystemMessage(SystemMessageId.THE_MATCH_HAS_STARTED_FIGHT));
-                zone.updateZoneStatusForCharactersInside();
+                game.broadcastOlympiadInfo(getZone());
+                getZone().broadcastPacket(new SystemMessage(SystemMessageId.THE_MATCH_HAS_STARTED_FIGHT));
+                getZone().updateZoneStatusForCharactersInside();
                 return true;
             }
         } catch (Exception e) {
@@ -345,7 +350,7 @@ public class OlympiadGameTask implements Runnable {
      */
     private void stopGame() {
         try {
-            game.validateWinner(zone);
+            game.validateWinner(getZone());
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
         }
@@ -363,7 +368,7 @@ public class OlympiadGameTask implements Runnable {
         }
 
         try {
-            zone.updateZoneStatusForCharactersInside();
+            getZone().updateZoneStatusForCharactersInside();
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
         }
@@ -398,7 +403,7 @@ public class OlympiadGameTask implements Runnable {
         }
 
         try {
-            zone.closeDoors();
+            getZone().closeDoors();
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
         }

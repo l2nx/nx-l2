@@ -9,6 +9,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.templates.CubicTemplate;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
@@ -18,7 +20,16 @@ import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.login.system.OnlineAccounts;
+import app.l2nx.highfive.login.system.ServerListing;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.gslink.LoginServerLink;
+import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaCall;
@@ -42,6 +53,7 @@ import java.lang.classfile.Instruction;
 import java.lang.classfile.MethodModel;
 import java.lang.classfile.Opcode;
 import java.lang.classfile.instruction.InvokeInstruction;
+import java.lang.reflect.AccessFlag;
 import java.net.URI;
 import java.util.Collections;
 import java.util.Set;
@@ -54,10 +66,12 @@ final class SingleWriterRules {
     private static final Set<String> OBJECT_METHODS = Set.of("toString", "equals", "hashCode");
     private static final String WORLD_PARTITION = WorldPartition.class.getName().replace('.', '/');
     private static final String CHECK_OWNER = "checkOwner";
+    private static final String PARTITION_PACKAGE = WorldPartition.class.getPackageName() + ".";
 
     /**
      * Subclasses of a {@code @SingleWriter} type that stay unannotated; may only shrink, size pinned by
-     * {@code SingleWriterArchitectureTest}. Templates are static after load. TODO: annotate {@code Olympiad} with the managers.
+     * {@code SingleWriterArchitectureTest}. Templates are static after load. TODO: annotate {@code Olympiad} with
+     * the managers.
      */
     static final Set<Class<?>> UNANNOTATED_SUBCLASSES = Set.of(
             CreatureTemplate.class,
@@ -70,6 +84,33 @@ final class SingleWriterRules {
             EtcItem.class,
             Weapon.class,
             Olympiad.class);
+
+    /**
+     * Types that threads other than the world loop touch by design, the only game code that may keep concurrent
+     * state; nested classes and lambdas count with them. Named as strings, since some are package-private; may only
+     * shrink, size pinned by {@code SingleWriterArchitectureTest}.
+     */
+    static final Set<String> OFF_LOOP_TYPES = Set.of(
+            WorldPartition.class.getName(),
+            PARTITION_PACKAGE + "WorldLifecycle",
+            PARTITION_PACKAGE + "GamePortLifecycle",
+            BackgroundTasks.class.getName(),
+            ClockBridge.class.getName(),
+            PARTITION_PACKAGE + "OnlinePlayersGauge",
+            PARTITION_PACKAGE + "WriteBehindSystem",
+            GameConnection.class.getName(),
+            GameClient.class.getName(),
+            ServerPacket.class.getName(),
+            P267MailNumbers.class.getName(),
+            LoginServerLink.class.getName(),
+            LoginService.class.getName(),
+            OnlineAccounts.class.getName(),
+            ServerListing.class.getName(),
+            IXmlReader.class.getName());
+
+    private static final DescribedPredicate<JavaClass> IN_GAME_CODE = DescribedPredicate.describe(
+            "are game code, not off-loop types",
+            type -> OFF_LOOP_TYPES.stream().noneMatch(allowed -> isOrNestedIn(type, allowed)));
 
     private static final DescribedPredicate<JavaClass> EXTEND_A_SINGLE_WRITER = DescribedPredicate.describe(
             "extend or implement a @SingleWriter type",
@@ -156,7 +197,56 @@ final class SingleWriterRules {
             .because("@SingleWriter is not inherited and every check reads it on the class itself, so the overrides of"
                     + " an unannotated subclass write the state of its parent unchecked");
 
+    /**
+     * The rules above applied to every game-code class, annotated or not. {@code synchronized} is read from the
+     * bytecode, since ArchUnit does not import blocks.
+     */
+    static final ArchRule NO_CONCURRENCY_IN_GAME_CODE = CompositeArchRule.of(noFields()
+                    .that()
+                    .areDeclaredInClassesThat(IN_GAME_CODE)
+                    .should()
+                    .haveRawType(CONCURRENT_STATE_TYPE)
+                    .orShould()
+                    .haveModifier(JavaModifier.VOLATILE)
+                    .allowEmptyShould(true))
+            .and(noClasses()
+                    .that(IN_GAME_CODE)
+                    .should()
+                    .callCodeUnitWhere(CREATES_CONCURRENT_STATE)
+                    .orShould()
+                    .callMethodWhere(LOCK_CALL)
+                    .allowEmptyShould(true))
+            .and(classes().that(IN_GAME_CODE).should(notSynchronize()).allowEmptyShould(true))
+            .because("game state has one writer, the world loop; only the types other threads touch keep concurrent"
+                    + " state");
+
     private SingleWriterRules() {}
+
+    private static boolean isOrNestedIn(JavaClass type, String allowed) {
+        return type.getName().equals(allowed) || type.getName().startsWith(allowed + "$");
+    }
+
+    private static ArchCondition<JavaClass> notSynchronize() {
+        return new ArchCondition<>("not use synchronized methods or blocks") {
+            @Override
+            public void check(JavaClass type, ConditionEvents events) {
+                final ClassModel bytecode = bytecode(type);
+                for (MethodModel method : bytecode.methods()) {
+                    final boolean synchronizedMethod = method.flags().has(AccessFlag.SYNCHRONIZED);
+                    final boolean synchronizedBlock = method.code().stream()
+                            .flatMap(CodeModel::elementStream)
+                            .anyMatch(element -> element instanceof Instruction instruction
+                                    && instruction.opcode() == Opcode.MONITORENTER);
+                    if (synchronizedMethod || synchronizedBlock) {
+                        events.add(SimpleConditionEvent.violated(
+                                type,
+                                type.getName() + "." + method.methodName().stringValue()
+                                        + (synchronizedMethod ? " is synchronized" : " has a synchronized block")));
+                    }
+                }
+            }
+        };
+    }
 
     private static ArchCondition<JavaClass> callWorldPartitionCheckOwnerFirst() {
         return new ArchCondition<>("call WorldPartition.checkOwner() as the first instruction of every public method") {

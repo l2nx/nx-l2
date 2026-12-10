@@ -46,7 +46,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
-import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -115,11 +114,7 @@ public class SiegeZone extends ZoneType {
             }
 
             siegeableId = Integer.parseInt(value);
-            final SiegableHall hall =
-                    CHSiegeManager.getInstance().getConquerableHalls().get(siegeableId);
-            if (hall != null) {
-                hall.setSiegeZone(this);
-            } else {
+            if (!CHSiegeManager.getInstance().getConquerableHalls().containsKey(siegeableId)) {
                 log.warn("Siegable clan hall with id {} does not exist!", value);
             }
         } else {
