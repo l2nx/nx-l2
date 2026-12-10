@@ -424,9 +424,8 @@ appearance, the cast task and item attributes. Every world entity is then a sing
 outside by design: `Location` is a value type that static data builds in the parse pool, so it carries no check, and
 the world-state subclasses that extend it (`Spawn`, `TeleportBookmark`) override all its getters and mutators with
 the check while every holder hands its locations out as copies (`Location.copiesOf`); static data (templates,
-geometry, holders with final fields) is built once and only read; and the global managers, data tables and task
-managers that keep their own collections are the next scope
-([#161](https://github.com/l2nx/nx-l2/issues/161)). A class is
+geometry, holders with final fields) is built once and only read; and the global managers, data tables, mechanics,
+task managers and scripts that keep their own collections are the next scope (§7.3). A class is
 migrated when its methods carry the ownership check, runs show no violation, and its `synchronized` methods and
 blocks, `Lock` fields, concurrent collections and atomics are gone (plain fastutil or JDK collections in their
 place). Done: `World`, `WorldRegion`, `Creature`, `Npc`, `Attackable`, `Playable`, `Summon`, `WorldObject` with
@@ -525,8 +524,68 @@ only shrinks: the templates (`CreatureTemplate`, `ItemTemplate` and their subcla
 listener API keeps the check of `ListenersContainer`, and `Olympiad`, a global manager of
 [#161](https://github.com/l2nx/nx-l2/issues/161). Every rule selects by the annotation and passes an empty selection,
 so a test pins the number of annotated types: a removed annotation, which would take a class out of both checks
-silently, fails the build, and a change that annotates or deletes a class updates the pin with it. The rest of the
-legacy locks (managers, scripts) go as E7 and E10 rework their code.
+silently, fails the build, and a change that annotates or deletes a class updates the pin with it.
+
+### 7.3 Single writer outside `entity/` (E6)
+
+[#161](https://github.com/l2nx/nx-l2/issues/161) carries §7.2 past the world entities: the High Five game code
+(`chronicles/high-five/server` and `chronicles/high-five/scripts`) keeps no concurrent collection, atomic, lock,
+synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
+the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
+51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
+partition code. Status: in progress.
+
+**The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
+game port lifecycles, `BackgroundTasks`, the published meter values such as `OnlinePlayersGauge`), the Netty and
+GS-link side of a connection (`network`, `network.gslink`, `login`) and the static data parse pool of `IXmlReader`.
+It is a list of types in the rules, pinned by size, that only shrinks; a type earns its place by a thread other
+than the loop touching it, not by its package, so a game-state holder under `network` (a trade list, a partner
+request) is migrated like any other.
+
+**Live state** (managers, task managers, mechanics with state, the tables that change while the world runs such as
+`CharInfoTable`, `CharSummonTable`, `SummonEffectTable`, `OfflineTraderTable`, `BotReportTable`, and the state of
+scripts) follows §7.2 as is: `@SingleWriter`, the ownership check first in every public method, plain collections,
+read-only snapshots out and scratch-buffer walks in, a deterministic order. `Olympiad` leaves the unannotated list.
+The managers stay singletons reached through `getInstance()`: beans and slice services are E10
+([#41](https://github.com/l2nx/nx-l2/issues/41)).
+
+**Static data tables** (templates, skill trees, spawn data, everything a loader builds from XML or SQL and the game
+only reads) carry no check and no annotation: the loader fills local collections and, when the load ends, publishes
+immutable ones (`Map.copyOf`, `List.copyOf`, the unmodifiable views of fastutil maps for primitive keys) through plain
+fields. The parse pool of `IXmlReader` only reads the XML into documents (`Future.get` hands each one over with the
+happens-before edge it needs); `parseDocument` runs on the loop in file order, so no concurrent collection and no
+`volatile` is involved. A reload builds a complete new copy and swaps the fields on the loop in one step, so no reader
+ever sees a table half reloaded. A table that game code changes after load (an admin command, a script) is live
+state, whatever its package.
+
+**One gate, frozen from the first delivery.** A package-wide ArchUnit rule over `app.l2nx.highfive`, allowlist aside,
+forbids concurrent field types and `volatile` fields, creating concurrent objects, lock calls and
+`Collections.synchronized*` wrappers, as §7.2 does for annotated types, and `synchronized` methods and blocks, read
+from the bytecode with the JDK ClassFile API (`ACC_SYNCHRONIZED`, `monitorenter`), as the ownership rule already reads
+first instructions. Its existing violations are frozen with `FreezingArchRule` in `src/test/archunit-store`, whose
+store may only shrink (`allowStoreUpdate`, no store creation); every delivery takes its classes out of it. #161 is
+done when the store holds no violation of this rule. PMD then has nothing left that ArchUnit does not see, and the
+`nx-l2.single-writer-conventions` plugin and its ruleset go, so `synchronized` keeps one tool.
+
+**Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
+a real-client run follows when the relay is free:
+
+| #   | Scope                                                                                                            | Closes on the way                                                                                  |
+| --- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| D1  | the gate; `ZoneManager` with the zone reload                                                                     | [#158](https://github.com/l2nx/nx-l2/issues/158), [#184](https://github.com/l2nx/nx-l2/issues/184) |
+| D2  | task managers                                                                                                    | -                                                                                                  |
+| D3  | managers: instances, spawns, raid and grand bosses, walking, duels, items on the ground                          | [#159](https://github.com/l2nx/nx-l2/issues/159)                                                   |
+| D4  | managers: territory war, block checker, anti-feed, captcha, rebirth, clan hall auctions and the rest             | [#160](https://github.com/l2nx/nx-l2/issues/160)                                                   |
+| D5  | mechanics: `Quest`, `Hero`, `Olympiad`, sieges, Seven Signs, skills and `Calculator`, `BuffFinishTask`, products | [#86](https://github.com/l2nx/nx-l2/issues/86)                                                     |
+| D6  | live tables                                                                                                      | [#227](https://github.com/l2nx/nx-l2/issues/227)                                                   |
+| D7  | static data tables, immutable after load                                                                         | -                                                                                                  |
+| D8  | handlers, AI, community board, utilities, scripts                                                                | -                                                                                                  |
+| D9  | allowlist pinned, store empty, PMD removed, this section and the roadmap rewritten as done                       | -                                                                                                  |
+
+Rejected: a check per class added only at the end (a lock could come back in a class not migrated yet, and progress
+would be a count nobody keeps); the single-writer check on static tables (a read-only table needs no writer test,
+and every lookup would pay one); making the managers slice services now (a slice boundary is a design of its own per
+slice, E10).
 
 ## 8. Budget and metrics
 
