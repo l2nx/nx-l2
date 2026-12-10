@@ -5,11 +5,20 @@
 package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.zone.AbstractZoneSettings;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.entity.zone.form.ZoneCuboid;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
+import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
@@ -272,6 +281,91 @@ class ZoneManagerTest {
             });
 
             assertThat(actual).containsExactly(Set.of(CastleZone.class, SiegeZone.class), true, true);
+        }
+    }
+
+    @Nested
+    class SettleCharactersInside {
+        private static final ZoneCuboid AROUND = new ZoneCuboid(0, 100, 0, 100, -100, 100);
+        private static final ZoneCuboid ELSEWHERE = new ZoneCuboid(500, 600, 500, 600, -100, 100);
+
+        private static ScriptZone zone(ZoneCuboid shape) {
+            final ScriptZone zone = new ScriptZone(80_001);
+            zone.setZone(shape);
+            return zone;
+        }
+
+        private static Creature creatureAt(int x) {
+            final Creature creature = mock(Creature.class);
+            when(creature.getObjectId()).thenReturn(1);
+            when(creature.getX()).thenReturn(x);
+            when(creature.getY()).thenReturn(50);
+            when(creature.getZ()).thenReturn(0);
+            return creature;
+        }
+
+        @Test
+        void settleCharactersInside_shouldKeepACreatureInWithoutExitOrEnter_whenTheReloadedZoneStillHoldsIt() {
+            final Creature creature = creatureAt(50);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final ScriptZone before = zone(AROUND);
+                before.revalidateInZone(creature);
+                final Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replaced = replaced(before);
+                final ScriptZone reloaded = zone(AROUND);
+
+                ZoneManager.takeOverRuntimeState(reloaded, replaced);
+                ZoneManager.settleCharactersInside(replaced.values(), List.of(registry(reloaded)));
+
+                return reloaded.isCharacterInZone(creature);
+            });
+
+            assertThat(actual).isTrue();
+            verify(creature, times(1)).setInsideZone(ZoneId.SCRIPT, true);
+            verify(creature, never()).setInsideZone(ZoneId.SCRIPT, false);
+        }
+
+        @Test
+        void settleCharactersInside_shouldLetACreatureLeave_whenTheReloadedZoneNoLongerHoldsIt() {
+            final Creature creature = creatureAt(50);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final ScriptZone before = zone(AROUND);
+                before.revalidateInZone(creature);
+                final Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replaced = replaced(before);
+                final ScriptZone reloaded = zone(ELSEWHERE);
+
+                ZoneManager.takeOverRuntimeState(reloaded, replaced);
+                ZoneManager.settleCharactersInside(replaced.values(), List.of(registry(reloaded)));
+
+                return reloaded.isCharacterInZone(creature);
+            });
+
+            assertThat(actual).isFalse();
+            verify(creature, times(1)).setInsideZone(ZoneId.SCRIPT, false);
+        }
+
+        @Test
+        void settleCharactersInside_shouldLetACreatureLeave_whenNoZoneTookTheReplacedOneOver() {
+            final Creature creature = creatureAt(50);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final ScriptZone gone = zone(AROUND);
+                gone.revalidateInZone(creature);
+
+                ZoneManager.settleCharactersInside(replaced(gone).values(), List.of());
+
+                return gone.isCharacterInZone(creature);
+            });
+
+            assertThat(actual).isFalse();
+            verify(creature, times(1)).setInsideZone(ZoneId.SCRIPT, false);
+        }
+
+        private static Int2ObjectMap<ZoneType> registry(ZoneType zone) {
+            final Int2ObjectMap<ZoneType> registry = new Int2ObjectLinkedOpenHashMap<>();
+            registry.put(zone.getId(), zone);
+            return registry;
         }
     }
 }

@@ -152,6 +152,7 @@ public class ZoneManager implements IXmlReader {
             log.info("Removed zones in {} regions.", count);
 
             load();
+            settleCharactersInside(replacedZones.values(), classZones.values());
 
             for (WorldObject obj : World.getVisibleObjects()) {
                 if (obj.isCreature()) {
@@ -485,8 +486,8 @@ public class ZoneManager implements IXmlReader {
     }
 
     /**
-     * Moves what holders set on the replaced zone of this type and id, whatever its name: script listeners and the
-     * instance id (olympiad stadium).
+     * Moves what holders set on the replaced zone of this type and id, whatever its name: script listeners, the
+     * creatures inside and the instance id (olympiad stadium).
      */
     static void takeOverRuntimeState(ZoneType zone, Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replaced) {
         final ZoneType previous = previous(zone, replaced);
@@ -495,7 +496,31 @@ public class ZoneManager implements IXmlReader {
         }
 
         previous.moveListenersTo(zone);
+        previous.moveCharactersTo(zone);
         zone.setInstanceId(previous.getInstanceId());
+    }
+
+    /**
+     * Creatures still in a replaced zone that no new zone took over leave it, and creatures a new zone took over
+     * leave it when its new shape no longer holds them; the revalidation after the reload enters the rest.
+     */
+    static void settleCharactersInside(
+            Collection<Map<Integer, ZoneType>> replaced, Collection<Int2ObjectMap<ZoneType>> registry) {
+        for (Map<Integer, ZoneType> ofType : replaced) {
+            for (ZoneType gone : ofType.values()) {
+                for (Creature creature : gone.getCharactersInside()) {
+                    gone.removeCharacter(creature);
+                }
+            }
+        }
+
+        for (Int2ObjectMap<ZoneType> zones : registry) {
+            for (ZoneType zone : zones.values()) {
+                for (Creature creature : zone.getCharactersInside()) {
+                    zone.revalidateInZone(creature);
+                }
+            }
+        }
     }
 
     private static ZoneType previous(ZoneType zone, Map<Class<? extends ZoneType>, Map<Integer, ZoneType>> replaced) {

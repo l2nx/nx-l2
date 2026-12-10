@@ -575,8 +575,9 @@ castles, forts, clan halls, olympiad tasks and scripts keep a zone id (or a resi
 `load` rebuilds) and look the zone up on use. Zones the datapack gives no id (olympiad arenas, the colosseum peace
 zones) keep their generated id over a reload as long as their type, name and place among namesakes stay, so these
 ids survive zones added before them. The replaced zone of the same type and id hands its runtime state to the new
-one: the settings when the name stays (residence binding, olympiad task), the listeners scripts registered by id and
-the instance id a holder set. Outward the manager returns copies (`getAllZones`), never its registry. Rejected:
+one: the settings when the name stays (residence binding, olympiad task), the listeners scripts registered by id, the
+creatures inside (no exit and no enter, so zone flags stay counted once) and the instance id a holder set. Creatures
+leave a replaced zone no new zone took over, and a taken-over zone whose new shape no longer holds them. Outward the manager returns copies (`getAllZones`), never its registry. Rejected:
 updating zone objects in place on reload (every zone type would need a merge of its shape and parameters); explicit
 datapack ids for every zone a holder keeps (2800 zones carry none, and the 40 copies of one arena differ only by
 order).

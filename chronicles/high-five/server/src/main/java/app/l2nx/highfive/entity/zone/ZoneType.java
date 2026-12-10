@@ -385,6 +385,16 @@ public abstract class ZoneType extends ListenersContainer {
         }
     }
 
+    /**
+     * Hands the creatures inside over to {@code successor}, the zone a reload parsed with this zone's type and id,
+     * with no exit and no enter: for them it is the same zone, and their zone flags already count it.
+     */
+    public void moveCharactersTo(ZoneType successor) {
+        WorldPartition.checkOwner();
+        successor.characters.putAll(characters);
+        characters.clear();
+    }
+
     public boolean isCharacterInZone(Creature creature) {
         WorldPartition.checkOwner();
         return characters.containsKey(creature.getObjectId());
