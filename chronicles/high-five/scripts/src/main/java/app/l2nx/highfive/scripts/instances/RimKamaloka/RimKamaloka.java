@@ -789,8 +789,7 @@ public class RimKamaloka extends Script {
         }
 
         // Get instances reenter times for player.
-        final Map<Integer, Long> instanceTimes =
-                InstanceManager.getInstance().getAllInstanceTimes(player.getObjectId());
+        final Map<Integer, Long> instanceTimes = InstanceManager.getInstance().getAllInstanceTimes(player);
         if (instanceTimes != null) {
             for (int id : instanceTimes.keySet()) {
                 // Find instance with same name (Kamaloka or labyrinth).
@@ -1028,8 +1027,7 @@ public class RimKamaloka extends Script {
                     if ((player != null) && player.isOnline()) {
                         found = true;
                         InstanceManager.getInstance()
-                                .setInstanceTime(
-                                        player.getObjectId(), world.getTemplateId(), reenter.getTimeInMillis());
+                                .setInstanceTime(player, world.getTemplateId(), reenter.getTimeInMillis());
                         player.sendPacket(sm);
                     }
                 }

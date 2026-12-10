@@ -211,6 +211,7 @@ class SessionStressTest {
                 metrics,
                 transport,
                 TimeMeter.SYSTEM_NANOTIME,
+                () -> false,
                 () -> {});
     }
 

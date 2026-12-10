@@ -6,13 +6,16 @@ package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
@@ -142,7 +145,7 @@ class WorldPartitionTest {
     class ValueRegistries {
         static Stream<Arguments> registries() {
             return Stream.of(
-                    entry("inFlightCharacters", WorldPartition::inFlightCharacters),
+                    entry("inFlightAggregates", WorldPartition::inFlightAggregates),
                     entry("pendingItems", WorldPartition::pendingItems),
                     entry("awaitedStacks", WorldPartition::awaitedStacks));
         }
@@ -174,6 +177,49 @@ class WorldPartitionTest {
 
         private static Arguments entry(String name, ThrowingCallable registry) {
             return Arguments.of(name, registry);
+        }
+    }
+
+    @Nested
+    class WriteBehindOf {
+        private final WriteBehind installed = mock(WriteBehind.class);
+
+        private Object inPass(Supplier<Object> body) {
+            final AtomicReference<Object> outcome = new AtomicReference<>();
+            loop.execute(() -> {
+                try {
+                    outcome.set(body.get());
+                } catch (IllegalStateException e) {
+                    outcome.set(e.getMessage());
+                }
+            });
+            runPass();
+            return outcome.get();
+        }
+
+        @Test
+        void writeBehind_shouldGiveTheInstalledOne_whenAskedForInPass() {
+            WorldPartition.bind(loop);
+            WorldPartition.install(installed);
+
+            assertThat(inPass(WorldPartition::writeBehind)).isSameAs(installed);
+        }
+
+        @Test
+        void writeBehind_shouldThrow_whenAskedForOffTheLoop() {
+            WorldPartition.bind(loop);
+            WorldPartition.install(installed);
+
+            assertThatIllegalStateException()
+                    .isThrownBy(WorldPartition::writeBehind)
+                    .withMessageContaining("touched from thread");
+        }
+
+        @Test
+        void writeBehind_shouldThrow_whenNotInstalled() {
+            WorldPartition.bind(loop);
+
+            assertThat(inPass(WorldPartition::writeBehind)).asString().contains("not installed");
         }
     }
 }

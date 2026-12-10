@@ -86,7 +86,7 @@ public class ZoneBenchmark {
         clockBinding = FixedClockBinding.bind(clock, () -> random);
 
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-        new InstanceManager(null);
+        new InstanceManager();
 
         region = new ZoneRegion(0, 0);
         final ZoneCuboid around = new ZoneCuboid(0, 2_000, 0, 2_000, -1_000, 1_000);

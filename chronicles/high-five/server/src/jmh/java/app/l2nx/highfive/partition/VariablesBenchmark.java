@@ -13,8 +13,6 @@ import app.l2nx.highfive.mechanics.variables.AbstractVariables;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
@@ -54,7 +52,7 @@ public class VariablesBenchmark {
         // The concrete variables restore from the database; the base keeps the map, the change tracking and the API.
         variables = new AbstractVariables() {
             @Override
-            protected void persist(Set<String> deleted, Map<String, String> changed) {}
+            protected void persist() {}
 
             @Override
             protected String variablesKey() {

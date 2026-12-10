@@ -47,4 +47,34 @@ class StoredEffectRowsTest {
             assertThat(actual).isEmpty();
         }
     }
+
+    @Nested
+    class ReadAnchors {
+        private static final long SAVED_AT = 9_000_000_000L;
+
+        @Test
+        void readAnchors_shouldGiveBackTheEffectTheAnchorsWereWrittenFrom() {
+            final StoredEffect stored = StoredEffect.builder()
+                    .remainingMillis(52_700L)
+                    .tickPhaseMillis(7_300)
+                    .build();
+
+            final Optional<StoredEffect> actual = StoredEffectRows.readAnchors(
+                    StoredEffectRows.endsAt(stored, SAVED_AT),
+                    StoredEffectRows.tickOrigin(stored, SAVED_AT),
+                    SAVED_AT,
+                    OWNER_ID,
+                    SKILL_ID);
+
+            assertThat(actual).contains(stored);
+        }
+
+        @Test
+        void readAnchors_shouldSkipTheRow_whenTheOwnerHasNoSaveTime() {
+            final Optional<StoredEffect> actual =
+                    StoredEffectRows.readAnchors(SAVED_AT + 1_000L, SAVED_AT, null, OWNER_ID, SKILL_ID);
+
+            assertThat(actual).isEmpty();
+        }
+    }
 }

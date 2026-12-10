@@ -6,72 +6,63 @@ package app.l2nx.highfive.integration.repository.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.entry;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import app.l2nx.highfive.repository.account.model.AccountVariable;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 
 class AccountVariableRepositoryTest extends RepositoryTest {
-    private final AccountVariableRepository repository = new AccountVariableRepository(JDBC, JDBC_TEMPLATE);
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
+    private static final String PREFIX = "secauth";
+
+    private final AccountVariableRepository repository = DATA.repository(AccountVariableRepository.class);
+    private final UUID accountId = EntityIds.next();
+
+    private AccountVariable variable(String name, String content) {
+        return AccountVariable.builder()
+                .id(new AccountVariable.Key(accountId, name))
+                .content(content)
+                .build();
+    }
+
+    @BeforeEach
+    void setUp() {
+        DATA.template().insert(variable("PRIME_POINTS", "15"));
+        DATA.template().insert(variable(PREFIX + "pwd", "hash"));
+        DATA.template()
+                .insert(AccountVariable.builder()
+                        .id(new AccountVariable.Key(EntityIds.next(), "PRIME_POINTS"))
+                        .content("1")
+                        .build());
+    }
 
     @Nested
     class FindAllWithoutPrefix {
         @Test
-        void findAllWithoutPrefix_shouldReturnTheAccountVariablesOutsideThePrefix() {
-            final UUID accountId = EntityIds.next();
-            insertVariable(accountId, "HWID", "abc");
-            insertVariable(accountId, "empty", null);
-            insertVariable(accountId, "secauth_pwd", "hash");
-            insertVariable(EntityIds.next(), "HWID", "other");
-
-            final Map<String, String> actual = repository.findAllWithoutPrefix(accountId, "secauth_");
-
-            assertThat(actual).containsOnly(entry("HWID", "abc"), entry("empty", null));
+        void findAllWithoutPrefix_shouldLeaveTheNamesOfThePrefixOut() {
+            assertThat(repository.findAllWithoutPrefix(accountId, PREFIX))
+                    .containsExactly(variable("PRIME_POINTS", "15"));
         }
-    }
 
-    @Nested
-    class FindByNamePrefix {
         @Test
-        void findByNamePrefix_shouldReturnOnlyMatchingNames() {
-            final UUID accountId = EntityIds.next();
-            insertVariable(accountId, "secauth_pwd", "hash");
-            insertVariable(accountId, "secauth_wte", "2");
-            insertVariable(accountId, "secauthx", "no");
-            insertVariable(accountId, "HWID", "abc");
-
-            final Map<String, String> actual = repository.findByNamePrefix(accountId, "secauth_");
-
-            assertThat(actual).containsOnly(entry("secauth_pwd", "hash"), entry("secauth_wte", "2"));
+        void findByNamePrefix_shouldReadOnlyTheNamesOfThePrefix() {
+            assertThat(repository.findByNamePrefix(accountId, PREFIX))
+                    .containsExactly(variable(PREFIX + "pwd", "hash"));
         }
     }
 
     @Nested
     class Insert {
         @Test
-        void insert_shouldStoreVariable_andEmptyAsNull() {
-            final UUID accountId = EntityIds.next();
-
-            repository.insert(accountId, "secauth_pwd", "hash");
-            repository.insert(accountId, "blank", "");
-
-            assertThat(variables(accountId)).containsOnly(entry("secauth_pwd", "hash"), entry("blank", null));
-        }
-
-        @Test
-        void insert_shouldFail_whenVariableExists() {
-            final UUID accountId = EntityIds.next();
-            insertVariable(accountId, "secauth_pwd", "hash");
-
-            assertThatThrownBy(() -> repository.insert(accountId, "secauth_pwd", "other"))
+        void insert_shouldFail_whenTheVariableIsStored() {
+            assertThatThrownBy(() -> repository.insert(accountId, PREFIX + "pwd", "other"))
                     .isInstanceOf(DuplicateKeyException.class);
         }
     }
@@ -79,110 +70,21 @@ class AccountVariableRepositoryTest extends RepositoryTest {
     @Nested
     class Update {
         @Test
-        void update_shouldChangeContent_whenVariableExists() {
-            final UUID accountId = EntityIds.next();
-            insertVariable(accountId, "secauth_pwd", "old");
-
-            final boolean actual = repository.update(accountId, "secauth_pwd", "new");
-
-            assertThat(actual).isTrue();
-            assertThat(variables(accountId)).containsOnly(entry("secauth_pwd", "new"));
+        void update_shouldAnswerWhetherTheVariableWasStored() {
+            assertThat(repository.update(accountId, PREFIX + "pwd", "other")).isTrue();
+            assertThat(repository.update(accountId, PREFIX + "missing", "other"))
+                    .isFalse();
+            assertThat(repository.findByNamePrefix(accountId, PREFIX))
+                    .containsExactly(variable(PREFIX + "pwd", "other"));
         }
 
         @Test
-        void update_shouldReturnFalse_whenVariableMissing() {
-            final UUID accountId = EntityIds.next();
+        void upsert_shouldInsertAMissingVariable_andReplaceAStoredOne() {
+            repository.upsert(accountId, PREFIX + "tries", "1");
+            repository.upsert(accountId, PREFIX + "tries", "2");
 
-            assertThat(repository.update(accountId, "secauth_pwd", "new")).isFalse();
-            assertThat(variables(accountId)).isEmpty();
+            assertThat(repository.findByNamePrefix(accountId, PREFIX))
+                    .containsExactlyInAnyOrder(variable(PREFIX + "pwd", "hash"), variable(PREFIX + "tries", "2"));
         }
-    }
-
-    @Nested
-    class Upsert {
-        @Test
-        void upsert_shouldInsert_whenVariableMissing() {
-            final UUID accountId = EntityIds.next();
-
-            repository.upsert(accountId, "secauth_wte", "1");
-
-            assertThat(variables(accountId)).containsOnly(entry("secauth_wte", "1"));
-        }
-
-        @Test
-        void upsert_shouldReplaceContent_whenVariableExists() {
-            final UUID accountId = EntityIds.next();
-            insertVariable(accountId, "secauth_wte", "1");
-
-            repository.upsert(accountId, "secauth_wte", "2");
-
-            assertThat(variables(accountId)).containsOnly(entry("secauth_wte", "2"));
-        }
-    }
-
-    @Nested
-    class SaveChanges {
-        @Test
-        void saveChanges_shouldDeleteAndUpsertInOneTransaction() {
-            final UUID accountId = EntityIds.next();
-            insertVariable(accountId, "gone", "1");
-            insertVariable(accountId, "changed", "1");
-            insertVariable(accountId, "kept", "1");
-            final Map<String, String> changed = new HashMap<>();
-            changed.put("changed", "2");
-            changed.put("added", "3");
-            changed.put("blank", "");
-
-            TRANSACTIONS.executeWithoutResult(status -> repository.saveChanges(accountId, List.of("gone"), changed));
-
-            assertThat(variables(accountId))
-                    .containsOnly(entry("changed", "2"), entry("added", "3"), entry("blank", null), entry("kept", "1"));
-        }
-
-        @Test
-        void saveChanges_shouldDoNothing_whenNoChanges() {
-            final UUID accountId = EntityIds.next();
-            insertVariable(accountId, "kept", "1");
-
-            repository.saveChanges(accountId, List.of(), Map.of());
-
-            assertThat(variables(accountId)).containsOnly(entry("kept", "1"));
-        }
-    }
-
-    @Nested
-    class DeleteByName {
-        @Test
-        void deleteByName_shouldDeleteTheNameFromEveryAccount() {
-            final UUID accountId = EntityIds.next();
-            final UUID otherId = EntityIds.next();
-            final String name = "vip_" + accountId;
-            insertVariable(accountId, name, "1");
-            insertVariable(otherId, name, "1");
-            insertVariable(otherId, "kept", "1");
-
-            repository.deleteByName(name);
-
-            assertThat(variables(accountId)).isEmpty();
-            assertThat(variables(otherId)).containsOnly(entry("kept", "1"));
-        }
-    }
-
-    private static void insertVariable(UUID accountId, String name, String content) {
-        JDBC.sql("INSERT INTO account_variables (account_id, name, content) VALUES (?, ?, ?)")
-                .param(accountId)
-                .param(name)
-                .param(content)
-                .update();
-    }
-
-    private static Map<String, String> variables(UUID accountId) {
-        final Map<String, String> values = new HashMap<>();
-        JDBC.sql("SELECT name, content FROM account_variables WHERE account_id = ?")
-                .param(accountId)
-                .query(rs -> {
-                    values.put(rs.getString("name"), rs.getString("content"));
-                });
-        return values;
     }
 }

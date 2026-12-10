@@ -40,7 +40,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
-import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,7 +51,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -88,10 +86,7 @@ public final class RebirthManager {
     private static final Set<Integer> REBIRTH_OPERATIONS_IN_PROGRESS = ConcurrentHashMap.newKeySet();
     private static final Set<Integer> REBIRTH_SKILL_OPERATIONS_IN_PROGRESS = ConcurrentHashMap.newKeySet();
 
-    private final CharacterRebirthRepository rebirthRepository;
-
-    public RebirthManager(CharacterRebirthRepository rebirthRepository) {
-        this.rebirthRepository = rebirthRepository;
+    public RebirthManager() {
         instance = this;
     }
 
@@ -466,7 +461,7 @@ public final class RebirthManager {
      * @return The validated selected skills list.
      */
     private List<Integer> loadValidatedSelectedSkills(Player player, Map<Integer, String> skillDefinitionMap) {
-        return validatedSelectedSkills(player, skillDefinitionMap, getSelectedSkills(player.getObjectId()));
+        return validatedSelectedSkills(player, skillDefinitionMap, getSelectedSkills(player));
     }
 
     private List<Integer> validatedSelectedSkills(
@@ -492,7 +487,7 @@ public final class RebirthManager {
         }
 
         if (changed) {
-            saveSelectedSkills(playerId, validSkills);
+            saveSelectedSkills(player, validSkills);
         }
         return validSkills;
     }
@@ -780,7 +775,7 @@ public final class RebirthManager {
             }
 
             savedSkills.add(Integer.valueOf(skillId));
-            saveSelectedSkills(playerId, savedSkills);
+            saveSelectedSkills(player, savedSkills);
             grantRebirthSkills(player, skillDefinitionMap, savedSkills);
             playRebirthSelectFx(player);
             player.sendMessage("Rebirth skill purchased successfully.");
@@ -826,7 +821,7 @@ public final class RebirthManager {
             final int refundAmount = getRefundAmount(itemCost);
 
             savedSkills.remove(Integer.valueOf(skillId));
-            saveSelectedSkills(playerId, savedSkills);
+            saveSelectedSkills(player, savedSkills);
 
             final Skill skill = SkillData.getInstance().getSkill(skillId, skillLevel);
             if (skill != null) {
@@ -913,19 +908,7 @@ public final class RebirthManager {
     private void grantRebirth(Player player, int newCount) {
         final int playerId = player.getObjectId();
         final String playerName = player.getName();
-
-        try {
-            rebirthRepository.saveRebirthCount(playerId, newCount);
-        } catch (DataAccessException e) {
-            player.sendMessage("Rebirth could not be completed due to a database error.");
-            log.error(
-                    "Aborting rebirth because rebirth count persistence failed: playerId={} playerName={} newCount={}",
-                    playerId,
-                    playerName,
-                    newCount,
-                    e);
-            return;
-        }
+        player.setRebirthCount(newCount);
 
         try {
             // Critical player mutation step.
@@ -958,7 +941,6 @@ public final class RebirthManager {
             if (RebirthConfig.REBIRTH_DELETE_RESTORE_TEMPORARY_SKILLS) {
                 player.regiveTemporarySkills();
             }
-            player.storeMe();
         } catch (Exception e) {
             log.error(
                     "Failed during critical rebirth section: playerId={} playerName={} newCount={}",
@@ -1256,7 +1238,7 @@ public final class RebirthManager {
      * @param player
      */
     public void grantRebirthSkills(Player player) {
-        grantRebirthSkills(player, getSelectedSkills(player.getObjectId()));
+        grantRebirthSkills(player, getSelectedSkills(player));
     }
 
     public void grantRebirthSkills(Player player, List<Integer> storedSkillIds) {
@@ -1311,33 +1293,15 @@ public final class RebirthManager {
      * @return The current rebirth count.
      */
     public int getRebirthLevel(Player player) {
-        return getCount(player.getObjectId());
+        return player.getRebirthCount();
     }
 
-    /**
-     * Loads the persisted rebirth count for a character.
-     * @param charId
-     * @return The stored rebirth count.
-     */
-    public int getCount(int charId) {
-        return rebirthRepository.findRebirthCount(charId);
+    public List<Integer> getSelectedSkills(Player player) {
+        return new ArrayList<>(player.getRebirthSkillIds());
     }
 
-    /**
-     * Loads the persisted selected rebirth skills for a character.
-     * @param charId
-     */
-    public List<Integer> getSelectedSkills(int charId) {
-        return new ArrayList<>(rebirthRepository.findSelectedSkillIds(charId));
-    }
-
-    /**
-     * Saves the selected rebirth skills for a character.
-     * @param charId
-     * @param skills
-     */
-    public void saveSelectedSkills(int charId, List<Integer> skills) {
-        rebirthRepository.saveSelectedSkillIds(charId, skills);
+    public void saveSelectedSkills(Player player, List<Integer> skills) {
+        player.setRebirthSkillIds(skills);
     }
 
     /**

@@ -5,25 +5,39 @@
 package app.l2nx.highfive.network;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -34,6 +48,8 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -52,7 +68,34 @@ class DisconnectionTest {
     private final IdManager ids = mock(IdManager.class);
     private final UUID characterId = EntityIds.next();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    private final List<Integer> written = new ArrayList<>();
+    private final List<Integer> deleted = new ArrayList<>();
+    private int writeFailures;
+    private int writeAttempts;
     private MockedStatic<IdManager> idManager;
+
+    private final class RowWriter implements PartWriter<Integer> {
+        @Override
+        public List<Integer> insert(List<Integer> rows) {
+            return update(rows);
+        }
+
+        @Override
+        public List<Integer> update(List<Integer> rows) {
+            writeAttempts++;
+            if (writeFailures > 0) {
+                writeFailures--;
+                throw new IllegalStateException("database down");
+            }
+            written.addAll(rows);
+            return rows;
+        }
+
+        @Override
+        public void delete(Collection<Integer> rows) {
+            deleted.addAll(rows);
+        }
+    }
 
     @BeforeEach
     void bindIds() {
@@ -61,6 +104,53 @@ class DisconnectionTest {
         idManager = mockStatic(IdManager.class);
         idManager.when(IdManager::getInstance).thenReturn(ids);
         Metrics.addRegistry(meters);
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                .register(CharacterAggregate.builder()
+                        .id(characterId)
+                        .player(player)
+                        .parts(List.of())
+                        .build()));
+    }
+
+    private void registerChanged() {
+        registerChanged(characterId, player, 2);
+    }
+
+    private void registerChanged(UUID id, Player owner, int level) {
+        registerChanged(id, owner, () -> level);
+    }
+
+    private void registerChanged(UUID id, Player owner, IntSupplier level) {
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                .register(CharacterAggregate.builder()
+                        .id(id)
+                        .player(owner)
+                        .parts(List.of(new AggregatePart<>(
+                                "test_rows",
+                                Map.of("level", 1),
+                                () -> Map.of("level", level.getAsInt()),
+                                new RowWriter(),
+                                held -> Map.of("level", 1))))
+                        .build()));
+    }
+
+    private Queue<Runnable> queuedWrites() {
+        final Queue<Runnable> writes = new ArrayDeque<>();
+        WorldLoopExtension.installWriteBehind(new AggregateWriter(
+                mock(JdbcTemplate.class), mock(PlatformTransactionManager.class), writes::add, meters));
+        return writes;
+    }
+
+    private static void runWrites(Queue<Runnable> writes) {
+        while (!writes.isEmpty()) {
+            writes.poll().run();
+        }
+        WorldLoopExtension.runInPass(() -> {});
+    }
+
+    private boolean registered() {
+        return WorldLoopExtension.callInPass(
+                () -> WorldPartition.writeBehind().find(characterId).isPresent());
     }
 
     @AfterEach
@@ -81,86 +171,190 @@ class DisconnectionTest {
     @Nested
     class StoreAndDelete {
         @Test
-        void storeAndDelete_shouldWaitForTheValueTransactionInFlight() {
-            WorldLoopExtension.runInPass(() -> {
-                WorldPartition.inFlightCharacters().tryBegin(characterId);
-                Disconnection.of(player).storeAndDelete();
-            });
-            verify(player, never()).storeMe();
-
-            WorldLoopExtension.runInPass(
-                    () -> WorldPartition.inFlightCharacters().end(characterId));
-
-            verify(player).storeMe();
-        }
-
-        @Test
-        void storeAndDelete_shouldReleaseTheLoadedCharacter_afterTheSave() {
-            final boolean released = WorldLoopExtension.callInPass(() -> {
+        void storeAndDelete_shouldReleaseAndUnregister_afterTheWriteBehindSaveCommitted() {
+            registerChanged();
+            final boolean loadedUntilCommitted = WorldLoopExtension.callInPass(() -> {
                 WorldPartition.loadedCharacters().loaded(characterId, player);
                 Disconnection.of(player).storeAndDelete();
-                return WorldPartition.loadedCharacters().find(characterId).isEmpty();
+                return WorldPartition.loadedCharacters().find(characterId).isPresent();
             });
+            WorldLoopExtension.runInPass(() -> {});
 
-            assertThat(released).isTrue();
-            verify(player).storeMe();
+            assertThat(loadedUntilCommitted).isTrue();
+            assertThat(written).containsExactly(2);
+            assertThat(loaded()).isFalse();
+            assertThat(registered()).isFalse();
         }
 
         @Test
-        void storeAndDelete_shouldKeepThePlayerLoadedInTheWorldAndTryAgain_whenTheSaveFails() {
+        void storeAndDelete_shouldTakeThePlayerOutOfTheWorldBeforeTheSave_andDropItsMemoryAfterTheCommit() {
             when(player.isOnline()).thenReturn(true);
-            doThrow(new IllegalStateException("database down"))
-                    .doNothing()
-                    .when(player)
-                    .storeMe();
+            final Queue<Runnable> writes = queuedWrites();
+            registerChanged();
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().loaded(characterId, player);
                 Disconnection.of(player).storeAndDelete();
             });
+
+            verify(player).leaveWorld();
+            verify(player, never()).deleteMe();
+
+            runWrites(writes);
+
+            assertThat(written).containsExactly(2);
+            verify(player).deleteMe();
+            assertThat(loaded()).isFalse();
+        }
+
+        @Test
+        void storeAndDelete_shouldSaveAgainBeforeTheRelease_whenMemoryChangedWhileTheLogoutSaveWasInFlight() {
+            final Queue<Runnable> writes = queuedWrites();
+            final int[] level = {2};
+            registerChanged(characterId, player, () -> level[0]);
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.loadedCharacters().loaded(characterId, player);
+                Disconnection.of(player).storeAndDelete();
+            });
+
+            WorldLoopExtension.runInPass(() -> level[0] = 3);
+            runWrites(writes);
+            final boolean loadedAfterTheFirstCommit = loaded();
+            runWrites(writes);
+
+            assertThat(loadedAfterTheFirstCommit).isTrue();
+            assertThat(written).containsExactly(2, 3);
+            assertThat(loaded()).isFalse();
+            assertThat(registered()).isFalse();
+        }
+
+        @Test
+        void storeAndDelete_shouldWriteNothingAfterTheRelease_whenASecondLogoutReleasedThePlayerFirst() {
+            when(player.hasLeftWorld()).thenReturn(true);
+            final Queue<Runnable> writes = queuedWrites();
+            final Map<String, Integer> memory = new HashMap<>(Map.of("level", 2));
+            doAnswer(invocation -> {
+                        memory.clear();
+                        return null;
+                    })
+                    .when(player)
+                    .deleteMe();
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                    .register(CharacterAggregate.builder()
+                            .id(characterId)
+                            .player(player)
+                            .parts(List.of(new AggregatePart<>(
+                                    "test_rows",
+                                    Map.of("level", 1),
+                                    () -> Map.copyOf(memory),
+                                    new RowWriter(),
+                                    held -> Map.of("level", 1))))
+                            .build()));
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.loadedCharacters().loaded(characterId, player);
+                Disconnection.of(player).storeAndDelete();
+                Disconnection.of(player).storeAndDelete();
+                memory.put("level", 3);
+            });
+
+            while (!writes.isEmpty()) {
+                runWrites(writes);
+            }
+
+            assertThat(written).containsExactly(2, 3);
+            assertThat(deleted).isEmpty();
+            assertThat(loaded()).isFalse();
+            assertThat(registered()).isFalse();
+        }
+
+        @Test
+        void storeAndDelete_shouldLeaveTheAggregateOfANewerPlayerRegistered() {
+            final Player reloaded = mock(Player.class);
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                    .register(CharacterAggregate.builder()
+                            .id(characterId)
+                            .player(reloaded)
+                            .parts(List.of())
+                            .build()));
+
+            WorldLoopExtension.runInPass(() -> Disconnection.of(player).storeAndDelete());
+
+            assertThat(registered()).isTrue();
+        }
+
+        @Test
+        void storeAndDelete_shouldKeepThePlayerLoadedOutOfTheWorldAndTryAgain_whenTheWriteBehindSaveFails() {
+            when(player.isOnline()).thenReturn(true);
+            registerChanged();
+            writeFailures = 1;
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.loadedCharacters().loaded(characterId, player);
+                Disconnection.of(player).storeAndDelete();
+            });
+            WorldLoopExtension.runInPass(() -> {});
 
             assertThat(loaded()).isTrue();
+            assertThat(registered()).isTrue();
             assertThat(saveFailures()).isEqualTo(1);
             verify(player, never()).deleteMe();
-            verify(player, never()).decayMe();
 
             WorldLoopExtension.passAfter(FIRST_PAUSE);
+            WorldLoopExtension.runInPass(() -> {});
 
+            assertThat(written).containsExactly(2);
             assertThat(loaded()).isFalse();
-            verify(player, times(2)).storeMe();
+            verify(player).leaveWorld();
             verify(player).deleteMe();
         }
 
         @Test
+        void storeAndDelete_shouldWaitForTheValueTransactionInFlight() {
+            registerChanged();
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.inFlightAggregates().tryBegin(characterId);
+                Disconnection.of(player).storeAndDelete();
+            });
+            final List<Integer> writtenWhileInFlight = List.copyOf(written);
+
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().end(characterId));
+
+            assertThat(writtenWhileInFlight).isEmpty();
+            assertThat(written).containsExactly(2);
+        }
+
+        @Test
         void storeAndDelete_shouldKeepAPlayerNeverLoadedForASelectionInMemory_whenItsSaveFails() {
-            doThrow(new IllegalStateException("database down"))
-                    .doNothing()
-                    .when(player)
-                    .storeMe();
+            registerChanged();
+            writeFailures = 1;
             WorldLoopExtension.runInPass(() -> Disconnection.of(player).storeAndDelete());
+            WorldLoopExtension.runInPass(() -> {});
 
             assertThat(loaded()).isTrue();
 
             WorldLoopExtension.passAfter(FIRST_PAUSE);
+            WorldLoopExtension.runInPass(() -> {});
 
             assertThat(loaded()).isFalse();
-            verify(player, times(2)).storeMe();
         }
 
         @Test
         void storeAndDelete_shouldKeepOneRetryChain_whenThePlayerLogsOutAgainWhileItsSaveIsRetried() {
-            doThrow(new IllegalStateException("database down")).when(player).storeMe();
+            registerChanged();
+            writeFailures = Integer.MAX_VALUE;
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().loaded(characterId, player);
                 Disconnection.of(player).storeAndDelete();
                 Disconnection.of(player).storeAndDelete();
             });
+            WorldLoopExtension.runInPass(() -> {});
 
-            verify(player).storeMe();
+            assertThat(writeAttempts).isEqualTo(1);
 
             WorldLoopExtension.passAfter(FIRST_PAUSE);
+            WorldLoopExtension.runInPass(() -> {});
 
             assertThat(loaded()).isTrue();
-            verify(player, times(2)).storeMe();
+            assertThat(writeAttempts).isEqualTo(2);
             assertThat(saveFailures()).isEqualTo(2);
         }
 
@@ -168,64 +362,115 @@ class DisconnectionTest {
         void storeAndDelete_shouldSaveANewlyLoadedPlayer_whenTheSaveOfAnOldPlayerIsStillRetried() {
             final Player reloaded = mock(Player.class);
             when(reloaded.getObjectId()).thenReturn(HANDLE);
-            doThrow(new IllegalStateException("database down")).when(player).storeMe();
+            registerChanged();
+            writeFailures = 1;
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().loaded(characterId, player);
                 Disconnection.of(player).storeAndDelete();
+            });
+            WorldLoopExtension.runInPass(() -> {});
+            registerChanged(characterId, reloaded, 3);
+
+            WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().loaded(characterId, reloaded);
                 Disconnection.of(reloaded).storeAndDelete();
             });
+            WorldLoopExtension.runInPass(() -> {});
 
-            verify(reloaded).storeMe();
+            assertThat(written).containsExactly(3);
         }
 
         @Test
-        void storeAndDelete_shouldSaveAtOnce_whenTheCharacterWasNeverStored() {
+        void storeAndDelete_shouldTakeThePlayerOutWithoutASave_whenTheCharacterWasNeverStored() {
             when(ids.findId(HANDLE)).thenReturn(Optional.empty());
+            when(player.isOnline()).thenReturn(true);
+            registerChanged();
 
             WorldLoopExtension.runInPass(() -> Disconnection.of(player).storeAndDelete());
+            WorldLoopExtension.runInPass(() -> {});
 
-            verify(player).storeMe();
+            assertThat(written).isEmpty();
+            verify(player).deleteMe();
         }
     }
 
     @Nested
-    class StoreRetriedOnShutdown {
-        @Test
-        void storeRetriedOnShutdown_shouldSaveAndReleaseAPlayerWhoseSaveIsRetried_andEndItsRetries() {
+    class DeleteSavedWith {
+        private final int memberHandle = HANDLE + 1;
+        private final UUID memberId = EntityIds.next();
+        private final Player member = mock(Player.class);
+        // The offline play group: a member saves a row for it while the group exists.
+        private final Set<Player> group = new HashSet<>();
+
+        @BeforeEach
+        void formTheGroup() {
+            when(member.getObjectId()).thenReturn(memberHandle);
+            when(ids.findId(memberHandle)).thenReturn(Optional.of(memberId));
             when(player.isOnline()).thenReturn(true);
-            doThrow(new IllegalStateException("database down"))
-                    .doNothing()
+            when(member.isOnline()).thenReturn(true);
+            doAnswer(invocation -> {
+                        group.clear();
+                        return null;
+                    })
                     .when(player)
-                    .storeMe();
-            WorldLoopExtension.runInPass(() -> {
-                WorldPartition.loadedCharacters().loaded(characterId, player);
-                Disconnection.of(player).storeAndDelete();
-                Disconnection.storeRetriedOnShutdown();
-            });
+                    .deleteMe();
+            group.add(player);
+            group.add(member);
+            registerGrouped(characterId, player, 1);
+            registerGrouped(memberId, member, 2);
+        }
 
-            assertThat(loaded()).isFalse();
-            verify(player, times(2)).storeMe();
-            verify(player).deleteMe();
-
-            WorldLoopExtension.passAfter(FIRST_PAUSE);
-
-            verify(player, times(2)).storeMe();
+        private void registerGrouped(UUID id, Player owner, int row) {
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                    .register(CharacterAggregate.builder()
+                            .id(id)
+                            .player(owner)
+                            .parts(List.of(new AggregatePart<>(
+                                    "test_group",
+                                    Map.<String, Integer>of(),
+                                    () -> group.contains(owner) ? Map.of("group", row) : Map.of(),
+                                    new RowWriter(),
+                                    held -> Map.of())))
+                            .build()));
         }
 
         @Test
-        void storeRetriedOnShutdown_shouldCountTheFailureAndKeepThePlayerLoaded_whenTheSaveFailsAgain() {
-            doThrow(new IllegalStateException("database down")).when(player).storeMe();
+        void deleteSavedWith_shouldWriteNothing_soTheGroupSavedBeforeSurvivesItsLeaderLeaving() {
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().saveAll(() -> {
+                Disconnection.of(player).deleteSavedWith(ServerClose.STATIC_PACKET);
+                Disconnection.of(member).deleteSavedWith(ServerClose.STATIC_PACKET);
+            }));
+            WorldLoopExtension.runInPass(() -> {});
+            WorldLoopExtension.passAfter(Duration.ofSeconds(31));
+
+            assertThat(written).containsExactlyInAnyOrder(1, 2);
+            assertThat(deleted).isEmpty();
+            verify(member).deleteMe();
+            assertThat(registered()).isFalse();
+        }
+    }
+
+    @Nested
+    class DeleteSaveRetried {
+        @Test
+        void deleteSaveRetried_shouldReleaseAPlayerWhoseSaveIsRetried_andEndItsRetries() {
+            when(player.isOnline()).thenReturn(true);
+            registerChanged();
+            writeFailures = 1;
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().loaded(characterId, player);
                 Disconnection.of(player).storeAndDelete();
-                Disconnection.storeRetriedOnShutdown();
             });
+            WorldLoopExtension.runInPass(() -> {});
 
-            assertThat(saveFailures()).isEqualTo(2);
-            assertThat(loaded()).isTrue();
-            verify(player, times(2)).storeMe();
-            verify(player, never()).deleteMe();
+            WorldLoopExtension.runInPass(Disconnection::deleteSaveRetried);
+            WorldLoopExtension.passAfter(FIRST_PAUSE);
+            WorldLoopExtension.runInPass(() -> {});
+
+            assertThat(loaded()).isFalse();
+            assertThat(registered()).isFalse();
+            verify(player).deleteMe();
+            assertThat(writeAttempts).isEqualTo(1);
         }
     }
 
@@ -234,19 +479,23 @@ class DisconnectionTest {
         @Test
         void onDisconnection_shouldSaveThePlayer_onTheWorldLoop() {
             when(player.canLogout()).thenReturn(true);
+            registerChanged();
 
             WorldLoopExtension.runInPass(() -> Disconnection.of(player).onDisconnection());
+            WorldLoopExtension.runInPass(() -> {});
 
-            verify(player).storeMe();
+            assertThat(written).containsExactly(2);
         }
 
         @Test
         void onDisconnection_shouldNotSaveThePlayer_offTheWorldLoop() {
             when(player.canLogout()).thenReturn(true);
+            registerChanged();
 
             Disconnection.of(player).onDisconnection();
+            WorldLoopExtension.runInPass(() -> {});
 
-            verify(player, never()).storeMe();
+            assertThat(written).isEmpty();
         }
     }
 }

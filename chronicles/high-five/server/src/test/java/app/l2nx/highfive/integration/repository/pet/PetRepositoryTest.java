@@ -6,9 +6,9 @@ package app.l2nx.highfive.integration.repository.pet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.pet.PetRepository;
-import app.l2nx.highfive.repository.pet.model.PetRow;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
@@ -20,63 +20,49 @@ class PetRepositoryTest extends RepositoryTest {
     private final PetRepository repository = new PetRepository(JDBC, registry);
 
     @Nested
-    class Save {
-        @Test
-        void save_shouldInsertThenUpdatePet() {
-            final PetRow pet = pet(insertCharacter(), TEMPLATES.incrementAndGet());
-            repository.save(pet);
-            final PetRow updated = pet.toBuilder()
-                    .level(12)
-                    .exp(5000)
-                    .name("Rex")
-                    .restore(false)
-                    .build();
-
-            repository.save(updated);
-
-            assertThat(repository.find(pet.controlItemId())).contains(updated);
-        }
-
-        @Test
-        void save_shouldStoreNoName_whenEmpty() {
-            final PetRow pet = pet(insertCharacter(), TEMPLATES.incrementAndGet()).toBuilder()
-                    .name("")
-                    .build();
-
-            repository.save(pet);
-
-            assertThat(repository.find(pet.controlItemId()))
-                    .get()
-                    .extracting(PetRow::name)
-                    .isNull();
-        }
-    }
-
-    @Nested
-    class Find {
-        @Test
-        void find_shouldBeEmpty_whenPetNeverStored() {
-            final int item = registry.handleOf(insertItem(insertCharacter(), 2375, 1));
-
-            assertThat(repository.find(item)).isEmpty();
-        }
-    }
-
-    @Nested
     class FindRestorable {
         @Test
         void findRestorable_shouldReturnControlItemByOwner_whenRestoreOnLogin() {
             final UUID owner = insertCharacter();
-            final PetRow restorable = pet(owner, TEMPLATES.incrementAndGet());
-            final PetRow resting = pet(insertCharacter(), TEMPLATES.incrementAndGet()).toBuilder()
-                    .restore(false)
-                    .build();
-            repository.save(restorable);
-            repository.save(resting);
+            final UUID resting = insertCharacter();
+            final UUID restorable = insertPet(owner, TEMPLATES.incrementAndGet(), null, true);
+            insertPet(resting, TEMPLATES.incrementAndGet(), null, false);
 
             assertThat(repository.findRestorable())
-                    .containsEntry(restorable.ownerId(), restorable.controlItemId())
-                    .doesNotContainKey(resting.ownerId());
+                    .containsEntry(registry.handleOf(owner), registry.handleOf(restorable))
+                    .doesNotContainKey(registry.handleOf(resting));
+        }
+
+        @Test
+        void findRestorable_shouldSkipAControlItemNoCharacterHolds() {
+            final UUID master = insertCharacter();
+            final UUID inClanWarehouse = insertPet(master, TEMPLATES.incrementAndGet(), null, true);
+            storeInClanWarehouse(inClanWarehouse);
+            final UUID onTheGround = insertPet(master, TEMPLATES.incrementAndGet(), null, true);
+            JDBC.sql("UPDATE items SET owner_id = NULL, location = 'VOID', location_slot = NULL WHERE id = ?")
+                    .param(onTheGround)
+                    .update();
+
+            assertThat(repository.findRestorable().values())
+                    .doesNotContain(registry.handleOf(inClanWarehouse), registry.handleOf(onTheGround));
+        }
+    }
+
+    @Nested
+    class MasterDeletion {
+        @Test
+        void delete_shouldKeepThePet_whenItsControlItemIsHeldElsewhere() {
+            final UUID master = insertCharacter();
+            final UUID control = insertPet(master, TEMPLATES.incrementAndGet(), "Rex", false);
+            storeInClanWarehouse(control);
+
+            JDBC.sql("DELETE FROM characters WHERE id = ?").param(master).update();
+
+            assertThat(JDBC.sql("SELECT count(*) FROM pets WHERE item_id = ?")
+                            .param(control)
+                            .query(Integer.class)
+                            .single())
+                    .isEqualTo(1);
         }
     }
 
@@ -85,8 +71,7 @@ class PetRepositoryTest extends RepositoryTest {
         @Test
         void nameExists_shouldMatchIgnoringCase_whenSameControlItemTemplate() {
             final int template = TEMPLATES.incrementAndGet();
-            repository.save(
-                    pet(insertCharacter(), template).toBuilder().name("Fluffy").build());
+            insertPet(insertCharacter(), template, "Fluffy", false);
 
             assertThat(repository.nameExists("FLUFFY", template)).isTrue();
         }
@@ -94,55 +79,25 @@ class PetRepositoryTest extends RepositoryTest {
         @Test
         void nameExists_shouldBeFalse_whenOtherControlItemTemplate() {
             final int template = TEMPLATES.incrementAndGet();
-            repository.save(
-                    pet(insertCharacter(), template).toBuilder().name("Spot").build());
+            insertPet(insertCharacter(), template, "Spot", false);
 
             assertThat(repository.nameExists("Spot", TEMPLATES.incrementAndGet()))
                     .isFalse();
         }
     }
 
-    @Nested
-    class UpdateFed {
-        @Test
-        void updateFed_shouldStoreFeed() {
-            final PetRow pet = pet(insertCharacter(), TEMPLATES.incrementAndGet());
-            repository.save(pet);
-
-            repository.updateFed(pet.controlItemId(), 7);
-
-            assertThat(repository.find(pet.controlItemId()))
-                    .get()
-                    .extracting(PetRow::fed)
-                    .isEqualTo(7);
-        }
+    private UUID insertPet(UUID owner, int controlItemTemplate, String name, boolean restore) {
+        final UUID control = insertItem(owner, controlItemTemplate, 1);
+        JDBC.sql("""
+            INSERT INTO pets (item_id, name, pet_level, current_hp, current_mp, exp, sp, fed, restore_on_login)
+            VALUES (?, ?, 1, 100, 50, 0, 0, 30, ?)\
+            """).params(control, name, restore).update();
+        return control;
     }
 
-    @Nested
-    class Delete {
-        @Test
-        void delete_shouldRemovePet() {
-            final PetRow pet = pet(insertCharacter(), TEMPLATES.incrementAndGet());
-            repository.save(pet);
-
-            repository.delete(pet.controlItemId());
-
-            assertThat(repository.find(pet.controlItemId())).isEmpty();
-        }
-    }
-
-    private PetRow pet(UUID owner, int controlItemTemplate) {
-        return PetRow.builder()
-                .controlItemId(registry.handleOf(insertItem(owner, controlItemTemplate, 1)))
-                .ownerId(registry.handleOf(owner))
-                .name(null)
-                .level(1)
-                .currentHp(100)
-                .currentMp(50)
-                .exp(0)
-                .sp(0)
-                .fed(30)
-                .restore(true)
-                .build();
+    private static void storeInClanWarehouse(UUID itemId) {
+        JDBC.sql("UPDATE items SET owner_id = ?, location = 'CLANWH', location_slot = NULL WHERE id = ?")
+                .params(EntityIds.next(), itemId)
+                .update();
     }
 }

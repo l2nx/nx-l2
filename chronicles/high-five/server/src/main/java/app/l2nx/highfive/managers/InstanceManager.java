@@ -26,16 +26,12 @@
  */
 package app.l2nx.highfive.managers;
 
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
-
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.StringStringHolder;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -44,7 +40,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -63,18 +58,12 @@ public class InstanceManager implements IXmlReader {
     private final Map<Integer, InstanceWorld> instanceWorlds = new ConcurrentHashMap<>();
     private int dynamic = 300000;
 
-    // InstanceId Names
     private static final Map<Integer, String> instanceIdNames = new HashMap<>();
-    private final List<StringStringHolder> instanceTemplateNames = new ArrayList<>(); // Id, Name.
+    private final List<StringStringHolder> instanceTemplateNames = new ArrayList<>();
 
-    // Instance templates
     private final Map<Integer, String> instanceTemplates = new ConcurrentHashMap<>();
-    private final Map<Integer, Map<Integer, Long>> playerTimes = new ConcurrentHashMap<>();
 
-    private final CharacterInstanceTimeRepository instanceTimeRepository;
-
-    public InstanceManager(CharacterInstanceTimeRepository instanceTimeRepository) {
-        this.instanceTimeRepository = instanceTimeRepository;
+    public InstanceManager() {
         instance = this;
     }
 
@@ -93,108 +82,33 @@ public class InstanceManager implements IXmlReader {
         parseDatapackFile("data/InstanceNames.xml");
         log.info("Loaded {} instance names.", instanceIdNames.size());
 
-        // Load instance templates.
         instanceTemplates.clear();
         parseDatapackDirectory("data/instances", true);
         log.info("Loaded {} instance templates.", instanceTemplates.size());
     }
 
-    /**
-     * @param playerObjId
-     * @param id
-     * @return
-     */
-    public long getInstanceTime(int playerObjId, int id) {
-        if (!playerTimes.containsKey(playerObjId)) {
-            restoreInstanceTimes(playerObjId);
-        }
-
-        if (playerTimes.get(playerObjId).containsKey(id)) {
-            return playerTimes.get(playerObjId).get(id);
-        }
-
-        return -1;
+    /** @return the wall-clock reenter time in epoch milliseconds, {@code -1} when the instance has none */
+    public long getInstanceTime(Player player, int id) {
+        return player.getInstanceTimes().getOrDefault(id, -1L);
     }
 
-    /**
-     * @param playerObjId
-     * @return
-     */
-    public Map<Integer, Long> getAllInstanceTimes(int playerObjId) {
-        if (!playerTimes.containsKey(playerObjId)) {
-            restoreInstanceTimes(playerObjId);
-        }
-
-        return playerTimes.get(playerObjId);
+    /** @return the wall-clock reenter times in epoch milliseconds by instance template */
+    public Map<Integer, Long> getAllInstanceTimes(Player player) {
+        return player.getInstanceTimes();
     }
 
-    /**
-     * @param playerObjId
-     * @param id
-     * @param time
-     */
-    public void setInstanceTime(int playerObjId, int id, long time) {
-        if (!playerTimes.containsKey(playerObjId)) {
-            restoreInstanceTimes(playerObjId);
-        }
-
-        try {
-            instanceTimeRepository.save(playerObjId, id, instantOrNull(time));
-            playerTimes.get(playerObjId).put(id, time);
-        } catch (DataAccessException e) {
-            log.warn("Could not insert character instance time data: {}", e.getMessage());
-        }
+    public void setInstanceTime(Player player, int id, long time) {
+        player.getInstanceTimes().put(id, time);
     }
 
-    /**
-     * @param playerObjId
-     * @param id
-     */
-    public void deleteInstanceTime(int playerObjId, int id) {
-        try {
-            instanceTimeRepository.delete(playerObjId, id);
-            playerTimes.get(playerObjId).remove(id);
-        } catch (DataAccessException e) {
-            log.warn("Could not delete character instance time data: {}", e.getMessage());
-        }
+    public void deleteInstanceTime(Player player, int id) {
+        player.getInstanceTimes().remove(id);
     }
 
-    /**
-     * @param playerObjId
-     */
-    public void restoreInstanceTimes(int playerObjId) {
-        if (playerTimes.containsKey(playerObjId)) {
-            return; // already restored
-        }
-
-        playerTimes.put(playerObjId, new ConcurrentHashMap<>());
-        try {
-            final long now = ClockBridge.wallMillis();
-            instanceTimeRepository.findAll(playerObjId).forEach((id, reenterAt) -> {
-                final long time = reenterAt.toEpochMilli();
-                if (time < now) {
-                    deleteInstanceTime(playerObjId, id);
-                } else {
-                    playerTimes.get(playerObjId).put(id, time);
-                }
-            });
-        } catch (DataAccessException e) {
-            log.warn("Could not restore character instance time data: {}", e.getMessage());
-        }
-    }
-
-    /**
-     * @param id
-     * @return
-     */
     public String getInstanceIdName(int id) {
         return instanceIdNames.getOrDefault(id, "UnknownInstance");
     }
 
-    /**
-     * Returns all instance templates as StringStringHolder (id, name).
-     * @return a collection of StringStringHolder.
-     */
     public Collection<StringStringHolder> getInstanceTemplateNames() {
         return instanceTemplateNames;
     }
@@ -232,34 +146,18 @@ public class InstanceManager implements IXmlReader {
         }
     }
 
-    /**
-     * @param world
-     */
     public void addWorld(InstanceWorld world) {
         instanceWorlds.put(world.getInstanceId(), world);
     }
 
-    /**
-     * @param instanceId
-     * @return
-     */
     public InstanceWorld getWorld(int instanceId) {
         return instanceWorlds.get(instanceId);
     }
 
-    /**
-     * @param object
-     * @return the InstanceWorld of the object
-     */
     public InstanceWorld getWorld(WorldObject object) {
         return instanceWorlds.get(object.getInstanceId());
     }
 
-    /**
-     * Check if the player have a World Instance where it's allowed to enter.
-     * @param player the player to check
-     * @return the instance world
-     */
     public InstanceWorld getPlayerWorld(Player player) {
         for (InstanceWorld temp : instanceWorlds.values()) {
             if ((temp != null) && (temp.isAllowed(player))) {
@@ -270,9 +168,6 @@ public class InstanceManager implements IXmlReader {
         return null;
     }
 
-    /**
-     * @param instanceid
-     */
     public void destroyInstance(int instanceid) {
         if (instanceid <= 0) {
             return;
@@ -289,46 +184,29 @@ public class InstanceManager implements IXmlReader {
         }
     }
 
-    /**
-     * @param instanceid
-     * @return
-     */
     public Instance getInstance(int instanceid) {
         return INSTANCES.get(instanceid);
     }
 
-    /**
-     * @return
-     */
     public Map<Integer, Instance> getInstances() {
         return INSTANCES;
     }
 
-    /**
-     * @param objectId
-     * @return
-     */
     public int getPlayer(int objectId) {
         for (Instance temp : INSTANCES.values()) {
             if (temp == null) {
                 continue;
             }
 
-            // check if the player is in any active instance
             if (temp.containsPlayer(objectId)) {
                 return temp.getId();
             }
         }
 
-        // 0 is default instance aka the world
+        // Instance 0 is the open world.
         return 0;
     }
 
-    /**
-     * @param id
-     * @param templateId
-     * @return
-     */
     public boolean createInstanceFromTemplate(int id, int templateId) {
         if (getInstance(id) != null) {
             return false;
@@ -342,11 +220,7 @@ public class InstanceManager implements IXmlReader {
         return true;
     }
 
-    /**
-     * Create a new instance with a dynamic instance id based on a template (or null)
-     * @param templateId the instance template id
-     * @return
-     */
+    /** @param templateId {@code 0} or less creates an empty instance */
     public synchronized Instance createDynamicInstance(int templateId) {
         while (getInstance(dynamic) != null) {
             dynamic++;
@@ -367,16 +241,12 @@ public class InstanceManager implements IXmlReader {
         return instance;
     }
 
-    /**
-     * Get instance template file name by template ID.
-     * @param id template id of instance
-     * @return instance template if found, otherwise {@code null}
-     */
+    /** @return the template file path, {@code null} when the template is unknown */
     public String getInstanceTemplateFileName(int id) {
         return instanceTemplates.get(id);
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static InstanceManager getInstance() {
         final InstanceManager current = instance;
         if (current == null) {

@@ -20,6 +20,7 @@ import app.l2nx.engine.mail.fixture.FakeItems;
 import app.l2nx.engine.mail.fixture.FakeParticipants;
 import app.l2nx.engine.mail.fixture.LosingTransactions;
 import app.l2nx.engine.mail.fixture.MailWorld;
+import app.l2nx.engine.mail.fixture.TestItemStore;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.engine.mail.view.MailArrived;
@@ -162,6 +163,47 @@ class SendMailFlowTest {
                     .containsExactly(MailSent.INSTANCE, MailDone.of(MailNotice.SENT));
             assertThat(FakeParticipants.port(receiver).events()).containsExactly(MailArrived.FRESH);
             assertThat(world.participants.inFlight(sender.characterId())).isFalse();
+        }
+    }
+
+    @Nested
+    class SenderRows {
+        @Test
+        void handle_shouldApplyTheSendersCommittedRows_whenTheMailIsSent() {
+            world.character("Receiver");
+            final FakeItems.Item adena = world.give(sender, FakeItems.ADENA, 10_000);
+            final FakeItems.Item arrows = world.give(sender, ARROW, 50);
+
+            MailHandlers.send(world)
+                    .handle(sender, mail("Receiver", List.of(new ItemCount(arrows.handle(), 20)), null));
+
+            assertThat(world.items.appliedOutgoingRows())
+                    .singleElement()
+                    .satisfies(rows -> assertThat(rows)
+                            .map(TestItemStore.TestRow.class::cast)
+                            .extracting(TestItemStore.TestRow::itemId, TestItemStore.TestRow::count)
+                            .containsExactlyInAnyOrder(tuple(adena.id(), 8_900L), tuple(arrows.id(), 30L)));
+        }
+
+        @ParameterizedTest(name = "result lost as {0}")
+        @EnumSource(LosingTransactions.Loss.class)
+        void handle_shouldReadAndApplyTheSendersRows_whenTheResultIsLost(LosingTransactions.Loss loss) {
+            world.character("Receiver");
+            final FakeItems.Item adena = world.give(sender, FakeItems.ADENA, 10_000);
+            final FakeItems.Item arrows = world.give(sender, ARROW, 50);
+
+            MailHandlers.send(
+                            world,
+                            new ValueTransactionSubmitter(
+                                    new LosingTransactions(world.transactions, loss), world.scheduler))
+                    .handle(sender, mail("Receiver", List.of(new ItemCount(arrows.handle(), 20)), null));
+
+            assertThat(world.items.appliedOutgoingRows())
+                    .singleElement()
+                    .satisfies(rows -> assertThat(rows)
+                            .map(TestItemStore.TestRow.class::cast)
+                            .extracting(TestItemStore.TestRow::itemId, TestItemStore.TestRow::count)
+                            .containsExactlyInAnyOrder(tuple(adena.id(), 8_900L), tuple(arrows.id(), 30L)));
         }
     }
 

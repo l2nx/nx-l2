@@ -101,16 +101,11 @@ import org.apache.commons.lang3.StringUtils;
 @SingleWriter
 public class Clan {
 
-    /** Clan leaved ally */
     public static final int PENALTY_TYPE_CLAN_LEAVED = 1;
-    /** Clan was dismissed from ally */
     public static final int PENALTY_TYPE_CLAN_DISMISSED = 2;
-    /** Leader clan dismiss clan from ally */
     public static final int PENALTY_TYPE_DISMISS_CLAN = 3;
-    /** Leader clan dissolve ally */
     public static final int PENALTY_TYPE_DISSOLVE_ALLY = 4;
 
-    /** Clan subunit type of Academy */
     public static final int SUBUNIT_ACADEMY = -1;
     /** Clan subunit type of Royal Guard A */
     public static final int SUBUNIT_ROYAL1 = 100;
@@ -926,7 +921,7 @@ public class Clan {
         setCrestLargeId(clanData.crestLargeId());
         setAllyCrestId(clanData.allyCrestId());
 
-        setReputationScore(clanData.reputationScore());
+        reputationScore = clanData.reputationScore();
         setAuctionBiddedAt(clanData.bidClanHallId(), false);
         setNewLeaderId(clanData.newLeaderId(), false);
 
@@ -1421,7 +1416,7 @@ public class Clan {
     public static class RankPrivs {
         private final int rank;
 
-        private final int party; // TODO: Find out what this stuff means and implement it.
+        private final int party; // TODO: implement when the meaning of the party field is known
 
         private final ClanPrivileges privs;
 
@@ -1524,8 +1519,7 @@ public class Clan {
                 setReputationScore(reputationScore - FeatureConfig.ROYAL_GUARD_COST);
             } else {
                 setReputationScore(reputationScore - FeatureConfig.KNIGHT_UNIT_COST);
-                // TODO: clan lvl9 or more can reinforce knights cheaper if first knight unit already created, use
-                // Config.KNIGHT_REINFORCE_COST
+                // TODO: charge KNIGHT_REINFORCE_COST when the clan is level 9+ and the first knight unit exists
             }
         }
 
@@ -1672,6 +1666,7 @@ public class Clan {
         }
 
         broadcastToOnlineMembers(new PledgeShowInfoUpdate(this));
+        updateClanInDB();
     }
 
     private void switchOnlineMemberSkills(boolean disable) {
@@ -1918,7 +1913,7 @@ public class Clan {
 
         player.updateUserInfo();
 
-        // TODO: Need correct message id
+        // TODO: replace with the system message when its id is known
         player.sendMessage("Alliance " + allyName + " has been created.");
     }
 
@@ -1962,8 +1957,13 @@ public class Clan {
         updateClanInDB();
     }
 
+    /** One move: what the leader pays and the reputation spent commit with the new level. */
     public boolean levelUpClan(Player player) {
         WorldPartition.checkOwner();
+        return WorldPartition.writeBehind().move(() -> raiseLevel(player));
+    }
+
+    private boolean raiseLevel(Player player) {
         if (!player.isClanLeader()) {
             player.sendPacket(SystemMessageId.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
             return false;

@@ -19,22 +19,61 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.character.repository.CharacterParts;
+import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
+import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.character.view.ServerClosed;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.player.MacroList;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.character.CharacterHennaRepository;
+import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
+import app.l2nx.highfive.repository.character.CharacterMacroRepository;
+import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
+import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
+import app.l2nx.highfive.repository.character.CharacterQuestRepository;
+import app.l2nx.highfive.repository.character.CharacterRebirthRepository;
+import app.l2nx.highfive.repository.character.CharacterRecipeRepository;
+import app.l2nx.highfive.repository.character.CharacterRecipeShopRepository;
+import app.l2nx.highfive.repository.character.CharacterRecommendationRepository;
+import app.l2nx.highfive.repository.character.CharacterRepository;
+import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
+import app.l2nx.highfive.repository.character.CharacterSkillRepository;
+import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
+import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
+import app.l2nx.highfive.repository.character.CharacterTeleportBookmarkRepository;
+import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
+import app.l2nx.highfive.repository.character.CharacterVariableRepository;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
+import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
+import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
+import app.l2nx.highfive.repository.offline.OfflineTradeItemRepository;
+import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
+import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
+import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
+import app.l2nx.highfive.repository.social.CharacterContactRepository;
+import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -48,6 +87,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionSystemException;
@@ -63,17 +103,33 @@ class CharacterLoaderTest {
     private final UUID accountId = EntityIds.next();
     private final StoredCharacterRepository rows = mock(StoredCharacterRepository.class);
     private final List<Runnable> executor = new ArrayList<>();
+    private final CharacterParts parts = mock(CharacterParts.class);
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+    private final CharInfoTable characters = mock(CharInfoTable.class);
     private final CharacterLoader loader = new CharacterLoader(
             rows,
+            parts,
+            registry,
+            characters,
             new BackgroundQueries(executor::add, mock(TaskScheduler.class)),
             mock(PlatformTransactionManager.class),
             new ManualGameClock(WorldLoopExtension.WALL_START, ZoneOffset.UTC));
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);
     private final ClientPort port = mock(ClientPort.class);
-    private final StoredCharacter stored =
-            StoredCharacter.builder().characterId(characterId).build();
+    private final StoredCharacter stored = StoredCharacter.builder()
+            .characterId(characterId)
+            .friends(List.of())
+            .blocked(List.of())
+            .contacts(Map.of())
+            .build();
     private final Player player = mock(Player.class);
+    private final CharacterAggregate aggregate = CharacterAggregate.builder()
+            .id(characterId)
+            .player(player)
+            .parts(List.of())
+            .build();
     private final List<Player> built = new ArrayList<>();
 
     @BeforeEach
@@ -83,6 +139,7 @@ class CharacterLoaderTest {
         when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
         when(client.getAccountId()).thenReturn(accountId);
         when(rows.find(characterId)).thenReturn(Optional.of(stored));
+        when(parts.aggregate(stored, player)).thenReturn(aggregate);
     }
 
     private void runExecutor() {
@@ -107,6 +164,21 @@ class CharacterLoaderTest {
 
     @Nested
     class Load {
+        @Test
+        void load_shouldRegisterTheCharacterAggregate_whenBuilt() {
+            try (MockedStatic<Player> players = mockStatic(Player.class)) {
+                players.when(() -> Player.load(stored)).thenReturn(player);
+                load(built::add);
+
+                runExecutor();
+                WorldLoopExtension.runInPass(() -> {});
+
+                assertThat(WorldLoopExtension.callInPass(
+                                () -> WorldPartition.writeBehind().find(characterId)))
+                        .containsSame(aggregate);
+            }
+        }
+
         @Test
         void load_shouldMarkTheCharacterLoading_untilTheResult() {
             load(built::add);
@@ -221,8 +293,8 @@ class CharacterLoaderTest {
                 return Optional.of(stored);
             });
             WorldLoopExtension.runInPass(() -> {
-                WorldPartition.inFlightCharacters().tryBegin(characterId);
-                WorldPartition.inFlightCharacters().whenIdle(characterId, () -> order.add("save"));
+                WorldPartition.inFlightAggregates().tryBegin(characterId);
+                WorldPartition.inFlightAggregates().whenIdle(characterId, () -> order.add("save"));
                 loader.load(characterId, client, built::add);
             });
             assertThat(loading()).isTrue();
@@ -231,7 +303,7 @@ class CharacterLoaderTest {
                     .isEmpty();
 
             WorldLoopExtension.runInPass(
-                    () -> WorldPartition.inFlightCharacters().end(characterId));
+                    () -> WorldPartition.inFlightAggregates().end(characterId));
             runExecutor();
 
             assertThat(order).containsExactly("save", "read");
@@ -250,6 +322,36 @@ class CharacterLoaderTest {
                 WorldLoopExtension.runInPass(() -> {});
 
                 assertThat(order).containsExactly("selected", "next");
+            }
+        }
+    }
+
+    @Nested
+    class Build {
+        @Test
+        void build_shouldDropTheRelationsToCharactersMissingFromTheCharacterTable() {
+            final UUID kept = EntityIds.next();
+            final UUID deleted = EntityIds.next();
+            when(characters.getNameById(registry.handleOf(kept))).thenReturn("Kept");
+            registry.handleOf(deleted);
+            final StoredCharacter read = stored.toBuilder()
+                    .friends(List.of(deleted, kept))
+                    .blocked(List.of(kept, deleted))
+                    .contacts(Map.of(deleted, "Deleted", kept, "Kept"))
+                    .build();
+            final StoredCharacter existing = stored.toBuilder()
+                    .friends(List.of(kept))
+                    .blocked(List.of(kept))
+                    .contacts(Map.of(kept, "Kept"))
+                    .build();
+            when(parts.aggregate(existing, player)).thenReturn(aggregate);
+            try (MockedStatic<Player> players = mockStatic(Player.class)) {
+                players.when(() -> Player.load(any())).thenReturn(player);
+
+                WorldLoopExtension.runInPass(() -> loader.build(read));
+
+                players.verify(() -> Player.load(existing));
+                verify(parts).aggregate(existing, player);
             }
         }
     }
@@ -321,6 +423,68 @@ class CharacterLoaderTest {
             verify(port).emitAndClose(ServerClosed.INSTANCE);
             verify(session).release();
             assertThat(loading()).isFalse();
+        }
+    }
+
+    @Nested
+    class RegisterCreated {
+        private final CharacterParts realParts = new CharacterParts(
+                mock(JdbcAggregateOperations.class),
+                mock(CharacterRepository.class),
+                mock(CharacterSubclassRepository.class),
+                mock(CharacterSkillRepository.class),
+                mock(CharacterSkillSaveRepository.class),
+                mock(CharacterHennaRepository.class),
+                mock(CharacterMacroRepository.class),
+                mock(CharacterRecipeRepository.class),
+                mock(CharacterRecipeShopRepository.class),
+                mock(CharacterTeleportBookmarkRepository.class),
+                mock(CharacterRecommendationRepository.class),
+                mock(CharacterQuestRepository.class),
+                mock(CharacterVariableRepository.class),
+                mock(CharacterContactRepository.class),
+                mock(CharacterRelationRepository.class),
+                mock(CharacterPremiumItemRepository.class),
+                mock(CharacterPremiumRepository.class),
+                mock(CharacterRebirthRepository.class),
+                mock(CharacterTransmogRepository.class),
+                mock(CharacterInstanceTimeRepository.class),
+                mock(CharacterSummonRepository.class),
+                mock(SummonSkillSaveRepository.class),
+                mock(CharacterOfflinePlayPartyMemberRepository.class),
+                mock(CharacterOfflinePlaySettingRepository.class),
+                mock(OfflinePlaySettingWriter.class),
+                mock(CharacterShortcutRepository.class),
+                mock(CharacterItemReuseRepository.class),
+                mock(OfflineTradeRepository.class),
+                mock(OfflineTradeItemRepository.class),
+                mock(OfflineTradeItemWriter.class),
+                mock(ItemRepository.class),
+                registry);
+        private final CharacterLoader creating = new CharacterLoader(
+                rows,
+                realParts,
+                registry,
+                characters,
+                new BackgroundQueries(executor::add, mock(TaskScheduler.class)),
+                mock(PlatformTransactionManager.class),
+                new ManualGameClock(WorldLoopExtension.WALL_START, ZoneOffset.UTC));
+
+        @Test
+        void registerCreated_shouldRegisterTheAggregateOfTheNewCharacter_withEveryPartEmpty() {
+            when(player.getCharacterId()).thenReturn(characterId);
+            when(player.characterRow())
+                    .thenReturn(CharacterEntity.builder().id(characterId).build());
+            when(player.getMacros()).thenReturn(new MacroList(player));
+
+            WorldLoopExtension.runInPass(() -> creating.registerCreated(player));
+
+            assertThat(WorldLoopExtension.callInPass(() -> WorldPartition.writeBehind()
+                            .find(characterId)
+                            .orElseThrow()
+                            .parts()))
+                    .extracting(part -> part.table())
+                    .contains("character_offline_play_settings", "character_shortcuts", "character_item_reuse_saves");
         }
     }
 }

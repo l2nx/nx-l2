@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.residence.CastleDoorUpgradeRepository;
@@ -215,8 +216,7 @@ public class CastleManager {
                 maxTax = 25;
                 break;
             }
-            default: // no owner
-            {
+            default: {
                 maxTax = 15;
                 break;
             }
@@ -241,7 +241,6 @@ public class CastleManager {
         return 0;
     }
 
-    // Remove this castle's circlets from the clan.
     public void removeCirclet(Clan clan, int castleId) {
         try (Snapshot<ClanMember> members = ScratchBuffers.empty()) {
             clan.collectMembers(members);
@@ -266,7 +265,6 @@ public class CastleManager {
     }
 
     private void removeCirclet(Player player, ClanMember member, int circletId) {
-        // Online-player circlet removal.
         if (player != null) {
             try {
                 final Item circlet = player.getInventory().getItemByItemId(circletId);
@@ -282,7 +280,6 @@ public class CastleManager {
                 // Continue removing offline.
             }
         }
-        // Else offline-player circlet removal.
         try {
             itemRepository.deleteByOwner(member.getObjectId(), circletId);
         } catch (DataAccessException e) {
@@ -355,12 +352,9 @@ public class CastleManager {
         }
     }
 
+    /** The treasury takes and gives adena: inside a move it commits with the holders on the other end. */
     public void saveTreasury(int castleId, long treasury) {
-        try {
-            stateRepository.updateTreasury(castleId, treasury);
-        } catch (DataAccessException e) {
-            log.warn("Could not save the treasury of castle {}: {}", castleId, e.getMessage(), e);
-        }
+        LinkedRecord.write("castle treasury", castleId, () -> stateRepository.updateTreasury(castleId, treasury));
     }
 
     public void saveTaxPercent(int castleId, int taxPercent) {
@@ -450,7 +444,7 @@ public class CastleManager {
         }
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static CastleManager getInstance() {
         final CastleManager current = instance;
         if (current == null) {

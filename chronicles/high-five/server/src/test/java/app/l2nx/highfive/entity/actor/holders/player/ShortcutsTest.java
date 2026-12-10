@@ -6,8 +6,6 @@ package app.l2nx.highfive.entity.actor.holders.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -16,11 +14,14 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -42,21 +43,28 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class ShortcutsTest {
     private static final int SKILL_ID = 1177;
+    private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
+    private static final UUID HELD_ITEM_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000002");
+    private static final UUID GONE_ITEM_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000003");
+    private static final int HELD_ITEM_HANDLE = 10;
+    private static final int GONE_ITEM_HANDLE = 11;
 
     private final Player owner = mock(Player.class);
-    private final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+    private final IdManager ids = mock(IdManager.class);
     private final Shortcuts shortcuts = new Shortcuts(owner);
-    private MockedStatic<PlayerPersistenceManager> persistenceInstance;
+    private MockedStatic<IdManager> idsInstance;
 
     @BeforeEach
-    void bindPersistence() {
-        persistenceInstance = mockStatic(PlayerPersistenceManager.class);
-        persistenceInstance.when(PlayerPersistenceManager::getInstance).thenReturn(persistence);
+    void bindIds() {
+        idsInstance = mockStatic(IdManager.class);
+        idsInstance.when(IdManager::getInstance).thenReturn(ids);
+        when(ids.findHandle(HELD_ITEM_ID)).thenReturn(OptionalInt.of(HELD_ITEM_HANDLE));
+        when(ids.findHandle(GONE_ITEM_ID)).thenReturn(OptionalInt.of(GONE_ITEM_HANDLE));
     }
 
     @AfterEach
-    void unbindPersistence() {
-        persistenceInstance.close();
+    void unbindIds() {
+        idsInstance.close();
     }
 
     @Nested
@@ -76,7 +84,7 @@ class ShortcutsTest {
                     Named.of("registerShortcut", shortcuts -> shortcuts.registerShortcut(skill(0, 0))),
                     Named.of("deleteShortcut", shortcuts -> shortcuts.deleteShortcut(0, 0)),
                     Named.of("deleteShortcutByObjectId", shortcuts -> shortcuts.deleteShortcutByObjectId(1)),
-                    Named.of("restoreMe", Shortcuts::restoreMe),
+                    Named.of("switchClass", shortcuts -> shortcuts.switchClass(0, 1)),
                     Named.of("restore", shortcuts -> shortcuts.restore(List.of())),
                     Named.of("updateShortcuts", shortcuts -> shortcuts.updateShortcuts(SKILL_ID, 2)));
         }
@@ -131,23 +139,9 @@ class ShortcutsTest {
     @Nested
     class Restore {
         @Test
-        void restore_shouldDeleteAnItemShortcut_whenTheItemIsNotInTheInventory() {
+        void restore_shouldDropAnItemShortcut_whenTheItemIsNotInTheInventory() {
             when(owner.getInventory()).thenReturn(mock(PlayerInventory.class));
-            final List<CharacterShortcut> stored = List.of(
-                    CharacterShortcut.builder()
-                            .slot(1)
-                            .page(0)
-                            .type(ShortcutType.SKILL)
-                            .id(SKILL_ID)
-                            .level(1)
-                            .build(),
-                    CharacterShortcut.builder()
-                            .slot(2)
-                            .page(0)
-                            .type(ShortcutType.ITEM)
-                            .id(0)
-                            .level(0)
-                            .build());
+            final List<CharacterShortcut> stored = List.of(skillRow(0, 1), itemRow(0, 2, GONE_ITEM_ID));
 
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
                 shortcuts.restore(stored);
@@ -155,7 +149,33 @@ class ShortcutsTest {
             });
 
             assertThat(actual).containsExactly(SKILL_ID);
-            verify(persistence).deleteShortcut(anyInt(), anyInt(), eq(2), eq(0));
+        }
+    }
+
+    @Nested
+    class Rows {
+        @Test
+        void rows_shouldCarryTheShortcutsOfEveryClass_withoutTheShortcutOfAnItemNoLongerHeld() {
+            when(owner.findHeldItemId(HELD_ITEM_HANDLE)).thenReturn(Optional.of(HELD_ITEM_ID));
+            final CharacterShortcut action = CharacterShortcut.builder()
+                    .id(CharacterShortcut.Key.builder()
+                            .characterId(CHARACTER_ID)
+                            .classIndex(0)
+                            .page(0)
+                            .slot(3)
+                            .build())
+                    .shortcutType(ShortcutType.ACTION)
+                    .targetId(7)
+                    .build();
+
+            final List<CharacterShortcut> actual = WorldLoopExtension.callInPass(() -> {
+                shortcuts.registerShortcut(skill(1, 0));
+                shortcuts.registerShortcut(new Shortcut(3, 0, ShortcutType.ACTION, 7, -1, 1));
+                shortcuts.keepClass(1, List.of(itemRow(1, 4, HELD_ITEM_ID), itemRow(1, 5, GONE_ITEM_ID)));
+                return shortcuts.rows(CHARACTER_ID, 0);
+            });
+
+            assertThat(actual).containsExactlyInAnyOrder(skillRow(0, 1), action, itemRow(1, 4, HELD_ITEM_ID));
         }
     }
 
@@ -194,5 +214,32 @@ class ShortcutsTest {
 
     private static Shortcut skill(int slot, int page) {
         return new Shortcut(slot, page, ShortcutType.SKILL, SKILL_ID, 1, 1);
+    }
+
+    private static CharacterShortcut skillRow(int classIndex, int slot) {
+        return CharacterShortcut.builder()
+                .id(CharacterShortcut.Key.builder()
+                        .characterId(CHARACTER_ID)
+                        .classIndex(classIndex)
+                        .page(0)
+                        .slot(slot)
+                        .build())
+                .shortcutType(ShortcutType.SKILL)
+                .targetId(SKILL_ID)
+                .skillLevel(1)
+                .build();
+    }
+
+    private static CharacterShortcut itemRow(int classIndex, int slot, UUID itemId) {
+        return CharacterShortcut.builder()
+                .id(CharacterShortcut.Key.builder()
+                        .characterId(CHARACTER_ID)
+                        .classIndex(classIndex)
+                        .page(0)
+                        .slot(slot)
+                        .build())
+                .shortcutType(ShortcutType.ITEM)
+                .itemId(itemId)
+                .build();
     }
 }

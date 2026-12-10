@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.engine.core.persistence.value;
+package app.l2nx.engine.core.persistence.aggregate;
 
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -14,52 +14,62 @@ import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Characters with a value transaction in flight, at most one each; used only on the owning partition's loop. Work that
- * must not race a commit waits in {@link #whenIdle}.
+ * Aggregates with a write in flight (a value transaction or a write-behind save), at most one each; used only on the
+ * owning partition's loop. Work that must not race a commit waits in {@link #whenIdle}.
  */
 @Slf4j
-public final class InFlightCharacters {
-    private final Set<UUID> characters = new HashSet<>();
+public final class InFlightAggregates {
+    private final Set<UUID> aggregates = new HashSet<>();
     private final Map<UUID, Queue<Runnable>> waiting = new HashMap<>();
 
-    /** Refuses a second transaction of a character: it would check the same pre-commit state as the first one. */
-    public boolean tryBegin(UUID characterId) {
-        return characters.add(characterId);
+    /** Refuses a second write of an aggregate: it would check the same pre-commit state as the first one. */
+    public boolean tryBegin(UUID aggregateId) {
+        return aggregates.add(aggregateId);
     }
 
-    /** Ends the transaction of the character and runs the waiting work in arrival order. */
-    public void end(UUID characterId) {
-        if (!characters.remove(characterId)) {
-            throw new IllegalStateException("No transaction in flight for " + characterId);
+    /**
+     * Ends the write and runs the waiting work in arrival order, one task at a time: a task that begins a write again
+     * holds back the rest, ahead of newer work.
+     */
+    public void end(UUID aggregateId) {
+        if (!aggregates.remove(aggregateId)) {
+            throw new IllegalStateException("No write in flight for " + aggregateId);
         }
-        final Queue<Runnable> work = waiting.remove(characterId);
-        if (work != null) {
-            work.forEach(task -> runIsolated(characterId, task));
+        final Queue<Runnable> work = waiting.remove(aggregateId);
+        while ((work != null) && !work.isEmpty()) {
+            if (isInFlight(aggregateId)) {
+                final Queue<Runnable> later = waiting.put(aggregateId, work);
+                if (later != null) {
+                    work.addAll(later);
+                }
+                return;
+            }
+            runIsolated(aggregateId, work.poll());
         }
     }
 
-    public Set<UUID> characters() {
-        return Set.copyOf(characters);
+    public Set<UUID> aggregates() {
+        return Set.copyOf(aggregates);
     }
 
-    public boolean isInFlight(UUID characterId) {
-        return characters.contains(characterId);
+    public boolean isInFlight(UUID aggregateId) {
+        return aggregates.contains(aggregateId);
     }
 
     // A failing task must not skip the ones after it (the logout save) nor escape into the outcome handler.
-    private static void runIsolated(UUID characterId, Runnable task) {
+    private static void runIsolated(UUID aggregateId, Runnable task) {
         try {
             task.run();
         } catch (RuntimeException e) {
-            log.error("Work waiting for the transaction of {} failed", characterId, e);
+            log.error("Work waiting for the write of {} failed", aggregateId, e);
         }
     }
 
-    public void whenIdle(UUID characterId, Runnable work) {
-        if (!isInFlight(characterId)) {
-            runIsolated(characterId, work);
+    public void whenIdle(UUID aggregateId, Runnable work) {
+        if (!isInFlight(aggregateId)) {
+            runIsolated(aggregateId, work);
             return;
         }
-        waiting.computeIfAbsent(characterId, id -> new ArrayDeque<>()).add(work);
+        waiting.computeIfAbsent(aggregateId, id -> new ArrayDeque<>()).add(work);
     }
 }

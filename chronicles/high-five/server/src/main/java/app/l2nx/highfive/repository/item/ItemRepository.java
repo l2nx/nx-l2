@@ -6,49 +6,61 @@ package app.l2nx.highfive.repository.item;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.repository.References;
+import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
+import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
-import app.l2nx.highfive.repository.item.model.StoredItem;
+import app.l2nx.highfive.repository.pet.PetRepository;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.util.Streamable;
+import org.springframework.jdbc.core.RowCallbackHandler;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Items owned by a character or a clan. Rows attached to a mail belong to the mail module: no write by handle and no
- * bulk delete here touches one; it inserts its rows through {@link #insert(ItemColumns)}.
+ * Items are saved as aggregates under their version; the set-based SQL below bumps the version of every row it
+ * changes. Rows attached to a mail belong to the mail module: no bulk delete here touches one.
  */
 @Repository
 @RequiredArgsConstructor
-public class ItemRepository {
+public class ItemRepository implements PartWriter<ItemEntity> {
     // NULLS FIRST: the pet inventory has no slot, and MySQL sorted its 0 before the equipped slots.
-    private static final String SELECT_BY_OWNER_AND_LOCATIONS = """
-        SELECT id, item_template_id, count, location, location_slot, enchant_level,
-               custom_type1, custom_type2, mana_left, expires_at
+    private static final String SELECT_ITEMS = """
+        SELECT id, owner_id, mail_id, item_template_id, count, location, location_slot, enchant_level,
+               custom_type1, custom_type2, mana_left, expires_at, version
         FROM items
-        WHERE owner_id = ? AND location IN (?, ?)
+        WHERE %s
         ORDER BY location_slot NULLS FIRST\
         """;
-    private static final String SELECT_BY_OWNER_AND_LOCATION = """
-        SELECT id, item_template_id, count, location, location_slot, enchant_level,
-               custom_type1, custom_type2, mana_left, expires_at
-        FROM items
-        WHERE owner_id = ? AND location = ?\
-        """;
-    private static final String EXISTS_PET_ITEMS =
-            "SELECT EXISTS (SELECT 1 FROM items WHERE owner_id = ? AND location IN ('PET', 'PET_EQUIP'))";
+    private static final String BY_OWNER = "owner_id = :owner";
+    private static final String BY_OWNER_OR_HELD = "owner_id = :owner OR id IN (:held)";
+    private static final String BY_OWNER_AND_LOCATIONS = "owner_id = :owner AND location IN (:locations)";
+    private static final String SELECT_AUGMENTATIONS =
+            "SELECT item_id, augmentation_id FROM item_augmentations WHERE item_id IN (:items)";
+    private static final String SELECT_ELEMENTALS =
+            "SELECT item_id, element, element_value FROM item_elementals WHERE item_id IN (:items)";
+    private static final String SELECT_VARIABLES =
+            "SELECT item_id, name, content FROM item_variables WHERE item_id IN (:items)";
+    private static final String SELECT_VERSION = "SELECT version FROM items WHERE id = ?";
     private static final String SELECT_OWNER_BY_TEMPLATE =
             "SELECT owner_id FROM items WHERE item_template_id = ? AND owner_id IS NOT NULL LIMIT 1";
     private static final String SELECT_LOTTERY_TICKETS = """
@@ -65,17 +77,10 @@ public class ItemRepository {
                 :customType1, :customType2, :manaLeft, :expiresAt)
         ON CONFLICT (id) DO NOTHING\
         """;
-    // A late save cannot pull back a row a value transaction moved into a mail.
-    private static final String UPDATE_ITEM = """
-        UPDATE items
-        SET owner_id = ?, count = ?, location = ?, location_slot = ?, enchant_level = ?,
-            custom_type1 = ?, custom_type2 = ?, mana_left = ?, expires_at = ?
-        WHERE id = ? AND mail_id IS NULL\
-        """;
-    // Moves equipped items only: other locations have no slot to keep, and items in transit belong to no one.
+    // Equipped items only: other locations have no slot to keep.
     private static final String UNEQUIP_ALL =
-            "UPDATE items SET location = 'INVENTORY' WHERE owner_id = ? AND location = 'PAPERDOLL'";
-    private static final String DELETE_ITEM = "DELETE FROM items WHERE id = ? AND mail_id IS NULL";
+            "UPDATE items SET location = 'INVENTORY', version = version + 1 WHERE owner_id = ? AND location = 'PAPERDOLL'";
+    private static final String DELETE_VOID = "DELETE FROM items WHERE location = 'VOID'";
     private static final String DELETE_BY_OWNER = "DELETE FROM items WHERE owner_id = ? RETURNING id";
     private static final String DELETE_BY_OWNER_AND_TEMPLATE =
             "DELETE FROM items WHERE owner_id = ? AND item_template_id = ?";
@@ -94,48 +99,67 @@ public class ItemRepository {
 
     private final JdbcClient jdbcClient;
     private final IdentityRegistry registry;
+    private final JdbcAggregateOperations template;
+    private final PetRepository pets;
 
-    public List<StoredItem> findStored(UUID ownerId, ItemLocation baseLocation, ItemLocation equipLocation) {
-        return jdbcClient
-                .sql(SELECT_BY_OWNER_AND_LOCATIONS)
-                .param(ownerId)
-                .param(baseLocation.name())
-                .param(equipLocation.name())
-                .query((rs, rowNum) -> toStored(rs))
-                .list();
+    /**
+     * Inserts an item of version {@code 0}, updates a stored one under its version.
+     *
+     * @throws OptimisticLockingFailureException when another write moved the row since the item was read
+     */
+    public ItemEntity save(ItemEntity item) {
+        return template.save(item);
     }
 
-    public List<StoredItem> findStored(UUID ownerId, ItemLocation location) {
-        return jdbcClient
-                .sql(SELECT_BY_OWNER_AND_LOCATION)
-                .param(ownerId)
-                .param(location.name())
-                .query((rs, rowNum) -> toStored(rs))
-                .list();
+    /**
+     * Deletes the item with its children and, for a pet control item, the pet.
+     *
+     * @throws OptimisticLockingFailureException when another write moved the row since the item was read
+     */
+    public void delete(ItemEntity item) {
+        template.delete(item);
+    }
+
+    @Override
+    public List<ItemEntity> insert(List<ItemEntity> items) {
+        return Streamable.of(template.saveAll(items)).toList();
+    }
+
+    @Override
+    public List<ItemEntity> update(List<ItemEntity> items) {
+        return Streamable.of(template.saveAll(items)).toList();
+    }
+
+    @Override
+    public void delete(Collection<ItemEntity> items) {
+        items.forEach(template::delete);
+    }
+
+    /** The rows the character owns, plus those of {@code held} that belong to another owner or none. */
+    public Map<UUID, ItemEntity> findHeld(UUID ownerId, Set<UUID> held) {
+        final List<ItemEntity> items = held.isEmpty()
+                ? find(BY_OWNER, Map.of("owner", ownerId))
+                : find(BY_OWNER_OR_HELD, Map.of("owner", ownerId, "held", held));
+        final Map<UUID, ItemEntity> rows = new HashMap<>();
+        items.forEach(item -> rows.put(item.id(), item));
+        return rows;
+    }
+
+    public Optional<Long> findVersion(UUID itemId) {
+        return jdbcClient.sql(SELECT_VERSION).param(itemId).query(Long.class).optional();
+    }
+
+    /** The items the owner keeps in those locations, unslotted first, then by slot. */
+    public List<ItemEntity> findOwned(UUID ownerId, Collection<ItemLocation> locations) {
+        return find(BY_OWNER_AND_LOCATIONS, byOwnerAndLocations(ownerId, locations));
     }
 
     public List<ItemRow> findByOwner(int ownerId, ItemLocation baseLocation, ItemLocation equipLocation) {
-        return registry.findId(ownerId)
-                .map(id -> withHandles(findStored(id, baseLocation, equipLocation)))
-                .orElse(List.of());
+        return findRows(ownerId, List.of(baseLocation, equipLocation));
     }
 
     public List<ItemRow> findByOwner(int ownerId, ItemLocation location) {
-        return registry.findId(ownerId)
-                .map(id -> withHandles(findStored(id, location)))
-                .orElse(List.of());
-    }
-
-    public boolean hasPetItems(UUID ownerId) {
-        return jdbcClient
-                .sql(EXISTS_PET_ITEMS)
-                .param(ownerId)
-                .query(Boolean.class)
-                .single();
-    }
-
-    public boolean hasPetItems(int characterId) {
-        return registry.findId(characterId).map(this::hasPetItems).orElse(false);
+        return findRows(ownerId, List.of(location));
     }
 
     public Optional<Integer> findAnyOwner(int itemId) {
@@ -158,18 +182,6 @@ public class ItemRepository {
                 .list();
     }
 
-    /**
-     * @param ownerId the character or clan handle
-     * @throws DuplicateKeyException when the row is stored already
-     */
-    public void insert(int ownerId, ItemRow item) {
-        final ItemColumns columns =
-                ItemColumns.of(registry.idOf(item.objectId()), References.required(registry, ownerId), item);
-        if (!insert(columns)) {
-            throw new DuplicateKeyException("Item " + columns.id() + " is stored already");
-        }
-    }
-
     /** @return {@code false} when the row is stored already, which is left as it is */
     public boolean insert(ItemColumns columns) {
         return jdbcClient
@@ -190,39 +202,9 @@ public class ItemRepository {
                 == 1;
     }
 
-    /**
-     * @param ownerId the character or clan handle
-     */
-    public void update(int ownerId, ItemRow item) {
-        registry.findId(item.objectId()).ifPresent(id -> {
-            final ItemColumns columns = ItemColumns.of(id, References.required(registry, ownerId), item);
-            jdbcClient
-                    .sql(UPDATE_ITEM)
-                    .param(columns.ownerId())
-                    .param(columns.count())
-                    .param(columns.location().name())
-                    .param(columns.locationSlot())
-                    .param(columns.enchantLevel())
-                    .param(columns.customType1())
-                    .param(columns.customType2())
-                    .param(columns.manaLeft())
-                    .param(JdbcTimes.utc(columns.expiresAt()))
-                    .param(id)
-                    .update();
-        });
-    }
-
     public void unequipAll(int characterId) {
         registry.findId(characterId)
                 .ifPresent(id -> jdbcClient.sql(UNEQUIP_ALL).param(id).update());
-    }
-
-    /**
-     * Its augmentation, elementals, variables, pet and pet effects go with it; a row attached to a mail stays.
-     */
-    public void delete(int objectId) {
-        registry.findId(objectId)
-                .ifPresent(id -> jdbcClient.sql(DELETE_ITEM).param(id).update());
     }
 
     /**
@@ -262,7 +244,6 @@ public class ItemRepository {
         deleteByItemIdExcept(itemId, keptObjectIds, List.of());
     }
 
-    /** Leaves the rows in a mail: they move value and are purged through the mail ledger. */
     public void deleteByItemIdExcept(int itemId, Collection<Integer> keptObjectIds, Collection<UUID> keptOwners) {
         final Map<String, Object> params = new HashMap<>();
         params.put("templateId", itemId);
@@ -329,6 +310,11 @@ public class ItemRepository {
                 .update();
     }
 
+    /** Rows of items dropped on the ground; none of them is held once the server starts. */
+    public void deleteVoid() {
+        jdbcClient.sql(DELETE_VOID).update();
+    }
+
     private List<Integer> deletedHandles(int handle, String sql) {
         return registry
                 .findId(handle)
@@ -343,25 +329,89 @@ public class ItemRepository {
                 .toList();
     }
 
-    private List<ItemRow> withHandles(List<StoredItem> items) {
+    // Without the children: the legacy restore reads them item by item.
+    private List<ItemRow> findRows(int ownerId, Collection<ItemLocation> locations) {
+        return registry.findId(ownerId)
+                .map(id -> items(BY_OWNER_AND_LOCATIONS, byOwnerAndLocations(id, locations)).stream()
+                        .map(item -> ItemRow.of(registry.handleOf(item.id()), item))
+                        .toList())
+                .orElse(List.of());
+    }
+
+    // One query per table: the template would read the collections of every item with queries of their own.
+    private List<ItemEntity> find(String condition, Map<String, ?> params) {
+        final List<ItemEntity> items = items(condition, params);
+        if (items.isEmpty()) {
+            return items;
+        }
+        final List<UUID> itemIds = items.stream().map(ItemEntity::id).toList();
+        final Map<UUID, ItemAugmentation> augmentations = new HashMap<>();
+        jdbcClient.sql(SELECT_AUGMENTATIONS).param("items", itemIds).query((RowCallbackHandler) rs -> augmentations.put(
+                rs.getObject("item_id", UUID.class), new ItemAugmentation(rs.getInt("augmentation_id"))));
+        final Map<UUID, Set<ItemElemental>> elementals = children(
+                SELECT_ELEMENTALS,
+                itemIds,
+                (rs, rowNum) -> ItemElemental.builder()
+                        .element(rs.getByte("element"))
+                        .value(rs.getInt("element_value"))
+                        .build());
+        final Map<UUID, Set<ItemVariable>> variables = children(
+                SELECT_VARIABLES,
+                itemIds,
+                (rs, rowNum) -> ItemVariable.builder()
+                        .name(rs.getString("name"))
+                        .content(rs.getString("content"))
+                        .build());
+        final Map<UUID, PetEntity> petsByItem = pets.findByItems(itemIds);
         return items.stream()
-                .map(item -> item.toRow(registry.handleOf(item.id())))
+                .map(item -> item.toBuilder()
+                        .augmentation(augmentations.get(item.id()))
+                        .elementals(elementals.getOrDefault(item.id(), Set.of()))
+                        .variables(variables.getOrDefault(item.id(), Set.of()))
+                        .pet(petsByItem.get(item.id()))
+                        .build())
                 .toList();
     }
 
-    private static StoredItem toStored(ResultSet rs) throws SQLException {
-        final Integer manaLeft = rs.getObject("mana_left", Integer.class);
-        return StoredItem.builder()
+    private List<ItemEntity> items(String condition, Map<String, ?> params) {
+        return jdbcClient
+                .sql(SELECT_ITEMS.formatted(condition))
+                .params(params)
+                .query((rs, rowNum) -> toEntity(rs))
+                .list();
+    }
+
+    private <C> Map<UUID, Set<C>> children(String sql, List<UUID> itemIds, RowMapper<C> child) {
+        final Map<UUID, Set<C>> children = new HashMap<>();
+        jdbcClient.sql(sql).param("items", itemIds).query((RowCallbackHandler)
+                rs -> children.computeIfAbsent(rs.getObject("item_id", UUID.class), _ -> new HashSet<>())
+                        .add(child.mapRow(rs, 0)));
+        return children;
+    }
+
+    private static Map<String, Object> byOwnerAndLocations(UUID ownerId, Collection<ItemLocation> locations) {
+        return Map.of(
+                "owner",
+                ownerId,
+                "locations",
+                locations.stream().map(ItemLocation::name).toList());
+    }
+
+    private static ItemEntity toEntity(ResultSet rs) throws SQLException {
+        return ItemEntity.builder()
                 .id(rs.getObject("id", UUID.class))
+                .ownerId(rs.getObject("owner_id", UUID.class))
+                .mailId(rs.getObject("mail_id", UUID.class))
                 .itemTemplateId(rs.getInt("item_template_id"))
                 .count(rs.getLong("count"))
                 .location(ItemLocation.valueOf(rs.getString("location")))
-                .locationSlot(rs.getInt("location_slot"))
+                .locationSlot(rs.getObject("location_slot", Integer.class))
                 .enchantLevel(rs.getInt("enchant_level"))
                 .customType1(rs.getInt("custom_type1"))
                 .customType2(rs.getInt("custom_type2"))
-                .mana(manaLeft == null ? -1 : manaLeft)
+                .manaLeft(rs.getObject("mana_left", Integer.class))
                 .expiresAt(JdbcTimes.instant(rs, "expires_at"))
+                .version(rs.getLong("version"))
                 .build();
     }
 }

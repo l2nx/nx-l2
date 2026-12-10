@@ -145,12 +145,6 @@ public class DailyResetManager {
             EventDispatcher.getInstance().notifyEvent(new OnDailyReset());
         }
 
-        // Store player variables.
-        for (Player player : World.getPlayers()) {
-            player.getVariables().storeMe();
-            player.getAccountVariables().storeMe();
-        }
-
         log.info("Daily tasks reset completed.");
     }
 
@@ -264,6 +258,7 @@ public class DailyResetManager {
     private static void resetRecommendations(Player player) {
         player.setRecomLeft(DAILY_RECOMMENDATIONS);
         player.setRecomHave(player.getRecomHave() - DAILY_RECOMMENDATIONS);
+        player.setRecoBonusTimeLeftMs(RECOMMENDATION_BONUS_TIME_MS);
         player.sendPacket(new ExVoteSystemInfo(player));
         player.broadcastUserInfo();
     }

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
@@ -64,9 +65,16 @@ public class PlayerRefund extends ItemContainer {
         return ItemLocation.REFUND;
     }
 
+    // A refund is not stored: a sold item's row is deleted unless it is bought back before the next save.
+    @Override
+    protected ItemHolding holder() {
+        return owner.getItemHolding();
+    }
+
     @Override
     protected void addItem(Item item) {
         super.addItem(item);
+        owner.getItemHolding().destroyed(item);
         if (liveItems().size() <= LIMIT) {
             return;
         }
@@ -75,7 +83,6 @@ public class PlayerRefund extends ItemContainer {
         try {
             removeItem(removedItem);
             ItemManager.destroyItem(ItemProcessType.REFUND, removedItem, owner, null);
-            removedItem.updateDatabase(true);
         } catch (RuntimeException e) {
             log.error("Could not destroy evicted refund item {}", removedItem.getObjectId(), e);
             // A failed destroy may stop before the registry removal; the item must not outlive the refund.
@@ -96,7 +103,6 @@ public class PlayerRefund extends ItemContainer {
                 try {
                     removeItem(item);
                     ItemManager.destroyItem(ItemProcessType.REFUND, item, owner, null);
-                    item.updateDatabase(true);
                 } catch (RuntimeException e) {
                     log.error("Could not destroy refund item {}", item.getObjectId(), e);
                     // A failed destroy may stop before the registry removal; the item must not outlive the refund.

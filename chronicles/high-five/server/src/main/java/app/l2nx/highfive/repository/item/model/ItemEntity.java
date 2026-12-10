@@ -1,0 +1,70 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.repository.item.model;
+
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.MappedCollection;
+import org.springframework.data.relational.core.mapping.Table;
+
+/**
+ * An {@code items} row with its augmentation, elementals and variables, which a save rewrites whole under the row
+ * version.
+ *
+ * @param ownerId {@code null} for an item in a mail or on the ground
+ * @param locationSlot {@code null} outside the inventory, the paperdoll and the pet's equipment
+ * @param version {@code 0} for an item created in memory, which saves as an insert; a stored row has 1 or more
+ */
+@Table("items")
+@Builder(toBuilder = true)
+public record ItemEntity(
+        @Id UUID id,
+        UUID ownerId,
+        UUID mailId,
+        int itemTemplateId,
+        long count,
+        ItemLocation location,
+        Integer locationSlot,
+        int enchantLevel,
+        @Column("custom_type1") int customType1,
+        @Column("custom_type2") int customType2,
+        Integer manaLeft,
+        Instant expiresAt,
+        @Version long version,
+        @MappedCollection(idColumn = "item_id") ItemAugmentation augmentation,
+        @MappedCollection(idColumn = "item_id") Set<ItemElemental> elementals,
+        @MappedCollection(idColumn = "item_id") Set<ItemVariable> variables,
+        @MappedCollection(idColumn = "item_id") PetEntity pet) {
+    public ItemEntity {
+        elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
+        variables = variables == null ? Set.of() : Set.copyOf(variables);
+    }
+
+    /** Without children: the caller adds what the item holds. */
+    public static ItemEntity of(ItemColumns columns, long version) {
+        return ItemEntity.builder()
+                .id(columns.id())
+                .ownerId(columns.ownerId())
+                .mailId(columns.mailId())
+                .itemTemplateId(columns.itemTemplateId())
+                .count(columns.count())
+                .location(columns.location())
+                .locationSlot(columns.locationSlot())
+                .enchantLevel(columns.enchantLevel())
+                .customType1(columns.customType1())
+                .customType2(columns.customType2())
+                .manaLeft(columns.manaLeft())
+                .expiresAt(columns.expiresAt())
+                .version(version)
+                .build();
+    }
+}

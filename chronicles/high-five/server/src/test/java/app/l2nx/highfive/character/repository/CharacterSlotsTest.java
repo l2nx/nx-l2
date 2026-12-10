@@ -24,15 +24,14 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
-import app.l2nx.highfive.repository.item.model.StoredItem;
+import app.l2nx.highfive.repository.item.model.ItemAugmentation;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -53,14 +52,23 @@ class CharacterSlotsTest {
     private final CharacterRepository characters = mock(CharacterRepository.class);
     private final CharacterSubclassRepository subclasses = mock(CharacterSubclassRepository.class);
     private final ItemRepository items = mock(ItemRepository.class);
-    private final ItemAugmentationRepository augmentations = mock(ItemAugmentationRepository.class);
-    private final CharacterSlots slots = new CharacterSlots(
-            characters, subclasses, items, augmentations, mock(ItemVariableRepository.class), registry);
+    private final CharacterSlots slots = new CharacterSlots(characters, subclasses, items, registry);
     private final UUID accountId = EntityIds.next();
     private final UUID characterId = EntityIds.next();
     private final UUID clanId = EntityIds.next();
+
+    private CharacterSubclass subclass(int classIndex, int classId) {
+        return CharacterSubclass.builder()
+                .id(new CharacterSubclass.Key(characterId, classIndex))
+                .classId(classId)
+                .exp(500)
+                .sp(50)
+                .level(40)
+                .build();
+    }
+
     private final UUID swordId = EntityIds.next();
-    private final StoredItem sword = StoredItem.builder()
+    private final ItemEntity sword = ItemEntity.builder()
             .id(swordId)
             .itemTemplateId(SWORD)
             .location(ItemLocation.PAPERDOLL)
@@ -72,16 +80,18 @@ class CharacterSlotsTest {
     class FindByAccount {
         @Test
         void findByAccount_shouldReadTheWornItemsWithTheirAugmentation_andTheActiveSubclass() {
-            final CharacterSubclass active = new CharacterSubclass(1, 12, 500, 50, 40);
+            final CharacterSubclass active = subclass(1, 12);
             when(characters.findSlotsByAccount(accountId))
                     .thenReturn(List.of(CharacterSlotRow.builder()
                             .id(characterId)
                             .classId(12)
                             .baseClassId(10)
                             .build()));
-            when(items.findStored(characterId, ItemLocation.PAPERDOLL)).thenReturn(List.of(sword));
-            when(augmentations.findByOwner(characterId)).thenReturn(Map.of(swordId, 77));
-            when(subclasses.findAll(characterId)).thenReturn(List.of(new CharacterSubclass(2, 30, 1, 1, 1), active));
+            when(items.findOwned(characterId, Set.of(ItemLocation.PAPERDOLL)))
+                    .thenReturn(List.of(sword.toBuilder()
+                            .augmentation(new ItemAugmentation(77))
+                            .build()));
+            when(subclasses.findAllByCharacterId(characterId)).thenReturn(List.of(subclass(2, 30), active));
 
             final List<StoredCharacterSlot> actual = slots.findByAccount(accountId);
 
@@ -89,8 +99,8 @@ class CharacterSlotsTest {
                 assertThat(slot.activeSubclass()).isEqualTo(active);
                 assertThat(slot.paperdoll())
                         .singleElement()
-                        .extracting(StoredItem::augmentationId)
-                        .isEqualTo(77);
+                        .extracting(ItemEntity::augmentation)
+                        .isEqualTo(new ItemAugmentation(77));
             });
             assertThat(registry.findHandle(characterId))
                     .as("no handle off the loop")
@@ -113,8 +123,7 @@ class CharacterSlotsTest {
                     .singleElement()
                     .extracting(StoredCharacterSlot::activeSubclass)
                     .isNull();
-            verify(subclasses, never()).findAll(characterId);
-            verify(augmentations, never()).findByOwner(characterId);
+            verify(subclasses, never()).findAllByCharacterId(characterId);
         }
     }
 
@@ -130,8 +139,10 @@ class CharacterSlotsTest {
                             .baseClassId(10)
                             .level(80)
                             .build())
-                    .paperdoll(List.of(sword.toBuilder().augmentationId(77).build()))
-                    .activeSubclass(new CharacterSubclass(1, 12, 500, 50, 40))
+                    .paperdoll(List.of(sword.toBuilder()
+                            .augmentation(new ItemAugmentation(77))
+                            .build()))
+                    .activeSubclass(subclass(1, 12))
                     .build();
 
             final CharacterSummary actual;

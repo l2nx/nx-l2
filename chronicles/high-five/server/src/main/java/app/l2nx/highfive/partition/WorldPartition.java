@@ -5,7 +5,8 @@
 package app.l2nx.highfive.partition;
 
 import app.l2nx.engine.core.loop.Loop;
-import app.l2nx.engine.core.persistence.value.InFlightCharacters;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
+import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import lombok.Builder;
 
@@ -39,7 +40,7 @@ public final class WorldPartition {
     }
 
     /** World loop only, checked: a second writer would corrupt the marks that guard value. */
-    public static InFlightCharacters inFlightCharacters() {
+    public static InFlightAggregates inFlightAggregates() {
         final Bound bound = bound();
         bound.loop().checkOwner();
         return bound.inFlight();
@@ -69,6 +70,21 @@ public final class WorldPartition {
         return bound.awaited();
     }
 
+    /** World loop only, checked. */
+    public static WriteBehind writeBehind() {
+        final Bound bound = bound();
+        bound.loop().checkOwner();
+        if (bound.writeBehind() == null) {
+            throw new IllegalStateException("The write-behind of the world partition is not installed");
+        }
+        return bound.writeBehind();
+    }
+
+    // Installed by its world system in the startup pass: it is built on this partition's in-flight registry.
+    static void install(WriteBehind writeBehind) {
+        world = bound().toBuilder().writeBehind(writeBehind).build();
+    }
+
     private static Bound bound() {
         final Bound bound = world;
         if (bound == null) {
@@ -80,19 +96,21 @@ public final class WorldPartition {
     @Builder(toBuilder = true)
     private record Bound(
             Loop loop,
-            InFlightCharacters inFlight,
+            InFlightAggregates inFlight,
             LoadedCharacters loaded,
             LoadedGameAccounts gameAccounts,
             PendingItems pending,
-            AwaitedStacks awaited) {
+            AwaitedStacks awaited,
+            WriteBehind writeBehind) {
         Bound(Loop loop) {
             this(
                     loop,
-                    new InFlightCharacters(),
+                    new InFlightAggregates(),
                     new LoadedCharacters(),
                     new LoadedGameAccounts(),
                     new PendingItems(),
-                    new AwaitedStacks());
+                    new AwaitedStacks(),
+                    null);
         }
     }
 }

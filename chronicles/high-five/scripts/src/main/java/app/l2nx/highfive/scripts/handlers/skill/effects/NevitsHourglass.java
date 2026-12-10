@@ -50,7 +50,7 @@ public class NevitsHourglass extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         final Player player = effected.asPlayer();
-        player.storeRecommendations(true);
+        player.pauseNevitHourglassTask();
         player.getStat().setPausedNevitHourglassStatus(true);
     }
 

@@ -10,11 +10,20 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.social.model.CharacterContact;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -35,29 +44,36 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class ContactListTest {
     private static final int OWNER_ID = 268_100_001;
-    private static final List<String> STORED = List.of("Charlie", "Alice", "Bob");
+    private static final Map<UUID, String> STORED = stored("Charlie", "Alice", "Bob");
 
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final Player player = mock(Player.class);
-    private final CharacterRelationsManager relations = mock(CharacterRelationsManager.class);
     private final CharInfoTable names = mock(CharInfoTable.class);
-    private MockedStatic<CharacterRelationsManager> relationsInstance;
+    private final UUID daveId = EntityIds.next();
     private MockedStatic<CharInfoTable> namesInstance;
 
     @BeforeEach
     void bindManagers() {
-        relationsInstance = mockStatic(CharacterRelationsManager.class);
-        relationsInstance.when(CharacterRelationsManager::getInstance).thenReturn(relations);
+        new IdManager(registry);
         namesInstance = mockStatic(CharInfoTable.class);
         namesInstance.when(CharInfoTable::getInstance).thenReturn(names);
         when(player.getObjectId()).thenReturn(OWNER_ID);
         when(player.getName()).thenReturn("Owner");
-        when(names.getIdByName("Dave")).thenReturn(4);
+        when(names.getIdByName("Dave")).thenReturn(registry.handleOf(daveId));
     }
 
     @AfterEach
     void unbindManagers() {
         namesInstance.close();
-        relationsInstance.close();
+    }
+
+    private static Map<UUID, String> stored(String... names) {
+        final Map<UUID, String> contacts = new LinkedHashMap<>();
+        for (String name : names) {
+            contacts.put(EntityIds.next(), name);
+        }
+        return contacts;
     }
 
     @Nested
@@ -75,7 +91,7 @@ class ContactListTest {
         static Stream<Named<Consumer<ContactList>>> ownerCheckedCalls() {
             return Stream.of(
                     Named.of("getAllContacts", ContactList::getAllContacts),
-                    Named.of("restore", contacts -> contacts.restore(List.of())),
+                    Named.of("restore", contacts -> contacts.restore(Map.of())),
                     Named.of("add", contacts -> contacts.add("Dave")),
                     Named.of("remove", contacts -> contacts.remove("Alice")));
         }
@@ -109,7 +125,7 @@ class ContactListTest {
         void restore_shouldKeepTheStoredOrder_withoutTheOwnersName() {
             final List<String> actual = WorldLoopExtension.callInPass(() -> {
                 final ContactList contacts = new ContactList(player);
-                contacts.restore(List.of("Bob", "Owner", "Alice"));
+                contacts.restore(stored("Bob", "Owner", "Alice"));
                 return contacts.getAllContacts();
             });
 
@@ -121,7 +137,7 @@ class ContactListTest {
             final List<String> actual = WorldLoopExtension.callInPass(() -> {
                 final ContactList contacts = new ContactList(player);
                 contacts.restore(STORED);
-                contacts.restore(List.of("Bob"));
+                contacts.restore(stored("Bob"));
                 return contacts.getAllContacts();
             });
 
@@ -133,8 +149,6 @@ class ContactListTest {
     class Add {
         @Test
         void add_shouldRefuse_whenTheNameDiffersOnlyInCase() {
-            when(names.getIdByName("ALICE")).thenReturn(1);
-
             final boolean actual = WorldLoopExtension.callInPass(() -> {
                 final ContactList contacts = new ContactList(player);
                 contacts.restore(STORED);
@@ -142,6 +156,34 @@ class ContactListTest {
             });
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class Rows {
+        @Test
+        void rows_shouldCarryTheStoredAndTheAddedContacts_withoutTheRemovedOne() {
+            final UUID characterId = EntityIds.next();
+
+            final List<CharacterContact> actual = WorldLoopExtension.callInPass(() -> {
+                final ContactList contacts = new ContactList(player);
+                contacts.restore(STORED);
+                contacts.add("Dave");
+                contacts.remove("Alice");
+                return contacts.rows(characterId);
+            });
+
+            assertThat(actual)
+                    .extracting(row -> row.id().contactCharacterId())
+                    .containsExactly(idOf("Charlie"), idOf("Bob"), daveId);
+        }
+
+        private UUID idOf(String name) {
+            return STORED.entrySet().stream()
+                    .filter(contact -> contact.getValue().equals(name))
+                    .findFirst()
+                    .orElseThrow()
+                    .getKey();
         }
     }
 }

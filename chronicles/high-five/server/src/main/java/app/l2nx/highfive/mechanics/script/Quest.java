@@ -73,7 +73,6 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.PcCafePointsManager;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.Containers;
@@ -170,6 +169,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -188,7 +188,6 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 
 /**
  * Quest main class.
@@ -202,7 +201,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                     + " quest requirements.</body></html>";
     private static final String DEFAULT_ALREADY_COMPLETED_MSG =
             "<html><body>This quest has already been completed.</body></html>";
-    private static final String STATE_VARIABLE = "<state>";
+    static final String STATE_VARIABLE = "<state>";
 
     private final Map<ListenerRegisterType, Set<Integer>> registeredIds = new ConcurrentHashMap<>();
 
@@ -1074,134 +1073,58 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * Loads all quest states and variables for the specified player.
+     * Builds the quest states of the player from its stored rows. The rows of a quest no script knows stay with the
+     * character, unless invalid quest data is deleted.
      * @param player the player who is entering the world
      */
     public static void playerEnter(
             Player player, List<CharacterQuestVariable> states, List<CharacterQuestVariable> variables) {
-        final PlayerPersistenceManager persistence = PlayerPersistenceManager.getInstance();
-        final int objectId = player.getObjectId();
-        try {
-            for (CharacterQuestVariable state : states) {
-                final String questId = state.questName();
-
-                // Search quest associated with the ID.
-                final Quest q = ScriptManager.getInstance().getScript(questId);
-                if (q == null) {
-                    log.trace("Unknown quest {} for {}", questId, player);
-                    if (GeneralConfig.AUTODELETE_INVALID_QUEST_DATA) {
-                        persistence.deleteQuest(objectId, questId, false);
-                    }
-                    continue;
+        final List<CharacterQuestVariable> kept = new ArrayList<>();
+        final Set<String> dropped = new HashSet<>();
+        for (CharacterQuestVariable state : states) {
+            final String questId = state.id().questName();
+            final Quest q = ScriptManager.getInstance().getScript(questId);
+            if (q == null) {
+                log.trace("Unknown quest {} for {}", questId, player);
+                if (GeneralConfig.AUTODELETE_INVALID_QUEST_DATA) {
+                    dropped.add(questId);
+                } else {
+                    kept.add(state);
                 }
-
-                // Create a new QuestState for the player that will be added to the player's list of quests.
-                new QuestState(q, player, State.getStateId(state.content()));
+                continue;
             }
 
-            for (CharacterQuestVariable variable : variables) {
-                final String questId = variable.questName();
-                final String var = variable.name();
-
-                // Get the QuestState saved in the loop before.
-                final Quest quest = ScriptManager.getInstance().getScript(questId);
-                if (quest != null) {
-                    final QuestState qs = quest.getQuestState(player, true);
-                    if (qs == null) {
-                        log.trace("Lost variable {} in quest {} for {}", var, questId, player);
-
-                        if (GeneralConfig.AUTODELETE_INVALID_QUEST_DATA) {
-                            persistence.deleteQuestVariable(objectId, questId, var);
-                        }
-                        continue;
-                    }
-
-                    // Add parameter to the quest.
-                    qs.setInternal(var, variable.content());
-                }
-            }
-        } catch (DataAccessException e) {
-            log.warn("could not insert char quest:", e);
+            new QuestState(q, player, State.getStateId(state.content())).stored();
         }
+
+        for (CharacterQuestVariable variable : variables) {
+            final String questId = variable.id().questName();
+            final String var = variable.id().name();
+            final Quest quest = ScriptManager.getInstance().getScript(questId);
+            if (quest == null) {
+                if (!dropped.contains(questId)) {
+                    kept.add(variable);
+                }
+                continue;
+            }
+
+            final QuestState qs = quest.getQuestState(player, true);
+            if (qs == null) {
+                log.trace("Lost variable {} in quest {} for {}", var, questId, player);
+                if (!GeneralConfig.AUTODELETE_INVALID_QUEST_DATA) {
+                    kept.add(variable);
+                }
+                continue;
+            }
+
+            qs.setInternal(var, variable.content());
+        }
+        player.enteredQuests(kept);
 
         // Events? Remove this?
         for (String name : ScriptManager.getInstance().getScripts().keySet()) {
             player.processScriptEvent(name, "enter");
         }
-    }
-
-    /**
-     * Insert in the database the quest for the player.
-     * @param qs the {@link QuestState} object whose variable to insert
-     * @param var the name of the variable
-     * @param value the value of the variable
-     */
-    public static void createQuestVarInDb(QuestState qs, String var, String value) {
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .saveQuestVariable(qs.getPlayer().getObjectId(), qs.getQuestName(), var, value);
-        } catch (DataAccessException e) {
-            log.warn("could not insert char quest:", e);
-        }
-    }
-
-    /**
-     * Update the value of the variable "var" for the specified quest in database
-     * @param qs the {@link QuestState} object whose variable to update
-     * @param var the name of the variable
-     * @param value the value of the variable
-     */
-    public static void updateQuestVarInDb(QuestState qs, String var, String value) {
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .updateQuestVariable(qs.getPlayer().getObjectId(), qs.getQuestName(), var, value);
-        } catch (DataAccessException e) {
-            log.warn("could not update char quest:", e);
-        }
-    }
-
-    /**
-     * Delete a variable of player's quest from the database.
-     * @param qs the {@link QuestState} object whose variable to delete
-     * @param var the name of the variable to delete
-     */
-    public static void deleteQuestVarInDb(QuestState qs, String var) {
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .deleteQuestVariable(qs.getPlayer().getObjectId(), qs.getQuestName(), var);
-        } catch (DataAccessException e) {
-            log.warn("Unable to delete char quest!", e);
-        }
-    }
-
-    /**
-     * Delete from the database all variables and states of the specified quest state.
-     * @param qs the {@link QuestState} object whose variables to delete
-     * @param repeatable if {@code false}, the state variable will be preserved, otherwise it will be deleted as well
-     */
-    public static void deleteQuestInDb(QuestState qs, boolean repeatable) {
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .deleteQuest(qs.getPlayer().getObjectId(), qs.getQuestName(), !repeatable);
-        } catch (DataAccessException e) {
-            log.warn("could not delete char quest:", e);
-        }
-    }
-
-    /**
-     * Create a database record for the specified quest state.
-     * @param qs the {@link QuestState} object whose data to write in the database
-     */
-    public static void createQuestInDb(QuestState qs) {
-        createQuestVarInDb(qs, STATE_VARIABLE, State.getStateName(qs.getState()));
-    }
-
-    /**
-     * Update a quest state record of the specified quest state in database.
-     * @param qs the {@link QuestState} object whose data to update in the database
-     */
-    public static void updateQuestInDb(QuestState qs) {
-        updateQuestVarInDb(qs, STATE_VARIABLE, State.getStateName(qs.getState()));
     }
 
     /**

@@ -242,6 +242,12 @@ public class CursedWeapon {
             });
             return;
         }
+
+        WorldPartition.writeBehind().move(this::end);
+    }
+
+    // One move: the weapon leaves its holder and its row goes in the same commit.
+    private void end() {
         if (activated) {
             if ((player != null) && player.isOnline()) {
                 log.info("{} being removed online.", name);
@@ -253,7 +259,6 @@ public class CursedWeapon {
                 removeSkill();
 
                 player.getInventory().unEquipItemInBodySlot(BodyPart.LR_HAND);
-                player.storeMe();
 
                 player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
                 player.sendItemList(true);
@@ -265,8 +270,7 @@ public class CursedWeapon {
             }
         }
 
-        // either this cursed weapon is in the inventory of someone who has another cursed weapon equipped,
-        // OR this cursed weapon is on the ground.
+        // Held by someone with another cursed weapon equipped, or lying on the ground.
         else if ((player != null) && (player.getInventory().getItemByItemId(itemId) != null)) {
             player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
             player.sendItemList(true);
@@ -276,6 +280,7 @@ public class CursedWeapon {
             log.info("{} item has been removed from World.", name);
         }
 
+        // Also after an offline removal: a save of the row still waiting in a linked save is replaced, not replayed.
         CursedWeaponsManager.getInstance().removeFromDb(itemId);
 
         final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
@@ -447,9 +452,8 @@ public class CursedWeapon {
 
     public void activate(Player player, Item item) {
         WorldPartition.checkOwner();
-        // Pickup fails unless the player can dismount first.
         if (player.isMounted() && !player.dismount()) {
-            // TODO: Verify the following system message, may still be custom.
+            // TODO: replace with the official system message when it is verified
             player.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1);
             player.dropItem(ItemProcessType.DROP, item, null, true);
             return;

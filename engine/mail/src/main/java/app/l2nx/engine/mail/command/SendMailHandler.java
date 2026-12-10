@@ -12,6 +12,7 @@ import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.engine.mail.CommittedItemRow;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.MailAction;
 import app.l2nx.engine.mail.MailActor;
@@ -26,6 +27,7 @@ import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailRow;
 import app.l2nx.engine.mail.repository.MailWriter;
+import app.l2nx.engine.mail.repository.ReplayedRows;
 import app.l2nx.engine.mail.repository.SendTransaction;
 import app.l2nx.engine.mail.view.MailArrived;
 import app.l2nx.engine.mail.view.MailDone;
@@ -60,6 +62,7 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
     private final ValueTransactionSubmitter submitter;
     private final MailWriter writer;
     private final BackgroundQueries queries;
+    private final ReplayedRows replayedRows;
     private final MailRepository mails;
     private final Duration sendInterval;
     private final TimeMeter time;
@@ -72,6 +75,7 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
             ValueTransactionSubmitter submitter,
             MailWriter writer,
             BackgroundQueries queries,
+            ReplayedRows replayedRows,
             MailRepository mails,
             GameClock clock) {
         this.settings = settings;
@@ -80,6 +84,7 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
         this.submitter = submitter;
         this.writer = writer;
         this.queries = queries;
+        this.replayedRows = replayedRows;
         this.mails = mails;
         this.sendInterval = settings.sendInterval();
         this.time = new GameTimeMeter(clock);
@@ -181,13 +186,13 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
         submitter.submit(send, participants.loop(), new ValueOutcomeHandler<>() {
             @Override
             public void committed(SendTransaction.Sent result) {
-                sent(actor, reservation);
+                sent(actor, reservation, result.senderRows());
                 notifyReceiver(result.receiverId());
             }
 
             @Override
             public void replayed(UUID subjectId, List<ItemMovement> movements) {
-                sent(actor, reservation);
+                replayedRows.read(movements, reservation, rows -> sent(actor, reservation, rows));
                 queries.run(
                         () -> mails.find(subjectId).map(MailRow::receiverId),
                         participants.loop(),
@@ -216,9 +221,9 @@ class SendMailHandler implements ContextCommandHandler<MailActor, SendMail> {
         });
     }
 
-    private void sent(MailActor actor, Reservation reservation) {
+    private void sent(MailActor actor, Reservation reservation, List<CommittedItemRow> senderRows) {
         try {
-            items.applyOutgoing(reservation);
+            items.applyOutgoing(reservation, senderRows);
             actor.port().emit(MailSent.INSTANCE);
             actor.port().emit(MailDone.of(MailNotice.SENT));
         } finally {

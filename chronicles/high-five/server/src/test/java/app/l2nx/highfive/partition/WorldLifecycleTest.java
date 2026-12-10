@@ -20,6 +20,11 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.partition.PartitionRuntime;
+import app.l2nx.engine.core.persistence.aggregate.Aggregate;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.entity.World;
@@ -27,7 +32,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -45,8 +53,9 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
-import org.springframework.boot.autoconfigure.context.LifecycleProperties;
 import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -67,15 +76,16 @@ class WorldLifecycleTest {
     private final WorldShutdown shutdown = mock(WorldShutdown.class);
     private final OnlinePlayersGauge onlinePlayers = new OnlinePlayersGauge(registry);
     private final WorldSystem system = mock(WorldSystem.class);
-    private final LifecycleProperties phases = phases();
+    // Writes run at once on the calling thread and reach no database: an aggregate gets a writer of its own.
+    private final WorldSystem writeBehind = loop -> WorldPartition.install(new WriteBehind(
+            new AggregateWriter(
+                    mock(JdbcTemplate.class), mock(PlatformTransactionManager.class), Runnable::run, registry),
+            WorldPartition.inFlightAggregates(),
+            loop,
+            Duration.ofSeconds(30),
+            registry));
     private final WorldLifecycle lifecycle =
-            new WorldLifecycle(runtime, loader, shutdown, onlinePlayers, List.of(system), phases);
-
-    private static LifecycleProperties phases() {
-        final LifecycleProperties properties = new LifecycleProperties();
-        properties.setTimeoutPerShutdownPhase(Duration.ofSeconds(1));
-        return properties;
-    }
+            new WorldLifecycle(runtime, loader, shutdown, onlinePlayers, List.of(system, writeBehind));
 
     private Loop previous;
 
@@ -192,20 +202,20 @@ class WorldLifecycleTest {
     @Nested
     class Stop {
         @Test
-        void stop_shouldWaitForTheValueTransactionsInFlight_beforeTheShutdown() throws Exception {
+        void stop_shouldWaitForTheValueTransactionInFlight_withoutATimeLimit() throws Exception {
             lifecycle.start();
             final UUID characterId = EntityIds.next();
             final AtomicBoolean ended = new AtomicBoolean();
             final AtomicBoolean endedBeforeShutdown = new AtomicBoolean();
             onTheWorldLoop(() -> {
-                WorldPartition.inFlightCharacters().tryBegin(characterId);
+                WorldPartition.inFlightAggregates().tryBegin(characterId);
                 WorldPartition.loop()
                         .schedule(
                                 () -> {
                                     ended.set(true);
-                                    WorldPartition.inFlightCharacters().end(characterId);
+                                    WorldPartition.inFlightAggregates().end(characterId);
                                 },
-                                100,
+                                1_500,
                                 TimeUnit.MILLISECONDS);
             });
             doAnswer(invocation -> {
@@ -221,13 +231,76 @@ class WorldLifecycleTest {
         }
 
         @Test
-        void stop_shouldShutDownAfterTheBound_whenATransactionStaysInFlight() throws Exception {
+        void stop_shouldShutTheWorldDown_onlyAfterEveryAggregateCommitted() throws Exception {
             lifecycle.start();
-            onTheWorldLoop(() -> WorldPartition.inFlightCharacters().tryBegin(EntityIds.next()));
+            final RowWriter writer = new RowWriter(1);
+            registerChanged(writer);
+            final List<Integer> writtenAtShutdown = new ArrayList<>();
+            doAnswer(invocation -> {
+                        writtenAtShutdown.addAll(writer.written);
+                        return null;
+                    })
+                    .when(shutdown)
+                    .run();
 
             lifecycle.stop();
 
-            verify(shutdown).run();
+            assertThat(writer.attempts).isEqualTo(2);
+            assertThat(writtenAtShutdown).containsExactly(2);
+        }
+
+        @Test
+        void stop_shouldSaveACharacterWhoseLoadWasInProgress_beforeTheShutdown() throws Exception {
+            lifecycle.start();
+            final UUID characterId = EntityIds.next();
+            final RowWriter writer = new RowWriter(0);
+            onTheWorldLoop(() -> {
+                WorldPartition.loadedCharacters().startLoading(characterId);
+                WorldPartition.loop()
+                        .schedule(
+                                () -> {
+                                    register(writer);
+                                    WorldPartition.loadedCharacters().loadEnded(characterId);
+                                },
+                                500,
+                                TimeUnit.MILLISECONDS);
+            });
+            final List<Integer> writtenAtShutdown = new ArrayList<>();
+            doAnswer(invocation -> {
+                        writtenAtShutdown.addAll(writer.written);
+                        return null;
+                    })
+                    .when(shutdown)
+                    .run();
+
+            lifecycle.stop();
+
+            assertThat(writtenAtShutdown).containsExactly(2);
+        }
+
+        @Test
+        void stop_shouldReturn_onlyAfterTheWritesTheShutdownStarted() {
+            lifecycle.start();
+            final UUID characterId = EntityIds.next();
+            final AtomicBoolean ended = new AtomicBoolean();
+            doAnswer(invocation -> {
+                        WorldPartition.inFlightAggregates().tryBegin(characterId);
+                        WorldPartition.loop()
+                                .schedule(
+                                        () -> {
+                                            ended.set(true);
+                                            WorldPartition.inFlightAggregates().end(characterId);
+                                        },
+                                        500,
+                                        TimeUnit.MILLISECONDS);
+                        return null;
+                    })
+                    .when(shutdown)
+                    .run();
+
+            lifecycle.stop();
+
+            assertThat(ended).isTrue();
         }
 
         @Test
@@ -268,6 +341,25 @@ class WorldLifecycleTest {
         }
 
         @Test
+        void stop_shouldStartTheSavesBeforeTheShutdown_whenTheWorldLoopStoppedFirst() throws Exception {
+            lifecycle.start();
+            final RowWriter writer = new RowWriter(0);
+            registerChanged(writer);
+            final List<Integer> writtenAtShutdown = new ArrayList<>();
+            doAnswer(invocation -> {
+                        writtenAtShutdown.addAll(writer.written);
+                        return null;
+                    })
+                    .when(shutdown)
+                    .run();
+
+            runtime.stop();
+            lifecycle.stop();
+
+            assertThat(writtenAtShutdown).containsExactly(2);
+        }
+
+        @Test
         void stop_shouldShutTheWorldDownOnce_whenTheLoopStopsAfterwards() {
             lifecycle.start();
 
@@ -304,6 +396,53 @@ class WorldLifecycleTest {
 
     private void onTheWorldLoop(Runnable work) throws Exception {
         CompletableFuture.runAsync(work, runtime.world()::execute).get(WAIT_SECONDS, TimeUnit.SECONDS);
+    }
+
+    private record TestAggregate(UUID id, List<AggregatePart<?, ?>> parts) implements Aggregate {
+        @Override
+        public String type() {
+            return "test";
+        }
+    }
+
+    private void registerChanged(RowWriter writer) throws Exception {
+        onTheWorldLoop(() -> register(writer));
+    }
+
+    private static void register(RowWriter writer) {
+        WorldPartition.writeBehind()
+                .register(new TestAggregate(
+                        EntityIds.next(),
+                        List.of(new AggregatePart<>(
+                                "test_rows", Map.of(), () -> Map.of("level", 2), writer, held -> Map.of()))));
+    }
+
+    private static final class RowWriter implements PartWriter<Integer> {
+        private final List<Integer> written = new ArrayList<>();
+        private final int failures;
+        private int attempts;
+
+        private RowWriter(int failures) {
+            this.failures = failures;
+        }
+
+        @Override
+        public List<Integer> insert(List<Integer> rows) {
+            attempts++;
+            if (attempts <= failures) {
+                throw new IllegalStateException("database down");
+            }
+            written.addAll(rows);
+            return rows;
+        }
+
+        @Override
+        public List<Integer> update(List<Integer> rows) {
+            return insert(rows);
+        }
+
+        @Override
+        public void delete(Collection<Integer> rows) {}
     }
 
     static Stream<Throwable> failures() {

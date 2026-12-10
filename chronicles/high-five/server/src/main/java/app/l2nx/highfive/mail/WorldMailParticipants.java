@@ -105,14 +105,19 @@ class WorldMailParticipants implements MailParticipants {
         return (receiver != null) && BlockList.isBlocked(receiver, registry.handleOf(senderId));
     }
 
+    /**
+     * Refused while the character waits in a linked save too: the transaction would commit its end of a move without the
+     * other end.
+     */
     @Override
     public boolean beginTransaction(UUID characterId) {
-        return WorldPartition.inFlightCharacters().tryBegin(characterId);
+        return !WorldPartition.writeBehind().isLinked(characterId)
+                && WorldPartition.inFlightAggregates().tryBegin(characterId);
     }
 
     @Override
     public void endTransaction(UUID characterId) {
-        WorldPartition.inFlightCharacters().end(characterId);
+        WorldPartition.inFlightAggregates().end(characterId);
     }
 
     MailActor actor(Player player) {

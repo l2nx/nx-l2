@@ -78,10 +78,8 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
         final long itemsLeft = (item.getCount() - itemCount);
         player.addItem(ItemProcessType.TRANSFER, item.getItemId(), itemCount, player.getTarget(), true);
         if (itemsLeft > 0) {
-            item.updateCount(itemsLeft);
             player.updatePremiumItem(itemNum, itemsLeft);
         } else {
-            player.removePremiumItem(itemNum);
             player.deletePremiumItem(itemNum);
         }
 

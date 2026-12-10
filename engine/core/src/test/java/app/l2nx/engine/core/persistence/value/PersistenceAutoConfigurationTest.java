@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.clock.SystemGameClock;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import java.time.Clock;
 import java.util.concurrent.Executor;
@@ -42,6 +43,21 @@ class PersistenceAutoConfigurationTest {
         @Test
         void context_shouldStartWithoutValueTransactions_whenNoDatabaseIsConfigured() {
             runner.run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(ValueTransactions.class));
+        }
+    }
+
+    @Nested
+    class AggregateWriterBean {
+        @Test
+        void context_shouldCreateTheAggregateWriter_whenADatabaseIsConfigured() {
+            runner.withBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class))
+                    .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
+                    .run(context -> assertThat(context).hasSingleBean(AggregateWriter.class));
+        }
+
+        @Test
+        void context_shouldStartWithoutTheAggregateWriter_whenNoDatabaseIsConfigured() {
+            runner.run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(AggregateWriter.class));
         }
     }
 

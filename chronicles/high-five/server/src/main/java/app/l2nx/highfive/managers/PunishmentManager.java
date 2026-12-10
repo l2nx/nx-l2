@@ -200,12 +200,12 @@ public class PunishmentManager {
         tasks.get(affect).stopPunishment(task);
     }
 
-    // A loaded character saves its access level from memory, so a loaded one takes the level in memory too.
     private void changeCharAccessLevel(int objectId, int lvl) {
         OfflineRows.whenSettled(objectId, () -> {
             final Player player = World.getPlayer(objectId);
             if (player != null) {
                 player.setAccessLevel(lvl);
+                return;
             }
             try {
                 characterRepository.updateAccessLevel(objectId, lvl);

@@ -26,15 +26,15 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-/** Sent only at login. */
 public class FriendListExtended extends ServerPacket {
     private final List<FriendInfo> info;
 
@@ -54,7 +54,8 @@ public class FriendListExtended extends ServerPacket {
         }
     }
 
-    public FriendListExtended(Player player) {
+    /** @param stored the rows of the friends by handle, taken for a friend not in the world */
+    public FriendListExtended(Player player, Map<Integer, CharacterSummaryRow> stored) {
         final Set<Integer> friends = player.getFriendList();
         info = new ArrayList<>(friends.size());
         for (int objId : friends) {
@@ -64,14 +65,15 @@ public class FriendListExtended extends ServerPacket {
             int classid = 0;
             int level = 0;
             if (player1 == null) {
-                CharacterRelationsManager.getInstance()
-                        .findFriendSummary(objId)
-                        .ifPresent(friend -> info.add(new FriendInfo(
-                                objId,
-                                friend.name(),
-                                friend.onlineStatus() == OnlineStatus.ONLINE,
-                                friend.classId(),
-                                friend.level())));
+                final CharacterSummaryRow friend = stored.get(objId);
+                if (friend != null) {
+                    info.add(new FriendInfo(
+                            objId,
+                            friend.name(),
+                            friend.onlineStatus() == OnlineStatus.ONLINE,
+                            friend.classId(),
+                            friend.level()));
+                }
                 continue;
             }
 

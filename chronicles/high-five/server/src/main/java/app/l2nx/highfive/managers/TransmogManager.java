@@ -31,13 +31,6 @@ public class TransmogManager {
     /**
      * Stores the unlocks; the ones already stored stay as they are.
      */
-    public void addForCharacter(int characterId, Collection<Integer> itemTemplateIds) {
-        transmogRepository.addForCharacter(characterId, itemTemplateIds);
-    }
-
-    /**
-     * Stores the unlocks; the ones already stored stay as they are.
-     */
     public void addForAccount(UUID accountId, Collection<Integer> itemTemplateIds) {
         transmogRepository.addForAccount(accountId, itemTemplateIds);
     }

@@ -161,6 +161,7 @@ class SessionTest {
                         metrics,
                         transport,
                         TimeMeter.SYSTEM_NANOTIME,
+                        () -> false,
                         () -> {});
                 for (int i = 0; i < 2_000; i++) {
                     while (!session.offer(session.input(new Step(i)))) {
@@ -683,6 +684,7 @@ class SessionTest {
                         metrics,
                         transport,
                         time,
+                        () -> false,
                         () -> {});
 
                 session.offer(session.input(new Step(1)));
@@ -965,6 +967,7 @@ class SessionTest {
                 metrics,
                 transport,
                 time,
+                () -> false,
                 () -> {});
     }
 

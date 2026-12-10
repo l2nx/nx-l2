@@ -6,28 +6,24 @@ package app.l2nx.highfive.partition;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.partition.PartitionRuntime;
-import app.l2nx.engine.core.persistence.value.InFlightCharacters;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
-import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.context.LifecycleProperties;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
 /**
  * Loads the world in the loop's startup pass, so a load failure fails the start before the game port opens. The
  * shutdown work is also a loop shutdown hook, since a dead loop thread stops the loop before this stop; it runs once.
+ * The stop waits without a time limit until every aggregate committed: lost progress is worse than a long stop.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -40,7 +36,6 @@ class WorldLifecycle implements SmartLifecycle {
     private final WorldShutdown shutdown;
     private final OnlinePlayersGauge onlinePlayers;
     private final List<WorldSystem> systems;
-    private final LifecycleProperties lifecycle;
     private volatile boolean running;
     private boolean worldShutDown;
 
@@ -61,8 +56,14 @@ class WorldLifecycle implements SmartLifecycle {
         try {
             final CompletableFuture<Void> done = new CompletableFuture<>();
             try {
-                awaitValueTransactions();
-                WorldPartition.offer(() -> runInto(done, this::shutDownWorld));
+                // A load still reading builds its character after the saves; the stopped input starts no new one.
+                WorldPartition.offer(() -> WorldPartition.loadedCharacters().whenNoneLoading(() -> {
+                    try {
+                        saveAllThen(() -> shutDownWorldThen(done));
+                    } catch (RuntimeException | Error e) {
+                        done.completeExceptionally(e);
+                    }
+                }));
             } catch (RejectedExecutionException e) {
                 log.warn("The world loop stopped before the server; the world shutdown ran in its shutdown hooks");
                 return;
@@ -87,42 +88,53 @@ class WorldLifecycle implements SmartLifecycle {
         onlinePlayers.install(loop);
         systems.forEach(system -> system.install(loop));
         loader.load();
-        loop.addShutdownHook(_ -> shutDownWorld());
+        loop.addShutdownHook(_ -> shutDownInHook());
     }
 
-    /** The final saves write every character's memory, so they wait for in-flight value transactions; the loop keeps running. */
-    private void awaitValueTransactions() {
-        final CompletableFuture<Void> idle = new CompletableFuture<>();
-        WorldPartition.offer(() -> whenNoneInFlight(WorldPartition.inFlightCharacters(), () -> idle.complete(null)));
-        final Duration bound = lifecycle.getTimeoutPerShutdownPhase();
-        try {
-            idle.get(bound.toMillis(), TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
-            WorldPartition.offer(() -> log.warn(
-                    "Saving the world after {} with value transactions still in flight for {}",
-                    bound,
-                    WorldPartition.inFlightCharacters().characters()));
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (ExecutionException e) {
-            throw new IllegalStateException(e.getCause());
-        }
+    /**
+     * The saves write every character's memory, so they wait for the value transactions in flight; the disconnects
+     * come only after every commit, since a party member leaving changes the rows of the others.
+     */
+    private static void saveAllThen(Runnable afterAllCommitted) {
+        whenNoneInFlight(
+                WorldPartition.inFlightAggregates(),
+                () -> WorldPartition.writeBehind().saveAll(afterAllCommitted));
     }
 
-    static void whenNoneInFlight(InFlightCharacters inFlight, Runnable done) {
-        final Set<UUID> left = inFlight.characters();
+    static void whenNoneInFlight(InFlightAggregates inFlight, Runnable done) {
+        final Set<UUID> left = inFlight.aggregates();
         if (left.isEmpty()) {
             done.run();
             return;
         }
         final int[] waiting = {left.size()};
-        for (UUID characterId : left) {
-            inFlight.whenIdle(characterId, () -> {
+        for (UUID aggregateId : left) {
+            inFlight.whenIdle(aggregateId, () -> {
                 waiting[0]--;
                 if (waiting[0] == 0) {
                     whenNoneInFlight(inFlight, done);
                 }
             });
+        }
+    }
+
+    // The shutdown's own writes (offline marks) run off the loop; they commit before the stop returns.
+    private void shutDownWorldThen(CompletableFuture<Void> done) {
+        try {
+            shutDownWorld();
+        } catch (RuntimeException | Error e) {
+            done.completeExceptionally(e);
+            return;
+        }
+        whenNoneInFlight(WorldPartition.inFlightAggregates(), () -> done.complete(null));
+    }
+
+    // A stopping loop runs no more timers or outcomes to wait for: the saves start with their diffs taken now, before
+    // any disconnect changes memory.
+    private void shutDownInHook() {
+        if (!worldShutDown) {
+            WorldPartition.writeBehind().saveAll(() -> {});
+            shutDownWorld();
         }
     }
 

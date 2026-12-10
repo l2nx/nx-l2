@@ -27,19 +27,18 @@
 package app.l2nx.highfive.mechanics.variables;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.character.model.CharacterVariable;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import java.util.UUID;
 
 /**
+ * The variables of a loaded character, kept in memory; the character's write-behind saves them.
  * @author UnAfraid, Mobius
  */
-@Slf4j
 @SingleWriter
-public class PlayerVariables extends AbstractVariables {
+public class PlayerVariables extends Variables {
 
     public static final String RESTORE_LOCATION = "RESTORE_LOCATION";
     public static final String UI_KEY_MAPPING = "UI_KEY_MAPPING";
@@ -50,57 +49,21 @@ public class PlayerVariables extends AbstractVariables {
     public static final String AUTO_USE_ITEMS = "AUTO_USE_ITEMS";
     public static final String AUTO_USE_POTION = "AUTO_USE_POTION";
 
-    private final int objectId;
+    private final UUID characterId;
 
-    public PlayerVariables(int objectId) {
-        this.objectId = objectId;
-        restoreMe();
-    }
-
-    public PlayerVariables(int objectId, Map<String, String> stored) {
+    public PlayerVariables(UUID characterId, Map<String, String> stored) {
         WorldPartition.checkOwner();
-        this.objectId = objectId;
-        stored.forEach((name, value) -> set(name, value, false));
-        markSaved();
+        this.characterId = characterId;
+        stored.forEach(this::load);
     }
 
-    public boolean restoreMe() {
+    public List<CharacterVariable> rows() {
         WorldPartition.checkOwner();
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .findVariables(objectId)
-                    .forEach((name, value) -> set(name, value, false));
-        } catch (DataAccessException e) {
-            log.warn("Could not restore variables for: {}", objectId, e);
-            return false;
-        } finally {
-            markSaved();
-        }
-
-        return true;
-    }
-
-    @Override
-    protected void persist(Set<String> deleted, Map<String, String> changed) {
-        PlayerPersistenceManager.getInstance().saveVariables(objectId, deleted, changed);
-    }
-
-    @Override
-    protected String variablesKey() {
-        return String.valueOf(objectId);
-    }
-
-    public boolean deleteMe() {
-        WorldPartition.checkOwner();
-        try {
-            PlayerPersistenceManager.getInstance().deleteVariables(objectId);
-        } catch (DataAccessException e) {
-            log.warn("Could not delete variables for: {}", objectId, e);
-            return false;
-        }
-
-        clearValues();
-        clearChangeTracking();
-        return true;
+        return allValues().entrySet().stream()
+                .map(variable -> CharacterVariable.builder()
+                        .id(new CharacterVariable.Key(characterId, variable.getKey()))
+                        .content(contentOf(variable.getValue()))
+                        .build())
+                .toList();
     }
 }

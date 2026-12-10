@@ -646,7 +646,7 @@ public class Kamaloka extends InstanceScript {
                 }
 
                 // get instances reenter times for player
-                instanceTimes = InstanceManager.getInstance().getAllInstanceTimes(partyMember.getObjectId());
+                instanceTimes = InstanceManager.getInstance().getAllInstanceTimes(partyMember);
                 if (instanceTimes != null) {
                     for (Entry<Integer, Long> entry : instanceTimes.entrySet()) {
                         // find instance with same name (kamaloka or labyrinth)
@@ -805,7 +805,7 @@ public class Kamaloka extends InstanceScript {
             for (Player plr : world.getAllowed()) {
                 if (plr != null) {
                     InstanceManager.getInstance()
-                            .setInstanceTime(plr.getObjectId(), world.getTemplateId(), reenter.getTimeInMillis());
+                            .setInstanceTime(plr, world.getTemplateId(), reenter.getTimeInMillis());
                     if (plr.isOnline()) {
                         plr.sendPacket(sm);
                     }

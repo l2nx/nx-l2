@@ -258,8 +258,7 @@ public class Q00694_BreakThroughTheHallOfSuffering extends Quest {
 
         for (Player plr : world.getAllowed()) {
             if (plr != null) {
-                InstanceManager.getInstance()
-                        .setInstanceTime(plr.getObjectId(), TEMPLATE_ID, reenter.getTimeInMillis());
+                InstanceManager.getInstance().setInstanceTime(plr, TEMPLATE_ID, reenter.getTimeInMillis());
                 if (plr.isOnline()) {
                     plr.sendPacket(sm);
                 }

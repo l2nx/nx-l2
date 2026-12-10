@@ -48,7 +48,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 
 /**
- * Wedding voiced commands handler.
  * @author evill33t
  */
 @Slf4j
@@ -72,7 +71,12 @@ public class Wedding implements IVoicedCommandHandler {
         return false;
     }
 
+    // One move: the share of adena the divorcing side pays commits with the partner who gets it.
     public boolean divorce(Player activeChar) {
+        return WorldPartition.writeBehind().move(() -> breakUp(activeChar));
+    }
+
+    private boolean breakUp(Player activeChar) {
         if (activeChar.getPartnerId() == 0) {
             return false;
         }

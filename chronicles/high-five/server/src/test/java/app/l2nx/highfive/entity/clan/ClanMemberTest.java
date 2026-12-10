@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.clan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
@@ -160,6 +161,22 @@ class ClanMemberTest {
             final String actual = WorldLoopExtension.callInPass(member::getApprenticeOrSponsorName);
 
             assertThat(actual).isNull();
+        }
+    }
+
+    @Nested
+    class SaveApprenticeAndSponsor {
+        @Test
+        void saveApprenticeAndSponsor_shouldSetThePlayersMemory_whenTheMemberIsOnline() {
+            final Player player = player("Online", 40);
+
+            WorldLoopExtension.runInPass(() -> {
+                member.setPlayer(player);
+                member.saveApprenticeAndSponsor(APPRENTICE_ID, 0);
+            });
+
+            verify(player).setApprentice(APPRENTICE_ID);
+            verify(player).setSponsor(0);
         }
     }
 }

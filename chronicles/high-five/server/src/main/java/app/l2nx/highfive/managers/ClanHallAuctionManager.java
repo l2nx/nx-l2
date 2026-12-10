@@ -32,6 +32,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
+import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
@@ -46,6 +47,9 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class ClanHallAuctionManager {
+    private static final String AUCTION = "clan hall auction";
+    private static final String BID = "clan hall bid";
+
     private static volatile ClanHallAuctionManager instance;
 
     @Getter
@@ -126,32 +130,26 @@ public class ClanHallAuctionManager {
     }
 
     /**
-     * @return {@code false} when the auction could not be stored
+     * A new sale replaces whatever row of the hall is stored: a canceled sale whose delete still waits for its linked
+     * save is the same record, so the delete and the new row are written as one.
      */
-    public boolean saveAuction(ClanHallAuctionRow auction) {
-        try {
+    public void saveAuction(ClanHallAuctionRow auction) {
+        LinkedRecord.write(AUCTION, auction.clanHallId(), () -> {
+            auctionRepository.delete(auction.clanHallId());
             auctionRepository.create(auction);
-            return true;
-        } catch (DataAccessException e) {
-            log.error("Exception: Auction.confirmAuction(): {}", e.getMessage(), e);
-            return false;
-        }
+        });
     }
 
     public void saveAuctionEndDate(int clanHallId, long endDate) {
-        try {
-            auctionRepository.updateEndDate(clanHallId, instantOrNull(endDate));
-        } catch (DataAccessException e) {
-            log.error("Exception: saveAuctionDate(): {}", e.getMessage(), e);
-        }
+        LinkedRecord.write(
+                "clan hall auction end",
+                clanHallId,
+                () -> auctionRepository.updateEndDate(clanHallId, instantOrNull(endDate)));
     }
 
+    /** The sale's bids go with it; inside a move it commits with the refunds. */
     public void deleteAuction(int clanHallId) {
-        try {
-            auctionRepository.delete(clanHallId);
-        } catch (DataAccessException e) {
-            log.error("Exception: Auction.deleteFromDB(): {}", e.getMessage(), e);
-        }
+        LinkedRecord.write(AUCTION, clanHallId, () -> auctionRepository.delete(clanHallId));
     }
 
     /**
@@ -166,28 +164,16 @@ public class ClanHallAuctionManager {
         }
     }
 
-    /**
-     * @return {@code false} when the bid could not be stored
-     */
-    public boolean saveBid(int clanHallId, ClanHallBid bid) {
-        try {
-            auctionRepository.saveBid(clanHallId, bid);
-            return true;
-        } catch (DataAccessException e) {
-            log.error("Exception: Auction.updateInDB(Player bidder, int bid): {}", e.getMessage(), e);
-            return false;
-        }
+    /** A bid holds the clan warehouse's adena: inside a move it commits with the warehouse. */
+    public void saveBid(int clanHallId, ClanHallBid bid) {
+        LinkedRecord.write(BID, List.of(clanHallId, bid.clanId()), () -> auctionRepository.saveBid(clanHallId, bid));
     }
 
     public void deleteBid(int clanHallId, int clanId) {
-        try {
-            auctionRepository.deleteBid(clanHallId, clanId);
-        } catch (DataAccessException e) {
-            log.error("Exception: Auction.cancelBid(String bidder): {}", e.getMessage(), e);
-        }
+        LinkedRecord.write(BID, List.of(clanHallId, clanId), () -> auctionRepository.deleteBid(clanHallId, clanId));
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static ClanHallAuctionManager getInstance() {
         final ClanHallAuctionManager current = instance;
         if (current == null) {

@@ -160,13 +160,10 @@ public class Q00693_DefeatingDragonkinRemnants extends Quest {
     }
 
     private boolean checkInstances(Player talker) {
-        if ((ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker.getObjectId(), 123)) //
-                || (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance().getInstanceTime(talker.getObjectId(), 124)) //
-                || (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance().getInstanceTime(talker.getObjectId(), 125)) //
-                || (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance().getInstanceTime(talker.getObjectId(), 126))) {
+        if ((ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker, 123)) //
+                || (ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker, 124)) //
+                || (ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker, 125)) //
+                || (ClockBridge.wallMillis() < InstanceManager.getInstance().getInstanceTime(talker, 126))) {
             return false;
         }
 

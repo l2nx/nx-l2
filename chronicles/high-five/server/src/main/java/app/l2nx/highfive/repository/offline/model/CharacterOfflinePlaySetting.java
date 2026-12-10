@@ -1,0 +1,20 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.repository.offline.model;
+
+import java.util.UUID;
+import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Embedded;
+import org.springframework.data.relational.core.mapping.Table;
+
+/** Keyed by the natural key: the identity column of the table is never mapped. */
+@Table("character_offline_play_settings")
+public record CharacterOfflinePlaySetting(
+        @Id @Embedded.Nullable Key id) {
+    /** @param targetId item template, skill or action id by type; {@code null} for {@link OfflinePlayEntryType#CUSTOM_AUTO_POTION_SYSTEM} */
+    @Builder(toBuilder = true)
+    public record Key(UUID characterId, OfflinePlayEntryType entryType, Integer targetId) {}
+}

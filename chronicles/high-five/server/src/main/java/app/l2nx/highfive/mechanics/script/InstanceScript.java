@@ -223,8 +223,7 @@ public abstract class InstanceScript extends Script {
     protected void setReenterTime(InstanceWorld world, long timeInMilliseconds) {
         for (Player player : world.getAllowed()) {
             if (player != null) {
-                InstanceManager.getInstance()
-                        .setInstanceTime(player.getObjectId(), world.getTemplateId(), timeInMilliseconds);
+                InstanceManager.getInstance().setInstanceTime(player, world.getTemplateId(), timeInMilliseconds);
                 if (player.isOnline()) {
                     final String instanceName = InstanceManager.getInstance().getInstanceIdName(world.getTemplateId());
                     player.sendPacket(new SystemMessage(

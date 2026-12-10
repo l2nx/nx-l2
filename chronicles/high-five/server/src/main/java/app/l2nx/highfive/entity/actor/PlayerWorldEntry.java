@@ -36,13 +36,11 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.data.sql.AnnouncementsTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
-import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -368,7 +366,7 @@ public final class PlayerWorldEntry {
         }
 
         if (PlayerConfig.NEVIT_ENABLED) {
-            player.checkRecoBonusTask(stored == null ? null : stored.recommendation());
+            player.checkRecoBonusTask();
         }
 
         player.getMacros().sendUpdate();
@@ -589,11 +587,6 @@ public final class PlayerWorldEntry {
 
         if (player.hasPremiumItems()) {
             player.sendPacket(ExNotifyPremiumItem.STATIC_PACKET);
-        }
-
-        if ((OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE)
-                && OfflineTradeConfig.STORE_OFFLINE_TRADE_IN_REALTIME) {
-            OfflineTraderTable.getInstance().onTransaction(player, true);
         }
 
         if (player.getVariables().getBoolean("EXPOFF", false)) {

@@ -39,6 +39,7 @@ import app.l2nx.highfive.mechanics.siege.manor.ManorMode;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleManorRepository;
 import app.l2nx.highfive.util.StatSet;
@@ -47,7 +48,6 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -73,16 +73,12 @@ public class CastleManorManager implements IXmlReader {
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM HH:mm:ss");
 
-    // Current manor status
     private ManorMode mode = ManorMode.APPROVED;
 
-    // Temporary date
     private Calendar nextModeChange = null;
 
-    // Seeds holder
     private static final Map<Integer, Seed> seeds = new HashMap<>();
 
-    // Manor period settings
     private final Map<Integer, List<CropProcure>> procure = new HashMap<>();
     private final Map<Integer, List<CropProcure>> procureNext = new HashMap<>();
     private final Map<Integer, List<SeedProduction>> production = new HashMap<>();
@@ -100,11 +96,9 @@ public class CastleManorManager implements IXmlReader {
      */
     public void init() {
         if (GeneralConfig.ALLOW_MANOR) {
-            // Load seed data from XML and castle manor data from the database.
             load();
             loadDb();
 
-            // Set the initial manor mode based on the current time.
             final Calendar currentTime = ClockBridge.calendar();
             final int hour = currentTime.get(Calendar.HOUR_OF_DAY);
             final int min = currentTime.get(Calendar.MINUTE);
@@ -122,10 +116,8 @@ public class CastleManorManager implements IXmlReader {
                 mode = ManorMode.APPROVED;
             }
 
-            // Schedule the mode change task.
             scheduleModeChange();
 
-            // Schedule auto-save if not saving all actions.
             if (!GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
                 WorldPartition.loop()
                         .scheduleAtFixedRate(
@@ -222,17 +214,14 @@ public class CastleManorManager implements IXmlReader {
     }
 
     private void scheduleModeChange() {
-        // Initialize next mode change time to the current date with seconds reset to zero.
         nextModeChange = ClockBridge.calendar();
         nextModeChange.set(Calendar.SECOND, 0);
 
-        // Determine mode-specific time for the next change.
         switch (mode) {
             case MODIFIABLE: {
                 nextModeChange.set(Calendar.HOUR_OF_DAY, GeneralConfig.ALT_MANOR_APPROVE_TIME);
                 nextModeChange.set(Calendar.MINUTE, GeneralConfig.ALT_MANOR_APPROVE_MIN);
 
-                // If the time has already passed today, schedule for tomorrow.
                 if (nextModeChange.before(ClockBridge.calendar())) {
                     nextModeChange.add(Calendar.DATE, 1);
                 }
@@ -243,7 +232,6 @@ public class CastleManorManager implements IXmlReader {
                 nextModeChange.set(
                         Calendar.MINUTE, GeneralConfig.ALT_MANOR_REFRESH_MIN + GeneralConfig.ALT_MANOR_MAINTENANCE_MIN);
 
-                // If the time has already passed today, schedule for tomorrow.
                 if (nextModeChange.before(ClockBridge.calendar())) {
                     nextModeChange.add(Calendar.DATE, 1);
                 }
@@ -253,28 +241,23 @@ public class CastleManorManager implements IXmlReader {
                 nextModeChange.set(Calendar.HOUR_OF_DAY, GeneralConfig.ALT_MANOR_REFRESH_TIME);
                 nextModeChange.set(Calendar.MINUTE, GeneralConfig.ALT_MANOR_REFRESH_MIN);
 
-                // If the time has already passed today, schedule for tomorrow.
                 if (nextModeChange.before(ClockBridge.calendar())) {
                     nextModeChange.add(Calendar.DATE, 1);
                 }
                 break;
             }
             case DISABLED: {
-                // If mode is DISABLED, don't schedule.
                 return;
             }
             default: {
-                // For any unexpected mode, don't schedule.
                 return;
             }
         }
 
-        // Schedule mode change.
         long delay = nextModeChange.getTimeInMillis() - ClockBridge.wallMillis();
 
-        // Ensure delay is not negative (minimum 1 second).
         if (delay < 1000) {
-            delay = 1000; // Schedule for at least 1 second from now.
+            delay = 1000;
             nextModeChange.setTimeInMillis(ClockBridge.wallMillis() + delay);
         }
 
@@ -284,80 +267,72 @@ public class CastleManorManager implements IXmlReader {
     public void changeMode() {
         switch (mode) {
             case APPROVED: {
-                // Transition to maintenance mode.
                 mode = ManorMode.MAINTENANCE;
 
-                // Update manor period for each castle.
-                for (Castle castle : CastleManager.getInstance().getCastles()) {
-                    final Clan owner = castle.getOwner();
-                    if (owner == null) {
-                        continue;
-                    }
+                // One move: delivered crops commit with the treasury refunds and the new period's manor.
+                WorldPartition.writeBehind().move(() -> {
+                    for (Castle castle : CastleManager.getInstance().getCastles()) {
+                        final Clan owner = castle.getOwner();
+                        if (owner == null) {
+                            continue;
+                        }
 
-                    final int castleId = castle.getResidenceId();
-                    final ItemContainer cwh = owner.getWarehouse();
+                        final int castleId = castle.getResidenceId();
+                        final ItemContainer cwh = owner.getWarehouse();
 
-                    // Process crop procurement and treasury updates.
-                    for (CropProcure crop : procure.get(castleId)) {
-                        if (crop.getStartAmount() > 0) {
-                            // Adding bought crops to clan warehouse.
-                            if (crop.getStartAmount() != crop.getAmount()) {
-                                long harvestedAmount = (long) ((crop.getStartAmount() - crop.getAmount()) * 0.9);
-                                if ((harvestedAmount < 1)
-                                        && (ClockBridge.random().nextInt(99) < 90)) {
-                                    harvestedAmount = 1;
+                        for (CropProcure crop : procure.get(castleId)) {
+                            if (crop.getStartAmount() > 0) {
+                                if (crop.getStartAmount() != crop.getAmount()) {
+                                    long harvestedAmount = (long) ((crop.getStartAmount() - crop.getAmount()) * 0.9);
+                                    if ((harvestedAmount < 1)
+                                            && (ClockBridge.random().nextInt(99) < 90)) {
+                                        harvestedAmount = 1;
+                                    }
+
+                                    if (harvestedAmount > 0) {
+                                        cwh.addItem(
+                                                ItemProcessType.REWARD,
+                                                getSeedByCrop(crop.getId()).getMatureId(),
+                                                harvestedAmount,
+                                                null,
+                                                null);
+                                    }
                                 }
 
-                                // Add harvested crops to the clan warehouse.
-                                if (harvestedAmount > 0) {
-                                    cwh.addItem(
-                                            ItemProcessType.REWARD,
-                                            getSeedByCrop(crop.getId()).getMatureId(),
-                                            harvestedAmount,
-                                            null,
-                                            null);
+                                if (crop.getAmount() > 0) {
+                                    castle.addToTreasuryNoTax(crop.getAmount() * crop.getPrice());
                                 }
                             }
+                        }
 
-                            // Add unspent amount to castle treasury.
-                            if (crop.getAmount() > 0) {
-                                castle.addToTreasuryNoTax(crop.getAmount() * crop.getPrice());
+                        production.put(castleId, productionNext.get(castleId));
+                        procure.put(castleId, procureNext.get(castleId));
+
+                        if (castle.getTreasury() < getManorCost(castleId, false)) {
+                            productionNext.put(castleId, Collections.emptyList());
+                            procureNext.put(castleId, Collections.emptyList());
+                        } else {
+                            final List<SeedProduction> productionList = new ArrayList<>(productionNext.get(castleId));
+                            for (SeedProduction seed : productionList) {
+                                seed.setAmount(seed.getStartAmount());
                             }
+
+                            productionNext.put(castleId, productionList);
+
+                            final List<CropProcure> procureList = new ArrayList<>(procureNext.get(castleId));
+                            for (CropProcure crop : procureList) {
+                                crop.setAmount(crop.getStartAmount());
+                            }
+
+                            procureNext.put(castleId, procureList);
                         }
+
+                        saveManor(castleId);
                     }
-
-                    // Update current production and procurements to the next period's data.
-                    production.put(castleId, productionNext.get(castleId));
-                    procure.put(castleId, procureNext.get(castleId));
-
-                    // Prepare data for the upcoming period, depending on treasury funds.
-                    if (castle.getTreasury() < getManorCost(castleId, false)) {
-                        productionNext.put(castleId, Collections.emptyList());
-                        procureNext.put(castleId, Collections.emptyList());
-                    } else {
-                        // Reset production and procurement amounts for the next period.
-                        final List<SeedProduction> productionList = new ArrayList<>(productionNext.get(castleId));
-                        for (SeedProduction seed : productionList) {
-                            seed.setAmount(seed.getStartAmount());
-                        }
-
-                        productionNext.put(castleId, productionList);
-
-                        final List<CropProcure> procureList = new ArrayList<>(procureNext.get(castleId));
-                        for (CropProcure crop : procureList) {
-                            crop.setAmount(crop.getStartAmount());
-                        }
-
-                        procureNext.put(castleId, procureList);
-                    }
-                }
-
-                // Save the updated manor data.
-                storeMe();
+                });
                 break;
             }
             case MAINTENANCE: {
-                // Notify clan leaders of the manor mode change.
                 for (Castle castle : CastleManager.getInstance().getCastles()) {
                     final Clan owner = castle.getOwner();
                     if (owner != null) {
@@ -368,15 +343,12 @@ public class CastleManorManager implements IXmlReader {
                     }
                 }
 
-                // Transition to modifiable mode.
                 mode = ManorMode.MODIFIABLE;
                 break;
             }
             case MODIFIABLE: {
-                // Transition to approved mode.
                 mode = ManorMode.APPROVED;
 
-                // Validate each castle's funds and warehouse capacity.
                 for (Castle castle : CastleManager.getInstance().getCastles()) {
                     final Clan owner = castle.getOwner();
                     if (owner == null) {
@@ -386,7 +358,6 @@ public class CastleManorManager implements IXmlReader {
                     final int castleId = castle.getResidenceId();
                     final ItemContainer cwh = owner.getWarehouse();
 
-                    // Calculate the necessary slots in the warehouse for new crops.
                     int requiredSlots = 0;
                     for (CropProcure crop : procureNext.get(castleId)) {
                         if ((crop.getStartAmount() > 0)
@@ -399,13 +370,10 @@ public class CastleManorManager implements IXmlReader {
 
                     final long manorCost = getManorCost(castleId, true);
 
-                    // Check if there's enough capacity and funds.
                     if (!cwh.validateCapacity(requiredSlots) && (castle.getTreasury() < manorCost)) {
-                        // Clear next period data if insufficient resources.
                         productionNext.get(castleId).clear();
                         procureNext.get(castleId).clear();
 
-                        // Notify clan leader.
                         final ClanMember clanLeader = owner.getLeader();
                         if ((clanLeader != null) && clanLeader.isOnline()) {
                             clanLeader
@@ -414,67 +382,37 @@ public class CastleManorManager implements IXmlReader {
                                             SystemMessageId
                                                     .YOU_DO_NOT_HAVE_ENOUGH_FUNDS_IN_THE_CLAN_WAREHOUSE_FOR_THE_MANOR_TO_OPERATE);
                         }
-                    } else // Deduct manor cost from treasury.
-                    {
+                    } else {
                         castle.addToTreasuryNoTax(-manorCost);
                     }
                 }
 
-                // Store changes if configured to save all actions.
                 if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
                     storeMe();
                 }
                 break;
             }
             case DISABLED: {
-                // Do nothing if disabled.
                 return;
             }
         }
 
-        // Schedule the next mode change.
         scheduleModeChange();
     }
 
     public void setNextSeedProduction(List<SeedProduction> list, int castleId) {
         productionNext.put(castleId, list);
 
-        // Save actions to the database if configured to do so.
         if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
-            try {
-                manorRepository.replaceNextProductions(castleId, list);
-            } catch (DataAccessException e) {
-                log.error("Unable to store manor data!", e);
-            }
+            saveManor(castleId);
         }
     }
 
     public void setNextCropProcure(List<CropProcure> list, int castleId) {
         procureNext.put(castleId, list);
 
-        // Save actions to the database if configured to do so.
         if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
-            try {
-                manorRepository.replaceNextProcurements(castleId, list);
-            } catch (DataAccessException e) {
-                log.error("Unable to store manor data!", e);
-            }
-        }
-    }
-
-    public void updateCurrentProduction(int castleId, Collection<SeedProduction> items) {
-        try {
-            manorRepository.updateCurrentProductionAmounts(castleId, items);
-        } catch (DataAccessException e) {
-            log.info("Unable to update current production data!", e);
-        }
-    }
-
-    public void updateCurrentProcure(int castleId, Collection<CropProcure> items) {
-        try {
-            manorRepository.updateCurrentProcurementAmounts(castleId, items);
-        } catch (DataAccessException e) {
-            log.info("Unable to update current procure data!", e);
+            saveManor(castleId);
         }
     }
 
@@ -523,14 +461,50 @@ public class CastleManorManager implements IXmlReader {
         return totalCost;
     }
 
-    public boolean storeMe() {
-        try {
-            manorRepository.replaceAll(production, productionNext, procure, procureNext);
-            return true;
-        } catch (DataAccessException e) {
-            log.error("Unable to store manor data!", e);
-            return false;
+    public void storeMe() {
+        for (int castleId : production.keySet()) {
+            saveManor(castleId);
         }
+    }
+
+    /**
+     * Writes the castle's manor as memory holds it now. Inside a move it commits with the deal that changed the stock,
+     * so no crash hands out seeds, crops or adena without it.
+     */
+    public void saveManor(int castleId) {
+        final List<SeedProduction> currentProduction = copyProductions(production.get(castleId));
+        final List<SeedProduction> nextProduction = copyProductions(productionNext.get(castleId));
+        final List<CropProcure> currentProcure = copyProcurements(procure.get(castleId));
+        final List<CropProcure> nextProcure = copyProcurements(procureNext.get(castleId));
+        LinkedRecord.write(
+                "castle manor",
+                castleId,
+                () -> manorRepository.replaceCastle(
+                        castleId, currentProduction, nextProduction, currentProcure, nextProcure));
+    }
+
+    private static List<SeedProduction> copyProductions(List<SeedProduction> productions) {
+        final List<SeedProduction> copies = new ArrayList<>(productions.size());
+        for (SeedProduction production : productions) {
+            copies.add(new SeedProduction(
+                    production.getId(), production.getAmount(), production.getPrice(), production.getStartAmount()));
+        }
+
+        return copies;
+    }
+
+    private static List<CropProcure> copyProcurements(List<CropProcure> procurements) {
+        final List<CropProcure> copies = new ArrayList<>(procurements.size());
+        for (CropProcure procurement : procurements) {
+            copies.add(new CropProcure(
+                    procurement.getId(),
+                    procurement.getAmount(),
+                    procurement.getReward(),
+                    procurement.getStartAmount(),
+                    procurement.getPrice()));
+        }
+
+        return copies;
     }
 
     public void resetManorData(int castleId) {
@@ -538,19 +512,13 @@ public class CastleManorManager implements IXmlReader {
             return;
         }
 
-        // Clear existing production and procurement data for the specified castle.
         procure.get(castleId).clear();
         procureNext.get(castleId).clear();
         production.get(castleId).clear();
         productionNext.get(castleId).clear();
 
-        // Save changes to the database if configured to do so.
         if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
-            try {
-                manorRepository.deleteByCastle(castleId);
-            } catch (DataAccessException e) {
-                log.error("Unable to store manor data!", e);
-            }
+            saveManor(castleId);
         }
     }
 
@@ -641,7 +609,7 @@ public class CastleManorManager implements IXmlReader {
         return null;
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static CastleManorManager getInstance() {
         final CastleManorManager current = instance;
         if (current == null) {

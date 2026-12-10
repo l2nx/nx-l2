@@ -23,6 +23,7 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.partition.WorldPartition;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -62,14 +63,16 @@ public class FortUpdater implements Runnable {
 
                     if (fort.getFortState() == 2) {
                         if (clan.getWarehouse().getAdena() >= FeatureConfig.FS_FEE_FOR_CASTLE) {
-                            clan.getWarehouse()
-                                    .destroyItemByItemId(
-                                            ItemProcessType.FEE,
-                                            Inventory.ADENA_ID,
-                                            FeatureConfig.FS_FEE_FOR_CASTLE,
-                                            null,
-                                            null);
-                            fort.getContractedCastle().addToTreasuryNoTax(FeatureConfig.FS_FEE_FOR_CASTLE);
+                            WorldPartition.writeBehind().move(() -> {
+                                clan.getWarehouse()
+                                        .destroyItemByItemId(
+                                                ItemProcessType.FEE,
+                                                Inventory.ADENA_ID,
+                                                FeatureConfig.FS_FEE_FOR_CASTLE,
+                                                null,
+                                                null);
+                                fort.getContractedCastle().addToTreasuryNoTax(FeatureConfig.FS_FEE_FOR_CASTLE);
+                            });
                             fort.raiseSupplyLeveL();
                         } else {
                             fort.setFortState(1, 0);

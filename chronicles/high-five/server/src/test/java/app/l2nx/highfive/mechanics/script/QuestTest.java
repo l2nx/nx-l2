@@ -14,8 +14,10 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -45,7 +47,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -55,8 +56,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -75,20 +74,14 @@ class QuestTest {
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
         new IdManager(registry);
-        final TransactionTemplate transactions = mock(TransactionTemplate.class);
-        doAnswer(invocation -> {
-                    invocation.<Consumer<TransactionStatus>>getArgument(0).accept(null);
-                    return null;
-                })
-                .when(transactions)
-                .executeWithoutResult(any());
         new ItemManager(
                 mock(ItemRepository.class),
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                transactions,
-                mock(WorldMail.class));
+                registry,
+                mock(WorldMail.class),
+                mock(BackgroundQueries.class));
 
         final Field field = Player.class.getDeclaredField("inventory");
         field.setAccessible(true);
@@ -238,14 +231,23 @@ class QuestTest {
                 scriptManager.when(ScriptManager::getInstance).thenReturn(scripts);
                 persistenceManager.when(PlayerPersistenceManager::getInstance).thenReturn(persistence);
                 WorldLoopExtension.runInPass(() -> Quest.playerEnter(
-                        player,
-                        List.of(new CharacterQuestVariable(QUEST, "<state>", "Started")),
-                        List.of(new CharacterQuestVariable(QUEST, "cond", "2"))));
+                        player, List.of(questRow("<state>", "Started")), List.of(questRow("cond", "2"))));
             }
 
             assertThat(created.get().isStarted()).isTrue();
             assertThat(created.get().get("cond")).isEqualTo("2");
             verifyNoInteractions(persistence);
+        }
+
+        private CharacterQuestVariable questRow(String name, String content) {
+            return CharacterQuestVariable.builder()
+                    .id(CharacterQuestVariable.Key.builder()
+                            .characterId(EntityIds.next())
+                            .questName(QUEST)
+                            .name(name)
+                            .build())
+                    .content(content)
+                    .build();
         }
     }
 

@@ -64,7 +64,7 @@ public class ItemManaTaskManager implements Runnable {
 
                     final Item item = entry.getKey();
                     final Player player = item.asPlayer();
-                    if ((player == null) || player.isInOfflineMode()) {
+                    if ((player == null) || player.isInOfflineMode() || player.hasLeftWorld()) {
                         continue;
                     }
 

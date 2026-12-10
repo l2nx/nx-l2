@@ -583,6 +583,11 @@ public class ClanMember {
 
     public void saveApprenticeAndSponsor(int apprentice, int sponsor) {
         WorldPartition.checkOwner();
-        ClanTable.getInstance().updateMemberApprenticeAndSponsor(getObjectId(), apprentice, sponsor);
+        if (player != null) {
+            player.setApprentice(apprentice);
+            player.setSponsor(sponsor);
+        } else {
+            ClanTable.getInstance().updateMemberApprenticeAndSponsor(getObjectId(), apprentice, sponsor);
+        }
     }
 }

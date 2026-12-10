@@ -30,8 +30,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.variables.AbstractVariables;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
-import java.util.Map;
-import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -66,18 +64,13 @@ public class GlobalVariablesManager extends AbstractVariables {
         return true;
     }
 
-    /**
-     * Saves at once instead of scheduling: the callers include shutdown, after which a scheduled save never runs.
-     */
-    @Override
     public boolean storeMe() {
         WorldPartition.checkOwner();
         return saveNow();
     }
 
-    // Replaces every row, whatever the tracked changes are.
     @Override
-    protected void persist(Set<String> deleted, Map<String, String> changed) {
+    protected void persist() {
         variableRepository.replaceAll(allValues());
     }
 

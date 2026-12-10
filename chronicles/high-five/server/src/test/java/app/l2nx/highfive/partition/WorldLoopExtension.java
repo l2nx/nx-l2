@@ -4,10 +4,14 @@
  */
 package app.l2nx.highfive.partition;
 
+import static org.mockito.Mockito.mock;
+
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.partition.PartitionRuntime;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,6 +27,8 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /** Users declare {@code @Execution(SAME_THREAD)} and {@code @ResourceLock(LOCK)}: the bridge is static. */
 public final class WorldLoopExtension
@@ -131,10 +137,31 @@ public final class WorldLoopExtension
         final Previous previous =
                 new Previous(Optional.ofNullable(current), Optional.ofNullable(WorldPartition.swap(world.loop())));
         current = world;
+        installWriteBehind(world);
 
         final ExtensionContext.Store store = context.getStore(NAMESPACE);
         store.put(WORLD, world);
         store.put(PREVIOUS, previous);
+    }
+
+    // Writes run at once and reach no database: a test that saves an aggregate gives it writers of its own.
+    private static void installWriteBehind(World world) {
+        final AggregateWriter writer = new AggregateWriter(
+                mock(JdbcTemplate.class),
+                mock(PlatformTransactionManager.class),
+                Runnable::run,
+                new SimpleMeterRegistry());
+        world.loop().execute(() -> install(writer, world.loop()));
+        world.runPass();
+    }
+
+    public static void installWriteBehind(AggregateWriter writer) {
+        runInPass(() -> install(writer, WorldPartition.loop()));
+    }
+
+    private static void install(AggregateWriter writer, Loop loop) {
+        WorldPartition.install(new WriteBehind(
+                writer, WorldPartition.inFlightAggregates(), loop, Duration.ofSeconds(30), new SimpleMeterRegistry()));
     }
 
     private static void unbind(ExtensionContext context) {

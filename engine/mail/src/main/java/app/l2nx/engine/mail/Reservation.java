@@ -4,6 +4,7 @@
  */
 package app.l2nx.engine.mail;
 
+import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import java.util.List;
 import java.util.UUID;
@@ -31,5 +32,10 @@ public record Reservation(
         if ((adenaAmount < 0) || ((adenaAmount > 0) && (adena == null))) {
             throw new IllegalArgumentException("Adena " + adenaAmount + " reserved without a row: " + adena);
         }
+    }
+
+    /** The sender's rows the send changed: those that stay after it take the committed version. */
+    public List<UUID> changedItems(List<ItemMovement> movements) {
+        return IncomingTargets.changedItems(movements, characterId);
     }
 }

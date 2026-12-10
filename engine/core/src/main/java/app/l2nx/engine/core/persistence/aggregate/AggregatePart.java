@@ -1,0 +1,194 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.engine.core.persistence.aggregate;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import lombok.Builder;
+
+/**
+ * One table of an aggregate: its saved-rows, the last committed copy, against the current rows of memory. Used only on
+ * the owning loop, except {@link #changesAgainstDatabase}, {@link #upsert} and {@link #delete}, run by the writer.
+ */
+public final class AggregatePart<K, R> {
+    private final String table;
+    private final Map<K, R> saved;
+    private final Supplier<Map<K, R>> current;
+    private final PartWriter<R> writer;
+    private final PartReader<K, R> reader;
+    private final MovableRows<K, R> movable;
+
+    /**
+     * A part whose rows never leave the aggregate: a key that leaves memory is deleted.
+     *
+     * @param reader the rows of this part in the database, diffed instead of the saved-rows after a failed save
+     */
+    public AggregatePart(
+            String table,
+            Map<K, R> loaded,
+            Supplier<Map<K, R>> current,
+            PartWriter<R> writer,
+            PartReader<K, R> reader) {
+        this(table, loaded, current, writer, reader, null);
+    }
+
+    /** A part whose rows move between aggregates: a key that leaves memory is deleted only when it was destroyed. */
+    public AggregatePart(
+            String table,
+            Map<K, R> loaded,
+            Supplier<Map<K, R>> current,
+            PartWriter<R> writer,
+            PartReader<K, R> reader,
+            MovableRows<K, R> movable) {
+        this.table = table;
+        this.saved = new HashMap<>(loaded);
+        this.current = current;
+        this.writer = writer;
+        this.reader = reader;
+        this.movable = movable;
+    }
+
+    public String table() {
+        return table;
+    }
+
+    public RowChanges<K, R> changes() {
+        final Map<K, R> rows = current.get();
+        final RowChanges<K, R> changes = RowChanges.of(saved, rows, destroyed(rows));
+        if (movable == null) {
+            return changes;
+        }
+        final Map<K, R> deletes = new HashMap<>(changes.deletes());
+        for (K key : movable.destroyed()) {
+            if (!saved.containsKey(key)) {
+                final R stored = movable.storedRow(key);
+                if (stored != null) {
+                    deletes.put(key, stored);
+                }
+            }
+        }
+        return changes.toBuilder().deletes(deletes).build();
+    }
+
+    /**
+     * Only after a commit, with the changes as written: a failed write keeps the saved-rows, so the next diff finds the
+     * same changes again.
+     */
+    public void committed(RowChanges<K, R> written) {
+        saved.putAll(written.inserts());
+        saved.putAll(written.updates());
+        saved.keySet().removeAll(written.deletes().keySet());
+        saved.keySet().removeAll(written.releases());
+        if (movable != null) {
+            final Map<K, R> stored = new HashMap<>(written.inserts());
+            stored.putAll(written.updates());
+            movable.committed(Map.copyOf(stored), Set.copyOf(written.deletes().keySet()));
+            // A mark destroyed after the diff stays for the next save, unless its entity has no row to delete.
+            movable.destroyed().removeAll(written.deletes().keySet());
+            movable.destroyed().removeIf(key -> !saved.containsKey(key) && (movable.storedRow(key) == null));
+        }
+    }
+
+    /** After a commit of rows diffed against the database: memory and what was written are the saved-rows now. */
+    public void reconciled(Map<K, R> frozen, RowChanges<K, R> written) {
+        saved.clear();
+        saved.putAll(frozen);
+        committed(written);
+    }
+
+    /**
+     * Rows a value transaction committed: the next diff neither writes them again nor deletes a row the transaction
+     * moved to another owner.
+     */
+    public void committedElsewhere(Map<K, R> written, Collection<K> removed) {
+        saved.putAll(written);
+        saved.keySet().removeAll(removed);
+    }
+
+    /** The current rows and destroyed marks, taken on the loop so a write off the loop can diff them. */
+    Frozen<K, R> freeze() {
+        final Map<K, R> rows = Map.copyOf(current.get());
+        destroyed(rows);
+        return new Frozen<>(rows, movable == null ? Set.of() : Set.copyOf(movable.destroyed()));
+    }
+
+    /**
+     * Memory wins over stored rows: a moving row is written under the stored version, or as new if the database has
+     * none. The read covers destroyed keys too, whose rows another aggregate may still own.
+     */
+    RowChanges<K, R> changesAgainstDatabase(Frozen<K, R> frozen) {
+        final Set<K> held = new HashSet<>(frozen.rows().keySet());
+        held.addAll(frozen.destroyed());
+        final Map<K, R> stored = reader.read(held);
+        if (movable == null) {
+            return RowChanges.of(stored, frozen.rows());
+        }
+        final Map<K, R> inserts = new HashMap<>();
+        final Map<K, R> updates = new HashMap<>();
+        frozen.rows().forEach((key, row) -> {
+            final R storedRow = stored.get(key);
+            if (storedRow == null) {
+                inserts.put(key, movable.rebase(row, null));
+            } else if (!row.equals(storedRow)) {
+                updates.put(key, movable.rebase(row, storedRow));
+            }
+        });
+        final RowChanges<K, R> left = RowChanges.of(stored, frozen.rows(), frozen.destroyed()::contains);
+        return left.toBuilder().inserts(inserts).updates(updates).build();
+    }
+
+    /** @return the changes with the inserts and updates as the writer wrote them */
+    RowChanges<K, R> upsert(RowChanges<K, R> changes) {
+        return changes.toBuilder()
+                .inserts(write(changes.inserts(), writer::insert))
+                .updates(write(changes.updates(), writer::update))
+                .build();
+    }
+
+    void delete(RowChanges<K, R> changes) {
+        if (!changes.deletes().isEmpty()) {
+            writer.delete(changes.deletes().values());
+        }
+    }
+
+    // A key in memory is no longer destroyed: its mark goes, so a later move is a release.
+    private Predicate<K> destroyed(Map<K, R> rows) {
+        if (movable == null) {
+            return key -> true;
+        }
+        movable.destroyed().removeAll(rows.keySet());
+        return movable.destroyed()::contains;
+    }
+
+    private static <K, R> Map<K, R> write(Map<K, R> rows, Function<List<R>, List<R>> write) {
+        if (rows.isEmpty()) {
+            return rows;
+        }
+        final List<K> keys = new ArrayList<>(rows.size());
+        final List<R> values = new ArrayList<>(rows.size());
+        rows.forEach((key, row) -> {
+            keys.add(key);
+            values.add(row);
+        });
+        final List<R> written = write.apply(values);
+        final Map<K, R> byKey = new HashMap<>();
+        for (int i = 0; i < keys.size(); i++) {
+            byKey.put(keys.get(i), written.get(i));
+        }
+        return byKey;
+    }
+
+    /** What a save off the loop diffs: the current rows and the destroyed marks of the moving rows among the left. */
+    @Builder(toBuilder = true)
+    record Frozen<K, R>(Map<K, R> rows, Set<K> destroyed) {}
+}

@@ -4,8 +4,16 @@
  */
 package app.l2nx.highfive.repository.character.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Embedded;
+import org.springframework.data.relational.core.mapping.Table;
 
-/** @param classIndex the class index of a dwarven recipe, {@code 0} for a common recipe */
+@Table("character_recipes")
 @Builder(toBuilder = true)
-public record CharacterRecipe(int recipeId, int classIndex, boolean dwarven) {}
+public record CharacterRecipe(@Id @Embedded.Nullable Key id, boolean dwarven) {
+    /** @param classIndex the class index of a dwarven recipe, {@code 0} for a common recipe */
+    @Builder(toBuilder = true)
+    public record Key(UUID characterId, int classIndex, int recipeId) {}
+}

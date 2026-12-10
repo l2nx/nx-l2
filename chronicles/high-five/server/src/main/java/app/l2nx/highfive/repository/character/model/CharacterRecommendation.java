@@ -4,7 +4,11 @@
  */
 package app.l2nx.highfive.repository.character.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
+@Table("character_recommendations")
 @Builder(toBuilder = true)
-public record CharacterRecommendation(int received, int leftToGive, long bonusTimeLeftMs) {}
+public record CharacterRecommendation(@Id UUID characterId, int received, int leftToGive, long bonusTimeLeftMs) {}

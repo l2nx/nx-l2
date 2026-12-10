@@ -27,6 +27,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
+import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
@@ -136,20 +137,19 @@ public class ItemAuctionManager {
         }
     }
 
+    /** A bid holds the bidder's adena: inside a move it commits with the bidder. */
     public void saveBid(int auctionId, ItemAuctionBidRow bid) {
-        try {
-            itemAuctionRepository.saveBid(auctionId, bid);
-        } catch (DataAccessException e) {
-            log.warn("Failed storing a bid of auction {}:", auctionId, e);
-        }
+        LinkedRecord.write(
+                "item auction bid",
+                List.of(auctionId, bid.characterId()),
+                () -> itemAuctionRepository.saveBid(auctionId, bid));
     }
 
     public void deleteBid(int auctionId, int characterId) {
-        try {
-            itemAuctionRepository.deleteBid(auctionId, characterId);
-        } catch (DataAccessException e) {
-            log.warn("Failed deleting a bid of auction {}:", auctionId, e);
-        }
+        LinkedRecord.write(
+                "item auction bid",
+                List.of(auctionId, characterId),
+                () -> itemAuctionRepository.deleteBid(auctionId, characterId));
     }
 
     public void deleteAuction(int auctionId) {
@@ -160,7 +160,7 @@ public class ItemAuctionManager {
         }
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static ItemAuctionManager getInstance() {
         final ItemAuctionManager current = instance;
         if (current == null) {

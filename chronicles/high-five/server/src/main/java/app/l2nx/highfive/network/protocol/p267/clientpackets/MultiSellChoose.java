@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -106,10 +108,17 @@ public class MultiSellChoose extends ClientPacket {
 
     @Override
     protected void runImpl() {
+        WorldPartition.writeBehind().move(this::exchange);
+    }
+
+    private void exchange() {
         final Player player = getPlayer();
         if (player == null) {
             return;
         }
+
+        // Fame and PC cafe points are the character's own state, which no container change brings into the move.
+        ItemHolding.link(player.getItemHolding(), null);
 
         // Ignore the flood click only, the open list must stay valid for the next exchange.
         if (!getClient().getFloodProtectors().canUseMultiSell()) {
@@ -454,7 +463,6 @@ public class MultiSellChoose extends ClientPacket {
                                     }
 
                                     product.setEnchantLevel(e.getEnchantLevel());
-                                    product.updateDatabase();
                                 }
                             }
                         }

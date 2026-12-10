@@ -178,8 +178,7 @@ public class CastleDungeon extends InstanceScript {
                 }
 
                 if (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance()
-                                .getInstanceTime(partyMember.getObjectId(), CASTLE_DUNGEON.get(npc.getId()))) {
+                        < InstanceManager.getInstance().getInstanceTime(partyMember, CASTLE_DUNGEON.get(npc.getId()))) {
                     return "36403-03.html";
                 }
             }

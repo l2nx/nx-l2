@@ -31,6 +31,7 @@ public final class LoadedCharacters {
     private final Map<UUID, Queue<Runnable>> afterLoad = new HashMap<>();
     private final Map<UUID, Queue<Runnable>> afterSettle = new HashMap<>();
     private final Map<UUID, Queue<Runnable>> afterRelease = new HashMap<>();
+    private final Queue<Runnable> afterAllLoads = new ArrayDeque<>();
 
     public boolean startLoading(UUID characterId) {
         return loading.add(characterId);
@@ -49,6 +50,9 @@ public final class LoadedCharacters {
         loading.remove(characterId);
         drain(characterId, afterLoad, loading::contains);
         settle(characterId);
+        while (loading.isEmpty() && !afterAllLoads.isEmpty()) {
+            runIsolated(characterId, afterAllLoads.poll());
+        }
     }
 
     public void entered(UUID characterId, Player player) {
@@ -104,6 +108,15 @@ public final class LoadedCharacters {
             return;
         }
         afterLoad.computeIfAbsent(characterId, id -> new ArrayDeque<>()).add(work);
+    }
+
+    /** Runs the work once no character is loading: a load still reading builds its character after it. */
+    public void whenNoneLoading(Runnable work) {
+        if (loading.isEmpty()) {
+            work.run();
+            return;
+        }
+        afterAllLoads.add(work);
     }
 
     public void whenSettled(UUID characterId, Runnable work) {

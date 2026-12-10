@@ -10,9 +10,12 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.repository.character.model.CharacterSkill;
+import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
-import app.l2nx.highfive.repository.item.model.StoredItem;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
+import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -63,21 +66,78 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
                 assertThat(item.id()).isEqualTo(sword);
                 assertThat(item.location()).isEqualTo(ItemLocation.PAPERDOLL);
                 assertThat(item.locationSlot()).isEqualTo(7);
-                assertThat(item.augmentationId()).isEqualTo(101);
+                assertThat(item.augmentation()).isEqualTo(new ItemAugmentation(101));
                 assertThat(item.elementals())
                         .containsExactly(ItemElemental.builder()
                                 .element((byte) 0)
                                 .value(120)
                                 .build());
-                assertThat(item.variables()).containsExactly(Map.entry("transmogId", "6580"));
+                assertThat(item.variables())
+                        .containsExactly(ItemVariable.builder()
+                                .name("transmogId")
+                                .content("6580")
+                                .build());
             });
-            assertThat(actual.warehouse()).extracting(StoredItem::id).containsExactly(stored);
-            assertThat(actual.freight()).extracting(StoredItem::id).containsExactly(sent);
+            assertThat(actual.warehouse()).extracting(ItemEntity::id).containsExactly(stored);
+            assertThat(actual.freight()).extracting(ItemEntity::id).containsExactly(sent);
             assertThat(registry.allocatedCount()).as("handles come on the loop").isEqualTo(allocatedBefore);
         }
 
         @Test
-        void find_shouldReadTheRowsOfTheActiveClassIndex_whenTheActiveClassIsASubclass() {
+        void find_shouldReadThePetItemsOfTheMaster_andThePetOfAControlItemWithItsSkillSaves() {
+            final UUID character = insertCharacter();
+            final UUID collar = insertItem(character, 2_375, 1);
+            final UUID food = insertItem(character, 2_515, 20);
+            JDBC.sql("UPDATE items SET location = 'PET', location_slot = NULL WHERE id = ?")
+                    .param(food)
+                    .update();
+            final UUID armor = insertItem(character, 6_579, 1);
+            JDBC.sql("UPDATE items SET location = 'PET_EQUIP', location_slot = 6 WHERE id = ?")
+                    .param(armor)
+                    .update();
+            JDBC.sql("""
+                INSERT INTO pets (
+                    item_id, name, pet_level, current_hp, current_mp, exp, sp, fed, restore_on_login,
+                    effects_saved_at_game_ms)
+                VALUES (?, 'Rex', 55, 900, 300, 1000, 20, 80, true, 9000000000)                """).param(collar).update();
+            JDBC.sql("""
+                INSERT INTO character_pet_skill_saves (item_id, skill_id, skill_level, ends_at_game_ms,
+                                                       tick_origin_game_ms, buff_index)
+                VALUES (?, 1204, 2, NULL, 8999999600, 1), (?, 1068, 3, 9000052700, 9000000000, 0)                """).params(collar, collar).update();
+
+            final StoredCharacter actual = repository.find(character).orElseThrow();
+
+            assertThat(actual.petItems()).extracting(ItemEntity::id).containsExactlyInAnyOrder(food, armor);
+            assertThat(actual.inventory())
+                    .singleElement()
+                    .satisfies(item -> assertThat(item.pet())
+                            .isEqualTo(PetEntity.builder()
+                                    .name("Rex")
+                                    .level(55)
+                                    .currentHp(900)
+                                    .currentMp(300)
+                                    .exp(1000)
+                                    .sp(20)
+                                    .fed(80)
+                                    .restore(true)
+                                    .effectsSavedAtGameMs(9_000_000_000L)
+                                    .skillSaves(List.of(
+                                            PetSkillSave.builder()
+                                                    .skillId(1068)
+                                                    .skillLevel(3)
+                                                    .endsAtGameMs(9_000_052_700L)
+                                                    .tickOriginGameMs(9_000_000_000L)
+                                                    .build(),
+                                            PetSkillSave.builder()
+                                                    .skillId(1204)
+                                                    .skillLevel(2)
+                                                    .tickOriginGameMs(8_999_999_600L)
+                                                    .build()))
+                                    .build()));
+        }
+
+        @Test
+        void find_shouldGiveTheSubclassIndex_whenTheActiveClassIsASubclass() {
             final UUID character = insertCharacter();
             JDBC.sql("UPDATE characters SET class_id = 12 WHERE id = ?")
                     .param(character)
@@ -94,11 +154,10 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
             final StoredCharacter actual = repository.find(character).orElseThrow();
 
             assertThat(actual.classIndex()).isEqualTo(1);
-            assertThat(actual.skills()).extracting(CharacterSkill::skillId).containsExactly(1177);
         }
 
         @Test
-        void find_shouldReadTheBaseClassRows_whenTheActiveSubclassRowIsMissing() {
+        void find_shouldGiveTheBaseClassIndex_whenTheActiveSubclassRowIsMissing() {
             final UUID character = insertCharacter();
             JDBC.sql("UPDATE characters SET class_id = 12 WHERE id = ?")
                     .param(character)
@@ -111,7 +170,6 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
             final StoredCharacter actual = repository.find(character).orElseThrow();
 
             assertThat(actual.classIndex()).isZero();
-            assertThat(actual.skills()).extracting(CharacterSkill::skillId).containsExactly(3);
         }
 
         @Test
@@ -148,7 +206,7 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
 
             assertThat(actual.friends()).containsExactly(friend);
             assertThat(actual.blocked()).containsExactly(blocked);
-            assertThat(actual.contacts()).containsExactly("Contact");
+            assertThat(actual.contacts()).containsExactly(Map.entry(friend, "Contact"));
             assertThat(actual.variables()).containsExactly(Map.entry("EXPOFF", "true"));
             assertThat(actual.worldEntry().questStates()).hasSize(1);
             assertThat(actual.worldEntry().questVariables()).hasSize(1);

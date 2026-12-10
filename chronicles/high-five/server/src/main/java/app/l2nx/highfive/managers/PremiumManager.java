@@ -37,10 +37,12 @@ import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
+import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -86,7 +88,7 @@ public class PremiumManager {
             if (player.hasPremiumStatus()) {
                 startExpireTask(player, premiumExpiration - now);
             } else if (premiumExpiration > 0) {
-                deletePremium(player.getObjectId());
+                deletePremium(player);
             }
         } catch (DataAccessException e) {
             log.warn("Could not load the premium status of {}: {}", player.getName(), e.getMessage(), e);
@@ -129,52 +131,83 @@ public class PremiumManager {
      * @return when the premium of the character's holder ends, in epoch milliseconds; {@code 0} for none
      */
     public long getPremiumExpiration(int objectId) {
-        final Optional<Instant> endsAt = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM
-                ? findAccountId(objectId).flatMap(accountPremiumRepository::findEndsAt)
-                : characterPremiumRepository.findEndsAt(objectId);
+        if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+            return findAccountId(objectId)
+                    .flatMap(accountPremiumRepository::findEndsAt)
+                    .map(Instant::toEpochMilli)
+                    .orElse(0L);
+        }
+        final Player player = World.getPlayer(objectId);
+        final Optional<Instant> endsAt = player != null
+                ? Optional.ofNullable(player.getPremiumEndsAt())
+                : IdManager.getInstance()
+                        .findId(objectId)
+                        .flatMap(characterPremiumRepository::findById)
+                        .map(CharacterPremium::endsAt);
         return endsAt.map(Instant::toEpochMilli).orElse(0L);
     }
 
+    /** The premium of a loaded character lives in its memory; a character being loaded is written once settled. */
     public void addPremiumTime(int objectId, int timeValue, TimeUnit timeUnit) {
-        final long now = ClockBridge.wallMillis();
-        final long newPremiumExpiration = Math.max(now, getPremiumExpiration(objectId)) + timeUnit.toMillis(timeValue);
-        final Instant endsAt = Instant.ofEpochMilli(newPremiumExpiration);
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
-            accountPremiumRepository.save(requireAccountId(objectId), endsAt);
-        } else {
-            characterPremiumRepository.save(objectId, endsAt);
+            final long now = ClockBridge.wallMillis();
+            final long endsAt = Math.max(now, getPremiumExpiration(objectId)) + timeUnit.toMillis(timeValue);
+            accountPremiumRepository.save(requireAccountId(objectId), Instant.ofEpochMilli(endsAt));
+            onlineHolders(objectId).forEach(player -> premiumUntil(player, endsAt, now));
+            return;
         }
+        OfflineRows.whenSettled(objectId, () -> {
+            final long now = ClockBridge.wallMillis();
+            final long endsAt = Math.max(now, getPremiumExpiration(objectId)) + timeUnit.toMillis(timeValue);
+            final Player player = World.getPlayer(objectId);
+            if (player != null) {
+                player.setPremiumEndsAt(Instant.ofEpochMilli(endsAt));
+                premiumUntil(player, endsAt, now);
+                return;
+            }
+            IdManager.getInstance()
+                    .findId(objectId)
+                    .ifPresent(characterId ->
+                            characterPremiumRepository.upsert(characterId, Instant.ofEpochMilli(endsAt)));
+        });
+    }
 
-        for (Player player : onlineHolders(objectId)) {
-            stopExpireTask(player);
-            startExpireTask(player, newPremiumExpiration - now);
-            player.setPremiumStatus(true);
-        }
+    private void premiumUntil(Player player, long endsAt, long now) {
+        stopExpireTask(player);
+        startExpireTask(player, endsAt - now);
+        player.setPremiumStatus(true);
     }
 
     public void removePremiumStatus(int objectId) {
-        for (Player player : onlineHolders(objectId)) {
-            player.setPremiumStatus(false);
-            stopExpireTask(player);
+        if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+            for (Player player : onlineHolders(objectId)) {
+                player.setPremiumStatus(false);
+                stopExpireTask(player);
+            }
+            findAccountId(objectId).ifPresent(accountPremiumRepository::delete);
+            return;
         }
-
-        deletePremium(objectId);
+        OfflineRows.whenSettled(objectId, () -> {
+            final Player player = World.getPlayer(objectId);
+            if (player != null) {
+                player.setPremiumStatus(false);
+                stopExpireTask(player);
+                player.setPremiumEndsAt(null);
+                return;
+            }
+            IdManager.getInstance().findId(objectId).ifPresent(characterPremiumRepository::deleteById);
+        });
     }
 
-    private void deletePremium(int objectId) {
+    private void deletePremium(Player player) {
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
-            findAccountId(objectId).ifPresent(accountPremiumRepository::delete);
+            accountPremiumRepository.delete(player.getAccountId());
         } else {
-            characterPremiumRepository.delete(objectId);
+            player.setPremiumEndsAt(null);
         }
     }
 
     private List<Player> onlineHolders(int objectId) {
-        if (!PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
-            final Player player = World.getPlayer(objectId);
-            return player == null ? List.of() : List.of(player);
-        }
-
         return findAccountId(objectId)
                 .map(accountId -> World.getPlayers().stream()
                         .filter(player -> accountId.equals(player.getAccountId()))
@@ -192,7 +225,7 @@ public class PremiumManager {
                 .orElseThrow(() -> new IllegalArgumentException("No character with object id " + objectId + "."));
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: pass the bean to callers through their constructors when #41 lands, then drop this accessor.
     public static PremiumManager getInstance() {
         final PremiumManager current = instance;
         if (current == null) {

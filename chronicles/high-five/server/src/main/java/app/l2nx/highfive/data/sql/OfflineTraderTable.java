@@ -26,15 +26,12 @@
  */
 package app.l2nx.highfive.data.sql;
 
-import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
-
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -45,13 +42,11 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
 import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -76,33 +71,12 @@ public class OfflineTraderTable {
         instance = this;
     }
 
-    public void storeOffliners() {
-        try {
-            offlineTradeRepository.deleteAll();
-            for (Player pc : World.getPlayers()) {
-                try {
-                    if (pc.isInStoreMode()
-                            && ((pc.getClient() == null) || pc.getClient().isDetached())
-                            && isStoreKept(pc.getPrivateStoreType())) {
-                        saveStore(pc);
-                    }
-                } catch (DataAccessException e) {
-                    log.warn("Error while saving offline trader {}", pc.getObjectId(), e);
-                }
-            }
-
-            log.info("Offline traders stored.");
-        } catch (DataAccessException e) {
-            log.warn("Error while saving offline traders", e);
-        }
-    }
-
     public void restoreOfflineTraders() {
         log.info("Loading offline traders...");
         int nTraders = 0;
         try {
             for (OfflineTrade trade : offlineTradeRepository.findAll()) {
-                final long time = epochMillisOrZero(trade.startedAt());
+                final long time = trade.startedAt().toEpochMilli();
                 if (OfflineTradeConfig.OFFLINE_MAX_DAYS > 0) {
                     final Calendar cal = ClockBridge.calendar();
                     cal.setTimeInMillis(time);
@@ -117,12 +91,11 @@ public class OfflineTraderTable {
                 Player player = null;
 
                 try {
-                    player = IdManager.getInstance()
-                            .findId(trade.characterId())
-                            .flatMap(characterLoader::read)
-                            .map(Player::load)
+                    final StoredCharacter stored = characterLoader
+                            .read(trade.characterId())
                             .orElseThrow(() ->
                                     new IllegalStateException("Character " + trade.characterId() + " has no row"));
+                    player = characterLoader.build(stored);
                     player.setOnlineStatus(true, false);
                     player.setOfflineStartTime(time);
 
@@ -131,11 +104,12 @@ public class OfflineTraderTable {
                     }
 
                     player.spawnMe(player.getX(), player.getY(), player.getZ());
-                    final List<OfflineTradeItem> items = offlineTradeRepository.findItems(player.getObjectId());
+                    final List<OfflineTradeItem> items = stored.offlineTradeItems();
                     switch (type) {
                         case BUY: {
                             for (OfflineTradeItem item : items) {
-                                player.getBuyList().addItemByItemId(item.itemId(), item.count(), item.price());
+                                player.getBuyList()
+                                        .addItemByItemId(item.id().targetId(), item.itemCount(), item.price());
                             }
 
                             player.getBuyList().setTitle(trade.title());
@@ -145,11 +119,17 @@ public class OfflineTraderTable {
                         case PACKAGE_SELL: {
                             if (player.isSellingBuffs()) {
                                 for (OfflineTradeItem item : items) {
-                                    player.addSellingBuff(new SellBuffHolder(item.itemId(), item.price()));
+                                    player.addSellingBuff(
+                                            new SellBuffHolder(item.id().targetId(), item.price()));
                                 }
                             } else {
                                 for (OfflineTradeItem item : items) {
-                                    player.getSellList().addItem(item.itemId(), item.count(), item.price());
+                                    player.getSellList()
+                                            .addItem(
+                                                    IdManager.getInstance()
+                                                            .handleOf(item.id().itemId()),
+                                                    item.itemCount(),
+                                                    item.price());
                                 }
                             }
 
@@ -159,7 +139,8 @@ public class OfflineTraderTable {
                         }
                         case MANUFACTURE: {
                             for (OfflineTradeItem item : items) {
-                                player.addManufactureItem(new ManufactureItem(item.itemId(), item.price()));
+                                player.addManufactureItem(
+                                        new ManufactureItem(item.id().targetId(), item.price()));
                             }
 
                             player.setStoreName(trade.title());
@@ -197,96 +178,17 @@ public class OfflineTraderTable {
 
             log.info("Loaded {} offline traders.", nTraders);
 
-            if (!OfflineTradeConfig.STORE_OFFLINE_TRADE_IN_REALTIME) {
-                offlineTradeRepository.deleteAll();
-            }
         } catch (DataAccessException e) {
             log.warn("Error while loading offline traders: ", e);
         }
     }
 
-    public synchronized void onTransaction(Player trader, boolean finished) {
-        try {
-            if (finished) {
-                offlineTradeRepository.delete(trader.getObjectId());
-            } else if ((trader.getClient() == null) || trader.getClient().isDetached()) {
-                saveStore(trader);
-            } else {
-                offlineTradeRepository.deleteItems(trader.getObjectId());
-            }
-        } catch (DataAccessException e) {
-            log.warn("Error while saving offline trader {}", trader.getObjectId(), e);
-        }
-    }
-
-    public synchronized void removeTrader(int traderObjId) {
-        try {
-            offlineTradeRepository.delete(traderObjId);
-        } catch (DataAccessException e) {
-            log.warn("Error while removing offline trader {}", traderObjId, e);
-        }
-    }
-
-    private static boolean isStoreKept(PrivateStoreType type) {
+    public static boolean isStoreKept(PrivateStoreType type) {
         return switch (type) {
             case BUY, SELL, PACKAGE_SELL -> OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
             case MANUFACTURE -> OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
             default -> false;
         };
-    }
-
-    /**
-     * Writes the store of an offline trader with its current item list; a store being set up is not kept.
-     */
-    private void saveStore(Player trader) {
-        final List<OfflineTradeItem> items = new ArrayList<>();
-        final String title;
-        switch (trader.getPrivateStoreType()) {
-            case BUY -> {
-                title = trader.getBuyList().getTitle();
-                for (TradeItem i : trader.getBuyList().getItems()) {
-                    items.add(item(i.getItem().getId(), i.getCount(), i.getPrice()));
-                }
-            }
-            case SELL, PACKAGE_SELL -> {
-                title = trader.getSellList().getTitle();
-                if (trader.isSellingBuffs()) {
-                    for (SellBuffHolder holder : trader.getSellingBuffs()) {
-                        items.add(item(holder.getSkillId(), 0, holder.getPrice()));
-                    }
-                } else {
-                    for (TradeItem i : trader.getSellList().getItems()) {
-                        items.add(item(i.getObjectId(), i.getCount(), i.getPrice()));
-                    }
-                }
-            }
-            case MANUFACTURE -> {
-                title = trader.getStoreName();
-                for (ManufactureItem i : trader.getManufactureItems().values()) {
-                    items.add(item(i.getRecipeId(), 0, i.getCost()));
-                }
-            }
-            default -> {
-                offlineTradeRepository.deleteItems(trader.getObjectId());
-                return;
-            }
-        }
-
-        final OfflineTrade trade = OfflineTrade.builder()
-                .characterId(trader.getObjectId())
-                .startedAt(instantOrNull(trader.getOfflineStartTime()))
-                .storeType(trader.isSellingBuffs() ? PrivateStoreType.SELL_BUFFS : trader.getPrivateStoreType())
-                .title(title)
-                .build();
-        offlineTradeRepository.save(trade, items);
-    }
-
-    private static OfflineTradeItem item(int itemId, long count, long price) {
-        return OfflineTradeItem.builder()
-                .itemId(itemId)
-                .count(count)
-                .price(price)
-                .build();
     }
 
     private boolean offlineMode(Player player) {
@@ -365,11 +267,6 @@ public class OfflineTraderTable {
             player.setOfflineStartTime(ClockBridge.wallMillis());
         }
 
-        if (OfflineTradeConfig.STORE_OFFLINE_TRADE_IN_REALTIME) {
-            onTransaction(player, false);
-        }
-
-        player.storeMe();
         ACCOUNTING_LOG.info("Entering offline mode, {}", client);
 
         if (!OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.isEmpty()) {
@@ -382,7 +279,7 @@ public class OfflineTraderTable {
         return true;
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
     public static OfflineTraderTable getInstance() {
         final OfflineTraderTable current = instance;
         if (current == null) {

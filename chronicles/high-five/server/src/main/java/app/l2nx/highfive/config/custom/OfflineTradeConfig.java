@@ -47,7 +47,6 @@ public class OfflineTradeConfig {
     public static int OFFLINE_MAX_DAYS;
     public static boolean OFFLINE_DISCONNECT_FINISHED;
     public static boolean OFFLINE_DISCONNECT_SAME_ACCOUNT;
-    public static boolean STORE_OFFLINE_TRADE_IN_REALTIME;
     public static boolean ENABLE_OFFLINE_COMMAND;
     public static List<AbnormalVisualEffect> OFFLINE_ABNORMAL_EFFECTS = new ArrayList<>();
 
@@ -64,7 +63,6 @@ public class OfflineTradeConfig {
         OFFLINE_MAX_DAYS = config.getInt("OfflineMaxDays", 10);
         OFFLINE_DISCONNECT_FINISHED = config.getBoolean("OfflineDisconnectFinished", true);
         OFFLINE_DISCONNECT_SAME_ACCOUNT = config.getBoolean("OfflineDisconnectSameAccount", false);
-        STORE_OFFLINE_TRADE_IN_REALTIME = config.getBoolean("StoreOfflineTradeInRealtime", true);
         ENABLE_OFFLINE_COMMAND = config.getBoolean("EnableOfflineCommand", true);
 
         OFFLINE_ABNORMAL_EFFECTS.clear();

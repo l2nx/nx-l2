@@ -32,7 +32,10 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
+import java.util.List;
 
 @SingleWriter
 public class PetInventory extends Inventory {
@@ -54,6 +57,12 @@ public class PetInventory extends Inventory {
         WorldPartition.checkOwner();
         final Player master = owner.getOwner();
         return master == null ? 0 : master.getObjectId();
+    }
+
+    // The pet items are its master's: the master's save writes their rows.
+    @Override
+    protected ItemHolding holder() {
+        return owner.getOwner().getItemHolding();
     }
 
     @Override
@@ -110,7 +119,7 @@ public class PetInventory extends Inventory {
     @Override
     public void restore() {
         WorldPartition.checkOwner();
-        super.restore();
+        restoreKept(owner.getOwner().takePetItems());
 
         try (Snapshot<Item> items = ScratchBuffers.snapshot(liveItems())) {
             for (Item item : items) {
@@ -119,6 +128,16 @@ public class PetInventory extends Inventory {
                 }
             }
         }
+    }
+
+    /** The pet leaves: its master keeps the items for the next summon. */
+    @Override
+    public void deleteMe() {
+        WorldPartition.checkOwner();
+        final List<Item> items = new ArrayList<>();
+        collectItemsIncludingPending(items, _ -> true);
+        owner.getOwner().keepPetItems(items);
+        discard();
     }
 
     public void transferItemsToOwner() {

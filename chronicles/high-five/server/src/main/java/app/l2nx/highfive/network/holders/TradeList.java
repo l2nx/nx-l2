@@ -35,6 +35,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -339,7 +340,7 @@ public class TradeList {
                             return false;
                         }
 
-                        doExchange(partnerList);
+                        WorldPartition.writeBehind().move(() -> doExchange(partnerList));
                     } else {
                         partner.onTradeConfirm(owner);
                     }
@@ -532,6 +533,10 @@ public class TradeList {
      * @return int: result of trading. 0 - ok, 1 - canceled (no adena), 2 - failed (item error)
      */
     public synchronized int privateStoreBuy(Player player, Set<RequestTrade> items) {
+        return WorldPartition.writeBehind().move(() -> buy(player, items));
+    }
+
+    private int buy(Player player, Set<RequestTrade> items) {
         if (locked) {
             return 1;
         }
@@ -722,6 +727,10 @@ public class TradeList {
      * @return : boolean true if success
      */
     public synchronized boolean privateStoreSell(Player player, RequestTrade[] items) {
+        return WorldPartition.writeBehind().move(() -> sell(player, items));
+    }
+
+    private boolean sell(Player player, RequestTrade[] items) {
         if (locked || !owner.isOnline() || !player.isOnline()) {
             return false;
         }

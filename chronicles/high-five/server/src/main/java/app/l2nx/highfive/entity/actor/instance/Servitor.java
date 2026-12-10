@@ -24,10 +24,10 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,7 +36,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
@@ -45,19 +44,13 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetSummonRemainTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.pet.model.SummonEffectRow;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map.Entry;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * @author UnAfraid
  */
-@Slf4j
 @SingleWriter
 public class Servitor extends Summon implements Runnable {
 
@@ -221,28 +214,12 @@ public class Servitor extends Summon implements Runnable {
         }
 
         SummonEffectTable.getInstance().clearServitorEffects(getOwner(), getReferenceSkill());
-
-        final List<SummonEffectRow> rows = new ArrayList<>();
         if (storeEffects) {
-            for (Entry<Skill, StoredEffect> entry : effectsToStore().entrySet()) {
-                final Skill skill = entry.getKey();
-                final StoredEffect stored = entry.getValue();
-                rows.add(SummonEffectRow.builder()
-                        .skillId(skill.getId())
-                        .skillLevel(skill.getLevel())
-                        .remainingMillis(stored.remainingMillis())
-                        .tickPhaseMillis(stored.tickPhaseMillis())
-                        .build());
-
-                SummonEffectTable.getInstance().addServitorEffect(getOwner(), getReferenceSkill(), skill, stored);
+            for (Entry<Skill, StoredEffect> entry :
+                    effectsToStore(ClockBridge.gameMillis()).entrySet()) {
+                SummonEffectTable.getInstance()
+                        .addServitorEffect(getOwner(), getReferenceSkill(), entry.getKey(), entry.getValue());
             }
-        }
-
-        try {
-            CharSummonTable.getInstance()
-                    .saveServitorEffects(getOwner().getObjectId(), getOwner().getClassIndex(), referenceSkill, rows);
-        } catch (DataAccessException e) {
-            log.warn("Could not store summon effect data: ", e);
         }
     }
 
@@ -253,31 +230,7 @@ public class Servitor extends Summon implements Runnable {
             return;
         }
 
-        final int ownerId = getOwner().getObjectId();
-        final int classIndex = getOwner().getClassIndex();
-        try {
-            if (!SummonEffectTable.getInstance().containsSkill(getOwner(), getReferenceSkill())) {
-                for (SummonEffectRow row :
-                        CharSummonTable.getInstance().findServitorEffects(ownerId, classIndex, referenceSkill)) {
-                    final Skill skill = SkillData.getInstance().getSkill(row.skillId(), row.skillLevel());
-                    if (skill == null) {
-                        continue;
-                    }
-
-                    if (skill.hasEffects(EffectScope.GENERAL)) {
-                        CharSummonTable.toStoredEffect(row, ownerId)
-                                .ifPresent(stored -> SummonEffectTable.getInstance()
-                                        .addServitorEffect(getOwner(), getReferenceSkill(), skill, stored));
-                    }
-                }
-            }
-
-            CharSummonTable.getInstance().deleteServitorEffects(ownerId, classIndex, referenceSkill);
-        } catch (DataAccessException e) {
-            log.warn("Could not restore {} active effect data: {}", this, e.getMessage(), e);
-        } finally {
-            SummonEffectTable.getInstance().applyServitorEffects(this, getOwner(), getReferenceSkill());
-        }
+        SummonEffectTable.getInstance().applyServitorEffects(this, getOwner(), getReferenceSkill());
     }
 
     @Override

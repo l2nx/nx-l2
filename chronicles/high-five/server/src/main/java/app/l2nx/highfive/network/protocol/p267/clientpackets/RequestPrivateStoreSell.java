@@ -29,8 +29,6 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import static app.l2nx.highfive.entity.actor.Npc.INTERACTION_DISTANCE;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
-import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -131,13 +129,6 @@ public class RequestPrivateStoreSell extends ClientPacket {
                     player.getName(),
                     storePlayer.getName());
             return;
-        }
-
-        // Update offline trade record, if realtime saving is enabled.
-        if (OfflineTradeConfig.OFFLINE_TRADE_ENABLE
-                && OfflineTradeConfig.STORE_OFFLINE_TRADE_IN_REALTIME
-                && ((storePlayer.getClient() == null) || storePlayer.getClient().isDetached())) {
-            OfflineTraderTable.getInstance().onTransaction(storePlayer, storeList.getItemCount() == 0);
         }
 
         if (storeList.getItemCount() == 0) {

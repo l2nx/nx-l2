@@ -27,11 +27,10 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.time.Instant;
 
 /**
- * Simple class containing all necessary information to maintain<br>
- * valid time stamps and reuse for skills and items reuse upon re-login.<br>
- * <b>Filter this carefully as it becomes redundant to store reuse for small delays.</b>
+ * Reuse of a skill or item kept across re-login. Storing short delays is redundant, so filter them.
  * @author Yesod, Zoey76, Mobius
  */
 @SingleWriter
@@ -43,22 +42,54 @@ public class TimeStamp {
 
     private long stamp;
 
+    // Taken once: converting the game-time stamp at every save would follow the clock drift and rewrite the rows.
+    private final Instant endsAt;
+
     private final int sharedReuseGroup;
 
-    public TimeStamp(Skill skill, long reuse, long endsAt) {
-        id1 = skill.getId();
-        id2 = skill.getLevel();
-        this.reuse = reuse;
-        stamp = endsAt > 0 ? endsAt : reuse != 0 ? ClockBridge.gameMillis() + reuse : 0;
-        sharedReuseGroup = -1;
+    /** A reuse starting now. */
+    public TimeStamp(Skill skill, long reuse) {
+        this(skill.getId(), skill.getLevel(), -1, reuse, startingNow(reuse));
     }
 
-    public TimeStamp(Item item, long reuse, long endsAt) {
-        id1 = item.getId();
-        id2 = item.getObjectId();
+    /** A reuse restored from the wall-clock instant it ends at. */
+    public TimeStamp(Skill skill, long reuse, Instant endsAt) {
+        this(skill.getId(), skill.getLevel(), -1, reuse, gameMillisAt(endsAt), endsAt);
+    }
+
+    public TimeStamp(Item item, long reuse) {
+        this(item.getId(), item.getObjectId(), item.getSharedReuseGroup(), reuse, startingNow(reuse));
+    }
+
+    public TimeStamp(Item item, long reuse, Instant endsAt) {
+        this(item.getId(), item.getObjectId(), item.getSharedReuseGroup(), reuse, gameMillisAt(endsAt), endsAt);
+    }
+
+    private TimeStamp(int id1, int id2, int sharedReuseGroup, long reuse, long stamp) {
+        this(
+                id1,
+                id2,
+                sharedReuseGroup,
+                reuse,
+                stamp,
+                stamp != 0 ? Instant.ofEpochMilli(ClockBridge.clock().wallMillisAt(stamp)) : null);
+    }
+
+    private TimeStamp(int id1, int id2, int sharedReuseGroup, long reuse, long stamp, Instant endsAt) {
+        this.id1 = id1;
+        this.id2 = id2;
+        this.sharedReuseGroup = sharedReuseGroup;
         this.reuse = reuse;
-        stamp = endsAt > 0 ? endsAt : reuse != 0 ? ClockBridge.gameMillis() + reuse : 0;
-        sharedReuseGroup = item.getSharedReuseGroup();
+        this.stamp = stamp;
+        this.endsAt = endsAt;
+    }
+
+    private static long startingNow(long reuse) {
+        return reuse != 0 ? ClockBridge.gameMillis() + reuse : 0;
+    }
+
+    private static long gameMillisAt(Instant endsAt) {
+        return ClockBridge.clock().gameMillisAtWall(endsAt.toEpochMilli());
     }
 
     public int getItemId() {
@@ -89,6 +120,12 @@ public class TimeStamp {
     public long getStamp() {
         WorldPartition.checkOwner();
         return stamp;
+    }
+
+    /** @return the wall-clock instant the reuse ends at, {@code null} for a reuse of no time */
+    public Instant getEndsAt() {
+        WorldPartition.checkOwner();
+        return endsAt;
     }
 
     public int getSharedReuseGroup() {

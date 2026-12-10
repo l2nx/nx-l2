@@ -8,10 +8,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -109,8 +111,9 @@ public class ClanBenchmark {
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                mock(TransactionTemplate.class),
-                mock(WorldMail.class));
+                mock(IdentityRegistry.class),
+                mock(WorldMail.class),
+                mock(BackgroundQueries.class));
         clan = new Clan(CLAN_ID);
 
         for (int i = 0; i < WARS; i++) {

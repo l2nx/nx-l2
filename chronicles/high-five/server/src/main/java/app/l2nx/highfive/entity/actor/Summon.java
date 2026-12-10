@@ -219,6 +219,10 @@ public abstract class Summon extends Playable {
     // This defines the action buttons, 1 for Summon, 2 for Pets.
     public abstract int getSummonType();
 
+    public abstract void storeMe();
+
+    public abstract void storeEffect(boolean storeEffects);
+
     @Override
     public void stopAllEffects() {
         WorldPartition.checkOwner();
@@ -324,7 +328,7 @@ public abstract class Summon extends Playable {
         setFollowStatus(true);
     }
 
-    protected Map<Skill, StoredEffect> effectsToStore() {
+    protected Map<Skill, StoredEffect> effectsToStore(long now) {
         final Map<Skill, StoredEffect> effects = new LinkedHashMap<>();
         final Set<Integer> storedSkills = new HashSet<>();
         for (BuffInfo info : getEffectList().getEffects()) {
@@ -351,7 +355,7 @@ public abstract class Summon extends Playable {
                 continue;
             }
 
-            final StoredEffect stored = info.toStoredEffect();
+            final StoredEffect stored = info.toStoredEffect(now);
             if (stored == null) {
                 continue;
             }

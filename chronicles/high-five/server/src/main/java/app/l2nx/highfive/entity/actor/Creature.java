@@ -174,6 +174,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -188,23 +189,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.LoggerFactory;
 
 /**
- * Mother class of all character objects of the world (PC, NPC...)<br>
- * Creature:<br>
- * <ul>
- * <li>Door</li>
- * <li>Playable</li>
- * <li>Npc</li>
- * <li>StaticObject</li>
- * <li>Trap</li>
- * <li>Vehicle</li>
- * </ul>
- * <b>Concept of CreatureTemplate:</b><br>
- * Each Creature owns generic and static properties (ex : all Keltir have the same number of HP...).<br>
- * All of those properties are stored in a different template for each type of Creature.<br>
- * Each template is loaded once in the server cache memory (reduce memory use).<br>
- * When a new instance of Creature is spawned, server just create a link between the instance and the template.<br>
- * This link is stored in {@link #template}
- * @version $Revision: 1.53.2.45.2.34 $ $Date: 2005/04/11 10:06:08 $
+ * Base of all character objects of the world. Static properties live in the template shared by all creatures of a type,
+ * linked through {@link #template}.
  */
 @Slf4j
 @SingleWriter
@@ -532,7 +518,6 @@ public abstract class Creature extends WorldObject {
         return stat;
     }
 
-    /** For the stat of this creature only, built by {@link #initCharStat()}. */
     protected final CreatureStat.CreatureAccess statAccess() {
         return statAccess;
     }
@@ -2143,10 +2128,10 @@ public abstract class Creature extends WorldObject {
 
     public void addTimeStampItem(Item item, long reuse) {
         WorldPartition.checkOwner();
-        addTimeStampItem(item, reuse, -1);
+        itemReuseTimeStamps.put(item.getObjectId(), new TimeStamp(item, reuse));
     }
 
-    public void addTimeStampItem(Item item, long reuse, long endsAt) {
+    public void addTimeStampItem(Item item, long reuse, Instant endsAt) {
         WorldPartition.checkOwner();
         itemReuseTimeStamps.put(item.getObjectId(), new TimeStamp(item, reuse, endsAt));
     }
@@ -2178,10 +2163,10 @@ public abstract class Creature extends WorldObject {
 
     public void addTimeStamp(Skill skill, long reuse) {
         WorldPartition.checkOwner();
-        addTimeStamp(skill, reuse, -1);
+        skillReuseTimeStamps.put(skill.getReuseHashCode(), new TimeStamp(skill, reuse));
     }
 
-    public void addTimeStamp(Skill skill, long reuse, long endsAt) {
+    public void addTimeStamp(Skill skill, long reuse, Instant endsAt) {
         WorldPartition.checkOwner();
         skillReuseTimeStamps.put(skill.getReuseHashCode(), new TimeStamp(skill, reuse, endsAt));
     }
@@ -2457,6 +2442,13 @@ public abstract class Creature extends WorldObject {
         setWorldRegion(null);
 
         return true;
+    }
+
+    /** Stops the timers that end the effects and run their ticks; the effects stay on with the time they have left. */
+    protected void stopEffectTimers() {
+        buffFinishTask.stop();
+        effectList.getEffects().forEach(BuffInfo::stopTicks);
+        effectList.getPassives().forEach(BuffInfo::stopTicks);
     }
 
     public void detachAI() {
@@ -5177,7 +5169,7 @@ public abstract class Creature extends WorldObject {
         return stat.getMEN();
     }
 
-    // TODO: remove once CreatureStatus is complete
+    // TODO: remove when CreatureStatus is complete
     public void addStatusListener(Creature object) {
         WorldPartition.checkOwner();
         status.addStatusListener(object);
@@ -5747,10 +5739,7 @@ public abstract class Creature extends WorldObject {
         return 0;
     }
 
-    /**
-     * Adopts a client-reported position mid-move, also updating MoveData's accurate coords so the next
-     * tick does not snap back to the stale xAccurate / yAccurate.
-     */
+    /** Adopts a client-reported position mid-move and updates the accurate coords, so the next tick does not snap back. */
     public void setSyncedXYZ(int x, int y, int z) {
         WorldPartition.checkOwner();
         setXYZ(x, y, z);

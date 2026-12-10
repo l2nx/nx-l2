@@ -8,11 +8,10 @@ import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -34,10 +33,12 @@ import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
 import java.lang.invoke.MethodHandles;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -55,7 +56,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
-import org.springframework.dao.DataAccessResourceFailureException;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -219,19 +219,44 @@ class ClanHallAuctionTest {
         }
 
         @Test
-        void setBid_shouldRefundAdenaAndKeepClanFree_whenBidIsNotStored() {
-            doThrow(new DataAccessResourceFailureException("database down"))
-                    .when(repository)
-                    .saveBid(eq(HALL), any());
+        void setBid_shouldWriteTheBidWithThePayment_inOneMove() {
+            final List<Boolean> paidInMove = new ArrayList<>();
+            when(warehouse.destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, BID, bidder, bidder))
+                    .thenAnswer(_ -> {
+                        paidInMove.add(WorldPartition.writeBehind().isMoving());
+                        return null;
+                    });
 
-            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+            WorldLoopExtension.runInPass(() -> {
                 auction.setBid(bidder, BID);
-                return List.of(auction.getHighestBidderId(), auction.getBidders());
+                verify(repository, never()).saveBid(anyInt(), any());
             });
+            WorldLoopExtension.passAfter(Duration.ZERO);
 
-            verify(warehouse).addItem(ItemProcessType.REFUND, ADENA_ID, BID, null, null);
-            verify(bidderClan, never()).setAuctionBiddedAt(anyInt(), anyBoolean());
-            assertThat(actual).containsExactly(0, List.of());
+            assertThat(paidInMove).containsExactly(true);
+            verify(repository).saveBid(eq(HALL), any());
+        }
+
+        @Test
+        void cancelBid_shouldRefundInTheMoveThatDeletesTheBid() {
+            when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
+            final List<Boolean> refundedInMove = new ArrayList<>();
+            doAnswer(_ -> {
+                        refundedInMove.add(WorldPartition.writeBehind().isMoving());
+                        return null;
+                    })
+                    .when(warehouse)
+                    .addItem(eq(ItemProcessType.REFUND), eq(ADENA_ID), anyLong(), any(), any());
+
+            WorldLoopExtension.runInPass(() -> {
+                auction.setBid(bidder, BID);
+                auction.cancelBid(BIDDER_CLAN);
+                verify(repository, never()).deleteBid(anyInt(), anyInt());
+            });
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(refundedInMove).containsExactly(true);
+            verify(repository).deleteBid(HALL, BIDDER_CLAN);
         }
     }
 
@@ -297,6 +322,18 @@ class ClanHallAuctionTest {
 
             final int before = timers.getFirst();
             assertThat(timers).containsExactly(before, before + 1, before);
+        }
+
+        @Test
+        void cancelAuction_shouldDeleteTheSaleInTheMoveThatRefundsItsBids() {
+            final List<Boolean> deletedInMove = new ArrayList<>();
+            doAnswer(_ -> deletedInMove.add(WorldPartition.writeBehind().isMoving()))
+                    .when(manager)
+                    .deleteAuction(HALL);
+
+            WorldLoopExtension.runInPass(() -> storedSale().cancelAuction());
+
+            assertThat(deletedInMove).containsExactly(true);
         }
 
         @Test

@@ -6,129 +6,77 @@ package app.l2nx.highfive.integration.repository.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterQuestRepository;
 import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CharacterQuestRepositoryTest extends RepositoryTest {
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final String STATE = "<state>";
 
-    private final CharacterQuestRepository repository = new CharacterQuestRepository(JDBC, registry);
-    private int objectId;
+    private final CharacterQuestRepository repository = DATA.repository(CharacterQuestRepository.class);
+    private UUID characterId;
+    private CharacterQuestVariable startedState;
+    private CharacterQuestVariable cond;
+    private CharacterQuestVariable completedState;
 
     @BeforeEach
     void setUp() {
-        objectId = registry.handleOf(insertCharacter());
-        repository.save(objectId, "Q00001_A", STATE, "Started");
-        repository.save(objectId, "Q00001_A", "cond", "2");
-        repository.save(objectId, "Q00002_B", STATE, "Completed");
+        characterId = insertCharacter();
+        startedState = variable("Q00001_A", STATE, "Started");
+        cond = variable("Q00001_A", "cond", "2");
+        completedState = variable("Q00002_B", STATE, "Completed");
+        DATA.template().insertAll(List.of(completedState, cond, startedState));
+        DATA.template()
+                .insert(CharacterQuestVariable.builder()
+                        .id(CharacterQuestVariable.Key.builder()
+                                .characterId(insertCharacter())
+                                .questName("Q00001_A")
+                                .name(STATE)
+                                .build())
+                        .content("Started")
+                        .build());
+    }
+
+    private CharacterQuestVariable variable(String questName, String name, String content) {
+        return CharacterQuestVariable.builder()
+                .id(CharacterQuestVariable.Key.builder()
+                        .characterId(characterId)
+                        .questName(questName)
+                        .name(name)
+                        .build())
+                .content(content)
+                .build();
+    }
+
+    @Nested
+    class FindAllByCharacterId {
+        @Test
+        void findAllByCharacterId_shouldReadEveryRowOfTheCharacter() {
+            assertThat(repository.findAllByCharacterId(characterId))
+                    .containsExactlyInAnyOrder(startedState, cond, completedState);
+        }
     }
 
     @Nested
     class FindStates {
         @Test
-        void findStates_shouldReturnStateOfEveryQuest() {
-            assertThat(repository.findStates(objectId))
-                    .containsExactly(variable("Q00001_A", STATE, "Started"), variable("Q00002_B", STATE, "Completed"));
-        }
-
-        @Test
-        void findStates_shouldFilterByState() {
-            assertThat(repository.findStates(objectId, "Completed"))
-                    .containsExactly(variable("Q00002_B", STATE, "Completed"));
+        void findStates_shouldReturnTheStateOfEveryQuest_inQuestNameOrder() {
+            assertThat(repository.findStates(characterId)).containsExactly(startedState, completedState);
         }
     }
 
     @Nested
     class FindVariables {
         @Test
-        void findVariables_shouldSkipStates() {
-            assertThat(repository.findVariables(objectId)).containsExactly(variable("Q00001_A", "cond", "2"));
+        void findVariables_shouldLeaveTheStatesOut() {
+            assertThat(repository.findVariables(characterId)).containsExactly(cond);
         }
-
-        @Test
-        void findVariables_shouldReturnEveryVariableOfTheQuest() {
-            assertThat(repository.findVariables(objectId, "Q00001_A"))
-                    .containsExactlyInAnyOrder(
-                            variable("Q00001_A", STATE, "Started"), variable("Q00001_A", "cond", "2"));
-        }
-    }
-
-    @Nested
-    class Save {
-        @Test
-        void save_shouldReplaceContent_whenVariableStored() {
-            repository.save(objectId, "Q00001_A", "cond", "3");
-
-            assertThat(repository.findVariables(objectId)).containsExactly(variable("Q00001_A", "cond", "3"));
-        }
-
-        @Test
-        void save_shouldStoreNull_whenContentEmpty() {
-            repository.save(objectId, "Q00001_A", "cond", "");
-
-            assertThat(repository.findVariables(objectId)).containsExactly(variable("Q00001_A", "cond", null));
-        }
-    }
-
-    @Nested
-    class Update {
-        @Test
-        void update_shouldChangeStoredVariable() {
-            repository.update(objectId, "Q00001_A", STATE, "Completed");
-
-            assertThat(repository.findStates(objectId, "Completed")).hasSize(2);
-        }
-
-        @Test
-        void update_shouldWriteNothing_whenVariableMissing() {
-            repository.update(objectId, "Q00001_A", "missing", "1");
-
-            assertThat(repository.findVariables(objectId, "Q00001_A")).hasSize(2);
-        }
-    }
-
-    @Nested
-    class DeleteVariable {
-        @Test
-        void deleteVariable_shouldRemoveOnlyTheVariable() {
-            repository.deleteVariable(objectId, "Q00001_A", "cond");
-
-            assertThat(repository.findVariables(objectId, "Q00001_A"))
-                    .containsExactly(variable("Q00001_A", STATE, "Started"));
-        }
-    }
-
-    @Nested
-    class DeleteQuest {
-        @Test
-        void deleteQuest_shouldRemoveEveryVariableOfTheQuest() {
-            repository.deleteQuest(objectId, "Q00001_A");
-
-            assertThat(repository.findVariables(objectId, "Q00001_A")).isEmpty();
-            assertThat(repository.findStates(objectId)).hasSize(1);
-        }
-    }
-
-    @Nested
-    class DeleteQuestKeepingState {
-        @Test
-        void deleteQuestKeepingState_shouldKeepOnlyTheState() {
-            repository.deleteQuestKeepingState(objectId, "Q00001_A");
-
-            assertThat(repository.findVariables(objectId, "Q00001_A"))
-                    .containsExactly(variable("Q00001_A", STATE, "Started"));
-        }
-    }
-
-    private static CharacterQuestVariable variable(String questName, String name, String content) {
-        return CharacterQuestVariable.builder()
-                .questName(questName)
-                .name(name)
-                .content(content)
-                .build();
     }
 }

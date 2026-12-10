@@ -25,6 +25,7 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BooleanSupplier;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.jctools.queues.atomic.SpscUnboundedAtomicArrayQueue;
@@ -32,7 +33,8 @@ import org.jctools.queues.atomic.SpscUnboundedAtomicArrayQueue;
 /**
  * The IO thread is the single producer, one drain at a time the single consumer. A {@link ContextBound} item's context,
  * and the context a command's handler takes, are checked when the item executes, not when offered. Once closed, only
- * the pending close counts as input, so a close racing an idle session still gets its drain.
+ * the pending close counts as input, so a close racing an idle session still gets its drain. Once the input is stopped,
+ * queued and new input is dropped while the session stays open, so output still reaches the client.
  */
 @Slf4j
 public final class Session implements InputSource {
@@ -50,6 +52,7 @@ public final class Session implements InputSource {
     private final CommandDispatcher dispatcher;
     private final SessionMetrics metrics;
     private final SessionTransport transport;
+    private final BooleanSupplier inputStopped;
     private final Runnable finished;
     private final AtomicBoolean signalled = new AtomicBoolean();
     private final AtomicBoolean closed = new AtomicBoolean();
@@ -85,6 +88,7 @@ public final class Session implements InputSource {
     }
 
     /**
+     * @param inputStopped once {@code true}, stays so
      * @param finished runs once the close is fully handled, after the closed callback and the move to
      *     {@code DISCONNECTED}, even when the callback fails
      */
@@ -96,6 +100,7 @@ public final class Session implements InputSource {
             SessionMetrics metrics,
             SessionTransport transport,
             TimeMeter time,
+            BooleanSupplier inputStopped,
             Runnable finished) {
         queueLimit = limits.queueLimit();
         perDrain = limits.perDrain();
@@ -119,6 +124,7 @@ public final class Session implements InputSource {
         this.dispatcher = dispatcher;
         this.metrics = metrics;
         this.transport = transport;
+        this.inputStopped = inputStopped;
         this.finished = finished;
     }
 
@@ -135,7 +141,7 @@ public final class Session implements InputSource {
         if (input.session != this) {
             throw new IllegalArgumentException("Input of session " + input.session.id + " offered to session " + id);
         }
-        if (closed.get()) {
+        if (closed.get() || inputStopped.getAsBoolean()) {
             return true;
         }
         return rate.tryConsume(1) && enqueue(input);
@@ -144,7 +150,7 @@ public final class Session implements InputSource {
     /** Any thread: a command the server addresses to this session. It skips the rate limit. */
     public void offerInternal(Command command) {
         transport.execute(() -> {
-            if (!closed.get() && !enqueue(new Input(this, command))) {
+            if (!closed.get() && !inputStopped.getAsBoolean() && !enqueue(new Input(this, command))) {
                 transport.close(CloseReason.FLOOD);
             }
         });
@@ -267,12 +273,13 @@ public final class Session implements InputSource {
     }
 
     /**
-     * The next item, or {@code null} when the queue is empty, the session is held or closing. A run of coalescable
-     * commands of one type yields only its latest, timed from the enqueue of the oldest it replaced.
+     * The next item, or {@code null} when the queue is empty, the session is held, its input stopped or it is closing.
+     * A run of coalescable commands of one type yields only its latest, timed from the enqueue of the oldest it
+     * replaced.
      */
     @Override
     public Message poll() {
-        if (held && !closed.get()) {
+        if ((held || inputStopped.getAsBoolean()) && !closed.get()) {
             return null;
         }
         if ((sizeLimit != queueLimit) && (queue.size() < queueLimit)) {
@@ -300,7 +307,7 @@ public final class Session implements InputSource {
 
     @Override
     public boolean hasInput() {
-        return closed.get() ? !closeHandled.get() : !held && !queue.isEmpty();
+        return closed.get() ? !closeHandled.get() : !held && !inputStopped.getAsBoolean() && !queue.isEmpty();
     }
 
     @Override

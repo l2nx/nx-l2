@@ -6,103 +6,49 @@ package app.l2nx.highfive.integration.repository.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
-import java.util.HashMap;
-import java.util.List;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
+import app.l2nx.highfive.repository.pet.PetRepository;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ItemVariableRepositoryTest extends RepositoryTest {
-    private final ItemVariableRepository repository = new ItemVariableRepository(JDBC, JDBC_TEMPLATE, registry);
-
-    @Nested
-    class Save {
-        @Test
-        void save_shouldInsertAndUpdateVariables() {
-            final int item = newItem();
-            repository.save(item, List.of(), Map.of("transmogId", "100", "owner", "x"));
-
-            TRANSACTIONS.executeWithoutResult(status -> repository.save(item, List.of(), Map.of("transmogId", "200")));
-
-            assertThat(repository.findAll(item))
-                    .containsExactly(Map.entry("owner", "x"), Map.entry("transmogId", "200"));
-        }
-
-        @Test
-        void save_shouldDeleteRemovedAndEmptiedVariables() {
-            final int item = newItem();
-            repository.save(item, List.of(), Map.of("a", "1", "b", "2", "c", "3"));
-            final Map<String, String> changed = new HashMap<>();
-            changed.put("b", "");
-            changed.put("c", null);
-
-            repository.save(item, List.of("a"), changed);
-
-            assertThat(repository.findAll(item)).isEmpty();
-        }
-    }
-
-    @Nested
-    class Exists {
-        @Test
-        void exists_shouldBeTrue_whenItemHasVariables() {
-            final int item = newItem();
-            repository.save(item, List.of(), Map.of("a", "1"));
-
-            assertThat(repository.exists(item)).isTrue();
-        }
-
-        @Test
-        void exists_shouldBeFalse_whenItemHasNoVariables() {
-            assertThat(repository.exists(newItem())).isFalse();
-        }
-    }
+    private final ItemVariableRepository repository = new ItemVariableRepository(JDBC, registry);
+    private final ItemRepository items = new ItemRepository(
+            JDBC, registry, SpringDataJdbc.over(DATA_SOURCE).template(), new PetRepository(JDBC, registry));
 
     @Nested
     class FindAll {
         @Test
         void findAll_shouldReturnOnlyTheItemsVariables() {
-            final int item = newItem();
-            repository.save(item, List.of(), Map.of("a", "1"));
-            repository.save(newItem(), List.of(), Map.of("b", "2"));
+            final int item =
+                    itemWith(ItemVariable.builder().name("a").content("1").build());
+            itemWith(ItemVariable.builder().name("b").content("2").build());
 
             assertThat(repository.findAll(item)).containsExactly(Map.entry("a", "1"));
         }
     }
 
-    @Nested
-    class FindByOwner {
-        @Test
-        void findByOwner_shouldGiveTheVariablesOfEveryItemOfTheOwner() {
-            final UUID owner = insertCharacter();
-            final UUID item = insertItem(owner, 6_579, 1);
-            final UUID foreign = insertItem(insertCharacter(), 6_579, 1);
-            JDBC.sql("""
-                INSERT INTO item_variables (item_id, name, content)
-                VALUES (?, 'transmogId', '6580'), (?, 'transmogId', '6581')\
-                """).params(item, foreign).update();
-
-            assertThat(repository.findByOwner(owner)).containsExactly(Map.entry(item, Map.of("transmogId", "6580")));
-        }
-    }
-
-    @Nested
-    class DeleteAll {
-        @Test
-        void deleteAll_shouldRemoveEveryVariable() {
-            final int item = newItem();
-            repository.save(item, List.of(), Map.of("a", "1", "b", "2"));
-
-            repository.deleteAll(item);
-
-            assertThat(repository.findAll(item)).isEmpty();
-        }
-    }
-
-    private int newItem() {
-        return registry.handleOf(insertItem(insertCharacter(), 1, 1));
+    private int itemWith(ItemVariable variable) {
+        final UUID id = EntityIds.next();
+        items.save(ItemEntity.builder()
+                .id(id)
+                .ownerId(insertCharacter())
+                .itemTemplateId(1)
+                .count(1)
+                .location(ItemLocation.INVENTORY)
+                .locationSlot(0)
+                .variables(Set.of(variable))
+                .build());
+        return registry.handleOf(id);
     }
 }

@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -45,7 +46,7 @@ import java.util.Map;
  * @author l3x
  */
 public class RequestBuySeed extends ClientPacket {
-    private static final int BATCH_LENGTH = 12; // length of the one item
+    private static final int BATCH_LENGTH = 12;
     private int manorId;
     private List<ItemHolder> items = null;
 
@@ -72,6 +73,11 @@ public class RequestBuySeed extends ClientPacket {
 
     @Override
     protected void runImpl() {
+        WorldPartition.writeBehind().move(this::buy);
+    }
+
+    // One move: the price, the seeds, the castle's treasury and its seed stock commit together.
+    private void buy() {
         final Player player = getPlayer();
         if (player == null) {
             return;
@@ -122,7 +128,6 @@ public class RequestBuySeed extends ClientPacket {
                 return;
             }
 
-            // Calculate price
             totalPrice += (sp.getPrice() * ih.getCount());
             if (totalPrice > PlayerConfig.MAX_ADENA) {
                 PunishmentManager.handleIllegalPlayerAction(
@@ -134,11 +139,9 @@ public class RequestBuySeed extends ClientPacket {
                 return;
             }
 
-            // Calculate weight
             final ItemTemplate template = ItemData.getInstance().getTemplate(ih.getId());
             totalWeight += ih.getCount() * template.getWeight();
 
-            // Calculate slots
             if (!template.isStackable()) {
                 slots += ih.getCount();
             } else if (player.getInventory().getItemByItemId(ih.getId()) == null) {
@@ -159,33 +162,25 @@ public class RequestBuySeed extends ClientPacket {
             return;
         }
 
-        // Proceed the purchase
         for (ItemHolder i : items) {
             final SeedProduction sp = productInfo.get(i.getId());
             final long price = sp.getPrice() * i.getCount();
 
-            // Take Adena and decrease seed amount.
             if (!sp.decreaseAmount(i.getCount()) || !player.reduceAdena(ItemProcessType.BUY, price, player, false)) {
-                // Failed buy, reduce total price.
                 totalPrice -= price;
                 continue;
             }
 
-            // Add item to player's inventory.
             player.addItem(ItemProcessType.BUY, i.getId(), i.getCount(), manager, true);
         }
 
-        // Adding to treasury for Manor Castle.
         if (totalPrice > 0) {
             castle.addToTreasuryNoTax(totalPrice);
 
             final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
             sm.addLong(totalPrice);
             player.sendPacket(sm);
-
-            if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
-                manor.updateCurrentProduction(manorId, productInfo.values());
-            }
+            manor.saveManor(manorId);
         }
     }
 }

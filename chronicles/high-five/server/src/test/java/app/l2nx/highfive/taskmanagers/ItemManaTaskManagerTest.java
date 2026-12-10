@@ -1,0 +1,70 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.taskmanagers;
+
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.time.Duration;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+
+@Execution(ExecutionMode.SAME_THREAD)
+@ExtendWith(ClockBridgeExtension.class)
+@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
+class ItemManaTaskManagerTest {
+    @RegisterExtension
+    static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
+
+    @Nested
+    class Run {
+        @Test
+        void run_shouldDecreaseTheMana_whenTheOwnerIsInTheWorld(ManualGameClock clock) {
+            final Item item = itemOf(mock(Player.class));
+
+            runAMinuteLater(clock, item);
+
+            verify(item).decreaseMana(anyBoolean());
+        }
+
+        @Test
+        void run_shouldKeepTheMana_whenTheOwnerHasLeftTheWorld(ManualGameClock clock) {
+            final Player owner = mock(Player.class);
+            when(owner.hasLeftWorld()).thenReturn(true);
+            final Item item = itemOf(owner);
+
+            runAMinuteLater(clock, item);
+
+            verify(item, never()).decreaseMana(anyBoolean());
+        }
+    }
+
+    private static Item itemOf(Player owner) {
+        final Item item = mock(Item.class);
+        when(item.asPlayer()).thenReturn(owner);
+        return item;
+    }
+
+    private static void runAMinuteLater(ManualGameClock clock, Item item) {
+        final ItemManaTaskManager manager = WorldLoopExtension.callInPass(ItemManaTaskManager::new);
+        manager.add(item);
+        clock.advance(Duration.ofSeconds(61));
+        manager.run();
+    }
+}

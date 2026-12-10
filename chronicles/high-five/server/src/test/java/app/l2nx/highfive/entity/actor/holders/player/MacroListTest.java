@@ -7,25 +7,20 @@ package app.l2nx.highfive.entity.actor.holders.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.entity.actor.enums.player.MacroType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SendMacroList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -35,28 +30,15 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.InOrder;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class MacroListTest {
+    private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
+
     private final Player owner = mock(Player.class);
-    private final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
     private final MacroList macros = new MacroList(owner);
-    private MockedStatic<PlayerPersistenceManager> persistenceInstance;
-
-    @BeforeEach
-    void bindPersistence() {
-        persistenceInstance = mockStatic(PlayerPersistenceManager.class);
-        persistenceInstance.when(PlayerPersistenceManager::getInstance).thenReturn(persistence);
-    }
-
-    @AfterEach
-    void unbindPersistence() {
-        persistenceInstance.close();
-    }
 
     @Nested
     class OwnershipCheck {
@@ -76,7 +58,6 @@ class MacroListTest {
                     Named.of("registerMacro", macros -> macros.registerMacro(macro(0, "Buff"))),
                     Named.of("deleteMacro", macros -> macros.deleteMacro(1000)),
                     Named.of("sendUpdate", MacroList::sendUpdate),
-                    Named.of("restoreMe", MacroList::restoreMe),
                     Named.of("restore", macros -> macros.restore(List.of())));
         }
     }
@@ -92,9 +73,10 @@ class MacroListTest {
                 macros.registerMacro(unsaved);
             });
 
-            final InOrder order = inOrder(persistence);
-            order.verify(persistence).saveMacro(anyInt(), argThat(saved -> saved.macroId() == 1000));
-            order.verify(persistence).saveMacro(anyInt(), argThat(saved -> saved.macroId() == 1001));
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> macros.rows(CHARACTER_ID).stream()
+                    .map(row -> row.id().macroId())
+                    .toList());
+            assertThat(actual).containsExactly(1000, 1001);
             assertThat(unsaved.getId()).isZero();
         }
 
@@ -115,9 +97,9 @@ class MacroListTest {
     @Nested
     class Restore {
         @Test
-        void restore_shouldReplaceTheMacrosWithTheStoredOnes_withoutWriting() {
+        void restore_shouldReplaceTheMacrosWithTheStoredOnes() {
             final CharacterMacro stored = CharacterMacro.builder()
-                    .macroId(1005)
+                    .id(new CharacterMacro.Key(CHARACTER_ID, 1005))
                     .icon(1)
                     .name("Heal")
                     .acronym("HL")
@@ -131,7 +113,35 @@ class MacroListTest {
             });
 
             assertThat(actual).containsExactly(1, true, false);
-            verify(persistence, times(1)).saveMacro(anyInt(), any());
+        }
+    }
+
+    @Nested
+    class Rows {
+        @Test
+        void rows_shouldSerializeTheCommands_andStoreEmptyTextsAsNull() {
+            final Macro macro = new Macro(
+                    1000,
+                    2,
+                    "Heal",
+                    "",
+                    "",
+                    List.of(
+                            new MacroCmd(0, MacroType.SKILL, 1177, 1, null),
+                            new MacroCmd(1, MacroType.TEXT, 0, 0, "/target")));
+
+            final List<CharacterMacro> actual = WorldLoopExtension.callInPass(() -> {
+                macros.registerMacro(macro);
+                return macros.rows(CHARACTER_ID);
+            });
+
+            assertThat(actual)
+                    .containsExactly(CharacterMacro.builder()
+                            .id(new CharacterMacro.Key(CHARACTER_ID, 1000))
+                            .icon(2)
+                            .name("Heal")
+                            .commands("1,1177,1;3,0,0,/target;")
+                            .build());
         }
     }
 

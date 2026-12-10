@@ -7,7 +7,6 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -19,55 +18,61 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.CreateFailure;
+import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mail.WorldMail;
-import app.l2nx.highfive.repository.character.CharacterHennaRepository;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
-import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
-import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
-import app.l2nx.highfive.repository.character.CharacterRecipeRepository;
-import app.l2nx.highfive.repository.character.CharacterRecipeShopRepository;
-import app.l2nx.highfive.repository.character.CharacterRecommendationRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
-import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
-import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
-import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
-import app.l2nx.highfive.repository.character.CharacterTeleportBookmarkRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
-import app.l2nx.highfive.repository.character.model.CharacterRow;
-import app.l2nx.highfive.repository.character.model.CharacterSkill;
-import app.l2nx.highfive.repository.character.model.CharacterSubclass;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class PlayerPersistenceManagerTest {
     private static final int OBJECT_ID = 268_435_457;
     private static final UUID CHARACTER_ID = EntityIds.next();
 
     private final CharacterRepository characters = mock(CharacterRepository.class);
-    private final CharacterSubclassRepository subclasses = mock(CharacterSubclassRepository.class);
-    private final CharacterSkillRepository skills = mock(CharacterSkillRepository.class);
     private final CharacterSkillSaveRepository skillSaves = mock(CharacterSkillSaveRepository.class);
     private final CharacterInstanceTimeRepository instanceTimes = mock(CharacterInstanceTimeRepository.class);
     private final ItemRepository items = mock(ItemRepository.class);
     private final WorldMail mail = mock(WorldMail.class);
     private final IdManager ids = mock(IdManager.class);
     private final TransactionTemplate transactions = mock(TransactionTemplate.class);
+    private final BackgroundQueries queries = mock(BackgroundQueries.class);
+    private final IdentityRegistry registry = mock(IdentityRegistry.class);
+    // Replaces the static instance; WorldLoopExtension.LOCK keeps CharacterLoopJdbcTest, which reads it, apart.
+    private final CharInfoTable names = new CharInfoTable(characters);
 
     private final List<Boolean> answers = new ArrayList<>();
 
@@ -85,27 +90,25 @@ class PlayerPersistenceManagerTest {
                 .when(transactions)
                 .execute(any());
         when(ids.findId(OBJECT_ID)).thenReturn(Optional.of(CHARACTER_ID));
+        answerQueriesAtOnce();
         manager = new PlayerPersistenceManager(
-                characters,
-                subclasses,
-                skills,
-                skillSaves,
-                mock(CharacterItemReuseRepository.class),
-                mock(CharacterHennaRepository.class),
-                mock(CharacterTeleportBookmarkRepository.class),
-                mock(CharacterRecipeRepository.class),
-                mock(CharacterRecipeShopRepository.class),
-                mock(CharacterPremiumItemRepository.class),
-                mock(CharacterRecommendationRepository.class),
-                mock(CharacterMacroRepository.class),
-                mock(CharacterShortcutRepository.class),
-                mock(CharacterQuestRepository.class),
-                mock(CharacterVariableRepository.class),
-                instanceTimes,
-                items,
-                mail,
-                ids,
-                transactions);
+                characters, skillSaves, instanceTimes, items, mail, ids, registry, transactions, queries, names);
+    }
+
+    private void answerQueriesAtOnce() {
+        doAnswer(invocation -> {
+                    final Object result;
+                    try {
+                        result = invocation.<Supplier<?>>getArgument(0).get();
+                    } catch (RuntimeException e) {
+                        invocation.<Consumer<RuntimeException>>getArgument(3).accept(e);
+                        return null;
+                    }
+                    invocation.<Consumer<Object>>getArgument(2).accept(result);
+                    return null;
+                })
+                .when(queries)
+                .run(any(), any(Executor.class), any(), any());
     }
 
     @Nested
@@ -116,7 +119,7 @@ class PlayerPersistenceManagerTest {
             when(items.deleteByOwner(OBJECT_ID)).thenReturn(List.of(itemHandle));
             settleMail(true);
 
-            manager.deleteCharacter(OBJECT_ID, answers::add);
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
 
             final InOrder order = inOrder(mail, items, characters, ids);
             order.verify(mail).onCharacterDeleted(eq(CHARACTER_ID), any());
@@ -124,6 +127,55 @@ class PlayerPersistenceManagerTest {
             order.verify(characters).delete(OBJECT_ID);
             order.verify(ids).releaseId(itemHandle);
             order.verify(ids).releaseId(OBJECT_ID);
+            assertThat(answers).containsExactly(true);
+        }
+
+        @Test
+        void deleteCharacter_shouldMakeTheLoadedCharactersForgetTheDeletedOne() {
+            final UUID friendId = EntityIds.next();
+            final Player friend = mock(Player.class);
+            settleMail(true);
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.writeBehind()
+                        .register(CharacterAggregate.builder()
+                                .id(friendId)
+                                .player(friend)
+                                .parts(List.of())
+                                .build());
+                try {
+                    manager.deleteCharacter(OBJECT_ID, answers::add);
+                } finally {
+                    WorldPartition.writeBehind().unregister(friendId);
+                }
+            });
+
+            verify(friend).forgetCharacter(OBJECT_ID, CHARACTER_ID);
+        }
+
+        @Test
+        void deleteCharacter_shouldDeleteTheRowsAsABackgroundQuery_andRefuseASecondDeletionMeanwhile() {
+            final List<Runnable> pending = new ArrayList<>();
+            doAnswer(invocation -> {
+                        final Supplier<?> query = invocation.getArgument(0);
+                        final Consumer<Object> onResult = invocation.getArgument(2);
+                        pending.add(() -> onResult.accept(query.get()));
+                        return null;
+                    })
+                    .when(queries)
+                    .run(any(), any(Executor.class), any(), any());
+            settleMail(true);
+
+            manager.deleteCharacter(OBJECT_ID, answers::add);
+            manager.deleteCharacter(OBJECT_ID, answers::add);
+
+            verify(characters, never()).delete(anyInt());
+            verify(mail, times(1)).onCharacterDeleted(eq(CHARACTER_ID), any());
+            assertThat(answers).isEmpty();
+
+            WorldLoopExtension.runInPass(() -> pending.forEach(Runnable::run));
+
+            verify(characters).delete(OBJECT_ID);
+            verify(ids).releaseId(OBJECT_ID);
             assertThat(answers).containsExactly(true);
         }
 
@@ -166,7 +218,7 @@ class PlayerPersistenceManagerTest {
             manager.deleteCharacter(OBJECT_ID, answers::add);
             settleMail(true);
 
-            manager.deleteCharacter(OBJECT_ID, answers::add);
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
 
             verify(characters).delete(OBJECT_ID);
             assertThat(answers).containsExactly(false, true);
@@ -193,6 +245,151 @@ class PlayerPersistenceManagerTest {
     }
 
     @Nested
+    class MarkOnlineStatus {
+        private static final Instant LOGOUT = Instant.parse("2026-10-20T10:00:00Z");
+        private static final Instant LOGIN = LOGOUT.plusSeconds(1);
+
+        private final List<Runnable> pending = new ArrayList<>();
+
+        @BeforeEach
+        void holdQueries() {
+            doAnswer(invocation -> {
+                        final Supplier<?> query = invocation.getArgument(0);
+                        final Consumer<Object> onResult = invocation.getArgument(2);
+                        pending.add(() -> onResult.accept(query.get()));
+                        return null;
+                    })
+                    .when(queries)
+                    .run(any(), any(Executor.class), any(), any());
+        }
+
+        @Test
+        void markOnlineStatus_shouldWriteOffTheLoop_afterTheWriteInFlight() {
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().tryBegin(CHARACTER_ID));
+
+            WorldLoopExtension.runInPass(() -> manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT));
+            assertThat(pending).isEmpty();
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().end(CHARACTER_ID));
+            WorldLoopExtension.runInPass(() -> pending.remove(0).run());
+
+            verify(characters).updateOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT);
+        }
+
+        @Test
+        void markOnlineStatus_shouldHoldTheCharacter_untilTheMarkCommitted() {
+            WorldLoopExtension.runInPass(() -> {
+                manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT);
+                manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.ONLINE, LOGIN);
+            });
+
+            assertThat(pending).hasSize(1);
+            assertThat(inFlight()).isTrue();
+
+            WorldLoopExtension.runInPass(() -> pending.remove(0).run());
+            WorldLoopExtension.runInPass(() -> pending.remove(0).run());
+
+            final InOrder order = inOrder(characters);
+            order.verify(characters).updateOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT);
+            order.verify(characters).updateOnlineStatus(CHARACTER_ID, OnlineStatus.ONLINE, LOGIN);
+            assertThat(inFlight()).isFalse();
+        }
+
+        @Test
+        void markOnlineStatus_shouldReleaseTheCharacter_whenTheWriteFails() {
+            answerQueriesAtOnce();
+            doThrow(new DataIntegrityViolationException("characters"))
+                    .when(characters)
+                    .updateOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT);
+
+            WorldLoopExtension.runInPass(() -> manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT));
+
+            assertThat(inFlight()).isFalse();
+        }
+
+        private boolean inFlight() {
+            return WorldLoopExtension.callInPass(
+                    () -> WorldPartition.inFlightAggregates().isInFlight(CHARACTER_ID));
+        }
+    }
+
+    @Nested
+    class InsertCharacter {
+        private static final UUID ACCOUNT_ID = EntityIds.next();
+        private static final int MAX_PER_ACCOUNT = 7;
+        private static final CharacterEntity ROW = CharacterEntity.builder()
+                .id(CHARACTER_ID)
+                .accountId(ACCOUNT_ID)
+                .name("Newbie")
+                .build();
+
+        private final List<Optional<CreateFailure>> refusals = new ArrayList<>();
+
+        @Test
+        void insertCharacter_shouldInsertAsABackgroundQuery() {
+            final List<Runnable> pending = new ArrayList<>();
+            doAnswer(invocation -> {
+                        final Supplier<?> query = invocation.getArgument(0);
+                        final Consumer<Object> onResult = invocation.getArgument(2);
+                        pending.add(() -> onResult.accept(query.get()));
+                        return null;
+                    })
+                    .when(queries)
+                    .run(any(), any(Executor.class), any(), any());
+
+            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+
+            verify(characters, never()).insert(any());
+            assertThat(refusals).isEmpty();
+            WorldLoopExtension.runInPass(() -> pending.forEach(Runnable::run));
+            verify(characters).insert(ROW);
+            assertThat(refusals).containsExactly(Optional.empty());
+        }
+
+        @Test
+        void insertCharacter_shouldRegisterTheName_onceTheInsertCommitted() {
+            when(registry.handleOf(CHARACTER_ID)).thenReturn(OBJECT_ID);
+
+            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+
+            assertThat(names.getIdByName("Newbie")).isEqualTo(OBJECT_ID);
+        }
+
+        @Test
+        void insertCharacter_shouldRegisterNoName_whenTheNameIsTaken() {
+            doThrow(new DuplicateKeyException("characters_name_key"))
+                    .when(characters)
+                    .insert(ROW);
+
+            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+
+            assertThat(names.doesCharNameExist("Newbie")).isFalse();
+        }
+
+        @Test
+        void insertCharacter_shouldRefuse_whenTheAccountHasTheMostCharacters() {
+            when(characters.countByAccount(ACCOUNT_ID)).thenReturn(MAX_PER_ACCOUNT);
+
+            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+
+            verify(characters, never()).insert(any());
+            assertThat(refusals).containsExactly(Optional.of(CreateFailure.TOO_MANY_CHARACTERS));
+        }
+
+        @Test
+        void insertCharacter_shouldRefuseTheName_whenItsUniqueKeyIsTaken() {
+            doThrow(new DuplicateKeyException("characters_name_key"))
+                    .when(characters)
+                    .insert(ROW);
+
+            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+
+            assertThat(refusals).containsExactly(Optional.of(CreateFailure.NAME_ALREADY_EXISTS));
+        }
+    }
+
+    @Nested
     class CleanUpAtStart {
         @Test
         void cleanUpAtStart_shouldResetOnlineStatusAndDropExpiredTimes() {
@@ -204,53 +401,12 @@ class PlayerPersistenceManagerTest {
             verify(skillSaves).deleteExpiredReuse(now);
             verify(instanceTimes).deleteExpired(now);
         }
-    }
-
-    @Nested
-    class SaveCharacter {
-        @Test
-        void saveCharacter_shouldStoreRowOnly_whenCharacterHasNoSubclasses() {
-            final CharacterRow row = CharacterRow.builder().objectId(OBJECT_ID).build();
-
-            manager.saveCharacter(row, List.of());
-
-            verify(characters).update(row);
-            verify(subclasses, never()).updateAll(anyInt(), anyList());
-        }
 
         @Test
-        void saveCharacter_shouldStoreRowAndSubclasses_whenCharacterHasSubclasses() {
-            final CharacterRow row = CharacterRow.builder().objectId(OBJECT_ID).build();
-            final List<CharacterSubclass> stored = List.of(CharacterSubclass.builder()
-                    .classIndex(1)
-                    .classId(2)
-                    .level(40)
-                    .build());
+        void cleanUpAtStart_shouldDeleteTheRowsOfDroppedItems() {
+            manager.cleanUpAtStart(Instant.EPOCH);
 
-            manager.saveCharacter(row, stored);
-
-            verify(characters).update(row);
-            verify(subclasses).updateAll(OBJECT_ID, stored);
-        }
-    }
-
-    @Nested
-    class InsertSubclass {
-        @Test
-        void insertSubclass_shouldStoreSubclassBeforeItsSkills() {
-            final CharacterSubclass subclass = CharacterSubclass.builder()
-                    .classIndex(1)
-                    .classId(2)
-                    .level(40)
-                    .build();
-            final List<CharacterSkill> starting =
-                    List.of(CharacterSkill.builder().skillId(3).skillLevel(1).build());
-
-            manager.insertSubclass(OBJECT_ID, subclass, starting);
-
-            final InOrder order = inOrder(subclasses, skills);
-            order.verify(subclasses).insert(OBJECT_ID, subclass);
-            order.verify(skills).saveAll(OBJECT_ID, 1, starting);
+            verify(items).deleteVoid();
         }
     }
 }

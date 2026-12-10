@@ -91,9 +91,5 @@ public class RequestVoteNew extends ClientPacket {
             player.sendPacket(new ExVoteSystemInfo(player));
             target.sendPacket(new ExVoteSystemInfo(target));
         }
-
-        // Store player recommendations to avoid reseting them with Nevit peace zone check.
-        player.storeRecommendationValues();
-        target.storeRecommendationValues();
     }
 }

@@ -6,71 +6,41 @@ package app.l2nx.highfive.integration.repository.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterRecipeRepository;
 import app.l2nx.highfive.repository.character.model.CharacterRecipe;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CharacterRecipeRepositoryTest extends RepositoryTest {
-    private static final CharacterRecipe COMMON = recipe(1, 0, false);
-    private static final CharacterRecipe DWARVEN = recipe(2, 1, true);
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
-    private final CharacterRecipeRepository repository = new CharacterRecipeRepository(JDBC, registry);
+    private final CharacterRecipeRepository repository = DATA.repository(CharacterRecipeRepository.class);
 
-    @Nested
-    class Insert {
-        @Test
-        void insert_shouldStoreCommonAndDwarvenRecipes() {
-            final int objectId = registry.handleOf(insertCharacter());
-
-            repository.insert(objectId, COMMON);
-            repository.insert(objectId, DWARVEN);
-
-            assertThat(repository.findAll(objectId)).containsExactlyInAnyOrder(COMMON, DWARVEN);
-        }
-    }
-
-    @Nested
-    class FindDwarvenRecipeIds {
-        @Test
-        void findDwarvenRecipeIds_shouldReturnDwarvenRecipesOfTheClassIndex() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.insert(objectId, COMMON);
-            repository.insert(objectId, DWARVEN);
-            repository.insert(objectId, recipe(3, 2, true));
-
-            assertThat(repository.findDwarvenRecipeIds(objectId, 1)).containsExactly(2);
-        }
-    }
-
-    @Nested
-    class FindAll {
-        @Test
-        void findAll_shouldBeEmpty_whenNoRecipes() {
-            assertThat(repository.findAll(registry.handleOf(insertCharacter()))).isEmpty();
-        }
-    }
-
-    @Nested
-    class Delete {
-        @Test
-        void delete_shouldRemoveTheRecipeOfTheClassIndex() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.insert(objectId, COMMON);
-            repository.insert(objectId, DWARVEN);
-
-            repository.delete(objectId, 0, COMMON.recipeId());
-
-            assertThat(repository.findAll(objectId)).containsExactly(DWARVEN);
-        }
-    }
-
-    private static CharacterRecipe recipe(int recipeId, int classIndex, boolean dwarven) {
+    private static CharacterRecipe recipe(UUID characterId, int classIndex, int recipeId, boolean dwarven) {
         return CharacterRecipe.builder()
-                .recipeId(recipeId)
-                .classIndex(classIndex)
+                .id(CharacterRecipe.Key.builder()
+                        .characterId(characterId)
+                        .classIndex(classIndex)
+                        .recipeId(recipeId)
+                        .build())
                 .dwarven(dwarven)
                 .build();
+    }
+
+    @Nested
+    class FindAllByCharacterId {
+        @Test
+        void findAllByCharacterId_shouldReadTheCommonAndDwarvenRecipes() {
+            final UUID characterId = insertCharacter();
+            final CharacterRecipe common = recipe(characterId, 0, 10, false);
+            final CharacterRecipe dwarven = recipe(characterId, 1, 11, true);
+            DATA.template().insertAll(List.of(common, dwarven, recipe(insertCharacter(), 0, 10, false)));
+
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactlyInAnyOrder(common, dwarven);
+        }
     }
 }

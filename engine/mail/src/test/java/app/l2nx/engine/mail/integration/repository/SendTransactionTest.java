@@ -123,6 +123,7 @@ class SendTransactionTest {
                     .isEqualTo(SendTransaction.Sent.builder()
                             .mailId(mailId)
                             .receiverId(receiver)
+                            .senderRows(world.store.rows(List.of(adena.itemId(), sword.itemId(), arrows.itemId())))
                             .build());
             assertThat(world.row(mailId))
                     .isEqualTo(MailRow.builder()

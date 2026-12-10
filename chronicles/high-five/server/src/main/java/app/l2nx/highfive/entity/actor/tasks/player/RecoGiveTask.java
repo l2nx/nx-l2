@@ -54,8 +54,5 @@ public class RecoGiveTask implements Runnable {
         sm.addInt(recoToGive);
         player.sendPacket(sm);
         player.updateUserInfo();
-
-        // Store player recommendations to avoid reseting them with Nevit peace zone check.
-        player.storeRecommendationValues();
     }
 }

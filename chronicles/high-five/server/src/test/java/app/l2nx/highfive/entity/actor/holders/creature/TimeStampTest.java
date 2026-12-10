@@ -37,7 +37,7 @@ class TimeStampTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("ownerCheckedCalls")
         void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<TimeStamp> call) {
-            final TimeStamp stamp = new TimeStamp(skill(), 1_000, -1);
+            final TimeStamp stamp = new TimeStamp(skill(), 1_000);
 
             assertThatThrownBy(() -> call.accept(stamp))
                     .isInstanceOf(IllegalStateException.class)
@@ -58,7 +58,7 @@ class TimeStampTest {
     class Reuse {
         @Test
         void hasNotPassed_shouldClearTheStamp_whenTheReuseHasRunOut(ManualGameClock clock) {
-            final TimeStamp stamp = new TimeStamp(skill(), 1_000, -1);
+            final TimeStamp stamp = new TimeStamp(skill(), 1_000);
 
             final boolean before = WorldLoopExtension.callInPass(stamp::hasNotPassed);
             clock.advance(Duration.ofMillis(1_000));

@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.repository.LegacyValues;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
@@ -85,8 +86,8 @@ public class ClanHallTable {
     }
 
     /**
-     * Loads the auctionable halls. Runs after the clan hall auctions are loaded (a free hall without an auction gets
-     * its NPC auction) and before the siegable halls (they load their functions).
+     * Runs after the clan hall auctions are loaded (a free hall without an auction gets its NPC auction) and before
+     * the siegable halls (they load their functions).
      */
     public void load() {
         final Map<Integer, ClanHallState> states = new HashMap<>();
@@ -137,12 +138,9 @@ public class ClanHallTable {
         loaded = true;
     }
 
+    /** The paid lease is part of the state: inside a move it commits with the clan warehouse that paid it. */
     public void saveState(ClanHallState state) {
-        try {
-            stateRepository.save(state);
-        } catch (DataAccessException e) {
-            log.warn("Could not save the state of clan hall {}: {}", state.clanHallId(), e.getMessage(), e);
-        }
+        LinkedRecord.write("clan hall", state.clanHallId(), () -> stateRepository.save(state));
     }
 
     public List<ResidenceFunction> findFunctions(int clanHallId) {
@@ -174,18 +172,10 @@ public class ClanHallTable {
         allClanHalls.put(hall.getId(), hall);
     }
 
-    /**
-     * @param chId
-     * @return true is free ClanHall
-     */
     public boolean isFree(int chId) {
         return freeClanHalls.containsKey(chId);
     }
 
-    /**
-     * Free a ClanHall
-     * @param chId
-     */
     public synchronized void setFree(int chId) {
         freeClanHalls.put(chId, clanHalls.get(chId));
         ClanTable.getInstance().getClan(freeClanHalls.get(chId).getOwnerId()).setHideoutId(0);
@@ -193,11 +183,6 @@ public class ClanHallTable {
         clanHalls.remove(chId);
     }
 
-    /**
-     * Set ClanHallOwner
-     * @param chId
-     * @param clan
-     */
     public synchronized void setOwner(int chId, Clan clan) {
         if (!clanHalls.containsKey(chId)) {
             clanHalls.put(chId, freeClanHalls.get(chId));
@@ -210,10 +195,6 @@ public class ClanHallTable {
         clanHalls.get(chId).setOwner(clan);
     }
 
-    /**
-     * @param clanHallId
-     * @return Clan Hall by Id
-     */
     public ClanHall getClanHallById(int clanHallId) {
         return allClanHalls.get(clanHallId);
     }
@@ -222,12 +203,6 @@ public class ClanHallTable {
         return allAuctionableClanHalls.get(clanHallId);
     }
 
-    /**
-     * @param x
-     * @param y
-     * @param z
-     * @return Clan Hall by x,y,z
-     */
     public ClanHall getClanHall(int x, int y, int z) {
         for (ClanHall temp : allClanHalls.values()) {
             if (temp.checkIfInZone(x, y, z)) {
@@ -273,10 +248,6 @@ public class ClanHallTable {
         return null;
     }
 
-    /**
-     * @param clan
-     * @return Clan Hall by Owner
-     */
     public AuctionableHall getClanHallByOwner(Clan clan) {
         for (Entry<Integer, AuctionableHall> ch : clanHalls.entrySet()) {
             if (clan.getId() == ch.getValue().getOwnerId()) {
@@ -305,7 +276,7 @@ public class ClanHallTable {
         return null;
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
     public static ClanHallTable getInstance() {
         final ClanHallTable current = instance;
         if (current == null) {

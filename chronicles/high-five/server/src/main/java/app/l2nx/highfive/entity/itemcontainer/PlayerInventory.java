@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
@@ -48,7 +49,7 @@ import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.item.model.StoredItem;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.util.ArrayUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -75,6 +76,11 @@ public class PlayerInventory extends Inventory {
 
     public PlayerInventory(Player owner) {
         this.owner = owner;
+    }
+
+    @Override
+    protected ItemHolding holder() {
+        return owner.getItemHolding();
     }
 
     @Override
@@ -664,7 +670,7 @@ public class PlayerInventory extends Inventory {
     }
 
     @Override
-    public void restore(List<StoredItem> stored) {
+    public void restore(List<ItemEntity> stored) {
         WorldPartition.checkOwner();
         super.restore(stored);
         findCurrencies();

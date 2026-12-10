@@ -6,11 +6,12 @@ package app.l2nx.highfive.repository.offline.model;
 
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
-/**
- * @param storeType {@link PrivateStoreType#SELL_BUFFS} for a buff seller, whose store runs as
- *     {@link PrivateStoreType#PACKAGE_SELL}
- */
+/** @param title {@code null} when the trader set none */
+@Table("character_offline_trades")
 @Builder(toBuilder = true)
-public record OfflineTrade(int characterId, Instant startedAt, PrivateStoreType storeType, String title) {}
+public record OfflineTrade(@Id UUID characterId, Instant startedAt, PrivateStoreType storeType, String title) {}

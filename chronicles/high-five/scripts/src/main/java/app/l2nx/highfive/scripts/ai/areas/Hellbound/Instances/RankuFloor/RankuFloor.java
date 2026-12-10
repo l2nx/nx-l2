@@ -137,8 +137,7 @@ public class RankuFloor extends InstanceScript {
                     return false;
                 }
 
-                final Long reenterTime =
-                        InstanceManager.getInstance().getInstanceTime(partyMember.getObjectId(), TEMPLATE_ID);
+                final Long reenterTime = InstanceManager.getInstance().getInstanceTime(partyMember, TEMPLATE_ID);
                 if (ClockBridge.wallMillis() < reenterTime) {
                     party.broadcastPacket(
                             new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET).addPcName(partyMember));

@@ -9,18 +9,29 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.aggregate.Aggregate;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.data.sql.CharSummonTable;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -30,13 +41,22 @@ import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.item.model.ItemRow;
+import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
+import app.l2nx.highfive.repository.pet.PetRepository;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.util.StatSet;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -53,8 +73,10 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -62,31 +84,28 @@ import org.springframework.transaction.support.TransactionTemplate;
 class ItemContainerTest {
     private static final int SWORD_ID = 20_000_010;
     private static final int ARROW_ID = 20_000_011;
+    private static final int BOLT_ID = 20_000_012;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final EtcItem single = new EtcItem(new StatSet(Map.of("item_id", SWORD_ID, "name", "Single")));
     private final EtcItem stackable =
             new EtcItem(new StatSet(Map.of("item_id", ARROW_ID, "name", "Stack", "is_stackable", true)));
+    private final EtcItem bolts =
+            new EtcItem(new StatSet(Map.of("item_id", BOLT_ID, "name", "Bolts", "is_stackable", true)));
     private final ItemRepository items = mock(ItemRepository.class);
 
     @BeforeEach
     void managers() {
         new IdManager(registry);
-        final TransactionTemplate transactions = mock(TransactionTemplate.class);
-        doAnswer(invocation -> {
-                    invocation.<Consumer<TransactionStatus>>getArgument(0).accept(null);
-                    return null;
-                })
-                .when(transactions)
-                .executeWithoutResult(any());
         new ItemManager(
                 items,
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                transactions,
-                mock(WorldMail.class));
+                registry,
+                mock(WorldMail.class),
+                mock(BackgroundQueries.class));
     }
 
     @Nested
@@ -879,6 +898,232 @@ class ItemContainerTest {
         }
     }
 
+    @Nested
+    class LinkedSave {
+        private final List<String> events = new ArrayList<>();
+
+        private record Character(UUID id, List<AggregatePart<?, ?>> parts) implements Aggregate {
+            @Override
+            public String type() {
+                return "character";
+            }
+        }
+
+        private final class Recording implements PartWriter<Long> {
+            private final String name;
+
+            private Recording(String name) {
+                this.name = name;
+            }
+
+            @Override
+            public List<Long> insert(List<Long> rows) {
+                return update(rows);
+            }
+
+            @Override
+            public List<Long> update(List<Long> rows) {
+                events.add(name);
+                return rows;
+            }
+
+            @Override
+            public void delete(Collection<Long> rows) {
+                events.add(name);
+            }
+        }
+
+        @BeforeEach
+        void recordTransactions() {
+            final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
+            when(transactions.getTransaction(any())).thenAnswer(_ -> {
+                events.add("begin");
+                return mock(TransactionStatus.class);
+            });
+            doAnswer(_ -> events.add("commit")).when(transactions).commit(any());
+            WorldLoopExtension.installWriteBehind(new AggregateWriter(
+                    mock(JdbcTemplate.class), transactions, Runnable::run, new SimpleMeterRegistry()));
+            when(items.save(any())).thenAnswer(call -> {
+                final ItemEntity row = call.getArgument(0);
+                events.add("item " + row.count());
+                return row.toBuilder().version(row.version() + 1).build();
+            });
+        }
+
+        private static Map<Integer, Long> counts(ItemContainer container) {
+            final Map<Integer, Long> rows = new HashMap<>();
+            heldItems(container).forEach(item -> rows.put(item.getObjectId(), item.getCount()));
+            return Map.copyOf(rows);
+        }
+
+        private Item stack(EtcItem template, long count) {
+            final Item item = item(template);
+            item.setCount(count);
+            return item;
+        }
+
+        @Test
+        void transferItem_shouldWriteTheHolderAndTheUnheldStackInOneTransaction_whenDepositedIntoAVault() {
+            final Vault vault = new Vault(registry.handleOf(EntityIds.next()));
+            final Item[] arrows = new Item[2];
+            WorldLoopExtension.runInPass(() -> {
+                arrows[1] = stack(stackable, 5);
+                vault.put(arrows[1]);
+            });
+            final Pack depositor = loaded("depositor", pack -> arrows[0] = putStack(pack, stackable, 10));
+
+            WorldLoopExtension.runInPass(
+                    () -> depositor.transferItem(ItemProcessType.NONE, arrows[0].getObjectId(), 4, vault, null, null));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(events).containsExactly("begin", "depositor", "item 9", "commit");
+            assertThat(WorldLoopExtension.callInPass(arrows[1]::getVersion)).isOne();
+        }
+
+        @Test
+        void transferItem_shouldWriteTheUnheldStackOnce_whenTwoDepositsOfOneTaskReachIt() {
+            final Vault vault = new Vault(registry.handleOf(EntityIds.next()));
+            final Item[] arrows = new Item[2];
+            WorldLoopExtension.runInPass(() -> {
+                arrows[1] = stack(stackable, 5);
+                vault.put(arrows[1]);
+            });
+            final Pack depositor = loaded("depositor", pack -> arrows[0] = putStack(pack, stackable, 10));
+
+            WorldLoopExtension.runInPass(() -> {
+                depositor.transferItem(ItemProcessType.NONE, arrows[0].getObjectId(), 4, vault, null, null);
+                depositor.transferItem(ItemProcessType.NONE, arrows[0].getObjectId(), 3, vault, null, null);
+            });
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(events).containsExactly("begin", "depositor", "item 12", "commit");
+        }
+
+        @Test
+        void transferItem_shouldDeleteTheUnheldStackInTheHoldersTransaction_whenAVaultStackIsWithdrawnWhole() {
+            doAnswer(_ -> events.add("item deleted")).when(items).delete(any(ItemEntity.class));
+            final Vault vault = new Vault(registry.handleOf(EntityIds.next()));
+            final Item[] stored = new Item[1];
+            WorldLoopExtension.runInPass(() -> {
+                stored[0] = stack(stackable, 5);
+                registry.idOf(stored[0].getObjectId());
+                stored[0].setVersion(1);
+                vault.put(stored[0]);
+            });
+            final Pack withdrawer = loaded("withdrawer", pack -> putStack(pack, stackable, 10));
+
+            WorldLoopExtension.runInPass(
+                    () -> vault.transferItem(ItemProcessType.NONE, stored[0].getObjectId(), 5, withdrawer, null, null));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(events).containsExactly("begin", "withdrawer", "item deleted", "commit");
+        }
+
+        @Test
+        void transferItem_shouldWriteBothCharactersInOneTransaction_whenATradeMovesSeveralStacksInOneTask() {
+            final Item[] offered = new Item[2];
+            final Pack giver = loaded("giver", pack -> {
+                offered[0] = putStack(pack, stackable, 10);
+                offered[1] = putStack(pack, bolts, 10);
+            });
+            final Pack receiver = loaded("receiver", pack -> {
+                putStack(pack, stackable, 5);
+                putStack(pack, bolts, 5);
+            });
+
+            WorldLoopExtension.runInPass(() -> {
+                giver.transferItem(ItemProcessType.NONE, offered[0].getObjectId(), 4, receiver, null, null);
+                giver.transferItem(ItemProcessType.NONE, offered[1].getObjectId(), 3, receiver, null, null);
+            });
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(events).containsExactly("begin", "giver", "receiver", "commit");
+        }
+
+        @Test
+        void transferItem_shouldJoinTheDepositsLinkedSave_whenAWithdrawOfTheStackFollowsWhileItWaits() {
+            final Vault vault = new Vault(registry.handleOf(EntityIds.next()));
+            final Item[] arrows = new Item[2];
+            WorldLoopExtension.runInPass(() -> {
+                arrows[1] = stack(stackable, 5);
+                vault.put(arrows[1]);
+            });
+            final Pack depositor = loaded("depositor", pack -> arrows[0] = putStack(pack, stackable, 10));
+            final Pack withdrawer = loaded("withdrawer", pack -> putStack(pack, stackable, 1));
+            final UUID depositorId =
+                    WorldLoopExtension.callInPass(() -> depositor.holder().characterId());
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().tryBegin(depositorId));
+
+            WorldLoopExtension.runInPass(
+                    () -> depositor.transferItem(ItemProcessType.NONE, arrows[0].getObjectId(), 4, vault, null, null));
+            WorldLoopExtension.runInPass(
+                    () -> vault.transferItem(ItemProcessType.NONE, arrows[1].getObjectId(), 3, withdrawer, null, null));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            assertThat(events).isEmpty();
+
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().end(depositorId));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            assertThat(events).containsExactly("begin", "depositor", "withdrawer", "item 6", "commit");
+        }
+
+        @Test
+        void destroyItem_shouldWriteTheUnheldStack_whenPartOfItIsDestroyed() {
+            final Vault vault = new Vault(registry.handleOf(EntityIds.next()));
+            final Item[] stored = new Item[1];
+            WorldLoopExtension.runInPass(() -> {
+                stored[0] = stack(stackable, 5);
+                registry.idOf(stored[0].getObjectId());
+                stored[0].setVersion(1);
+                vault.put(stored[0]);
+            });
+
+            WorldLoopExtension.runInPass(() -> vault.destroyItem(ItemProcessType.NONE, stored[0], 2, null, null));
+
+            assertThat(events).containsExactly("item 3");
+        }
+
+        @Test
+        void move_shouldWriteEveryHolderItChanged_inOneTransaction() {
+            final Item[] coins = new Item[1];
+            final Pack payer = loaded("payer", pack -> coins[0] = putStack(pack, stackable, 10));
+            final Pack payee = loaded("payee", pack -> putStack(pack, stackable, 5));
+
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().move(() -> {
+                payer.destroyItem(ItemProcessType.NONE, coins[0], 4, null, null);
+                payee.addItem(ItemProcessType.NONE, ARROW_ID, 4, null, null);
+            }));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(events).containsExactly("begin", "payer", "payee", "commit");
+        }
+
+        private Pack loaded(String name, Consumer<Pack> fill) {
+            final UUID characterId = EntityIds.next();
+            final Pack pack = new Pack(characterId, registry.handleOf(characterId));
+            WorldLoopExtension.runInPass(() -> {
+                fill.accept(pack);
+                WorldPartition.writeBehind()
+                        .register(new Character(
+                                characterId,
+                                List.of(new AggregatePart<>(
+                                        "items",
+                                        counts(pack),
+                                        () -> counts(pack),
+                                        new Recording(name),
+                                        held -> Map.of()))));
+            });
+            return pack;
+        }
+
+        private Item putStack(Pack pack, EtcItem template, long count) {
+            final Item item = stack(template, count);
+            pack.put(item);
+            return item;
+        }
+    }
+
     private Item item(EtcItem template) {
         return new Item(registry.allocateTransient(), template);
     }
@@ -909,6 +1154,74 @@ class ItemContainerTest {
         return item;
     }
 
+    @Nested
+    class Restore {
+        @Test
+        void restore_shouldGiveAStoredControlItemItsPet() {
+            final UUID ownerId = EntityIds.next();
+            final int owner = registry.handleOf(ownerId);
+            final UUID collarId = EntityIds.next();
+            final int collar = registry.handleOf(collarId);
+            final PetEntity pet = PetEntity.builder().level(55).build();
+            final PetRepository pets = mock(PetRepository.class);
+            new CharSummonTable(pets, mock(CharacterSummonRepository.class));
+            when(items.findByOwner(owner, ItemLocation.CLANWH))
+                    .thenReturn(List.of(ItemRow.builder()
+                            .objectId(collar)
+                            .itemId(SWORD_ID)
+                            .count(1)
+                            .location(ItemLocation.CLANWH)
+                            .mana(-1)
+                            .version(1)
+                            .build()));
+            when(pets.findByOwner(ownerId)).thenReturn(Map.of(collarId, pet));
+            final ItemData data = mock(ItemData.class);
+            when(data.getTemplate(SWORD_ID)).thenReturn(single);
+
+            final PetEntity actual = WorldLoopExtension.callInPass(() -> {
+                try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
+                    itemData.when(ItemData::getInstance).thenReturn(data);
+                    final Vault vault = new Vault(owner);
+                    vault.restore();
+                    final PetEntity restored = vault.getItemByObjectId(collar).getPet();
+                    vault.discard();
+                    return restored;
+                }
+            });
+
+            assertThat(actual).isEqualTo(pet);
+        }
+    }
+
+    static final class Vault extends ItemContainer {
+        private final int ownerId;
+
+        Vault(int ownerId) {
+            this.ownerId = ownerId;
+        }
+
+        void put(Item item) {
+            item.setOwnerId(ownerId);
+            item.setItemLocation(ItemLocation.CLANWH);
+            addItem(item);
+        }
+
+        @Override
+        public int getOwnerId() {
+            return ownerId;
+        }
+
+        @Override
+        protected Creature getOwner() {
+            return null;
+        }
+
+        @Override
+        protected ItemLocation getBaseLocation() {
+            return ItemLocation.CLANWH;
+        }
+    }
+
     static final class Bag extends ItemContainer {
         void put(Item item) {
             addItem(item);
@@ -916,6 +1229,42 @@ class ItemContainerTest {
 
         void take(Item item) {
             removeItem(item);
+        }
+
+        @Override
+        protected Creature getOwner() {
+            return null;
+        }
+
+        @Override
+        protected ItemLocation getBaseLocation() {
+            return ItemLocation.INVENTORY;
+        }
+    }
+
+    static final class Pack extends ItemContainer {
+        private final ItemHolding holding;
+        private final int ownerId;
+
+        Pack(UUID characterId, int ownerId) {
+            this.holding = new ItemHolding(() -> characterId);
+            this.ownerId = ownerId;
+        }
+
+        void put(Item item) {
+            item.setOwnerId(ownerId);
+            item.setItemLocation(ItemLocation.INVENTORY);
+            addItem(item);
+        }
+
+        @Override
+        protected ItemHolding holder() {
+            return holding;
+        }
+
+        @Override
+        public int getOwnerId() {
+            return ownerId;
         }
 
         @Override

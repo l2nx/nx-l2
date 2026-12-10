@@ -102,6 +102,10 @@ CREATE TABLE characters (
     death_penalty_level         integer NOT NULL DEFAULT 0 CHECK (death_penalty_level >= 0),
     bookmark_slots              integer NOT NULL DEFAULT 0 CHECK (bookmark_slots >= 0),
     pc_cafe_points              integer NOT NULL DEFAULT 0 CHECK (pc_cafe_points >= 0),
+    -- Game time of the save that wrote the effects of the class in play (character_skill_saves rows without
+    -- frozen_at_game_ms); NULL when that class has none. Game time restarts with the process, so it is only ever
+    -- compared with the effect anchors written in the same save.
+    effects_saved_at_game_ms    bigint,
     -- Clan membership. A deleted clan only clears clan_id: Clan.destroyClan resets the other clan fields of its members.
     clan_id                     uuid REFERENCES clans (id) ON DELETE SET NULL,
     clan_privileges             integer NOT NULL DEFAULT 0,
@@ -130,13 +134,13 @@ CREATE INDEX characters_sponsor_id_idx ON characters (sponsor_id);
 CREATE TABLE items (
     id uuid PRIMARY KEY,
     -- Character, or clan for CLANWH; no FK because the target table varies. NULL while the item is attached to a
-    -- mail: the mail owns it in transit.
+    -- mail (the mail owns it in transit) and while it lies on the ground (VOID).
     owner_id uuid,
     item_template_id integer NOT NULL,
     count bigint NOT NULL CHECK (count > 0),
     enchant_level integer NOT NULL CHECK (enchant_level >= 0),
     location text NOT NULL CHECK (location IN (
-        'INVENTORY', 'PAPERDOLL', 'WAREHOUSE', 'CLANWH', 'PET', 'PET_EQUIP', 'MAIL', 'FREIGHT')),
+        'INVENTORY', 'PAPERDOLL', 'WAREHOUSE', 'CLANWH', 'PET', 'PET_EQUIP', 'MAIL', 'FREIGHT', 'VOID')),
     -- Paperdoll slot for PAPERDOLL and PET_EQUIP, client sort order for INVENTORY.
     location_slot integer,
     -- Its foreign key to mails, a table of the mail module, is added after that module's changelog.
@@ -147,8 +151,11 @@ CREATE TABLE items (
     -- Shadow item mana; NULL for an ordinary item.
     mana_left integer CHECK (mana_left >= 0),
     expires_at timestamptz,
+    -- Optimistic lock of the item aggregate, bumped by every write of the row. Plain SQL inserts take the default,
+    -- so every stored row is an existing entity; only an item created in memory (version 0) saves as an insert.
+    version bigint NOT NULL DEFAULT 1 CHECK (version >= 1),
     CHECK ((location = 'MAIL') = (mail_id IS NOT NULL)),
-    CHECK ((location = 'MAIL') = (owner_id IS NULL)),
+    CHECK ((location IN ('MAIL', 'VOID')) = (owner_id IS NULL)),
     CHECK ((location IN ('INVENTORY', 'PAPERDOLL', 'PET_EQUIP')) = (location_slot IS NOT NULL))
 ) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.05);
 
@@ -178,7 +185,8 @@ CREATE TABLE item_variables (
     PRIMARY KEY (item_id, name)
 ) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.05);
 
--- An item on the ground has no row in items (it has no owner); the id is the same item identity.
+-- Ground items saved for a restart. The VOID rows in items are deleted at start, so a restored ground item stores a
+-- new row under the same id once someone picks it up.
 CREATE TABLE ground_items (
     id uuid PRIMARY KEY,
     item_template_id integer NOT NULL,
@@ -192,9 +200,9 @@ CREATE TABLE ground_items (
     protected boolean NOT NULL
 );
 
+-- No master column: the master is whoever holds the control item, which may also lie in mail or a clan warehouse.
 CREATE TABLE pets (
     item_id uuid PRIMARY KEY REFERENCES items (id) ON DELETE CASCADE,
-    character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     name text COLLATE case_insensitive CHECK (name <> ''),
     pet_level integer NOT NULL CHECK (pet_level > 0),
     current_hp integer NOT NULL CHECK (current_hp >= 0),
@@ -202,19 +210,20 @@ CREATE TABLE pets (
     exp bigint NOT NULL CHECK (exp >= 0),
     sp bigint NOT NULL CHECK (sp >= 0),
     fed integer NOT NULL CHECK (fed >= 0),
-    restore_on_login boolean NOT NULL
+    restore_on_login boolean NOT NULL,
+    -- Game time of the save that wrote the pet's skill saves, NULL when it has none: their anchors are read against
+    -- it, so the effects stand still while the pet is not summoned.
+    effects_saved_at_game_ms bigint
 );
 
-CREATE INDEX pets_character_id_idx ON pets (character_id);
-
--- remaining_ms and tick_phase_ms are game-time durations, frozen while the pet is not summoned. A NULL remaining_ms
--- is an effect without a duration.
+-- Game-time anchors of the save of pets.effects_saved_at_game_ms: the effect's end (NULL for an effect without a
+-- duration) and the origin of its tick schedule. They stay the same while the effect runs, so a save rewrites no row.
 CREATE TABLE character_pet_skill_saves (
     item_id uuid NOT NULL REFERENCES items (id) ON DELETE CASCADE,
     skill_id integer NOT NULL,
     skill_level integer NOT NULL,
-    remaining_ms bigint CHECK (remaining_ms >= 0),
-    tick_phase_ms bigint NOT NULL DEFAULT 0 CHECK (tick_phase_ms >= 0),
+    ends_at_game_ms bigint,
+    tick_origin_game_ms bigint NOT NULL,
     buff_index integer NOT NULL,
     PRIMARY KEY (item_id, skill_id, skill_level)
 );
@@ -597,7 +606,7 @@ CREATE TABLE character_subclasses (
     sp           bigint NOT NULL DEFAULT 0 CHECK (sp >= 0),
     class_level  integer NOT NULL DEFAULT 40 CHECK (class_level >= 1),
     PRIMARY KEY (character_id, class_index),
-    UNIQUE (character_id, class_id)
+    UNIQUE (character_id, class_id) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE character_skills (
@@ -614,15 +623,23 @@ CREATE TABLE character_skill_saves (
     skill_id      integer NOT NULL,
     skill_level   integer NOT NULL CHECK (skill_level >= 1),
     restore_type  text NOT NULL CHECK (restore_type IN ('EFFECT', 'REUSE')),
-    -- Game-time durations, frozen while offline; NULL remaining_ms on an EFFECT row = no duration (toggle).
-    remaining_ms  bigint CHECK (remaining_ms >= 0),
-    tick_phase_ms bigint CHECK (tick_phase_ms >= 0),
+    -- Game-time anchors of an EFFECT row: its end (NULL = no duration, a toggle) and the origin of its tick schedule.
+    -- They stay the same while the effect runs, so a save rewrites no row; they are read against
+    -- frozen_at_game_ms, else against characters.effects_saved_at_game_ms, and stand still while offline.
+    ends_at_game_ms     bigint,
+    tick_origin_game_ms bigint,
+    -- Game time the effects of a class not in play stopped at, so they stand still until the class is chosen again.
+    frozen_at_game_ms   bigint,
     reuse_delay_ms bigint NOT NULL DEFAULT 0 CHECK (reuse_delay_ms >= 0),
     -- Wall-clock instant: the reuse keeps running while the character is offline.
     reuse_ends_at timestamptz,
     buff_order    integer NOT NULL CHECK (buff_order > 0),
     PRIMARY KEY (character_id, class_index, skill_id, skill_level),
-    CHECK (restore_type = 'EFFECT' OR (reuse_ends_at IS NOT NULL AND remaining_ms IS NULL AND tick_phase_ms IS NULL))
+    CHECK (CASE restore_type
+        WHEN 'EFFECT' THEN tick_origin_game_ms IS NOT NULL
+        ELSE reuse_ends_at IS NOT NULL AND ends_at_game_ms IS NULL AND tick_origin_game_ms IS NULL
+            AND frozen_at_game_ms IS NULL
+    END)
 ) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.05);
 
 CREATE TABLE character_shortcuts (
@@ -819,20 +836,21 @@ CREATE TABLE character_offline_trades (
     title        text CHECK (title <> '')
 );
 
+-- Surrogate key: the natural key has a nullable column per store type, so it cannot be the primary key, and change
+-- capture needs one. A list never repeats an item or a template: SetPrivateStoreListBuy rejects a repeated template.
 CREATE TABLE character_offline_trade_items (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    -- References characters, not character_offline_trades: OfflineTraderTable writes the items before the trade row.
-    character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
+    character_id uuid NOT NULL REFERENCES character_offline_trades (character_id) ON DELETE CASCADE,
     -- SELL and PACKAGE_SELL list item instances (item_id); BUY lists item templates, SELL_BUFFS skills and
     -- MANUFACTURE recipes (target_id).
     item_id      uuid REFERENCES items (id) ON DELETE CASCADE,
     target_id    integer,
     item_count   bigint NOT NULL DEFAULT 0 CHECK (item_count >= 0),
     price        bigint NOT NULL CHECK (price >= 0),
-    CHECK (num_nonnulls(item_id, target_id) = 1)
+    sort_order   integer NOT NULL CHECK (sort_order >= 0),
+    CHECK (num_nonnulls(item_id, target_id) = 1),
+    UNIQUE NULLS NOT DISTINCT (character_id, item_id, target_id)
 );
-
-CREATE INDEX character_offline_trade_items_character_id_idx ON character_offline_trade_items (character_id);
 
 CREATE INDEX character_offline_trade_items_item_id_idx ON character_offline_trade_items (item_id);
 

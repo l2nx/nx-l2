@@ -192,7 +192,6 @@ public class RequestEnchantItem extends ClientPacket {
                     if (scrollTemplate.getChance(player, item) > 0) {
                         item.setEnchantLevel(item.getEnchantLevel() + 1);
                         iu.addModifiedItem(item);
-                        item.updateDatabase();
 
                         if (item.isEquipped()) {
                             // The client keeps the old enchant on an equipped item, so the full list is sent as well.
@@ -509,7 +508,6 @@ public class RequestEnchantItem extends ClientPacket {
                             item.setEnchantLevel(0);
 
                             iu.addModifiedItem(item);
-                            item.updateDatabase();
                             player.sendPacket(new EnchantResult(3, 0, 0));
 
                             if (GeneralConfig.LOG_ITEM_ENCHANTS) {

@@ -31,11 +31,8 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -53,16 +50,18 @@ public class CharInfoTable {
         instance = this;
     }
 
+    /** Must run before any lookup: a character missing from the table does not exist. */
     public void load() {
-        try {
-            for (CharacterAccess character : characterRepository.findAllAccess()) {
-                cache(character);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Couldn't retrieve all char id/name/access: {}", e.getMessage(), e);
+        for (CharacterAccess character : characterRepository.findAllAccess()) {
+            add(character);
         }
 
         log.info("Loaded {} char names.", names.size());
+    }
+
+    public void add(CharacterAccess character) {
+        names.put(character.objectId(), character.name());
+        accessLevels.put(character.objectId(), character.accessLevel());
     }
 
     public void addName(Player player) {
@@ -83,6 +82,10 @@ public class CharInfoTable {
         accessLevels.remove(objId);
     }
 
+    public void setAccessLevel(int objectId, int accessLevel) {
+        accessLevels.replace(objectId, accessLevel);
+    }
+
     public int getIdByName(String name) {
         if ((name == null) || name.isEmpty()) {
             return -1;
@@ -93,64 +96,22 @@ public class CharInfoTable {
                 return entry.getKey();
             }
         }
-
-        try {
-            return characterRepository.findAccessByName(name).map(this::cache).orElse(-1);
-        } catch (DataAccessException e) {
-            log.warn("Could not check existing char name: {}", e.getMessage(), e);
-            return -1;
-        }
+        return -1;
     }
 
     public String getNameById(int id) {
-        if (id <= 0) {
-            return null;
-        }
-
-        final String name = names.get(id);
-        if (name != null) {
-            return name;
-        }
-
-        try {
-            final Optional<CharacterAccess> character = characterRepository.findAccessById(id);
-            character.ifPresent(this::cache);
-            return character.map(CharacterAccess::name).orElse(null);
-        } catch (DataAccessException e) {
-            log.warn("Could not check existing char id: {}", e.getMessage(), e);
-            return null;
-        }
+        return names.get(id);
     }
 
     public int getAccessLevelById(int objectId) {
         return getNameById(objectId) != null ? accessLevels.get(objectId) : 0;
     }
 
-    public synchronized boolean doesCharNameExist(String name) {
-        try {
-            return characterRepository.existsByName(name);
-        } catch (DataAccessException e) {
-            log.warn("Could not check existing charname: {}", e.getMessage(), e);
-            return false;
-        }
+    public boolean doesCharNameExist(String name) {
+        return getIdByName(name) > 0;
     }
 
-    public int getAccountCharacterCount(UUID accountId) {
-        try {
-            return characterRepository.countByAccount(accountId);
-        } catch (DataAccessException e) {
-            log.warn("Couldn't retrieve account for id: {}", e.getMessage(), e);
-            return 0;
-        }
-    }
-
-    private int cache(CharacterAccess character) {
-        names.put(character.objectId(), character.name());
-        accessLevels.put(character.objectId(), character.accessLevel());
-        return character.objectId();
-    }
-
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
     public static CharInfoTable getInstance() {
         final CharInfoTable current = instance;
         if (current == null) {

@@ -6,6 +6,7 @@ package app.l2nx.highfive.integration.repository.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
@@ -21,98 +22,70 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @ResourceLock("character_skill_saves")
 @ResourceLock("characters.online_status")
 class CharacterSkillSaveRepositoryTest extends RepositoryTest {
-    private static final CharacterSkillSave EFFECT = CharacterSkillSave.builder()
-            .skillId(1204)
-            .skillLevel(2)
-            .restoreType(SkillRestoreType.EFFECT)
-            .remainingMs(60_000L)
-            .tickPhaseMs(500L)
-            .reuseDelayMs(0)
-            .build();
-    private static final CharacterSkillSave TOGGLE = CharacterSkillSave.builder()
-            .skillId(312)
-            .skillLevel(1)
-            .restoreType(SkillRestoreType.EFFECT)
-            .tickPhaseMs(0L)
-            .reuseDelayMs(4000)
-            .reuseEndsAt(NOW.plusSeconds(4))
-            .build();
-    private static final CharacterSkillSave REUSE = CharacterSkillSave.builder()
-            .skillId(121)
-            .skillLevel(3)
-            .restoreType(SkillRestoreType.REUSE)
-            .reuseDelayMs(300_000)
-            .reuseEndsAt(NOW.plusSeconds(200))
-            .build();
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
-    private final CharacterSkillSaveRepository repository =
-            new CharacterSkillSaveRepository(JDBC, JDBC_TEMPLATE, registry);
+    private final CharacterSkillSaveRepository repository = DATA.repository(CharacterSkillSaveRepository.class);
 
-    @Nested
-    class FindAll {
-        @Test
-        void findAll_shouldReturnSavesInSaveOrder_whenReplaced() {
-            final int objectId = registry.handleOf(insertCharacter());
-            TRANSACTIONS.executeWithoutResult(
-                    status -> repository.replaceAll(objectId, 0, List.of(REUSE, TOGGLE, EFFECT)));
+    private static CharacterSkillSave effect(UUID characterId, int buffOrder) {
+        return CharacterSkillSave.builder()
+                .id(CharacterSkillSave.Key.builder()
+                        .characterId(characterId)
+                        .classIndex(0)
+                        .skillId(1204)
+                        .skillLevel(2)
+                        .build())
+                .restoreType(SkillRestoreType.EFFECT)
+                .endsAtGameMs(9_000_060_000L)
+                .tickOriginGameMs(8_999_999_500L)
+                .reuseDelayMs(4000)
+                .reuseEndsAt(NOW.plusSeconds(4))
+                .buffOrder(buffOrder)
+                .build();
+    }
 
-            assertThat(repository.findAll(objectId, 0)).containsExactly(REUSE, TOGGLE, EFFECT);
-        }
+    private static CharacterSkillSave reuse(UUID characterId, int skillId, int buffOrder) {
+        return CharacterSkillSave.builder()
+                .id(CharacterSkillSave.Key.builder()
+                        .characterId(characterId)
+                        .classIndex(0)
+                        .skillId(skillId)
+                        .skillLevel(3)
+                        .build())
+                .restoreType(SkillRestoreType.REUSE)
+                .reuseDelayMs(300_000)
+                .reuseEndsAt(NOW.plusSeconds(200))
+                .buffOrder(buffOrder)
+                .build();
+    }
 
-        @Test
-        void findAll_shouldBeEmpty_forAnotherClassIndex() {
-            final int objectId = registry.handleOf(insertCharacter());
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(objectId, 0, List.of(EFFECT)));
-
-            assertThat(repository.findAll(objectId, 1)).isEmpty();
-        }
+    private static List<CharacterSkillSave> saved(UUID characterId) {
+        final List<CharacterSkillSave> saves = List.of(effect(characterId, 1), reuse(characterId, 121, 2));
+        DATA.template().insertAll(saves);
+        return saves;
     }
 
     @Nested
-    class ReplaceAll {
+    class FindAllByCharacterId {
         @Test
-        void replaceAll_shouldDropPreviousSaves() {
-            final int objectId = registry.handleOf(insertCharacter());
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(objectId, 0, List.of(EFFECT, REUSE)));
+        void findAllByCharacterId_shouldReadEveryColumn_inTheOrderOfEachClass() {
+            final UUID characterId = insertCharacter();
+            final CharacterSkillSave second = reuse(characterId, 121, 2);
+            final CharacterSkillSave first = effect(characterId, 1);
+            final CharacterSkillSave otherClass = CharacterSkillSave.builder()
+                    .id(CharacterSkillSave.Key.builder()
+                            .characterId(characterId)
+                            .classIndex(1)
+                            .skillId(1068)
+                            .skillLevel(1)
+                            .build())
+                    .restoreType(SkillRestoreType.EFFECT)
+                    .tickOriginGameMs(8_000_000_000L)
+                    .frozenAtGameMs(8_000_000_000L)
+                    .buffOrder(1)
+                    .build();
+            DATA.template().insertAll(List.of(otherClass, second, first, effect(insertCharacter(), 1)));
 
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(objectId, 0, List.of(TOGGLE)));
-
-            assertThat(repository.findAll(objectId, 0)).containsExactly(TOGGLE);
-        }
-
-        @Test
-        void replaceAll_shouldStoreNullTimingsOfReuseRow() {
-            final UUID id = insertCharacter();
-            TRANSACTIONS.executeWithoutResult(
-                    status -> repository.replaceAll(registry.handleOf(id), 0, List.of(REUSE)));
-
-            final var actual = JDBC.sql(
-                            "SELECT restore_type, remaining_ms, tick_phase_ms, buff_order FROM character_skill_saves"
-                                    + " WHERE character_id = ?")
-                    .param(id)
-                    .query()
-                    .singleRow();
-
-            assertThat(actual)
-                    .containsEntry("restore_type", "REUSE")
-                    .containsEntry("remaining_ms", null)
-                    .containsEntry("tick_phase_ms", null)
-                    .containsEntry("buff_order", 1);
-        }
-    }
-
-    @Nested
-    class DeleteAll {
-        @Test
-        void deleteAll_shouldRemoveSavesOfTheClassIndex() {
-            final int objectId = registry.handleOf(insertCharacter());
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(objectId, 0, List.of(EFFECT)));
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(objectId, 1, List.of(REUSE)));
-
-            repository.deleteAll(objectId, 0);
-
-            assertThat(repository.findAll(objectId, 0)).isEmpty();
-            assertThat(repository.findAll(objectId, 1)).containsExactly(REUSE);
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactly(first, second, otherClass);
         }
     }
 
@@ -126,30 +99,26 @@ class CharacterSkillSaveRepositoryTest extends RepositoryTest {
                     .param(OnlineStatus.ONLINE.name())
                     .param(online)
                     .update();
-            for (UUID id : List.of(offline, online)) {
-                TRANSACTIONS.executeWithoutResult(
-                        status -> repository.replaceAll(registry.handleOf(id), 0, List.of(EFFECT, REUSE)));
-            }
+            saved(offline);
+            final List<CharacterSkillSave> onlineSaves = saved(online);
 
-            repository.deleteSkillOfOfflineCharacters(REUSE.skillId());
+            repository.deleteSkillOfOfflineCharacters(121, Set.of());
 
-            assertThat(repository.findAll(registry.handleOf(offline), 0)).containsExactly(EFFECT);
-            assertThat(repository.findAll(registry.handleOf(online), 0)).containsExactly(EFFECT, REUSE);
+            assertThat(repository.findAllByCharacterId(offline)).containsExactly(effect(offline, 1));
+            assertThat(repository.findAllByCharacterId(online)).isEqualTo(onlineSaves);
         }
 
         @Test
         void deleteSkillOfOfflineCharacters_shouldSpareTheExceptedCharacters() {
             final UUID spared = insertCharacter();
             final UUID offline = insertCharacter();
-            for (UUID id : List.of(spared, offline)) {
-                TRANSACTIONS.executeWithoutResult(
-                        status -> repository.replaceAll(registry.handleOf(id), 0, List.of(EFFECT, REUSE)));
-            }
+            final List<CharacterSkillSave> sparedSaves = saved(spared);
+            saved(offline);
 
-            repository.deleteSkillOfOfflineCharacters(REUSE.skillId(), Set.of(spared));
+            repository.deleteSkillOfOfflineCharacters(121, Set.of(spared));
 
-            assertThat(repository.findAll(registry.handleOf(spared), 0)).containsExactly(EFFECT, REUSE);
-            assertThat(repository.findAll(registry.handleOf(offline), 0)).containsExactly(EFFECT);
+            assertThat(repository.findAllByCharacterId(spared)).isEqualTo(sparedSaves);
+            assertThat(repository.findAllByCharacterId(offline)).containsExactly(effect(offline, 1));
         }
     }
 
@@ -159,15 +128,13 @@ class CharacterSkillSaveRepositoryTest extends RepositoryTest {
         void deleteSkill_shouldDeleteTheSkillOfOneCharacter() {
             final UUID character = insertCharacter();
             final UUID other = insertCharacter();
-            for (UUID id : List.of(character, other)) {
-                TRANSACTIONS.executeWithoutResult(
-                        status -> repository.replaceAll(registry.handleOf(id), 0, List.of(EFFECT, REUSE)));
-            }
+            saved(character);
+            final List<CharacterSkillSave> otherSaves = saved(other);
 
-            repository.deleteSkill(character, REUSE.skillId());
+            repository.deleteSkill(character, 121);
 
-            assertThat(repository.findAll(registry.handleOf(character), 0)).containsExactly(EFFECT);
-            assertThat(repository.findAll(registry.handleOf(other), 0)).containsExactly(EFFECT, REUSE);
+            assertThat(repository.findAllByCharacterId(character)).containsExactly(effect(character, 1));
+            assertThat(repository.findAllByCharacterId(other)).isEqualTo(otherSaves);
         }
     }
 
@@ -175,19 +142,19 @@ class CharacterSkillSaveRepositoryTest extends RepositoryTest {
     class DeleteExpiredReuse {
         @Test
         void deleteExpiredReuse_shouldRemoveOnlyEndedReuseRows() {
-            final int objectId = registry.handleOf(insertCharacter());
-            final CharacterSkillSave ended = REUSE.toBuilder()
-                    .skillId(122)
+            final UUID characterId = insertCharacter();
+            final CharacterSkillSave ended = reuse(characterId, 122, 1).toBuilder()
                     .reuseEndsAt(NOW.minusSeconds(1))
                     .build();
-            final CharacterSkillSave endedEffect =
-                    TOGGLE.toBuilder().reuseEndsAt(NOW.minusSeconds(1)).build();
-            TRANSACTIONS.executeWithoutResult(
-                    status -> repository.replaceAll(objectId, 0, List.of(ended, REUSE, endedEffect)));
+            final CharacterSkillSave running = reuse(characterId, 121, 2);
+            final CharacterSkillSave endedEffect = effect(characterId, 3).toBuilder()
+                    .reuseEndsAt(NOW.minusSeconds(1))
+                    .build();
+            DATA.template().insertAll(List.of(ended, running, endedEffect));
 
             repository.deleteExpiredReuse(NOW);
 
-            assertThat(repository.findAll(objectId, 0)).containsExactly(REUSE, endedEffect);
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactly(running, endedEffect);
         }
     }
 }

@@ -9,15 +9,19 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
@@ -26,6 +30,7 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
@@ -33,6 +38,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -45,7 +51,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -56,8 +62,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -86,20 +90,14 @@ class TradeListTest {
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
         new IdManager(registry);
-        final TransactionTemplate transactions = mock(TransactionTemplate.class);
-        doAnswer(invocation -> {
-                    invocation.<Consumer<TransactionStatus>>getArgument(0).accept(null);
-                    return null;
-                })
-                .when(transactions)
-                .executeWithoutResult(any());
         new ItemManager(
                 mock(ItemRepository.class),
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                transactions,
-                mock(WorldMail.class));
+                registry,
+                mock(WorldMail.class),
+                mock(BackgroundQueries.class));
 
         final Field field = Player.class.getDeclaredField("inventory");
         field.setAccessible(true);
@@ -158,6 +156,39 @@ class TradeListTest {
             assertThat(lastUpdateOf(player, coins[0]))
                     .extracting(ItemInfo::getChange)
                     .isEqualTo(REMOVED);
+        }
+
+        @Test
+        void privateStoreBuy_shouldLinkNoSave_whenThePaymentFails() throws ReflectiveOperationException {
+            final PlayerInventory refusing = spy(new PlayerInventory(player));
+            final Field field = Player.class.getDeclaredField("inventory");
+            field.setAccessible(true);
+            field.set(player, refusing);
+            when(player.getInventory()).thenReturn(refusing);
+            doReturn(null)
+                    .when(refusing)
+                    .destroyItemByItemId(eq(ItemProcessType.BUY), eq(Inventory.ADENA_ID), anyLong(), any(), any());
+            final UUID playerId = EntityIds.next();
+            final UUID ownerId = EntityIds.next();
+            when(player.getItemHolding()).thenReturn(new ItemHolding(() -> playerId));
+            when(owner.getItemHolding()).thenReturn(new ItemHolding(() -> ownerId));
+
+            final boolean linked = WorldLoopExtension.callInPass(() -> {
+                World.addObject(owner);
+                final Item offered = held(ownerInventory, sword, 1);
+                held(refusing, adena, PRICE);
+                final TradeList list = new TradeList(owner);
+                list.addItem(offered.getObjectId(), 1, PRICE);
+                try {
+                    list.privateStoreBuy(player, Set.of(new RequestTrade(offered.getObjectId(), SWORD_ID, 1, PRICE)));
+                    return WorldPartition.writeBehind().isLinked(playerId)
+                            || WorldPartition.writeBehind().isLinked(ownerId);
+                } finally {
+                    World.removeObject(owner);
+                }
+            });
+
+            assertThat(linked).isFalse();
         }
     }
 

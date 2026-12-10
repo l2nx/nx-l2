@@ -264,9 +264,6 @@ public class AdminEditChar implements IAdminCommandHandler {
 
                     player.sendMessage("A GM changed your Recommend points to " + recVal);
                     activeChar.sendMessage(player.getName() + "'s Recommend changed to " + recVal);
-
-                    // Store player recommendations to avoid reseting them with Nevit peace zone check.
-                    player.storeRecommendationValues();
                 } else {
                     activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
                 }
@@ -337,7 +334,6 @@ public class AdminEditChar implements IAdminCommandHandler {
                     final String newclass = ClassListData.getInstance()
                             .getClass(player.getPlayerClass())
                             .className();
-                    player.storeMe();
                     player.sendMessage("A GM changed your class to " + newclass + ".");
                     player.broadcastUserInfo();
                     activeChar.sendMessage(player.getName() + " is a " + newclass + ".");
@@ -397,7 +393,6 @@ public class AdminEditChar implements IAdminCommandHandler {
                 }
 
                 player.setName(val);
-                player.storeMe();
 
                 activeChar.sendSysMessage("Changed name to " + val);
                 player.sendMessage("Your name has been changed by a GM.");

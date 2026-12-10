@@ -14,7 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
@@ -23,6 +23,7 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,10 +34,10 @@ class AdminCharacterManagerTest {
     private static final String NAME = "Stuck";
     private static final int OBJECT_ID = 268_435_457;
     private static final String QUEST = "Q00001_Letters";
+    private static final UUID CHARACTER_ID = UUID.fromString("0192f0c4-7a3e-7c1d-9d2a-3b4c5d6e7f81");
 
     private final CharacterRepository characters = mock(CharacterRepository.class);
     private final CharacterShortcutRepository shortcuts = mock(CharacterShortcutRepository.class);
-    private final CharacterQuestRepository quests = mock(CharacterQuestRepository.class);
     private final ItemRepository items = mock(ItemRepository.class);
     private final TransactionTemplate transactions = mock(TransactionTemplate.class);
 
@@ -47,7 +48,7 @@ class AdminCharacterManagerTest {
         when(transactions.execute(any()))
                 .thenAnswer(invocation ->
                         invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(null));
-        manager = new AdminCharacterManager(characters, shortcuts, quests, items, transactions);
+        manager = new AdminCharacterManager(characters, shortcuts, items, transactions);
     }
 
     @Nested
@@ -64,7 +65,7 @@ class AdminCharacterManagerTest {
 
             assertThat(actual).isTrue();
             verify(characters).updatePositionByName(NAME, 1, 2, 3);
-            verify(shortcuts).deleteAll(OBJECT_ID);
+            verify(shortcuts).deleteAllByCharacterName(NAME);
             verify(items).unequipAll(OBJECT_ID);
         }
 
@@ -83,11 +84,16 @@ class AdminCharacterManagerTest {
     @Nested
     class FindQuestVariables {
         @Test
-        void findQuestVariables_shouldSkipState_andKeepNullValues() {
-            when(quests.findVariables(OBJECT_ID, QUEST))
-                    .thenReturn(List.of(variable("<state>", "STARTED"), variable("cond", "2"), variable("note", null)));
+        void findQuestVariables_shouldTakeTheVariablesOfMemory_withoutTheStateOrOtherQuests() {
+            final Player target = mock(Player.class);
+            when(target.questRows())
+                    .thenReturn(List.of(
+                            variable(QUEST, "<state>", "Started"),
+                            variable(QUEST, "cond", "2"),
+                            variable(QUEST, "note", null),
+                            variable("Q00002_Other", "cond", "1")));
 
-            final Map<String, String> actual = manager.findQuestVariables(OBJECT_ID, QUEST);
+            final Map<String, String> actual = manager.findQuestVariables(target, QUEST);
 
             assertThat(actual)
                     .containsOnlyKeys("cond", "note")
@@ -96,10 +102,13 @@ class AdminCharacterManagerTest {
         }
     }
 
-    private static CharacterQuestVariable variable(String name, String content) {
+    private static CharacterQuestVariable variable(String questName, String name, String content) {
         return CharacterQuestVariable.builder()
-                .questName(QUEST)
-                .name(name)
+                .id(CharacterQuestVariable.Key.builder()
+                        .characterId(CHARACTER_ID)
+                        .questName(questName)
+                        .name(name)
+                        .build())
                 .content(content)
                 .build();
     }

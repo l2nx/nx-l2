@@ -26,32 +26,32 @@ package app.l2nx.highfive.entity.actor.holders.player;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
+import app.l2nx.highfive.repository.social.model.CharacterContact;
+import java.util.LinkedHashMap;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import java.util.Map;
+import java.util.UUID;
 
 /**
+ * The contacts of a loaded character, kept in memory; the character's write-behind saves them.
+ * <p>
  * TODO: System messages:<br>
  * ADD: 3223: The previous name is being registered. Please try again later.<br>
  * DEL 3219: $s1 was successfully deleted from your Contact List.<br>
  * DEL 3217: The name is not currently registered.
  * @author UnAfraid, mrTJO
  */
-@Slf4j
 @SingleWriter
 public class ContactList {
+    private static final int MAX_CONTACTS = 100;
 
     private final Player player;
-
     // Insertion order is the order of the client's contact list.
-    private final ObjectLinkedOpenHashSet<String> allContacts = new ObjectLinkedOpenHashSet<>();
+    private final Map<UUID, String> contacts = new LinkedHashMap<>();
 
     public ContactList(Player player) {
         this.player = player;
@@ -59,23 +59,40 @@ public class ContactList {
 
     public List<String> getAllContacts() {
         WorldPartition.checkOwner();
-        return allContacts.isEmpty() ? List.of() : ObjectLists.unmodifiable(new ObjectArrayList<>(allContacts));
+        return List.copyOf(contacts.values());
     }
 
-    public void restore(List<String> names) {
+    /** @param stored the names of the contacts by character id */
+    public void restore(Map<UUID, String> stored) {
         WorldPartition.checkOwner();
-        allContacts.clear();
+        contacts.clear();
         final String ownName = player.getName();
-        for (String name : names) {
+        stored.forEach((contactId, name) -> {
             if (!name.equals(ownName)) {
-                allContacts.add(name);
+                contacts.put(contactId, name);
             }
-        }
+        });
+    }
+
+    public List<CharacterContact> rows(UUID characterId) {
+        WorldPartition.checkOwner();
+        return contacts.keySet().stream()
+                .map(contactId -> new CharacterContact(CharacterContact.Key.builder()
+                        .characterId(characterId)
+                        .contactCharacterId(contactId)
+                        .build()))
+                .toList();
+    }
+
+    /** Without a message: the character was deleted. */
+    public void forget(UUID characterId) {
+        WorldPartition.checkOwner();
+        contacts.remove(characterId);
     }
 
     public boolean add(String name) {
         WorldPartition.checkOwner();
-        if (allContacts.contains(name)) {
+        if (contacts.containsValue(name)) {
             player.sendPacket(SystemMessageId.THE_NAME_ALREADY_EXISTS_ON_THE_ADDED_LIST);
             return false;
         }
@@ -85,67 +102,47 @@ public class ContactList {
             return false;
         }
 
-        if (allContacts.size() >= 100) {
+        if (contacts.size() >= MAX_CONTACTS) {
             player.sendPacket(
                     SystemMessageId.THE_MAXIMUM_NUMBER_OF_NAMES_100_HAS_BEEN_REACHED_YOU_CANNOT_REGISTER_ANY_MORE);
             return false;
         }
 
-        final int contactId = CharInfoTable.getInstance().getIdByName(name);
-        SystemMessage sm;
-        if (contactId < 1) {
-            sm = new SystemMessage(SystemMessageId.THE_NAME_S1_DOESN_T_EXIST_PLEASE_TRY_ANOTHER_NAME);
+        final int contactHandle = CharInfoTable.getInstance().getIdByName(name);
+        final UUID contactId = contactHandle < 1
+                ? null
+                : IdManager.getInstance().findId(contactHandle).orElse(null);
+        if (contactId == null) {
+            final SystemMessage sm =
+                    new SystemMessage(SystemMessageId.THE_NAME_S1_DOESN_T_EXIST_PLEASE_TRY_ANOTHER_NAME);
             sm.addString(name);
             player.sendPacket(sm);
             return false;
         }
 
-        for (String contactName : allContacts) {
+        for (String contactName : contacts.values()) {
             if (contactName.equalsIgnoreCase(name)) {
                 player.sendPacket(SystemMessageId.THE_NAME_ALREADY_EXISTS_ON_THE_ADDED_LIST);
                 return false;
             }
         }
 
-        try {
-            CharacterRelationsManager.getInstance().addContact(player.getObjectId(), contactId);
-
-            allContacts.add(name);
-
-            sm = new SystemMessage(SystemMessageId.S1_WAS_SUCCESSFULLY_ADDED_TO_YOUR_CONTACT_LIST);
-            sm.addString(name);
-            player.sendPacket(sm);
-        } catch (DataAccessException e) {
-            log.warn("Error found in {}'s ContactsList: {}", player.getName(), e.getMessage(), e);
-        }
-
+        contacts.put(contactId, name);
+        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_WAS_SUCCESSFULLY_ADDED_TO_YOUR_CONTACT_LIST);
+        sm.addString(name);
+        player.sendPacket(sm);
         return true;
     }
 
     public void remove(String name) {
         WorldPartition.checkOwner();
-        if (!allContacts.contains(name)) {
+        if (!contacts.values().remove(name)) {
             player.sendPacket(SystemMessageId.THE_NAME_IS_NOT_CURRENTLY_REGISTERED);
             return;
         }
 
-        final int contactId = CharInfoTable.getInstance().getIdByName(name);
-        if (contactId < 1) {
-            // TODO: Message?
-            return;
-        }
-
-        allContacts.remove(name);
-
-        try {
-            CharacterRelationsManager.getInstance().removeContact(player.getObjectId(), contactId);
-
-            final SystemMessage sm =
-                    new SystemMessage(SystemMessageId.S1_WAS_SUCCESSFULLY_DELETED_FROM_YOUR_CONTACT_LIST);
-            sm.addString(name);
-            player.sendPacket(sm);
-        } catch (DataAccessException e) {
-            log.warn("Error found in {}'s ContactsList: {}", player.getName(), e.getMessage(), e);
-        }
+        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_WAS_SUCCESSFULLY_DELETED_FROM_YOUR_CONTACT_LIST);
+        sm.addString(name);
+        player.sendPacket(sm);
     }
 }

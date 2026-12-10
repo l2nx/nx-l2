@@ -55,7 +55,7 @@ public class PeaceZone extends ZoneType {
             if (PlayerConfig.NEVIT_ENABLED) {
                 player.getNevitSystem().stopAdventTask(true);
 
-                player.storeRecommendations(true);
+                player.pauseNevitHourglassTask();
                 player.getStat().setPausedNevitHourglassStatus(true);
             }
         }

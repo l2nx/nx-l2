@@ -16,9 +16,11 @@ public class CharacterAccessTable {
     private static volatile CharacterAccessTable instance;
 
     private final CharacterRepository characters;
+    private final CharInfoTable characterInfo;
 
-    public CharacterAccessTable(CharacterRepository characters) {
+    public CharacterAccessTable(CharacterRepository characters, CharInfoTable characterInfo) {
         this.characters = characters;
+        this.characterInfo = characterInfo;
         instance = this;
     }
 
@@ -27,12 +29,7 @@ public class CharacterAccessTable {
             return false;
         }
 
-        // CharInfoTable caches access levels: dropping the entry makes its next read load the new level.
-        final CharInfoTable characterInfo = CharInfoTable.getInstance();
-        final int objectId = characterInfo.getIdByName(characterName);
-        if (objectId > 0) {
-            characterInfo.removeName(objectId);
-        }
+        characterInfo.setAccessLevel(characterInfo.getIdByName(characterName), accessLevel);
 
         return true;
     }

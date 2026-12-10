@@ -29,9 +29,13 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowQuestMark;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.QuestList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
+import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -43,6 +47,7 @@ import lombok.extern.slf4j.Slf4j;
 public class QuestState {
 
     // Constants
+    private static final byte NO_SAVED_STATE = -1;
     private static final String COND_VAR = "cond";
     private static final String RESTART_VAR = "restartTime";
     private static final String MEMO_VAR = "memoState";
@@ -68,6 +73,9 @@ public class QuestState {
     /** A map of key->value pairs containing the quest state variables and their values */
     private Map<String, String> vars;
 
+    // The state the character's rows hold: a state changed without a save is not written.
+    private byte savedState = NO_SAVED_STATE;
+
     /**
      * boolean flag letting QuestStateManager know to exit quest when cleaning up
      */
@@ -85,6 +93,32 @@ public class QuestState {
         this.player = player;
         this.state = state;
         player.setQuestState(this);
+    }
+
+    void stored() {
+        savedState = state;
+    }
+
+    public List<CharacterQuestVariable> rows(UUID characterId) {
+        final List<CharacterQuestVariable> rows = new ArrayList<>();
+        if (savedState != NO_SAVED_STATE) {
+            rows.add(row(characterId, Quest.STATE_VARIABLE, State.getStateName(savedState)));
+        }
+        if (vars != null) {
+            vars.forEach((name, value) -> rows.add(row(characterId, name, value.isEmpty() ? null : value)));
+        }
+        return rows;
+    }
+
+    private CharacterQuestVariable row(UUID characterId, String name, String content) {
+        return CharacterQuestVariable.builder()
+                .id(CharacterQuestVariable.Key.builder()
+                        .characterId(characterId)
+                        .questName(questName)
+                        .name(name)
+                        .build())
+                .content(content)
+                .build();
     }
 
     /**
@@ -138,14 +172,9 @@ public class QuestState {
             return;
         }
 
-        final boolean newQuest = isCreated();
         this.state = state;
         if (saveInDb) {
-            if (newQuest) {
-                Quest.createQuestInDb(this);
-            } else {
-                Quest.updateQuestInDb(this);
-            }
+            savedState = state;
         }
 
         player.sendPacket(new QuestList(player));
@@ -205,11 +234,6 @@ public class QuestState {
         }
 
         final String old = vars.put(variable, newValue);
-        if (old != null) {
-            Quest.updateQuestVarInDb(this, variable, newValue);
-        } else {
-            Quest.createQuestVarInDb(this, variable, newValue);
-        }
 
         if (COND_VAR.equals(variable)) {
             try {
@@ -337,8 +361,6 @@ public class QuestState {
             if (COND_VAR.equals(variable)) {
                 cond = 0;
             }
-
-            Quest.deleteQuestVarInDb(this, variable);
         }
     }
 
@@ -588,7 +610,6 @@ public class QuestState {
         // Clean registered quest items.
         getQuest().removeRegisteredQuestItems(player);
 
-        Quest.deleteQuestInDb(this, repeatable);
         if (repeatable) {
             player.delQuestState(questName);
             player.sendPacket(new QuestList(player));

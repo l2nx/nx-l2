@@ -27,6 +27,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -249,12 +250,29 @@ class WorldMailParticipantsTest {
         }
 
         @Test
+        void beginTransaction_shouldRefuse_whileTheCharacterWaitsInALinkedSave() {
+            final UUID otherId = EntityIds.next();
+            final AtomicBoolean begun = new AtomicBoolean(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.inFlightAggregates().tryBegin(otherId);
+                WorldPartition.writeBehind().link(List.of(characterId, otherId), List.of());
+            });
+            WorldLoopExtension.runInPass(() -> begun.set(participants.beginTransaction(characterId)));
+
+            assertThat(begun).isFalse();
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.inFlightAggregates().isInFlight(characterId)))
+                    .isFalse();
+        }
+
+        @Test
         void endTransaction_shouldReleaseTheWorkWaitingForTheCharacter() {
             final AtomicBoolean saved = new AtomicBoolean();
 
             WorldLoopExtension.runInPass(() -> {
                 participants.beginTransaction(characterId);
-                WorldPartition.inFlightCharacters().whenIdle(characterId, () -> saved.set(true));
+                WorldPartition.inFlightAggregates().whenIdle(characterId, () -> saved.set(true));
             });
             assertThat(saved).isFalse();
 

@@ -49,7 +49,7 @@ public class AdminInstanceZone implements IAdminCommandHandler {
                 final Player player = World.getPlayer(st.nextToken());
                 final int instanceId = Integer.parseInt(st.nextToken());
                 final String name = InstanceManager.getInstance().getInstanceIdName(instanceId);
-                InstanceManager.getInstance().deleteInstanceTime(player.getObjectId(), instanceId);
+                InstanceManager.getInstance().deleteInstanceTime(player, instanceId);
                 activeChar.sendSysMessage("Instance zone " + name + " cleared for player " + player.getName());
                 player.sendMessage("Admin cleared instance zone " + name + " for you");
                 return true;
@@ -96,8 +96,7 @@ public class AdminInstanceZone implements IAdminCommandHandler {
     }
 
     private void display(Player player, Player activeChar) {
-        final Map<Integer, Long> instanceTimes =
-                InstanceManager.getInstance().getAllInstanceTimes(player.getObjectId());
+        final Map<Integer, Long> instanceTimes = InstanceManager.getInstance().getAllInstanceTimes(player);
         final StringBuilder html = new StringBuilder(500 + (instanceTimes.size() * 200));
         html.append(
                 "<html><center><table width=260><tr><td width=40><button value=\"Main\" action=\"bypass admin_admin\" width=40 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td width=180><center>Character Instances</center></td><td width=40><button value=\"Back\" action=\"bypass -h admin_current_player\" width=40 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr></table><br><font color=\"LEVEL\">Instances for "

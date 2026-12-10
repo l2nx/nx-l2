@@ -6,76 +6,46 @@ package app.l2nx.highfive.integration.repository.pet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
-import app.l2nx.highfive.repository.pet.model.SummonEffectRow;
+import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class SummonSkillSaveRepositoryTest extends RepositoryTest {
-    private static final int SUMMON_CAT = 1111;
-    private static final SummonEffectRow HASTE = effect(1086, 2, 60_000L);
-    private static final SummonEffectRow TOGGLE = effect(1004, 1, null);
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
-    private final SummonSkillSaveRepository repository = new SummonSkillSaveRepository(JDBC, JDBC_TEMPLATE, registry);
+    private final SummonSkillSaveRepository repository = DATA.repository(SummonSkillSaveRepository.class);
 
-    @Nested
-    class ReplaceAll {
-        @Test
-        void replaceAll_shouldKeepListOrderPerClassIndex() {
-            final int owner = registry.handleOf(insertCharacter());
-            repository.replaceAll(owner, 1, SUMMON_CAT, List.of(HASTE));
-
-            TRANSACTIONS.executeWithoutResult(
-                    status -> repository.replaceAll(owner, 0, SUMMON_CAT, List.of(TOGGLE, HASTE)));
-
-            assertThat(repository.findAll(owner, 0, SUMMON_CAT)).containsExactly(TOGGLE, HASTE);
-            assertThat(repository.findAll(owner, 1, SUMMON_CAT)).containsExactly(HASTE);
-        }
-
-        @Test
-        void replaceAll_shouldKeepLastDuplicate() {
-            final int owner = registry.handleOf(insertCharacter());
-            final SummonEffectRow shorter =
-                    HASTE.toBuilder().remainingMillis(1000L).build();
-
-            repository.replaceAll(owner, 0, SUMMON_CAT, List.of(HASTE, shorter));
-
-            assertThat(repository.findAll(owner, 0, SUMMON_CAT)).containsExactly(shorter);
-        }
-    }
-
-    @Nested
-    class FindAll {
-        @Test
-        void findAll_shouldBeEmpty_whenOtherSummonSkill() {
-            final int owner = registry.handleOf(insertCharacter());
-            repository.replaceAll(owner, 0, SUMMON_CAT, List.of(HASTE));
-
-            assertThat(repository.findAll(owner, 0, 1332)).isEmpty();
-        }
-    }
-
-    @Nested
-    class DeleteAll {
-        @Test
-        void deleteAll_shouldRemoveEffectsOfTheServitor() {
-            final int owner = registry.handleOf(insertCharacter());
-            repository.replaceAll(owner, 0, SUMMON_CAT, List.of(HASTE, TOGGLE));
-
-            repository.deleteAll(owner, 0, SUMMON_CAT);
-
-            assertThat(repository.findAll(owner, 0, SUMMON_CAT)).isEmpty();
-        }
-    }
-
-    private static SummonEffectRow effect(int skillId, int skillLevel, Long remainingMillis) {
-        return SummonEffectRow.builder()
-                .skillId(skillId)
-                .skillLevel(skillLevel)
-                .remainingMillis(remainingMillis)
-                .tickPhaseMillis(0)
+    private static CharacterSummonSkillSave save(UUID characterId, int classIndex, int skillId, int buffIndex) {
+        return CharacterSummonSkillSave.builder()
+                .id(CharacterSummonSkillSave.Key.builder()
+                        .characterId(characterId)
+                        .classIndex(classIndex)
+                        .summonSkillId(1129)
+                        .skillId(skillId)
+                        .skillLevel(1)
+                        .build())
+                .remainingMs(null)
+                .tickPhaseMs(0)
+                .buffIndex(buffIndex)
                 .build();
+    }
+
+    @Nested
+    class FindAllByCharacterId {
+        @Test
+        void findAllByCharacterId_shouldReadTheEffectsInTheOrderTheyAreAppliedIn() {
+            final UUID characterId = insertCharacter();
+            final CharacterSummonSkillSave second = save(characterId, 0, 1068, 2);
+            final CharacterSummonSkillSave first = save(characterId, 0, 1040, 1);
+            final CharacterSummonSkillSave otherClass = save(characterId, 1, 1068, 1);
+            DATA.template().insertAll(List.of(second, otherClass, first, save(insertCharacter(), 0, 1068, 1)));
+
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactly(first, second, otherClass);
+        }
     }
 }

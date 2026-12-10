@@ -7,6 +7,7 @@ package app.l2nx.highfive.character;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.repository.CharacterSlots;
 import app.l2nx.highfive.character.view.CharacterListShown;
@@ -42,7 +43,7 @@ public class CharacterService {
     private final BackgroundQueries queries;
     private final IdentityRegistry registry;
 
-    CharacterService(CharacterSlots slots, BackgroundQueries queries, IdentityRegistry registry) {
+    public CharacterService(CharacterSlots slots, BackgroundQueries queries, IdentityRegistry registry) {
         this.slots = slots;
         this.queries = queries;
         this.registry = registry;
@@ -74,22 +75,54 @@ public class CharacterService {
     private void list(GameClient client, Consumer<List<CharacterSummary>> onListed) {
         final UUID accountId = client.getAccountId();
         client.session().hold();
-        queries.run(
-                () -> slots.findByAccount(accountId),
-                WorldPartition::offer,
-                stored -> {
-                    try {
-                        onListed.accept(build(stored));
-                    } catch (RuntimeException e) {
-                        failed(client, accountId, e);
-                    } finally {
-                        client.session().release();
-                    }
-                },
-                failure -> {
-                    failed(client, accountId, failure);
-                    client.session().release();
-                });
+        afterWrites(
+                accountId,
+                () -> queries.run(
+                        () -> slots.findByAccount(accountId),
+                        WorldPartition::offer,
+                        stored -> {
+                            try {
+                                onListed.accept(build(stored));
+                            } catch (RuntimeException e) {
+                                failed(client, accountId, e);
+                            } finally {
+                                client.session().release();
+                            }
+                        },
+                        failure -> {
+                            failed(client, accountId, failure);
+                            client.session().release();
+                        }));
+    }
+
+    /**
+     * Runs the read once no character of the account has a write in flight, or a logout or creation save would be
+     * listed with its old rows. Each end is rechecked on the next pass: work queued behind the write starts then.
+     */
+    private static void afterWrites(UUID accountId, Runnable read) {
+        final List<UUID> written = WorldPartition.inFlightAggregates().aggregates().stream()
+                .filter(aggregateId -> isCharacterOf(accountId, aggregateId))
+                .toList();
+        whenIdle(written, read);
+    }
+
+    private static void whenIdle(List<UUID> characterIds, Runnable read) {
+        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+        for (UUID characterId : characterIds) {
+            if (inFlight.isInFlight(characterId)) {
+                inFlight.whenIdle(characterId, () -> WorldPartition.loop().execute(() -> whenIdle(characterIds, read)));
+                return;
+            }
+        }
+        read.run();
+    }
+
+    private static boolean isCharacterOf(UUID accountId, UUID aggregateId) {
+        return WorldPartition.writeBehind()
+                .find(aggregateId)
+                .filter(aggregate -> aggregate instanceof CharacterAggregate character
+                        && accountId.equals(character.player().getAccountId()))
+                .isPresent();
     }
 
     private static void failed(GameClient client, UUID accountId, RuntimeException failure) {

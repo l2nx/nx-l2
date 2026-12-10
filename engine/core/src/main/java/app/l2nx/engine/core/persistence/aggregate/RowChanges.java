@@ -1,0 +1,62 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.engine.core.persistence.aggregate;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import lombok.Builder;
+
+/**
+ * A saved key that disappeared is a delete of its saved row, or, when the row moved to another aggregate, a release:
+ * it leaves the saved-rows without a write.
+ */
+@Builder(toBuilder = true)
+public record RowChanges<K, R>(Map<K, R> inserts, Map<K, R> updates, Map<K, R> deletes, Set<K> releases) {
+    public RowChanges {
+        inserts = Map.copyOf(inserts);
+        updates = Map.copyOf(updates);
+        deletes = Map.copyOf(deletes);
+        releases = Set.copyOf(releases);
+    }
+
+    public static <K, R> RowChanges<K, R> of(Map<K, R> saved, Map<K, R> current) {
+        return of(saved, current, key -> true);
+    }
+
+    /** @param destroyed whether a saved key that disappeared is deleted rather than released */
+    public static <K, R> RowChanges<K, R> of(Map<K, R> saved, Map<K, R> current, Predicate<K> destroyed) {
+        final Map<K, R> inserts = new HashMap<>();
+        final Map<K, R> updates = new HashMap<>();
+        current.forEach((key, row) -> {
+            final R savedRow = saved.get(key);
+            if (savedRow == null) {
+                inserts.put(key, row);
+            } else if (!row.equals(savedRow)) {
+                updates.put(key, row);
+            }
+        });
+        final Map<K, R> deletes = new HashMap<>();
+        final Set<K> releases = new HashSet<>();
+        saved.forEach((key, row) -> {
+            if (current.containsKey(key)) {
+                return;
+            }
+            if (destroyed.test(key)) {
+                deletes.put(key, row);
+            } else {
+                releases.add(key);
+            }
+        });
+        return new RowChanges<>(inserts, updates, deletes, releases);
+    }
+
+    /** Whether the save has nothing to write; releases need no write. */
+    public boolean isEmpty() {
+        return inserts.isEmpty() && updates.isEmpty() && deletes.isEmpty();
+    }
+}

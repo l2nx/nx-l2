@@ -249,7 +249,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
 
                 final Long reentertime = InstanceManager.getInstance()
                         .getInstanceTime(
-                                groupMembers.getObjectId(),
+                                groupMembers,
                                 (is83 ? TEMPLATE_ID_83 : isNight ? TEMPLATE_ID_60_NIGHT : TEMPLATE_ID_60));
                 if (ClockBridge.wallMillis() < reentertime) {
                     broadcastSystemMessage(player, groupMembers, SystemMessageId.C1_MAY_NOT_RE_ENTER_YET, true);

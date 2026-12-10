@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
  * Clan Trader AI.
@@ -54,8 +55,10 @@ public class ClanTrader extends Script {
 
     private String giveReputation(Npc npc, Player player, int count, int itemId, int itemCount) {
         if (getQuestItemsCount(player, itemId) >= itemCount) {
-            takeItems(player, itemId, itemCount);
-            player.getClan().addReputationScore(count);
+            WorldPartition.writeBehind().move(() -> {
+                takeItems(player, itemId, itemCount);
+                player.getClan().addReputationScore(count);
+            });
 
             final SystemMessage sm =
                     new SystemMessage(SystemMessageId.YOUR_CLAN_HAS_ADDED_1S_POINTS_TO_ITS_CLAN_REPUTATION_SCORE);

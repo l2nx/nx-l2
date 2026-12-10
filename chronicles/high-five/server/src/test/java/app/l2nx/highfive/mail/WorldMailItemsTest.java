@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -18,6 +17,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.mail.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
@@ -69,7 +70,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -85,8 +85,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.slf4j.LoggerFactory;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -132,22 +130,17 @@ class WorldMailItemsTest {
     @BeforeEach
     void setUp() {
         new IdManager(registry);
-        final TransactionTemplate transactions = mock(TransactionTemplate.class);
-        doAnswer(invocation -> {
-                    invocation.<Consumer<TransactionStatus>>getArgument(0).accept(null);
-                    return null;
-                })
-                .when(transactions)
-                .executeWithoutResult(any());
         new ItemManager(
                 itemRows,
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                transactions,
-                mock(WorldMail.class));
+                registry,
+                mock(WorldMail.class),
+                mock(BackgroundQueries.class));
 
         when(player.getObjectId()).thenReturn(handle);
+        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId));
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
         when(player.getInventoryLimit()).thenReturn(10);
@@ -353,12 +346,16 @@ class WorldMailItemsTest {
                 items[0] = stored(SWORD_ID, 1);
                 items[1] = stored(ARROW_ID, 10);
                 items[2] = stored(Inventory.ADENA_ID, 1_000);
-                mailItems.applyOutgoing(reserved(
+                mailItems.applyOutgoing(
+                        reserved(
+                                List.of(
+                                        new ItemCount(items[0].getObjectId(), 1),
+                                        new ItemCount(items[1].getObjectId(), 4),
+                                        new ItemCount(items[2].getObjectId(), 300)),
+                                100),
                         List.of(
-                                new ItemCount(items[0].getObjectId(), 1),
-                                new ItemCount(items[1].getObjectId(), 4),
-                                new ItemCount(items[2].getObjectId(), 300)),
-                        100));
+                                committed(items[1], ARROW_ID, 6, ItemLocation.INVENTORY),
+                                committed(items[2], Inventory.ADENA_ID, 600, ItemLocation.INVENTORY)));
                 return new long[] {
                     inventory.getInventoryItemCount(SWORD_ID, -1),
                     inventory.getInventoryItemCount(ARROW_ID, -1),
@@ -376,9 +373,13 @@ class WorldMailItemsTest {
             final Item[] arrows = new Item[1];
             final Object[] actual = WorldLoopExtension.callInPass(() -> {
                 arrows[0] = inventory.addItem(ItemProcessType.NONE, ARROW_ID, 10, null, null);
-                stored(Inventory.ADENA_ID, 1_000);
+                final Item adena = stored(Inventory.ADENA_ID, 1_000);
                 final boolean before = arrows[0].hasRow();
-                mailItems.applyOutgoing(reserved(List.of(new ItemCount(arrows[0].getObjectId(), 4)), 100));
+                mailItems.applyOutgoing(
+                        reserved(List.of(new ItemCount(arrows[0].getObjectId(), 4)), 100),
+                        List.of(
+                                committed(arrows[0], ARROW_ID, 6, ItemLocation.INVENTORY),
+                                committed(adena, Inventory.ADENA_ID, 900, ItemLocation.INVENTORY)));
                 return new Object[] {before, arrows[0].hasRow(), arrows[0].getCount()};
             });
 
@@ -391,10 +392,11 @@ class WorldMailItemsTest {
             final Item[] arrows = new Item[2];
             final long actual = WorldLoopExtension.callInPass(() -> {
                 arrows[0] = stored(ARROW_ID, 10);
-                stored(Inventory.ADENA_ID, 1_000);
+                final Item adena = stored(Inventory.ADENA_ID, 1_000);
                 final Reservation reservation = reserved(List.of(new ItemCount(arrows[0].getObjectId(), 10)), 100);
                 inventory.addItem(ItemProcessType.NONE, ARROW_ID, 5, null, null);
-                mailItems.applyOutgoing(reservation);
+                mailItems.applyOutgoing(
+                        reservation, List.of(committed(adena, Inventory.ADENA_ID, 900, ItemLocation.INVENTORY)));
                 arrows[1] = inventory.getItemByItemId(ARROW_ID);
                 return arrows[1].getCount();
             });
@@ -417,10 +419,14 @@ class WorldMailItemsTest {
                 actual = WorldLoopExtension.callInPass(() -> {
                     arrows[0] = stored(ARROW_ID, 10);
                     itemId[0] = registry.idOf(arrows[0].getObjectId());
-                    stored(Inventory.ADENA_ID, 1_000);
+                    final Item adena = stored(Inventory.ADENA_ID, 1_000);
                     final Reservation reservation = reserved(List.of(new ItemCount(arrows[0].getObjectId(), 4)), 100);
                     arrows[0].setCount(3);
-                    mailItems.applyOutgoing(reservation);
+                    mailItems.applyOutgoing(
+                            reservation,
+                            List.of(
+                                    committed(arrows[0], ARROW_ID, 6, ItemLocation.INVENTORY),
+                                    committed(adena, Inventory.ADENA_ID, 900, ItemLocation.INVENTORY)));
                     return inventory.getInventoryItemCount(ARROW_ID, -1);
                 });
             } finally {
@@ -434,6 +440,26 @@ class WorldMailItemsTest {
                 assertThat(event.getLevel()).isEqualTo(Level.ERROR);
                 assertThat(event.getFormattedMessage()).contains(itemId[0].toString(), "3 left", "4 to take");
             });
+        }
+
+        @Test
+        void applyOutgoing_shouldTakeTheCommittedVersions_intoTheRowsThatStay() {
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                final Item arrows = stored(ARROW_ID, 10);
+                final Item adena = stored(Inventory.ADENA_ID, 1_000);
+                mailItems.applyOutgoing(
+                        reserved(List.of(new ItemCount(arrows.getObjectId(), 4)), 100),
+                        List.of(
+                                committed(arrows, ARROW_ID, 6, ItemLocation.INVENTORY).toBuilder()
+                                        .version(2)
+                                        .build(),
+                                committed(adena, Inventory.ADENA_ID, 900, ItemLocation.INVENTORY).toBuilder()
+                                        .version(3)
+                                        .build()));
+                return new long[] {arrows.getVersion(), adena.getVersion()};
+            });
+
+            assertThat(actual).containsExactly(2, 3);
         }
     }
 
@@ -497,7 +523,7 @@ class WorldMailItemsTest {
                 final IncomingTargets targets = targets(List.of(snapshot(ARROW_ID, 5), snapshot(SWORD_ID, 1)), 700);
                 final Item arrows = inventory.addItem(ItemProcessType.NONE, ARROW_ID, 3, null, null);
                 final boolean pending = arrows.isPending();
-                arrows.updateDatabase(true);
+                arrows.saveUnheld();
                 final Item destroyed = inventory.destroyItem(ItemProcessType.NONE, arrows, null, null);
                 mailItems.release(targets);
                 return new Object[] {targets.newStackTemplates(), pending, destroyed, arrows.isPending()};
@@ -572,6 +598,38 @@ class WorldMailItemsTest {
     @Nested
     class ApplyIncoming {
         @Test
+        void applyIncoming_shouldTakeTheCommittedVersions_intoTheHeldAndTheNewItems() {
+            final UUID swordId = EntityIds.next();
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                final Item arrows = stored(ARROW_ID, 10);
+                final IncomingTargets targets = targets(List.of(snapshot(ARROW_ID, 5)), 0);
+                mailItems.applyIncoming(
+                        targets,
+                        List.of(
+                                committed(arrows, ARROW_ID, 15, ItemLocation.INVENTORY).toBuilder()
+                                        .version(5)
+                                        .build(),
+                                MailItemRow.builder()
+                                        .itemId(swordId)
+                                        .ownerId(characterId)
+                                        .location(ItemLocation.INVENTORY)
+                                        .locationSlot(0)
+                                        .itemTemplateId(SWORD_ID)
+                                        .count(1)
+                                        .elementals(List.of())
+                                        .arrived(1L)
+                                        .version(2)
+                                        .build()));
+                return new long[] {
+                    arrows.getVersion(),
+                    inventory.getItemByObjectId(registry.handleOf(swordId)).getVersion()
+                };
+            });
+
+            assertThat(actual).containsExactly(5, 2);
+        }
+
+        @Test
         void applyIncoming_shouldMergeByWhatTheRowTook_whenTheStackChangedMeanwhile() {
             final Item[] arrows = new Item[1];
             final long actual = WorldLoopExtension.callInPass(() -> {
@@ -623,6 +681,7 @@ class WorldMailItemsTest {
                                         .value(60)
                                         .build()))
                                 .arrived(1L)
+                                .version(1)
                                 .build()));
                 return inventory.getItemByObjectId(registry.handleOf(itemId));
             });
@@ -747,6 +806,7 @@ class WorldMailItemsTest {
                 .count(count)
                 .location(location)
                 .mana(-1)
+                .version(1)
                 .build();
     }
 
@@ -758,6 +818,7 @@ class WorldMailItemsTest {
                 .itemTemplateId(itemTemplateId)
                 .count(count)
                 .elementals(List.of())
+                .version(1)
                 .build();
     }
 

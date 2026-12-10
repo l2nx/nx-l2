@@ -32,7 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutRegister;
@@ -41,18 +41,21 @@ import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import java.util.Map;
+import java.util.UUID;
 
-@Slf4j
 @SingleWriter
 public class Shortcuts {
     private static final int MAX_SHORTCUTS_PER_BAR = 12;
     private final Player owner;
     // Registration order is the order of the client's shortcut list.
     private final Int2ObjectLinkedOpenHashMap<Shortcut> shortcuts = new Int2ObjectLinkedOpenHashMap<>();
+    // The shortcuts of the classes not active, by class index.
+    private final Map<Integer, List<Shortcut>> otherClasses = new HashMap<>();
 
     public Shortcuts(Player owner) {
         this.owner = owner;
@@ -86,30 +89,9 @@ public class Shortcuts {
             }
 
             shortcut.setSharedReuseGroup(item.getSharedReuseGroup());
-            // A new item reaches the database lazily; the stored shortcut references its row.
-            item.updateDatabase(true);
         }
 
         shortcuts.put(shortcut.getSlot() + (shortcut.getPage() * MAX_SHORTCUTS_PER_BAR), shortcut);
-        registerShortcutInDb(shortcut);
-    }
-
-    private void registerShortcutInDb(Shortcut shortcut) {
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .saveShortcut(
-                            owner.getObjectId(),
-                            owner.getClassIndex(),
-                            CharacterShortcut.builder()
-                                    .slot(shortcut.getSlot())
-                                    .page(shortcut.getPage())
-                                    .type(shortcut.getType())
-                                    .id(shortcut.getId())
-                                    .level(shortcut.getLevel())
-                                    .build());
-        } catch (DataAccessException e) {
-            log.warn("Could not store character shortcut: {}", e.getMessage(), e);
-        }
     }
 
     public void deleteShortcut(int slot, int page) {
@@ -119,7 +101,6 @@ public class Shortcuts {
             return;
         }
 
-        deleteShortcutFromDb(old);
         if (old.getType() == ShortcutType.ITEM) {
             final Item item = owner.getInventory().getItemIncludingPending(old.getId());
             if ((item != null) && (item.getItemType() == EtcItemType.SHOT) && owner.removeAutoSoulShot(item.getId())) {
@@ -149,35 +130,84 @@ public class Shortcuts {
         }
     }
 
-    private void deleteShortcutFromDb(Shortcut shortcut) {
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .deleteShortcut(owner.getObjectId(), owner.getClassIndex(), shortcut.getSlot(), shortcut.getPage());
-        } catch (DataAccessException e) {
-            log.warn("Could not delete character shortcut: {}", e.getMessage(), e);
-        }
+    public void keepClass(int classIndex, List<CharacterShortcut> stored) {
+        WorldPartition.checkOwner();
+        otherClasses.put(classIndex, shortcutsOf(stored));
     }
 
-    public boolean restoreMe() {
+    public void forgetClass(int classIndex) {
         WorldPartition.checkOwner();
-        try {
-            restore(PlayerPersistenceManager.getInstance().findShortcuts(owner.getObjectId(), owner.getClassIndex()));
-        } catch (DataAccessException e) {
-            log.warn("Could not restore character shortcuts: {}", e.getMessage(), e);
-            return false;
-        }
+        otherClasses.remove(classIndex);
+    }
 
-        return true;
+    /** Keeps the shortcuts of the class left and takes those of the class switched to, all in memory. */
+    public void switchClass(int leftClassIndex, int classIndex) {
+        WorldPartition.checkOwner();
+        otherClasses.put(leftClassIndex, List.copyOf(shortcuts.values()));
+        final List<Shortcut> taken = otherClasses.remove(classIndex);
+        apply(taken == null ? List.of() : taken);
     }
 
     public void restore(List<CharacterShortcut> stored) {
         WorldPartition.checkOwner();
+        apply(shortcutsOf(stored));
+    }
+
+    /**
+     * @return the shortcuts of every class; the shortcut of an item the character no longer holds has no row, since
+     *     the item's row is gone or another holder's
+     */
+    public List<CharacterShortcut> rows(UUID characterId, int activeClassIndex) {
+        WorldPartition.checkOwner();
+        final List<CharacterShortcut> rows = new ArrayList<>();
+        addRows(rows, characterId, activeClassIndex, shortcuts.values());
+        otherClasses.forEach((classIndex, classShortcuts) -> addRows(rows, characterId, classIndex, classShortcuts));
+        return rows;
+    }
+
+    private void addRows(List<CharacterShortcut> rows, UUID characterId, int classIndex, Collection<Shortcut> from) {
+        for (Shortcut shortcut : from) {
+            final CharacterShortcut.CharacterShortcutBuilder row = CharacterShortcut.builder()
+                    .id(CharacterShortcut.Key.builder()
+                            .characterId(characterId)
+                            .classIndex(classIndex)
+                            .page(shortcut.getPage())
+                            .slot(shortcut.getSlot())
+                            .build())
+                    .shortcutType(shortcut.getType());
+            if (shortcut.getType() == ShortcutType.ITEM) {
+                owner.findHeldItemId(shortcut.getId())
+                        .ifPresent(itemId -> rows.add(row.itemId(itemId).build()));
+            } else {
+                final boolean leveled = (shortcut.getType() == ShortcutType.SKILL) && (shortcut.getLevel() > 0);
+                rows.add(row.targetId(shortcut.getId())
+                        .skillLevel(leveled ? shortcut.getLevel() : null)
+                        .build());
+            }
+        }
+    }
+
+    // An item without a handle is held by nobody loaded: its shortcut gets handle 0, which no container holds.
+    private static List<Shortcut> shortcutsOf(List<CharacterShortcut> stored) {
+        return stored.stream()
+                .map(row -> new Shortcut(
+                        row.id().slot(),
+                        row.id().page(),
+                        row.shortcutType(),
+                        row.itemId() == null
+                                ? row.targetId()
+                                : IdManager.getInstance()
+                                        .findHandle(row.itemId())
+                                        .orElse(0),
+                        row.skillLevel() == null ? 0 : row.skillLevel(),
+                        1))
+                .toList();
+    }
+
+    private void apply(List<Shortcut> taken) {
         shortcuts.clear();
-        for (CharacterShortcut shortcut : stored) {
-            shortcuts.put(
-                    shortcut.slot() + (shortcut.page() * MAX_SHORTCUTS_PER_BAR),
-                    new Shortcut(
-                            shortcut.slot(), shortcut.page(), shortcut.type(), shortcut.id(), shortcut.level(), 1));
+        for (Shortcut shortcut : taken) {
+            shortcuts.put(shortcut.getSlot() + (shortcut.getPage() * MAX_SHORTCUTS_PER_BAR), shortcut);
         }
 
         try (ScratchBuffers.Snapshot<Shortcut> restored = ScratchBuffers.snapshot(shortcuts.values())) {

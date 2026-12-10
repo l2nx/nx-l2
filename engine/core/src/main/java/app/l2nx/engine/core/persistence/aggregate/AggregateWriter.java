@@ -1,0 +1,291 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.engine.core.persistence.aggregate;
+
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Meter.MeterProvider;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.Builder;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Writes the row-changes of one save on the task executor, all parts in one transaction: a failure rolls back the
+ * whole save and the saved-rows stay. A linked save writes several aggregates and unheld rows in that transaction.
+ */
+@Slf4j
+public final class AggregateWriter {
+    public static final String SAVE = "l2nx.persistence.save";
+    public static final String ROWS = "l2nx.persistence.rows";
+    static final String AGGREGATE_TAG = "aggregate";
+    private static final String LINKED_TYPE = "linked";
+    private static final String OUTCOME_TAG = "outcome";
+    private static final String OP_TAG = "op";
+
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate transactions;
+    private final Executor executor;
+    private final MeterRegistry registry;
+    private final MeterProvider<Timer> saves;
+    private final MeterProvider<Counter> rows;
+
+    public AggregateWriter(
+            JdbcTemplate jdbc, PlatformTransactionManager transactions, Executor executor, MeterRegistry registry) {
+        this.jdbc = jdbc;
+        this.transactions = new TransactionTemplate(transactions);
+        this.transactions.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        this.executor = executor;
+        this.registry = registry;
+        this.saves = Timer.builder(SAVE)
+                .description("Write-behind save transactions of aggregates")
+                .withRegistry(registry);
+        this.rows = Counter.builder(ROWS)
+                .description("Rows written by committed write-behind saves")
+                .withRegistry(registry);
+    }
+
+    /**
+     * Changes are computed on the loop, one per part in the order of {@link Aggregate#parts()}; the outcome is
+     * delivered on {@code resultLoop} with the changes as written, empty when the save failed.
+     */
+    public void write(
+            Aggregate aggregate,
+            List<RowChanges<?, ?>> changes,
+            CommitMode mode,
+            Executor resultLoop,
+            BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
+        submit(Member.diffed(aggregate, changes), mode, resultLoop, onOutcome);
+    }
+
+    /**
+     * Writes the current rows of each part, frozen on the loop, against the rows its reader finds in the database
+     * inside the write's own transaction: the saved-rows may lag a commit whose answer was lost.
+     */
+    public void reconcile(
+            Aggregate aggregate,
+            List<AggregatePart.Frozen<?, ?>> current,
+            CommitMode mode,
+            Executor resultLoop,
+            BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
+        submit(Member.reconciled(aggregate, current), mode, resultLoop, onOutcome);
+    }
+
+    /**
+     * Writes the aggregates and unheld rows a move linked in one transaction with synchronous commit: a crash never
+     * keeps one end of the move without the other. The outcome is empty when the save failed.
+     */
+    void writeLinked(
+            List<Member> members, List<UnheldRow.Write> unheld, Executor resultLoop, Consumer<Written> onOutcome) {
+        submit(
+                Save.builder()
+                        .type(LINKED_TYPE)
+                        .members(members)
+                        .unheld(unheld)
+                        .mode(CommitMode.SYNCHRONOUS)
+                        .build(),
+                resultLoop,
+                onOutcome);
+    }
+
+    private void submit(
+            Member member,
+            CommitMode mode,
+            Executor resultLoop,
+            BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
+        final Save save = Save.builder()
+                .type(member.type())
+                .members(List.of(member))
+                .unheld(List.of())
+                .mode(mode)
+                .build();
+        submit(
+                save,
+                resultLoop,
+                written -> onOutcome.accept(
+                        written.outcome(),
+                        written.changes().isEmpty()
+                                ? List.of()
+                                : written.changes().getFirst()));
+    }
+
+    private void submit(Save save, Executor resultLoop, Consumer<Written> onOutcome) {
+        try {
+            executor.execute(() -> {
+                final Timer.Sample sample = Timer.start(registry);
+                complete(save, sample, run(save), resultLoop, onOutcome);
+            });
+        } catch (RejectedExecutionException e) {
+            log.error("Save of {} not started: the executor is full or stopped", save.describe(), e);
+            complete(save, Timer.start(registry), Written.failed(e), resultLoop, onOutcome);
+        }
+    }
+
+    // An Error is caught too: escaping on the executor it would leave the aggregates in flight for good.
+    private Written run(Save save) {
+        final Written written;
+        try {
+            written = transactions.execute(status -> {
+                if (save.mode() == CommitMode.PERIODIC) {
+                    jdbc.execute("SET LOCAL synchronous_commit = off");
+                }
+                final List<List<RowChanges<?, ?>>> changes =
+                        new ArrayList<>(save.members().size());
+                for (Member member : save.members()) {
+                    changes.add(write(member));
+                }
+                final List<Runnable> committed = new ArrayList<>(save.unheld().size());
+                for (UnheldRow.Write row : save.unheld()) {
+                    committed.add(row.write());
+                }
+                return new Written(new SaveOutcome.Committed(), changes, committed);
+            });
+        } catch (OptimisticLockingFailureException e) {
+            log.warn("Save of {} lost a row to another save and was rolled back", save.describe(), e);
+            return Written.failed(e);
+        } catch (RuntimeException | Error e) {
+            log.error("Save of {} failed and was rolled back", save.describe(), e);
+            return Written.failed(e);
+        }
+        for (int i = 0; i < save.members().size(); i++) {
+            count(save.members().get(i).type(), written.changes().get(i));
+        }
+        return written;
+    }
+
+    private static List<RowChanges<?, ?>> write(Member member) {
+        final List<RowChanges<?, ?>> changes = member.changes().apply(member.parts());
+        final List<RowChanges<?, ?>> upserted = new ArrayList<>(changes.size());
+        for (int i = 0; i < member.parts().size(); i++) {
+            upserted.add(upsert(member.parts().get(i), changes.get(i)));
+        }
+        for (int i = member.parts().size() - 1; i >= 0; i--) {
+            delete(member.parts().get(i), changes.get(i));
+        }
+        return upserted;
+    }
+
+    private void count(String type, List<RowChanges<?, ?>> written) {
+        int upserts = 0;
+        int deletes = 0;
+        for (RowChanges<?, ?> part : written) {
+            upserts += part.inserts().size() + part.updates().size();
+            deletes += part.deletes().size();
+        }
+        rows.withTags(AGGREGATE_TAG, type, OP_TAG, "upsert").increment(upserts);
+        rows.withTags(AGGREGATE_TAG, type, OP_TAG, "delete").increment(deletes);
+    }
+
+    private void complete(
+            Save save, Timer.Sample sample, Written written, Executor resultLoop, Consumer<Written> onOutcome) {
+        sample.stop(saves.withTags(AGGREGATE_TAG, save.type(), OUTCOME_TAG, outcomeTag(written.outcome())));
+        try {
+            resultLoop.execute(() -> onOutcome.accept(written));
+        } catch (RejectedExecutionException e) {
+            log.warn("Outcome of the save of {} not delivered: the loop has stopped", save.describe(), e);
+        }
+    }
+
+    private static String outcomeTag(SaveOutcome outcome) {
+        return switch (outcome) {
+            case SaveOutcome.Committed committed -> "committed";
+            case SaveOutcome.Failed failed -> "failed";
+        };
+    }
+
+    // The changes at a part's index are that part's own changes(), so their types are the part's.
+    @SuppressWarnings("unchecked")
+    private static <K, R> RowChanges<K, R> upsert(AggregatePart<K, R> part, RowChanges<?, ?> changes) {
+        return part.upsert((RowChanges<K, R>) changes);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <K, R> RowChanges<K, R> changesAgainstDatabase(
+            AggregatePart<K, R> part, AggregatePart.Frozen<?, ?> current) {
+        return part.changesAgainstDatabase((AggregatePart.Frozen<K, R>) current);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <K, R> void delete(AggregatePart<K, R> part, RowChanges<?, ?> changes) {
+        part.delete((RowChanges<K, R>) changes);
+    }
+
+    /**
+     * One aggregate of a save, taken on the loop so the executor reads nothing of the aggregate itself; {@code changes}
+     * runs inside the transaction.
+     */
+    @Builder(toBuilder = true)
+    record Member(
+            UUID id,
+            String type,
+            List<AggregatePart<?, ?>> parts,
+            Function<List<AggregatePart<?, ?>>, List<RowChanges<?, ?>>> changes) {
+        /** @param changes computed on the loop against the saved-rows */
+        static Member diffed(Aggregate aggregate, List<RowChanges<?, ?>> changes) {
+            return of(aggregate, parts -> changes);
+        }
+
+        /** @param current the rows of each part, diffed against the database inside the transaction */
+        static Member reconciled(Aggregate aggregate, List<AggregatePart.Frozen<?, ?>> current) {
+            return of(aggregate, parts -> {
+                final List<RowChanges<?, ?>> changes = new ArrayList<>(parts.size());
+                for (int i = 0; i < parts.size(); i++) {
+                    changes.add(changesAgainstDatabase(parts.get(i), current.get(i)));
+                }
+                return changes;
+            });
+        }
+
+        private static Member of(
+                Aggregate aggregate, Function<List<AggregatePart<?, ?>>, List<RowChanges<?, ?>>> changes) {
+            return Member.builder()
+                    .id(aggregate.id())
+                    .type(aggregate.type())
+                    .parts(aggregate.parts())
+                    .changes(changes)
+                    .build();
+        }
+    }
+
+    /** @param type the {@code aggregate} tag of the save meter: the member's type, or {@code linked} */
+    @Builder(toBuilder = true)
+    private record Save(String type, List<Member> members, List<UnheldRow.Write> unheld, CommitMode mode) {
+        private String describe() {
+            final String members = this.members.stream()
+                    .map(member -> member.type() + " " + member.id())
+                    .collect(Collectors.joining(", "));
+            if (unheld.isEmpty()) {
+                return members;
+            }
+            return this.members.isEmpty()
+                    ? unheld.size() + " unheld rows"
+                    : members + " with " + unheld.size() + " unheld rows";
+        }
+    }
+
+    /**
+     * @param changes per member, in the order of the save
+     * @param unheld what the loop applies for each unheld row once the save committed
+     */
+    @Builder(toBuilder = true)
+    record Written(SaveOutcome outcome, List<List<RowChanges<?, ?>>> changes, List<Runnable> unheld) {
+        static Written failed(Throwable cause) {
+            return new Written(new SaveOutcome.Failed(cause), List.of(), List.of());
+        }
+    }
+}

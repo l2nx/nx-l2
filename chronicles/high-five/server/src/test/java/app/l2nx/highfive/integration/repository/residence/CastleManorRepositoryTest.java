@@ -12,7 +12,6 @@ import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.repository.residence.CastleManorRepository;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.ListAssert;
 import org.assertj.core.groups.Tuple;
@@ -92,109 +91,30 @@ class CastleManorRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class ReplaceNextProductions {
+    class ReplaceCastle {
         @Test
-        void replaceNextProductions_shouldKeepCurrentPeriod() {
-            final int castleId = CASTLE_IDS.incrementAndGet();
-            insertProduction(castleId, 5016, false, 10);
-            insertProduction(castleId, 5017, true, 10);
-
-            repository.replaceNextProductions(castleId, List.of(new SeedProduction(5018, 5, 60, 7)));
-
-            assertProductions(repository.findProductions(castleId, true)).containsExactly(tuple(5018, 5L, 7L, 60L));
-            assertProductions(repository.findProductions(castleId, false)).hasSize(1);
-        }
-    }
-
-    @Nested
-    class ReplaceNextProcurements {
-        @Test
-        void replaceNextProcurements_shouldKeepCurrentPeriod() {
-            final int castleId = CASTLE_IDS.incrementAndGet();
-            insertProcurement(castleId, 5073, false, 10);
-            insertProcurement(castleId, 5074, true, 10);
-
-            repository.replaceNextProcurements(castleId, List.of(new CropProcure(5075, 8, 1, 9, 90)));
-
-            assertProcurements(repository.findProcurements(castleId, true))
-                    .containsExactly(tuple(5075, 8L, 9L, 90L, 1));
-            assertProcurements(repository.findProcurements(castleId, false)).hasSize(1);
-        }
-    }
-
-    @Nested
-    class UpdateCurrentProductionAmounts {
-        @Test
-        void updateCurrentProductionAmounts_shouldLeaveNextPeriod() {
-            final int castleId = CASTLE_IDS.incrementAndGet();
-            insertProduction(castleId, 5016, false, 10);
-            insertProduction(castleId, 5016, true, 10);
-
-            repository.updateCurrentProductionAmounts(castleId, List.of(new SeedProduction(5016, 3, 50, 100)));
-
-            assertProductions(repository.findProductions(castleId, false)).containsExactly(tuple(5016, 3L, 100L, 50L));
-            assertProductions(repository.findProductions(castleId, true)).containsExactly(tuple(5016, 10L, 100L, 50L));
-        }
-    }
-
-    @Nested
-    class UpdateCurrentProcurementAmounts {
-        @Test
-        void updateCurrentProcurementAmounts_shouldLeaveNextPeriod() {
-            final int castleId = CASTLE_IDS.incrementAndGet();
-            insertProcurement(castleId, 5073, false, 10);
-            insertProcurement(castleId, 5073, true, 10);
-
-            repository.updateCurrentProcurementAmounts(castleId, List.of(new CropProcure(5073, 4, 2, 200, 70)));
-
-            assertProcurements(repository.findProcurements(castleId, false))
-                    .containsExactly(tuple(5073, 4L, 200L, 70L, 2));
-            assertProcurements(repository.findProcurements(castleId, true))
-                    .containsExactly(tuple(5073, 10L, 200L, 70L, 2));
-        }
-    }
-
-    @Nested
-    class ReplaceAll {
-        @Test
-        void replaceAll_shouldReplaceManorOfEveryCastle() {
+        void replaceCastle_shouldReplaceBothPeriodsOfThatCastleOnly() {
             final int castleId = CASTLE_IDS.incrementAndGet();
             final int otherCastleId = CASTLE_IDS.incrementAndGet();
+            insertProduction(castleId, 5018, false, 10);
+            insertProcurement(castleId, 5075, true, 10);
             insertProduction(otherCastleId, 5016, false, 10);
             insertProcurement(otherCastleId, 5073, true, 10);
 
-            repository.replaceAll(
-                    Map.of(castleId, List.of(new SeedProduction(5016, 1, 2, 3))),
-                    Map.of(castleId, List.of(new SeedProduction(5017, 4, 5, 6))),
-                    Map.of(castleId, List.of(new CropProcure(5073, 7, 1, 8, 9))),
-                    Map.of(castleId, List.of(new CropProcure(5074, 10, 2, 11, 12))));
+            repository.replaceCastle(
+                    castleId,
+                    List.of(new SeedProduction(5016, 1, 2, 3)),
+                    List.of(new SeedProduction(5017, 4, 5, 6)),
+                    List.of(new CropProcure(5073, 7, 1, 8, 9)),
+                    List.of());
 
             assertProductions(repository.findProductions(castleId, false)).containsExactly(tuple(5016, 1L, 3L, 2L));
             assertProductions(repository.findProductions(castleId, true)).containsExactly(tuple(5017, 4L, 6L, 5L));
             assertProcurements(repository.findProcurements(castleId, false))
                     .containsExactly(tuple(5073, 7L, 8L, 9L, 1));
-            assertProcurements(repository.findProcurements(castleId, true))
-                    .containsExactly(tuple(5074, 10L, 11L, 12L, 2));
-            assertThat(repository.findProductions(otherCastleId, false)).isEmpty();
-            assertThat(repository.findProcurements(otherCastleId, true)).isEmpty();
-        }
-    }
-
-    @Nested
-    class DeleteByCastle {
-        @Test
-        void deleteByCastle_shouldRemoveBothTablesOfCastleOnly() {
-            final int castleId = CASTLE_IDS.incrementAndGet();
-            final int otherCastleId = CASTLE_IDS.incrementAndGet();
-            insertProduction(castleId, 5016, false, 10);
-            insertProcurement(castleId, 5073, true, 10);
-            insertProduction(otherCastleId, 5016, false, 10);
-
-            repository.deleteByCastle(castleId);
-
-            assertThat(repository.findProductions(castleId, false)).isEmpty();
             assertThat(repository.findProcurements(castleId, true)).isEmpty();
             assertThat(repository.findProductions(otherCastleId, false)).hasSize(1);
+            assertThat(repository.findProcurements(otherCastleId, true)).hasSize(1);
         }
     }
 }

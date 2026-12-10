@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.core.persistence.value.ItemMovement;
@@ -47,15 +48,19 @@ import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
+import app.l2nx.highfive.repository.pet.PetRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import org.assertj.core.groups.Tuple;
@@ -79,11 +84,12 @@ class MailItemRepositoryTest extends RepositoryTest {
     private static final int GM_LEVEL = 8;
 
     private final ManualGameClock clock = new ManualGameClock(NOW, ZoneOffset.UTC);
-    private final ItemRepository itemRepository = new ItemRepository(JDBC, registry);
+    private final ItemRepository itemRepository = new ItemRepository(
+            JDBC, registry, SpringDataJdbc.over(DATA_SOURCE).template(), new PetRepository(JDBC, registry));
     private final ItemAugmentationRepository augmentations = new ItemAugmentationRepository(JDBC, registry);
     private final ItemElementalRepository itemElementals = new ItemElementalRepository(JDBC, JDBC_TEMPLATE, registry);
-    private final MailItemRepository repository =
-            new MailItemRepository(JDBC, clock, itemRepository, augmentations, itemElementals);
+    private final MailItemRepository repository = new MailItemRepository(
+            JDBC, clock, itemRepository, augmentations, itemElementals, new PetRepository(JDBC, registry));
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private final ItemData items = mock(ItemData.class);
     private final AdminData admins = mock(AdminData.class);
@@ -544,6 +550,87 @@ class MailItemRepositoryTest extends RepositoryTest {
     }
 
     @Nested
+    class Versions {
+        @Test
+        void toMail_shouldBumpTheVersionOfEveryRowItChanges_andInsertTheSplitAtOne() {
+            final UUID owner = insertCharacter();
+            final UUID sword = insertItem(owner, SWORD, 1);
+            final UUID arrows = insertItem(owner, ARROW, 100);
+            final UUID mail = insertMail();
+
+            final List<ItemMovement> actual = repository.toMail(
+                    mail,
+                    List.of(
+                            new ReservedItem(state(sword, owner, SWORD, 1), 1),
+                            new ReservedItem(state(arrows, owner, ARROW, 100), 30)));
+
+            assertThat(version(sword)).isEqualTo(2);
+            assertThat(version(arrows)).isEqualTo(2);
+            assertThat(version(actual.get(3).itemId())).isOne();
+        }
+
+        @Test
+        void toCharacter_shouldBumpTheVersionOfEveryRowItChanges_andReturnIt() throws ValueRefusal {
+            final UUID owner = insertCharacter();
+            final UUID stack = insertItem(owner, ARROW, 10);
+            final UUID offlineOwner = insertCharacter();
+            final UUID equipped = insertItem(offlineOwner, ARROW, ItemLocation.PAPERDOLL, 8, 10);
+            final UUID mail = insertMail();
+            insertMailItem(mail, ARROW, 25);
+            final UUID sword = insertMailItem(mail, SWORD, 1);
+            final UUID offlineMail = insertMail();
+            insertMailItem(offlineMail, ARROW, 5);
+
+            final ItemTransfer online =
+                    repository.toCharacter(mail, Holder.inventory(owner), List.of(state(stack, owner, ARROW, 10)));
+            repository.toCharacter(offlineMail, Holder.inventory(offlineOwner), null);
+
+            assertThat(online.rows())
+                    .map(MailItemRow.class::cast)
+                    .extracting(MailItemRow::itemId, MailItemRow::version)
+                    .containsExactlyInAnyOrder(tuple(stack, 2L), tuple(sword, 2L));
+            assertThat(version(stack)).isEqualTo(2);
+            assertThat(version(sword)).isEqualTo(2);
+            assertThat(version(equipped)).isEqualTo(2);
+        }
+
+        @Test
+        void adena_shouldBumpTheVersionOfTheRowItChanges() throws ValueRefusal {
+            final UUID owner = insertCharacter();
+            final UUID online = insertItem(owner, ADENA, 1000);
+            final UUID offlineOwner = insertCharacter();
+            final UUID offline = insertItem(offlineOwner, ADENA, 100);
+
+            final ItemTransfer actual =
+                    repository.adena(Holder.inventory(owner), -300, state(online, owner, ADENA, 1000));
+            repository.adena(Holder.inventory(offlineOwner), 250, null);
+
+            assertThat(actual.rows())
+                    .map(MailItemRow.class::cast)
+                    .extracting(MailItemRow::version)
+                    .containsExactly(2L);
+            assertThat(version(offline)).isEqualTo(2);
+        }
+
+        @Test
+        void toMailOf_shouldBumpTheVersionOfTheMovedRows() {
+            final UUID from = insertMail();
+            final UUID sword = insertMailItem(from, SWORD, 1);
+
+            repository.toMailOf(from, insertMail());
+
+            assertThat(version(sword)).isEqualTo(2);
+        }
+
+        private static long version(UUID itemId) {
+            return JDBC.sql("SELECT version FROM items WHERE id = ?")
+                    .param(itemId)
+                    .query(Long.class)
+                    .single();
+        }
+    }
+
+    @Nested
     class LiveItems {
         @Test
         void liveItemsInMail_shouldCountTheRowsOfTheMail() {
@@ -668,12 +755,12 @@ class MailItemRepositoryTest extends RepositoryTest {
                     .mana(-1)
                     .expiresAt(NOW.plus(Duration.ofHours(1)))
                     .build();
-            final List<ItemElemental> elementals = List.of(
-                    ItemElemental.builder().element((byte) 2).value(40).build(),
-                    ItemElemental.builder().element((byte) -1).value(0).build());
-            itemRepository.insert(registry.handleOf(owner), row);
-            augmentations.save(row.objectId(), 5);
-            itemElementals.replaceAll(row.objectId(), elementals);
+            final List<ItemElemental> elementals =
+                    List.of(ItemElemental.builder().element((byte) 2).value(40).build());
+            itemRepository.save(ItemEntity.of(ItemColumns.of(registry.idOf(row.objectId()), owner, row), 0).toBuilder()
+                    .augmentation(new ItemAugmentation(5))
+                    .elementals(Set.copyOf(elementals))
+                    .build());
             final UUID mailed = EntityIds.next();
 
             repository.toMail(

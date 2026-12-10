@@ -102,6 +102,7 @@ class ClanTableTest {
         bind(FortSiegeManager.class, FortSiegeManager::getInstance, fortSieges);
         bind(IdManager.class, IdManager::getInstance, mock(IdManager.class));
         bind(ItemManager.class, ItemManager::getInstance, mock(ItemManager.class));
+        bind(CharSummonTable.class, CharSummonTable::getInstance, mock(CharSummonTable.class));
         bind(ForumsBBSManager.class, ForumsBBSManager::getInstance, mock(ForumsBBSManager.class));
 
         when(clanRepository.findAllClanIds()).thenReturn(List.of(CLAN_ID, OTHER_CLAN_ID));

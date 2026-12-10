@@ -27,6 +27,10 @@ public record IncomingTargets(
     }
 
     public List<UUID> changedItems(List<ItemMovement> movements) {
+        return changedItems(movements, characterId);
+    }
+
+    static List<UUID> changedItems(List<ItemMovement> movements, UUID characterId) {
         return movements.stream()
                 .filter(movement -> (movement.holderType() != HolderType.MAIL)
                         && movement.holderId().equals(characterId))

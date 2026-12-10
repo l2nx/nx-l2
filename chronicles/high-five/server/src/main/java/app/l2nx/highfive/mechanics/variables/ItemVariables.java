@@ -29,79 +29,48 @@ package app.l2nx.highfive.mechanics.variables;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Map;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
+import java.util.Collection;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 
 /**
+ * The variables of an item, saved with the item's row as its children.
+ *
  * @author UnAfraid, Mobius
  */
 @Slf4j
 @SingleWriter
-public class ItemVariables extends AbstractVariables {
+public class ItemVariables extends Variables {
 
     public static final String TRANSMOG_ID = "transmogId";
 
-    private final int objectId;
-
+    /** Reads the variables of a stored item loaded without them. */
     public ItemVariables(int objectId) {
-        this.objectId = objectId;
-        restoreMe();
-    }
-
-    public ItemVariables(int objectId, Map<String, String> stored) {
-        WorldPartition.checkOwner();
-        this.objectId = objectId;
-        stored.forEach((name, value) -> set(name, value, false));
-        markSaved();
-    }
-
-    public static boolean hasVariables(int objectId) {
         WorldPartition.checkOwner();
         try {
-            return ItemManager.getInstance().hasVariables(objectId);
-        } catch (DataAccessException e) {
-            log.warn("Could not select variables count for: {}", objectId, e);
-            return false;
-        }
-    }
-
-    public boolean restoreMe() {
-        WorldPartition.checkOwner();
-        try {
-            ItemManager.getInstance().findVariables(objectId).forEach((name, value) -> set(name, value, false));
+            ItemManager.getInstance().findVariables(objectId).forEach(this::load);
         } catch (DataAccessException e) {
             log.warn("Could not restore variables for: {}", objectId, e);
-            return false;
-        } finally {
-            markSaved();
         }
-
-        return true;
     }
 
-    @Override
-    protected void persist(Set<String> deleted, Map<String, String> changed) {
-        ItemManager.getInstance().saveVariables(objectId, deleted, changed);
-    }
-
-    @Override
-    protected String variablesKey() {
-        return String.valueOf(objectId);
-    }
-
-    public boolean deleteMe() {
+    public ItemVariables(Collection<ItemVariable> stored) {
         WorldPartition.checkOwner();
-        try {
-            ItemManager.getInstance().deleteVariables(objectId);
-        } catch (DataAccessException e) {
-            log.warn("Could not delete variables for: {}", objectId, e);
-            return false;
-        }
+        stored.forEach(variable -> load(variable.name(), variable.content()));
+    }
 
-        clearValues();
-        clearChangeTracking();
-        return true;
+    /** An empty value is no value and has no row. */
+    public Set<ItemVariable> rows() {
+        WorldPartition.checkOwner();
+        return allValues().entrySet().stream()
+                .map(variable -> ItemVariable.builder()
+                        .name(variable.getKey())
+                        .content(contentOf(variable.getValue()))
+                        .build())
+                .filter(variable -> variable.content() != null)
+                .collect(Collectors.toSet());
     }
 }

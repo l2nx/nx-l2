@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.actor.instance.RiftInvader;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
 import app.l2nx.highfive.repository.item.model.CursedWeaponRow;
@@ -66,6 +67,8 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 public class CursedWeaponsManager {
+    private static final String ROW = "cursed weapon";
+
     private static volatile CursedWeaponsManager instance;
 
     private Map<Integer, CursedWeapon> cursedWeapons = new HashMap<>();
@@ -166,7 +169,6 @@ public class CursedWeaponsManager {
                                 continue;
                             }
 
-                            // Store cursed weapon
                             cursedWeapons.put(id, cw);
                         }
                     }
@@ -195,37 +197,27 @@ public class CursedWeaponsManager {
     }
 
     private void controlPlayers() {
-        // TODO: See comments below...
-        // This entire for loop should NOT be necessary, since it is already handled by
-        // CursedWeapon.endOfLife(). However, if we indeed *need* to duplicate it for safety,
-        // then we'd better make sure that it FULLY cleans up inactive cursed weapons!
-        // Undesired effects result otherwise, such as player with no zariche but with karma
-        // or a lost-child entry in the cursed weapons table, without a corresponding one in items...
-
+        // TODO: remove this loop when CursedWeapon.endOfLife() is shown to clean up inactive weapons on its own.
         for (CursedWeapon cw : cursedWeapons.values()) {
             if (cw.isActivated()) {
                 continue;
             }
 
-            // Do an item check to be sure that the cursed weapon isn't hold by someone
             final int itemId = cw.getItemId();
             itemManager.findAnyOwner(itemId).ifPresent(playerId -> {
-                // A player has the cursed weapon in his inventory ...
                 log.info("PROBLEM : Player {} owns the cursed weapon {} but he shouldn't.", playerId, itemId);
                 removeFromOfflinePlayer(cw, playerId);
 
-                // clean up the cursed weapons table.
                 removeFromDb(itemId);
             });
         }
     }
 
-    /**
-     * Deletes the weapon from an offline holder and gives back the karma and PK count it had before the weapon.
-     */
+    /** Takes the weapon from an offline holder, restores its karma and PK count and deletes the row in one transaction. */
     public void removeFromOfflinePlayer(CursedWeapon cw, int playerId) {
         try {
             transactionTemplate.executeWithoutResult(status -> {
+                cursedWeaponRepository.delete(cw.getItemId());
                 if (itemManager.deleteItems(playerId, cw.getItemId()) != 1) {
                     log.warn("Error while deleting cursed weapon {} from userId {}", cw.getItemId(), playerId);
                 }
@@ -263,23 +255,16 @@ public class CursedWeaponsManager {
 
     public void activate(Player player, Item item) {
         final CursedWeapon cw = cursedWeapons.get(item.getId());
-        if (player.isCursedWeaponEquipped()) // cannot own 2 cursed swords
-        {
+        if (player.isCursedWeaponEquipped()) {
             final CursedWeapon cw2 = cursedWeapons.get(player.getCursedWeaponEquippedId());
 
-            // TODO: give the bonus level in a more appropriate manner.
-            // The following code adds "stageKills" levels. This will also show in the char status.
-            // I do not have enough info to know if the bonus should be shown in the pk count, or if it
-            // should be a full "stageKills" bonus or just the remaining from the current count till the of the current
-            // stage...
-            // This code is a TEMP fix, so that the cursed weapon's bonus level can be observed with as little change in
-            // the code as possible, until proper info arises.
+            // TODO: compute the bonus level properly when the intended pk-count and stage-kills behaviour is known.
             cw2.setNbKills(cw2.getStageKills() - 1);
             cw2.increaseKills();
 
-            // erase the newly obtained cursed weapon
-            cw.setPlayer(player); // NECESSARY in order to find which inventory the weapon is in!
-            cw.endOfLife(); // expire the weapon and clean up.
+            // endOfLife finds the weapon's inventory through the player.
+            cw.setPlayer(player);
+            cw.endOfLife();
         } else {
             cw.activate(player, item);
         }
@@ -315,7 +300,6 @@ public class CursedWeaponsManager {
 
                 final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_S2_MINUTE_S_OF_USAGE_TIME_REMAINING);
                 sm.addString(cw.getName());
-                // sm.addItemName(cw.getItemId());
                 sm.addInt((int) ((cw.getEndTime() - ClockBridge.wallMillis()) / 60000));
                 player.sendPacket(sm);
             }
@@ -332,34 +316,28 @@ public class CursedWeaponsManager {
         return -1;
     }
 
+    /** Inside a move the row goes with the weapon's holder. */
     public void removeFromDb(int itemId) {
-        try {
-            cursedWeaponRepository.delete(itemId);
-        } catch (DataAccessException e) {
-            log.error("Failed to remove data: {}", e.getMessage(), e);
-        }
+        LinkedRecord.write(ROW, itemId, () -> cursedWeaponRepository.delete(itemId));
     }
 
-    /**
-     * Stores an activated weapon and its holder, or deletes the row of a weapon that is not activated.
-     */
+    /** A weapon that is not activated has its row deleted; inside a move the row commits with the holder. */
     public void saveData(CursedWeapon cw) {
-        try {
-            if (cw.isActivated()) {
-                cursedWeaponRepository.save(CursedWeaponRow.builder()
-                        .itemId(cw.getItemId())
-                        .playerId(cw.getPlayerId())
-                        .playerKarma(cw.getPlayerKarma())
-                        .playerPkKills(cw.getPlayerPkKills())
-                        .nbKills(cw.getNbKills())
-                        .endTime(instantOrNull(cw.getEndTime()))
-                        .build());
-            } else {
-                cursedWeaponRepository.delete(cw.getItemId());
-            }
-        } catch (DataAccessException e) {
-            log.error("Failed to save data.", e);
+        final int itemId = cw.getItemId();
+        if (!cw.isActivated()) {
+            removeFromDb(itemId);
+            return;
         }
+
+        final CursedWeaponRow row = CursedWeaponRow.builder()
+                .itemId(itemId)
+                .playerId(cw.getPlayerId())
+                .playerKarma(cw.getPlayerKarma())
+                .playerPkKills(cw.getPlayerPkKills())
+                .nbKills(cw.getNbKills())
+                .endTime(instantOrNull(cw.getEndTime()))
+                .build();
+        LinkedRecord.write(ROW, itemId, () -> cursedWeaponRepository.save(row));
     }
 
     public void saveData() {
@@ -388,11 +366,10 @@ public class CursedWeaponsManager {
         try {
             cursedWeapons.get(itemId).giveSkill();
         } catch (Exception e) {
-            /***/
         }
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static CursedWeaponsManager getInstance() {
         final CursedWeaponsManager current = instance;
         if (current == null) {

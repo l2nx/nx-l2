@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -331,7 +332,10 @@ public class Olympiad extends ListenersContainer {
         }
 
         try {
-            characterVariableRepository.save(noblesId, UNCLAIMED_OLYMPIAD_PASSES_VAR, String.valueOf(points));
+            IdManager.getInstance()
+                    .findId(noblesId)
+                    .ifPresent(characterId -> characterVariableRepository.upsert(
+                            characterId, UNCLAIMED_OLYMPIAD_PASSES_VAR, String.valueOf(points)));
         } catch (DataAccessException e) {
             log.warn("Olympiad System: Couldn't store unclaimed olympiad points to DB!");
         }

@@ -33,6 +33,8 @@ import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.pet.PetRepository;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
@@ -53,7 +55,10 @@ import org.springframework.jdbc.JdbcUpdateAffectedIncorrectNumberOfRowsException
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Runs on the shared {@link JdbcClient}, so inside a value transaction every statement joins its transaction. */
+/**
+ * Statements join the value transaction through the shared {@link JdbcClient}. Every row update bumps its version, so
+ * a save from a memory that has not applied the move fails.
+ */
 @Repository
 @RequiredArgsConstructor
 public class MailItemRepository implements MailItemStore {
@@ -67,13 +72,15 @@ public class MailItemRepository implements MailItemStore {
         """;
     private static final String MOVE_TO_MAIL = """
         UPDATE items
-        SET location = 'MAIL', location_slot = NULL, owner_id = NULL, mail_id = :mailId, count = :count
+        SET location = 'MAIL', location_slot = NULL, owner_id = NULL, mail_id = :mailId, count = :count,
+            version = version + 1
         WHERE id = :id AND owner_id = :ownerId AND location = 'INVENTORY'\
         """;
-    private static final String SET_COUNT = "UPDATE items SET count = :count WHERE id = :id AND owner_id = :ownerId";
+    private static final String SET_COUNT =
+            "UPDATE items SET count = :count, version = version + 1 WHERE id = :id AND owner_id = :ownerId";
     // No adena stack grows past the most a character may hold; the row is left as it is when it would.
     private static final String ADD_COUNT = """
-        UPDATE items SET count = count + :delta
+        UPDATE items SET count = count + :delta, version = version + 1
         WHERE id = :id AND (item_template_id <> :adena OR count + :delta <= :maxAdena)
         RETURNING count\
         """;
@@ -90,7 +97,8 @@ public class MailItemRepository implements MailItemStore {
             "SELECT id, item_template_id, count FROM items WHERE mail_id = ? ORDER BY id FOR UPDATE";
     private static final String MOVE_FROM_MAIL = """
         UPDATE items
-        SET location = :location, location_slot = :locationSlot, owner_id = :ownerId, mail_id = NULL
+        SET location = :location, location_slot = :locationSlot, owner_id = :ownerId, mail_id = NULL,
+            version = version + 1
         WHERE id = :id AND mail_id = :mailId\
         """;
     private static final String DELETE_ITEM = "DELETE FROM items WHERE id = ?";
@@ -105,7 +113,8 @@ public class MailItemRepository implements MailItemStore {
         FOR UPDATE\
         """;
     private static final String MOVE_TO_OTHER_MAIL =
-            "UPDATE items SET mail_id = ? WHERE mail_id = ? RETURNING id, item_template_id, count";
+            "UPDATE items SET mail_id = ?, version = version + 1 WHERE mail_id = ? RETURNING id, item_template_id,"
+                    + " count";
     private static final String COUNT_MAIL_ITEMS = "SELECT count(*) FROM items WHERE mail_id = ?";
     private static final String DELETE_MAIL_ITEMS =
             "DELETE FROM items WHERE mail_id = ? RETURNING id, item_template_id, count";
@@ -116,7 +125,7 @@ public class MailItemRepository implements MailItemStore {
         """;
     private static final String SELECT_ROWS = """
         SELECT i.id, i.owner_id, i.location, i.location_slot, i.item_template_id, i.count, i.enchant_level,
-               i.custom_type1, i.custom_type2, i.mana_left, i.expires_at, a.augmentation_id
+               i.custom_type1, i.custom_type2, i.mana_left, i.expires_at, i.version, a.augmentation_id
         FROM items i
         LEFT JOIN item_augmentations a ON a.item_id = i.id
         WHERE i.id IN (:ids)\
@@ -126,12 +135,15 @@ public class MailItemRepository implements MailItemStore {
         WHERE item_id IN (:ids)
         ORDER BY item_id, element\
         """;
+    private static final String SELECT_VARIABLES =
+            "SELECT item_id, name, content FROM item_variables WHERE item_id IN (:ids)";
 
     private final JdbcClient jdbcClient;
     private final GameClock clock;
     private final ItemRepository itemRepository;
     private final ItemAugmentationRepository augmentations;
     private final ItemElementalRepository elementals;
+    private final PetRepository pets;
 
     @Override
     public Optional<Recipient> findRecipient(String name) {
@@ -418,10 +430,22 @@ public class MailItemRepository implements MailItemStore {
                             .value(rs.getInt("element_value"))
                             .build());
         });
+        final Map<UUID, Map<String, String>> variables = new HashMap<>();
+        jdbcClient.sql(SELECT_VARIABLES).param("ids", itemIds).query(rs -> {
+            variables
+                    .computeIfAbsent(rs.getObject("item_id", UUID.class), id -> new HashMap<>())
+                    .put(rs.getString("name"), rs.getString("content"));
+        });
+        final Map<UUID, PetEntity> petsByItem = pets.findByItems(itemIds);
         final Map<UUID, MailItemRow> rows = new HashMap<>();
         jdbcClient.sql(SELECT_ROWS).param("ids", itemIds).query(rs -> {
             final UUID id = rs.getObject("id", UUID.class);
-            rows.put(id, toRow(rs, elementals.getOrDefault(id, List.of())));
+            rows.put(
+                    id,
+                    toRow(rs, elementals.getOrDefault(id, List.of())).toBuilder()
+                            .variables(variables.get(id))
+                            .pet(petsByItem.get(id))
+                            .build());
         });
         return itemIds.stream()
                 .distinct()
@@ -552,6 +576,7 @@ public class MailItemRepository implements MailItemStore {
                 .expiresAt(JdbcTimes.instant(rs, "expires_at"))
                 .augmentationId(rs.getObject("augmentation_id", Integer.class))
                 .elementals(elementals)
+                .version(rs.getLong("version"))
                 .build();
     }
 

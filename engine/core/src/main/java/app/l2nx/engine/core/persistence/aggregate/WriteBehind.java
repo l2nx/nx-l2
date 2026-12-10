@@ -1,0 +1,682 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.engine.core.persistence.aggregate;
+
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.persistence.ScheduledRetry;
+import io.micrometer.core.instrument.Meter.MeterProvider;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import lombok.Builder;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.backoff.BackOffExecution;
+
+/**
+ * Saves the registered aggregates on their windows, staggered by id so saves spread instead of one global flush. Owning
+ * loop only: the diff runs here, the write on the task executor.
+ *
+ * <p>A move between holders links the aggregates and unheld rows it touched and saves them in one synchronous-commit
+ * transaction: saved apart, a crash between the saves would keep one end of the move. None is saved alone until it
+ * commits.
+ */
+@Slf4j
+public final class WriteBehind {
+    public static final String DIFF = "l2nx.persistence.diff";
+    public static final String UNSAVED_AGE = "l2nx.persistence.unsaved.age";
+    private static final long CLEAN = Long.MIN_VALUE;
+
+    private final AggregateWriter writer;
+    private final InFlightAggregates inFlight;
+    private final Loop loop;
+    private final long intervalMillis;
+    private final MeterProvider<Timer> diffs;
+    private final Map<UUID, Registration> registered = new HashMap<>();
+    private final Map<UUID, Linked> linked = new HashMap<>();
+    private final Map<UnheldRow, Linked> linkedRows = new HashMap<>();
+    // A row written again waits for the group writing it now, whose commit hands the row its version.
+    private final Map<UnheldRow, Linked> writingRows = new HashMap<>();
+    private final Set<Linked> groups = new LinkedHashSet<>();
+    // The groups this pass linked: they start once the pass has run its work, so each holds its whole move.
+    private final Set<Linked> linking = new LinkedHashSet<>();
+    private Move move;
+
+    public WriteBehind(
+            AggregateWriter writer, InFlightAggregates inFlight, Loop loop, Duration interval, MeterRegistry registry) {
+        this.writer = writer;
+        this.inFlight = inFlight;
+        this.loop = loop;
+        this.intervalMillis = interval.toMillis();
+        this.diffs = Timer.builder(DIFF)
+                .description("Diff of an aggregate's rows against its saved-rows on the loop")
+                .withRegistry(registry);
+    }
+
+    public void register(Aggregate aggregate) {
+        final long offset = Math.floorMod(aggregate.id().getLeastSignificantBits(), intervalMillis);
+        registered.put(aggregate.id(), new Registration(aggregate, loop.wallNow() + offset));
+    }
+
+    public void unregister(UUID aggregateId) {
+        registered.remove(aggregateId);
+    }
+
+    public Optional<Aggregate> find(UUID aggregateId) {
+        return Optional.ofNullable(registered.get(aggregateId)).map(Registration::aggregate);
+    }
+
+    /** A copy: work on one of them may unregister it. */
+    public List<Aggregate> aggregates() {
+        return registered.values().stream().map(Registration::aggregate).toList();
+    }
+
+    /** Whether memory differs from the committed rows: a commit covers only the diff its save took, so ask after it. */
+    public boolean hasUnsavedChanges(UUID aggregateId) {
+        final Aggregate aggregate = find(aggregateId)
+                .orElseThrow(() -> new IllegalStateException("Aggregate " + aggregateId + " is not registered"));
+        return aggregate.parts().stream().anyMatch(part -> !part.changes().isEmpty());
+    }
+
+    public void tick() {
+        final long now = loop.wallNow();
+        final List<Registration> due = new ArrayList<>();
+        for (Registration registration : registered.values()) {
+            if (registration.due <= now) {
+                due.add(registration);
+            }
+        }
+        // Collected first: an empty diff ends the mark at once, which runs waiting work that may unregister.
+        for (Registration registration : due) {
+            final Linked group = linked.get(registration.aggregate.id());
+            if (group != null) {
+                registration.due = nextDue(registration, now);
+                request(group);
+            } else if (inFlight.tryBegin(registration.aggregate.id())) {
+                registration.due = nextDue(registration, now);
+                start(registration.aggregate, CommitMode.PERIODIC, outcome -> {});
+            }
+        }
+    }
+
+    private long nextDue(Registration registration, long now) {
+        return registration.due + ((now - registration.due) / intervalMillis + 1) * intervalMillis;
+    }
+
+    /**
+     * Inside {@link #move} the aggregates and unheld rows join that move, otherwise this call is the move. Its group
+     * merges with every group not yet writing that shares one of them; unregistered ids are dropped at start.
+     */
+    public void link(Collection<UUID> aggregateIds, Collection<UnheldRow> unheld) {
+        if (move != null) {
+            move.members.addAll(aggregateIds);
+            unheld.forEach(row -> replace(move.unheld, row));
+            return;
+        }
+        if (linking.isEmpty()) {
+            loop.defer(this::startLinking);
+        }
+        Linked group = new Linked(loop.wallNow());
+        groups.add(group);
+        linking.add(group);
+        for (UUID aggregateId : aggregateIds) {
+            final Linked other = linked.get(aggregateId);
+            if (other == null) {
+                group.members.add(aggregateId);
+                linked.put(aggregateId, group);
+            } else if (other != group) {
+                group = merge(other, group);
+            }
+        }
+        for (UnheldRow row : unheld) {
+            final Linked other = linkedRows.get(row);
+            if ((other != null) && (other != group)) {
+                group = merge(other, group);
+            }
+            replace(group.unheld, row);
+            linkedRows.put(row, group);
+        }
+    }
+
+    private static void replace(Set<UnheldRow> rows, UnheldRow row) {
+        rows.remove(row);
+        rows.add(row);
+    }
+
+    /**
+     * What the work links, and every unheld row written meanwhile, commit together; a move touching one holder and no
+     * unheld row links nothing. A nested move is part of the outer one.
+     */
+    public <T> T move(Supplier<T> work) {
+        if (move != null) {
+            return work.get();
+        }
+        final Move current = new Move();
+        move = current;
+        try {
+            return work.get();
+        } finally {
+            move = null;
+            if (!current.unheld.isEmpty() || (current.members.size() > 1)) {
+                link(current.members, current.unheld);
+            }
+        }
+    }
+
+    public void move(Runnable work) {
+        move(() -> {
+            work.run();
+            return null;
+        });
+    }
+
+    public boolean isMoving() {
+        return move != null;
+    }
+
+    /**
+     * Hands the write of a row no aggregate holds, with the holders it left, to the running move or to the uncommitted
+     * group writing it: written apart, it could commit without the rest of its move or race that group.
+     *
+     * @return {@code false} when there is neither: the caller writes the row itself
+     */
+    public boolean linkUnheld(Collection<UUID> previousHolders, UnheldRow row) {
+        if ((move == null) && !linkedRows.containsKey(row) && !writingRows.containsKey(row)) {
+            return false;
+        }
+        link(previousHolders, List.of(row));
+        return true;
+    }
+
+    /** Whether the aggregate waits in a group not yet writing: a value transaction now would commit part of a move. */
+    public boolean isLinked(UUID aggregateId) {
+        return linked.containsKey(aggregateId);
+    }
+
+    /** A linked aggregate joins its group: its outcome is the group's. */
+    public void save(UUID aggregateId, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
+        final Aggregate aggregate = find(aggregateId)
+                .orElseThrow(() -> new IllegalStateException("Aggregate " + aggregateId + " is not registered"));
+        save(aggregate, mode, onOutcome);
+    }
+
+    /** A failed save is retried on a loop timer without a limit: lost progress is worse than a long stop. */
+    public void saveAll(Runnable whenAllCommitted) {
+        final List<Aggregate> aggregates = aggregates();
+        final List<Linked> uncommitted = List.copyOf(groups);
+        if (aggregates.isEmpty() && uncommitted.isEmpty()) {
+            whenAllCommitted.run();
+            return;
+        }
+        final int[] left = {aggregates.size() + uncommitted.size()};
+        final Runnable committed = () -> {
+            left[0]--;
+            if (left[0] == 0) {
+                whenAllCommitted.run();
+            }
+        };
+        aggregates.forEach(aggregate -> saveUntilCommitted(aggregate, ScheduledRetry.pauses(), committed));
+        uncommitted.forEach(group -> untilCommitted(group, committed));
+    }
+
+    public Duration unsavedAge() {
+        final long now = loop.wallNow();
+        long oldest = now;
+        for (Registration registration : registered.values()) {
+            if (registration.dirtySince != CLEAN) {
+                oldest = Math.min(oldest, registration.dirtySince);
+            }
+        }
+        for (Linked group : groups) {
+            oldest = Math.min(oldest, group.linkedAt);
+        }
+        return Duration.ofMillis(now - oldest);
+    }
+
+    // A failed group retries on its own pauses and may merge into another meanwhile: the wait follows it.
+    private void untilCommitted(Linked group, Runnable committed) {
+        final Linked target = group.resolve();
+        target.waiters.add(outcome -> {
+            if (outcome instanceof SaveOutcome.Committed) {
+                committed.run();
+            } else {
+                untilCommitted(target, committed);
+            }
+        });
+        request(target);
+    }
+
+    private void saveUntilCommitted(Aggregate aggregate, BackOffExecution pauses, Runnable committed) {
+        save(aggregate, CommitMode.SYNCHRONOUS, outcome -> {
+            if (outcome instanceof SaveOutcome.Committed) {
+                committed.run();
+            } else {
+                loop.schedule(
+                        () -> saveUntilCommitted(aggregate, pauses, committed),
+                        pauses.nextBackOff(),
+                        TimeUnit.MILLISECONDS);
+            }
+        });
+    }
+
+    /** An aggregate unregistered while its save waited may be torn down: its diff would delete rows a load reads. */
+    private void save(Aggregate aggregate, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
+        inFlight.whenIdle(aggregate.id(), () -> {
+            if (find(aggregate.id())
+                    .filter(registeredNow -> registeredNow == aggregate)
+                    .isEmpty()) {
+                onOutcome.accept(new SaveOutcome.Committed());
+                return;
+            }
+            final Linked group = linked.get(aggregate.id());
+            if (group != null) {
+                group.waiters.add(onOutcome);
+                request(group);
+                return;
+            }
+            inFlight.tryBegin(aggregate.id());
+            start(aggregate, mode, onOutcome);
+        });
+    }
+
+    private void startLinking() {
+        final List<Linked> started = List.copyOf(linking);
+        linking.clear();
+        started.forEach(this::request);
+    }
+
+    /** A row both groups hold keeps the instance of {@code into}: the later one when a failed group merges. */
+    private Linked merge(Linked into, Linked from) {
+        into.members.addAll(from.members);
+        from.members.forEach(member -> linked.put(member, into));
+        into.unheld.addAll(from.unheld);
+        from.unheld.forEach(row -> linkedRows.put(row, into));
+        into.waiters.addAll(from.waiters);
+        into.reconcile |= from.reconcile;
+        into.requested |= from.requested;
+        into.linkedAt = Math.min(into.linkedAt, from.linkedAt);
+        // The later retry wins with the pauses that led to it, so a failed group never retries early by merging.
+        if (from.notBefore > into.notBefore) {
+            into.notBefore = from.notBefore;
+            into.pauses = from.pauses;
+        }
+        from.mergedInto = into;
+        groups.remove(from);
+        if (linking.remove(from)) {
+            linking.add(into);
+        }
+        return into;
+    }
+
+    private void request(Linked group) {
+        final Linked target = group.resolve();
+        if (target.committed) {
+            return;
+        }
+        target.requested = true;
+        tryStart(target);
+    }
+
+    private void tryStart(Linked group) {
+        if (group.writing || group.waiting || !group.requested || linking.contains(group)) {
+            return;
+        }
+        final long now = loop.wallNow();
+        if (now < group.notBefore) {
+            if (!group.timer) {
+                group.timer = true;
+                loop.schedule(
+                        () -> {
+                            group.timer = false;
+                            request(group);
+                        },
+                        group.notBefore - now,
+                        TimeUnit.MILLISECONDS);
+            }
+            return;
+        }
+        for (UUID member : group.members) {
+            if (inFlight.isInFlight(member)) {
+                group.waiting = true;
+                inFlight.whenIdle(member, () -> {
+                    group.waiting = false;
+                    tryStart(group.resolve());
+                });
+                return;
+            }
+        }
+        for (UnheldRow row : group.unheld) {
+            final Linked writer = writingRows.get(row);
+            if (writer != null) {
+                group.waiting = true;
+                writer.afterWrite.add(() -> {
+                    group.waiting = false;
+                    tryStart(group.resolve());
+                });
+                return;
+            }
+        }
+        startLinked(group);
+    }
+
+    private void startLinked(Linked group) {
+        group.writing = true;
+        group.requested = false;
+        group.members.forEach(member -> linked.remove(member, group));
+        group.unheld.forEach(row -> {
+            linkedRows.remove(row, group);
+            writingRows.put(row, group);
+        });
+        group.members.forEach(inFlight::tryBegin);
+        final List<LinkedMember> members = new ArrayList<>(group.members.size());
+        final List<UnheldRow.Write> unheld = new ArrayList<>(group.unheld.size());
+        try {
+            for (UUID memberId : group.members) {
+                final Registration registration = registered.get(memberId);
+                if (registration != null) {
+                    members.add(take(registration));
+                }
+            }
+            for (UnheldRow row : group.unheld) {
+                final UnheldRow.Write write = row.freeze(group.reconcile);
+                if (write != null) {
+                    unheld.add(write);
+                }
+            }
+        } catch (RuntimeException e) {
+            log.error("Linked save of {} not taken; tried again with its group", group.members, e);
+            finishLinked(group, List.of(), AggregateWriter.Written.failed(e));
+            return;
+        }
+        if (unheld.isEmpty() && members.stream().allMatch(LinkedMember::isEmpty)) {
+            finishLinked(
+                    group,
+                    members,
+                    AggregateWriter.Written.builder()
+                            .outcome(new SaveOutcome.Committed())
+                            .changes(members.stream().map(LinkedMember::changes).toList())
+                            .unheld(List.of())
+                            .build());
+            return;
+        }
+        for (LinkedMember member : members) {
+            final Registration registration = registered.get(member.aggregate().id());
+            if (!member.isEmpty() && (registration.dirtySince == CLEAN)) {
+                registration.dirtySince = loop.wallNow();
+            }
+        }
+        writer.writeLinked(
+                members.stream().map(LinkedMember::toWrite).toList(),
+                unheld,
+                loop::execute,
+                written -> finishLinked(group, members, written));
+    }
+
+    private LinkedMember take(Registration registration) {
+        final Aggregate aggregate = registration.aggregate;
+        if (registration.reconcile) {
+            return LinkedMember.builder()
+                    .aggregate(aggregate)
+                    .frozen(aggregate.parts().stream()
+                            .<AggregatePart.Frozen<?, ?>>map(AggregatePart::freeze)
+                            .toList())
+                    .build();
+        }
+        return LinkedMember.builder()
+                .aggregate(aggregate)
+                .changes(diffs.withTag(AggregateWriter.AGGREGATE_TAG, aggregate.type())
+                        .record(() -> aggregate.parts().stream()
+                                .<RowChanges<?, ?>>map(AggregatePart::changes)
+                                .toList()))
+                .build();
+    }
+
+    /** A failed group is retried together, reconciled, on its own pause, a member's window or a member's save. */
+    private void finishLinked(Linked group, List<LinkedMember> members, AggregateWriter.Written written) {
+        final List<Runnable> afterWrite = List.copyOf(group.afterWrite);
+        group.afterWrite.clear();
+        try {
+            // Taken first: a failed group may merge into another, which must not hand them this outcome again.
+            final List<Consumer<SaveOutcome>> waiters = List.copyOf(group.waiters);
+            group.waiters.clear();
+            group.unheld.forEach(row -> writingRows.remove(row, group));
+            if (written.outcome() instanceof SaveOutcome.Committed) {
+                group.committed = true;
+                groups.remove(group);
+                for (int i = 0; i < members.size(); i++) {
+                    committedLinked(members.get(i), written.changes().get(i));
+                }
+                written.unheld().forEach(Runnable::run);
+            } else {
+                failedLinked(group);
+            }
+            waiters.forEach(waiter -> waiter.accept(written.outcome()));
+        } finally {
+            group.members.forEach(inFlight::end);
+            afterWrite.forEach(Runnable::run);
+        }
+    }
+
+    private void committedLinked(LinkedMember member, List<RowChanges<?, ?>> changes) {
+        final Aggregate aggregate = member.aggregate();
+        for (int i = 0; i < changes.size(); i++) {
+            if (member.frozen() != null) {
+                reconciled(aggregate.parts().get(i), member.frozen().get(i).rows(), changes.get(i));
+            } else {
+                committed(aggregate.parts().get(i), changes.get(i));
+            }
+        }
+        final Registration registration = registered.get(aggregate.id());
+        if (registration != null) {
+            registration.reconcile = false;
+            registration.dirtySince = CLEAN;
+        }
+    }
+
+    private void failedLinked(Linked group) {
+        for (UUID member : group.members) {
+            final Registration registration = registered.get(member);
+            if (registration != null) {
+                registration.reconcile = true;
+            }
+        }
+        group.reconcile = true;
+        group.writing = false;
+        group.requested = true;
+        group.notBefore = loop.wallNow() + group.pauses.nextBackOff();
+        Linked survivor = group;
+        for (UUID member : List.copyOf(group.members)) {
+            final Linked other = linked.get(member);
+            if (other == null) {
+                linked.put(member, survivor);
+            } else if (other != survivor) {
+                survivor = merge(other, survivor);
+            }
+        }
+        for (UnheldRow row : List.copyOf(group.unheld)) {
+            final Linked other = linkedRows.get(row);
+            if (other == null) {
+                linkedRows.put(row, survivor);
+            } else if (other != survivor) {
+                survivor = merge(other, survivor);
+            }
+        }
+        request(survivor);
+    }
+
+    // The caller holds the in-flight mark; every path ends it once the outcome is handled.
+    private void start(Aggregate aggregate, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
+        final Registration registration = registered.get(aggregate.id());
+        if (registration != null && registration.reconcile) {
+            reconcile(aggregate, mode, onOutcome);
+            return;
+        }
+        final List<RowChanges<?, ?>> changes;
+        try {
+            changes = diffs.withTag(AggregateWriter.AGGREGATE_TAG, aggregate.type())
+                    .record(() -> aggregate.parts().stream()
+                            .<RowChanges<?, ?>>map(AggregatePart::changes)
+                            .toList());
+        } catch (RuntimeException e) {
+            log.error("Diff of {} {} failed; it is tried again on its next save", aggregate.type(), aggregate.id(), e);
+            finish(aggregate, List.of(), new SaveOutcome.Failed(e), onOutcome);
+            return;
+        }
+        if (changes.stream().allMatch(RowChanges::isEmpty)) {
+            finish(aggregate, changes, new SaveOutcome.Committed(), onOutcome);
+            return;
+        }
+        if (registration != null && registration.dirtySince == CLEAN) {
+            registration.dirtySince = loop.wallNow();
+        }
+        writer.write(
+                aggregate,
+                changes,
+                mode,
+                loop::execute,
+                (outcome, written) -> finish(aggregate, written, outcome, onOutcome));
+    }
+
+    /**
+     * After a failure, which may hide a commit that went through, the save diffs against the rows the database holds
+     * instead of the saved-rows, which would insert those rows again.
+     */
+    private void reconcile(Aggregate aggregate, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
+        final List<AggregatePart.Frozen<?, ?>> current;
+        try {
+            current = aggregate.parts().stream()
+                    .<AggregatePart.Frozen<?, ?>>map(AggregatePart::freeze)
+                    .toList();
+        } catch (RuntimeException e) {
+            log.error("Rows of {} {} not taken; tried again on its next save", aggregate.type(), aggregate.id(), e);
+            finish(aggregate, List.of(), new SaveOutcome.Failed(e), onOutcome);
+            return;
+        }
+        writer.reconcile(aggregate, current, mode, loop::execute, (outcome, changes) -> {
+            try {
+                if (outcome instanceof SaveOutcome.Committed) {
+                    for (int i = 0; i < changes.size(); i++) {
+                        reconciled(aggregate.parts().get(i), current.get(i).rows(), changes.get(i));
+                    }
+                    final Registration registration = registered.get(aggregate.id());
+                    if (registration != null) {
+                        registration.reconcile = false;
+                        registration.dirtySince = CLEAN;
+                    }
+                }
+                onOutcome.accept(outcome);
+            } finally {
+                inFlight.end(aggregate.id());
+            }
+        });
+    }
+
+    private void finish(
+            Aggregate aggregate, List<RowChanges<?, ?>> changes, SaveOutcome outcome, Consumer<SaveOutcome> onOutcome) {
+        try {
+            final Registration registration = registered.get(aggregate.id());
+            if (outcome instanceof SaveOutcome.Committed) {
+                for (int i = 0; i < changes.size(); i++) {
+                    committed(aggregate.parts().get(i), changes.get(i));
+                }
+                if (registration != null) {
+                    registration.dirtySince = CLEAN;
+                }
+            } else if (registration != null) {
+                registration.reconcile = true;
+            }
+            onOutcome.accept(outcome);
+        } finally {
+            inFlight.end(aggregate.id());
+        }
+    }
+
+    // The changes at a part's index are that part's own changes(), so their types are the part's.
+    @SuppressWarnings("unchecked")
+    private static <K, R> void committed(AggregatePart<K, R> part, RowChanges<?, ?> changes) {
+        part.committed((RowChanges<K, R>) changes);
+    }
+
+    // Same as committed: the changes at a part's index are that part's own.
+    @SuppressWarnings("unchecked")
+    private static <K, R> void reconciled(AggregatePart<K, R> part, Map<?, ?> written, RowChanges<?, ?> changes) {
+        part.reconciled((Map<K, R>) written, (RowChanges<K, R>) changes);
+    }
+
+    private static final class Registration {
+        private final Aggregate aggregate;
+        private long due;
+        private long dirtySince = CLEAN;
+        private boolean reconcile;
+
+        private Registration(Aggregate aggregate, long due) {
+            this.aggregate = aggregate;
+            this.due = due;
+        }
+
+        private Aggregate aggregate() {
+            return aggregate;
+        }
+    }
+
+    private static final class Linked {
+        private final Set<UUID> members = new LinkedHashSet<>();
+        private final Set<UnheldRow> unheld = new LinkedHashSet<>();
+        private final List<Consumer<SaveOutcome>> waiters = new ArrayList<>();
+        private final List<Runnable> afterWrite = new ArrayList<>();
+        private BackOffExecution pauses = ScheduledRetry.pauses();
+        private long linkedAt;
+        private long notBefore;
+        private boolean timer;
+        private boolean requested;
+        private boolean waiting;
+        private boolean writing;
+        private boolean committed;
+        private boolean reconcile;
+        private Linked mergedInto;
+
+        private Linked(long linkedAt) {
+            this.linkedAt = linkedAt;
+        }
+
+        private Linked resolve() {
+            Linked group = this;
+            while (group.mergedInto != null) {
+                group = group.mergedInto;
+            }
+            return group;
+        }
+    }
+
+    private static final class Move {
+        private final Set<UUID> members = new LinkedHashSet<>();
+        private final Set<UnheldRow> unheld = new LinkedHashSet<>();
+    }
+
+    @Builder(toBuilder = true)
+    private record LinkedMember(
+            Aggregate aggregate, List<RowChanges<?, ?>> changes, List<AggregatePart.Frozen<?, ?>> frozen) {
+        private boolean isEmpty() {
+            return (frozen == null) && changes.stream().allMatch(RowChanges::isEmpty);
+        }
+
+        private AggregateWriter.Member toWrite() {
+            return frozen == null
+                    ? AggregateWriter.Member.diffed(aggregate, changes)
+                    : AggregateWriter.Member.reconciled(aggregate, frozen);
+        }
+    }
+}

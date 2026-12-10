@@ -6,9 +6,16 @@ package app.l2nx.highfive.mail.repository;
 
 import app.l2nx.engine.mail.CommittedItemRow;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -17,6 +24,8 @@ import lombok.Builder;
  * @param locationSlot {@code null} outside the inventory and the paperdoll
  * @param arrived the signed count the transaction moved into the row; {@code null} for a row read back outside the
  *     transaction (a replay), where only its state is known
+ * @param version of the row after the transaction; {@code 0} for a deleted row
+ * @param pet {@code null} unless the item is a pet control item with a stored pet
  */
 @Builder(toBuilder = true)
 public record MailItemRow(
@@ -33,10 +42,39 @@ public record MailItemRow(
         Instant expiresAt,
         Integer augmentationId,
         List<ItemElemental> elementals,
-        Long arrived)
+        Map<String, String> variables,
+        PetEntity pet,
+        Long arrived,
+        long version)
         implements CommittedItemRow {
     public MailItemRow {
         elementals = List.copyOf(elementals);
+        variables = variables == null ? Map.of() : Map.copyOf(variables);
+    }
+
+    /** The row as the character's load reads it. */
+    public ItemEntity entity() {
+        final Set<ItemVariable> rows = new HashSet<>();
+        variables.forEach((name, content) ->
+                rows.add(ItemVariable.builder().name(name).content(content).build()));
+        return ItemEntity.builder()
+                .id(itemId)
+                .ownerId(ownerId)
+                .itemTemplateId(itemTemplateId)
+                .count(count)
+                .location(location)
+                .locationSlot(locationSlot)
+                .enchantLevel(enchantLevel)
+                .customType1(customType1)
+                .customType2(customType2)
+                .manaLeft(manaLeft)
+                .expiresAt(expiresAt)
+                .version(version)
+                .augmentation(augmentationId == null ? null : new ItemAugmentation(augmentationId))
+                .elementals(Set.copyOf(elementals))
+                .variables(rows)
+                .pet(pet)
+                .build();
     }
 
     public boolean deleted() {

@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
  * Castle Warehouse Keeper AI.
@@ -77,8 +78,10 @@ public class CastleWarehouse extends Script {
                 } else if (clan.getBloodAllianceCount() == 0) {
                     htmltext = "warehouse-05.html";
                 } else {
-                    giveItems(player, BLOOD_ALLIANCE, clan.getBloodAllianceCount());
-                    clan.resetBloodAllianceCount();
+                    WorldPartition.writeBehind().move(() -> {
+                        giveItems(player, BLOOD_ALLIANCE, clan.getBloodAllianceCount());
+                        clan.resetBloodAllianceCount();
+                    });
                     htmltext = "warehouse-06.html";
                 }
                 break;

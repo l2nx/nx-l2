@@ -6,84 +6,44 @@ package app.l2nx.highfive.integration.repository.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CharacterMacroRepositoryTest extends RepositoryTest {
-    private static final CharacterMacro MACRO = CharacterMacro.builder()
-            .macroId(1000)
-            .icon(3)
-            .name("Buff")
-            .description("Self buffs")
-            .acronym("BF")
-            .commands("1,1204,0;3,0,0,/target;")
-            .build();
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
-    private final CharacterMacroRepository repository = new CharacterMacroRepository(JDBC, registry);
+    private final CharacterMacroRepository repository = DATA.repository(CharacterMacroRepository.class);
 
-    @Nested
-    class Save {
-        @Test
-        void save_shouldStoreMacro() {
-            final int objectId = registry.handleOf(insertCharacter());
-
-            repository.save(objectId, MACRO);
-
-            assertThat(repository.findAll(objectId)).containsExactly(MACRO);
-        }
-
-        @Test
-        void save_shouldStoreNull_whenTextsEmpty() {
-            final int objectId = registry.handleOf(insertCharacter());
-
-            repository.save(
-                    objectId,
-                    MACRO.toBuilder().description("").acronym("").commands("").build());
-
-            assertThat(repository.findAll(objectId))
-                    .containsExactly(MACRO.toBuilder()
-                            .description(null)
-                            .acronym(null)
-                            .commands(null)
-                            .build());
-        }
-
-        @Test
-        void save_shouldReplaceMacro_whenIdStored() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.save(objectId, MACRO);
-            final CharacterMacro changed =
-                    MACRO.toBuilder().name("Heal").icon(4).build();
-
-            repository.save(objectId, changed);
-
-            assertThat(repository.findAll(objectId)).containsExactly(changed);
-        }
+    private static CharacterMacro macro(UUID characterId, int macroId) {
+        return CharacterMacro.builder()
+                .id(new CharacterMacro.Key(characterId, macroId))
+                .icon(3)
+                .name("Buff")
+                .description("Self buffs")
+                .acronym("BF")
+                .commands("1,1204,0;3,0,0,/target;")
+                .build();
     }
 
     @Nested
-    class FindAll {
+    class FindAllByCharacterId {
         @Test
-        void findAll_shouldBeEmpty_whenNoMacros() {
-            assertThat(repository.findAll(registry.handleOf(insertCharacter()))).isEmpty();
-        }
-    }
+        void findAllByCharacterId_shouldReadEveryColumnOfTheCharactersRows() {
+            final UUID characterId = insertCharacter();
+            final CharacterMacro full = macro(characterId, 1000);
+            final CharacterMacro bare = CharacterMacro.builder()
+                    .id(new CharacterMacro.Key(characterId, 1001))
+                    .icon(1)
+                    .build();
+            DATA.template().insertAll(List.of(full, bare, macro(insertCharacter(), 1000)));
 
-    @Nested
-    class Delete {
-        @Test
-        void delete_shouldRemoveTheMacro() {
-            final int objectId = registry.handleOf(insertCharacter());
-            final CharacterMacro kept = MACRO.toBuilder().macroId(1001).build();
-            repository.save(objectId, MACRO);
-            repository.save(objectId, kept);
-
-            repository.delete(objectId, MACRO.macroId());
-
-            assertThat(repository.findAll(objectId)).containsExactly(kept);
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactlyInAnyOrder(full, bare);
         }
     }
 }

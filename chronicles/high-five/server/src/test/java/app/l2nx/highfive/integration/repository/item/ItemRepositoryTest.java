@@ -5,29 +5,40 @@
 package app.l2nx.highfive.integration.repository.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.item.model.ItemAugmentation;
+import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
-import app.l2nx.highfive.repository.item.model.StoredItem;
-import java.time.Instant;
+import app.l2nx.highfive.repository.pet.PetRepository;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
+import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 class ItemRepositoryTest extends RepositoryTest {
     private static final int SWORD = 1;
     private static final int ADENA = 57;
 
-    private final ItemRepository repository = new ItemRepository(JDBC, registry);
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
+
+    private final ItemRepository repository =
+            new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry));
 
     @Nested
     class FindByOwnerAndLocations {
@@ -77,6 +88,7 @@ class ItemRepositoryTest extends RepositoryTest {
                             .customType2(0)
                             .mana(-1)
                             .expiresAt(null)
+                            .version(1)
                             .build());
         }
 
@@ -114,58 +126,53 @@ class ItemRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class FindStored {
+    class FindOwned {
         @Test
-        void findStored_shouldReadTheRowsByOwnerAndAllocateNoHandle_whenTheOwnerHasItems() {
+        void findOwned_shouldReadEveryItemAsItWasSaved_withItsChildren() {
             final UUID owner = insertCharacter();
-            final UUID itemId = insertItem(owner, 57, 1_000);
+            final ItemEntity weapon = repository.save(entity(owner, 0).toBuilder()
+                    .augmentation(new ItemAugmentation(12_345))
+                    .elementals(Set.of(elemental(0, 150), elemental(2, 30)))
+                    .variables(Set.of(
+                            ItemVariable.builder()
+                                    .name("transmogId")
+                                    .content("6")
+                                    .build(),
+                            ItemVariable.builder().name("bound").content("1").build()))
+                    .build());
+            final ItemEntity collar = repository.save(
+                    entity(owner, 0).toBuilder().locationSlot(1).pet(pet()).build());
+            final ItemEntity plain =
+                    repository.save(entity(owner, 0).toBuilder().locationSlot(2).build());
+
+            final List<ItemEntity> actual = repository.findOwned(owner, Set.of(ItemLocation.INVENTORY));
+
+            assertThat(actual).containsExactlyInAnyOrder(weapon, collar, plain);
+        }
+
+        @Test
+        void findOwned_shouldReadTheAskedLocationsOnly_unslottedFirstThenBySlot() {
+            final UUID owner = insertCharacter();
+            final UUID carried = insertItem(owner, ADENA, ItemLocation.INVENTORY, 2, null);
+            final UUID equipped = insertItem(owner, SWORD, ItemLocation.PAPERDOLL, 1, null);
+            final UUID inPet = insertItem(owner, ADENA, ItemLocation.PET, null, null);
+            insertItem(owner, ADENA, ItemLocation.WAREHOUSE, null, null);
+
+            final List<ItemEntity> actual = repository.findOwned(
+                    owner, Set.of(ItemLocation.INVENTORY, ItemLocation.PAPERDOLL, ItemLocation.PET));
+
+            assertThat(actual).extracting(ItemEntity::id).containsExactly(inPet, equipped, carried);
+        }
+
+        @Test
+        void findOwned_shouldAllocateNoHandle() {
+            final UUID owner = insertCharacter();
+            insertItem(owner, ADENA, 1_000);
             final int allocatedBefore = registry.allocatedCount();
 
-            final List<StoredItem> actual =
-                    repository.findStored(owner, ItemLocation.INVENTORY, ItemLocation.PAPERDOLL);
+            repository.findOwned(owner, Set.of(ItemLocation.INVENTORY));
 
-            assertThat(actual).singleElement().satisfies(item -> {
-                assertThat(item.id()).isEqualTo(itemId);
-                assertThat(item.itemTemplateId()).isEqualTo(57);
-                assertThat(item.count()).isEqualTo(1_000);
-                assertThat(item.augmentationId()).isNull();
-                assertThat(item.elementals()).isEmpty();
-                assertThat(item.variables()).isEmpty();
-            });
             assertThat(registry.allocatedCount()).isEqualTo(allocatedBefore);
-        }
-
-        @Test
-        void findStored_shouldReadOneLocation_whenOneIsAsked() {
-            final UUID owner = insertCharacter();
-            insertItem(owner, 57, 1);
-            final UUID stored = insertItem(owner, 1_060, 3);
-            JDBC.sql("UPDATE items SET location = 'WAREHOUSE', location_slot = NULL WHERE id = ?")
-                    .param(stored)
-                    .update();
-
-            assertThat(repository.findStored(owner, ItemLocation.WAREHOUSE))
-                    .extracting(StoredItem::id)
-                    .containsExactly(stored);
-        }
-    }
-
-    @Nested
-    class HasPetItems {
-        @Test
-        void hasPetItems_shouldBeTrue_whenPetInventoryHoldsItems() {
-            final UUID owner = insertCharacter();
-            insertItem(owner, ADENA, ItemLocation.PET, null, null);
-
-            assertThat(repository.hasPetItems(handle(owner))).isTrue();
-        }
-
-        @Test
-        void hasPetItems_shouldBeFalse_whenOnlyOwnItems() {
-            final UUID owner = insertCharacter();
-            insertItem(owner, ADENA, ItemLocation.INVENTORY, 0, null);
-
-            assertThat(repository.hasPetItems(handle(owner))).isFalse();
         }
     }
 
@@ -212,96 +219,6 @@ class ItemRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class Insert {
-        @Test
-        void insert_shouldStoreSentinelsAsNull_whenWarehouseItem() {
-            final UUID owner = insertCharacter();
-            final ItemRow item = item(ItemLocation.WAREHOUSE, 0).toBuilder()
-                    .mana(-1)
-                    .expiresAt(null)
-                    .build();
-
-            repository.insert(handle(owner), item);
-
-            assertThat(storedItem(item.objectId()))
-                    .containsEntry("owner_id", owner)
-                    .containsEntry("location", "WAREHOUSE")
-                    .containsEntry("location_slot", null)
-                    .containsEntry("mail_id", null)
-                    .containsEntry("mana_left", null)
-                    .containsEntry("expires_at", null);
-        }
-
-        @Test
-        void insert_shouldStoreManaSlotAndExpiry() {
-            final UUID owner = insertCharacter();
-            final ItemRow item = item(ItemLocation.PAPERDOLL, 5).toBuilder()
-                    .mana(20)
-                    .expiresAt(NOW)
-                    .build();
-
-            repository.insert(handle(owner), item);
-
-            final Map<String, Object> actual = storedItem(item.objectId());
-            assertThat(actual)
-                    .containsEntry("location_slot", 5)
-                    .containsEntry("mana_left", 20)
-                    .containsEntry("item_template_id", SWORD)
-                    .containsEntry("count", 3L);
-            assertThat(expiresAt(item.objectId())).isEqualTo(NOW);
-        }
-
-        @Test
-        void insert_shouldStoreClanAsOwner_whenClanWarehouse() {
-            final UUID clan = insertClan();
-            final ItemRow item = item(ItemLocation.CLANWH, 0);
-
-            repository.insert(handle(clan), item);
-
-            assertThat(storedItem(item.objectId())).containsEntry("owner_id", clan);
-        }
-    }
-
-    @Nested
-    class Update {
-        @Test
-        void update_shouldLeaveTheRow_whenAMailHoldsIt() {
-            final UUID sender = insertCharacter();
-            final UUID mail = insertMail(insertCharacter());
-            final UUID attached = insertItem(null, ADENA, ItemLocation.MAIL, null, mail);
-
-            repository.update(
-                    handle(sender),
-                    item(ItemLocation.INVENTORY, 0).toBuilder()
-                            .objectId(handle(attached))
-                            .build());
-
-            assertThat(storedItem(handle(attached)))
-                    .containsEntry("owner_id", null)
-                    .containsEntry("mail_id", mail)
-                    .containsEntry("location", "MAIL");
-        }
-
-        @Test
-        void update_shouldMoveItemToNewOwner() {
-            final UUID stored = insertItem(insertCharacter(), ADENA, ItemLocation.INVENTORY, 0, null);
-            final UUID receiver = insertCharacter();
-
-            repository.update(
-                    handle(receiver),
-                    item(ItemLocation.INVENTORY, 9).toBuilder()
-                            .objectId(handle(stored))
-                            .mana(4)
-                            .build());
-
-            assertThat(storedItem(handle(stored)))
-                    .containsEntry("owner_id", receiver)
-                    .containsEntry("location_slot", 9)
-                    .containsEntry("mana_left", 4);
-        }
-    }
-
-    @Nested
     class UnequipAll {
         @Test
         void unequipAll_shouldMoveOnlyEquippedItemsToInventory() {
@@ -316,32 +233,102 @@ class ItemRepositoryTest extends RepositoryTest {
                     .containsEntry("location_slot", 6);
             assertThat(storedItem(handle(stored))).containsEntry("location", "WAREHOUSE");
         }
+
+        @Test
+        void unequipAll_shouldBumpTheVersionOfTheMovedRowsOnly() {
+            final UUID owner = insertCharacter();
+            final UUID equipped = insertItem(owner, SWORD, ItemLocation.PAPERDOLL, 6, null);
+            final UUID carried = insertItem(owner, ADENA, ItemLocation.INVENTORY, 1, null);
+
+            repository.unequipAll(handle(owner));
+
+            assertThat(version(equipped)).isEqualTo(2);
+            assertThat(version(carried)).isOne();
+        }
     }
 
     @Nested
-    class Delete {
+    class Save {
         @Test
-        void delete_shouldRemoveItemWithItsAugmentation() {
-            final UUID item = insertItem(insertCharacter(), SWORD, 1);
-            JDBC.sql("INSERT INTO item_augmentations (item_id, augmentation_id) VALUES (?, 5)")
-                    .param(item)
-                    .update();
+        void save_shouldInsertVersionOne_whenTheItemWasCreatedInMemory() {
+            final ItemEntity item = entity(insertCharacter(), 0);
 
-            repository.delete(handle(item));
+            final ItemEntity actual = repository.save(item);
 
-            assertThat(count("SELECT count(*) FROM items WHERE id = ?", item)).isZero();
-            assertThat(count("SELECT count(*) FROM item_augmentations WHERE item_id = ?", item))
-                    .isZero();
+            assertThat(actual.version()).isOne();
+            assertThat(version(item.id())).isOne();
         }
 
         @Test
-        void delete_shouldLeaveTheRow_whenAMailHoldsIt() {
-            final UUID attached = insertItem(null, ADENA, ItemLocation.MAIL, null, insertMail(insertCharacter()));
+        void save_shouldUpdateAndBumpTheVersion_whenTheItemWasRead() {
+            final UUID owner = insertCharacter();
+            final UUID stored = insertItem(owner, ADENA, ItemLocation.INVENTORY, 0, null);
 
-            repository.delete(handle(attached));
+            final ItemEntity actual = repository.save(
+                    entity(owner, 1).toBuilder().id(stored).count(7).build());
 
-            assertThat(count("SELECT count(*) FROM items WHERE id = ?", attached))
-                    .isOne();
+            assertThat(actual.version()).isEqualTo(2);
+            assertThat(version(stored)).isEqualTo(2);
+            assertThat(storedItem(handle(stored))).containsEntry("count", 7L);
+        }
+
+        @Test
+        void save_shouldThrowAndLeaveTheRow_whenTheVersionIsStale() {
+            final UUID owner = insertCharacter();
+            final UUID stored = insertItem(owner, ADENA, ItemLocation.INVENTORY, 0, null);
+            JDBC.sql("UPDATE items SET count = 5, version = version + 1 WHERE id = ?")
+                    .param(stored)
+                    .update();
+            final ItemEntity stale =
+                    entity(owner, 1).toBuilder().id(stored).count(7).build();
+
+            assertThatThrownBy(() -> repository.save(stale)).isInstanceOf(OptimisticLockingFailureException.class);
+            assertThat(storedItem(handle(stored))).containsEntry("count", 5L);
+        }
+
+        @Test
+        void save_shouldRewriteTheChildrenWithTheItem_andFindThemWithIt() {
+            final ItemEntity item = entity(insertCharacter(), 0).toBuilder()
+                    .augmentation(new ItemAugmentation(12_345))
+                    .elementals(Set.of(elemental(0, 150), elemental(2, 30)))
+                    .variables(Set.of(
+                            ItemVariable.builder()
+                                    .name("transmogId")
+                                    .content("6")
+                                    .build(),
+                            ItemVariable.builder().name("bound").content("1").build()))
+                    .build();
+            final ItemEntity changed = repository.save(item).toBuilder()
+                    .augmentation(null)
+                    .elementals(Set.of(elemental(2, 40)))
+                    .variables(Set.of(ItemVariable.builder()
+                            .name("transmogId")
+                            .content("7")
+                            .build()))
+                    .build();
+
+            repository.save(changed);
+
+            assertThat(DATA.template().findById(item.id(), ItemEntity.class))
+                    .isEqualTo(changed.toBuilder().version(2).build());
+        }
+    }
+
+    @Nested
+    class DeleteVoid {
+        @Test
+        void deleteVoid_shouldDeleteTheRowsOfDroppedItemsOnly() {
+            final UUID dropped = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            final UUID held = insertItem(insertCharacter(), SWORD, ItemLocation.INVENTORY, 0, null);
+            final UUID inMail = insertItem(null, SWORD, ItemLocation.MAIL, null, insertMail(insertCharacter()));
+
+            repository.deleteVoid();
+
+            assertThat(JDBC.sql("SELECT id FROM items WHERE id IN (?, ?, ?)")
+                            .params(dropped, held, inMail)
+                            .query(UUID.class)
+                            .list())
+                    .containsExactlyInAnyOrder(held, inMail);
         }
     }
 
@@ -546,19 +533,54 @@ class ItemRepositoryTest extends RepositoryTest {
         return registry.handleOf(id);
     }
 
-    private ItemRow item(ItemLocation location, int slot) {
-        return ItemRow.builder()
-                .objectId(registry.allocateTransient())
-                .itemId(location == ItemLocation.PAPERDOLL ? SWORD : ADENA)
-                .count(3)
-                .location(location)
-                .locationSlot(slot)
+    private static ItemEntity entity(UUID owner, long version) {
+        return ItemEntity.builder()
+                .id(EntityIds.next())
+                .ownerId(owner)
+                .itemTemplateId(SWORD)
+                .count(1)
+                .location(ItemLocation.INVENTORY)
+                .locationSlot(0)
                 .enchantLevel(0)
                 .customType1(0)
                 .customType2(0)
-                .mana(-1)
-                .expiresAt(null)
+                .version(version)
                 .build();
+    }
+
+    private static PetEntity pet() {
+        return PetEntity.builder()
+                .name("Rex")
+                .level(5)
+                .currentHp(100)
+                .currentMp(50)
+                .exp(1_000)
+                .sp(10)
+                .fed(70)
+                .skillSaves(List.of(
+                        PetSkillSave.builder()
+                                .skillId(1_040)
+                                .skillLevel(3)
+                                .endsAtGameMs(90_000L)
+                                .tickOriginGameMs(10_000)
+                                .build(),
+                        PetSkillSave.builder()
+                                .skillId(1_068)
+                                .skillLevel(1)
+                                .tickOriginGameMs(20_000)
+                                .build()))
+                .build();
+    }
+
+    private static ItemElemental elemental(int element, int value) {
+        return ItemElemental.builder().element((byte) element).value(value).build();
+    }
+
+    private static long version(UUID itemId) {
+        return JDBC.sql("SELECT version FROM items WHERE id = ?")
+                .param(itemId)
+                .query(Long.class)
+                .single();
     }
 
     private Map<String, Object> storedItem(int objectId) {
@@ -567,13 +589,6 @@ class ItemRepositoryTest extends RepositoryTest {
             FROM items
             WHERE id = ?\
             """).param(registry.idOf(objectId)).query().singleRow();
-    }
-
-    private Instant expiresAt(int objectId) {
-        return JDBC.sql("SELECT expires_at FROM items WHERE id = ?")
-                .param(registry.idOf(objectId))
-                .query((rs, rowNum) -> JdbcTimes.instant(rs, "expires_at"))
-                .single();
     }
 
     private static int count(String sql, Object param) {

@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.managers;
 
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
@@ -28,19 +28,16 @@ public class AdminCharacterManager {
 
     private final CharacterRepository characterRepository;
     private final CharacterShortcutRepository shortcutRepository;
-    private final CharacterQuestRepository questRepository;
     private final ItemRepository itemRepository;
     private final TransactionTemplate transactionTemplate;
 
     public AdminCharacterManager(
             CharacterRepository characterRepository,
             CharacterShortcutRepository shortcutRepository,
-            CharacterQuestRepository questRepository,
             ItemRepository itemRepository,
             TransactionTemplate transactionTemplate) {
         this.characterRepository = characterRepository;
         this.shortcutRepository = shortcutRepository;
-        this.questRepository = questRepository;
         this.itemRepository = itemRepository;
         this.transactionTemplate = transactionTemplate;
         instance = this;
@@ -70,41 +67,46 @@ public class AdminCharacterManager {
 
             final int objectId = character.get().objectId();
             characterRepository.updatePositionByName(name, x, y, z);
-            shortcutRepository.deleteAll(objectId);
+            shortcutRepository.deleteAllByCharacterName(name);
             itemRepository.unequipAll(objectId);
             return true;
         }));
     }
 
     /**
-     * @return the names of the stored quests of the character, in name order
+     * @return the names of the quests the loaded character has a state of, in name order
      */
-    public List<String> findQuestNames(int objectId) {
-        return questRepository.findStates(objectId).stream()
-                .map(CharacterQuestVariable::questName)
+    public List<String> findQuestNames(Player target) {
+        return target.questRows().stream()
+                .filter(row -> QUEST_STATE_VARIABLE.equals(row.id().name()))
+                .map(row -> row.id().questName())
+                .sorted()
                 .toList();
     }
 
-    public List<String> findQuestNames(int objectId, String state) {
-        return questRepository.findStates(objectId, state).stream()
-                .map(CharacterQuestVariable::questName)
+    public List<String> findQuestNames(Player target, String state) {
+        return target.questRows().stream()
+                .filter(row -> QUEST_STATE_VARIABLE.equals(row.id().name()) && state.equals(row.content()))
+                .map(row -> row.id().questName())
+                .sorted()
                 .toList();
     }
 
     /**
-     * @return the stored variables of the quest by name, its state excluded; a value may be {@code null}
+     * @return the variables of the quest by name, its state excluded; a value may be {@code null}
      */
-    public Map<String, String> findQuestVariables(int objectId, String questName) {
+    public Map<String, String> findQuestVariables(Player target, String questName) {
         final Map<String, String> variables = new LinkedHashMap<>();
-        for (CharacterQuestVariable variable : questRepository.findVariables(objectId, questName)) {
-            if (!QUEST_STATE_VARIABLE.equals(variable.name())) {
-                variables.put(variable.name(), variable.content());
+        for (CharacterQuestVariable variable : target.questRows()) {
+            if (questName.equals(variable.id().questName())
+                    && !QUEST_STATE_VARIABLE.equals(variable.id().name())) {
+                variables.put(variable.id().name(), variable.content());
             }
         }
         return variables;
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static AdminCharacterManager getInstance() {
         final AdminCharacterManager current = instance;
         if (current == null) {

@@ -283,10 +283,6 @@ public abstract class Playable extends Creature {
 
     public abstract boolean useMagic(Skill skill, boolean forceUse, boolean dontMove);
 
-    public abstract void storeMe();
-
-    public abstract void storeEffect(boolean storeEffects);
-
     public abstract void restoreEffects();
 
     public boolean isOnEvent() {

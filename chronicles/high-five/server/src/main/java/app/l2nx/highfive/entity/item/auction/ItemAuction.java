@@ -204,12 +204,17 @@ public class ItemAuction {
         }
     }
 
+    /** One move: the adena paid and the bid row commit together. */
     public void registerBid(Player player, long newBid) {
         WorldPartition.checkOwner();
         if (player == null) {
             throw new NullPointerException();
         }
 
+        WorldPartition.writeBehind().move(() -> bid(player, newBid));
+    }
+
+    private void bid(Player player, long newBid) {
         if (newBid < auctionItem.getAuctionInitBid()) {
             player.sendPacket(SystemMessageId.YOUR_BID_PRICE_MUST_BE_HIGHER_THAN_THE_MINIMUM_PRICE_CURRENTLY_BEING_BID);
             return;
@@ -242,8 +247,7 @@ public class ItemAuction {
             auctionBids.add(bid);
         } else {
             if (!bid.isCanceled()) {
-                if (newBid < bid.getLastBid()) // just another check
-                {
+                if (newBid < bid.getLastBid()) {
                     player.sendPacket(SystemMessageId.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
                     return;
                 }
@@ -389,11 +393,13 @@ public class ItemAuction {
             return false;
         }
 
-        increaseItemCount(player, bid.getLastBid());
-        bid.cancelBid();
+        WorldPartition.writeBehind().move(() -> {
+            increaseItemCount(player, bid.getLastBid());
+            bid.cancelBid();
 
-        // Delete bid from database if auction already finished.
-        updatePlayerBid(bid, auctionState == ItemAuctionState.FINISHED);
+            // Delete bid from database if auction already finished.
+            updatePlayerBid(bid, auctionState == ItemAuctionState.FINISHED);
+        });
 
         player.sendPacket(SystemMessageId.YOU_HAVE_CANCELED_YOUR_BID);
         return true;
@@ -427,11 +433,7 @@ public class ItemAuction {
         player.addAdena(ItemProcessType.REFUND, count, player, true);
     }
 
-    /**
-     * Returns the last bid for the given player or -1 if he did not made one yet.
-     * @param player The player that made the bid
-     * @return The last bid the player made or -1
-     */
+    /** The last bid of the player, or -1 if none. */
     public long getLastBid(Player player) {
         WorldPartition.checkOwner();
         final ItemAuctionBid bid = findBid(player.getObjectId());

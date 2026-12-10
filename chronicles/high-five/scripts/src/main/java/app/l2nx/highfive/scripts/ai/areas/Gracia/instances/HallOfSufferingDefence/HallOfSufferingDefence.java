@@ -236,8 +236,7 @@ public class HallOfSufferingDefence extends Script {
                     return false;
                 }
 
-                final Long reentertime =
-                        InstanceManager.getInstance().getInstanceTime(partyMember.getObjectId(), INSTANCEID);
+                final Long reentertime = InstanceManager.getInstance().getInstanceTime(partyMember, INSTANCEID);
                 if (ClockBridge.wallMillis() < reentertime) {
                     final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
                     sm.addPcName(partyMember);
@@ -529,8 +528,7 @@ public class HallOfSufferingDefence extends Script {
                 // set instance reenter time for all allowed players
                 for (Player player : tmpworld.getAllowed()) {
                     if (player != null) {
-                        InstanceManager.getInstance()
-                                .setInstanceTime(player.getObjectId(), INSTANCEID, reenter.getTimeInMillis());
+                        InstanceManager.getInstance().setInstanceTime(player, INSTANCEID, reenter.getTimeInMillis());
                         if (player.isOnline()) {
                             player.sendPacket(sm);
                         }

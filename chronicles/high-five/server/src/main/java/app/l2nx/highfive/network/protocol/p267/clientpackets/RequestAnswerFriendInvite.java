@@ -31,10 +31,7 @@ import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
-@Slf4j
 public class RequestAnswerFriendInvite extends ClientPacket {
     private int response;
 
@@ -61,27 +58,21 @@ public class RequestAnswerFriendInvite extends ClientPacket {
         }
 
         if (response == 1) {
-            try {
-                CharacterRelationsManager.getInstance().addFriendship(requestor.getObjectId(), player.getObjectId());
-                SystemMessage msg =
-                        new SystemMessage(SystemMessageId.THAT_PERSON_HAS_BEEN_SUCCESSFULLY_ADDED_TO_YOUR_FRIEND_LIST);
-                requestor.sendPacket(msg);
+            CharacterRelationsManager.getInstance().addFriendship(requestor, player);
+            SystemMessage msg =
+                    new SystemMessage(SystemMessageId.THAT_PERSON_HAS_BEEN_SUCCESSFULLY_ADDED_TO_YOUR_FRIEND_LIST);
+            requestor.sendPacket(msg);
 
-                msg = new SystemMessage(SystemMessageId.S1_HAS_BEEN_ADDED_TO_YOUR_FRIENDS_LIST);
-                msg.addString(player.getName());
-                requestor.sendPacket(msg);
-                requestor.addFriend(player.getObjectId());
+            msg = new SystemMessage(SystemMessageId.S1_HAS_BEEN_ADDED_TO_YOUR_FRIENDS_LIST);
+            msg.addString(player.getName());
+            requestor.sendPacket(msg);
 
-                msg = new SystemMessage(SystemMessageId.S1_HAS_JOINED_AS_A_FRIEND);
-                msg.addString(requestor.getName());
-                player.sendPacket(msg);
-                player.addFriend(requestor.getObjectId());
+            msg = new SystemMessage(SystemMessageId.S1_HAS_JOINED_AS_A_FRIEND);
+            msg.addString(requestor.getName());
+            player.sendPacket(msg);
 
-                player.sendPacket(new FriendPacket(true, requestor.getObjectId()));
-                requestor.sendPacket(new FriendPacket(true, player.getObjectId()));
-            } catch (DataAccessException e) {
-                log.warn("Could not add friend objectid: {}", e.getMessage());
-            }
+            player.sendPacket(new FriendPacket(true, requestor.getObjectId()));
+            requestor.sendPacket(new FriendPacket(true, player.getObjectId()));
         } else {
             requestor.sendPacket(
                     new SystemMessage(SystemMessageId.YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST));

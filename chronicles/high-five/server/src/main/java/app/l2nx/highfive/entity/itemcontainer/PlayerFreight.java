@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
 
@@ -44,6 +45,12 @@ public class PlayerFreight extends ItemContainer {
     public PlayerFreight(Player owner) {
         this.owner = owner;
         ownerId = owner.getObjectId();
+    }
+
+    // A freight of a character not loaded writes its rows at once.
+    @Override
+    protected ItemHolding holder() {
+        return owner == null ? null : owner.getItemHolding();
     }
 
     @Override

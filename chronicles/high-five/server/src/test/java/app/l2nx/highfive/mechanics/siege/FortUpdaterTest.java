@@ -1,0 +1,82 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.mechanics.siege;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("FeatureConfig")
+@ResourceLock(WorldLoopExtension.LOCK)
+class FortUpdaterTest {
+    private static final long FEE = 25_000;
+
+    private final Fort fort = mock(Fort.class);
+    private final Clan clan = mock(Clan.class);
+    private final ItemContainer warehouse = mock(ItemContainer.class);
+    private final Castle castle = mock(Castle.class);
+    private long fee;
+
+    @BeforeEach
+    void contractedFort() {
+        fee = FeatureConfig.FS_FEE_FOR_CASTLE;
+        FeatureConfig.FS_FEE_FOR_CASTLE = (int) FEE;
+        when(fort.getOwnerClan()).thenReturn(clan);
+        when(fort.getFortState()).thenReturn(2);
+        when(fort.getContractedCastle()).thenReturn(castle);
+        when(clan.getWarehouse()).thenReturn(warehouse);
+        when(warehouse.getAdena()).thenReturn(FEE);
+    }
+
+    @AfterEach
+    void restoreFee() {
+        FeatureConfig.FS_FEE_FOR_CASTLE = (int) fee;
+    }
+
+    @Nested
+    class PeriodicUpdate {
+        @Test
+        void run_shouldPayTheFeeToTheCastle_inOneMove() {
+            final List<String> actual = new ArrayList<>();
+            when(warehouse.destroyItemByItemId(eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(FEE), any(), any()))
+                    .thenAnswer(_ -> {
+                        actual.add("fee taken, moving "
+                                + WorldPartition.writeBehind().isMoving());
+                        return null;
+                    });
+            when(castle.addToTreasuryNoTax(anyLong())).thenAnswer(_ -> {
+                actual.add("fee paid, moving " + WorldPartition.writeBehind().isMoving());
+                return true;
+            });
+
+            WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, 0, FortUpdaterType.PERIODIC_UPDATE).run());
+
+            assertThat(actual).containsExactly("fee taken, moving true", "fee paid, moving true");
+        }
+    }
+}

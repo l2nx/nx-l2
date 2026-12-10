@@ -27,18 +27,20 @@
 package app.l2nx.highfive.mechanics.variables;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.account.model.AccountVariable;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
+ * The variables of a loaded game account, kept in memory and shared by its loaded characters; the account's
+ * write-behind saves them.
  * @author UnAfraid, Mobius
  */
 @SingleWriter
-public class AccountVariables extends AbstractVariables {
+public class AccountVariables extends Variables {
 
     public static final String HWID = "HWID";
     public static final String HWIDSLIT_VAR = "	";
@@ -49,17 +51,16 @@ public class AccountVariables extends AbstractVariables {
     public AccountVariables(UUID accountId, Map<String, String> stored) {
         WorldPartition.checkOwner();
         this.accountId = accountId;
-        stored.forEach((name, value) -> set(name, value, false));
-        markSaved();
+        stored.forEach(this::load);
     }
 
-    @Override
-    protected void persist(Set<String> deleted, Map<String, String> changed) {
-        AccountVariablesManager.getInstance().saveVariables(accountId, deleted, changed);
-    }
-
-    @Override
-    protected String variablesKey() {
-        return accountId.toString();
+    public List<AccountVariable> rows() {
+        WorldPartition.checkOwner();
+        return allValues().entrySet().stream()
+                .map(variable -> AccountVariable.builder()
+                        .id(new AccountVariable.Key(accountId, variable.getKey()))
+                        .content(contentOf(variable.getValue()))
+                        .build())
+                .toList();
     }
 }

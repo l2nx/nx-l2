@@ -13,4 +13,11 @@ import com.tngtech.archunit.lang.ArchRule;
 class LoopSideJdbcArchitectureTest {
     @ArchTest
     static final ArchRule mailLoopSideTouchesNoDatabase = LoopSideJdbcRules.MAIL_LOOP_SIDE_TOUCHES_NO_DATABASE;
+
+    @ArchTest
+    static final ArchRule aggregatesTouchNoDatabase = LoopSideJdbcRules.AGGREGATES_TOUCH_NO_DATABASE;
+
+    @ArchTest
+    static final ArchRule characterPartFactoriesWriteOnlyThroughPartWriters =
+            LoopSideJdbcRules.CHARACTER_PART_FACTORIES_WRITE_ONLY_THROUGH_PART_WRITERS;
 }

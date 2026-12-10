@@ -41,6 +41,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBuySellList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -76,6 +77,11 @@ public class RequestBuyItem extends ClientPacket {
 
     @Override
     protected void runImpl() {
+        WorldPartition.writeBehind().move(this::buy);
+    }
+
+    // One move: the price, the goods and the castle's tax commit together.
+    private void buy() {
         final Player player = getPlayer();
         if (player == null) {
             return;
@@ -91,7 +97,6 @@ public class RequestBuyItem extends ClientPacket {
             return;
         }
 
-        // Alt game - Karma punishment.
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (player.getKarma() > 0)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -143,7 +148,6 @@ public class RequestBuyItem extends ClientPacket {
 
         long subTotal = 0;
 
-        // Check for buylist validity and calculates summary values.
         long slots = 0;
         long weight = 0;
         for (ItemHolder i : items) {
@@ -190,7 +194,6 @@ public class RequestBuyItem extends ClientPacket {
                 return;
             }
 
-            // Trying to buy more then available.
             if (product.hasLimitedStock() && (i.getCount() > product.getCount())) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
@@ -241,14 +244,12 @@ public class RequestBuyItem extends ClientPacket {
             return;
         }
 
-        // Charge buyer and add tax to castle treasury if not owned by npc clan.
         if ((subTotal < 0) || !player.reduceAdena(ItemProcessType.BUY, subTotal, player.getLastFolkNPC(), false)) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
-        // Proceed the purchase
         for (ItemHolder i : items) {
             final Product product = buyList.getProductByItemId(i.getId());
             if (product == null) {
@@ -269,7 +270,6 @@ public class RequestBuyItem extends ClientPacket {
             }
         }
 
-        // add to castle treasury
         if (merchant instanceof Merchant) {
             ((Merchant) merchant).getCastle().addToTreasury((long) (subTotal * castleTaxRate));
         }

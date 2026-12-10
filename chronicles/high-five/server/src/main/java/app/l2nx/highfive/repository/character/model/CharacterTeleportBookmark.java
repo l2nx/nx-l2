@@ -4,7 +4,16 @@
  */
 package app.l2nx.highfive.repository.character.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Embedded;
+import org.springframework.data.relational.core.mapping.Table;
 
+@Table("character_teleport_bookmarks")
 @Builder(toBuilder = true)
-public record CharacterTeleportBookmark(int bookmarkId, int x, int y, int z, int icon, String tag, String name) {}
+public record CharacterTeleportBookmark(
+        @Id @Embedded.Nullable Key id, int x, int y, int z, int icon, String tag, String name) {
+    @Builder(toBuilder = true)
+    public record Key(UUID characterId, int bookmarkId) {}
+}

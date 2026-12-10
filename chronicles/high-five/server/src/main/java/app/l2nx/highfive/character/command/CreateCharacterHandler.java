@@ -28,6 +28,7 @@ package app.l2nx.highfive.character.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
@@ -38,7 +39,6 @@ import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
-import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.InitialEquipmentData;
 import app.l2nx.highfive.data.xml.InitialShortcutData;
@@ -55,6 +55,8 @@ import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.InitialEquipment;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -82,6 +84,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
     private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
 
     private final CharacterService characters;
+    private final CharacterLoader loader;
 
     @Override
     public ContextResolver<GameClient> context() {
@@ -98,8 +101,6 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         final byte hairColor = (byte) command.hairColor();
         final byte face = (byte) command.face();
 
-        // Last Verified: May 30, 2009 - Gracia Final - Players are able to create characters with names consisting of
-        // as little as 1,2,3 letter/number combinations.
         if (name.isEmpty() || (name.length() > CharacterService.MAX_NAME_LENGTH)) {
             client.port().emit(new CharacterCreateFailed(CreateFailure.NAME_TOO_LONG));
             return;
@@ -119,7 +120,6 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
             return;
         }
 
-        // Last Verified: May 30, 2009 - Gracia Final.
         if (!StringUtils.isAlphanumeric(name) || !isValidName(name)) {
             client.port().emit(new CharacterCreateFailed(CreateFailure.INCORRECT_NAME));
             return;
@@ -150,84 +150,79 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
             return;
         }
 
-        Player newChar = null;
-        PlayerTemplate template = null;
-
-        /*
-         * DrHouse: Since checks for duplicate names are done using SQL, lock must be held until data is written to DB as well.
-         */
-        synchronized (CharInfoTable.getInstance()) {
-            if ((CharInfoTable.getInstance().getAccountCharacterCount(client.getAccountId())
-                            >= ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT)
-                    && (ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT != 0)) {
-                client.port().emit(new CharacterCreateFailed(CreateFailure.TOO_MANY_CHARACTERS));
-                return;
-            } else if (CharInfoTable.getInstance().doesCharNameExist(name)) {
-                client.port().emit(new CharacterCreateFailed(CreateFailure.NAME_ALREADY_EXISTS));
-                return;
-            }
-
-            template = PlayerTemplateData.getInstance().getTemplate(classId);
-            if ((template == null) || (PlayerClass.getPlayerClass(classId).level() > 0)) {
-                client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                return;
-            }
-
-            // Custom Feature: Disallow a race to be created.
-            // Example: Humans can not be created if AllowHuman = False in Custom.properties.
-            switch (template.getRace()) {
-                case HUMAN: {
-                    if (!AllowedPlayerRacesConfig.ALLOW_HUMAN) {
-                        client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                        return;
-                    }
-                    break;
-                }
-                case ELF: {
-                    if (!AllowedPlayerRacesConfig.ALLOW_ELF) {
-                        client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                        return;
-                    }
-                    break;
-                }
-                case DARK_ELF: {
-                    if (!AllowedPlayerRacesConfig.ALLOW_DARKELF) {
-                        client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                        return;
-                    }
-                    break;
-                }
-                case ORC: {
-                    if (!AllowedPlayerRacesConfig.ALLOW_ORC) {
-                        client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                        return;
-                    }
-                    break;
-                }
-                case DWARF: {
-                    if (!AllowedPlayerRacesConfig.ALLOW_DWARF) {
-                        client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                        return;
-                    }
-                    break;
-                }
-                case KAMAEL: {
-                    if (!AllowedPlayerRacesConfig.ALLOW_KAMAEL) {
-                        client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
-                        return;
-                    }
-                    break;
-                }
-            }
-
-            newChar = Player.create(
-                    template, client.getAccountId(), name, new PlayerAppearance(face, hairColor, hairStyle, female));
+        final PlayerTemplate template = PlayerTemplateData.getInstance().getTemplate(classId);
+        if ((template == null) || (PlayerClass.getPlayerClass(classId).level() > 0)) {
+            client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+            return;
         }
 
-        // HP and MP are at maximum and CP is zero by default.
+        switch (template.getRace()) {
+            case HUMAN: {
+                if (!AllowedPlayerRacesConfig.ALLOW_HUMAN) {
+                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+                    return;
+                }
+                break;
+            }
+            case ELF: {
+                if (!AllowedPlayerRacesConfig.ALLOW_ELF) {
+                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+                    return;
+                }
+                break;
+            }
+            case DARK_ELF: {
+                if (!AllowedPlayerRacesConfig.ALLOW_DARKELF) {
+                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+                    return;
+                }
+                break;
+            }
+            case ORC: {
+                if (!AllowedPlayerRacesConfig.ALLOW_ORC) {
+                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+                    return;
+                }
+                break;
+            }
+            case DWARF: {
+                if (!AllowedPlayerRacesConfig.ALLOW_DWARF) {
+                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+                    return;
+                }
+                break;
+            }
+            case KAMAEL: {
+                if (!AllowedPlayerRacesConfig.ALLOW_KAMAEL) {
+                    client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+                    return;
+                }
+                break;
+            }
+        }
+
+        final Player newChar = Player.create(
+                template, client.getAccountId(), name, new PlayerAppearance(face, hairColor, hairStyle, female));
+        // Held until the insert answers, so the next command sees the character or its refusal.
+        client.session().hold();
+        PlayerPersistenceManager.getInstance()
+                .insertCharacter(newChar.insertRow(), ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, refusal -> {
+                    // Released first: the slot refresh holds the session again.
+                    client.session().release();
+                    if (refusal.isPresent()) {
+                        IdManager.getInstance().releaseId(newChar.getObjectId());
+                        client.port().emit(new CharacterCreateFailed(refusal.get()));
+                        return;
+                    }
+                    created(client, newChar);
+                });
+    }
+
+    private void created(GameClient client, Player newChar) {
+        loader.registerCreated(newChar);
+
         newChar.setCurrentHp(newChar.getMaxHp());
         newChar.setCurrentMp(newChar.getMaxMp());
-        // newChar.setMaxLoad(template.getBaseLoad());
 
         initNewChar(client, newChar);
         client.port().emit(CharacterCreated.INSTANCE);
@@ -304,7 +299,6 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
             newChar.addSkill(SkillData.getInstance().getSkill(skill.getSkillId(), skill.getSkillLevel()), true);
         }
 
-        // Register all shortcuts for actions, skills and items for this new character.
         InitialShortcutData.getInstance().registerAllShortcuts(newChar);
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CREATE, Containers.Players())) {

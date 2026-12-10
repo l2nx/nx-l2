@@ -4,51 +4,31 @@
  */
 package app.l2nx.highfive.managers;
 
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
-
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.aggregate.Aggregate;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.CreateFailure;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.mail.WorldMail;
-import app.l2nx.highfive.repository.character.CharacterHennaRepository;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
-import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
-import app.l2nx.highfive.repository.character.CharacterMacroRepository;
-import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
-import app.l2nx.highfive.repository.character.CharacterQuestRepository;
-import app.l2nx.highfive.repository.character.CharacterRecipeRepository;
-import app.l2nx.highfive.repository.character.CharacterRecipeShopRepository;
-import app.l2nx.highfive.repository.character.CharacterRecommendationRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
-import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
-import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
-import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
-import app.l2nx.highfive.repository.character.CharacterTeleportBookmarkRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
-import app.l2nx.highfive.repository.character.model.CharacterHenna;
-import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
-import app.l2nx.highfive.repository.character.model.CharacterMacro;
-import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
-import app.l2nx.highfive.repository.character.model.CharacterRecipe;
-import app.l2nx.highfive.repository.character.model.CharacterRecipeShopItem;
-import app.l2nx.highfive.repository.character.model.CharacterRecommendation;
-import app.l2nx.highfive.repository.character.model.CharacterRow;
-import app.l2nx.highfive.repository.character.model.CharacterShortcut;
-import app.l2nx.highfive.repository.character.model.CharacterSkill;
-import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
-import app.l2nx.highfive.repository.character.model.CharacterSubclass;
-import app.l2nx.highfive.repository.character.model.CharacterTeleportBookmark;
+import app.l2nx.highfive.repository.character.model.CharacterAccess;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -58,69 +38,39 @@ public class PlayerPersistenceManager {
     private static volatile PlayerPersistenceManager instance;
 
     private final CharacterRepository characterRepository;
-    private final CharacterSubclassRepository subclassRepository;
-    private final CharacterSkillRepository skillRepository;
     private final CharacterSkillSaveRepository skillSaveRepository;
-    private final CharacterItemReuseRepository itemReuseRepository;
-    private final CharacterHennaRepository hennaRepository;
-    private final CharacterTeleportBookmarkRepository bookmarkRepository;
-    private final CharacterRecipeRepository recipeRepository;
-    private final CharacterRecipeShopRepository recipeShopRepository;
-    private final CharacterPremiumItemRepository premiumItemRepository;
-    private final CharacterRecommendationRepository recommendationRepository;
-    private final CharacterMacroRepository macroRepository;
-    private final CharacterShortcutRepository shortcutRepository;
-    private final CharacterQuestRepository questRepository;
-    private final CharacterVariableRepository variableRepository;
     private final CharacterInstanceTimeRepository instanceTimeRepository;
     private final ItemRepository itemRepository;
     private final WorldMail worldMail;
     private final IdManager idManager;
+    private final IdentityRegistry registry;
     private final TransactionTemplate transactionTemplate;
+    private final BackgroundQueries queries;
+    private final CharInfoTable characterInfo;
     // World loop only.
     private final IntSet deleting = new IntOpenHashSet();
 
     public PlayerPersistenceManager(
             CharacterRepository characterRepository,
-            CharacterSubclassRepository subclassRepository,
-            CharacterSkillRepository skillRepository,
             CharacterSkillSaveRepository skillSaveRepository,
-            CharacterItemReuseRepository itemReuseRepository,
-            CharacterHennaRepository hennaRepository,
-            CharacterTeleportBookmarkRepository bookmarkRepository,
-            CharacterRecipeRepository recipeRepository,
-            CharacterRecipeShopRepository recipeShopRepository,
-            CharacterPremiumItemRepository premiumItemRepository,
-            CharacterRecommendationRepository recommendationRepository,
-            CharacterMacroRepository macroRepository,
-            CharacterShortcutRepository shortcutRepository,
-            CharacterQuestRepository questRepository,
-            CharacterVariableRepository variableRepository,
             CharacterInstanceTimeRepository instanceTimeRepository,
             ItemRepository itemRepository,
             WorldMail worldMail,
             IdManager idManager,
-            TransactionTemplate transactionTemplate) {
+            IdentityRegistry registry,
+            TransactionTemplate transactionTemplate,
+            BackgroundQueries queries,
+            CharInfoTable characterInfo) {
         this.characterRepository = characterRepository;
-        this.subclassRepository = subclassRepository;
-        this.skillRepository = skillRepository;
         this.skillSaveRepository = skillSaveRepository;
-        this.itemReuseRepository = itemReuseRepository;
-        this.hennaRepository = hennaRepository;
-        this.bookmarkRepository = bookmarkRepository;
-        this.recipeRepository = recipeRepository;
-        this.recipeShopRepository = recipeShopRepository;
-        this.premiumItemRepository = premiumItemRepository;
-        this.recommendationRepository = recommendationRepository;
-        this.macroRepository = macroRepository;
-        this.shortcutRepository = shortcutRepository;
-        this.questRepository = questRepository;
-        this.variableRepository = variableRepository;
         this.instanceTimeRepository = instanceTimeRepository;
         this.itemRepository = itemRepository;
         this.worldMail = worldMail;
         this.idManager = idManager;
+        this.registry = registry;
         this.transactionTemplate = transactionTemplate;
+        this.queries = queries;
+        this.characterInfo = characterInfo;
         instance = this;
     }
 
@@ -131,44 +81,96 @@ public class PlayerPersistenceManager {
         characterRepository.resetOnlineStatus();
         skillSaveRepository.deleteExpiredReuse(now);
         instanceTimeRepository.deleteExpired(now);
+        itemRepository.deleteVoid();
     }
 
-    public void insertCharacter(CharacterRow character) {
-        characterRepository.insert(character);
+    public UUID characterIdOf(int objectId) {
+        return registry.idOf(objectId);
     }
 
-    public void saveCharacter(CharacterRow character, List<CharacterSubclass> subclasses) {
-        transactionTemplate.executeWithoutResult(status -> {
-            characterRepository.update(character);
-            if (!subclasses.isEmpty()) {
-                subclassRepository.updateAll(character.objectId(), subclasses);
-            }
+    /**
+     * The account limit is checked in the insert's transaction; the name's unique key refuses a name another account
+     * took meanwhile.
+     *
+     * @param maxPerAccount {@code 0} for no limit
+     * @param inserted on the world loop: empty when inserted, else why not
+     */
+    public void insertCharacter(
+            CharacterEntity character, int maxPerAccount, Consumer<Optional<CreateFailure>> inserted) {
+        queries.run(
+                () -> insertWithinLimit(character, maxPerAccount),
+                WorldPartition::offer,
+                refusal -> {
+                    if (refusal.isEmpty()) {
+                        characterInfo.add(CharacterAccess.builder()
+                                .objectId(registry.handleOf(character.id()))
+                                .name(character.name())
+                                .accessLevel(character.accessLevel())
+                                .build());
+                    }
+                    inserted.accept(refusal);
+                },
+                failure -> {
+                    log.error("Character {} not inserted", character.name(), failure);
+                    inserted.accept(Optional.of(CreateFailure.CREATION_FAILED));
+                });
+    }
+
+    private Optional<CreateFailure> insertWithinLimit(CharacterEntity character, int maxPerAccount) {
+        try {
+            return transactionTemplate.execute(status -> {
+                if ((maxPerAccount != 0)
+                        && (characterRepository.countByAccount(character.accountId()) >= maxPerAccount)) {
+                    return Optional.of(CreateFailure.TOO_MANY_CHARACTERS);
+                }
+                characterRepository.insert(character);
+                return Optional.empty();
+            });
+        } catch (DuplicateKeyException e) {
+            return Optional.of(CreateFailure.NAME_ALREADY_EXISTS);
+        }
+    }
+
+    /**
+     * Writes the mark off the loop as a write of the character: it starts after the write in flight and holds the
+     * character until it committed, so neither a later mark nor the next load's online mark commits before it.
+     */
+    public void markOnlineStatus(UUID characterId, OnlineStatus status, Instant lastAccess) {
+        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+        inFlight.whenIdle(characterId, () -> {
+            inFlight.tryBegin(characterId);
+            queries.run(
+                    () -> {
+                        characterRepository.updateOnlineStatus(characterId, status, lastAccess);
+                        return characterId;
+                    },
+                    WorldPartition::offer,
+                    inFlight::end,
+                    failure -> {
+                        log.error("Online status {} of character {} not written", status, characterId, failure);
+                        inFlight.end(characterId);
+                    });
         });
     }
 
     /**
-     * @return the characters of the account, oldest first
+     * Writes off the loop the time of a character that is not loaded.
+     *
+     * @param deleteAt when the character is deleted, {@code null} to cancel a pending deletion
+     * @param written on the world loop: whether the time was written
      */
-    public List<CharacterRow> findCharacters(UUID accountId) {
-        return characterRepository.findByAccount(accountId);
-    }
-
-    public void updateOnlineStatus(int objectId, OnlineStatus status, long lastAccessMillis) {
-        characterRepository.updateOnlineStatus(objectId, status, instantOrNull(lastAccessMillis));
-    }
-
-    /**
-     * @return the clan handle, {@code 0} for a character without a clan
-     */
-    public int findClanId(int objectId) {
-        return characterRepository.findClanId(objectId);
-    }
-
-    /**
-     * @param deleteAtMillis when the character is deleted, {@code 0} to cancel a pending deletion
-     */
-    public void updateDeleteTime(int objectId, long deleteAtMillis) {
-        characterRepository.updateDeleteTime(objectId, instantOrNull(deleteAtMillis));
+    public void updateDeleteTime(int objectId, Instant deleteAt, Consumer<Boolean> written) {
+        queries.run(
+                () -> {
+                    characterRepository.updateDeleteTime(objectId, deleteAt);
+                    return true;
+                },
+                WorldPartition::offer,
+                written,
+                failure -> {
+                    log.error("Deletion time of character {} not written", objectId, failure);
+                    written.accept(false);
+                });
     }
 
     /**
@@ -188,232 +190,49 @@ public class PlayerPersistenceManager {
             return;
         }
         worldMail.onCharacterDeleted(characterId.get(), settled -> {
-            deleting.remove(objectId);
             if (!settled) {
+                deleting.remove(objectId);
                 log.warn("Character {} kept for the next deletion attempt: its mail is not settled", objectId);
                 deleted.accept(false);
                 return;
             }
-            deleted.accept(deleteRows(objectId));
+            queries.run(
+                    () -> deleteRows(objectId),
+                    WorldPartition::offer,
+                    itemHandles -> {
+                        deleting.remove(objectId);
+                        forgetInLoadedCharacters(objectId, characterId.get());
+                        itemHandles.forEach(idManager::releaseId);
+                        idManager.releaseId(objectId);
+                        deleted.accept(true);
+                    },
+                    failure -> {
+                        deleting.remove(objectId);
+                        log.error("Error deleting character {}.", objectId, failure);
+                        deleted.accept(false);
+                    });
         });
     }
 
-    private boolean deleteRows(int objectId) {
-        final List<Integer> itemHandles;
-        try {
-            itemHandles = transactionTemplate.execute(status -> {
-                final List<Integer> deletedItems = itemRepository.deleteByOwner(objectId);
-                characterRepository.delete(objectId);
-                return deletedItems;
-            });
-        } catch (DataAccessException e) {
-            log.error("Error deleting character {}.", objectId, e);
-            return false;
-        }
-        itemHandles.forEach(idManager::releaseId);
-        idManager.releaseId(objectId);
-        return true;
-    }
-
-    public Optional<CharacterSubclass> findSubclass(int objectId, int classId) {
-        return subclassRepository.findByClassId(objectId, classId);
-    }
-
-    public void insertSubclass(int objectId, CharacterSubclass subclass, List<CharacterSkill> skills) {
-        transactionTemplate.executeWithoutResult(status -> {
-            subclassRepository.insert(objectId, subclass);
-            if (!skills.isEmpty()) {
-                skillRepository.saveAll(objectId, subclass.classIndex(), skills);
+    // Their saves would write rows naming a character that is gone, and a released handle may name another later.
+    private static void forgetInLoadedCharacters(int handle, UUID deletedId) {
+        for (Aggregate aggregate : WorldPartition.writeBehind().aggregates()) {
+            if (aggregate instanceof CharacterAggregate character) {
+                character.player().forgetCharacter(handle, deletedId);
             }
-        });
-    }
-
-    /**
-     * Removes the subclass with the hennas, shortcuts, stored effects and skills of its class index.
-     */
-    public void deleteSubclass(int objectId, int classIndex) {
-        subclassRepository.delete(objectId, classIndex);
-    }
-
-    public List<CharacterSkill> findSkills(int objectId, int classIndex) {
-        return skillRepository.findAll(objectId, classIndex);
-    }
-
-    public void updateSkillLevel(int objectId, int classIndex, int skillId, int skillLevel) {
-        skillRepository.updateLevel(objectId, classIndex, skillId, skillLevel);
-    }
-
-    public void saveSkill(int objectId, int classIndex, CharacterSkill skill) {
-        skillRepository.save(objectId, classIndex, skill);
-    }
-
-    public void saveSkills(int objectId, int classIndex, List<CharacterSkill> skills) {
-        skillRepository.saveAll(objectId, classIndex, skills);
-    }
-
-    public void deleteSkill(int objectId, int classIndex, int skillId) {
-        skillRepository.delete(objectId, classIndex, skillId);
-    }
-
-    /**
-     * @return the stored effects and reuses of the class, in the order they were saved
-     */
-    public List<CharacterSkillSave> findSkillSaves(int objectId, int classIndex) {
-        return skillSaveRepository.findAll(objectId, classIndex);
-    }
-
-    public void replaceSkillSaves(int objectId, int classIndex, List<CharacterSkillSave> saves) {
-        skillSaveRepository.replaceAll(objectId, classIndex, saves);
-    }
-
-    public void deleteSkillSaves(int objectId, int classIndex) {
-        skillSaveRepository.deleteAll(objectId, classIndex);
-    }
-
-    public void replaceItemReuses(int objectId, List<CharacterItemReuse> reuses) {
-        itemReuseRepository.replaceAll(objectId, reuses);
-    }
-
-    public void deleteItemReuses(int objectId) {
-        itemReuseRepository.deleteAll(objectId);
-    }
-
-    public List<CharacterHenna> findHennas(int objectId, int classIndex) {
-        return hennaRepository.findAll(objectId, classIndex);
-    }
-
-    public void insertHenna(int objectId, int classIndex, CharacterHenna henna) {
-        hennaRepository.insert(objectId, classIndex, henna);
-    }
-
-    public void deleteHenna(int objectId, int classIndex, int slot) {
-        hennaRepository.delete(objectId, classIndex, slot);
-    }
-
-    public void insertBookmark(int objectId, CharacterTeleportBookmark bookmark) {
-        bookmarkRepository.insert(objectId, bookmark);
-    }
-
-    public void updateBookmark(int objectId, int bookmarkId, int icon, String tag, String name) {
-        bookmarkRepository.update(objectId, bookmarkId, icon, tag, name);
-    }
-
-    public void deleteBookmark(int objectId, int bookmarkId) {
-        bookmarkRepository.delete(objectId, bookmarkId);
-    }
-
-    public List<Integer> findDwarvenRecipeIds(int objectId, int classIndex) {
-        return recipeRepository.findDwarvenRecipeIds(objectId, classIndex);
-    }
-
-    /**
-     * @param recipe a common recipe carries class index 0
-     */
-    public void insertRecipe(int objectId, CharacterRecipe recipe) {
-        recipeRepository.insert(objectId, recipe);
-    }
-
-    public void deleteRecipe(int objectId, int classIndex, int recipeId) {
-        recipeRepository.delete(objectId, classIndex, recipeId);
-    }
-
-    public void replaceRecipeShopItems(int objectId, List<CharacterRecipeShopItem> items) {
-        recipeShopRepository.replaceAll(objectId, items);
-    }
-
-    public void updatePremiumItemCount(int objectId, int itemNum, long count) {
-        premiumItemRepository.updateCount(objectId, itemNum, count);
-    }
-
-    public void deletePremiumItem(int objectId, int itemNum) {
-        premiumItemRepository.delete(objectId, itemNum);
-    }
-
-    public Optional<CharacterRecommendation> findRecommendation(int objectId) {
-        return recommendationRepository.find(objectId);
-    }
-
-    public void saveRecommendation(int objectId, CharacterRecommendation recommendation) {
-        recommendationRepository.save(objectId, recommendation);
-    }
-
-    public void saveRecommendationCounts(int objectId, int received, int leftToGive) {
-        recommendationRepository.saveCounts(objectId, received, leftToGive);
-    }
-
-    public List<CharacterMacro> findMacros(int objectId) {
-        return macroRepository.findAll(objectId);
-    }
-
-    public void saveMacro(int objectId, CharacterMacro macro) {
-        macroRepository.save(objectId, macro);
-    }
-
-    public void deleteMacro(int objectId, int macroId) {
-        macroRepository.delete(objectId, macroId);
-    }
-
-    public List<CharacterShortcut> findShortcuts(int objectId, int classIndex) {
-        return shortcutRepository.findAll(objectId, classIndex);
-    }
-
-    public void saveShortcut(int objectId, int classIndex, CharacterShortcut shortcut) {
-        shortcutRepository.save(objectId, classIndex, shortcut);
-    }
-
-    public void deleteShortcut(int objectId, int classIndex, int slot, int page) {
-        shortcutRepository.delete(objectId, classIndex, slot, page);
-    }
-
-    /**
-     * @return the variables of every quest of the character except the states
-     */
-    public List<CharacterQuestVariable> findQuestVariables(int objectId) {
-        return questRepository.findVariables(objectId);
-    }
-
-    public void saveQuestVariable(int objectId, String questName, String name, String content) {
-        questRepository.save(objectId, questName, name, content);
-    }
-
-    /**
-     * Changes an existing variable; writes nothing when the variable is not stored.
-     */
-    public void updateQuestVariable(int objectId, String questName, String name, String content) {
-        questRepository.update(objectId, questName, name, content);
-    }
-
-    public void deleteQuestVariable(int objectId, String questName, String name) {
-        questRepository.deleteVariable(objectId, questName, name);
-    }
-
-    /**
-     * @param keepState keeps the state of the quest, so a non-repeatable quest stays completed
-     */
-    public void deleteQuest(int objectId, String questName, boolean keepState) {
-        if (keepState) {
-            questRepository.deleteQuestKeepingState(objectId, questName);
-        } else {
-            questRepository.deleteQuest(objectId, questName);
         }
     }
 
-    /**
-     * @return the variable values by name; a value stored empty is {@code null}
-     */
-    public Map<String, String> findVariables(int objectId) {
-        return variableRepository.findAll(objectId);
+    /** @return the handles of the deleted items */
+    private List<Integer> deleteRows(int objectId) {
+        return transactionTemplate.execute(status -> {
+            final List<Integer> deletedItems = itemRepository.deleteByOwner(objectId);
+            characterRepository.delete(objectId);
+            return deletedItems;
+        });
     }
 
-    public void saveVariables(int objectId, Collection<String> deletedNames, Map<String, String> values) {
-        variableRepository.save(objectId, deletedNames, values);
-    }
-
-    public void deleteVariables(int objectId) {
-        variableRepository.deleteAll(objectId);
-    }
-
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static PlayerPersistenceManager getInstance() {
         final PlayerPersistenceManager current = instance;
         if (current == null) {

@@ -155,8 +155,13 @@ later, together with the module that owns them.
 - **`libs/database`** holds what both servers share about the database and nothing else: the schema check that runs
   before Liquibase, the `Instant` ↔ `timestamptz` bridge, and the PostgreSQL test fixtures. `libs/boot` stays Spring
   Boot wiring.
-- **Repositories** are `@Repository` beans on `JdbcClient` in the server module, one per owning table or group of
-  tables, as in the login server. No SQL outside a repository; `DatabaseFactory` is removed. The one shared table is
+- **Repositories are Spring Data JDBC** for row access: one immutable record entity per table (`@Table`, `@Id`; an item is an
+  aggregate root with its child tables and `@Version`) and a `ListCrudRepository`, derived or `@Query` methods for reads.
+  Hand-written `JdbcClient` SQL is kept for set-based work Spring Data does not express (value transactions with an
+  owner condition, bulk resets, purges, the schema check). Existing `JdbcClient` repositories move to Spring Data
+  JDBC when their tables are reworked: the character's tables with write-behind
+  ([spec 003 persistence §4.2](003-engine-core/persistence.md#42-change-detection)), the managers' tables with theirs.
+  Repositories live in the server module, one per owning table or group of tables, as in the login server. No SQL outside a repository; `DatabaseFactory` is removed. The one shared table is
   `items`: `ItemRepository` owns the rows in the world, and the mail SPI (`MailItemRepository`) writes the rows that
   sit in a mail, inside the mail value transactions ([spec 010](010-mail/spec.md), D10).
 - **A `getInstance()` singleton whose SQL moves into a repository becomes a bean in the same change.** Its

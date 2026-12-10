@@ -6,70 +6,41 @@ package app.l2nx.highfive.integration.repository.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterHennaRepository;
 import app.l2nx.highfive.repository.character.model.CharacterHenna;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CharacterHennaRepositoryTest extends RepositoryTest {
-    private final CharacterHennaRepository repository = new CharacterHennaRepository(JDBC, registry);
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
-    @Nested
-    class Insert {
-        @Test
-        void insert_shouldStoreHennaInTheSlotOfTheClassIndex() {
-            final int objectId = registry.handleOf(insertCharacter());
+    private final CharacterHennaRepository repository = DATA.repository(CharacterHennaRepository.class);
 
-            repository.insert(objectId, 1, henna(2, 180));
-
-            assertThat(repository.findAll(objectId, 1)).containsExactly(henna(2, 180));
-            assertThat(repository.findAll(objectId, 0)).isEmpty();
-        }
+    private static CharacterHenna henna(UUID characterId, int classIndex, int slot) {
+        return CharacterHenna.builder()
+                .id(CharacterHenna.Key.builder()
+                        .characterId(characterId)
+                        .classIndex(classIndex)
+                        .slot(slot)
+                        .build())
+                .hennaId(20)
+                .build();
     }
 
     @Nested
-    class FindAll {
+    class FindAllByCharacterId {
         @Test
-        void findAll_shouldReturnHennasBySlot() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.insert(objectId, 0, henna(3, 182));
-            repository.insert(objectId, 0, henna(1, 180));
+        void findAllByCharacterId_shouldReadTheHennasOfEveryClass_inSlotOrder() {
+            final UUID characterId = insertCharacter();
+            final CharacterHenna third = henna(characterId, 0, 3);
+            final CharacterHenna first = henna(characterId, 1, 1);
+            DATA.template().insertAll(List.of(third, first, henna(insertCharacter(), 0, 1)));
 
-            assertThat(repository.findAll(objectId, 0)).containsExactly(henna(1, 180), henna(3, 182));
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactly(first, third);
         }
-    }
-
-    @Nested
-    class Delete {
-        @Test
-        void delete_shouldRemoveOnlyTheSlot() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.insert(objectId, 0, henna(1, 180));
-            repository.insert(objectId, 0, henna(2, 181));
-
-            repository.delete(objectId, 0, 1);
-
-            assertThat(repository.findAll(objectId, 0)).containsExactly(henna(2, 181));
-        }
-    }
-
-    @Nested
-    class DeleteAll {
-        @Test
-        void deleteAll_shouldRemoveHennasOfTheClassIndexOnly() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.insert(objectId, 0, henna(1, 180));
-            repository.insert(objectId, 1, henna(1, 180));
-
-            repository.deleteAll(objectId, 1);
-
-            assertThat(repository.findAll(objectId, 1)).isEmpty();
-            assertThat(repository.findAll(objectId, 0)).hasSize(1);
-        }
-    }
-
-    static CharacterHenna henna(int slot, int hennaId) {
-        return CharacterHenna.builder().slot(slot).hennaId(hennaId).build();
     }
 }

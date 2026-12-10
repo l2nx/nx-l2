@@ -20,6 +20,7 @@ public final class SessionFactory {
     private final ReentrantLock openLock = new ReentrantLock();
     private final Condition allClosed = openLock.newCondition();
     private int open;
+    private volatile boolean inputStopped;
 
     public SessionFactory(
             Session.Limits limits,
@@ -43,6 +44,7 @@ public final class SessionFactory {
                 metrics,
                 transport,
                 TimeMeter.SYSTEM_NANOTIME,
+                () -> inputStopped,
                 this::finished);
         // Counted after the constructor, which cannot close the session, so a failed construction leaves no count.
         openLock.lock();
@@ -76,6 +78,14 @@ public final class SessionFactory {
         } finally {
             openLock.unlock();
         }
+    }
+
+    /**
+     * Sessions, also later ones, drop queued and new input but stay open: the shutdown saves a world client input
+     * cannot change and still sends its farewell.
+     */
+    public void stopInput() {
+        inputStopped = true;
     }
 
     public int openSessions() {

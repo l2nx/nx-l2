@@ -27,17 +27,12 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.partition.OfflineRows;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
-@Slf4j
 public class RequestFriendDel extends ClientPacket {
     private String name;
 
@@ -70,27 +65,12 @@ public class RequestFriendDel extends ClientPacket {
             return;
         }
 
-        try {
-            CharacterRelationsManager.getInstance().removeFriendship(player.getObjectId(), id);
-
-            sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DELETED_FROM_YOUR_FRIENDS_LIST);
-            sm.addString(name);
-            player.sendPacket(sm);
-
-            player.removeFriend(id);
-            player.sendPacket(new FriendPacket(false, id));
-
-            // A friend being loaded read the friendship before the delete; its memory forgets it once it is settled.
-            final int playerId = player.getObjectId();
-            OfflineRows.whenSettled(id, () -> {
-                final Player target = World.getPlayer(id);
-                if (target != null) {
-                    target.removeFriend(playerId);
-                    target.sendPacket(new FriendPacket(false, playerId));
-                }
-            });
-        } catch (DataAccessException e) {
-            log.warn("Could not delete friend objectId: {}", e.getMessage());
-        }
+        final int playerId = player.getObjectId();
+        CharacterRelationsManager.getInstance()
+                .removeFriendship(player, id, friend -> friend.sendPacket(new FriendPacket(false, playerId)));
+        sm = new SystemMessage(SystemMessageId.S1_HAS_BEEN_DELETED_FROM_YOUR_FRIENDS_LIST);
+        sm.addString(name);
+        player.sendPacket(sm);
+        player.sendPacket(new FriendPacket(false, id));
     }
 }

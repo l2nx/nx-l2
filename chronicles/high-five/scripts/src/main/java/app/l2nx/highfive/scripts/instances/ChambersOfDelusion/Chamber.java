@@ -150,8 +150,7 @@ public abstract class Chamber extends InstanceScript {
                 }
 
                 if (isBigChamber()) {
-                    final long reentertime =
-                            InstanceManager.getInstance().getInstanceTime(partyMember.getObjectId(), INSTANCEID);
+                    final long reentertime = InstanceManager.getInstance().getInstanceTime(partyMember, INSTANCEID);
                     if (ClockBridge.wallMillis() < reentertime) {
                         final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
                         sm.addPcName(partyMember);
@@ -184,7 +183,7 @@ public abstract class Chamber extends InstanceScript {
             for (Player player : world.getAllowed()) {
                 if ((player != null) && player.isOnline()) {
                     InstanceManager.getInstance()
-                            .setInstanceTime(player.getObjectId(), world.getTemplateId(), reenter.getTimeInMillis());
+                            .setInstanceTime(player, world.getTemplateId(), reenter.getTimeInMillis());
                     player.sendPacket(sm);
                 }
             }

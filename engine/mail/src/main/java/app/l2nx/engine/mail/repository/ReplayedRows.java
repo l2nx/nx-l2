@@ -10,6 +10,7 @@ import app.l2nx.engine.mail.CommittedItemRow;
 import app.l2nx.engine.mail.IncomingTargets;
 import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailParticipants;
+import app.l2nx.engine.mail.Reservation;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -39,5 +40,11 @@ public class ReplayedRows {
         final List<List<UUID>> itemIds =
                 targets.stream().map(target -> target.changedItems(movements)).toList();
         queries.runUntilAnswered(() -> itemIds.stream().map(store::rows).toList(), participants.loop(), onRows);
+    }
+
+    /** The sender's side of a replayed send: the rows that stay take the version the send committed. */
+    public void read(List<ItemMovement> movements, Reservation sender, Consumer<List<CommittedItemRow>> onRows) {
+        final List<UUID> itemIds = sender.changedItems(movements);
+        queries.runUntilAnswered(() -> store.rows(itemIds), participants.loop(), onRows);
     }
 }

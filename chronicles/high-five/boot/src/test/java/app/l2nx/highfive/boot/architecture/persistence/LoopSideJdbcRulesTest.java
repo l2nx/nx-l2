@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.boot.architecture.persistence.fixture.LoopSideJdbcFixtures;
+import app.l2nx.highfive.boot.architecture.persistence.fixture.parts.PartFactoryFixtures;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
@@ -66,6 +67,47 @@ class LoopSideJdbcRulesTest {
             assertThatThrownBy(() -> RULE.evaluate(classes))
                     .isInstanceOf(AssertionError.class)
                     .hasMessageContaining("failed to check any classes");
+        }
+    }
+
+    @Nested
+    class PartFactoriesWriteOnlyThroughPartWriters {
+        private static final ArchRule PART_RULE =
+                LoopSideJdbcRules.partFactoriesWriteOnlyThroughPartWriters(PartFactoryFixtures.class.getPackageName());
+
+        private static boolean hasViolation(Class<?>... classes) {
+            return PART_RULE
+                    .evaluate(new ClassFileImporter().importClasses(classes))
+                    .hasViolation();
+        }
+
+        @Test
+        void rule_shouldPass_whenAFactoryReadsThroughARepository() {
+            assertThat(hasViolation(
+                            PartFactoryFixtures.ReadsThroughTheRepository.class,
+                            PartFactoryFixtures.RowRepository.class))
+                    .isFalse();
+        }
+
+        @Test
+        void rule_shouldReport_whenAFactoryWritesThroughARepository() {
+            assertThat(hasViolation(
+                            PartFactoryFixtures.WritesThroughTheRepository.class,
+                            PartFactoryFixtures.RowRepository.class))
+                    .isTrue();
+        }
+
+        @Test
+        void rule_shouldReport_whenAFactoryHoldsAJdbcType() {
+            assertThat(hasViolation(PartFactoryFixtures.HoldsJdbcClient.class)).isTrue();
+        }
+
+        @Test
+        void rule_shouldNotCheck_aClassThatBuildsNoPart() {
+            assertThat(hasViolation(
+                            PartFactoryFixtures.ReadsThroughTheRepository.class,
+                            PartFactoryFixtures.NotAPartFactory.class))
+                    .isFalse();
         }
     }
 }

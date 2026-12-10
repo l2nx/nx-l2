@@ -22,14 +22,12 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.Faction;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
-import app.l2nx.highfive.repository.item.model.StoredItem;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -46,8 +44,6 @@ public class CharacterSlots {
     private final CharacterRepository characters;
     private final CharacterSubclassRepository subclasses;
     private final ItemRepository items;
-    private final ItemAugmentationRepository augmentations;
-    private final ItemVariableRepository itemVariables;
     private final IdentityRegistry registry;
 
     public List<StoredCharacterSlot> findByAccount(UUID accountId) {
@@ -58,31 +54,15 @@ public class CharacterSlots {
         final UUID characterId = row.id();
         return StoredCharacterSlot.builder()
                 .character(row)
-                .paperdoll(paperdoll(characterId))
+                .paperdoll(items.findOwned(characterId, Set.of(ItemLocation.PAPERDOLL)))
                 .activeSubclass(
                         row.baseClassId() == row.classId()
                                 ? null
-                                : subclasses.findAll(characterId).stream()
+                                : subclasses.findAllByCharacterId(characterId).stream()
                                         .filter(subclass -> subclass.classId() == row.classId())
                                         .findFirst()
                                         .orElse(null))
                 .build();
-    }
-
-    private List<StoredItem> paperdoll(UUID characterId) {
-        final List<StoredItem> worn = items.findStored(characterId, ItemLocation.PAPERDOLL);
-        if (worn.isEmpty()) {
-            return worn;
-        }
-        final Map<UUID, Integer> augmentationIds = augmentations.findByOwner(characterId);
-        final Map<UUID, Map<String, String>> variables =
-                TransmogConfig.ENABLE_TRANSMOG ? itemVariables.findByOwner(characterId) : Map.of();
-        return worn.stream()
-                .map(item -> item.toBuilder()
-                        .augmentationId(augmentationIds.get(item.id()))
-                        .variables(variables.getOrDefault(item.id(), Map.of()))
-                        .build())
-                .toList();
     }
 
     public CharacterSummary summarize(StoredCharacterSlot slot) {
@@ -92,17 +72,17 @@ public class CharacterSlots {
         final List<CharacterSummary.PaperdollSlot> paperdoll =
                 new ArrayList<>(Collections.nCopies(Inventory.PAPERDOLL_TOTALSLOTS, EMPTY));
         int augmentationId = 0;
-        for (StoredItem item : slot.paperdoll()) {
+        for (ItemEntity item : slot.paperdoll()) {
             final int objectId = registry.handleOf(item.id());
             paperdoll.set(
                     item.locationSlot(),
                     CharacterSummary.PaperdollSlot.builder()
                             .objectId(objectId)
-                            .itemId(displayId(objectId, item))
+                            .itemId(displayId(item))
                             .enchantLevel(item.enchantLevel())
                             .build());
-            if ((item.locationSlot() == Inventory.PAPERDOLL_RHAND) && (item.augmentationId() != null)) {
-                augmentationId = item.augmentationId();
+            if ((item.locationSlot() == Inventory.PAPERDOLL_RHAND) && (item.augmentation() != null)) {
+                augmentationId = item.augmentation().augmentationId();
             }
         }
         final CharacterSummary.CharacterSummaryBuilder summary = CharacterSummary.builder()
@@ -145,10 +125,9 @@ public class CharacterSlots {
         return summary.build();
     }
 
-    private static int displayId(int objectId, StoredItem item) {
+    private static int displayId(ItemEntity item) {
         if (TransmogConfig.ENABLE_TRANSMOG) {
-            return new ItemVariables(objectId, item.variables())
-                    .getInt(ItemVariables.TRANSMOG_ID, item.itemTemplateId());
+            return new ItemVariables(item.variables()).getInt(ItemVariables.TRANSMOG_ID, item.itemTemplateId());
         }
         final ItemTemplate template = ItemData.getInstance().getTemplate(item.itemTemplateId());
         return template == null ? item.itemTemplateId() : template.getDisplayId();

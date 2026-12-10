@@ -60,7 +60,17 @@ class DeleteCharacterHandler implements ContextCommandHandler<GameClient, Delete
     @Override
     public void handle(GameClient client, DeleteCharacter command) {
         try {
-            switch (client.markToDeleteChar(command.slot())) {
+            client.markToDeleteChar(command.slot(), answer -> answered(client, command, answer));
+        } catch (RuntimeException e) {
+            // The list must still be shown, or the client keeps waiting on the selection screen.
+            log.warn("Character deletion failed for {}: {}", client, e.getMessage());
+            characters.showCharacterList(client, FIRST_SLOT);
+        }
+    }
+
+    private void answered(GameClient client, DeleteCharacter command, byte answer) {
+        try {
+            switch (answer) {
                 case 0 -> {
                     client.port().emit(CharacterDeleted.INSTANCE);
                     if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_DELETE, Containers.Players())) {
@@ -81,8 +91,7 @@ class DeleteCharacterHandler implements ContextCommandHandler<GameClient, Delete
                 default -> {}
             }
         } catch (RuntimeException e) {
-            // The list below must still be shown, or the client keeps waiting on the selection screen.
-            log.warn("Character deletion failed for {}: {}", client, e.getMessage());
+            log.warn("Character deletion answer failed for {}: {}", client, e.getMessage());
         }
 
         characters.showCharacterList(client, FIRST_SLOT);

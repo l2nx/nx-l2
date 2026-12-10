@@ -22,6 +22,7 @@ final class MailHandlers {
                 submitter,
                 world.writer,
                 world.queries,
+                world.replayedRows,
                 world.mails,
                 world.clock);
     }

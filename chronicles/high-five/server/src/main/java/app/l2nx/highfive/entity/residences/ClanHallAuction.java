@@ -293,16 +293,18 @@ public class ClanHallAuction {
         return bidders.size();
     }
 
+    /** One move: the adena taken from the clan warehouse and the stored bid commit together. */
     public void setBid(Player bidder, long bid) {
         WorldPartition.checkOwner();
+        WorldPartition.writeBehind().move(() -> placeBid(bidder, bid));
+    }
+
+    private void placeBid(Player bidder, long bid) {
         final long requiredAdena = highestBidderId == bidder.getClanId() ? bid - highestBidderMaxBid : bid;
         if ((((highestBidderId > 0) && (bid > highestBidderMaxBid)) || ((highestBidderId == 0) && (bid >= startingBid)))
                 && takeItem(bidder, requiredAdena)) {
-            if (updateInDB(bidder, bid)) {
-                bidder.getClan().setAuctionBiddedAt(id, true);
-            } else {
-                returnItem(bidder.getClan(), requiredAdena, false);
-            }
+            updateInDB(bidder, bid);
+            bidder.getClan().setAuctionBiddedAt(id, true);
             return;
         }
 
@@ -346,20 +348,17 @@ public class ClanHallAuction {
         return false;
     }
 
-    /** @return {@code false} when the bid could not be stored, so the auction is left as it was */
-    private boolean updateInDB(Player bidder, long bid) {
+    private void updateInDB(Player bidder, long bid) {
         final long currentTime = ClockBridge.wallMillis();
         final int clanId = bidder.getClanId();
-        if (!ClanHallAuctionManager.getInstance()
+        ClanHallAuctionManager.getInstance()
                 .saveBid(
                         id,
                         ClanHallBid.builder()
                                 .clanId(clanId)
                                 .bid(bid)
                                 .timeBid(instantOrNull(currentTime))
-                                .build())) {
-            return false;
-        }
+                                .build());
 
         final Bidder existing = bidders.get(clanId);
         if (existing == null) {
@@ -381,7 +380,6 @@ public class ClanHallAuction {
         }
 
         bidder.sendPacket(SystemMessageId.YOUR_BID_HAS_BEEN_SUCCESSFULLY_PLACED);
-        return true;
     }
 
     private void removeBids() {
@@ -411,12 +409,17 @@ public class ClanHallAuction {
         ClanHallAuctionManager.getInstance().deleteAuction(id);
     }
 
+    /** One move: the refunds, the sale's row and the new owner commit together. */
     public void endAuction() {
         WorldPartition.checkOwner();
         if (cancelled) {
             return;
         }
 
+        WorldPartition.writeBehind().move(this::end);
+    }
+
+    private void end() {
         if (ClanHallTable.getInstance().loaded()) {
             if ((highestBidderId == 0) && (sellerClanId == 0)) {
                 startAutoTask();
@@ -456,16 +459,26 @@ public class ClanHallAuction {
             return;
         }
 
-        ClanHallAuctionManager.getInstance().deleteBid(id, bidder);
+        WorldPartition.writeBehind().move(() -> {
+            ClanHallAuctionManager.getInstance().deleteBid(id, bidder);
 
-        final Clan clan = ClanTable.getInstance().getClan(bidder);
-        returnItem(clan, cancelledBid.bid, true);
-        if (clan != null) {
-            clan.setAuctionBiddedAt(0, true);
+            final Clan clan = ClanTable.getInstance().getClan(bidder);
+            returnItem(clan, cancelledBid.bid, true);
+            if (clan != null) {
+                clan.setAuctionBiddedAt(0, true);
+            }
+        });
+
+        // Memory leads: the deleted row may still wait for its linked save, so the bids are not read back.
+        bidders.remove(bidder);
+        highestBidderId = 0;
+        highestBidderMaxBid = 0;
+        for (Bidder remaining : bidders.values()) {
+            if (remaining.bid > highestBidderMaxBid) {
+                highestBidderId = remaining.clanId;
+                highestBidderMaxBid = remaining.bid;
+            }
         }
-
-        bidders.clear();
-        loadBid();
     }
 
     public void cancelAuction() {
@@ -475,8 +488,10 @@ public class ClanHallAuction {
             endTask.cancel(false);
         }
 
-        deleteAuctionFromDB();
-        removeBids();
+        WorldPartition.writeBehind().move(() -> {
+            deleteAuctionFromDB();
+            removeBids();
+        });
     }
 
     public void confirmAuction() {

@@ -16,6 +16,7 @@ import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.MailAction;
 import app.l2nx.engine.mail.MailActor;
+import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.ParticipantState;
@@ -25,6 +26,7 @@ import app.l2nx.engine.mail.fixture.FakeTransactions;
 import app.l2nx.engine.mail.fixture.ManualScheduler;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailWriter;
+import app.l2nx.engine.mail.repository.ReplayedRows;
 import app.l2nx.engine.mail.repository.SendTransaction;
 import app.l2nx.engine.mail.view.MailArrived;
 import app.l2nx.engine.mail.view.MailDone;
@@ -64,6 +66,8 @@ class SendMailHandlerTest {
                 new ValueTransactionSubmitter(transactions, scheduler),
                 new MailWriter(settings, null, null, null),
                 new BackgroundQueries(Runnable::run, scheduler),
+                new ReplayedRows(
+                        new BackgroundQueries(Runnable::run, scheduler), mock(MailItemStore.class), participants),
                 mock(MailRepository.class),
                 clock);
     }
@@ -90,6 +94,7 @@ class SendMailHandlerTest {
                 SendTransaction.Sent.builder()
                         .mailId(EntityIds.next())
                         .receiverId(receiver.characterId())
+                        .senderRows(List.of())
                         .build(),
                 EntityIds.next());
     }

@@ -33,22 +33,20 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
-import app.l2nx.highfive.repository.pet.PetSkillSaveRepository;
-import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
-import app.l2nx.highfive.repository.pet.model.PetRow;
-import app.l2nx.highfive.repository.pet.model.SummonEffectRow;
-import java.util.List;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
+import app.l2nx.highfive.repository.pet.model.PetSkillSave;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -63,19 +61,11 @@ public class CharSummonTable {
     private final Map<Integer, Integer> servitors = new ConcurrentHashMap<>();
 
     private final PetRepository petRepository;
-    private final PetSkillSaveRepository petSkillSaveRepository;
     private final CharacterSummonRepository summonRepository;
-    private final SummonSkillSaveRepository summonSkillSaveRepository;
 
-    public CharSummonTable(
-            PetRepository petRepository,
-            PetSkillSaveRepository petSkillSaveRepository,
-            CharacterSummonRepository summonRepository,
-            SummonSkillSaveRepository summonSkillSaveRepository) {
+    public CharSummonTable(PetRepository petRepository, CharacterSummonRepository summonRepository) {
         this.petRepository = petRepository;
-        this.petSkillSaveRepository = petSkillSaveRepository;
         this.summonRepository = summonRepository;
-        this.summonSkillSaveRepository = summonSkillSaveRepository;
         instance = this;
     }
 
@@ -89,7 +79,11 @@ public class CharSummonTable {
 
     public void init() {
         if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT) {
-            servitors.putAll(summonRepository.findSummonSkills());
+            summonRepository
+                    .findAll()
+                    .forEach(summon -> servitors.put(
+                            IdManager.getInstance().handleOf(summon.id().characterId()),
+                            summon.id().summonSkillId()));
         }
 
         if (PlayerConfig.RESTORE_PET_ON_RECONNECT) {
@@ -99,11 +93,7 @@ public class CharSummonTable {
 
     public void removeServitor(Player player) {
         servitors.remove(player.getObjectId());
-        try {
-            summonRepository.deleteByOwner(player.getObjectId());
-        } catch (DataAccessException e) {
-            log.warn("Summon cannot be removed", e);
-        }
+        player.forgetStoredServitors();
     }
 
     public void restorePet(Player player) {
@@ -158,15 +148,8 @@ public class CharSummonTable {
 
     public void restoreServitor(Player player) {
         final int skillId = servitors.get(player.getObjectId());
-        final Optional<CharacterSummon> stored;
-        try {
-            stored = summonRepository.find(player.getObjectId(), skillId);
-        } catch (DataAccessException e) {
-            log.warn("Servitor cannot be restored", e);
-            return;
-        }
-
-        if (stored.isEmpty()) {
+        final CharacterSummon stored = player.getStoredServitor(skillId);
+        if (stored == null) {
             return;
         }
 
@@ -179,11 +162,10 @@ public class CharSummonTable {
         skill.applyEffects(player, player);
 
         if (player.hasServitor()) {
-            final CharacterSummon row = stored.get();
             final Servitor summon = player.getSummon().asServitor();
-            summon.setCurrentHp(row.currentHp());
-            summon.setCurrentMp(row.currentMp());
-            summon.setLifeTimeRemaining((int) row.lifeRemainingMs());
+            summon.setCurrentHp(stored.currentHp());
+            summon.setCurrentMp(stored.currentMp());
+            summon.setLifeTimeRemaining((int) stored.lifeRemainingMs());
         }
     }
 
@@ -193,73 +175,31 @@ public class CharSummonTable {
         }
 
         servitors.put(summon.getOwner().getObjectId(), summon.getReferenceSkill());
-
-        try {
-            summonRepository.save(CharacterSummon.builder()
-                    .ownerId(summon.getOwner().getObjectId())
-                    .summonSkillId(summon.getReferenceSkill())
-                    .currentHp((int) Math.round(summon.getCurrentHp()))
-                    .currentMp((int) Math.round(summon.getCurrentMp()))
-                    .lifeRemainingMs(summon.getLifeTimeRemaining())
-                    .build());
-        } catch (DataAccessException e) {
-            log.warn("Failed to store summon: {} from {}, error", summon, summon.getOwner(), e);
-        }
+        final CharacterSummon row = CharacterSummon.builder()
+                .id(new CharacterSummon.Key(summon.getOwner().getCharacterId(), summon.getReferenceSkill()))
+                .currentHp((int) Math.round(summon.getCurrentHp()))
+                .currentMp((int) Math.round(summon.getCurrentMp()))
+                .lifeRemainingMs(summon.getLifeTimeRemaining())
+                .build();
+        summon.getOwner().keepStoredServitor(row);
     }
 
-    public Optional<PetRow> findPet(int controlItemId) {
-        return petRepository.find(controlItemId);
+    public Map<Integer, PetEntity> findPets(int ownerId) {
+        final IdManager ids = IdManager.getInstance();
+        final Map<Integer, PetEntity> found = new HashMap<>();
+        ids.findId(ownerId)
+                .ifPresent(id ->
+                        petRepository.findByOwner(id).forEach((itemId, pet) -> found.put(ids.handleOf(itemId), pet)));
+        return found;
     }
 
-    /**
-     * Inserts a new pet or updates a stored one; its control item must already be stored.
-     */
-    public void savePet(PetRow pet) {
-        petRepository.save(pet);
+    /** @param savedAt the pet's {@code effectsSavedAtGameMs} */
+    public static Optional<StoredEffect> toStoredEffect(PetSkillSave save, Long savedAt, int ownerId) {
+        return StoredEffectRows.readAnchors(
+                save.endsAtGameMs(), save.tickOriginGameMs(), savedAt, ownerId, save.skillId());
     }
 
-    public void updatePetFed(int controlItemId, int fed) {
-        petRepository.updateFed(controlItemId, fed);
-    }
-
-    public List<SummonEffectRow> findPetEffects(int controlItemId) {
-        return petSkillSaveRepository.findAll(controlItemId);
-    }
-
-    /**
-     * Replaces the stored effects of a pet; the list order is the order they are applied in.
-     */
-    public void savePetEffects(int controlItemId, List<SummonEffectRow> effects) {
-        petSkillSaveRepository.replaceAll(controlItemId, effects);
-    }
-
-    public void deletePetEffects(int controlItemId) {
-        petSkillSaveRepository.deleteAll(controlItemId);
-    }
-
-    public List<SummonEffectRow> findServitorEffects(int ownerId, int classIndex, int summonSkillId) {
-        return summonSkillSaveRepository.findAll(ownerId, classIndex, summonSkillId);
-    }
-
-    public void saveServitorEffects(int ownerId, int classIndex, int summonSkillId, List<SummonEffectRow> effects) {
-        summonSkillSaveRepository.replaceAll(ownerId, classIndex, summonSkillId, effects);
-    }
-
-    public void deleteServitorEffects(int ownerId, int classIndex, int summonSkillId) {
-        summonSkillSaveRepository.deleteAll(ownerId, classIndex, summonSkillId);
-    }
-
-    /**
-     * Skips with a warning a row that breaks the {@link StoredEffect} invariants, so one corrupt row does not abort
-     * the restore of the other effects.
-     *
-     * @param ownerId the character, or the control item of a pet
-     */
-    public static Optional<StoredEffect> toStoredEffect(SummonEffectRow row, int ownerId) {
-        return StoredEffectRows.read(row.remainingMillis(), row.tickPhaseMillis(), ownerId, row.skillId());
-    }
-
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
     public static CharSummonTable getInstance() {
         final CharSummonTable current = instance;
         if (current == null) {

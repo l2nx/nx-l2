@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -34,15 +33,18 @@ import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.Getter;
 
 /**
  * @author l3x
  */
 public class RequestProcureCropList extends ClientPacket {
-    private static final int BATCH_LENGTH = 20; // length of the one item
+    private static final int BATCH_LENGTH = 20;
 
     private List<CropHolder> items = null;
 
@@ -70,6 +72,11 @@ public class RequestProcureCropList extends ClientPacket {
 
     @Override
     protected void runImpl() {
+        WorldPartition.writeBehind().move(this::sell);
+    }
+
+    // One move: the crops sold, the reward and the stock of every manor that bought them commit together.
+    private void sell() {
         if (items == null) {
             return;
         }
@@ -129,11 +136,7 @@ public class RequestProcureCropList extends ClientPacket {
             return;
         }
 
-        // Used when Config.ALT_MANOR_SAVE_ALL_ACTIONS == true.
-        final int updateListSize = GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS ? items.size() : 0;
-        final List<CropProcure> updateList = new ArrayList<>(updateListSize);
-
-        // Proceed the purchase
+        final Set<Integer> buyingManors = new HashSet<>();
         for (CropHolder i : items) {
             final long rewardPrice =
                     ItemData.getInstance().getTemplate(i.getRewardId()).getReferencePrice();
@@ -171,13 +174,11 @@ public class RequestProcureCropList extends ClientPacket {
             }
 
             player.addItem(ItemProcessType.REWARD, i.getRewardId(), rewardItemCount, manager, true);
-            if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
-                updateList.add(cp);
-            }
+            buyingManors.add(i.getManorId());
         }
 
-        if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
-            manor.updateCurrentProcure(castleId, updateList);
+        for (int manorId : buyingManors) {
+            manor.saveManor(manorId);
         }
     }
 

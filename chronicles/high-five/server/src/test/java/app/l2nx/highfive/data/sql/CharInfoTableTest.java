@@ -1,0 +1,87 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.data.sql;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.CharacterRepository;
+import app.l2nx.highfive.repository.character.model.CharacterAccess;
+import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.dao.DataAccessResourceFailureException;
+
+// The constructor replaces the static instance that CharacterLoopJdbcTest reads under the same lock.
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class CharInfoTableTest {
+    private static final int OBJECT_ID = 268_435_457;
+    private static final int UNKNOWN_ID = 268_435_458;
+
+    private final CharacterRepository characters = mock(CharacterRepository.class);
+    private final CharInfoTable table = new CharInfoTable(characters);
+
+    @Nested
+    class Lookups {
+        @BeforeEach
+        void load() {
+            when(characters.findAllAccess()).thenReturn(List.of(new CharacterAccess(OBJECT_ID, "Stored", 0)));
+            table.load();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("misses")
+        void lookup_shouldAnswerNoCharacterWithoutAReadOfItsOwn_whenTheTableDoesNotKnowIt(
+                String lookup, Function<CharInfoTable, Object> call, Object expected) {
+            final Object actual = call.apply(table);
+
+            assertThat(actual).isEqualTo(expected);
+            verify(characters).findAllAccess();
+            verifyNoMoreInteractions(characters);
+        }
+
+        static Stream<Arguments> misses() {
+            return Stream.of(
+                    Arguments.of("getIdByName", (Function<CharInfoTable, Object>) t -> t.getIdByName("Unknown"), -1),
+                    Arguments.of("getNameById", (Function<CharInfoTable, Object>) t -> t.getNameById(UNKNOWN_ID), null),
+                    Arguments.of(
+                            "doesCharNameExist",
+                            (Function<CharInfoTable, Object>) t -> t.doesCharNameExist("Unknown"),
+                            false));
+        }
+
+        @Test
+        void doesCharNameExist_shouldFindTheNameInAnotherCase_whenTheTableKnowsIt() {
+            final boolean actual = table.doesCharNameExist("STORED");
+
+            assertThat(actual).isTrue();
+        }
+    }
+
+    @Nested
+    class Load {
+        @Test
+        void load_shouldFail_whenTheCharactersCannotBeRead() {
+            when(characters.findAllAccess()).thenThrow(new DataAccessResourceFailureException("characters"));
+
+            assertThatThrownBy(table::load).isInstanceOf(DataAccessResourceFailureException.class);
+        }
+    }
+}

@@ -723,8 +723,7 @@ public class LastImperialTomb extends InstanceScript {
                     return false;
                 }
 
-                final Long reentertime =
-                        InstanceManager.getInstance().getInstanceTime(channelMember.getObjectId(), TEMPLATE_ID);
+                final Long reentertime = InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID);
                 if (ClockBridge.wallMillis() < reentertime) {
                     party.broadcastPacket(
                             new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET).addPcName(channelMember));

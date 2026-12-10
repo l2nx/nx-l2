@@ -94,9 +94,9 @@ public class Recipes implements IItemHandler {
         }
 
         if (rp.isDwarvenRecipe()) {
-            player.registerDwarvenRecipeList(rp, true);
+            player.registerDwarvenRecipeList(rp);
         } else {
-            player.registerCommonRecipeList(rp, true);
+            player.registerCommonRecipeList(rp);
         }
 
         player.destroyItem(ItemProcessType.NONE, item.getObjectId(), 1, null, false);

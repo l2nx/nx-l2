@@ -5,67 +5,41 @@
 package app.l2nx.highfive.integration.repository.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.entry;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
-@ResourceLock("character_instance_times")
 class CharacterInstanceTimeRepositoryTest extends RepositoryTest {
-    private static final Instant REENTER_AT = NOW.plusSeconds(3600);
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
-    private final CharacterInstanceTimeRepository repository = new CharacterInstanceTimeRepository(JDBC, registry);
+    private final CharacterInstanceTimeRepository repository = DATA.repository(CharacterInstanceTimeRepository.class);
 
-    @Nested
-    class Save {
-        @Test
-        void save_shouldInsertThenReplaceTime() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.save(objectId, 80, NOW);
-
-            repository.save(objectId, 80, REENTER_AT);
-
-            assertThat(repository.findAll(objectId)).containsExactly(entry(80, REENTER_AT));
-        }
-    }
-
-    @Nested
-    class FindAll {
-        @Test
-        void findAll_shouldBeEmpty_whenNoTimes() {
-            assertThat(repository.findAll(registry.handleOf(insertCharacter()))).isEmpty();
-        }
-    }
-
-    @Nested
-    class Delete {
-        @Test
-        void delete_shouldRemoveTheInstanceTemplateTime() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.save(objectId, 80, REENTER_AT);
-            repository.save(objectId, 81, REENTER_AT);
-
-            repository.delete(objectId, 80);
-
-            assertThat(repository.findAll(objectId)).containsExactly(entry(81, REENTER_AT));
-        }
+    private static CharacterInstanceTime time(UUID characterId, int instanceTemplateId, Instant reenterAt) {
+        return CharacterInstanceTime.builder()
+                .id(new CharacterInstanceTime.Key(characterId, instanceTemplateId))
+                .reenterAt(reenterAt)
+                .build();
     }
 
     @Nested
     class DeleteExpired {
         @Test
-        void deleteExpired_shouldRemoveTimesNotInTheFuture() {
-            final int objectId = registry.handleOf(insertCharacter());
-            repository.save(objectId, 80, NOW);
-            repository.save(objectId, 81, REENTER_AT);
+        void deleteExpired_shouldKeepOnlyTheTimesStillAhead() {
+            final UUID characterId = insertCharacter();
+            final CharacterInstanceTime ahead = time(characterId, 80, NOW.plusSeconds(60));
+            DATA.template()
+                    .insertAll(List.of(ahead, time(characterId, 81, NOW), time(characterId, 82, NOW.minusSeconds(1))));
 
             repository.deleteExpired(NOW);
 
-            assertThat(repository.findAll(objectId)).containsExactly(entry(81, REENTER_AT));
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactly(ahead);
         }
     }
 }

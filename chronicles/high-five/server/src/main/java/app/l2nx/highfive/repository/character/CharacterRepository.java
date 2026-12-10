@@ -6,7 +6,6 @@ package app.l2nx.highfive.repository.character;
 
 import static app.l2nx.highfive.repository.LegacyValues.handleOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.positiveOrNull;
-import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 import static app.l2nx.highfive.repository.References.requiredOrNull;
 
 import app.l2nx.database.JdbcTimes;
@@ -17,7 +16,7 @@ import app.l2nx.highfive.repository.character.model.BirthdayCharacter;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
 import app.l2nx.highfive.repository.character.model.CharacterClanAlly;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
-import app.l2nx.highfive.repository.character.model.CharacterRow;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.character.model.Faction;
@@ -25,14 +24,15 @@ import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,28 +59,6 @@ public class CharacterRepository {
             :academyJoinLevel, :apprenticeId, :sponsorId, :wantsPeace, :clanJoinPenaltyEndsAt,
             :clanCreatePenaltyEndsAt, :deleteAt, :createdAt, :lastAccessAt)\
         """.formatted(COLUMNS);
-    // The periodic save leaves the account, the creation time and the last access alone.
-    private static final String UPDATE_CHARACTER = """
-        UPDATE characters
-        SET name = :name, title = :title, title_color = :titleColor, race = :race, sex = :sex, face = :face,
-            hair_style = :hairStyle, hair_color = :hairColor, class_id = :classId, base_class_id = :baseClassId,
-            character_level = :level, exp = :exp, exp_before_death = :expBeforeDeath, sp = :sp, max_hp = :maxHp,
-            current_hp = :currentHp, max_cp = :maxCp, current_cp = :currentCp, max_mp = :maxMp,
-            current_mp = :currentMp, x = :x, y = :y, z = :z, heading = :heading, karma = :karma, fame = :fame,
-            pvp_kills = :pvpKills, pk_kills = :pkKills, access_level = :accessLevel, online_status = :onlineStatus,
-            online_time_s = :onlineTime, newbie_flags = :newbie, noble = :noble,
-            in_seven_signs_dungeon = :inSevenSignsDungeon, faction = :faction, language = :language,
-            vitality_points = :vitalityPoints, death_penalty_level = :deathPenaltyLevel,
-            bookmark_slots = :bookmarkSlots, pc_cafe_points = :pcCafePoints, clan_id = :clanId,
-            clan_privileges = :clanPrivileges, pledge_type = :pledgeType, power_grade = :powerGrade,
-            academy_join_level = :academyJoinLevel, apprentice_id = :apprenticeId, sponsor_id = :sponsorId,
-            wants_peace = :wantsPeace, clan_join_penalty_ends_at = :clanJoinPenaltyEndsAt,
-            clan_create_penalty_ends_at = :clanCreatePenaltyEndsAt, delete_at = :deleteAt
-        WHERE id = :id\
-        """;
-    private static final String SELECT_BY_ID = "SELECT " + COLUMNS + " FROM characters WHERE id = ?";
-    private static final String SELECT_BY_ACCOUNT =
-            "SELECT " + COLUMNS + " FROM characters WHERE account_id = ? ORDER BY created_at";
     private static final String SELECT_SLOTS_BY_ACCOUNT = """
         SELECT id, clan_id, name, access_level, class_id, base_class_id, character_level, exp, sp, max_hp, current_hp,
             max_mp, current_mp, karma, pk_kills, pvp_kills, face, hair_style, hair_color, sex, race, x, y, z, faction,
@@ -97,14 +75,11 @@ public class CharacterRepository {
             "UPDATE characters SET online_status = 'OFFLINE' WHERE online_status <> 'OFFLINE'";
     private static final String SELECT_ALL_ACCESS = "SELECT id, name, access_level FROM characters";
     private static final String SELECT_ACCESS_BY_NAME = "SELECT id, name, access_level FROM characters WHERE name = ?";
-    private static final String SELECT_ACCESS_BY_ID = "SELECT id, name, access_level FROM characters WHERE id = ?";
-    private static final String EXISTS_BY_NAME = "SELECT EXISTS (SELECT 1 FROM characters WHERE name = ?)";
     private static final String COUNT_BY_ACCOUNT = "SELECT count(*) FROM characters WHERE account_id = ?";
     private static final String SELECT_DELETE_TIMES =
             "SELECT delete_at FROM characters WHERE account_id = ? AND delete_at IS NOT NULL";
-    private static final String SELECT_SUMMARY =
-            "SELECT id, name, online_status, class_id, character_level FROM characters WHERE id = ?";
-    private static final String SELECT_CLAN_ID = "SELECT clan_id FROM characters WHERE id = ?";
+    private static final String SELECT_SUMMARIES =
+            "SELECT id, name, online_status, class_id, character_level FROM characters WHERE id IN (:ids)";
     private static final String SELECT_ACCOUNT_ID = "SELECT account_id FROM characters WHERE id = ?";
     private static final String UPDATE_DELETE_AT = "UPDATE characters SET delete_at = ? WHERE id = ?";
     private static final String DELETE_CHARACTER = "DELETE FROM characters WHERE id = ?";
@@ -159,41 +134,72 @@ public class CharacterRepository {
 
     private final JdbcClient jdbcClient;
     private final IdentityRegistry registry;
+    private final JdbcAggregateOperations template;
 
-    public void insert(CharacterRow row) {
-        bind(jdbcClient.sql(INSERT_CHARACTER), row)
+    /** The creation insert sets the columns a save of the character never writes. */
+    public void insert(CharacterEntity row) {
+        jdbcClient
+                .sql(INSERT_CHARACTER)
+                .param("id", row.id())
                 .param("accountId", row.accountId())
+                .param("name", row.name())
+                .param("title", row.title())
+                .param("titleColor", row.titleColor())
+                .param("race", row.race().name())
+                .param("sex", row.sex().name())
+                .param("face", row.face())
+                .param("hairStyle", row.hairStyle())
+                .param("hairColor", row.hairColor())
+                .param("classId", row.classId())
+                .param("baseClassId", row.baseClassId())
+                .param("level", row.level())
+                .param("exp", row.exp())
+                .param("expBeforeDeath", row.expBeforeDeath())
+                .param("sp", row.sp())
+                .param("maxHp", row.maxHp())
+                .param("currentHp", row.currentHp())
+                .param("maxCp", row.maxCp())
+                .param("currentCp", row.currentCp())
+                .param("maxMp", row.maxMp())
+                .param("currentMp", row.currentMp())
+                .param("x", row.x())
+                .param("y", row.y())
+                .param("z", row.z())
+                .param("heading", row.heading())
+                .param("karma", row.karma())
+                .param("fame", row.fame())
+                .param("pvpKills", row.pvpKills())
+                .param("pkKills", row.pkKills())
+                .param("accessLevel", row.accessLevel())
+                .param("onlineStatus", row.onlineStatus().name())
+                .param("onlineTime", row.onlineTimeSeconds())
+                .param("newbie", row.newbie())
+                .param("noble", row.noble())
+                .param("inSevenSignsDungeon", row.inSevenSignsDungeon())
+                .param("faction", row.faction() == null ? null : row.faction().name())
+                .param("language", row.language())
+                .param("vitalityPoints", row.vitalityPoints())
+                .param("deathPenaltyLevel", row.deathPenaltyLevel())
+                .param("bookmarkSlots", row.bookmarkSlots())
+                .param("pcCafePoints", row.pcCafePoints())
+                .param("clanId", row.clanId())
+                .param("clanPrivileges", row.clanPrivileges())
+                .param("pledgeType", row.pledgeType())
+                .param("powerGrade", row.powerGrade())
+                .param("academyJoinLevel", row.academyJoinLevel())
+                .param("apprenticeId", row.apprenticeId())
+                .param("sponsorId", row.sponsorId())
+                .param("wantsPeace", row.wantsPeace())
+                .param("clanJoinPenaltyEndsAt", JdbcTimes.utc(row.clanJoinPenaltyEndsAt()))
+                .param("clanCreatePenaltyEndsAt", JdbcTimes.utc(row.clanCreatePenaltyEndsAt()))
+                .param("deleteAt", JdbcTimes.utc(row.deleteAt()))
                 .param("createdAt", JdbcTimes.utc(row.createdAt()))
                 .param("lastAccessAt", JdbcTimes.utc(row.lastAccessAt()))
                 .update();
     }
 
-    public void update(CharacterRow row) {
-        bind(jdbcClient.sql(UPDATE_CHARACTER), row).update();
-    }
-
-    /** Requires the handles of the row, its clan, apprentice and sponsor to be allocated already. */
-    public Optional<CharacterRow> findById(UUID characterId) {
-        return jdbcClient
-                .sql(SELECT_BY_ID)
-                .param(characterId)
-                .query(this::mapRow)
-                .optional();
-    }
-
-    public Optional<CharacterRow> findById(int objectId) {
-        return registry.findId(objectId).flatMap(this::findById);
-    }
-
-    /**
-     * @return the characters of the account, oldest first
-     */
-    public List<CharacterRow> findByAccount(UUID accountId) {
-        return jdbcClient
-                .sql(SELECT_BY_ACCOUNT)
-                .param(accountId)
-                .query(this::mapRow)
-                .list();
+    public Optional<CharacterEntity> findById(UUID characterId) {
+        return Optional.ofNullable(template.findById(characterId, CharacterEntity.class));
     }
 
     public List<CharacterSlotRow> findSlotsByAccount(UUID accountId) {
@@ -232,13 +238,7 @@ public class CharacterRepository {
                 .update();
     }
 
-    public void updateOnlineStatus(int objectId, OnlineStatus status, Instant lastAccessAt) {
-        registry.findId(objectId).ifPresent(id -> updateOnlineStatus(id, status, lastAccessAt));
-    }
-
-    /**
-     * Marks every character offline: a start after a crash finds the status of the last run.
-     */
+    /** A start after a crash finds the status of the last run. */
     public void resetOnlineStatus() {
         jdbcClient.sql(RESET_ONLINE_STATUS).update();
     }
@@ -253,19 +253,6 @@ public class CharacterRepository {
                 .param(name)
                 .query(this::mapAccess)
                 .optional();
-    }
-
-    public Optional<CharacterAccess> findAccessById(int objectId) {
-        return registry.findId(objectId)
-                .flatMap(id -> jdbcClient
-                        .sql(SELECT_ACCESS_BY_ID)
-                        .param(id)
-                        .query(this::mapAccess)
-                        .optional());
-    }
-
-    public boolean existsByName(String name) {
-        return jdbcClient.sql(EXISTS_BY_NAME).param(name).query(Boolean.class).single();
     }
 
     public int countByAccount(UUID accountId) {
@@ -284,32 +271,21 @@ public class CharacterRepository {
                 .list();
     }
 
-    public Optional<CharacterSummaryRow> findSummary(int objectId) {
-        return registry.findId(objectId)
-                .flatMap(id -> jdbcClient
-                        .sql(SELECT_SUMMARY)
-                        .param(id)
-                        .query((rs, rowNum) -> CharacterSummaryRow.builder()
-                                .objectId(objectId)
-                                .name(rs.getString("name"))
-                                .onlineStatus(OnlineStatus.valueOf(rs.getString("online_status")))
-                                .classId(rs.getInt("class_id"))
-                                .level(rs.getInt("character_level"))
-                                .build())
-                        .optional());
-    }
-
-    /**
-     * @return the clan handle, {@code 0} for a character without a clan or a missing character
-     */
-    public int findClanId(int objectId) {
-        return registry.findId(objectId)
-                .flatMap(id -> jdbcClient
-                        .sql(SELECT_CLAN_ID)
-                        .param(id)
-                        .query((rs, rowNum) -> handleOrZero(registry, rs.getObject("clan_id", UUID.class)))
-                        .optional())
-                .orElse(0);
+    public List<CharacterSummaryRow> findSummaries(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient
+                .sql(SELECT_SUMMARIES)
+                .param("ids", ids)
+                .query((rs, rowNum) -> CharacterSummaryRow.builder()
+                        .objectId(registry.handleOf(rs.getObject("id", UUID.class)))
+                        .name(rs.getString("name"))
+                        .onlineStatus(OnlineStatus.valueOf(rs.getString("online_status")))
+                        .classId(rs.getInt("class_id"))
+                        .level(rs.getInt("character_level"))
+                        .build())
+                .list();
     }
 
     public Optional<UUID> findAccountId(int objectId) {
@@ -333,9 +309,7 @@ public class CharacterRepository {
                         .update());
     }
 
-    /**
-     * Deletes the character with every row that belongs to it: the child tables cascade.
-     */
+    /** The child tables cascade. */
     public void delete(int objectId) {
         registry.findId(objectId)
                 .ifPresent(id -> jdbcClient.sql(DELETE_CHARACTER).param(id).update());
@@ -504,123 +478,6 @@ public class CharacterRepository {
                         .year(rs.getInt("year"))
                         .build())
                 .list();
-    }
-
-    private StatementSpec bind(StatementSpec statement, CharacterRow row) {
-        return statement
-                .param("id", registry.idOf(row.objectId()))
-                .param("name", row.name())
-                .param("title", textOrNull(row.title()))
-                .param("titleColor", row.titleColor())
-                .param("race", row.race().name())
-                .param("sex", row.sex().name())
-                .param("face", row.face())
-                .param("hairStyle", row.hairStyle())
-                .param("hairColor", row.hairColor())
-                .param("classId", row.classId())
-                .param("baseClassId", row.baseClassId())
-                .param("level", row.level())
-                .param("exp", row.exp())
-                .param("expBeforeDeath", row.expBeforeDeath())
-                .param("sp", row.sp())
-                .param("maxHp", row.maxHp())
-                .param("currentHp", row.currentHp())
-                .param("maxCp", row.maxCp())
-                .param("currentCp", row.currentCp())
-                .param("maxMp", row.maxMp())
-                .param("currentMp", row.currentMp())
-                .param("x", row.x())
-                .param("y", row.y())
-                .param("z", row.z())
-                .param("heading", row.heading())
-                .param("karma", row.karma())
-                .param("fame", row.fame())
-                .param("pvpKills", row.pvpKills())
-                .param("pkKills", row.pkKills())
-                .param("accessLevel", row.accessLevel())
-                .param("onlineStatus", row.onlineStatus().name())
-                .param("onlineTime", row.onlineTimeSeconds())
-                .param("newbie", row.newbie())
-                .param("noble", row.noble())
-                .param("inSevenSignsDungeon", row.inSevenSignsDungeon())
-                .param("faction", row.faction() == null ? null : row.faction().name())
-                .param("language", textOrNull(row.language()))
-                .param("vitalityPoints", row.vitalityPoints())
-                .param("deathPenaltyLevel", row.deathPenaltyLevel())
-                .param("bookmarkSlots", row.bookmarkSlots())
-                .param("pcCafePoints", row.pcCafePoints())
-                .param("clanId", requiredOrNull(registry, row.clanId()))
-                .param("clanPrivileges", row.clanPrivileges())
-                .param("pledgeType", row.pledgeType())
-                .param("powerGrade", positiveOrNull(row.powerGrade()))
-                .param("academyJoinLevel", positiveOrNull(row.academyJoinLevel()))
-                .param("apprenticeId", requiredOrNull(registry, row.apprenticeId()))
-                .param("sponsorId", requiredOrNull(registry, row.sponsorId()))
-                .param("wantsPeace", row.wantsPeace())
-                .param("clanJoinPenaltyEndsAt", JdbcTimes.utc(row.clanJoinPenaltyEndsAt()))
-                .param("clanCreatePenaltyEndsAt", JdbcTimes.utc(row.clanCreatePenaltyEndsAt()))
-                .param("deleteAt", JdbcTimes.utc(row.deleteAt()));
-    }
-
-    private CharacterRow mapRow(ResultSet rs, int rowNum) throws SQLException {
-        final String faction = rs.getString("faction");
-        return CharacterRow.builder()
-                .objectId(registry.handleOf(rs.getObject("id", UUID.class)))
-                .accountId(rs.getObject("account_id", UUID.class))
-                .name(rs.getString("name"))
-                .title(rs.getString("title"))
-                .titleColor(rs.getInt("title_color"))
-                .race(Race.valueOf(rs.getString("race")))
-                .sex(Sex.valueOf(rs.getString("sex")))
-                .face(rs.getInt("face"))
-                .hairStyle(rs.getInt("hair_style"))
-                .hairColor(rs.getInt("hair_color"))
-                .classId(rs.getInt("class_id"))
-                .baseClassId(rs.getInt("base_class_id"))
-                .level(rs.getInt("character_level"))
-                .exp(rs.getLong("exp"))
-                .expBeforeDeath(rs.getLong("exp_before_death"))
-                .sp(rs.getLong("sp"))
-                .maxHp(rs.getInt("max_hp"))
-                .currentHp(rs.getDouble("current_hp"))
-                .maxCp(rs.getInt("max_cp"))
-                .currentCp(rs.getDouble("current_cp"))
-                .maxMp(rs.getInt("max_mp"))
-                .currentMp(rs.getDouble("current_mp"))
-                .x(rs.getInt("x"))
-                .y(rs.getInt("y"))
-                .z(rs.getInt("z"))
-                .heading(rs.getInt("heading"))
-                .karma(rs.getInt("karma"))
-                .fame(rs.getInt("fame"))
-                .pvpKills(rs.getInt("pvp_kills"))
-                .pkKills(rs.getInt("pk_kills"))
-                .accessLevel(rs.getInt("access_level"))
-                .onlineStatus(OnlineStatus.valueOf(rs.getString("online_status")))
-                .onlineTimeSeconds(rs.getLong("online_time_s"))
-                .newbie(rs.getInt("newbie_flags"))
-                .noble(rs.getBoolean("noble"))
-                .inSevenSignsDungeon(rs.getBoolean("in_seven_signs_dungeon"))
-                .faction(faction == null ? null : Faction.valueOf(faction))
-                .language(rs.getString("language"))
-                .vitalityPoints(rs.getInt("vitality_points"))
-                .deathPenaltyLevel(rs.getInt("death_penalty_level"))
-                .bookmarkSlots(rs.getInt("bookmark_slots"))
-                .pcCafePoints(rs.getInt("pc_cafe_points"))
-                .clanId(handleOrZero(registry, rs.getObject("clan_id", UUID.class)))
-                .clanPrivileges(rs.getInt("clan_privileges"))
-                .pledgeType(rs.getInt("pledge_type"))
-                .powerGrade(rs.getInt("power_grade"))
-                .academyJoinLevel(rs.getInt("academy_join_level"))
-                .apprenticeId(handleOrZero(registry, rs.getObject("apprentice_id", UUID.class)))
-                .sponsorId(handleOrZero(registry, rs.getObject("sponsor_id", UUID.class)))
-                .wantsPeace(rs.getBoolean("wants_peace"))
-                .clanJoinPenaltyEndsAt(JdbcTimes.instant(rs, "clan_join_penalty_ends_at"))
-                .clanCreatePenaltyEndsAt(JdbcTimes.instant(rs, "clan_create_penalty_ends_at"))
-                .deleteAt(JdbcTimes.instant(rs, "delete_at"))
-                .createdAt(JdbcTimes.instant(rs, "created_at"))
-                .lastAccessAt(JdbcTimes.instant(rs, "last_access_at"))
-                .build();
     }
 
     private static CharacterSlotRow mapSlot(ResultSet rs, int rowNum) throws SQLException {

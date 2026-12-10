@@ -22,21 +22,20 @@ package app.l2nx.highfive.scripts.ai.others.FameManager;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
- * Fame Manager AI.
  * @author St3eT
  */
 public class FameManager extends Script {
-    // Npc
     private static final int[] FAME_MANAGER = {
         36479, // Rapidus
         36480, // Scipio
     };
 
-    // Misc
     private static final int MIN_LEVEL = 40;
     private static final int DECREASE_COST = 5000;
     private static final int REPUTATION_COST = 1000;
@@ -85,8 +84,12 @@ public class FameManager extends Script {
                     if ((player.getFame() >= REPUTATION_COST)
                             && (player.getLevel() >= MIN_LEVEL)
                             && (player.getPlayerClass().level() >= CLASS_LEVEL)) {
-                        player.setFame(player.getFame() - REPUTATION_COST);
-                        clan.addReputationScore(50);
+                        // Fame is the character's own state, which no container change brings into the move.
+                        WorldPartition.writeBehind().move(() -> {
+                            ItemHolding.link(player.getItemHolding(), null);
+                            player.setFame(player.getFame() - REPUTATION_COST);
+                            clan.addReputationScore(50);
+                        });
                         player.updateUserInfo();
                         player.sendPacket(SystemMessageId.YOU_HAVE_ACQUIRED_50_CLAN_FAME_POINTS);
                         htmltext = npc.getId() + "-04.html";

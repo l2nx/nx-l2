@@ -8,10 +8,10 @@ PostgreSQL. Part of [spec 003](spec.md). Database choice: [spec 001 §5.1](../00
 
 Every persistent object has a UUIDv7 key; the client sees short wire handles mapped to it (§1, §2). Items and adena
 move only through value transactions: the partition reserves the items in memory, the persistence executor commits
-the move and the ledger, the partition applies the outcome (§3). Everything else is saved write-behind: each aggregate (a character, a pet)
-is compared on the loop with its last committed rows every 30 s, and only the difference is written off the loop in
-one transaction (§4). Platform events leave through an outbox in the same transaction
-(§5). A character's rows have one writer at a time: the partition while the character is loaded, the database while
+the move and the ledger, the partition applies the outcome (§3). Everything else is saved write-behind: each
+aggregate (a character, an account's variables) is compared on the loop with its last committed rows every 30 s,
+and only the difference is written off the loop through Spring Data JDBC in one transaction (§4). Platform events
+leave through an outbox in the same transaction (§5). A character's rows have one writer at a time: the partition while the character is loaded, the database while
 it is offline, and writers wait while it loads (§3.1, §6).
 
 ```mermaid
@@ -144,7 +144,7 @@ the other transfers move onto the same runner one by one.
 
 Everything that is not a value transfer: position, experience, HP and MP, effects, skills, quest progress, settings.
 It is saved by aggregate on a window: the loop compares what it holds with what was last committed and hands only the
-difference to the executor, which writes it in one transaction ([#69](https://github.com/l2nx/nx-l2/issues/69),
+difference to the executor, which writes it through Spring Data JDBC repositories in one transaction ([#69](https://github.com/l2nx/nx-l2/issues/69),
 [#106](https://github.com/l2nx/nx-l2/issues/106)).
 
 ```mermaid
@@ -158,16 +158,17 @@ flowchart TB
 
 ### 4.1 Aggregates and parts
 
-- **An aggregate** (`Aggregate`) is a UUIDv7 entity saved as a whole, with its own window: a character, a pet. Every
-  persisted row has exactly one owner aggregate.
+- **An aggregate** (`Aggregate`) is a UUIDv7 entity saved as a whole, with its own window: a character, the variables
+  of a game account. Every persisted row has exactly one owner aggregate at a time.
 - **An aggregate part** (`AggregatePart<K, R>`) is one table of an aggregate: `Map<K, R> rows()` of immutable records
-  keyed by the row's key. A part belongs to the slice that owns its table (§6, E10); the aggregate lists its parts
+  keyed by the row's key, each record a Spring Data JDBC entity of that table (§4.2). A part belongs to the slice that owns its table (§6, E10); the aggregate lists its parts
   in parent-to-child order of their foreign keys.
 - **Class-dependent parts hold every class of the character** (skills, shortcuts, henna, skill reuse saves): the load
   reads the rows of all subclasses, and a class change switches the active set without a query. Cost: up to four sets
   in memory instead of one.
-- **A pet is an aggregate of its own,** with its own window; its inventory is loaded with the owning character, not
-  read on the loop when the pet is summoned.
+- **Pet data belongs to its control item:** the `pets` row and the pet's skill saves are children of the control
+  item (§4.2), held by the character that owns the item now, loaded with it and moved with the item. Pet items are stored
+  under the master's id and are the master's items. Nothing about a pet is read on the loop when it is summoned.
 - **Items reserved by a value transaction** (`pending`, §3) are left out of `rows()` until the outcome: the
   transaction owns them meanwhile, and a save of the reserved state would undo a committed move.
 - **Game-time state is stored without game-time instants,** since game time restarts with the process:
@@ -189,9 +190,27 @@ flowchart TB
   so the next diff neither writes them again nor reverts them.
 - **No dirty flags:** `storedInDb`, `existsInDb`, `lastChange` of items and the `changed` / `deleted` fields of
   `AbstractVariables` go away; every mutation path is covered by the diff without remembering to mark anything.
-- **SQL stays in the repositories** on `JdbcClient`: a batched `INSERT ... ON CONFLICT DO UPDATE` and a
-  `DELETE ... WHERE key IN (...)` per part, all parts of one save in one `TransactionTemplate`. Upserts run parent to
-  child, deletes child to parent.
+- **Spring Data JDBC writes the rows,** all parts of one save in one `TransactionTemplate`, parents before children
+  on insert and update, children before parents on delete.
+  - **A row that never leaves its aggregate** (skills, quests, shortcuts and the other character tables) maps to one
+    entity: an immutable record with `@Table`, `@Id` (`@Embedded` where the key is composite), no version. The diff
+    knows a new key from a changed one, so the part writes through `JdbcAggregateTemplate` `insertAll`, `updateAll`
+    and `deleteAll`; the in-flight registry already keeps a second writer out.
+  - **An item is a Spring Data JDBC aggregate root** with its children as collections: augmentation, elementals,
+    variables, and for a pet's control item the `pets` row with the pet's skill saves. `@Version` on the root lives
+    in the `Item` object, as in JPA, and the loop writes the committed version back into it; Spring Data checks it on
+    every save of the item and of its children, which it rewrites whole (a few rows per item). Every `items` row in
+    the database has a version of at least 1 (column default 1, also for rows inserted by plain SQL such as mail and
+    freight), so any item loaded from the database is an existing entity: its save is a version-checked update, and
+    only an item created in memory (version 0) is inserted.
+  - **A dropped item stays held by its dropper** while the dropper is loaded, written as owner `NULL`, location
+    `VOID`; the row is kept, not deleted, so the character who picks the item up writes it with a version-checked
+    update. Server start deletes every `VOID` row, and a ground item restored by `SaveDroppedItem` starts a new row.
+- **Items move between aggregates** when one changes owner between loaded characters (trade, warehouse, drop and
+  pickup): the giver's part drops it from its current and saved rows, the receiver's part gains it as current with
+  its version. Two saves of the moved item in flight at once cannot both win: the stale one fails with
+  `OptimisticLockingFailureException`, rolls back, and the next window diffs memory again, where the item is no
+  longer the giver's. The cost is one window of delay for that aggregate, never a lost or duplicated item.
 
 ### 4.3 Schedule and ordering
 
@@ -213,10 +232,22 @@ flowchart TB
 
 ### 4.4 Failures and metrics
 
-- **A failed write** (database down, lost connection, constraint violation) rolls the transaction back whole, keeps
-  the saved-rows and ends the in-flight mark; the next window writes the same changes. A permanent failure (a bug)
-  repeats every window with an `ERROR` log line and a counted failure until it is fixed; the aggregate is never
-  dropped, since dropping it loses its data.
+- **A failed write** (database down, lost connection, constraint violation, optimistic lock) rolls the transaction
+  back whole, keeps the saved-rows and ends the in-flight mark; the next window writes from memory again. An optimistic
+  lock failure is a moved row, logged at `WARN`; any other failure is logged at `ERROR`.
+- **Reconciliation after a failure.** A failure may hide a commit that went through (the connection dropped after
+  `COMMIT`), and then the saved-rows lag the database: an insert of the same rows would fail on the key in every
+  window. So the next save of an aggregate that failed reads its rows from the database first, in the write's own
+  transaction through the same repositories, and diffs memory against them instead of the saved-rows. For items the
+  read covers the character's own rows and the ids its memory holds (a `VOID` row has no owner). Memory wins for
+  every item the character holds: the database version goes into the live `Item` and the row is overwritten with
+  memory. That is safe because the in-flight mark makes a value transaction's apply reach memory before the next
+  save, so a holder's memory is never behind the database. A row of the character that memory no longer holds and
+  that was not destroyed has another holder now and is released, with no write. After a committed save the diff
+  runs against the saved-rows again. Telling a certain rollback from an unknown outcome is not attempted: the read
+  covers both, and it runs only after a failure. A permanent failure (a bug)
+  repeats every window with a counted failure until it is fixed; the aggregate is never dropped, since dropping it
+  loses its data.
 - **Meters** (Micrometer, tag `aggregate` = type): `l2nx.persistence.save` (timer of the transaction, tag
   `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of the
   diff on the loop) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
@@ -246,8 +277,20 @@ flowchart TB
 - **Snapshot diff, not dirty flags.** Flags (item `storedInDb` / `lastChange`, the `changed` field of variables) need
   every mutation path to mark the state, and a missed mark is a silently lost write; the diff costs a comparison of
   immutable records per window, measured by `l2nx.persistence.diff`.
-- **Not an ORM.** Hibernate and the like bring a session, lazy loading and their own flush order onto the loop; the
-  diff is a few dozen lines over records, and the SQL stays visible in the repositories.
+- **Spring Data JDBC, not hand-written SQL and not Hibernate.** Spring Data JDBC is Spring's standard data access for
+  immutable entities without a session: repositories, `@Version` optimistic locking, transactions, no own SQL per
+  table. It has no dirty tracking by design (`save` always writes), so the keyed diff (§4.2) is the one piece of own
+  code between the loop and the repositories. Hibernate would bring dirty tracking, but only for entities managed in a
+  session: a session is not thread-safe while the loop mutates and the executor flushes, a flush on the loop is JDBC
+  on the loop, and `merge` of detached copies reads every row before writing it. Set-based writes Spring Data does
+  not express (value transactions with an owner condition, bulk resets, purges by template) stay `JdbcClient` SQL in
+  repositories.
+- **Child collections only under the item.** Spring Data JDBC rewrites child collections by delete-all and insert-all
+  on every save; for an item's few child rows that is the price of saving the item atomically under one version, for
+  a character's hundreds of skill or quest rows it is what the diff exists to avoid.
+- **`@Version` only on the item:** it is the only row that moves between aggregates. A version on rows that never
+  move would need its current value kept beside the saved-rows and stamped into every row, own code that protects
+  against nothing.
 - **One window per aggregate, staggered, not one global flush:** a global flush writes every character at once and
   turns the window into a load spike.
 - **No statement or lock timeouts as a stopgap** ([#104](https://github.com/l2nx/nx-l2/issues/104)): they only guarded
@@ -267,7 +310,9 @@ rolled-back operation.
   typed tables when their feature is reworked; flags that are only quest state may stay key-value.
 - **A missing value is `NULL`,** never an empty string: text columns get `CHECK (col <> '')`.
 - **Outside writers** (web, admin tools) do not update the tables of an online character; they send a command to the
-  server, which applies it in the owning partition.
+  server, which applies it in the owning partition. This includes delivery into `character_premium_items`: the server
+  has no deliverer today, and a shop that inserts rows by database for a loaded character would lose them, since the
+  reconciliation after a failed save (§4.4) deletes rows that memory does not hold.
 - **Writers of a character's offline rows** check both `LoadedCharacters` and the world before they write by
   database, and a loading or built but unsettled character (§3.1) is never written as offline
   ([#204](https://github.com/l2nx/nx-l2/issues/204), [#206](https://github.com/l2nx/nx-l2/issues/206)):

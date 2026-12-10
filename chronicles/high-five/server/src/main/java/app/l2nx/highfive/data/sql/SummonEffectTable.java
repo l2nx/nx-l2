@@ -19,15 +19,23 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
+import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 
@@ -35,12 +43,7 @@ import lombok.Getter;
  * @author Nyaran
  */
 public class SummonEffectTable {
-    /** Servitors **/
-
-    // Map tree
-    // -> key: charObjectId, value: classIndex Map
-    // --> key: classIndex, value: servitors Map
-    // ---> key: servitorSkillId, value: Effects list
+    // charObjectId -> classIndex -> servitorSkillId -> effects, in the order they are applied in
     private final Map<Integer, Map<Integer, Map<Integer, Collection<SummonEffect>>>> servitorEffects =
             new ConcurrentHashMap<>();
 
@@ -65,13 +68,9 @@ public class SummonEffectTable {
     }
 
     private void removeEffects(Collection<SummonEffect> effects, int skillId) {
-        if ((effects != null) && !effects.isEmpty()) {
-            for (SummonEffect effect : effects) {
-                final Skill skill = effect.getSkill();
-                if ((skill != null) && (skill.getId() == skillId)) {
-                    effects.remove(effect);
-                }
-            }
+        if (effects != null) {
+            effects.removeIf(
+                    effect -> (effect.getSkill() != null) && (effect.getSkill().getId() == skillId));
         }
     }
 
@@ -100,10 +99,78 @@ public class SummonEffectTable {
     }
 
     public void addServitorEffect(Player owner, int referenceSkill, Skill skill, StoredEffect stored) {
-        servitorEffects.putIfAbsent(owner.getObjectId(), new ConcurrentHashMap<>());
-        servitorEffects.get(owner.getObjectId()).putIfAbsent(owner.getClassIndex(), new ConcurrentHashMap<>());
-        getServitorEffects(owner).putIfAbsent(referenceSkill, ConcurrentHashMap.newKeySet());
-        getServitorEffects(owner).get(referenceSkill).add(new SummonEffect(skill, stored));
+        addServitorEffect(owner, owner.getClassIndex(), referenceSkill, skill, stored);
+    }
+
+    private void addServitorEffect(Player owner, int classIndex, int referenceSkill, Skill skill, StoredEffect stored) {
+        servitorEffects
+                .computeIfAbsent(owner.getObjectId(), _ -> new ConcurrentHashMap<>())
+                .computeIfAbsent(classIndex, _ -> new ConcurrentHashMap<>())
+                .computeIfAbsent(referenceSkill, _ -> new ArrayList<>())
+                .add(new SummonEffect(skill, stored));
+    }
+
+    /**
+     * Effects held since an earlier load of the character are kept: every save went through them, so they are never
+     * older than the rows.
+     *
+     * @param saves the stored effects, in the order they are applied in within a class index and summon skill
+     */
+    public void restoreServitorEffects(Player owner, List<CharacterSummonSkillSave> saves) {
+        final Map<Integer, Map<Integer, List<CharacterSummonSkillSave>>> byServitor = new HashMap<>();
+        for (CharacterSummonSkillSave save : saves) {
+            byServitor
+                    .computeIfAbsent(save.id().classIndex(), _ -> new HashMap<>())
+                    .computeIfAbsent(save.id().summonSkillId(), _ -> new ArrayList<>())
+                    .add(save);
+        }
+        byServitor.forEach((classIndex, bySkill) -> bySkill.forEach((referenceSkill, rows) -> {
+            if (servitorEffects
+                    .getOrDefault(owner.getObjectId(), Map.of())
+                    .getOrDefault(classIndex, Map.of())
+                    .containsKey(referenceSkill)) {
+                return;
+            }
+            rows.sort(Comparator.comparingInt(CharacterSummonSkillSave::buffIndex));
+            for (CharacterSummonSkillSave row : rows) {
+                final Skill skill = SkillData.getInstance()
+                        .getSkill(row.id().skillId(), row.id().skillLevel());
+                if ((skill != null) && skill.hasEffects(EffectScope.GENERAL)) {
+                    StoredEffectRows.read(
+                                    row.remainingMs(),
+                                    row.tickPhaseMs(),
+                                    owner.getObjectId(),
+                                    row.id().skillId())
+                            .ifPresent(stored -> addServitorEffect(owner, classIndex, referenceSkill, skill, stored));
+                }
+            }
+        }));
+    }
+
+    /** @return rows numbered in the order the effects are applied in */
+    public List<CharacterSummonSkillSave> rows(Player owner, UUID characterId) {
+        final List<CharacterSummonSkillSave> rows = new ArrayList<>();
+        servitorEffects
+                .getOrDefault(owner.getObjectId(), Map.of())
+                .forEach((classIndex, bySkill) -> bySkill.forEach((summonSkillId, effects) -> {
+                    int buffIndex = 0;
+                    for (SummonEffect effect : effects) {
+                        final Skill skill = effect.getSkill();
+                        rows.add(CharacterSummonSkillSave.builder()
+                                .id(CharacterSummonSkillSave.Key.builder()
+                                        .characterId(characterId)
+                                        .classIndex(classIndex)
+                                        .summonSkillId(summonSkillId)
+                                        .skillId(skill.getId())
+                                        .skillLevel(skill.getLevel())
+                                        .build())
+                                .remainingMs(effect.getStored().remainingMillis())
+                                .tickPhaseMs(effect.getStored().tickPhaseMillis())
+                                .buffIndex(++buffIndex)
+                                .build());
+                    }
+                }));
+        return rows;
     }
 
     public void removeServitorEffects(Player owner, int referenceSkill, int skillId) {
@@ -114,9 +181,7 @@ public class SummonEffectTable {
         applyEffects(servitor, getServitorEffects(owner, referenceSkill));
     }
 
-    /** Pets **/
-    private final Map<Integer, Collection<SummonEffect>> petEffects =
-            new ConcurrentHashMap<>(); // key: petItemObjectId, value: Effects list
+    private final Map<Integer, Collection<SummonEffect>> petEffects = new ConcurrentHashMap<>();
 
     public void addPetEffect(int controlObjectId, Skill skill, StoredEffect stored) {
         petEffects

@@ -11,7 +11,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -20,6 +19,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
@@ -48,7 +48,6 @@ import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -58,8 +57,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -83,20 +80,14 @@ class SendWareHouseDepositListTest {
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
         new IdManager(registry);
-        final TransactionTemplate transactions = mock(TransactionTemplate.class);
-        doAnswer(invocation -> {
-                    invocation.<Consumer<TransactionStatus>>getArgument(0).accept(null);
-                    return null;
-                })
-                .when(transactions)
-                .executeWithoutResult(any());
         new ItemManager(
                 mock(ItemRepository.class),
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                transactions,
-                mock(WorldMail.class));
+                registry,
+                mock(WorldMail.class),
+                mock(BackgroundQueries.class));
 
         final Field field = Player.class.getDeclaredField("inventory");
         field.setAccessible(true);

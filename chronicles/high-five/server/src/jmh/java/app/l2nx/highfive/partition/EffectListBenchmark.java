@@ -78,7 +78,7 @@ public class EffectListBenchmark {
 
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
 
-        new InstanceManager(null);
+        new InstanceManager();
 
         final NpcTemplate template = new NpcTemplate(new StatSet(Map.of("id", NPC_ID, "baseHpMax", 1_000)));
         template.setSkills(Map.of());

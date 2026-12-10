@@ -397,8 +397,6 @@ public class ClassMaster extends Script implements IXmlReader {
                                 PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
                     }
 
-                    player.store(
-                            false); // persist now: a crash before the next save would lose the class and the payment
                     player.broadcastUserInfo();
                     player.sendSkillList();
                     player.sendPacket(new PlaySound("ItemSound.quest_fanfare_2"));
@@ -710,7 +708,6 @@ public class ClassMaster extends Script implements IXmlReader {
                         PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
             }
 
-            player.store(false); // persist now: a crash before the next save would lose the class and the payment
             player.broadcastUserInfo();
             player.sendSkillList();
             return true;

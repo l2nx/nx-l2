@@ -26,7 +26,10 @@
  */
 package app.l2nx.highfive.managers;
 
-import app.l2nx.engine.core.persistence.value.InFlightCharacters;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
+import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -41,6 +44,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mail.WorldMail;
@@ -48,16 +52,17 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemCreate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -69,11 +74,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
+import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Manages the creation and destruction of items within the game.
@@ -91,22 +97,25 @@ public class ItemManager {
     private final ItemAugmentationRepository augmentationRepository;
     private final ItemElementalRepository elementalRepository;
     private final ItemVariableRepository variableRepository;
-    private final TransactionTemplate transactionTemplate;
+    private final IdentityRegistry registry;
     private final WorldMail worldMail;
+    private final BackgroundQueries queries;
 
     public ItemManager(
             ItemRepository itemRepository,
             ItemAugmentationRepository augmentationRepository,
             ItemElementalRepository elementalRepository,
             ItemVariableRepository variableRepository,
-            TransactionTemplate transactionTemplate,
-            WorldMail worldMail) {
+            IdentityRegistry registry,
+            WorldMail worldMail,
+            BackgroundQueries queries) {
         this.itemRepository = itemRepository;
         this.augmentationRepository = augmentationRepository;
         this.elementalRepository = elementalRepository;
         this.variableRepository = variableRepository;
-        this.transactionTemplate = transactionTemplate;
+        this.registry = registry;
         this.worldMail = worldMail;
+        this.queries = queries;
         instance = this;
     }
 
@@ -212,14 +221,18 @@ public class ItemManager {
 
     public static void destroyItem(ItemProcessType process, Item item, Player actor, Object reference) {
         final long old = item.getCount();
+        // Marked while the handle still resolves to the item's id: the holder's next save deletes the row.
+        final ItemHolding holder = item.getHolder();
+        if (holder != null) {
+            holder.destroyed(item);
+        }
         item.setCount(0);
         item.setOwnerId(0);
         item.setItemLocation(ItemLocation.VOID);
         item.setLastChange(Item.REMOVED);
 
         World.removeObject(item);
-        // The rows are deleted while the handle still resolves to the item's id.
-        item.updateDatabase(true);
+        item.saveUnheld();
         IdManager.getInstance().releaseId(item.getObjectId());
 
         if ((process != null) && (process != ItemProcessType.NONE)) {
@@ -296,28 +309,57 @@ public class ItemManager {
         return itemRepository.findLotteryTickets(ticketItemId, lotteryId);
     }
 
-    public void insertItem(int ownerId, ItemRow item, Integer augmentationId, Collection<ItemElemental> elementals) {
-        transactionTemplate.executeWithoutResult(status -> {
-            itemRepository.insert(ownerId, item);
-            if (augmentationId != null) {
-                augmentationRepository.save(item.objectId(), augmentationId);
-            }
-
-            if (!elementals.isEmpty()) {
-                elementalRepository.replaceAll(item.objectId(), elementals);
-            }
-        });
+    /**
+     * Inserts an item created in memory, updates a stored one; either way under its version.
+     *
+     * @throws OptimisticLockingFailureException when another write moved the row since this item read it
+     */
+    public long saveItem(Item item) {
+        final UUID itemId = registry.idOf(item.getObjectId());
+        return itemRepository
+                .save(item.toEntity(itemId, References.required(registry, item.getOwnerId())))
+                .version();
     }
 
-    public void updateItem(int ownerId, ItemRow item) {
-        itemRepository.update(ownerId, item);
+    /**
+     * The row of an item no loaded character holds, for the linked save of the move that touched it. Memory wins after
+     * a failed save: the write takes the stored version, which a commit whose answer was lost may have bumped.
+     *
+     * @return empty for an item destroyed already
+     */
+    public Optional<UnheldRow> unheldRow(Item item) {
+        // A destroyed item's handle has no id left: the destroy linked its delete before it released the handle.
+        final Optional<UUID> itemId = item.keepsNoRow()
+                ? registry.findId(item.getObjectId())
+                : Optional.of(registry.idOf(item.getObjectId()));
+        return itemId.map(id -> new UnheldItem(id, item));
     }
 
     /**
      * Deletes the item with its augmentation, elementals, variables and, for a pet control item, the pet.
+     *
+     * @throws OptimisticLockingFailureException when another write moved the row since this item read it
      */
-    public void deleteItem(int objectId) {
-        itemRepository.delete(objectId);
+    public void deleteItem(int objectId, long version) {
+        itemRepository.delete(ItemEntity.builder()
+                .id(References.required(registry, objectId))
+                .version(version)
+                .build());
+    }
+
+    /** As {@link #deleteItem}, on the task executor; a failure is logged. */
+    public void deleteInBackground(int objectId, long version) {
+        final ItemEntity item = ItemEntity.builder()
+                .id(References.required(registry, objectId))
+                .version(version)
+                .build();
+        queries.run(
+                () -> {
+                    itemRepository.delete(item);
+                    return item;
+                },
+                WorldPartition::offer,
+                _ -> {});
     }
 
     public int deleteItems(int ownerId, int itemId) {
@@ -334,8 +376,8 @@ public class ItemManager {
         final List<Integer> templates = List.copyOf(itemIds);
         forEachTemplate(templates, this::destroyItemsOfTemplate);
 
-        final InFlightCharacters inFlight = WorldPartition.inFlightCharacters();
-        final Set<UUID> transacting = inFlight.characters();
+        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+        final Set<UUID> transacting = inFlight.aggregates();
         if (transacting.isEmpty()) {
             worldMail.purgeItemTemplates(templates);
             return;
@@ -471,44 +513,12 @@ public class ItemManager {
         return augmentationRepository.find(objectId);
     }
 
-    public void saveAugmentation(int objectId, int augmentationId) {
-        augmentationRepository.save(objectId, augmentationId);
-    }
-
-    public void deleteAugmentation(int objectId) {
-        augmentationRepository.delete(objectId);
-    }
-
     public List<ItemElemental> findElementals(int objectId) {
         return elementalRepository.findAll(objectId);
     }
 
-    public void saveElementals(int objectId, Collection<ItemElemental> elementals) {
-        elementalRepository.replaceAll(objectId, elementals);
-    }
-
-    public void deleteElemental(int objectId, byte element) {
-        elementalRepository.delete(objectId, element);
-    }
-
-    public void deleteElementals(int objectId) {
-        elementalRepository.deleteAll(objectId);
-    }
-
     public Map<String, String> findVariables(int objectId) {
         return variableRepository.findAll(objectId);
-    }
-
-    public boolean hasVariables(int objectId) {
-        return variableRepository.exists(objectId);
-    }
-
-    public void saveVariables(int objectId, Collection<String> deleted, Map<String, String> changed) {
-        variableRepository.save(objectId, deleted, changed);
-    }
-
-    public void deleteVariables(int objectId) {
-        variableRepository.deleteAll(objectId);
     }
 
     protected static class ResetOwner implements Runnable {
@@ -525,6 +535,54 @@ public class ItemManager {
             }
 
             item.setItemLootShedule(null);
+        }
+    }
+
+    /** Equal by the item's id: a group linking the row twice, as two moves into one stack do, writes it once. */
+    @EqualsAndHashCode(onlyExplicitlyIncluded = true)
+    private final class UnheldItem implements UnheldRow {
+        @EqualsAndHashCode.Include
+        private final UUID itemId;
+
+        private final Item item;
+
+        private UnheldItem(UUID itemId, Item item) {
+            this.itemId = itemId;
+            this.item = item;
+        }
+
+        @Override
+        public Write freeze(boolean reconcile) {
+            if ((item.getHolder() != null) || item.isPending()) {
+                return null;
+            }
+            if (item.keepsNoRow()) {
+                if (!item.hasRow()) {
+                    return null;
+                }
+                final ItemEntity row = ItemEntity.builder()
+                        .id(itemId)
+                        .version(item.getVersion())
+                        .build();
+                return () -> {
+                    (reconcile ? itemRepository.findVersion(itemId) : Optional.of(row.version()))
+                            .ifPresent(version -> itemRepository.delete(
+                                    row.toBuilder().version(version).build()));
+                    return () -> item.setVersion(0);
+                };
+            }
+            final ItemEntity row = item.toEntity(itemId, References.required(registry, item.getOwnerId()));
+            return () -> {
+                final ItemEntity written = itemRepository.save(
+                        reconcile
+                                ? row.toBuilder()
+                                        .version(itemRepository
+                                                .findVersion(itemId)
+                                                .orElse(0L))
+                                        .build()
+                                : row);
+                return () -> item.setVersion(written.version());
+            };
         }
     }
 }

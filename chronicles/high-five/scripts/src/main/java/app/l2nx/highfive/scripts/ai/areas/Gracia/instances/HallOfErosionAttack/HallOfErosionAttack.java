@@ -342,8 +342,7 @@ public class HallOfErosionAttack extends Script {
                     return false;
                 }
 
-                final Long reentertime =
-                        InstanceManager.getInstance().getInstanceTime(partyMember.getObjectId(), INSTANCEID);
+                final Long reentertime = InstanceManager.getInstance().getInstanceTime(partyMember, INSTANCEID);
                 if (ClockBridge.wallMillis() < reentertime) {
                     final SystemMessage sm = new SystemMessage(2100);
                     sm.addPcName(partyMember);
@@ -542,8 +541,7 @@ public class HallOfErosionAttack extends Script {
 
                 for (Player player : tmpworld.getAllowed()) {
                     if ((player != null) && player.isOnline()) {
-                        InstanceManager.getInstance()
-                                .setInstanceTime(player.getObjectId(), INSTANCEID, reenter.getTimeInMillis());
+                        InstanceManager.getInstance().setInstanceTime(player, INSTANCEID, reenter.getTimeInMillis());
                         player.sendPacket(sm);
                     }
                 }
@@ -686,8 +684,7 @@ public class HallOfErosionAttack extends Script {
 
             for (Player plr : world.getAllowed()) {
                 if (plr != null) {
-                    InstanceManager.getInstance()
-                            .setInstanceTime(plr.getObjectId(), INSTANCEID, reenter.getTimeInMillis());
+                    InstanceManager.getInstance().setInstanceTime(plr, INSTANCEID, reenter.getTimeInMillis());
                     if (plr.isOnline()) {
                         plr.sendPacket(sm);
                     }

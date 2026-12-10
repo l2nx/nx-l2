@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -26,9 +27,11 @@ import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.session.SessionKey;
 import java.time.Clock;
@@ -216,6 +219,42 @@ class CharacterServiceTest {
             verify(client).setCharSelection(List.of());
             verify(clientPort, never()).emit(any());
             assertThat(executor).isEmpty();
+        }
+
+        @Test
+        void refreshSlots_shouldReadAfterTheWritesOfTheCharacter_whenItsLogoutSaveIsInFlight() {
+            final UUID characterId = EntityIds.next();
+            final Player player = mock(Player.class);
+            when(player.getAccountId()).thenReturn(accountId);
+            when(slots.findByAccount(accountId)).thenReturn(List.of());
+            final InFlightAggregates inFlight = WorldLoopExtension.callInPass(WorldPartition::inFlightAggregates);
+            try {
+                WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.writeBehind()
+                            .register(CharacterAggregate.builder()
+                                    .id(characterId)
+                                    .player(player)
+                                    .parts(List.of())
+                                    .build());
+                    inFlight.tryBegin(characterId);
+                    service.refreshSlots(client);
+                    // The online mark of the logout, queued behind the read, begins once the save ends.
+                    inFlight.whenIdle(characterId, () -> inFlight.tryBegin(characterId));
+                });
+                WorldLoopExtension.runInPass(() -> inFlight.end(characterId));
+                WorldLoopExtension.runInPass(() -> {});
+                assertThat(executor)
+                        .as("reads started while the character is written")
+                        .isEmpty();
+
+                WorldLoopExtension.runInPass(() -> inFlight.end(characterId));
+                WorldLoopExtension.runInPass(() -> {});
+                runRead();
+
+                verify(client).setCharSelection(List.of());
+            } finally {
+                WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().unregister(characterId));
+            }
         }
     }
 }

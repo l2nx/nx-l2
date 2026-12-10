@@ -28,6 +28,8 @@ package app.l2nx.highfive.entity.actor;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
+import static app.l2nx.highfive.repository.LegacyValues.positiveOrNull;
+import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.loop.SingleWriter;
@@ -49,6 +51,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
+import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -69,9 +72,9 @@ import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.sql.OfflinePlayTable;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.data.sql.StoredEffectRows;
+import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.ClassListData;
@@ -179,6 +182,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.item.type.ActionType;
@@ -286,6 +290,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.HtmlActionScope;
 import app.l2nx.highfive.network.holders.RequestPartner;
+import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractHtmlPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -353,28 +358,45 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterHenna;
+import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
+import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
+import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
+import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterRecipe;
 import app.l2nx.highfive.repository.character.model.CharacterRecipeShopItem;
 import app.l2nx.highfive.repository.character.model.CharacterRecommendation;
-import app.l2nx.highfive.repository.character.model.CharacterRow;
+import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTeleportBookmark;
+import app.l2nx.highfive.repository.character.model.CharacterTransmog;
+import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
-import app.l2nx.highfive.repository.character.model.StoredItemReuse;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
+import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
+import app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType;
+import app.l2nx.highfive.repository.offline.model.OfflineTrade;
+import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
+import app.l2nx.highfive.repository.pet.model.CharacterSummon;
+import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
+import app.l2nx.highfive.repository.social.model.CharacterContact;
+import app.l2nx.highfive.repository.social.model.CharacterRelation;
+import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
+import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
-import app.l2nx.highfive.taskmanagers.PlayerAutoSaveTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -395,9 +417,11 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -405,20 +429,17 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
-import java.util.function.LongSupplier;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.dao.DataAccessException;
 
-/**
- * This class represents all player characters in the world.<br>
- * There is always a client-thread connected to this (except if a player-store is activated upon logout).
- */
 @Slf4j
 @SingleWriter
 public class Player extends Playable {
+    // One hour of bonus time when nothing is stored, as the legacy default.
+    private static final long DEFAULT_RECO_BONUS_TIME_MS = 3_600_000;
+
     public static final String NEWBIE_KEY = "NEWBIE";
 
     public static final int ID_NONE = -1;
@@ -450,6 +471,8 @@ public class Player extends Playable {
     private String ipAddress = "N/A";
 
     private final UUID accountId;
+    // Null until the character is stored: a created one gets it with its insert.
+    private UUID characterId;
 
     private long deleteTimer;
 
@@ -466,6 +489,8 @@ public class Player extends Playable {
     private boolean enteredWorld = false;
     private long onlineTime;
     private long onlineBeginTime;
+    // The game time the player left the world at for its logout; 0 while in the world or once its memory is dropped.
+    private long leftWorldAt;
 
     private long lastAccess;
 
@@ -598,7 +623,6 @@ public class Player extends Playable {
 
     private boolean sittingInProgress;
 
-    /** Location before entering Observer Mode */
     private final Location lastLocation = new Location(0, 0, 0);
 
     private boolean observerMode = false;
@@ -609,6 +633,7 @@ public class Player extends Playable {
 
     private int recomHave;
     private int recomLeft;
+    private long recoBonusTimeLeftMs = DEFAULT_RECO_BONUS_TIME_MS;
     private ScheduledFuture<?> nevitHourglassTask;
     private ScheduledFuture<?> recoGiveTask;
     protected boolean recoTwoHoursGiven = false;
@@ -618,6 +643,10 @@ public class Player extends Playable {
     private final PlayerFreight freight = new PlayerFreight(this);
 
     private final PlayerWarehouse warehouse = new PlayerWarehouse(this);
+
+    private final ItemHolding itemHolding = new ItemHolding(() -> characterId);
+    // Stored under the master: the pet inventory takes them at a summon and gives them back when the pet leaves.
+    private final List<Item> keptPetItems = new ArrayList<>();
 
     private PlayerRefund refund;
 
@@ -769,6 +798,29 @@ public class Player extends Playable {
     private final Int2ObjectLinkedOpenHashMap<String> accountChars = new Int2ObjectLinkedOpenHashMap<>();
 
     private StoredCharacter.WorldEntry storedWorldEntry;
+
+    // The skill levels of every class by skill id, kept with each skill change, so a class switch reads no database.
+    private final Map<Integer, Map<Integer, Integer>> classSkills = new HashMap<>();
+
+    // The saves not yet applied: the classes not active, and the active class until the world entry applies its own.
+    private final Map<Integer, List<CharacterSkillSave>> classSkillSaves = new HashMap<>();
+
+    // The classes not active; the active class holds its hennas and dwarven recipes in hennaList and dwarvenRecipeBook.
+    private final Map<Integer, List<CharacterHenna>> classHennas = new HashMap<>();
+    private final Map<Integer, List<Integer>> classDwarvenRecipeIds = new HashMap<>();
+
+    private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
+
+    // Wall-clock epoch milliseconds by instance template.
+    private final Map<Integer, Long> instanceTimes = new HashMap<>();
+
+    private int rebirthCount;
+    private List<CharacterQuestVariable> storedQuestRows = List.of();
+    private List<CharacterQuestVariable> keptQuestRows = List.of();
+    private boolean questsEntered;
+    private Instant premiumEndsAt;
+    private final IntLinkedOpenHashSet transmogItemIds = new IntLinkedOpenHashSet();
+    private List<Integer> rebirthSkillIds = List.of();
 
     private int expertiseArmorPenalty = 0;
 
@@ -1313,11 +1365,6 @@ public class Player extends Playable {
         return !premiumItemList.isEmpty();
     }
 
-    public void removePremiumItem(int itemNum) {
-        WorldPartition.checkOwner();
-        premiumItemList.remove(itemNum);
-    }
-
     public boolean isSitting() {
         WorldPartition.checkOwner();
         return sitting;
@@ -1361,6 +1408,42 @@ public class Player extends Playable {
     public PlayerFreight getFreight() {
         WorldPartition.checkOwner();
         return freight;
+    }
+
+    /**
+     * The items the character's save holds: those of the inventory, the warehouse, the freight and the pet, pending
+     * ones included. A summoned pet first puts its state on its control item, so the save writes the pet as it is.
+     */
+    public List<Item> containerItems() {
+        WorldPartition.checkOwner();
+        final List<Item> items = new ArrayList<>();
+        inventory.collectItemsIncludingPending(items, _ -> true);
+        warehouse.collectItemsIncludingPending(items, _ -> true);
+        freight.collectItemsIncludingPending(items, _ -> true);
+        items.addAll(keptPetItems);
+        if ((summon != null) && summon.isPet()) {
+            summon.getInventory().collectItemsIncludingPending(items, _ -> true);
+            summon.asPet().keepOnControlItem(saveTime());
+        }
+        return items;
+    }
+
+    /** The pet items, for the pet inventory of a summon; the master holds none of them until they come back. */
+    public List<Item> takePetItems() {
+        WorldPartition.checkOwner();
+        final List<Item> taken = List.copyOf(keptPetItems);
+        keptPetItems.clear();
+        return taken;
+    }
+
+    public void keepPetItems(Collection<Item> items) {
+        WorldPartition.checkOwner();
+        keptPetItems.addAll(items);
+    }
+
+    public ItemHolding getItemHolding() {
+        WorldPartition.checkOwner();
+        return itemHolding;
     }
 
     public PlayerWarehouse getWarehouse() {
@@ -2260,12 +2343,13 @@ public class Player extends Playable {
         return sellBuffs.remove(holder);
     }
 
-    /** @return the new player, or {@code null} when the insert failed */
+    /** A new character in memory only: {@link #insertRow()} is inserted before it is used. */
     public static Player create(PlayerTemplate template, UUID accountId, String name, PlayerAppearance app) {
         WorldPartition.checkOwner();
         final Player player = new Player(template, accountId, app);
 
-        player.setName(name);
+        // Not setName: the name is registered once the insert committed, a refused one never.
+        player.assignName(name);
 
         player.setCreateDate(ClockBridge.calendar());
 
@@ -2275,7 +2359,16 @@ public class Player extends Playable {
 
         player.setRecomLeft(20);
 
-        return player.createDb() ? player : null;
+        player.characterId = PlayerPersistenceManager.getInstance().characterIdOf(player.getObjectId());
+        return player;
+    }
+
+    public CharacterEntity insertRow() {
+        WorldPartition.checkOwner();
+        return characterRow().toBuilder()
+                .onlineStatus(getOnlineStatus())
+                .lastAccessAt(ClockBridge.wallClock().instant())
+                .build();
     }
 
     /** @return {@code null} for a player without a client (an offline trader restored at start) */
@@ -2504,22 +2597,14 @@ public class Player extends Playable {
         return dwarvenRecipeBook.size();
     }
 
-    public void registerCommonRecipeList(RecipeList recipe, boolean saveToDb) {
+    public void registerCommonRecipeList(RecipeList recipe) {
         WorldPartition.checkOwner();
         commonRecipeBook.put(recipe.getId(), recipe);
-
-        if (saveToDb) {
-            insertNewRecipeData(recipe.getId(), false);
-        }
     }
 
-    public void registerDwarvenRecipeList(RecipeList recipe, boolean saveToDb) {
+    public void registerDwarvenRecipeList(RecipeList recipe) {
         WorldPartition.checkOwner();
         dwarvenRecipeBook.put(recipe.getId(), recipe);
-
-        if (saveToDb) {
-            insertNewRecipeData(recipe.getId(), true);
-        }
     }
 
     public boolean hasRecipeList(int recipeId) {
@@ -2529,11 +2614,7 @@ public class Player extends Playable {
 
     public void unregisterRecipeList(int recipeId) {
         WorldPartition.checkOwner();
-        if (dwarvenRecipeBook.remove(recipeId) != null) {
-            deleteRecipeData(recipeId, true);
-        } else if (commonRecipeBook.remove(recipeId) != null) {
-            deleteRecipeData(recipeId, false);
-        } else {
+        if ((dwarvenRecipeBook.remove(recipeId) == null) && (commonRecipeBook.remove(recipeId) == null)) {
             log.warn("Attempted to remove unknown RecipeList: {}", recipeId);
         }
 
@@ -2544,27 +2625,26 @@ public class Player extends Playable {
         }
     }
 
-    private void insertNewRecipeData(int recipeId, boolean isDwarf) {
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .insertRecipe(
-                            getObjectId(),
-                            CharacterRecipe.builder()
-                                    .recipeId(recipeId)
-                                    .classIndex(isDwarf ? classIndex : 0)
-                                    .dwarven(isDwarf)
-                                    .build());
-        } catch (DataAccessException e) {
-            log.warn("Could not insert recipe: {} from character {}", recipeId, getObjectId(), e);
-        }
+    /** @return the common recipes under class index 0, the dwarven ones under the class that learned them */
+    public List<CharacterRecipe> recipeRows() {
+        WorldPartition.checkOwner();
+        final List<CharacterRecipe> rows = new ArrayList<>();
+        commonRecipeBook.keySet().forEach(recipeId -> rows.add(recipeRow(0, recipeId, false)));
+        dwarvenRecipeBook.keySet().forEach(recipeId -> rows.add(recipeRow(classIndex, recipeId, true)));
+        classDwarvenRecipeIds.forEach(
+                (index, recipeIds) -> recipeIds.forEach(recipeId -> rows.add(recipeRow(index, recipeId, true))));
+        return rows;
     }
 
-    private void deleteRecipeData(int recipeId, boolean isDwarf) {
-        try {
-            PlayerPersistenceManager.getInstance().deleteRecipe(getObjectId(), isDwarf ? classIndex : 0, recipeId);
-        } catch (DataAccessException e) {
-            log.warn("Could not delete recipe: {} from character {}", recipeId, getObjectId(), e);
-        }
+    private CharacterRecipe recipeRow(int index, int recipeId, boolean dwarven) {
+        return CharacterRecipe.builder()
+                .id(CharacterRecipe.Key.builder()
+                        .characterId(characterId)
+                        .classIndex(index)
+                        .recipeId(recipeId)
+                        .build())
+                .dwarven(dwarven)
+                .build();
     }
 
     public QuestState getQuestState(String quest) {
@@ -3296,11 +3376,6 @@ public class Player extends Playable {
 
     public void rewardSkills() {
         WorldPartition.checkOwner();
-        rewardSkills(() -> RebirthManager.getInstance().getSelectedSkills(getObjectId()));
-    }
-
-    private void rewardSkills(Supplier<List<Integer>> rebirthSkillIds) {
-        WorldPartition.checkOwner();
         if (PlayerConfig.AUTO_LEARN_SKILLS) {
             giveAvailableSkills(PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
         } else {
@@ -3326,7 +3401,7 @@ public class Player extends Playable {
         }
 
         if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
-            RebirthManager.getInstance().grantRebirthSkills(this, rebirthSkillIds.get());
+            RebirthManager.getInstance().grantRebirthSkills(this, rebirthSkillIds);
         }
 
         checkItemRestriction();
@@ -3376,7 +3451,6 @@ public class Player extends Playable {
         restoreDeathPenaltyBuffLevel();
     }
 
-    /** @return the number of skills newly learned */
     public int giveAvailableSkills(boolean includeByFs, boolean includeAutoGet, boolean includeRequiredItems) {
         WorldPartition.checkOwner();
         int skillCounter = 0;
@@ -3405,7 +3479,7 @@ public class Player extends Playable {
             }
         }
 
-        storeSkills(skillsForStore, -1);
+        storeSkills(skillsForStore);
 
         if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
             sendPacket(new ShortcutInit(this));
@@ -4605,9 +4679,17 @@ public class Player extends Playable {
         doAutoLoot(target, item.getId(), item.getCount());
     }
 
+    /**
+     * The pickup is one move: what the picker or the party gains commits with the dropper, who still holds the item
+     * while it lies on the ground.
+     */
     @Override
     public void doPickupItem(WorldObject object) {
         WorldPartition.checkOwner();
+        WorldPartition.writeBehind().move(() -> pickUp(object));
+    }
+
+    private void pickUp(WorldObject object) {
         if (isAlikeDead() || fakeDeath) {
             return;
         }
@@ -4683,6 +4765,7 @@ public class Player extends Playable {
             target.resetOwnerTimer();
         }
 
+        ItemHolding.link(target.getHolder(), null);
         target.pickupMe(this);
         if (GeneralConfig.SAVE_DROPPED_ITEM) {
             ItemsOnGroundManager.getInstance().removeObject(target);
@@ -5332,7 +5415,7 @@ public class Player extends Playable {
 
         AntiFeedManager.getInstance().setLastDeathTime(getObjectId());
 
-        // FIXME: Karma reduction tempfix.
+        // TODO: replace this temporary karma reduction when the retail formula is implemented
         if (getKarma() > 0) {
             setKarma(getKarma() < 200 ? 0 : (int) (getKarma() - (getKarma() / 4)));
         }
@@ -5904,7 +5987,6 @@ public class Player extends Playable {
         if (OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED
                 && (privateStoreType == PrivateStoreType.NONE)
                 && ((client == null) || client.isDetached())) {
-            OfflineTraderTable.getInstance().removeTrader(getObjectId());
             Disconnection.of(this).storeAndDelete();
         }
     }
@@ -6177,7 +6259,7 @@ public class Player extends Playable {
             } else if (inventory.getItemByItemId(9819) != null) {
                 sendPacket(ActionFailed.STATIC_PACKET);
 
-                // FIXME: Wrong Message
+                // TODO: replace with the client system message for mounting while holding a flag
                 sendMessage("You cannot mount a steed while holding a flag.");
                 return false;
             } else if (pet.isHungry()) {
@@ -6393,12 +6475,9 @@ public class Player extends Playable {
 
     public void updateOnlineStatus() {
         WorldPartition.checkOwner();
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .updateOnlineStatus(getObjectId(), getOnlineStatus(), ClockBridge.wallMillis());
-        } catch (DataAccessException e) {
-            log.error("Failed updating character online status.", e);
-        }
+        PlayerPersistenceManager.getInstance()
+                .markOnlineStatus(
+                        characterId, getOnlineStatus(), ClockBridge.wallClock().instant());
     }
 
     private OnlineStatus getOnlineStatus() {
@@ -6409,28 +6488,18 @@ public class Player extends Playable {
         };
     }
 
-    private boolean createDb() {
-        final long now = ClockBridge.wallMillis();
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .insertCharacter(toCharacterRow().toBuilder()
-                            .accountId(accountId)
-                            .createdAt(instantOrNull(createDate.getTimeInMillis()))
-                            .lastAccessAt(Instant.ofEpochMilli(now))
-                            .build());
-        } catch (DataAccessException e) {
-            log.error("Could not insert char data: {}", e.getMessage(), e);
-            return false;
-        }
-
-        return true;
+    public UUID getCharacterId() {
+        WorldPartition.checkOwner();
+        return characterId;
     }
 
-    /** Excludes the account, creation time and last access: the insert sets those. */
-    private CharacterRow toCharacterRow() {
+    /** The row of memory, without the online status and the last access: the login and logout marks write those. */
+    public CharacterEntity characterRow() {
+        WorldPartition.checkOwner();
+        final long savedAt = saveTime();
         long totalOnlineTime = onlineTime;
         if (onlineBeginTime > 0) {
-            totalOnlineTime += (ClockBridge.gameMillis() - onlineBeginTime) / 1000;
+            totalOnlineTime += (savedAt - onlineBeginTime) / 1000;
         }
 
         final Faction faction;
@@ -6442,10 +6511,11 @@ public class Player extends Playable {
             faction = null;
         }
 
-        return CharacterRow.builder()
-                .objectId(getObjectId())
+        return CharacterEntity.builder()
+                .id(characterId)
+                .accountId(accountId)
                 .name(getName())
-                .title(getTitle())
+                .title(textOrNull(getTitle()))
                 .titleColor(appearance.getTitleColor())
                 .race(getRace())
                 .sex(appearance.isFemale() ? Sex.FEMALE : Sex.MALE)
@@ -6459,11 +6529,11 @@ public class Player extends Playable {
                 .expBeforeDeath(expBeforeDeath)
                 .sp(getStat().getBaseSp())
                 .maxHp(getMaxHp())
-                .currentHp(getCurrentHp())
+                .currentHp((int) Math.round(getCurrentHp()))
                 .maxCp(getMaxCp())
-                .currentCp(getCurrentCp())
+                .currentCp((int) Math.round(getCurrentCp()))
                 .maxMp(getMaxMp())
-                .currentMp(getCurrentMp())
+                .currentMp((int) Math.round(getCurrentMp()))
                 .x(observerMode ? lastLocation.getX() : getX())
                 .y(observerMode ? lastLocation.getY() : getY())
                 .z(observerMode ? lastLocation.getZ() : getZ())
@@ -6474,39 +6544,46 @@ public class Player extends Playable {
                 .pkKills(pkKills)
                 // Persists the character's own level, not the server-wide EverybodyHasAdminRights override.
                 .accessLevel(accessLevel == null ? 0 : accessLevel.getLevel())
-                .onlineStatus(getOnlineStatus())
                 .onlineTimeSeconds(offlineStartTime > 0 ? onlineTime : totalOnlineTime)
                 .newbie(newbie)
                 .noble(noble)
                 .inSevenSignsDungeon(in7sDungeon)
                 .faction(faction)
-                .language(lang)
+                .language(textOrNull(lang))
                 .vitalityPoints(getVitalityPoints())
                 .deathPenaltyLevel(deathPenaltyBuffLevel)
                 .bookmarkSlots(bookmarkSlot)
                 .pcCafePoints(pcCafePoints)
-                .clanId(clanId)
+                .effectsSavedAtGameMs(storesRunningEffects(savedAt) ? savedAt : null)
+                .clanId(storedIdOrNull(clanId))
                 .clanPrivileges(clanPrivileges.getMask())
                 .pledgeType(pledgeType)
-                .powerGrade(powerGrade)
-                .academyJoinLevel(lvlJoinedAcademy)
-                .apprenticeId(apprentice)
-                .sponsorId(sponsor)
+                .powerGrade(positiveOrNull(powerGrade))
+                .academyJoinLevel(positiveOrNull(lvlJoinedAcademy))
+                .apprenticeId(storedIdOrNull(apprentice))
+                .sponsorId(storedIdOrNull(sponsor))
                 .wantsPeace(wantsPeace == 1)
                 .clanJoinPenaltyEndsAt(instantOrNull(clanJoinExpiryTime))
                 .clanCreatePenaltyEndsAt(instantOrNull(clanCreateExpiryTime))
                 .deleteAt(instantOrNull(deleteTimer))
+                .createdAt(instantOrNull(createDate.getTimeInMillis()))
                 .build();
+    }
+
+    // A clan or character deleted since it was referenced has no id any more: its foreign key sets null too.
+    private static UUID storedIdOrNull(int handle) {
+        return handle > 0 ? IdManager.getInstance().findId(handle).orElse(null) : null;
     }
 
     public static Player load(StoredCharacter stored) {
         WorldPartition.checkOwner();
-        final CharacterRow character = stored.character();
+        final CharacterEntity character = stored.character();
         final boolean female = character.sex() != Sex.MALE;
         final PlayerTemplate template = PlayerTemplateData.getInstance().getTemplate(character.classId());
         final PlayerAppearance app = new PlayerAppearance(
                 (byte) character.face(), (byte) character.hairColor(), (byte) character.hairStyle(), female);
-        final Player player = new Player(character.objectId(), template, character.accountId(), app);
+        final Player player =
+                new Player(IdManager.getInstance().handleOf(character.id()), template, character.accountId(), app);
         try {
             restore(player, stored);
         } catch (RuntimeException e) {
@@ -6524,14 +6601,21 @@ public class Player extends Playable {
     }
 
     private static void restore(Player player, StoredCharacter stored) {
-        final CharacterRow character = stored.character();
-        final int objectId = character.objectId();
+        final CharacterEntity character = stored.character();
+        final int objectId = player.getObjectId();
+        player.characterId = character.id();
         final int activeClassId = character.classId();
         // Before anything asks for them: the lazy getters would read.
-        player.addScript(new PlayerVariables(objectId, stored.variables()));
+        player.addScript(new PlayerVariables(character.id(), stored.variables()));
         player.addScript(
                 WorldPartition.loadedGameAccounts().attach(player, character.accountId(), stored.accountVariables()));
         player.storedWorldEntry = stored.worldEntry();
+        player.storedQuestRows = Stream.concat(
+                        stored.worldEntry().questStates().stream(), stored.worldEntry().questVariables().stream())
+                .toList();
+        player.premiumEndsAt = stored.worldEntry().premiumEndsAt();
+        player.transmogItemIds.addAll(stored.worldEntry().transmogItemIds());
+        player.applyRecommendation(stored.worldEntry().recommendation());
         player.setName(character.name());
         player.setLastAccess(epochMillisOrZero(character.lastAccessAt()));
 
@@ -6570,7 +6654,7 @@ public class Player extends Playable {
         }
 
         player.setPcCafePoints(character.pcCafePoints());
-        player.setPowerGrade(character.powerGrade());
+        player.setPowerGrade(nullToZero(character.powerGrade()));
         player.setPledgeType(character.pledgeType());
         player.setDeleteTimer(epochMillisOrZero(character.deleteAt()));
         player.setTitle(character.title());
@@ -6605,9 +6689,9 @@ public class Player extends Playable {
             player.activeClass = activeClassId;
         }
 
-        player.setApprentice(character.apprenticeId());
-        player.setSponsor(character.sponsorId());
-        player.setLvlJoinedAcademy(character.academyJoinLevel());
+        player.setApprentice(handleOrZero(character.apprenticeId()));
+        player.setSponsor(handleOrZero(character.sponsorId()));
+        player.setLvlJoinedAcademy(nullToZero(character.academyJoinLevel()));
         player.setIn7sDungeon(character.inSevenSignsDungeon());
         CursedWeaponsManager.getInstance().checkPlayer(player);
 
@@ -6629,7 +6713,7 @@ public class Player extends Playable {
 
         player.setHero(Hero.getInstance().isHero(objectId));
 
-        final int clanId = character.clanId();
+        final int clanId = handleOrZero(character.clanId());
         Clan clan = null;
         if (clanId > 0) {
             clan = ClanTable.getInstance().getClan(clanId);
@@ -6672,27 +6756,31 @@ public class Player extends Playable {
         player.getWarehouse().restore(stored.warehouse());
         player.getFreight().restore(stored.freight());
 
-        player.restoreSkills(stored.skills());
+        player.restoreClasses(stored);
         player.getMacros().restore(stored.macros());
-        player.shortcuts.restore(stored.shortcuts().stream()
-                .map(shortcut -> shortcut.toShortcut(
-                        shortcut.itemId() == null
-                                ? 0
-                                : IdManager.getInstance()
-                                        .findHandle(shortcut.itemId())
-                                        .orElse(0)))
-                .toList());
-        player.restoreHenna(stored.hennas());
         player.restoreTeleportBookmark(stored.bookmarks());
-        player.restoreRecipeBook(stored.recipes());
         if (PlayerConfig.STORE_RECIPE_SHOPLIST) {
             player.restoreRecipeShopList(stored.recipeShop());
         }
 
         player.loadPremiumItemList(stored.premiumItems());
-        player.setPetInvItems(stored.petItems());
-        player.rewardSkills(stored::rebirthSkillIds);
+        for (ItemEntity row : stored.petItems()) {
+            final Item item = Item.restoreStored(
+                    player.getObjectId(), IdManager.getInstance().handleOf(row.id()), row);
+            if (item != null) {
+                item.setHolder(player.itemHolding);
+                player.keptPetItems.add(item);
+            }
+        }
+        player.setPetInvItems(!player.keptPetItems.isEmpty());
+        player.rebirthCount = stored.rebirthCount();
+        player.rebirthSkillIds = List.copyOf(stored.rebirthSkillIds());
+        player.rewardSkills();
         player.restoreItemReuse(stored.itemReuses());
+        stored.summons()
+                .forEach(summon -> player.storedServitors.put(summon.id().summonSkillId(), summon));
+        SummonEffectTable.getInstance().restoreServitorEffects(player, stored.summonSkillSaves());
+        player.restoreInstanceTimes(stored.instanceTimes());
 
         player.setCurrentCp(currentCp);
         player.setCurrentHp(currentHp);
@@ -6713,8 +6801,297 @@ public class Player extends Playable {
         player.refreshExpertisePenalty();
         player.restoreFriendList(handles(stored.friends()));
         player.setOnlineStatus(true, false);
+    }
 
-        PlayerAutoSaveTaskManager.getInstance().add(player);
+    private static int handleOrZero(UUID id) {
+        return id == null ? 0 : IdManager.getInstance().handleOf(id);
+    }
+
+    private static int nullToZero(Integer value) {
+        return value == null ? 0 : value;
+    }
+
+    // Only the active class is applied; the rows of the others wait in memory for a class switch.
+    private void restoreClasses(StoredCharacter stored) {
+        stored.skills().forEach((index, rows) -> {
+            final Map<Integer, Integer> levels = new LinkedHashMap<>();
+            rows.forEach(row -> levels.put(row.id().skillId(), row.skillLevel()));
+            classSkills.put(index, levels);
+        });
+        restoreSkills(classSkills.getOrDefault(classIndex, Map.of()));
+        // The saves of the class that was in play are read against the character row's save time.
+        stored.skillSaves()
+                .forEach((index, saves) -> classSkillSaves.put(
+                        index, frozen(saves, stored.character().effectsSavedAtGameMs())));
+
+        stored.shortcuts().forEach((index, rows) -> {
+            if (index == classIndex) {
+                shortcuts.restore(rows);
+            } else {
+                shortcuts.keepClass(index, rows);
+            }
+        });
+
+        stored.hennas().forEach((index, rows) -> {
+            if (index != classIndex) {
+                classHennas.put(index, rows);
+            }
+        });
+        restoreHenna(stored.hennas().getOrDefault(classIndex, List.of()));
+
+        for (CharacterRecipe recipe : stored.recipes()) {
+            if (recipe.dwarven() && (recipe.id().classIndex() != classIndex)) {
+                classDwarvenRecipeIds
+                        .computeIfAbsent(recipe.id().classIndex(), _ -> new ArrayList<>())
+                        .add(recipe.id().recipeId());
+            }
+        }
+        restoreRecipeBook(stored.recipes());
+    }
+
+    public List<CharacterSkill> skillRows() {
+        WorldPartition.checkOwner();
+        final List<CharacterSkill> rows = new ArrayList<>();
+        classSkills.forEach((index, levels) -> levels.forEach((skillId, level) -> rows.add(CharacterSkill.builder()
+                .id(CharacterSkill.Key.builder()
+                        .characterId(characterId)
+                        .classIndex(index)
+                        .skillId(skillId)
+                        .build())
+                .skillLevel(level)
+                .build())));
+        return rows;
+    }
+
+    // An expired time is left out: the instance can be entered again.
+    private void restoreInstanceTimes(Map<Integer, Instant> stored) {
+        final long now = ClockBridge.wallMillis();
+        stored.forEach((id, reenterAt) -> {
+            if (reenterAt.toEpochMilli() >= now) {
+                instanceTimes.put(id, reenterAt.toEpochMilli());
+            }
+        });
+    }
+
+    /** @return the wall-clock reenter times in epoch milliseconds by instance template, kept by the instance manager */
+    public Map<Integer, Long> getInstanceTimes() {
+        WorldPartition.checkOwner();
+        return instanceTimes;
+    }
+
+    /** @return the stored state of the servitor of the summon skill, {@code null} when none is stored */
+    public CharacterSummon getStoredServitor(int summonSkillId) {
+        WorldPartition.checkOwner();
+        return storedServitors.get(summonSkillId);
+    }
+
+    public void keepStoredServitor(CharacterSummon servitor) {
+        WorldPartition.checkOwner();
+        storedServitors.put(servitor.id().summonSkillId(), servitor);
+    }
+
+    public List<CharacterSummon> summonRows() {
+        WorldPartition.checkOwner();
+        return List.copyOf(storedServitors.values());
+    }
+
+    public List<CharacterSummonSkillSave> summonSkillSaveRows() {
+        WorldPartition.checkOwner();
+        return SummonEffectTable.getInstance().rows(this, characterId);
+    }
+
+    public List<CharacterInstanceTime> instanceTimeRows() {
+        WorldPartition.checkOwner();
+        final List<CharacterInstanceTime> rows = new ArrayList<>(instanceTimes.size());
+        instanceTimes.forEach((instanceTemplateId, reenterAt) -> rows.add(CharacterInstanceTime.builder()
+                .id(new CharacterInstanceTime.Key(characterId, instanceTemplateId))
+                .reenterAt(Instant.ofEpochMilli(reenterAt))
+                .build()));
+        return rows;
+    }
+
+    /**
+     * @return the stored rows until the world entry builds the quest states, then the rows of the states plus those
+     *     of quests no script holds
+     */
+    public List<CharacterQuestVariable> questRows() {
+        WorldPartition.checkOwner();
+        if (!questsEntered) {
+            return storedQuestRows;
+        }
+        final List<CharacterQuestVariable> rows = new ArrayList<>(keptQuestRows);
+        quests.values().forEach(state -> rows.addAll(state.rows(characterId)));
+        return rows;
+    }
+
+    /** @param kept the stored rows of quests no script holds, which stay with the character */
+    public void enteredQuests(List<CharacterQuestVariable> kept) {
+        WorldPartition.checkOwner();
+        questsEntered = true;
+        keptQuestRows = List.copyOf(kept);
+        storedQuestRows = List.of();
+    }
+
+    public List<CharacterVariable> variableRows() {
+        WorldPartition.checkOwner();
+        return getVariables().rows();
+    }
+
+    public List<CharacterContact> contactRows() {
+        WorldPartition.checkOwner();
+        return contactList.rows(characterId);
+    }
+
+    public List<CharacterRelation> relationRows() {
+        WorldPartition.checkOwner();
+        final List<CharacterRelation> rows = new ArrayList<>();
+        friendList.forEach((int handle) -> rows.add(relation(handle, RelationType.FRIEND)));
+        blockList.handles().forEach((int handle) -> rows.add(relation(handle, RelationType.BLOCK)));
+        return rows;
+    }
+
+    // Every friend and blocked character came in by its id, so its handle has one.
+    private CharacterRelation relation(int targetHandle, RelationType type) {
+        return new CharacterRelation(CharacterRelation.Key.builder()
+                .characterId(characterId)
+                .targetCharacterId(IdManager.getInstance().findId(targetHandle).orElseThrow())
+                .relation(type)
+                .build());
+    }
+
+    /** A deleted character leaves the friends, the blocked and the contacts: its rows are gone with it. */
+    public void forgetCharacter(int handle, UUID deletedId) {
+        WorldPartition.checkOwner();
+        friendList.remove(handle);
+        blockList.forget(handle);
+        contactList.forget(deletedId);
+    }
+
+    /** @return when the character's own premium ends, {@code null} for none */
+    public Instant getPremiumEndsAt() {
+        WorldPartition.checkOwner();
+        return premiumEndsAt;
+    }
+
+    public void setPremiumEndsAt(Instant premiumEndsAt) {
+        WorldPartition.checkOwner();
+        this.premiumEndsAt = premiumEndsAt;
+    }
+
+    public Optional<CharacterPremium> premiumRow() {
+        WorldPartition.checkOwner();
+        return Optional.ofNullable(premiumEndsAt).map(endsAt -> new CharacterPremium(characterId, endsAt));
+    }
+
+    public void unlockTransmog(int itemTemplateId) {
+        WorldPartition.checkOwner();
+        transmogItemIds.add(itemTemplateId);
+    }
+
+    public List<CharacterTransmog> transmogRows() {
+        WorldPartition.checkOwner();
+        final List<CharacterTransmog> rows = new ArrayList<>(transmogItemIds.size());
+        transmogItemIds.forEach((int itemTemplateId) ->
+                rows.add(new CharacterTransmog(new CharacterTransmog.Key(characterId, itemTemplateId))));
+        return rows;
+    }
+
+    /** @return the rebirth of the character, empty while it was never reborn and chose no skill */
+    public Optional<CharacterRebirth> rebirthRow() {
+        WorldPartition.checkOwner();
+        if ((rebirthCount == 0) && rebirthSkillIds.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(CharacterRebirth.builder()
+                .characterId(characterId)
+                .rebirthCount(rebirthCount)
+                .selectedSkillIds(rebirthSkillIds)
+                .build());
+    }
+
+    /** @return the automatic play to restore after a restart: present while the character plays offline */
+    public List<CharacterOfflinePlaySetting> offlinePlaySettingRows() {
+        WorldPartition.checkOwner();
+        if (!OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS || !offlinePlay || !autoPlaying) {
+            return List.of();
+        }
+        final List<CharacterOfflinePlaySetting> rows = new ArrayList<>();
+        autoSoulShot.forEach(
+                (int itemId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.ACTIVE_SOULSHOT, itemId)));
+        autoUseSettings
+                .getAutoSupplyItems()
+                .forEach((int itemId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_SUPPLY_ITEM, itemId)));
+        autoUseSettings
+                .getAutoBuffs()
+                .forEach((int skillId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_BUFF, skillId)));
+        autoUseSettings
+                .getAutoSkills()
+                .forEach((int skillId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_SKILL, skillId)));
+        autoUseSettings
+                .getAutoActions()
+                .forEach((int actionId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_ACTION, actionId)));
+        final int autoPotionItem = autoUseSettings.getAutoPotionItem();
+        if (autoPotionItem > 0) {
+            rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_POTION_ITEM, autoPotionItem));
+        }
+        if (AutoPotionsConfig.AUTO_POTIONS_ENABLED
+                && AutoPotionTaskManager.getInstance().hasPlayer(this)) {
+            rows.add(offlinePlaySetting(OfflinePlayEntryType.CUSTOM_AUTO_POTION_SYSTEM, null));
+        }
+        return rows;
+    }
+
+    private CharacterOfflinePlaySetting offlinePlaySetting(OfflinePlayEntryType entryType, Integer targetId) {
+        return new CharacterOfflinePlaySetting(CharacterOfflinePlaySetting.Key.builder()
+                .characterId(characterId)
+                .entryType(entryType)
+                .targetId(targetId)
+                .build());
+    }
+
+    /** @return the group to restore after a restart: present while both this member and its leader play automatically */
+    public Optional<CharacterOfflinePlayPartyMember> offlinePlayPartyMemberRow() {
+        WorldPartition.checkOwner();
+        if (!OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS || !AutoPlayConfig.ENABLE_AUTO_ASSIST || !autoPlaying) {
+            return Optional.empty();
+        }
+        if ((party == null) || party.isLeader(this)) {
+            return Optional.empty();
+        }
+        final Player leader = party.getLeader();
+        if (!leader.isAutoPlaying()) {
+            return Optional.empty();
+        }
+        return Optional.of(CharacterOfflinePlayPartyMember.builder()
+                .characterId(characterId)
+                .leaderCharacterId(leader.getCharacterId())
+                .distributionType(party.getDistributionType())
+                .build());
+    }
+
+    public void forgetStoredServitors() {
+        WorldPartition.checkOwner();
+        storedServitors.clear();
+    }
+
+    public int getRebirthCount() {
+        WorldPartition.checkOwner();
+        return rebirthCount;
+    }
+
+    public void setRebirthCount(int rebirthCount) {
+        WorldPartition.checkOwner();
+        this.rebirthCount = rebirthCount;
+    }
+
+    public List<Integer> getRebirthSkillIds() {
+        WorldPartition.checkOwner();
+        return rebirthSkillIds;
+    }
+
+    public void setRebirthSkillIds(List<Integer> rebirthSkillIds) {
+        WorldPartition.checkOwner();
+        this.rebirthSkillIds = List.copyOf(rebirthSkillIds);
     }
 
     private static List<Integer> handles(List<UUID> ids) {
@@ -6776,7 +7153,7 @@ public class Player extends Playable {
             subClass.setLevel((byte) row.level());
             subClass.setExp(row.exp());
             subClass.setSp(row.sp());
-            subClass.setClassIndex(row.classIndex());
+            subClass.setClassIndex(row.id().classIndex());
 
             subClasses.put(subClass.getClassIndex(), subClass);
         }
@@ -6786,143 +7163,151 @@ public class Player extends Playable {
         dwarvenRecipeBook.clear();
         for (CharacterRecipe recipe : stored) {
             if (!recipe.dwarven()) {
-                registerCommonRecipeList(RecipeData.getInstance().getRecipeList(recipe.recipeId()), false);
-            } else if (recipe.classIndex() == classIndex) {
-                registerDwarvenRecipeList(RecipeData.getInstance().getRecipeList(recipe.recipeId()), false);
+                registerCommonRecipeList(
+                        RecipeData.getInstance().getRecipeList(recipe.id().recipeId()));
+            } else if (recipe.id().classIndex() == classIndex) {
+                registerDwarvenRecipeList(
+                        RecipeData.getInstance().getRecipeList(recipe.id().recipeId()));
             }
         }
     }
 
-    private void restoreDwarvenRecipeBook() {
-        try {
-            final List<Integer> recipeIds =
-                    PlayerPersistenceManager.getInstance().findDwarvenRecipeIds(getObjectId(), classIndex);
-            dwarvenRecipeBook.clear();
-            for (int recipeId : recipeIds) {
-                registerDwarvenRecipeList(RecipeData.getInstance().getRecipeList(recipeId), false);
-            }
-        } catch (DataAccessException e) {
-            log.error("Could not restore recipe book data:{}", e.getMessage(), e);
+    private void restoreDwarvenRecipeBook(List<Integer> recipeIds) {
+        dwarvenRecipeBook.clear();
+        for (int recipeId : recipeIds) {
+            registerDwarvenRecipeList(RecipeData.getInstance().getRecipeList(recipeId));
         }
     }
 
     private void loadPremiumItemList(List<CharacterPremiumItem> stored) {
         for (CharacterPremiumItem item : stored) {
             premiumItemList.put(
-                    item.itemNum(), new PremiumItem(item.itemTemplateId(), item.count(), item.senderName()));
+                    item.id().itemNum(), new PremiumItem(item.itemTemplateId(), item.count(), item.senderName()));
         }
     }
 
     public void updatePremiumItem(int itemNum, long newcount) {
         WorldPartition.checkOwner();
-        try {
-            PlayerPersistenceManager.getInstance().updatePremiumItemCount(getObjectId(), itemNum, newcount);
-        } catch (DataAccessException e) {
-            log.error("Could not update premium items: {}", e.getMessage(), e);
-        }
+        premiumItemList.get(itemNum).updateCount(newcount);
     }
 
     public void deletePremiumItem(int itemNum) {
         WorldPartition.checkOwner();
-        try {
-            PlayerPersistenceManager.getInstance().deletePremiumItem(getObjectId(), itemNum);
-        } catch (DataAccessException e) {
-            log.error("Could not delete premium item", e);
-        }
+        premiumItemList.remove(itemNum);
     }
 
-    public void store(boolean storeActiveEffects) {
+    public List<CharacterPremiumItem> premiumItemRows() {
         WorldPartition.checkOwner();
-        storeCharacter();
-        storeEffect(storeActiveEffects);
-        storeItemReuseDelay();
-
-        if (PlayerConfig.STORE_RECIPE_SHOPLIST) {
-            storeRecipeShopList();
-        }
-
-        SevenSigns.getInstance().saveSevenSignsData(getObjectId());
-
-        final PlayerVariables vars = getScript(PlayerVariables.class);
-        if (vars != null) {
-            vars.storeMe();
-        }
-
-        final AccountVariables aVars = getScript(AccountVariables.class);
-        if (aVars != null) {
-            aVars.storeMe();
-        }
-
-        getInventory().updateDatabase();
-        getWarehouse().updateDatabase();
-        getFreight().updateDatabase();
+        final List<CharacterPremiumItem> rows = new ArrayList<>(premiumItemList.size());
+        premiumItemList.forEach((itemNum, item) -> rows.add(CharacterPremiumItem.builder()
+                .id(new CharacterPremiumItem.Key(characterId, itemNum))
+                .itemTemplateId(item.getItemId())
+                .count(item.getCount())
+                .senderName(item.getSender())
+                .build()));
+        return rows;
     }
 
-    @Override
-    public void storeMe() {
+    public List<CharacterSubclass> subclassRows() {
         WorldPartition.checkOwner();
-        store(true);
-    }
-
-    private void storeCharacter() {
-        final List<CharacterSubclass> subclasses = new ArrayList<>(subClasses.size());
+        final List<CharacterSubclass> rows = new ArrayList<>(subClasses.size());
         for (SubClassHolder subClass : subClasses.values()) {
-            subclasses.add(CharacterSubclass.builder()
-                    .classIndex(subClass.getClassIndex())
+            rows.add(CharacterSubclass.builder()
+                    .id(new CharacterSubclass.Key(characterId, subClass.getClassIndex()))
                     .classId(subClass.getId())
                     .exp(subClass.getExp())
                     .sp(subClass.getSp())
                     .level(subClass.getLevel())
                     .build());
         }
-
-        try {
-            PlayerPersistenceManager.getInstance().saveCharacter(toCharacterRow(), subclasses);
-        } catch (DataAccessException e) {
-            log.warn("Could not store char base data: {} - {}", this, e.getMessage(), e);
-        }
+        return rows;
     }
 
-    @Override
-    public void storeEffect(boolean storeEffects) {
+    /**
+     * The saves of every class: one not active keeps the saves it left with, the active one its stored ones until its
+     * effects are restored, then its live ones.
+     */
+    public List<CharacterSkillSave> skillSaveRows() {
         WorldPartition.checkOwner();
-        if (!PlayerConfig.STORE_SKILL_COOLTIME) {
-            return;
+        final List<CharacterSkillSave> rows = new ArrayList<>();
+        classSkillSaves.values().forEach(rows::addAll);
+        rows.addAll(runningSkillSaves(saveTime()));
+        return rows;
+    }
+
+    /**
+     * The game time every part of a save stores the character at, so effect anchors and save time agree. Once the
+     * player has left the world it is the time it left.
+     */
+    private long saveTime() {
+        return leftWorldAt != 0 ? leftWorldAt : ClockBridge.gameMillis();
+    }
+
+    /**
+     * The saves of the class in play once its stored ones are restored, read against the character row's
+     * {@code effectsSavedAtGameMs}.
+     */
+    private List<CharacterSkillSave> runningSkillSaves(long now) {
+        return savesRunning() ? activeSkillSaves(true, now) : List.of();
+    }
+
+    /** Whether {@link #runningSkillSaves} holds an effect row, without building the rows. */
+    private boolean storesRunningEffects(long now) {
+        return savesRunning()
+                && getEffectList().getEffects().stream().anyMatch(info -> storedEffect(info, now) != null);
+    }
+
+    private boolean savesRunning() {
+        return PlayerConfig.STORE_SKILL_COOLTIME && !classSkillSaves.containsKey(classIndex);
+    }
+
+    /** @return the state an effect is saved with, {@code null} for one that is not saved */
+    private static StoredEffect storedEffect(BuffInfo info, long now) {
+        if (info == null) {
+            return null;
         }
 
+        final Skill skill = info.getSkill();
+
+        if (skill.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS) {
+            return null;
+        }
+
+        // Toggles are skipped, unless they are necessary to be always on.
+        if (skill.isToggle() && !PlayerConfig.ALT_STORE_TOGGLES) {
+            return null;
+        }
+
+        // Dances and songs are not kept in retail.
+        if (skill.isDance() && !PlayerConfig.ALT_STORE_DANCES) {
+            return null;
+        }
+
+        return info.toStoredEffect(now);
+    }
+
+    // The effects of a class not in play keep the game time they stopped at, so they stand still until it is in play.
+    private static List<CharacterSkillSave> frozen(List<CharacterSkillSave> saves, Long at) {
+        return saves.stream()
+                .map(save -> (save.restoreType() == SkillRestoreType.EFFECT) && (save.frozenAtGameMs() == null)
+                        ? save.toBuilder().frozenAtGameMs(at).build()
+                        : save)
+                .toList();
+    }
+
+    private List<CharacterSkillSave> activeSkillSaves(boolean storeEffects, long now) {
         final List<CharacterSkillSave> saves = new ArrayList<>();
         final List<Integer> storedSkills = new ArrayList<>();
-        final GameClock clock = ClockBridge.clock();
-        final long now = clock.gameMillis();
 
         if (storeEffects) {
             for (BuffInfo info : getEffectList().getEffects()) {
-                if (info == null) {
+                final StoredEffect stored = storedEffect(info, now);
+                if (stored == null) {
                     continue;
                 }
 
                 final Skill skill = info.getSkill();
-
-                if (skill.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS) {
-                    continue;
-                }
-
-                // Toggles are skipped, unless they are necessary to be always on.
-                if (skill.isToggle() && !PlayerConfig.ALT_STORE_TOGGLES) {
-                    continue;
-                }
-
-                // Dances and songs are not kept in retail.
-                if (skill.isDance() && !PlayerConfig.ALT_STORE_DANCES) {
-                    continue;
-                }
-
                 if (storedSkills.contains(skill.getReuseHashCode())) {
-                    continue;
-                }
-
-                final StoredEffect stored = info.toStoredEffect();
-                if (stored == null) {
                     continue;
                 }
 
@@ -6931,13 +7316,18 @@ public class Player extends Playable {
                 final TimeStamp t = getSkillReuseTimeStamp(skill.getReuseHashCode());
                 final boolean underReuse = (t != null) && (now < t.getStamp());
                 saves.add(CharacterSkillSave.builder()
-                        .skillId(skill.getId())
-                        .skillLevel(skill.getLevel())
+                        .id(CharacterSkillSave.Key.builder()
+                                .characterId(characterId)
+                                .classIndex(classIndex)
+                                .skillId(skill.getId())
+                                .skillLevel(skill.getLevel())
+                                .build())
+                        .buffOrder(saves.size() + 1)
                         .restoreType(SkillRestoreType.EFFECT)
-                        .remainingMs(stored.remainingMillis())
-                        .tickPhaseMs(stored.tickPhaseMillis())
+                        .endsAtGameMs(StoredEffectRows.endsAt(stored, now))
+                        .tickOriginGameMs(StoredEffectRows.tickOrigin(stored, now))
                         .reuseDelayMs(underReuse ? t.getReuse() : 0)
-                        .reuseEndsAt(underReuse ? Instant.ofEpochMilli(clock.wallMillisAt(t.getStamp())) : null)
+                        .reuseEndsAt(underReuse ? t.getEndsAt() : null)
                         .build());
             }
         }
@@ -6952,42 +7342,131 @@ public class Player extends Playable {
             if ((t != null) && (now < t.getStamp())) {
                 storedSkills.add(hash);
                 saves.add(CharacterSkillSave.builder()
-                        .skillId(t.getSkillId())
-                        .skillLevel(t.getSkillLevel())
+                        .id(CharacterSkillSave.Key.builder()
+                                .characterId(characterId)
+                                .classIndex(classIndex)
+                                .skillId(t.getSkillId())
+                                .skillLevel(t.getSkillLevel())
+                                .build())
+                        .buffOrder(saves.size() + 1)
                         .restoreType(SkillRestoreType.REUSE)
                         .reuseDelayMs(t.getReuse())
-                        .reuseEndsAt(Instant.ofEpochMilli(clock.wallMillisAt(t.getStamp())))
+                        .reuseEndsAt(t.getEndsAt())
                         .build());
             }
         }
 
-        try {
-            PlayerPersistenceManager.getInstance().replaceSkillSaves(getObjectId(), classIndex, saves);
-        } catch (DataAccessException e) {
-            log.warn("Could not store char effect data: ", e);
-        }
+        return saves;
     }
 
-    private void storeItemReuseDelay() {
-        final List<CharacterItemReuse> reuses = new ArrayList<>();
-        final GameClock clock = ClockBridge.clock();
-        final long now = clock.gameMillis();
+    /** @return the reuses still running of the items the character holds */
+    public List<CharacterItemReuse> itemReuseRows() {
+        WorldPartition.checkOwner();
+        final List<CharacterItemReuse> rows = new ArrayList<>();
+        final long now = saveTime();
         for (TimeStamp ts : getItemReuseTimeStamps().values()) {
-            if ((ts != null) && (now < ts.getStamp())) {
-                reuses.add(CharacterItemReuse.builder()
-                        .itemObjectId(ts.getItemObjectId())
-                        .itemTemplateId(ts.getItemId())
-                        .reuseDelayMs(ts.getReuse())
-                        .reuseEndsAt(Instant.ofEpochMilli(clock.wallMillisAt(ts.getStamp())))
-                        .build());
+            if (now < ts.getStamp()) {
+                findHeldItemId(ts.getItemObjectId())
+                        .ifPresent(itemId -> rows.add(CharacterItemReuse.builder()
+                                .id(CharacterItemReuse.Key.builder()
+                                        .characterId(characterId)
+                                        .itemId(itemId)
+                                        .build())
+                                .itemTemplateId(ts.getItemId())
+                                .reuseDelayMs(ts.getReuse())
+                                .reuseEndsAt(ts.getEndsAt())
+                                .build()));
             }
         }
+        return rows;
+    }
 
-        try {
-            PlayerPersistenceManager.getInstance().replaceItemReuses(getObjectId(), reuses);
-        } catch (DataAccessException e) {
-            log.warn("Could not store char item reuse data: ", e);
+    /** @return the id of the item while one of the character's containers holds it, a reserved item included */
+    public Optional<UUID> findHeldItemId(int itemHandle) {
+        WorldPartition.checkOwner();
+        if ((inventory.getItemIncludingPending(itemHandle) == null)
+                && (warehouse.getItemIncludingPending(itemHandle) == null)
+                && (freight.getItemIncludingPending(itemHandle) == null)) {
+            return Optional.empty();
         }
+        return IdManager.getInstance().findId(itemHandle);
+    }
+
+    public List<CharacterShortcut> shortcutRows() {
+        WorldPartition.checkOwner();
+        return shortcuts.rows(characterId, classIndex);
+    }
+
+    /** @return the store the character keeps open offline, empty while it runs none */
+    public Optional<OfflineTrade> offlineTradeRow() {
+        WorldPartition.checkOwner();
+        if (!isOfflineTrader()) {
+            return Optional.empty();
+        }
+        final String title = switch (privateStoreType) {
+            case BUY -> getBuyList().getTitle();
+            case MANUFACTURE -> storeName;
+            default -> getSellList().getTitle();
+        };
+        return Optional.of(OfflineTrade.builder()
+                .characterId(characterId)
+                .startedAt(Instant.ofEpochMilli(offlineStartTime))
+                .storeType(sellingBuffs ? PrivateStoreType.SELL_BUFFS : privateStoreType)
+                .title(StringUtils.defaultIfEmpty(title, null))
+                .build());
+    }
+
+    /** @return the list of the store the character keeps open offline, of a sell list only the items it holds */
+    public List<OfflineTradeItem> offlineTradeItemRows() {
+        WorldPartition.checkOwner();
+        final List<OfflineTradeItem> rows = new ArrayList<>();
+        if (!isOfflineTrader()) {
+            return rows;
+        }
+        switch (privateStoreType) {
+            case BUY -> {
+                for (TradeItem item : getBuyList().getItems()) {
+                    rows.add(offlineTradeItem(null, item.getItem().getId(), item.getCount(), item.getPrice(), rows));
+                }
+            }
+            case MANUFACTURE -> {
+                for (ManufactureItem item : manufactureItems.values()) {
+                    rows.add(offlineTradeItem(null, item.getRecipeId(), 0, item.getCost(), rows));
+                }
+            }
+            default -> {
+                if (sellingBuffs) {
+                    for (SellBuffHolder buff : sellBuffs) {
+                        rows.add(offlineTradeItem(null, buff.getSkillId(), 0, buff.getPrice(), rows));
+                    }
+                } else {
+                    for (TradeItem item : getSellList().getItems()) {
+                        findHeldItemId(item.getObjectId())
+                                .ifPresent(itemId -> rows.add(
+                                        offlineTradeItem(itemId, null, item.getCount(), item.getPrice(), rows)));
+                    }
+                }
+            }
+        }
+        return rows;
+    }
+
+    private boolean isOfflineTrader() {
+        return (offlineStartTime != 0) && OfflineTraderTable.isStoreKept(privateStoreType);
+    }
+
+    private OfflineTradeItem offlineTradeItem(
+            UUID itemId, Integer targetId, long count, long price, List<OfflineTradeItem> listed) {
+        return OfflineTradeItem.builder()
+                .id(OfflineTradeItem.Key.builder()
+                        .characterId(characterId)
+                        .itemId(itemId)
+                        .targetId(targetId)
+                        .build())
+                .itemCount(count)
+                .price(price)
+                .sortOrder(listed.size() + 1)
+                .build();
     }
 
     public int isOnlineInt() {
@@ -7043,10 +7522,6 @@ public class Player extends Playable {
 
         offlinePlay = true;
         client.setDetached(true);
-
-        if (OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS) {
-            OfflinePlayTable.getInstance().storeOfflinePlay(this);
-        }
     }
 
     public void setEnteredWorld() {
@@ -7077,7 +7552,7 @@ public class Player extends Playable {
         final Skill oldSkill = addSkill(newSkill);
 
         if (store) {
-            storeSkill(newSkill, oldSkill, -1);
+            storeSkill(newSkill);
         }
 
         return oldSkill;
@@ -7102,11 +7577,7 @@ public class Player extends Playable {
 
         final Skill oldSkill = super.removeSkill(skill, true);
         if (oldSkill != null) {
-            try {
-                PlayerPersistenceManager.getInstance().deleteSkill(getObjectId(), classIndex, oldSkill.getId());
-            } catch (DataAccessException e) {
-                log.warn("Error could not delete skill: {}", e.getMessage(), e);
-            }
+            classSkills.getOrDefault(classIndex, new HashMap<>()).remove(oldSkill.getId());
         }
 
         if ((getTransformationId() > 0) || isCursedWeaponEquipped()) {
@@ -7127,61 +7598,21 @@ public class Player extends Playable {
         return oldSkill;
     }
 
-    /** A {@code newClassIndex} above -1 stores the skill under that class index instead of the current one. */
-    private void storeSkill(Skill newSkill, Skill oldSkill, int newClassIndex) {
-        // The same skill again, as every auto-get skill on every login, changes no row.
-        if ((newSkill != null) && (newSkill == oldSkill)) {
-            return;
-        }
-        final int classIndex = (newClassIndex > -1) ? newClassIndex : this.classIndex;
-        try {
-            if ((oldSkill != null) && (newSkill != null)) {
-                PlayerPersistenceManager.getInstance()
-                        .updateSkillLevel(getObjectId(), classIndex, oldSkill.getId(), newSkill.getLevel());
-            } else if (newSkill != null) {
-                PlayerPersistenceManager.getInstance().saveSkill(getObjectId(), classIndex, toCharacterSkill(newSkill));
-            }
-        } catch (DataAccessException e) {
-            log.warn("Error could not store char skills: {}", e.getMessage(), e);
+    private void storeSkill(Skill newSkill) {
+        if (newSkill != null) {
+            storeSkills(List.of(newSkill));
         }
     }
 
-    private static CharacterSkill toCharacterSkill(Skill skill) {
-        return CharacterSkill.builder()
-                .skillId(skill.getId())
-                .skillLevel(skill.getLevel())
-                .build();
+    private void storeSkills(List<Skill> newSkills) {
+        final Map<Integer, Integer> levels = classSkills.computeIfAbsent(classIndex, _ -> new LinkedHashMap<>());
+        newSkills.forEach(skill -> levels.put(skill.getId(), skill.getLevel()));
     }
 
-    private void storeSkills(List<Skill> newSkills, int newClassIndex) {
-        if (newSkills.isEmpty()) {
-            return;
-        }
-
-        final int classIndex = (newClassIndex > -1) ? newClassIndex : this.classIndex;
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .saveSkills(
-                            getObjectId(),
-                            classIndex,
-                            newSkills.stream().map(Player::toCharacterSkill).toList());
-        } catch (DataAccessException e) {
-            log.warn("Error could not store char skills: {}", e.getMessage(), e);
-        }
-    }
-
-    private void restoreSkills() {
-        try {
-            restoreSkills(PlayerPersistenceManager.getInstance().findSkills(getObjectId(), classIndex));
-        } catch (DataAccessException e) {
-            log.warn("Could not restore character {} skills: {}", this, e.getMessage(), e);
-        }
-    }
-
-    private void restoreSkills(List<CharacterSkill> stored) {
-        for (CharacterSkill row : stored) {
-            final int id = row.skillId();
-            final int level = row.skillLevel();
+    private void restoreSkills(Map<Integer, Integer> stored) {
+        for (Map.Entry<Integer, Integer> row : List.copyOf(stored.entrySet())) {
+            final int id = row.getKey();
+            final int level = row.getValue();
 
             final Skill skill = SkillData.getInstance().getSkill(id, level);
             if (skill == null) {
@@ -7213,21 +7644,21 @@ public class Player extends Playable {
         }
     }
 
+    /** Applies the saves of the active class once; from then on its effects and reuses are the live ones. */
     @Override
     public void restoreEffects() {
         WorldPartition.checkOwner();
-        try {
-            restoreEffects(PlayerPersistenceManager.getInstance().findSkillSaves(getObjectId(), classIndex));
-        } catch (DataAccessException e) {
-            log.warn("Could not restore {} active effect data: {}", this, e.getMessage(), e);
+        final List<CharacterSkillSave> stored = classSkillSaves.remove(classIndex);
+        if (stored != null) {
+            restoreEffects(stored);
         }
     }
 
-    public void restoreEffects(List<CharacterSkillSave> stored) {
-        WorldPartition.checkOwner();
+    private void restoreEffects(List<CharacterSkillSave> stored) {
         final GameClock clock = ClockBridge.clock();
         for (CharacterSkillSave save : stored) {
-            final Skill skill = SkillData.getInstance().getSkill(save.skillId(), save.skillLevel());
+            final Skill skill = SkillData.getInstance()
+                    .getSkill(save.id().skillId(), save.id().skillLevel());
             if (skill == null) {
                 continue;
             }
@@ -7237,7 +7668,7 @@ public class Player extends Playable {
                 final long remaining = endsAt - clock.gameMillis();
                 if (remaining > 10) {
                     disableSkill(skill, remaining);
-                    addTimeStamp(skill, save.reuseDelayMs(), endsAt);
+                    addTimeStamp(skill, save.reuseDelayMs(), save.reuseEndsAt());
                 }
             }
 
@@ -7245,24 +7676,19 @@ public class Player extends Playable {
                 continue;
             }
 
-            StoredEffectRows.read(
-                            save.remainingMs(),
-                            save.tickPhaseMs() == null ? 0 : save.tickPhaseMs(),
+            StoredEffectRows.readAnchors(
+                            save.endsAtGameMs(),
+                            save.tickOriginGameMs(),
+                            save.frozenAtGameMs(),
                             getObjectId(),
-                            save.skillId())
+                            save.id().skillId())
                     .ifPresent(effects -> skill.applyStoredEffects(this, effects));
-        }
-
-        try {
-            PlayerPersistenceManager.getInstance().deleteSkillSaves(getObjectId(), classIndex);
-        } catch (DataAccessException e) {
-            log.warn("Could not restore {} active effect data: {}", this, e.getMessage(), e);
         }
     }
 
-    private void restoreItemReuse(List<StoredItemReuse> stored) {
+    private void restoreItemReuse(List<CharacterItemReuse> stored) {
         final GameClock clock = ClockBridge.clock();
-        for (StoredItemReuse reuse : stored) {
+        for (CharacterItemReuse reuse : stored) {
             final int itemId = reuse.itemTemplateId();
             final long reuseDelay = reuse.reuseDelayMs();
             final long endsAt = clock.gameMillisAtWall(reuse.reuseEndsAt().toEpochMilli());
@@ -7277,7 +7703,7 @@ public class Player extends Playable {
             if ((item != null) && (item.getId() == itemId) && (item.getReuseDelay() > 0)) {
                 final long remainingTime = endsAt - clock.gameMillis();
                 if (remainingTime > 10) {
-                    addTimeStampItem(item, reuseDelay, endsAt);
+                    addTimeStampItem(item, reuseDelay, reuse.reuseEndsAt());
                     if (isInInventory && item.isEtcItem()) {
                         final int group = item.getSharedReuseGroup();
                         if (group > 0) {
@@ -7287,20 +7713,6 @@ public class Player extends Playable {
                 }
             }
         }
-
-        try {
-            PlayerPersistenceManager.getInstance().deleteItemReuses(getObjectId());
-        } catch (DataAccessException e) {
-            log.warn("Could not restore {} Item Reuse data: {}", this, e.getMessage(), e);
-        }
-    }
-
-    private void restoreHenna() {
-        try {
-            restoreHenna(PlayerPersistenceManager.getInstance().findHennas(getObjectId(), classIndex));
-        } catch (DataAccessException e) {
-            log.error("Failed restoing character {} hennas.", this, e);
-        }
     }
 
     private void restoreHenna(List<CharacterHenna> stored) {
@@ -7309,7 +7721,7 @@ public class Player extends Playable {
         }
 
         for (CharacterHenna henna : stored) {
-            final int slot = henna.slot();
+            final int slot = henna.id().slot();
             if ((slot < 1) || (slot > 3) || (henna.hennaId() == 0)) {
                 continue;
             }
@@ -7355,12 +7767,6 @@ public class Player extends Playable {
 
         hennaList[slot - 1] = null;
 
-        try {
-            PlayerPersistenceManager.getInstance().deleteHenna(getObjectId(), classIndex, slot);
-        } catch (DataAccessException e) {
-            log.error("Failed removing character henna.", e);
-        }
-
         recalcHennaStats();
 
         sendPacket(new HennaInfo(this));
@@ -7390,19 +7796,6 @@ public class Player extends Playable {
                 hennaList[i] = henna;
 
                 recalcHennaStats();
-
-                try {
-                    PlayerPersistenceManager.getInstance()
-                            .insertHenna(
-                                    getObjectId(),
-                                    classIndex,
-                                    CharacterHenna.builder()
-                                            .slot(i + 1)
-                                            .hennaId(henna.getDyeId())
-                                            .build());
-                } catch (DataAccessException e) {
-                    log.error("Failed saving character henna.", e);
-                }
 
                 sendPacket(new HennaInfo(this));
 
@@ -7454,18 +7847,6 @@ public class Player extends Playable {
         }
 
         return false;
-    }
-
-    public void autoSave() {
-        WorldPartition.checkOwner();
-        storeMe();
-        storeRecommendations(false);
-
-        if (GeneralConfig.UPDATE_ITEMS_ON_CHAR_STORE) {
-            getInventory().updateDatabase();
-            getWarehouse().updateDatabase();
-            getFreight().updateDatabase();
-        }
     }
 
     public boolean canLogout() {
@@ -8883,27 +9264,10 @@ public class Player extends Playable {
                 }
             }
 
-            try {
-                PlayerPersistenceManager.getInstance()
-                        .insertSubclass(
-                                getObjectId(),
-                                CharacterSubclass.builder()
-                                        .classIndex(newClass.getClassIndex())
-                                        .classId(newClass.getId())
-                                        .exp(newClass.getExp())
-                                        .sp(newClass.getSp())
-                                        .level(newClass.getLevel())
-                                        .build(),
-                                prevSkillList.values().stream()
-                                        .map(Player::toCharacterSkill)
-                                        .toList());
-            } catch (DataAccessException e) {
-                log.warn("WARNING: Could not add character sub class for {}: {}", getName(), e.getMessage(), e);
-                return false;
-            }
-
-            // Only after the INSERT succeeded, so a thrown exception leaves no phantom sub-class.
             subClasses.put(newClass.getClassIndex(), newClass);
+            final Map<Integer, Integer> levels = new LinkedHashMap<>();
+            prevSkillList.values().forEach(skill -> levels.put(skill.getId(), skill.getLevel()));
+            classSkills.put(newClass.getClassIndex(), levels);
 
             return true;
         } finally {
@@ -8924,20 +9288,22 @@ public class Player extends Playable {
         }
 
         subClasses.remove(classIndex);
-
-        try {
-            PlayerPersistenceManager.getInstance().deleteSubclass(getObjectId(), classIndex);
-        } catch (DataAccessException e) {
-            log.warn(
-                    "Could not modify sub class for {} to class index {}: {}",
-                    getName(),
-                    classIndex,
-                    e.getMessage(),
-                    e);
-            return false;
-        }
+        forgetClassRows(classIndex);
 
         return addSubClass(newClassId, classIndex);
+    }
+
+    // The dwarven recipes stay with the class index, as the legacy subclass delete kept their rows.
+    private void forgetClassRows(int index) {
+        classSkills.remove(index);
+        classSkillSaves.remove(index);
+        classHennas.remove(index);
+        shortcuts.forgetClass(index);
+        // The active class is the one replaced: the switch to it that follows takes nothing of the old class.
+        if (index == classIndex) {
+            Arrays.fill(hennaList, null);
+            shortcuts.restore(List.of());
+        }
     }
 
     public boolean isSubClassActive() {
@@ -9000,8 +9366,11 @@ public class Player extends Playable {
                 getSkillChannelized().abortChannelization();
             }
 
-            // store() runs before classIndex changes, to avoid skill effects rolling over.
-            store(PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME);
+            final int leftClassIndex = this.classIndex;
+            final long now = ClockBridge.gameMillis();
+            final List<CharacterSkillSave> leftSkillSaves = PlayerConfig.STORE_SKILL_COOLTIME
+                    ? frozen(activeSkillSaves(PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME, now), now)
+                    : null;
 
             resetTimeStamps();
 
@@ -9029,6 +9398,7 @@ public class Player extends Playable {
             }
 
             this.classIndex = classIndex;
+            keepClassRows(leftClassIndex, leftSkillSaves);
             setLearningClass(getPlayerClass());
 
             if (isInParty()) {
@@ -9045,11 +9415,12 @@ public class Player extends Playable {
             stopAllEffectsNotStayOnSubclassChange();
             getEffectList().stopAllToggles();
             stopCubics();
-            restoreDwarvenRecipeBook();
+            restoreDwarvenRecipeBook(classDwarvenRecipeIds.getOrDefault(classIndex, List.of()));
+            classDwarvenRecipeIds.remove(classIndex);
 
             restoreDeathPenaltyBuffLevel();
 
-            restoreSkills();
+            restoreSkills(classSkills.getOrDefault(classIndex, Map.of()));
             rewardSkills();
             regiveTemporarySkills();
             getInventory().applyItemSkills();
@@ -9066,11 +9437,8 @@ public class Player extends Playable {
                 st.exitQuest(true);
             }
 
-            for (int i = 0; i < 3; i++) {
-                hennaList[i] = null;
-            }
-
-            restoreHenna();
+            restoreHenna(classHennas.getOrDefault(classIndex, List.of()));
+            classHennas.remove(classIndex);
             sendPacket(new HennaInfo(this));
             if (getCurrentHp() > getMaxHp()) {
                 setCurrentHp(getMaxHp());
@@ -9090,7 +9458,7 @@ public class Player extends Playable {
 
             setExpBeforeDeath(0);
 
-            shortcuts.restoreMe();
+            shortcuts.switchClass(leftClassIndex, classIndex);
             sendPacket(new ShortcutInit(this));
             broadcastPacket(new SocialAction(getObjectId(), SocialAction.LEVEL_UP));
             sendPacket(new SkillCoolTime(this));
@@ -9098,6 +9466,40 @@ public class Player extends Playable {
         } finally {
             changingClass = false;
         }
+    }
+
+    public List<CharacterHenna> hennaRows() {
+        WorldPartition.checkOwner();
+        final List<CharacterHenna> rows = new ArrayList<>(activeHennas(classIndex));
+        classHennas.values().forEach(rows::addAll);
+        return rows;
+    }
+
+    private List<CharacterHenna> activeHennas(int index) {
+        final List<CharacterHenna> hennas = new ArrayList<>();
+        for (int i = 0; i < hennaList.length; i++) {
+            if (hennaList[i] != null) {
+                hennas.add(CharacterHenna.builder()
+                        .id(CharacterHenna.Key.builder()
+                                .characterId(characterId)
+                                .classIndex(index)
+                                .slot(i + 1)
+                                .build())
+                        .hennaId(hennaList[i].getDyeId())
+                        .build());
+            }
+        }
+        return List.copyOf(hennas);
+    }
+
+    // The rows of the class left wait in memory for the switch back; its skills are kept by every skill change.
+    private void keepClassRows(int leftClassIndex, List<CharacterSkillSave> leftSkillSaves) {
+        if (leftSkillSaves != null) {
+            classSkillSaves.put(leftClassIndex, leftSkillSaves);
+        }
+
+        classHennas.put(leftClassIndex, activeHennas(leftClassIndex));
+        classDwarvenRecipeIds.put(leftClassIndex, List.copyOf(dwarvenRecipeBook.keySet()));
     }
 
     public void stopWarnUserTakeBreak() {
@@ -9229,7 +9631,7 @@ public class Player extends Playable {
         }
 
         if (PlayerConfig.STORE_SKILL_COOLTIME) {
-            restoreEffects(storedWorldEntry == null ? List.of() : storedWorldEntry.skillSaves());
+            restoreEffects();
         }
 
         revalidateZone(true);
@@ -9312,6 +9714,10 @@ public class Player extends Playable {
         WorldPartition.checkOwner();
         super.setName(value);
         CharInfoTable.getInstance().addName(this);
+    }
+
+    private void assignName(String value) {
+        super.setName(value);
     }
 
     @Override
@@ -9731,10 +10137,13 @@ public class Player extends Playable {
         return vehicle != null;
     }
 
-    /** Only erases the player from the world; to disconnect a player use {@link Disconnection}. */
-    @Override
-    public boolean deleteMe() {
+    /**
+     * Stops what time changes on the player for its logout (AI, regeneration, timers, save time). The memory stays
+     * whole so the logout save reads the state it left with; {@link #deleteMe()} drops it.
+     */
+    public void leaveWorld() {
         WorldPartition.checkOwner();
+        leftWorldAt = ClockBridge.gameMillis();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOGOUT, this)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLogout(this), this);
         }
@@ -9744,17 +10153,17 @@ public class Player extends Playable {
                 zone.onPlayerLogoutInside(this);
             }
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
             if (!online) {
-                log.error("deleteMe() called on offline character {}", this, new RuntimeException());
+                log.error("leaveWorld() called on offline character {}", this, new RuntimeException());
             }
 
             setOnlineStatus(false, true);
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
@@ -9762,7 +10171,7 @@ public class Player extends Playable {
                 HandysBlockCheckerManager.getInstance().onDisconnect(this);
             }
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
@@ -9770,7 +10179,7 @@ public class Player extends Playable {
                 krateiArena.removePlayer(this);
             }
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
@@ -9780,7 +10189,7 @@ public class Player extends Playable {
             abortCast();
             stopMove(null);
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
@@ -9797,7 +10206,7 @@ public class Player extends Playable {
                 TerritoryWarManager.getInstance().dropCombatFlag(this, false, false);
             }
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
@@ -9809,7 +10218,7 @@ public class Player extends Playable {
                 }
             }
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
@@ -9817,47 +10226,39 @@ public class Player extends Playable {
                 removeSkill(CommonSkill.WYVERN_BREATH.getSkill());
             }
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
-        getVariables().saveNow();
-
-        // Recommendations must be saved before task (timer) is canceled.
-        try {
-            storeRecommendations(false);
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
+        // The bonus time left is taken before the timers stop.
+        pauseNevitHourglassTask();
 
         try {
             stopAllTimers();
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
             setTeleporting(false);
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
             RecipeManager.getInstance().requestMakeItemAbort(this);
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
             setTarget(null);
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         if (isChannelized()) {
             getSkillChannelized().abortChannelization();
         }
-
-        getEffectList().stopAllToggles();
 
         final ZoneRegion region = ZoneManager.getInstance().getRegion(this);
         if (region != null) {
@@ -9868,7 +10269,7 @@ public class Player extends Playable {
             try {
                 leaveParty();
             } catch (Exception e) {
-                log.error("deleteMe()", e);
+                log.error("leaveWorld()", e);
             }
         }
 
@@ -9877,7 +10278,7 @@ public class Player extends Playable {
         try {
             decayMe();
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         if (OlympiadManager.getInstance().isRegistered(this) || (getOlympiadGameId() != -1)) {
@@ -9895,7 +10296,7 @@ public class Player extends Playable {
                     summon.broadcastNpcInfo(0);
                 }
             } catch (Exception e) {
-                log.error("deleteMe()", e);
+                log.error("leaveWorld()", e);
             }
         }
 
@@ -9906,7 +10307,7 @@ public class Player extends Playable {
                     clanMember.setPlayer(null);
                 }
             } catch (Exception e) {
-                log.error("deleteMe()", e);
+                log.error("leaveWorld()", e);
             }
         }
 
@@ -9920,7 +10321,7 @@ public class Player extends Playable {
             try {
                 AdminData.getInstance().deleteGm(this);
             } catch (Exception e) {
-                log.error("deleteMe()", e);
+                log.error("leaveWorld()", e);
             }
         }
 
@@ -9933,7 +10334,7 @@ public class Player extends Playable {
                 vehicle.oustPlayer(this);
             }
         } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         try {
@@ -9955,31 +10356,7 @@ public class Player extends Playable {
                 }
             }
         } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
-
-        try {
-            inventory.deleteMe();
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
-
-        try {
-            getWarehouse().deleteMe();
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
-
-        try {
-            freight.deleteMe();
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
-        }
-
-        try {
-            clearRefund();
-        } catch (Exception e) {
-            log.error("deleteMe()", e);
+            log.error("leaveWorld()", e);
         }
 
         if (isCursedWeaponEquipped()) {
@@ -9988,7 +10365,7 @@ public class Player extends Playable {
                         .getCursedWeapon(cursedWeaponEquippedId)
                         .setPlayer(null);
             } catch (Exception e) {
-                log.error("deleteMe()", e);
+                log.error("leaveWorld()", e);
             }
         }
 
@@ -10010,13 +10387,59 @@ public class Player extends Playable {
 
         try {
             notifyFriends();
-            blockList.playerLogout();
         } catch (Exception e) {
-            log.warn("Exception on deleteMe() notifyFriends: {}", e.getMessage(), e);
+            log.warn("Exception on leaveWorld() notifyFriends: {}", e.getMessage(), e);
         }
 
-        PlayerAutoSaveTaskManager.getInstance().remove(this);
+        stopEffectTimers();
+    }
 
+    /** @return whether the player has left the world for its logout and still holds its memory */
+    public boolean hasLeftWorld() {
+        WorldPartition.checkOwner();
+        return leftWorldAt != 0;
+    }
+
+    /**
+     * Erases the player from the world, unless it has left already, and drops its memory; to disconnect a player use
+     * {@link Disconnection}.
+     */
+    @Override
+    public boolean deleteMe() {
+        WorldPartition.checkOwner();
+        if (leftWorldAt == 0) {
+            leaveWorld();
+        }
+
+        getEffectList().stopAllToggles();
+
+        try {
+            inventory.deleteMe();
+        } catch (Exception e) {
+            log.error("deleteMe()", e);
+        }
+
+        try {
+            getWarehouse().deleteMe();
+        } catch (Exception e) {
+            log.error("deleteMe()", e);
+        }
+
+        try {
+            freight.deleteMe();
+        } catch (Exception e) {
+            log.error("deleteMe()", e);
+        }
+
+        itemHolding.release();
+
+        try {
+            clearRefund();
+        } catch (Exception e) {
+            log.error("deleteMe()", e);
+        }
+
+        leftWorldAt = 0;
         return super.deleteMe();
     }
 
@@ -10913,12 +11336,11 @@ public class Player extends Playable {
             return;
         }
 
-        try {
-            CharSummonTable.getInstance().updatePetFed(controlItemId, currentFeed);
-            controlItemId = 0;
-        } catch (DataAccessException e) {
-            log.error("Failed to store Pet [NpcId: {}] data", petId, e);
+        final Item control = inventory.getItemByObjectId(controlItemId);
+        if ((control != null) && (control.getPet() != null)) {
+            control.setPet(control.getPet().toBuilder().fed(currentFeed).build());
         }
+        controlItemId = 0;
     }
 
     public boolean isFlyingMounted() {
@@ -11005,12 +11427,6 @@ public class Player extends Playable {
             bookmark.setIcon(icon);
             bookmark.setTag(tag);
             bookmark.setName(name);
-
-            try {
-                PlayerPersistenceManager.getInstance().updateBookmark(getObjectId(), id, icon, tag, name);
-            } catch (DataAccessException e) {
-                log.warn("Could not update character teleport bookmark data: {}", e.getMessage(), e);
-            }
         }
 
         sendPacket(new ExGetBookMarkInfoPacket(this));
@@ -11020,12 +11436,6 @@ public class Player extends Playable {
         WorldPartition.checkOwner();
         if (tpbookmarks.remove(id) == null) {
             return;
-        }
-
-        try {
-            PlayerPersistenceManager.getInstance().deleteBookmark(getObjectId(), id);
-        } catch (DataAccessException e) {
-            log.warn("Could not delete character teleport bookmark data: {}", e.getMessage(), e);
         }
 
         sendPacket(new ExGetBookMarkInfoPacket(this));
@@ -11152,32 +11562,32 @@ public class Player extends Playable {
 
         tpbookmarks.put(id, new TeleportBookmark(id, x, y, z, icon, tag, name));
 
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .insertBookmark(
-                            getObjectId(),
-                            CharacterTeleportBookmark.builder()
-                                    .bookmarkId(id)
-                                    .x(x)
-                                    .y(y)
-                                    .z(z)
-                                    .icon(icon)
-                                    .tag(tag)
-                                    .name(name)
-                                    .build());
-        } catch (DataAccessException e) {
-            log.warn("Could not insert character teleport bookmark data: {}", e.getMessage(), e);
-        }
-
         sendPacket(new ExGetBookMarkInfoPacket(this));
+    }
+
+    public List<CharacterTeleportBookmark> bookmarkRows() {
+        WorldPartition.checkOwner();
+        final List<CharacterTeleportBookmark> rows = new ArrayList<>(tpbookmarks.size());
+        for (TeleportBookmark bookmark : tpbookmarks.values()) {
+            rows.add(CharacterTeleportBookmark.builder()
+                    .id(new CharacterTeleportBookmark.Key(characterId, bookmark.getId()))
+                    .x(bookmark.getX())
+                    .y(bookmark.getY())
+                    .z(bookmark.getZ())
+                    .icon(bookmark.getIcon())
+                    .tag(textOrNull(bookmark.getTag()))
+                    .name(bookmark.getName())
+                    .build());
+        }
+        return rows;
     }
 
     private void restoreTeleportBookmark(List<CharacterTeleportBookmark> stored) {
         for (CharacterTeleportBookmark bookmark : stored) {
             tpbookmarks.put(
-                    bookmark.bookmarkId(),
+                    bookmark.id().bookmarkId(),
                     new TeleportBookmark(
-                            bookmark.bookmarkId(),
+                            bookmark.id().bookmarkId(),
                             bookmark.x(),
                             bookmark.y(),
                             bookmark.z(),
@@ -11393,28 +11803,28 @@ public class Player extends Playable {
         silenceModeExcluded.add(playerObjId);
     }
 
-    private void storeRecipeShopList() {
-        if (hasManufactureShop()) {
-            final List<CharacterRecipeShopItem> items = new ArrayList<>(manufactureItems.size());
-            for (ManufactureItem item : manufactureItems.values()) {
-                items.add(CharacterRecipeShopItem.builder()
-                        .recipeId(item.getRecipeId())
-                        .price(item.getCost())
-                        .build());
-            }
-
-            try {
-                PlayerPersistenceManager.getInstance().replaceRecipeShopItems(getObjectId(), items);
-            } catch (DataAccessException e) {
-                log.error("Could not store recipe shop for playerId {}: ", getObjectId(), e);
-            }
+    /** @return the recipe shop in its order, empty when the config keeps no shop over a logout */
+    public List<CharacterRecipeShopItem> recipeShopRows() {
+        WorldPartition.checkOwner();
+        if (!PlayerConfig.STORE_RECIPE_SHOPLIST) {
+            return List.of();
         }
+        final List<CharacterRecipeShopItem> rows = new ArrayList<>(manufactureItems.size());
+        for (ManufactureItem item : manufactureItems.values()) {
+            rows.add(CharacterRecipeShopItem.builder()
+                    .id(new CharacterRecipeShopItem.Key(characterId, item.getRecipeId()))
+                    .price(item.getCost())
+                    .sortOrder(rows.size() + 1)
+                    .build());
+        }
+        return rows;
     }
 
     private void restoreRecipeShopList(List<CharacterRecipeShopItem> stored) {
         manufactureItems.clear();
         for (CharacterRecipeShopItem item : stored) {
-            manufactureItems.put(item.recipeId(), new ManufactureItem(item.recipeId(), item.price()));
+            manufactureItems.put(
+                    item.id().recipeId(), new ManufactureItem(item.id().recipeId(), item.price()));
         }
     }
 
@@ -11712,85 +12122,60 @@ public class Player extends Playable {
         petItems = haveit;
     }
 
-    private long loadRecommendations() {
-        try {
-            return applyRecommendation(PlayerPersistenceManager.getInstance()
-                    .findRecommendation(getObjectId())
-                    .orElse(null));
-        } catch (DataAccessException e) {
-            log.error("Could not restore Recommendations for player: {}", getObjectId(), e);
-            return 0;
+    private void applyRecommendation(CharacterRecommendation stored) {
+        if (stored != null) {
+            setRecomHave(stored.received());
+            setRecomLeft(stored.leftToGive());
+            recoBonusTimeLeftMs = stored.bonusTimeLeftMs();
         }
     }
 
-    // One hour of bonus time when nothing is stored, as the legacy default.
-    private long applyRecommendation(CharacterRecommendation stored) {
-        if (stored == null) {
-            return 3600000;
-        }
-
-        setRecomHave(stored.received());
-        setRecomLeft(stored.leftToGive());
-        return stored.bonusTimeLeftMs();
-    }
-
-    public void storeRecommendations(boolean cancelRecoTask) {
+    /** Stops the hourglass countdown and keeps the bonus time it had left. */
+    public void pauseNevitHourglassTask() {
         WorldPartition.checkOwner();
-        long recoTaskEnd = 0;
-        if ((nevitHourglassTask != null) && !nevitHourglassTask.isDone()) {
-            recoTaskEnd = nevitHourglassTask.getDelay(TimeUnit.MILLISECONDS);
-            if (cancelRecoTask) {
-                nevitHourglassTask.cancel(false);
-                nevitHourglassTask = null;
-            }
+        if (nevitHourglassTask == null) {
+            return;
         }
-
-        try {
-            // A paused hourglass keeps the stored bonus time; reloading it would also roll back the counters.
-            if (getStat().hasPausedNevitHourglass()) {
-                PlayerPersistenceManager.getInstance().saveRecommendationCounts(getObjectId(), recomHave, recomLeft);
-            } else {
-                PlayerPersistenceManager.getInstance()
-                        .saveRecommendation(
-                                getObjectId(),
-                                CharacterRecommendation.builder()
-                                        .received(recomHave)
-                                        .leftToGive(recomLeft)
-                                        .bonusTimeLeftMs(recoTaskEnd)
-                                        .build());
-            }
-        } catch (DataAccessException e) {
-            log.error("Could not update Recommendations for player: {}", getObjectId(), e);
+        if (!getStat().hasPausedNevitHourglass()) {
+            recoBonusTimeLeftMs = nevitBonusTimeLeftMs();
         }
+        stopNevitHourglassTask();
     }
 
-    public void storeRecommendationValues() {
-        WorldPartition.checkOwner();
-        try {
-            PlayerPersistenceManager.getInstance().saveRecommendationCounts(getObjectId(), recomHave, recomLeft);
-        } catch (DataAccessException e) {
-            log.error("Could not update Recommendations for player: {}", getObjectId(), e);
+    private long nevitBonusTimeLeftMs() {
+        if (nevitHourglassTask == null) {
+            return recoBonusTimeLeftMs;
         }
+        return nevitHourglassTask.isDone() ? 0 : nevitHourglassTask.getDelay(TimeUnit.MILLISECONDS);
     }
 
-    public void checkRecoBonusTask(CharacterRecommendation stored) {
+    public CharacterRecommendation recommendationRow() {
         WorldPartition.checkOwner();
-        startNevitHourglassTask(() -> applyRecommendation(stored));
+        return CharacterRecommendation.builder()
+                .characterId(characterId)
+                .received(recomHave)
+                .leftToGive(recomLeft)
+                .bonusTimeLeftMs(getStat().hasPausedNevitHourglass() ? recoBonusTimeLeftMs : nevitBonusTimeLeftMs())
+                .build();
+    }
+
+    public void setRecoBonusTimeLeftMs(long recoBonusTimeLeftMs) {
+        WorldPartition.checkOwner();
+        this.recoBonusTimeLeftMs = recoBonusTimeLeftMs;
+    }
+
+    public void checkRecoBonusTask() {
+        WorldPartition.checkOwner();
+        startNevitHourglassTask();
 
         recoGiveTask = WorldPartition.loop()
                 .scheduleAtFixedRate(new RecoGiveTask(this), 7200000, 3600000, TimeUnit.MILLISECONDS);
-
-        storeRecommendations(false);
     }
 
     public void startNevitHourglassTask() {
         WorldPartition.checkOwner();
-        startNevitHourglassTask(this::loadRecommendations);
-    }
-
-    private void startNevitHourglassTask(LongSupplier bonusTime) {
         if (nevitHourglassTask == null) {
-            final long taskTime = bonusTime.getAsLong();
+            final long taskTime = recoBonusTimeLeftMs;
             if (taskTime > 0) {
                 nevitHourglassTask =
                         WorldPartition.loop().schedule(new RecoBonusTaskEnd(this), taskTime, TimeUnit.MILLISECONDS);
@@ -11995,7 +12380,7 @@ public class Player extends Playable {
     public PlayerVariables getVariables() {
         WorldPartition.checkOwner();
         final PlayerVariables vars = getScript(PlayerVariables.class);
-        return vars != null ? vars : addScript(new PlayerVariables(getObjectId()));
+        return vars != null ? vars : addScript(new PlayerVariables(characterId, Map.of()));
     }
 
     /** Attached by the load from {@link LoadedGameAccounts}; a created character never loaded has none. */
@@ -12136,7 +12521,6 @@ public class Player extends Playable {
         WorldPartition.checkOwner();
         final AccountVariables vars = getAccountVariables();
         vars.set(GAME_POINTS_VAR, Math.max(points, 0));
-        vars.storeMe();
     }
 
     private TerminateReturn onExperienceReceived() {
@@ -12320,10 +12704,6 @@ public class Player extends Playable {
     public void setAutoPlaying(boolean value) {
         WorldPartition.checkOwner();
         autoPlaying = value;
-
-        if (!value && offlinePlay && OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS) {
-            OfflinePlayTable.getInstance().removeOfflinePlay(this);
-        }
     }
 
     public boolean isAutoPlaying() {

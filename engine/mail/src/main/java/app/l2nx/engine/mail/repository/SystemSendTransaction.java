@@ -15,6 +15,7 @@ import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.Recipient;
 import app.l2nx.engine.mail.SystemMail;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** The system sends a mail: its items are created in the mail, with their snapshots, in the same transaction. */
@@ -61,6 +62,7 @@ public record SystemSendTransaction(MailWriter writer, SystemMail mail)
         return SendTransaction.Sent.builder()
                 .mailId(mailId)
                 .receiverId(receiver.id())
+                .senderRows(List.of())
                 .build();
     }
 }

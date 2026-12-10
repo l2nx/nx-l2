@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
@@ -16,7 +17,7 @@ import app.l2nx.highfive.repository.character.model.BirthdayCharacter;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
 import app.l2nx.highfive.repository.character.model.CharacterClanAlly;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
-import app.l2nx.highfive.repository.character.model.CharacterRow;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.character.model.Faction;
@@ -33,18 +34,37 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ResourceLock("characters.online_status")
 class CharacterRepositoryTest extends RepositoryTest {
-    private final CharacterRepository repository = new CharacterRepository(JDBC, registry);
+    private final CharacterRepository repository = new CharacterRepository(
+            JDBC, registry, SpringDataJdbc.over(DATA_SOURCE).template());
 
     @Nested
     class Insert {
         @Test
-        void insert_shouldStoreNullForLegacySentinels() {
-            final CharacterRow row = newRow(registry.allocateTransient(), EntityIds.next());
+        void insert_shouldStoreEveryColumn_readBackByFindById() {
+            final UUID clanId = insertClan();
+            final UUID sponsorId = insertCharacter();
+            final CharacterEntity row = newRow(EntityIds.next(), EntityIds.next()).toBuilder()
+                    .title("Lord")
+                    .language("en")
+                    .faction(Faction.EVIL)
+                    .clanId(clanId)
+                    .sponsorId(sponsorId)
+                    .powerGrade(3)
+                    .clanJoinPenaltyEndsAt(NOW)
+                    .build();
 
             repository.insert(row);
 
-            final Map<String, Object> actual = character(registry.idOf(row.objectId()));
-            assertThat(actual)
+            assertThat(repository.findById(row.id())).contains(row);
+        }
+
+        @Test
+        void insert_shouldStoreNull_forAbsentValues() {
+            final CharacterEntity row = newRow(EntityIds.next(), EntityIds.next());
+
+            repository.insert(row);
+
+            assertThat(character(row.id()))
                     .containsEntry("title", null)
                     .containsEntry("faction", null)
                     .containsEntry("language", null)
@@ -60,118 +80,13 @@ class CharacterRepositoryTest extends RepositoryTest {
                     .containsEntry("online_status", "ONLINE")
                     .containsEntry("account_id", row.accountId());
         }
-
-        @Test
-        void insert_shouldStoreReferences_whenSet() {
-            final UUID clanId = insertClan();
-            final UUID sponsorId = insertCharacter();
-            final CharacterRow row = newRow(registry.allocateTransient(), EntityIds.next()).toBuilder()
-                    .title("Lord")
-                    .language("en")
-                    .faction(Faction.EVIL)
-                    .clanId(registry.handleOf(clanId))
-                    .sponsorId(registry.handleOf(sponsorId))
-                    .powerGrade(3)
-                    .clanJoinPenaltyEndsAt(NOW)
-                    .build();
-
-            repository.insert(row);
-
-            assertThat(character(registry.idOf(row.objectId())))
-                    .containsEntry("title", "Lord")
-                    .containsEntry("faction", "EVIL")
-                    .containsEntry("clan_id", clanId)
-                    .containsEntry("sponsor_id", sponsorId)
-                    .containsEntry("power_grade", 3);
-            assertThat(repository.findById(row.objectId())).get().isEqualTo(row);
-        }
-    }
-
-    @Nested
-    class Update {
-        @Test
-        void update_shouldWriteTheRow_whenCharacterExists() {
-            final int objectId = registry.handleOf(insertCharacter());
-            final CharacterRow stored = repository.findById(objectId).orElseThrow();
-            final CharacterRow expected = stored.toBuilder()
-                    .name(stored.name() + "x")
-                    .level(52)
-                    .currentHp(70.4)
-                    .x(-84318)
-                    .heading(1200)
-                    .onlineTimeSeconds(3600)
-                    .noble(true)
-                    .language("en")
-                    .deleteAt(NOW.plusSeconds(60))
-                    .build();
-
-            repository.update(expected);
-
-            assertThat(repository.findById(objectId))
-                    .get()
-                    .isEqualTo(expected.toBuilder().currentHp(70).build());
-        }
-
-        @Test
-        void update_shouldKeepCreationAndLastAccess() {
-            final UUID id = insertCharacter();
-            final int objectId = registry.handleOf(id);
-            final CharacterRow stored = repository.findById(objectId).orElseThrow();
-
-            repository.update(stored.toBuilder()
-                    .createdAt(Instant.EPOCH)
-                    .lastAccessAt(Instant.EPOCH)
-                    .build());
-
-            assertThat(character(id))
-                    .containsEntry("created_at", JdbcTimes.utc(NOW))
-                    .containsEntry("last_access_at", JdbcTimes.utc(NOW));
-        }
     }
 
     @Nested
     class FindById {
         @Test
-        void findById_shouldMapNullsToLegacySentinels() {
-            final UUID id = insertCharacter();
-
-            final CharacterRow actual =
-                    repository.findById(registry.handleOf(id)).orElseThrow();
-
-            assertThat(actual)
-                    .extracting(
-                            CharacterRow::title,
-                            CharacterRow::race,
-                            CharacterRow::sex,
-                            CharacterRow::clanId,
-                            CharacterRow::powerGrade,
-                            CharacterRow::deleteAt,
-                            CharacterRow::faction,
-                            CharacterRow::onlineStatus,
-                            CharacterRow::createdAt)
-                    .containsExactly(null, Race.HUMAN, Sex.MALE, 0, 0, null, null, OnlineStatus.OFFLINE, NOW);
-        }
-
-        @Test
         void findById_shouldBeEmpty_whenCharacterMissing() {
-            assertThat(repository.findById(registry.allocateTransient())).isEmpty();
-        }
-    }
-
-    @Nested
-    class FindByAccount {
-        @Test
-        void findByAccount_shouldReturnOldestFirst() {
-            final UUID accountId = EntityIds.next();
-            final UUID newer = insertCharacter(accountId, NOW);
-            final UUID older = insertCharacter(accountId, NOW.minusSeconds(60));
-            insertCharacter();
-
-            final List<CharacterRow> actual = repository.findByAccount(accountId);
-
-            assertThat(actual)
-                    .extracting(CharacterRow::objectId)
-                    .containsExactly(registry.handleOf(older), registry.handleOf(newer));
+            assertThat(repository.findById(EntityIds.next())).isEmpty();
         }
     }
 
@@ -227,21 +142,6 @@ class CharacterRepositoryTest extends RepositoryTest {
         @Test
         void updateOnlineStatus_shouldWriteStatusAndLastAccess() {
             final UUID id = insertCharacter();
-            final Instant lastAccess = NOW.plusSeconds(30);
-
-            repository.updateOnlineStatus(registry.handleOf(id), OnlineStatus.DETACHED, lastAccess);
-
-            assertThat(character(id))
-                    .containsEntry("online_status", "DETACHED")
-                    .containsEntry("last_access_at", JdbcTimes.utc(lastAccess));
-        }
-    }
-
-    @Nested
-    class UpdateOnlineStatusById {
-        @Test
-        void updateOnlineStatus_shouldWriteStatusAndLastAccess_byId() {
-            final UUID id = insertCharacter();
             final Instant lastAccess = NOW.plusSeconds(5);
 
             repository.updateOnlineStatus(id, OnlineStatus.ONLINE, lastAccess);
@@ -257,7 +157,7 @@ class CharacterRepositoryTest extends RepositoryTest {
         @Test
         void resetOnlineStatus_shouldMarkEveryCharacterOffline() {
             final UUID id = insertCharacter();
-            repository.updateOnlineStatus(registry.handleOf(id), OnlineStatus.ONLINE, NOW);
+            repository.updateOnlineStatus(id, OnlineStatus.ONLINE, NOW);
 
             repository.resetOnlineStatus();
 
@@ -296,34 +196,6 @@ class CharacterRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class FindAccessById {
-        @Test
-        void findAccessById_shouldReturnNameAndAccessLevel() {
-            final UUID id = insertCharacter();
-            setColumn(id, "access_level", 8);
-
-            assertThat(repository.findAccessById(registry.handleOf(id)))
-                    .get()
-                    .isEqualTo(access(registry.handleOf(id), name(id), 8));
-        }
-    }
-
-    @Nested
-    class ExistsByName {
-        @Test
-        void existsByName_shouldBeTrue_whenNameTakenInAnotherCase() {
-            final UUID id = insertCharacter();
-
-            assertThat(repository.existsByName(name(id).toUpperCase())).isTrue();
-        }
-
-        @Test
-        void existsByName_shouldBeFalse_whenNameFree() {
-            assertThat(repository.existsByName("nobody")).isFalse();
-        }
-    }
-
-    @Nested
     class CountByAccount {
         @Test
         void countByAccount_shouldCountTheAccountCharacters() {
@@ -349,38 +221,15 @@ class CharacterRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class FindSummary {
+    class FindSummaries {
         @Test
-        void findSummary_shouldReturnStatusClassAndLevel() {
+        void findSummaries_shouldReturnStatusClassAndLevelOfTheExistingCharacters() {
             final UUID id = insertCharacter();
-            repository.updateOnlineStatus(registry.handleOf(id), OnlineStatus.ONLINE, NOW);
+            repository.updateOnlineStatus(id, OnlineStatus.ONLINE, NOW);
 
-            final var actual = repository.findSummary(registry.handleOf(id));
+            final var actual = repository.findSummaries(List.of(id, EntityIds.next()));
 
-            assertThat(actual).get().isEqualTo(summary(registry.handleOf(id), name(id), OnlineStatus.ONLINE, 0, 1));
-        }
-    }
-
-    @Nested
-    class FindClanId {
-        @Test
-        void findClanId_shouldReturnClanHandle_whenMember() {
-            final UUID clanId = insertClan();
-            final UUID id = insertCharacter();
-            setColumn(id, "clan_id", clanId);
-
-            assertThat(repository.findClanId(registry.handleOf(id))).isEqualTo(registry.handleOf(clanId));
-        }
-
-        @Test
-        void findClanId_shouldBeZero_whenNoClan() {
-            assertThat(repository.findClanId(registry.handleOf(insertCharacter())))
-                    .isZero();
-        }
-
-        @Test
-        void findClanId_shouldBeZero_whenCharacterMissing() {
-            assertThat(repository.findClanId(registry.allocateTransient())).isZero();
+            assertThat(actual).containsExactly(summary(registry.handleOf(id), name(id), OnlineStatus.ONLINE, 0, 1));
         }
     }
 
@@ -748,12 +597,11 @@ class CharacterRepositoryTest extends RepositoryTest {
         }
     }
 
-    private static CharacterRow newRow(int objectId, UUID accountId) {
-        return CharacterRow.builder()
-                .objectId(objectId)
+    private static CharacterEntity newRow(UUID id, UUID accountId) {
+        return CharacterEntity.builder()
+                .id(id)
                 .accountId(accountId)
                 .name("n" + EntityIds.next().toString().replace("-", "").substring(16))
-                .title("")
                 .titleColor(0xECF9A2)
                 .race(Race.DARK_ELF)
                 .sex(Sex.FEMALE)
@@ -777,7 +625,6 @@ class CharacterRepositoryTest extends RepositoryTest {
                 .heading(500)
                 .onlineStatus(OnlineStatus.ONLINE)
                 .newbie(1)
-                .language("")
                 .vitalityPoints(20000)
                 .createdAt(NOW)
                 .lastAccessAt(NOW)

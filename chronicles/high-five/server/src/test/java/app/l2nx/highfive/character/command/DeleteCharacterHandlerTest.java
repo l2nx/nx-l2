@@ -5,6 +5,10 @@
 package app.l2nx.highfive.character.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,6 +20,7 @@ import app.l2nx.highfive.character.view.CharacterDeleteFailed;
 import app.l2nx.highfive.character.view.CharacterDeleted;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.GameContexts;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +39,15 @@ class DeleteCharacterHandlerTest {
         when(client.port()).thenReturn(port);
     }
 
+    private void answer(byte result) {
+        doAnswer(invocation -> {
+                    invocation.<Consumer<Byte>>getArgument(1).accept(result);
+                    return null;
+                })
+                .when(client)
+                .markToDeleteChar(eq(SLOT), any());
+    }
+
     @Nested
     class Context {
         @Test
@@ -46,7 +60,7 @@ class DeleteCharacterHandlerTest {
     class Handle {
         @Test
         void handle_shouldConfirmAndShowTheListFromTheFirstSlot_whenDeleted() {
-            when(client.markToDeleteChar(SLOT)).thenReturn((byte) 0);
+            answer((byte) 0);
 
             handler.handle(client, new DeleteCharacter(SLOT));
 
@@ -57,7 +71,7 @@ class DeleteCharacterHandlerTest {
         @ParameterizedTest(name = "{0} -> {1}")
         @CsvSource({"1, CLAN_MEMBER", "2, CLAN_LEADER", "3, LOADED"})
         void handle_shouldRefuseAndStillShowTheList_whenTheCharacterIsHeld(byte result, DeleteFailure failure) {
-            when(client.markToDeleteChar(SLOT)).thenReturn(result);
+            answer(result);
 
             handler.handle(client, new DeleteCharacter(SLOT));
 
@@ -67,7 +81,7 @@ class DeleteCharacterHandlerTest {
 
         @Test
         void handle_shouldStillShowTheList_whenTheDeletionThrows() {
-            when(client.markToDeleteChar(SLOT)).thenThrow(new IllegalStateException("database down"));
+            doThrow(new IllegalStateException("clan table down")).when(client).markToDeleteChar(eq(SLOT), any());
 
             handler.handle(client, new DeleteCharacter(SLOT));
 

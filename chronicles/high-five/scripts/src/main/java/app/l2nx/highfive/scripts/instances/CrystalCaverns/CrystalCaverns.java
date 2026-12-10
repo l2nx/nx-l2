@@ -856,7 +856,7 @@ public class CrystalCaverns extends InstanceScript {
                 }
 
                 if (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance().getInstanceTime(partyMember.getObjectId(), TEMPLATE_ID)) {
+                        < InstanceManager.getInstance().getInstanceTime(partyMember, TEMPLATE_ID)) {
                     final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
                     sm.addPcName(partyMember);
                     party.broadcastPacket(sm);

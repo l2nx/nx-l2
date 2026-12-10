@@ -7,16 +7,20 @@ package app.l2nx.highfive.partition;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.highfive.GameServer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 class GamePortLifecycleTest {
     private final GameServer gameServer = mock(GameServer.class);
-    private final GamePortLifecycle lifecycle = new GamePortLifecycle(gameServer);
+    private final SessionFactory sessions = mock(SessionFactory.class);
+    private final GamePortLifecycle lifecycle = new GamePortLifecycle(gameServer, sessions);
 
     @Nested
     class Phase {
@@ -51,17 +55,19 @@ class GamePortLifecycleTest {
     @Nested
     class Stop {
         @Test
-        void stop_shouldOnlyStopThePort() {
+        void stop_shouldStopThePortThenTheSessionInput() {
             lifecycle.start();
 
             lifecycle.stop();
 
-            verify(gameServer).stopPort();
+            final InOrder order = inOrder(gameServer, sessions);
+            order.verify(gameServer).stopPort();
+            order.verify(sessions).stopInput();
             assertThat(lifecycle.isRunning()).isFalse();
         }
 
         @Test
-        void stop_shouldNotRun_whenStoppingThePortFails() {
+        void stop_shouldStopTheSessionInputAndNotRun_whenStoppingThePortFails() {
             lifecycle.start();
             doThrow(new IllegalStateException("thrown by the test"))
                     .when(gameServer)
@@ -69,6 +75,7 @@ class GamePortLifecycleTest {
 
             assertThatIllegalStateException().isThrownBy(lifecycle::stop);
 
+            verify(sessions).stopInput();
             assertThat(lifecycle.isRunning()).isFalse();
         }
     }

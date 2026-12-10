@@ -77,7 +77,6 @@ class PlayerTest {
                     Named.of("isPlayer", Player::isPlayer),
                     Named.of("sendPacket", p -> p.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2)),
                     Named.of("getPort", Player::getPort),
-                    Named.of("store (former synchronized)", p -> p.store(false)),
                     Named.of("addExpAndSp (former synchronized)", p -> p.addExpAndSp(1, 1)),
                     Named.of("getFriendList", Player::getFriendList),
                     Named.of("isFriend", p -> p.isFriend(1)),

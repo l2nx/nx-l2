@@ -21,7 +21,7 @@ public interface MailItems {
     void release(Reservation reservation);
 
     /** After the commit: changes memory as the reservation says without writing the database, and releases it. */
-    void applyOutgoing(Reservation reservation);
+    void applyOutgoing(Reservation reservation, List<CommittedItemRow> committedRows);
 
     /**
      * @param holder inventory, or warehouse for expiring attachments; a warehouse not in memory answers targets

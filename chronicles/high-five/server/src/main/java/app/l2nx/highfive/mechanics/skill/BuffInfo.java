@@ -160,9 +160,9 @@ public class BuffInfo {
     }
 
     /** {@code null} when the effect has already run out and is waiting for removal. */
-    public StoredEffect toStoredEffect() {
+    public StoredEffect toStoredEffect(long now) {
         WorldPartition.checkOwner();
-        return timing.toStored(ClockBridge.gameMillis());
+        return timing.toStored(now);
     }
 
     /** Must be called before the buff is added to the effect list, which schedules its ticks. */

@@ -61,6 +61,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdat
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
@@ -131,7 +132,7 @@ public class ClanTable {
     }
 
     public void load() {
-        // Forums has to be loaded before clan data, because of last forum id used should have also memo included.
+        // Forums load first: the last forum id used must include the memo.
         if (GeneralConfig.ENABLE_COMMUNITY_BOARD) {
             ForumsBBSManager.getInstance().initRoot();
         }
@@ -154,26 +155,14 @@ public class ClanTable {
                 .scheduleAtFixedRate(this::updateClanRanks, 1000, 1200000, TimeUnit.MILLISECONDS); // 20 minutes.
     }
 
-    /**
-     * Gets the clans.
-     * @return the clans
-     */
     public Collection<Clan> getClans() {
         return clans.values();
     }
 
-    /**
-     * Gets the clan count.
-     * @return the clan count
-     */
     public int getClanCount() {
         return clans.size();
     }
 
-    /**
-     * @param clanId
-     * @return
-     */
     public Clan getClan(int clanId) {
         return clans.get(clanId);
     }
@@ -188,12 +177,7 @@ public class ClanTable {
         return null;
     }
 
-    /**
-     * Creates a new clan and store clan info to database
-     * @param player
-     * @param clanName
-     * @return NULL if clan with same name already exists
-     */
+    /** @return {@code null} when the clan is not created */
     public Clan createClan(Player player, String clanName) {
         if (player == null) {
             return null;
@@ -225,7 +209,6 @@ public class ClanTable {
         }
 
         if (null != getClanByName(clanName)) {
-            // Clan name is already taken.
             final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ALREADY_EXISTS);
             sm.addString(clanName);
             player.sendPacket(sm);
@@ -246,14 +229,12 @@ public class ClanTable {
 
         clans.put(clan.getId(), clan);
 
-        // should be update packet only
         player.sendPacket(new PledgeShowInfoUpdate(clan));
         player.sendPacket(new PledgeShowMemberListAll(clan, player));
         player.updateUserInfo();
         player.sendPacket(new PledgeShowMemberListUpdate(player));
         player.sendPacket(SystemMessageId.YOUR_CLAN_HAS_BEEN_CREATED);
 
-        // Notify to scripts
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_CREATE)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanCreate(player, clan));
         }
@@ -310,7 +291,6 @@ public class ClanTable {
         clanRepository.delete(clanId);
         IdManager.getInstance().releaseId(clanId);
 
-        // Notify to scripts
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_DESTROY)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanDestroy(leaderMember, clan));
         }
@@ -393,18 +373,12 @@ public class ClanTable {
         clan2.broadcastClanStatus();
         warRepository.insert(clanId1, clanId2);
 
-        // SystemMessage msg = new SystemMessage(SystemMessageId.WAR_WITH_THE_S1_CLAN_HAS_BEGUN);
-        //
         SystemMessage msg = new SystemMessage(
                 SystemMessageId
                         .A_CLAN_WAR_HAS_BEEN_DECLARED_AGAINST_THE_CLAN_S1_IF_YOU_ARE_KILLED_DURING_THE_CLAN_WAR_BY_MEMBERS_OF_THE_OPPOSING_CLAN_YOU_WILL_ONLY_LOSE_A_QUARTER_OF_THE_NORMAL_EXPERIENCE_FROM_DEATH);
         msg.addString(clan2.getName());
         clan1.broadcastToOnlineMembers(msg);
 
-        // msg = new SystemMessage(SystemMessageId.WAR_WITH_THE_S1_CLAN_HAS_BEGUN);
-        // msg.addString(clan1.getName());
-        // clan2.broadcastToOnlineMembers(msg);
-        // clan1 declared clan war.
         msg = new SystemMessage(SystemMessageId.S1_HAS_DECLARED_A_CLAN_WAR);
         msg.addString(clan1.getName());
         clan2.broadcastToOnlineMembers(msg);
@@ -432,7 +406,6 @@ public class ClanTable {
             warRepository.delete(clanId2, clanId1);
         });
 
-        // SystemMessage msg = new SystemMessage(SystemMessageId.WAR_WITH_THE_S1_CLAN_HAS_ENDED);
         SystemMessage msg = new SystemMessage(SystemMessageId.THE_WAR_AGAINST_S1_CLAN_HAS_BEEN_STOPPED);
         msg.addString(clan2.getName());
         clan1.broadcastToOnlineMembers(msg);
@@ -454,9 +427,6 @@ public class ClanTable {
         }
     }
 
-    /**
-     * Check for nonexistent alliances
-     */
     private void allianceCheck() {
         for (Clan clan : clans.values()) {
             final int allyId = clan.getAllyId();
@@ -576,8 +546,9 @@ public class ClanTable {
                 .build());
     }
 
+    /** Holds the reputation score a purchase spends or buys: inside a move it commits with the side that paid. */
     public void updateClan(Clan clan) {
-        clanRepository.update(ClanUpdate.builder()
+        final ClanUpdate row = ClanUpdate.builder()
                 .clanId(clan.getId())
                 .leaderId(clan.getLeaderId())
                 .newLeaderId(clan.getNewLeaderId())
@@ -588,26 +559,30 @@ public class ClanTable {
                 .allyPenaltyType(clan.getAllyPenaltyType())
                 .characterPenaltyEndsAt(instantOrNull(clan.getCharPenaltyExpiryTime()))
                 .dissolvingEndsAt(instantOrNull(clan.getDissolvingExpiryTime()))
-                .build());
+                .build();
+        LinkedRecord.write("clan", clan.getId(), () -> clanRepository.update(row));
     }
 
     public void updateBloodAllianceCount(int clanId, int count) {
-        clanRepository.updateBloodAllianceCount(clanId, count);
+        LinkedRecord.write(
+                "clan blood alliance count", clanId, () -> clanRepository.updateBloodAllianceCount(clanId, count));
     }
 
     public void updateBloodOathCount(int clanId, int count) {
-        clanRepository.updateBloodOathCount(clanId, count);
+        LinkedRecord.write("clan blood oath count", clanId, () -> clanRepository.updateBloodOathCount(clanId, count));
     }
 
     public void updateLevel(int clanId, int level) {
-        clanRepository.updateLevel(clanId, level);
+        LinkedRecord.write("clan level", clanId, () -> clanRepository.updateLevel(clanId, level));
     }
 
     /**
+     * Points at the clan's bid row, so it is written after that row when both wait in one linked save.
+     *
      * @param clanHallId 0 when the clan bids nowhere; else its bid must be stored first
      */
     public void updateBidClanHall(int clanId, int clanHallId) {
-        clanRepository.updateBidClanHall(clanId, clanHallId);
+        LinkedRecord.write("clan bid", clanId, () -> clanRepository.updateBidClanHall(clanId, clanHallId));
     }
 
     public void updateCrest(int clanId, int crestId) {
@@ -634,7 +609,10 @@ public class ClanTable {
     }
 
     public void storeSkill(int clanId, int skillId, int skillLevel, int pledgeType) {
-        skillRepository.upsert(clanId, skillId, skillLevel, pledgeType);
+        LinkedRecord.write(
+                "clan skill",
+                List.of(clanId, skillId, pledgeType),
+                () -> skillRepository.upsert(clanId, skillId, skillLevel, pledgeType));
     }
 
     public void insertSubPledge(int clanId, int pledgeType, String name, int leaderId) {
@@ -677,7 +655,7 @@ public class ClanTable {
         characterRepository.updateApprenticeAndSponsor(objectId, apprenticeId, sponsorId);
     }
 
-    // TODO: callers receive the bean through their constructor (#41).
+    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
     public static ClanTable getInstance() {
         final ClanTable current = instance;
         if (current == null) {

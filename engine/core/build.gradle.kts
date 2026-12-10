@@ -8,6 +8,7 @@ dependencies {
     api(project(":libs:boot"))
     api(libs.spring.boot)
     api(libs.micrometer.core)
+    api(libs.spring.data.jdbc)
     api(libs.spring.jdbc)
     api(libs.spring.tx)
     api(libs.uuid.creator)

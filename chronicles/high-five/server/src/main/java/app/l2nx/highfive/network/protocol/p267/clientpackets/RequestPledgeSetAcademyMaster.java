@@ -89,8 +89,8 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
                 sponsorMember.setApprenticeAndSponsor(0, 0);
             }
 
-            save(apprenticeMember, apprentice, 0, 0);
-            save(sponsorMember, sponsor, 0, 0);
+            save(apprenticeMember, 0, 0);
+            save(sponsorMember, 0, 0);
             sm = new SystemMessage(SystemMessageId.S2_CLAN_MEMBER_C1_S_APPRENTICE_HAS_BEEN_REMOVED);
         } else {
             if ((apprenticeMember.getSponsor() != 0)
@@ -114,9 +114,8 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
                 sponsorMember.setApprenticeAndSponsor(apprenticeMember.getObjectId(), 0);
             }
 
-            // saving to database even if online, since both must match
-            save(apprenticeMember, apprentice, 0, sponsorMember.getObjectId());
-            save(sponsorMember, sponsor, apprenticeMember.getObjectId(), 0);
+            save(apprenticeMember, 0, sponsorMember.getObjectId());
+            save(sponsorMember, apprenticeMember.getObjectId(), 0);
             sm = new SystemMessage(SystemMessageId.S2_HAS_BEEN_DESIGNATED_AS_THE_APPRENTICE_OF_CLAN_MEMBER_S1);
         }
 
@@ -135,14 +134,7 @@ public class RequestPledgeSetAcademyMaster extends ClientPacket {
         }
     }
 
-    private static void save(ClanMember member, Player atRequest, int apprenticeId, int sponsorId) {
-        OfflineRows.whenSettled(member.getObjectId(), () -> {
-            final Player entered = member.getPlayer();
-            if ((entered != null) && (entered != atRequest)) {
-                entered.setApprentice(apprenticeId);
-                entered.setSponsor(sponsorId);
-            }
-            member.saveApprenticeAndSponsor(apprenticeId, sponsorId);
-        });
+    private static void save(ClanMember member, int apprenticeId, int sponsorId) {
+        OfflineRows.whenSettled(member.getObjectId(), () -> member.saveApprenticeAndSponsor(apprenticeId, sponsorId));
     }
 }

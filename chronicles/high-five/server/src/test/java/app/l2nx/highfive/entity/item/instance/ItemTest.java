@@ -7,19 +7,32 @@ package app.l2nx.highfive.entity.item.instance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
+import app.l2nx.highfive.geoengine.GeoEngine;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -27,6 +40,7 @@ import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -34,7 +48,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
@@ -47,8 +64,9 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -64,20 +82,14 @@ class ItemTest {
 
     @BeforeEach
     void createManager() {
-        final TransactionTemplate transactions = mock(TransactionTemplate.class);
-        doAnswer(invocation -> {
-                    invocation.<Consumer<TransactionStatus>>getArgument(0).accept(null);
-                    return null;
-                })
-                .when(transactions)
-                .executeWithoutResult(any());
         new ItemManager(
                 items,
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                transactions,
-                mock(WorldMail.class));
+                registry,
+                mock(WorldMail.class),
+                new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)));
     }
 
     @Nested
@@ -111,7 +123,9 @@ class ItemTest {
                     Named.of("setElementAttr", item -> item.setElementAttr(Elementals.FIRE, 10)),
                     Named.of("isEquipped", Item::isEquipped),
                     Named.of("isStackable", Item::isStackable),
-                    Named.of("updateDatabase", Item::updateDatabase),
+                    Named.of("saveUnheld", Item::saveUnheld),
+                    Named.of("getHolder", Item::getHolder),
+                    Named.of("setHolder", item -> item.setHolder(null)),
                     Named.of("pickupMe", item -> item.pickupMe(null)),
                     Named.of("dropMe", item -> item.dropMe(null, 0, 0, 0)),
                     Named.of("decayMe", Item::decayMe),
@@ -224,29 +238,126 @@ class ItemTest {
     }
 
     @Nested
-    class UpdateDatabase {
-        @Test
-        void updateDatabase_shouldInsertThenUpdateThenDelete_whenTheItemChangesBetweenSaves() {
-            final Item item = item();
-            final int objectId = WorldLoopExtension.callInPass(item::getObjectId);
+    class SaveUnheld {
+        private final int owner = registry.handleOf(EntityIds.next());
 
-            WorldLoopExtension.runInPass(() -> {
-                item.setOwnerId(OWNER_ID);
-                item.setItemLocation(ItemLocation.INVENTORY);
-                item.updateDatabase();
-                item.setCount(5);
-                item.updateDatabase(true);
-                item.setCount(0);
-                item.updateDatabase();
+        @BeforeEach
+        void bumpVersionsOnSave() {
+            when(items.save(any())).thenAnswer(call -> {
+                final ItemEntity saved = call.getArgument(0);
+                return saved.toBuilder().version(saved.version() + 1).build();
             });
-
-            verify(items).insert(eq(OWNER_ID), any(ItemRow.class));
-            verify(items).update(eq(OWNER_ID), any(ItemRow.class));
-            verify(items).delete(objectId);
         }
 
         @Test
-        void updateDatabase_shouldWriteNothing_whenTheItemIsPending() {
+        void saveUnheld_shouldInsertVersionZero_andTakeTheSavedVersion_whenTheItemWasCreatedInMemory() {
+            final Item item = item();
+
+            final long actual = WorldLoopExtension.callInPass(() -> {
+                item.setOwnerId(owner);
+                item.setItemLocation(ItemLocation.INVENTORY);
+                item.saveUnheld();
+                return item.getVersion();
+            });
+
+            verify(items).save(argThat(saved -> saved.version() == 0));
+            assertThat(actual).isOne();
+        }
+
+        @Test
+        void saveUnheld_shouldUpdateWithTheReadVersion_whenTheItemWasLoaded() {
+            final ArgumentCaptor<ItemEntity> saved = ArgumentCaptor.forClass(ItemEntity.class);
+
+            final long actual = withTemplate(() -> {
+                final Item item = Item.restoreFromDb(owner, row(3));
+                item.setCount(5);
+                item.saveUnheld();
+                return item.getVersion();
+            });
+
+            verify(items).save(saved.capture());
+            assertThat(saved.getValue())
+                    .extracting(ItemEntity::version, ItemEntity::count)
+                    .containsExactly(3L, 5L);
+            assertThat(actual).isEqualTo(4);
+        }
+
+        @Test
+        void saveUnheld_shouldDeleteWithTheReadVersion_whenTheItemIsUsedUp() {
+            withTemplate(() -> {
+                final Item item = Item.restoreFromDb(owner, row(3));
+                item.setCount(0);
+                item.saveUnheld();
+                return null;
+            });
+
+            verify(items).delete(argThat((ItemEntity deleted) -> deleted.version() == 3));
+            verify(items, never()).save(any());
+        }
+
+        @Test
+        void saveUnheld_shouldWriteAfterTheSaveOfThePreviousHolder_whenThatSaveIsInFlight() {
+            final UUID characterId = EntityIds.next();
+            final ItemHolding holding = new ItemHolding(() -> characterId);
+            final Item item = item();
+
+            WorldLoopExtension.runInPass(() -> {
+                item.setOwnerId(owner);
+                item.setItemLocation(ItemLocation.CLANWH);
+                item.setVersion(3);
+                item.setHolder(holding);
+                WorldPartition.inFlightAggregates().tryBegin(characterId);
+                item.setHolder(null);
+                item.saveUnheld();
+            });
+            verifyNoInteractions(items);
+
+            final long actual = WorldLoopExtension.callInPass(() -> {
+                item.setVersion(4);
+                WorldPartition.inFlightAggregates().end(characterId);
+                return item.getVersion();
+            });
+
+            verify(items).save(argThat((ItemEntity saved) -> saved.version() == 4));
+            assertThat(actual).isEqualTo(5);
+        }
+
+        @Test
+        void saveUnheld_shouldWriteNothing_whenACharacterHoldsTheItem() {
+            final Item item = item();
+
+            WorldLoopExtension.runInPass(() -> {
+                item.setOwnerId(owner);
+                item.setItemLocation(ItemLocation.INVENTORY);
+                item.setHolder(new ItemHolding(() -> null));
+                item.saveUnheld();
+            });
+
+            verifyNoInteractions(items);
+        }
+
+        private ItemRow row(long version) {
+            return ItemRow.builder()
+                    .objectId(registry.handleOf(EntityIds.next()))
+                    .itemId(ITEM_ID)
+                    .count(1)
+                    .location(ItemLocation.INVENTORY)
+                    .mana(-1)
+                    .version(version)
+                    .build();
+        }
+
+        private <T> T withTemplate(Supplier<T> call) {
+            final ItemData data = mock(ItemData.class);
+            when(data.getTemplate(ITEM_ID)).thenReturn(template);
+            try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
+                itemData.when(ItemData::getInstance).thenReturn(data);
+                return WorldLoopExtension.callInPass(call);
+            }
+        }
+
+        @Test
+        void saveUnheld_shouldWriteNothing_whenTheItemIsPending() {
             final Item item = item();
 
             WorldLoopExtension.runInPass(() -> {
@@ -255,13 +366,95 @@ class ItemTest {
                 try {
                     item.setOwnerId(OWNER_ID);
                     item.setItemLocation(ItemLocation.INVENTORY);
-                    item.updateDatabase(true);
+                    item.saveUnheld();
                 } finally {
                     WorldPartition.pendingItems().release(handle);
                 }
             });
 
             verifyNoInteractions(items);
+        }
+    }
+
+    @Nested
+    @ExtendWith(ClockBridgeExtension.class)
+    @ResourceLock(ClockBridgeExtension.LOCK)
+    class DropMe {
+        @Test
+        void dropMe_shouldLeaveTheItemHeldByTheMaster_whenItsPetDropsIt() {
+            new IdManager(registry);
+            final ItemHolding holding = new ItemHolding(() -> null);
+            final Player master = mock(Player.class);
+            when(master.getItemHolding()).thenReturn(holding);
+            final Pet pet = mock(Pet.class);
+            when(pet.isSummon()).thenReturn(true);
+            when(pet.asSummon()).thenReturn(pet);
+            when(pet.getOwner()).thenReturn(master);
+            final Item item = WorldLoopExtension.callInPass(() -> {
+                final Item dropped = new Item(registry.handleOf(EntityIds.next()), template);
+                dropped.setItemLocation(ItemLocation.VOID);
+                return dropped;
+            });
+
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final GeoEngine geoEngine = mock(GeoEngine.class);
+                when(geoEngine.getValidLocation(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                        .thenReturn(new Location(0, 0, 0));
+                try (MockedStatic<GeoEngine> geo = mockStatic(GeoEngine.class)) {
+                    geo.when(GeoEngine::getInstance).thenReturn(geoEngine);
+                    World.init();
+                    item.dropMe(pet, 0, 0, 0);
+                }
+                final List<Object> held =
+                        List.of(item.getHolder() == holding, holding.onGround().contains(item));
+                item.decayMe();
+                return held;
+            });
+
+            assertThat(actual).containsExactly(true, true);
+        }
+    }
+
+    @Nested
+    class DecayMe {
+        @Test
+        void decayMe_shouldMarkTheItemDestroyed_whenACharacterHoldsIt() {
+            final ItemHolding holding = new ItemHolding(() -> null);
+            final Item item = dropped(holding);
+
+            WorldLoopExtension.runInPass(item::decayMe);
+
+            final Set<UUID> actual = WorldLoopExtension.callInPass(() -> Set.copyOf(holding.destroyed()));
+            final UUID expected = WorldLoopExtension.callInPass(() -> registry.idOf(item.getObjectId()));
+            assertThat(actual).containsExactly(expected);
+            verifyNoInteractions(items);
+        }
+
+        @Test
+        void decayMe_shouldDeleteTheRowUnderItsVersionOffTheLoop_whenNoCharacterHoldsIt() {
+            final Item item = dropped(null);
+
+            final long actual = WorldLoopExtension.callInPass(() -> {
+                item.decayMe();
+                return item.getVersion();
+            });
+
+            final UUID expected = WorldLoopExtension.callInPass(() -> registry.idOf(item.getObjectId()));
+            verify(items)
+                    .delete(argThat((ItemEntity deleted) -> deleted.id().equals(expected) && (deleted.version() == 2)));
+            assertThat(actual).isZero();
+        }
+
+        private Item dropped(ItemHolding holding) {
+            new IdManager(registry);
+            return WorldLoopExtension.callInPass(() -> {
+                final Item item = new Item(registry.handleOf(EntityIds.next()), template);
+                item.setItemLocation(ItemLocation.VOID);
+                item.setVersion(2);
+                item.setHolder(holding);
+                item.setSpawned(true);
+                return item;
+            });
         }
     }
 

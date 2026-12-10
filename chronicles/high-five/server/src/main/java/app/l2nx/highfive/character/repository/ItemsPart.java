@@ -1,0 +1,112 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.character.repository;
+
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.MovableRows;
+import app.l2nx.engine.core.persistence.aggregate.PartReader;
+import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.persistence.value.PendingItems;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.partition.AwaitedStacks;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * Items of a character, plus those it dropped while they lie on the ground (written without an owner). A pending item
+ * belongs to the value transaction until its outcome; the live item takes its version back from every commit.
+ */
+public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
+    public static final String TABLE = "items";
+
+    private final UUID characterId;
+    private final Supplier<Collection<Item>> owned;
+    private final ItemHolding holding;
+    private final IdentityRegistry registry;
+    // Items of the last diff: the commit hands the saved versions back to them.
+    private final Map<UUID, Item> diffed = new HashMap<>();
+
+    /** @param owned the items of the character's containers, pending ones included */
+    public ItemsPart(
+            UUID characterId, Supplier<Collection<Item>> owned, ItemHolding holding, IdentityRegistry registry) {
+        this.characterId = characterId;
+        this.owned = owned;
+        this.holding = holding;
+        this.registry = registry;
+    }
+
+    public AggregatePart<UUID, ItemEntity> part(
+            Collection<ItemEntity> loaded, PartWriter<ItemEntity> writer, PartReader<UUID, ItemEntity> reader) {
+        final Map<UUID, ItemEntity> rows = new HashMap<>();
+        loaded.forEach(item -> rows.put(item.id(), item));
+        return new AggregatePart<>(TABLE, rows, this::rows, writer, reader, this);
+    }
+
+    @Override
+    public Set<UUID> destroyed() {
+        return holding.destroyed();
+    }
+
+    /** The live version: a save of the item's last holder may have committed it after the destroy. */
+    @Override
+    public ItemEntity storedRow(UUID destroyed) {
+        final Item item = holding.destroyedItem(destroyed);
+        return item.getVersion() == 0 ? null : item.toEntity(destroyed, null);
+    }
+
+    @Override
+    public ItemEntity rebase(ItemEntity memory, ItemEntity stored) {
+        return memory.toBuilder().version(stored == null ? 0 : stored.version()).build();
+    }
+
+    @Override
+    public void committed(Map<UUID, ItemEntity> stored, Set<UUID> deleted) {
+        stored.forEach((itemId, row) -> {
+            final Item item = diffed.get(itemId);
+            if (item != null) {
+                item.setVersion(row.version());
+            }
+        });
+        // A deleted row may belong to an item still alive, one sold to a merchant that is bought back.
+        for (UUID itemId : deleted) {
+            registry.findHandle(itemId).ifPresent(handle -> {
+                if (World.findObject(handle) instanceof Item item) {
+                    item.setVersion(0);
+                }
+            });
+        }
+    }
+
+    private Map<UUID, ItemEntity> rows() {
+        diffed.clear();
+        final Map<UUID, ItemEntity> rows = new HashMap<>();
+        final PendingItems pending = WorldPartition.pendingItems();
+        final AwaitedStacks awaited = WorldPartition.awaitedStacks();
+        for (Item item : owned.get()) {
+            if (!item.isPending(pending, awaited)) {
+                put(rows, item, characterId);
+            }
+        }
+        for (Item item : holding.onGround()) {
+            put(rows, item, null);
+        }
+        return rows;
+    }
+
+    private void put(Map<UUID, ItemEntity> rows, Item item, UUID ownerId) {
+        final UUID itemId = registry.idOf(item.getObjectId());
+        diffed.put(itemId, item);
+        rows.put(itemId, item.toEntity(itemId, ownerId));
+    }
+}

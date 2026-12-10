@@ -6,40 +6,38 @@ package app.l2nx.highfive.integration.repository.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterRecipeShopRepository;
 import app.l2nx.highfive.repository.character.model.CharacterRecipeShopItem;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CharacterRecipeShopRepositoryTest extends RepositoryTest {
-    private final CharacterRecipeShopRepository repository =
-            new CharacterRecipeShopRepository(JDBC, JDBC_TEMPLATE, registry);
+    private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
-    @Nested
-    class ReplaceAll {
-        @Test
-        void replaceAll_shouldKeepListOrderAndDropPreviousItems() {
-            final int objectId = registry.handleOf(insertCharacter());
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(objectId, List.of(item(9, 1))));
-            final List<CharacterRecipeShopItem> expected = List.of(item(20, 5000), item(10, 300));
+    private final CharacterRecipeShopRepository repository = DATA.repository(CharacterRecipeShopRepository.class);
 
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(objectId, expected));
-
-            assertThat(repository.findAll(objectId)).containsExactlyElementsOf(expected);
-        }
+    private static CharacterRecipeShopItem item(UUID characterId, int recipeId, int sortOrder) {
+        return CharacterRecipeShopItem.builder()
+                .id(new CharacterRecipeShopItem.Key(characterId, recipeId))
+                .price(1_000)
+                .sortOrder(sortOrder)
+                .build();
     }
 
     @Nested
-    class FindAll {
+    class FindAllByCharacterId {
         @Test
-        void findAll_shouldBeEmpty_whenNoShop() {
-            assertThat(repository.findAll(registry.handleOf(insertCharacter()))).isEmpty();
-        }
-    }
+        void findAllByCharacterId_shouldReadTheShop_inItsOrder() {
+            final UUID characterId = insertCharacter();
+            final CharacterRecipeShopItem second = item(characterId, 10, 2);
+            final CharacterRecipeShopItem first = item(characterId, 11, 1);
+            DATA.template().insertAll(List.of(second, first, item(insertCharacter(), 10, 1)));
 
-    private static CharacterRecipeShopItem item(int recipeId, long price) {
-        return CharacterRecipeShopItem.builder().recipeId(recipeId).price(price).build();
+            assertThat(repository.findAllByCharacterId(characterId)).containsExactly(first, second);
+        }
     }
 }

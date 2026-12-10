@@ -51,10 +51,11 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
-import app.l2nx.highfive.repository.item.model.StoredItem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
@@ -604,7 +605,7 @@ public abstract class Inventory extends ItemContainer {
         item.setItemLocation(ItemLocation.VOID);
         item.setLastChange(Item.REMOVED);
 
-        item.updateDatabase();
+        item.saveUnheld();
         refreshWeight();
         return item;
     }
@@ -619,10 +620,9 @@ public abstract class Inventory extends ItemContainer {
         if (item.getCount() > count) {
             item.changeCount(process, -count, actor, reference);
             item.setLastChange(Item.MODIFIED);
-            item.updateDatabase();
+            item.saveUnheld();
 
             final Item newItem = ItemManager.createItem(process, item.getId(), count, actor, reference);
-            newItem.updateDatabase();
             refreshWeight();
             return newItem;
         }
@@ -793,7 +793,7 @@ public abstract class Inventory extends ItemContainer {
                     }
                 }
 
-                old.updateDatabase();
+                old.saveUnheld();
             }
 
             if (item != null) {
@@ -807,7 +807,7 @@ public abstract class Inventory extends ItemContainer {
                     }
                 }
 
-                item.updateDatabase();
+                item.saveUnheld();
             }
         }
 
@@ -1132,10 +1132,19 @@ public abstract class Inventory extends ItemContainer {
     }
 
     @Override
-    public void restore(List<StoredItem> stored) {
+    public void restore(List<ItemEntity> stored) {
         WorldPartition.checkOwner();
-        for (StoredItem row : stored) {
+        for (ItemEntity row : stored) {
             restoreItem(Item.restoreStored(getOwnerId(), IdManager.getInstance().handleOf(row.id()), row));
+        }
+
+        refreshWeight();
+    }
+
+    /** Puts items memory kept out of the world back into it, such as the pet items its master keeps. */
+    protected void restoreKept(Collection<Item> items) {
+        for (Item item : items) {
+            restoreItem(item);
         }
 
         refreshWeight();

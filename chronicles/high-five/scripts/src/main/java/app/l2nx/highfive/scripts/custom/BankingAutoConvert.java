@@ -70,7 +70,6 @@ public class BankingAutoConvert {
         }
 
         inventory.addItem(ItemProcessType.COMPENSATE, 3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, player, null);
-        inventory.updateDatabase();
 
         player.sendMessage("Automatically converted " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT + " Adena to "
                 + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " Gold "

@@ -30,32 +30,17 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.ints.IntLists;
 import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
-@Slf4j
 @SingleWriter
 public class BlockList {
-
-    private static final int OFFLINE_LIST_MAX = 10_000;
-
-    // Every change is written to the database at once, so an evicted list is reloaded intact; least recently used
-    // goes first, so the lists of everyone who ever logged out cannot accumulate.
-    private static final LinkedHashMap<Integer, IntLinkedOpenHashSet> OFFLINE_LIST =
-            new LinkedHashMap<>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<Integer, IntLinkedOpenHashSet> eldest) {
-                    return size() > OFFLINE_LIST_MAX;
-                }
-            };
 
     private final Player owner;
 
@@ -67,7 +52,6 @@ public class BlockList {
         blockList = new IntLinkedOpenHashSet();
     }
 
-    /** Also replaces the owner's cached offline list, so {@link #isInBlockList(int, int)} answers from it until world entry. */
     public void restore(Collection<Integer> blockedHandles) {
         WorldPartition.checkOwner();
         final int ownerId = owner.getObjectId();
@@ -77,46 +61,25 @@ public class BlockList {
                 blockList.add(blocked);
             }
         }
-
-        OFFLINE_LIST.put(ownerId, blockList);
     }
 
     private void addToBlockList(int target) {
         blockList.add(target);
-        try {
-            CharacterRelationsManager.getInstance().block(owner.getObjectId(), target);
-        } catch (DataAccessException e) {
-            log.warn("Could not add block player: {}", e.getMessage(), e);
-        }
     }
 
     private void removeFromBlockList(int target) {
         blockList.remove(target);
-        try {
-            CharacterRelationsManager.getInstance().unblock(owner.getObjectId(), target);
-        } catch (DataAccessException e) {
-            log.warn("Could not remove block player: {}", e.getMessage(), e);
-        }
     }
 
-    public void playerLogout() {
+    /** Without a message: the character was deleted. */
+    public void forget(int target) {
         WorldPartition.checkOwner();
-        OFFLINE_LIST.put(owner.getObjectId(), blockList);
+        blockList.remove(target);
     }
 
-    private static IntLinkedOpenHashSet loadList(int objId) {
-        final IntLinkedOpenHashSet list = new IntLinkedOpenHashSet();
-        try {
-            for (int blockedId : CharacterRelationsManager.getInstance().findBlockedIds(objId)) {
-                if (blockedId != objId) {
-                    list.add(blockedId);
-                }
-            }
-        } catch (DataAccessException e) {
-            log.warn("Error found in {} FriendList while loading BlockList: {}", objId, e.getMessage(), e);
-        }
-
-        return list;
+    public IntList handles() {
+        WorldPartition.checkOwner();
+        return IntLists.unmodifiable(new IntArrayList(blockList));
     }
 
     public boolean isInBlockList(Player target) {
@@ -225,15 +188,5 @@ public class BlockList {
         }
 
         listOwner.sendPacket(SystemMessageId.EMPTY_3);
-    }
-
-    public static boolean isInBlockList(int ownerId, int targetId) {
-        WorldPartition.checkOwner();
-        final Player player = World.getPlayer(ownerId);
-        if (player != null) {
-            return isBlocked(player, targetId);
-        }
-
-        return OFFLINE_LIST.computeIfAbsent(ownerId, BlockList::loadList).contains(targetId);
     }
 }

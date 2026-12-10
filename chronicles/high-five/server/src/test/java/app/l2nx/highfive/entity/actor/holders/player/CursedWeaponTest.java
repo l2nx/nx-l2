@@ -8,11 +8,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.character.CharacterRepository;
+import app.l2nx.highfive.repository.item.CursedWeaponRepository;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -27,6 +41,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -115,6 +130,40 @@ class CursedWeaponTest {
             });
 
             assertThat(actual).containsExactly(false, true, true);
+        }
+    }
+
+    @Nested
+    class EndOfLife {
+        @Test
+        void endOfLife_shouldRemoveTheRowWithTheWeapon_inOneMove() {
+            final CursedWeaponRepository rows = mock(CursedWeaponRepository.class);
+            new CursedWeaponsManager(
+                    rows, mock(CharacterRepository.class), mock(ItemManager.class), mock(TransactionTemplate.class));
+            final Player holder = mock(Player.class);
+            final PlayerInventory inventory = mock(PlayerInventory.class);
+            when(holder.getInventory()).thenReturn(inventory);
+            when(inventory.getItemByItemId(ZARICHE)).thenReturn(mock(Item.class));
+            final List<Boolean> destroyedInMove = new ArrayList<>();
+            when(inventory.destroyItemByItemId(ItemProcessType.NONE, ZARICHE, 1, holder, null))
+                    .thenAnswer(_ -> {
+                        destroyedInMove.add(WorldPartition.writeBehind().isMoving());
+                        return null;
+                    });
+            final CursedWeapon weapon = weapon();
+
+            try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
+                itemData.when(ItemData::getInstance).thenReturn(mock(ItemData.class));
+                WorldLoopExtension.runInPass(() -> {
+                    weapon.setPlayer(holder);
+                    weapon.endOfLife();
+                    verify(rows, never()).delete(ZARICHE);
+                });
+            }
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(destroyedInMove).containsExactly(true);
+            verify(rows).delete(ZARICHE);
         }
     }
 }

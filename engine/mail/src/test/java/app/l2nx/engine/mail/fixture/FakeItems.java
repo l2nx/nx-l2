@@ -38,6 +38,7 @@ public final class FakeItems implements MailItems {
     private final List<Reservation> released = new ArrayList<>();
     private final List<IncomingTargets> releasedTargets = new ArrayList<>();
     private final List<Reservation> appliedOutgoing = new ArrayList<>();
+    private final List<List<CommittedItemRow>> appliedOutgoingRows = new ArrayList<>();
     private final List<List<CommittedItemRow>> appliedIncoming = new ArrayList<>();
     private MailRefusal incomingRefusal;
     private RuntimeException incomingFailure;
@@ -95,6 +96,10 @@ public final class FakeItems implements MailItems {
 
     public synchronized List<Reservation> appliedOutgoing() {
         return List.copyOf(appliedOutgoing);
+    }
+
+    public synchronized List<List<CommittedItemRow>> appliedOutgoingRows() {
+        return List.copyOf(appliedOutgoingRows);
     }
 
     public synchronized List<List<CommittedItemRow>> appliedIncoming() {
@@ -174,7 +179,7 @@ public final class FakeItems implements MailItems {
     }
 
     @Override
-    public synchronized void applyOutgoing(Reservation reservation) {
+    public synchronized void applyOutgoing(Reservation reservation, List<CommittedItemRow> committedRows) {
         throwApplyFailure();
         final Map<UUID, Item> inventory = inventories.get(reservation.characterHandle());
         if (reservation.adena() != null) {
@@ -186,6 +191,7 @@ public final class FakeItems implements MailItems {
         release(reservation);
         released.remove(released.size() - 1);
         appliedOutgoing.add(reservation);
+        appliedOutgoingRows.add(List.copyOf(committedRows));
     }
 
     @Override

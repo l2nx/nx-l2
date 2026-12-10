@@ -160,10 +160,12 @@ public class AuctionableHall extends ClanHall {
                     paidUntil = time + CH_RATE;
                 }
 
-                clan.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, lease, null, null);
+                WorldPartition.writeBehind().move(() -> {
+                    clan.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, lease, null, null);
+                    paid = true;
+                    updateDb();
+                });
                 scheduleFee(paidUntil - time);
-                paid = true;
-                updateDb();
             } else {
                 paid = false;
                 if (time > (paidUntil + CH_RATE)) {

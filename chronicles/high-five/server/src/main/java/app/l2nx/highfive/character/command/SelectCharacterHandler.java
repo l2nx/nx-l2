@@ -38,9 +38,7 @@ import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.data.sql.OfflinePlayTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.entity.World;
@@ -112,7 +110,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         }
 
         client.session().hold();
-        WorldPartition.inFlightCharacters()
+        WorldPartition.inFlightAggregates()
                 .whenIdle(characterId.get(), () -> afterOtherLoads(client, command.slot(), characterId.get()));
     }
 
@@ -157,9 +155,8 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         final Player previous =
                 WorldPartition.loadedCharacters().find(characterId).orElseGet(() -> World.getPlayer(info.objectId()));
         if (previous != null) {
-            if (OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS && previous.isAutoPlaying()) {
-                OfflinePlayTable.getInstance().removeOfflinePlay(previous);
-            }
+            // The owner takes the character back: the save below drops the rows that would restore its offline play.
+            previous.setOfflinePlay(false);
 
             final GameClient previousClient = previous.getClient();
             if (previousClient != null) {

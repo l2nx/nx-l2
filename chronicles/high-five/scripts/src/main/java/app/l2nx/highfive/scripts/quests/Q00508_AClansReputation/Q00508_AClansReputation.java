@@ -31,6 +31,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -168,9 +169,11 @@ public class Q00508_AClansReputation extends Quest {
                     if (hasQuestItems(player, rewardPoints.get(1))) {
                         htmltext = "30868-" + raid + "b.html";
                         playSound(player, QuestSound.ITEMSOUND_QUEST_FANFARE_1);
-                        takeItems(player, rewardPoints.get(1), -1);
                         final int rep = rewardPoints.get(2);
-                        clan.addReputationScore(rep);
+                        WorldPartition.writeBehind().move(() -> {
+                            takeItems(player, rewardPoints.get(1), -1);
+                            clan.addReputationScore(rep);
+                        });
                         player.sendPacket(new SystemMessage(
                                         SystemMessageId
                                                 .YOU_HAVE_SUCCESSFULLY_COMPLETED_A_CLAN_QUEST_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)

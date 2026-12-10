@@ -52,6 +52,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -83,6 +84,10 @@ public class RequestAcquireSkill extends ClientPacket {
 
     @Override
     protected void runImpl() {
+        WorldPartition.writeBehind().move(this::learn);
+    }
+
+    private void learn() {
         final Player player = getPlayer();
         if (player == null) {
             return;

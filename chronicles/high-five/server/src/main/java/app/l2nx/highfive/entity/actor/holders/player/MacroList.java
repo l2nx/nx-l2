@@ -26,12 +26,13 @@
  */
 package app.l2nx.highfive.entity.actor.holders.player;
 
+import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
+
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MacroType;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SendMacroList;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterMacro;
@@ -39,10 +40,8 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import java.util.UUID;
 
-@Slf4j
 @SingleWriter
 public class MacroList {
 
@@ -97,16 +96,12 @@ public class MacroList {
         }
 
         macros.put(registered.getId(), registered);
-        registerMacroInDb(registered);
         sendUpdate();
     }
 
     public void deleteMacro(int id) {
         WorldPartition.checkOwner();
-        final Macro removed = macros.remove(id);
-        if (removed != null) {
-            deleteMacroFromDb(removed);
-        }
+        macros.remove(id);
 
         for (Shortcut sc : owner.getAllShortcuts()) {
             if ((sc.getId() == id) && (sc.getType() == ShortcutType.MACRO)) {
@@ -132,7 +127,24 @@ public class MacroList {
         }
     }
 
-    private void registerMacroInDb(Macro macro) {
+    /** The rows of the macros as stored: an empty text is {@code null}. */
+    public List<CharacterMacro> rows(UUID characterId) {
+        WorldPartition.checkOwner();
+        final List<CharacterMacro> rows = new ArrayList<>(macros.size());
+        for (Macro macro : macros.values()) {
+            rows.add(CharacterMacro.builder()
+                    .id(new CharacterMacro.Key(characterId, macro.getId()))
+                    .icon(macro.getIcon())
+                    .name(textOrNull(macro.getName()))
+                    .description(textOrNull(macro.getDescr()))
+                    .acronym(textOrNull(macro.getAcronym()))
+                    .commands(textOrNull(commands(macro)))
+                    .build());
+        }
+        return rows;
+    }
+
+    private static String commands(Macro macro) {
         final StringBuilder sb = new StringBuilder(300);
         for (MacroCmd cmd : macro.getCommands()) {
             sb.append(cmd.getType().ordinal() + "," + cmd.getD1() + "," + cmd.getD2());
@@ -145,42 +157,7 @@ public class MacroList {
         if (sb.length() > 255) {
             sb.setLength(255);
         }
-
-        try {
-            PlayerPersistenceManager.getInstance()
-                    .saveMacro(
-                            owner.getObjectId(),
-                            CharacterMacro.builder()
-                                    .macroId(macro.getId())
-                                    .icon(macro.getIcon())
-                                    .name(macro.getName())
-                                    .description(macro.getDescr())
-                                    .acronym(macro.getAcronym())
-                                    .commands(sb.toString())
-                                    .build());
-        } catch (DataAccessException e) {
-            log.warn("could not store macro:", e);
-        }
-    }
-
-    private void deleteMacroFromDb(Macro macro) {
-        try {
-            PlayerPersistenceManager.getInstance().deleteMacro(owner.getObjectId(), macro.getId());
-        } catch (DataAccessException e) {
-            log.warn("could not delete macro:", e);
-        }
-    }
-
-    public boolean restoreMe() {
-        WorldPartition.checkOwner();
-        try {
-            restore(PlayerPersistenceManager.getInstance().findMacros(owner.getObjectId()));
-        } catch (DataAccessException e) {
-            log.warn("could not restore macros:", e);
-            return false;
-        }
-
-        return true;
+        return sb.toString();
     }
 
     public void restore(List<CharacterMacro> stored) {
@@ -205,9 +182,9 @@ public class MacroList {
             }
 
             macros.put(
-                    macro.macroId(),
+                    macro.id().macroId(),
                     new Macro(
-                            macro.macroId(),
+                            macro.id().macroId(),
                             macro.icon(),
                             macro.name(),
                             macro.description(),

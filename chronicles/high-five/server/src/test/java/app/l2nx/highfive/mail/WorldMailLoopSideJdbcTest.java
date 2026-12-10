@@ -12,6 +12,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.SpringDataJdbc;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.mail.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
@@ -28,6 +30,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -43,6 +46,7 @@ import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.item.model.ItemRow;
+import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.HashMap;
@@ -65,12 +69,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The loop side of the mail flows on real item containers whose legacy code reaches PostgreSQL through the production
- * JDBC-on-loop proxy: every mail flow leaves {@code l2nx.engine.jdbc.on.loop} at zero.
+ * Mail flows on real item containers reach PostgreSQL through the production JDBC-on-loop proxy and leave
+ * {@code l2nx.engine.jdbc.on.loop} at zero.
  */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -108,14 +110,17 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
         final JdbcClient jdbc = JdbcClient.create(dataSource);
         final JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
         new ItemManager(
-                new ItemRepository(jdbc, registry),
+                new ItemRepository(
+                        jdbc, registry, SpringDataJdbc.over(dataSource).template(), new PetRepository(jdbc, registry)),
                 new ItemAugmentationRepository(jdbc, registry),
                 new ItemElementalRepository(jdbc, jdbcTemplate, registry),
-                new ItemVariableRepository(jdbc, jdbcTemplate, registry),
-                new TransactionTemplate(new DataSourceTransactionManager(dataSource)),
-                mock(WorldMail.class));
+                new ItemVariableRepository(jdbc, registry),
+                registry,
+                mock(WorldMail.class),
+                mock(BackgroundQueries.class));
 
         when(player.getObjectId()).thenReturn(handle);
+        when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId));
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
         when(player.getInventoryLimit()).thenReturn(10);
@@ -166,6 +171,8 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
 
     @Test
     void probe_shouldCountTheLegacyDeleteOfAnItemOnTheLoop() {
+        // Held by no character, the item is deleted at once on the loop.
+        when(player.getItemHolding()).thenReturn(null);
         WorldLoopExtension.runInPass(
                 () -> inventory.destroyItem(ItemProcessType.NONE, stored(SWORD_ID, 1), null, null));
 
@@ -176,12 +183,16 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
         final Item sword = stored(SWORD_ID, 1);
         final Item arrows = stored(ARROW_ID, 10);
         final Item adena = stored(Inventory.ADENA_ID, 1_000);
-        mailItems.applyOutgoing(reserved(
+        mailItems.applyOutgoing(
+                reserved(
+                        List.of(
+                                new ItemCount(sword.getObjectId(), 1),
+                                new ItemCount(arrows.getObjectId(), 4),
+                                new ItemCount(adena.getObjectId(), 300)),
+                        100),
                 List.of(
-                        new ItemCount(sword.getObjectId(), 1),
-                        new ItemCount(arrows.getObjectId(), 4),
-                        new ItemCount(adena.getObjectId(), 300)),
-                100));
+                        committed(arrows, ARROW_ID, 6, ItemLocation.INVENTORY),
+                        committed(adena, Inventory.ADENA_ID, 600, ItemLocation.INVENTORY)));
     }
 
     private void sendRefused() {
@@ -192,18 +203,23 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
 
     private void sendLost() {
         final Item arrows = stored(ARROW_ID, 10);
-        stored(Inventory.ADENA_ID, 1_000);
+        final Item adena = stored(Inventory.ADENA_ID, 1_000);
         final Reservation reservation = reserved(List.of(new ItemCount(arrows.getObjectId(), 4)), 100);
         arrows.setCount(3);
-        mailItems.applyOutgoing(reservation);
+        mailItems.applyOutgoing(
+                reservation,
+                List.of(
+                        committed(arrows, ARROW_ID, 6, ItemLocation.INVENTORY),
+                        committed(adena, Inventory.ADENA_ID, 900, ItemLocation.INVENTORY)));
     }
 
     private void sendWholeRow() {
         final Item arrows = stored(ARROW_ID, 10);
-        stored(Inventory.ADENA_ID, 1_000);
+        final Item adena = stored(Inventory.ADENA_ID, 1_000);
         final Reservation reservation = reserved(List.of(new ItemCount(arrows.getObjectId(), 10)), 100);
         inventory.addItem(ItemProcessType.NONE, ARROW_ID, 5, null, null);
-        mailItems.applyOutgoing(reservation);
+        mailItems.applyOutgoing(
+                reservation, List.of(committed(adena, Inventory.ADENA_ID, 900, ItemLocation.INVENTORY)));
     }
 
     private void receive() {
@@ -268,6 +284,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
                         .count(count)
                         .location(location)
                         .mana(-1)
+                        .version(1)
                         .build());
         container.addCommitted(item);
         return item;

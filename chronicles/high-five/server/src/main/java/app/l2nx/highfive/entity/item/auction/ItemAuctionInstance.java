@@ -470,7 +470,7 @@ public class ItemAuctionInstance {
         } else {
             item.setOwnerId(bid.getPlayerObjId());
             item.setItemLocation(ItemLocation.WAREHOUSE);
-            item.updateDatabase();
+            item.saveUnheld();
             World.removeObject(item);
 
             log.info(

@@ -253,6 +253,7 @@ public class Transmog extends Script {
                 PLAYER_TRANSMOGS.computeIfAbsent(playerObjectId, _ -> new HashMap<>());
         final Set<Integer> itemIds = playerTransmogs.computeIfAbsent(bodypart, _ -> new HashSet<>());
         if (itemIds.add(itemTemplate.getDisplayId())) {
+            player.unlockTransmog(itemTemplate.getDisplayId());
             player.sendPacket(new CreatureSay(
                     null,
                     ChatType.WHISPER,
@@ -286,24 +287,23 @@ public class Transmog extends Script {
         }
     }
 
+    // A character's own unlocks are saved with the character; the account's are written here.
     private void onPlayerLogout(OnPlayerLogout event) {
         final Player player = event.player();
         final Integer playerObjectId = player.getObjectId();
-        final List<Integer> itemIds = new ArrayList<>();
-        for (Set<Integer> bodypartItemIds : PLAYER_TRANSMOGS
-                .getOrDefault(playerObjectId, Collections.emptyMap())
-                .values()) {
-            itemIds.addAll(bodypartItemIds);
-        }
-
-        try {
-            if (TransmogConfig.TRANSMOG_SHARE_ACCOUNT) {
-                TransmogManager.getInstance().addForAccount(player.getAccountId(), itemIds);
-            } else {
-                TransmogManager.getInstance().addForCharacter(playerObjectId, itemIds);
+        if (TransmogConfig.TRANSMOG_SHARE_ACCOUNT) {
+            final List<Integer> itemIds = new ArrayList<>();
+            for (Set<Integer> bodypartItemIds : PLAYER_TRANSMOGS
+                    .getOrDefault(playerObjectId, Collections.emptyMap())
+                    .values()) {
+                itemIds.addAll(bodypartItemIds);
             }
-        } catch (RuntimeException e) {
-            log.warn("Problem with Transmog: {}", e.getMessage());
+
+            try {
+                TransmogManager.getInstance().addForAccount(player.getAccountId(), itemIds);
+            } catch (RuntimeException e) {
+                log.warn("Problem with Transmog: {}", e.getMessage());
+            }
         }
 
         PLAYER_TRANSMOGS.remove(playerObjectId);

@@ -30,6 +30,7 @@ import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -88,15 +89,24 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.model.ItemAugmentation;
+import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
-import app.l2nx.highfive.repository.item.model.StoredItem;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemManaTaskManager;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -132,8 +142,6 @@ public class Item extends WorldObject {
 
     private int enchantLevel;
 
-    private boolean wear;
-
     private Augmentation augmentation = null;
 
     private int mana = -1;
@@ -161,8 +169,13 @@ public class Item extends WorldObject {
 
     private int lastChange = 2;
 
-    private boolean existsInDb;
-    private boolean storedInDb;
+    // Of the stored row, as the last write of this server saw it; 0 while the item has none.
+    private long version;
+    private ItemHolding holder;
+    // The character that held the item last: a save of it in flight writes the row under the version before.
+    private ItemHolding releasedBy;
+    // Of a pet control item whose pet was ever kept; it goes wherever the item goes.
+    private PetEntity pet;
 
     private Elementals[] elementals = null;
 
@@ -448,7 +461,6 @@ public class Item extends WorldObject {
 
         owner = null;
         this.ownerId = ownerId;
-        storedInDb = false;
 
         giveSkillsToOwner();
     }
@@ -475,7 +487,6 @@ public class Item extends WorldObject {
 
         itemLocation = loc;
         locationSlot = locData;
-        storedInDb = false;
 
         if (checkSkills) {
             giveSkillsToOwner();
@@ -489,7 +500,6 @@ public class Item extends WorldObject {
         }
 
         this.count = count >= -1 ? count : 0;
-        storedInDb = false;
     }
 
     public void changeCount(ItemProcessType process, long count, Player creator, Object reference) {
@@ -509,8 +519,6 @@ public class Item extends WorldObject {
         if (this.count < 0) {
             setCount(0);
         }
-
-        storedInDb = false;
 
         if ((process != null) && (process != ItemProcessType.NONE)) {
             if ((GeneralConfig.LOG_ITEMS
@@ -817,7 +825,6 @@ public class Item extends WorldObject {
         clearEnchantStats();
         enchantLevel = newLevel;
         applyEnchantStats();
-        storedInDb = false;
     }
 
     public boolean isAugmented() {
@@ -833,13 +840,6 @@ public class Item extends WorldObject {
         }
 
         this.augmentation = augmentation;
-        if (existsInDb) {
-            try {
-                ItemManager.getInstance().saveAugmentation(getObjectId(), augmentation.getAugmentationId());
-            } catch (DataAccessException e) {
-                log.error("Could not update atributes for item: {} from DB:", this, e);
-            }
-        }
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_AUGMENT, getTemplate())) {
             EventDispatcher.getInstance()
@@ -857,14 +857,6 @@ public class Item extends WorldObject {
 
         final Augmentation augment = augmentation;
         augmentation = null;
-
-        if (existsInDb) {
-            try {
-                ItemManager.getInstance().deleteAugmentation(getObjectId());
-            } catch (DataAccessException e) {
-                log.error("Could not remove augmentation for item: {} from DB:", this, e);
-            }
-        }
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_AUGMENT, getTemplate())) {
             EventDispatcher.getInstance()
@@ -982,13 +974,6 @@ public class Item extends WorldObject {
     public void setElementAttr(byte element, int value) {
         WorldPartition.checkOwner();
         applyAttribute(element, value);
-        if (existsInDb) {
-            try {
-                ItemManager.getInstance().saveElementals(getObjectId(), elementalRows());
-            } catch (DataAccessException e) {
-                log.error("Could not update elementals for item: {} from DB:", this, e);
-            }
-        }
     }
 
     public void clearElementAttr(byte element) {
@@ -1009,20 +994,6 @@ public class Item extends WorldObject {
         }
 
         elementals = array;
-
-        if (!existsInDb) {
-            return;
-        }
-
-        try {
-            if (element != -1) {
-                ItemManager.getInstance().deleteElemental(getObjectId(), element);
-            } else {
-                ItemManager.getInstance().deleteElementals(getObjectId());
-            }
-        } catch (DataAccessException e) {
-            log.error("Could not remove elemental enchant for item: {} from DB:", this, e);
-        }
     }
 
     public boolean isShadowItem() {
@@ -1045,10 +1016,6 @@ public class Item extends WorldObject {
             mana -= count;
         } else {
             mana = 0;
-        }
-
-        if (storedInDb) {
-            storedInDb = false;
         }
 
         if (resetConsumingMana) {
@@ -1146,36 +1113,59 @@ public class Item extends WorldObject {
         return template.getStatFuncs(this, creature);
     }
 
-    public void updateDatabase() {
+    /**
+     * Writes the row now for an item no loaded character holds (clan warehouse, pet, unloaded character); inside a
+     * move or while a linked save is uncommitted, that save writes it. A held item's row is its holder's.
+     */
+    public void saveUnheld() {
         WorldPartition.checkOwner();
-        updateDatabase(false);
-    }
-
-    public void updateDatabase(boolean force) {
-        WorldPartition.checkOwner();
-        if (isPending()) {
+        if ((holder != null) || isPending()) {
             return;
         }
 
-        if (existsInDb) {
-            if ((ownerId == 0)
-                    || (itemLocation == ItemLocation.VOID)
-                    || (itemLocation == ItemLocation.REFUND)
-                    || ((count == 0) && (itemLocation != ItemLocation.LEASE))) {
-                removeFromDb();
-            } else if (!GeneralConfig.LAZY_ITEMS_UPDATE || force) {
-                updateInDb();
-            }
-        } else {
-            if ((ownerId == 0)
-                    || (itemLocation == ItemLocation.VOID)
-                    || (itemLocation == ItemLocation.REFUND)
-                    || ((count == 0) && (itemLocation != ItemLocation.LEASE))) {
+        if (!keepsNoRow() || hasRow()) {
+            // The last holder joins the save, as its commit hands the row the version the write needs.
+            final List<UUID> previous = (releasedBy == null) || (releasedBy.characterId() == null)
+                    ? List.of()
+                    : List.of(releasedBy.characterId());
+            final Optional<UnheldRow> row = ItemManager.getInstance().unheldRow(this);
+            if (row.isPresent() && WorldPartition.writeBehind().linkUnheld(previous, row.get())) {
+                releasedBy = null;
                 return;
             }
-
-            insertIntoDb();
         }
+
+        if (releasedBy != null) {
+            final UUID previous = releasedBy.characterId();
+            if ((previous != null) && WorldPartition.inFlightAggregates().isInFlight(previous)) {
+                // Its commit hands this item the version the write needs.
+                WorldPartition.inFlightAggregates().whenIdle(previous, this::saveUnheld);
+                return;
+            }
+            releasedBy = null;
+        }
+
+        try {
+            if (keepsNoRow()) {
+                if (version > 0) {
+                    ItemManager.getInstance().deleteItem(getObjectId(), version);
+                    version = 0;
+                }
+            } else {
+                version = ItemManager.getInstance().saveItem(this);
+            }
+        } catch (DataAccessException e) {
+            log.error("Could not write item {} to DB:", this, e);
+        }
+    }
+
+    /** An item no one owns, lost or used up has its row deleted. */
+    public boolean keepsNoRow() {
+        WorldPartition.checkOwner();
+        return (ownerId == 0)
+                || (itemLocation == ItemLocation.VOID)
+                || (itemLocation == ItemLocation.REFUND)
+                || ((count == 0) && (itemLocation != ItemLocation.LEASE));
     }
 
     /**
@@ -1189,18 +1179,47 @@ public class Item extends WorldObject {
 
     public boolean isPending(PendingItems pending, AwaitedStacks awaited) {
         WorldPartition.checkOwner();
-        return pending.isPending(getObjectId()) || (!existsInDb && awaited.isAwaited(ownerId, id));
+        return pending.isPending(getObjectId()) || ((version == 0) && awaited.isAwaited(ownerId, id));
+    }
+
+    public long getVersion() {
+        WorldPartition.checkOwner();
+        return version;
+    }
+
+    /** Takes the version a write of the row committed. */
+    public void setVersion(long version) {
+        WorldPartition.checkOwner();
+        this.version = version;
+    }
+
+    public ItemHolding getHolder() {
+        WorldPartition.checkOwner();
+        return holder;
+    }
+
+    public void setHolder(ItemHolding holder) {
+        WorldPartition.checkOwner();
+        if ((this.holder != null) && (holder != this.holder)) {
+            releasedBy = this.holder;
+        }
+        this.holder = holder;
+    }
+
+    /** {@code null} while the item controls no pet that was ever kept. */
+    public PetEntity getPet() {
+        WorldPartition.checkOwner();
+        return pet;
+    }
+
+    public void setPet(PetEntity pet) {
+        WorldPartition.checkOwner();
+        this.pet = pet;
     }
 
     public boolean hasRow() {
         WorldPartition.checkOwner();
-        return existsInDb;
-    }
-
-    public void markRowStored() {
-        WorldPartition.checkOwner();
-        existsInDb = true;
-        storedInDb = false;
+        return version > 0;
     }
 
     /** Returns {@code null} when the template is unknown. */
@@ -1215,7 +1234,7 @@ public class Item extends WorldObject {
     }
 
     public static Item restoreCommitted(
-            int ownerId, ItemRow row, Integer augmentationId, List<ItemElemental> elementals) {
+            int ownerId, ItemRow row, Integer augmentationId, Collection<ItemElemental> elementals) {
         WorldPartition.checkOwner();
         final Item inst = fromRow(ownerId, row);
         if (inst == null) {
@@ -1237,12 +1256,16 @@ public class Item extends WorldObject {
      * Variables load with the item, so {@link #getVariables()} never reads them again. Returns {@code null} when the
      * template is unknown.
      */
-    public static Item restoreStored(int ownerId, int objectId, StoredItem stored) {
+    public static Item restoreStored(int ownerId, int objectId, ItemEntity stored) {
         WorldPartition.checkOwner();
-        final Item inst =
-                restoreCommitted(ownerId, stored.toRow(objectId), stored.augmentationId(), stored.elementals());
+        final Item inst = restoreCommitted(
+                ownerId,
+                ItemRow.of(objectId, stored),
+                stored.augmentation() == null ? null : stored.augmentation().augmentationId(),
+                stored.elementals());
         if (inst != null) {
-            inst.addScript(new ItemVariables(objectId, stored.variables()));
+            inst.addScript(new ItemVariables(stored.variables()));
+            inst.pet = stored.pet();
         }
 
         return inst;
@@ -1263,8 +1286,7 @@ public class Item extends WorldObject {
         inst.customType2 = row.customType2();
         inst.itemLocation = row.location();
         inst.locationSlot = row.locationSlot();
-        inst.existsInDb = true;
-        inst.storedInDb = true;
+        inst.version = row.version();
 
         inst.mana = row.mana();
         inst.time = row.expiresAt() == null ? -1 : row.expiresAt().toEpochMilli();
@@ -1307,6 +1329,18 @@ public class Item extends WorldObject {
 
         setDropperObjectId(0); // Set the dropper Id back to 0 so it no longer shows the drop packet.
 
+        // A character's drop, or its pet's, stays the character's row while it lies here and the character is loaded;
+        // any other has none.
+        holder = null;
+        final Player keeper = dropper == null
+                ? null
+                : dropper.isPlayer()
+                        ? dropper.asPlayer()
+                        : dropper.isSummon() ? dropper.asSummon().getOwner() : null;
+        if (keeper != null) {
+            holder = keeper.getItemHolding();
+            holder.dropped(this);
+        }
         if ((dropper != null) && dropper.isPlayer()) {
             owner = null;
 
@@ -1336,54 +1370,30 @@ public class Item extends WorldObject {
                 .customType2(customType2)
                 .mana(mana)
                 .expiresAt(instantOrNull(time))
+                .version(version)
                 .build();
     }
 
-    private void updateInDb() {
-        if (!existsInDb || wear || storedInDb) {
-            return;
-        }
-
-        try {
-            ItemManager.getInstance().updateItem(ownerId, toRow());
-            existsInDb = true;
-            storedInDb = true;
-        } catch (DataAccessException e) {
-            log.error("Could not update item {} in DB:", this, e);
-        }
+    /**
+     * The stored form of the item: its row and its children, under the version it was read or last written with.
+     */
+    public ItemEntity toEntity(UUID itemId, UUID ownerId) {
+        WorldPartition.checkOwner();
+        return ItemEntity.of(ItemColumns.of(itemId, ownerId, toRow()), version).toBuilder()
+                .augmentation(augmentation == null ? null : new ItemAugmentation(augmentation.getAugmentationId()))
+                // NONE (-1) and negative values are never applied on restore, so they have no row.
+                .elementals(elementalRows().stream()
+                        .filter(elemental -> (elemental.element() >= 0) && (elemental.value() >= 0))
+                        .collect(Collectors.toSet()))
+                .variables(variableRows())
+                .pet(pet)
+                .build();
     }
 
-    private void insertIntoDb() {
-        if (existsInDb || (getObjectId() == 0) || wear) {
-            return;
-        }
-
-        try {
-            ItemManager.getInstance()
-                    .insertItem(
-                            ownerId,
-                            toRow(),
-                            augmentation != null ? augmentation.getAugmentationId() : null,
-                            elementalRows());
-            existsInDb = true;
-            storedInDb = true;
-        } catch (DataAccessException e) {
-            log.error("Could not insert item {} into DB:", this, e);
-        }
-    }
-
-    private void removeFromDb() {
-        if (!existsInDb || wear) {
-            return;
-        }
-
-        try {
-            ItemManager.getInstance().deleteItem(getObjectId());
-            existsInDb = false;
-            storedInDb = false;
-        } catch (DataAccessException e) {
-            log.error("Could not delete item {} in DB:", this, e);
-        }
+    // The save rewrites the variables whole, so a stored item whose variables were never read reads them first.
+    private Set<ItemVariable> variableRows() {
+        final ItemVariables variables = version == 0 ? getScript(ItemVariables.class) : getVariables();
+        return variables == null ? Set.of() : variables.rows();
     }
 
     public void resetOwnerTimer() {
@@ -1522,9 +1532,18 @@ public class Item extends WorldObject {
         published = true;
     }
 
+    // A ground item that vanishes is destroyed: its holder's save deletes the row, or, with no holder, a delete off
+    // the loop.
     @Override
     public boolean decayMe() {
         WorldPartition.checkOwner();
+        if (holder != null) {
+            holder.destroyed(this);
+        } else if ((version > 0) && (itemLocation == ItemLocation.VOID)) {
+            ItemManager.getInstance().deleteInBackground(getObjectId(), version);
+            version = 0;
+        }
+
         if (GeneralConfig.SAVE_DROPPED_ITEM) {
             ItemsOnGroundManager.getInstance().removeObject(this);
         }
@@ -1768,13 +1787,11 @@ public class Item extends WorldObject {
     public void setTransmogId(int transmogId) {
         WorldPartition.checkOwner();
         getVariables().set(ItemVariables.TRANSMOG_ID, transmogId);
-        getVariables().storeMe();
     }
 
     public void removeTransmog() {
         WorldPartition.checkOwner();
         getVariables().remove(ItemVariables.TRANSMOG_ID);
-        getVariables().storeMe();
     }
 
     @Override

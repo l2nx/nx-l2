@@ -54,8 +54,7 @@ public class InstanceZone implements IUserCommandHandler {
             player.sendPacket(sm);
         }
 
-        final Map<Integer, Long> instanceTimes =
-                InstanceManager.getInstance().getAllInstanceTimes(player.getObjectId());
+        final Map<Integer, Long> instanceTimes = InstanceManager.getInstance().getAllInstanceTimes(player);
         boolean firstMessage = true;
         if (instanceTimes != null) {
             for (Entry<Integer, Long> entry : instanceTimes.entrySet()) {
@@ -75,7 +74,7 @@ public class InstanceZone implements IUserCommandHandler {
                     sm.addInt(minutes);
                     player.sendPacket(sm);
                 } else {
-                    InstanceManager.getInstance().deleteInstanceTime(player.getObjectId(), entry.getKey());
+                    InstanceManager.getInstance().deleteInstanceTime(player, entry.getKey());
                 }
             }
         }

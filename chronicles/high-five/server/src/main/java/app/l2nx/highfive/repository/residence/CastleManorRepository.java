@@ -9,7 +9,6 @@ import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -41,24 +40,10 @@ public class CastleManorRepository {
             (castle_id, crop_item_template_id, next_period, amount, start_amount, price, reward_type)
         VALUES (?, ?, ?, ?, ?, ?, ?)\
         """;
-    private static final String UPDATE_CURRENT_PRODUCTION_AMOUNT = """
-        UPDATE castle_manor_productions SET amount = ?
-        WHERE castle_id = ? AND seed_item_template_id = ? AND NOT next_period\
-        """;
-    private static final String UPDATE_CURRENT_PROCUREMENT_AMOUNT = """
-        UPDATE castle_manor_procurements SET amount = ?
-        WHERE castle_id = ? AND crop_item_template_id = ? AND NOT next_period\
-        """;
-    private static final String DELETE_NEXT_PRODUCTIONS =
-            "DELETE FROM castle_manor_productions WHERE castle_id = ? AND next_period";
-    private static final String DELETE_NEXT_PROCUREMENTS =
-            "DELETE FROM castle_manor_procurements WHERE castle_id = ? AND next_period";
     private static final String DELETE_PRODUCTIONS_BY_CASTLE =
             "DELETE FROM castle_manor_productions WHERE castle_id = ?";
     private static final String DELETE_PROCUREMENTS_BY_CASTLE =
             "DELETE FROM castle_manor_procurements WHERE castle_id = ?";
-    private static final String DELETE_ALL_PRODUCTIONS = "DELETE FROM castle_manor_productions";
-    private static final String DELETE_ALL_PROCUREMENTS = "DELETE FROM castle_manor_procurements";
 
     private final JdbcClient jdbcClient;
     private final JdbcTemplate jdbcTemplate;
@@ -91,53 +76,18 @@ public class CastleManorRepository {
     }
 
     @Transactional
-    public void replaceNextProductions(int castleId, Collection<SeedProduction> productions) {
-        jdbcClient.sql(DELETE_NEXT_PRODUCTIONS).param(castleId).update();
-        insertProductions(castleId, true, productions);
-    }
-
-    @Transactional
-    public void replaceNextProcurements(int castleId, Collection<CropProcure> procurements) {
-        jdbcClient.sql(DELETE_NEXT_PROCUREMENTS).param(castleId).update();
-        insertProcurements(castleId, true, procurements);
-    }
-
-    public void updateCurrentProductionAmounts(int castleId, Collection<SeedProduction> productions) {
-        final List<Object[]> rows = new ArrayList<>(productions.size());
-        for (SeedProduction production : productions) {
-            rows.add(new Object[] {production.getAmount(), castleId, production.getId()});
-        }
-
-        jdbcTemplate.batchUpdate(UPDATE_CURRENT_PRODUCTION_AMOUNT, rows);
-    }
-
-    public void updateCurrentProcurementAmounts(int castleId, Collection<CropProcure> procurements) {
-        final List<Object[]> rows = new ArrayList<>(procurements.size());
-        for (CropProcure procurement : procurements) {
-            rows.add(new Object[] {procurement.getAmount(), castleId, procurement.getId()});
-        }
-
-        jdbcTemplate.batchUpdate(UPDATE_CURRENT_PROCUREMENT_AMOUNT, rows);
-    }
-
-    @Transactional
-    public void replaceAll(
-            Map<Integer, List<SeedProduction>> production,
-            Map<Integer, List<SeedProduction>> productionNext,
-            Map<Integer, List<CropProcure>> procure,
-            Map<Integer, List<CropProcure>> procureNext) {
-        jdbcClient.sql(DELETE_ALL_PRODUCTIONS).update();
-        jdbcClient.sql(DELETE_ALL_PROCUREMENTS).update();
-        production.forEach((castleId, list) -> insertProductions(castleId, false, list));
-        productionNext.forEach((castleId, list) -> insertProductions(castleId, true, list));
-        procure.forEach((castleId, list) -> insertProcurements(castleId, false, list));
-        procureNext.forEach((castleId, list) -> insertProcurements(castleId, true, list));
-    }
-
-    @Transactional
-    public void deleteByCastle(int castleId) {
+    public void replaceCastle(
+            int castleId,
+            Collection<SeedProduction> production,
+            Collection<SeedProduction> productionNext,
+            Collection<CropProcure> procure,
+            Collection<CropProcure> procureNext) {
         jdbcClient.sql(DELETE_PRODUCTIONS_BY_CASTLE).param(castleId).update();
         jdbcClient.sql(DELETE_PROCUREMENTS_BY_CASTLE).param(castleId).update();
+        insertProductions(castleId, false, production);
+        insertProductions(castleId, true, productionNext);
+        insertProcurements(castleId, false, procure);
+        insertProcurements(castleId, true, procureNext);
     }
 
     private void insertProductions(int castleId, boolean nextPeriod, Collection<SeedProduction> productions) {

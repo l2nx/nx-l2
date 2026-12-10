@@ -6,11 +6,13 @@ package app.l2nx.engine.mail.repository;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.value.Holder;
+import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueContext;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
 import app.l2nx.engine.mail.AttachmentState;
+import app.l2nx.engine.mail.CommittedItemRow;
 import app.l2nx.engine.mail.ItemTransfer;
 import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailRefusal;
@@ -19,6 +21,7 @@ import app.l2nx.engine.mail.Recipient;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReservedItem;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
@@ -41,7 +44,11 @@ public record SendTransaction(
         Reservation reservation)
         implements ValueTransaction<SendTransaction.Sent> {
     @Builder(toBuilder = true)
-    public record Sent(UUID mailId, UUID receiverId) {}
+    public record Sent(UUID mailId, UUID receiverId, List<CommittedItemRow> senderRows) {
+        public Sent {
+            senderRows = List.copyOf(senderRows);
+        }
+    }
 
     @Override
     public ValueTransactionType type() {
@@ -94,11 +101,12 @@ public record SendTransaction(
                 .build());
         writer.attachments.insertAll(mailId, reservation.snapshots());
 
+        final List<ItemMovement> movements = new ArrayList<>();
         List<ReservedItem> items = reservation.items();
         if (reservation.adenaAmount() > 0) {
             final ItemTransfer fee =
                     store.adena(Holder.inventory(senderId), -reservation.adenaAmount(), reservation.adena());
-            context.recordAll(fee.movements());
+            movements.addAll(fee.movements());
             items = items.stream()
                     .map(item -> new ReservedItem(
                             MailWriter.afterAdenaChange(item.row(), reservation.adena(), -reservation.adenaAmount()),
@@ -106,8 +114,13 @@ public record SendTransaction(
                     .toList();
         }
         if (!items.isEmpty()) {
-            context.recordAll(store.toMail(mailId, items));
+            movements.addAll(store.toMail(mailId, items));
         }
-        return Sent.builder().mailId(mailId).receiverId(receiver.id()).build();
+        context.recordAll(movements);
+        return Sent.builder()
+                .mailId(mailId)
+                .receiverId(receiver.id())
+                .senderRows(store.rows(reservation.changedItems(movements)))
+                .build();
     }
 }

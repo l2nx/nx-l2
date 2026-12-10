@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -85,8 +86,9 @@ class ItemManagerTest {
                 mock(ItemAugmentationRepository.class),
                 mock(ItemElementalRepository.class),
                 mock(ItemVariableRepository.class),
-                mock(TransactionTemplate.class),
-                worldMail);
+                registry,
+                worldMail,
+                mock(BackgroundQueries.class));
     }
 
     @AfterEach
@@ -183,7 +185,7 @@ class ItemManagerTest {
             final Item pending = item();
             WorldLoopExtension.runInPass(() -> {
                 pending.setOwnerId(registry.handleOf(ownerId));
-                WorldPartition.inFlightCharacters().tryBegin(ownerId);
+                WorldPartition.inFlightAggregates().tryBegin(ownerId);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
             });
 
@@ -192,7 +194,7 @@ class ItemManagerTest {
             verify(worldMail, never()).purgeItemTemplates(List.of(EVENT_ITEM));
             WorldLoopExtension.runInPass(() -> {
                 World.removeObject(pending);
-                WorldPartition.inFlightCharacters().end(ownerId);
+                WorldPartition.inFlightAggregates().end(ownerId);
             });
 
             final InOrder order = inOrder(items, worldMail);

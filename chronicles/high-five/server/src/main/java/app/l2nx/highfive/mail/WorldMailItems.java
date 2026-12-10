@@ -16,6 +16,7 @@ import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.ReservedItem;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
+import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
@@ -30,7 +31,7 @@ import app.l2nx.highfive.mail.repository.MailItemRow;
 import app.l2nx.highfive.mail.repository.UnstoredItem;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
-import app.l2nx.highfive.repository.item.model.ItemRow;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -40,18 +41,20 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * A reservation marks its items in the partition's pending registry; after the commit memory applies each row's
- * change, so a stack that took in more meanwhile keeps it.
+ * A reservation marks its items pending; after the commit memory applies each row's change, so a stack that took in
+ * more meanwhile keeps it.
  */
 @Slf4j
 @Component
@@ -125,7 +128,7 @@ class WorldMailItems implements MailItems {
     }
 
     @Override
-    public void applyOutgoing(Reservation reservation) {
+    public void applyOutgoing(Reservation reservation, List<CommittedItemRow> committedRows) {
         release(reservation);
         final Player player = loaded(reservation.characterHandle(), reservation.characterId());
         if (player == null) {
@@ -144,6 +147,19 @@ class WorldMailItems implements MailItems {
             rows.put(reservation.adena().itemHandle(), reservation.adena());
         }
 
+        final Map<UUID, Long> versions = new HashMap<>();
+        final Map<UUID, ItemEntity> written = new HashMap<>();
+        final Set<UUID> removed = new HashSet<>();
+        for (CommittedItemRow committed : committedRows) {
+            final MailItemRow row = (MailItemRow) committed;
+            versions.put(row.itemId(), row.version());
+            if (reservation.characterId().equals(row.ownerId())) {
+                written.put(row.itemId(), row.entity());
+            } else {
+                removed.add(row.itemId());
+            }
+        }
+
         final PlayerInventory inventory = player.getInventory();
         final List<Item> changed = new ArrayList<>();
         for (Int2LongMap.Entry entry : leaving.int2LongEntrySet()) {
@@ -155,12 +171,13 @@ class WorldMailItems implements MailItems {
             }
             if (entry.getLongValue() < row.count()) {
                 take(inventory, item, entry.getLongValue(), changed);
-                rowStored(inventory, item, row);
+                item.setVersion(versions.get(row.itemId()));
             } else {
                 // The row left whole; what the stack took in since the reservation has no row and stays as a new one.
                 replace(inventory, item, item.getCount() - entry.getLongValue(), changed);
             }
         }
+        committedElsewhere(reservation.characterId(), written, removed);
         refresh(player, changed, false);
     }
 
@@ -296,6 +313,8 @@ class WorldMailItems implements MailItems {
         }
 
         final List<Item> changed = new ArrayList<>();
+        final Map<UUID, ItemEntity> written = new HashMap<>();
+        final Set<UUID> removed = new HashSet<>();
         for (MailItemRow row : rows.values()) {
             final OptionalInt handle = registry.findHandle(row.itemId());
             final Held held = handle.isEmpty() ? null : held(player, handle.getAsInt());
@@ -304,7 +323,13 @@ class WorldMailItems implements MailItems {
             } else if (!row.deleted()) {
                 add(player, row, changed);
             }
+            if (row.deleted()) {
+                removed.add(row.itemId());
+            } else {
+                written.put(row.itemId(), row.entity());
+            }
         }
+        committedElsewhere(targets.characterId(), written, removed);
         refresh(player, changed, true);
     }
 
@@ -336,15 +361,7 @@ class WorldMailItems implements MailItems {
         if (delta != 0) {
             take(held.container(), item, -delta, changed(player, held, changed));
         }
-        rowStored(held.container(), item, captured);
-    }
-
-    private static void rowStored(ItemContainer container, Item item, ItemRowState row) {
-        if ((row != null)
-                && (row.unstoredRow() != null)
-                && (container.getItemIncludingPending(item.getObjectId()) == item)) {
-            item.markRowStored();
-        }
+        item.setVersion(row.version());
     }
 
     private void add(Player player, MailItemRow row, List<Item> changed) {
@@ -357,30 +374,14 @@ class WorldMailItems implements MailItems {
             log.error("Committed mail row {} lands where {} holds nothing in memory", row, player);
             return;
         }
-        final Item item = Item.restoreCommitted(
-                player.getObjectId(),
-                ItemRow.builder()
-                        .objectId(registry.handleOf(row.itemId()))
-                        .itemId(row.itemTemplateId())
-                        .count(row.count())
-                        .location(row.location())
-                        .locationSlot(row.locationSlot() == null ? 0 : row.locationSlot())
-                        .enchantLevel(row.enchantLevel())
-                        .customType1(row.customType1())
-                        .customType2(row.customType2())
-                        .mana(row.manaLeft() == null ? -1 : row.manaLeft())
-                        .expiresAt(row.expiresAt())
-                        .build(),
-                row.augmentationId(),
-                row.elementals());
+        final Item item = Item.restoreStored(player.getObjectId(), registry.handleOf(row.itemId()), row.entity());
         if (item == null) {
             return;
         }
         final boolean inventory = container == player.getInventory();
         final Item unsaved = item.isStackable() ? container.getItemByItemIdIncludingPending(item.getId()) : null;
         if ((unsaved != null) && !unsaved.hasRow()) {
-            // A stack that arrived mid-flight stays unsaved: the committed row absorbs it, the next save stores the
-            // sum.
+            // A mid-flight arrival stays unsaved: the committed row absorbs it, the next save stores the sum.
             item.setCount(item.getCount() + unsaved.getCount());
             container.removeCommitted(unsaved);
             if (inventory) {
@@ -396,8 +397,7 @@ class WorldMailItems implements MailItems {
     /** Takes {@code count} off a stack whose row stays; a negative count adds. */
     private void take(ItemContainer container, Item item, long count, List<Item> changed) {
         if (!container.changeCommitted(item, -count)) {
-            // A pending item changed outside the containers (a broken invariant); the row is already written, so
-            // only memory drops the stack.
+            // Broken invariant: the row is already written, so only memory drops the stack.
             log.error(
                     "Memory lost more of item {} than its committed row: {} left, {} to take; dropped from memory only",
                     registry.idOf(item.getObjectId()),
@@ -458,6 +458,13 @@ class WorldMailItems implements MailItems {
                 .augmentationId(item.isAugmented() ? item.getAugmentation().getAugmentationId() : null)
                 .elementals(item.elementalRows())
                 .build();
+    }
+
+    // The character's next save neither writes these rows again nor touches a row the transaction took.
+    private static void committedElsewhere(UUID characterId, Map<UUID, ItemEntity> written, Set<UUID> removed) {
+        WorldPartition.writeBehind()
+                .find(characterId)
+                .ifPresent(aggregate -> ((CharacterAggregate) aggregate).items().committedElsewhere(written, removed));
     }
 
     private static Player character(int characterHandle) {

@@ -56,7 +56,6 @@ public class Banking implements IVoicedCommandHandler {
 
                 inventory.addItem(
                         ItemProcessType.COMPENSATE, 3470, BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT, activeChar, null);
-                inventory.updateDatabase();
 
                 activeChar.sendMessage("Successfully converted " + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " "
                         + goldBarText + " into " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT + " Adena.");
@@ -77,7 +76,6 @@ public class Banking implements IVoicedCommandHandler {
 
                 inventory.addAdena(
                         ItemProcessType.COMPENSATE, BankingConfig.BANKING_SYSTEM_ADENA_COUNT, activeChar, null);
-                inventory.updateDatabase();
 
                 activeChar.sendMessage("Successfully converted " + BankingConfig.BANKING_SYSTEM_ADENA_COUNT
                         + " Adena to " + BankingConfig.BANKING_SYSTEM_GOLDBAR_COUNT + " " + goldBarText + ".");

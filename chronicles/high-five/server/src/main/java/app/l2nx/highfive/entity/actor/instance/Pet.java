@@ -26,6 +26,8 @@
  */
 package app.l2nx.highfive.entity.actor.instance;
 
+import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
+
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -35,6 +37,7 @@ import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
+import app.l2nx.highfive.data.sql.StoredEffectRows;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -73,18 +76,16 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.pet.model.PetRow;
-import app.l2nx.highfive.repository.pet.model.SummonEffectRow;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
+import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map.Entry;
-import java.util.Optional;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 @Slf4j
 @SingleWriter
@@ -701,21 +702,13 @@ public class Pet extends Summon {
     }
 
     private static Pet restore(Item control, NpcTemplate template, Player owner) {
-        final Optional<PetRow> stored;
-        try {
-            stored = CharSummonTable.getInstance().findPet(control.getObjectId());
-        } catch (DataAccessException e) {
-            log.warn("Could not restore pet data for owner: {} - {}", owner, e.getMessage(), e);
-            return null;
-        }
-
-        if (stored.isEmpty()) {
+        final PetEntity row = control.getPet();
+        if (row == null) {
             return template.isType("BabyPet")
                     ? new BabyPet(template, owner, control)
                     : new Pet(template, owner, control);
         }
 
-        final PetRow row = stored.get();
         final Pet pet = template.isType("BabyPet")
                 ? new BabyPet(template, owner, control, (byte) row.level())
                 : new Pet(template, owner, control, (byte) row.level());
@@ -771,36 +764,68 @@ public class Pet extends Summon {
             restoreSummon = false;
         }
 
-        try {
-            CharSummonTable.getInstance()
-                    .savePet(PetRow.builder()
-                            .controlItemId(controlObjectId)
-                            .ownerId(getOwner().getObjectId())
-                            .name(getName())
-                            .level(getStat().getLevel())
-                            .currentHp((int) Math.round(getStatus().getCurrentHp()))
-                            .currentMp((int) Math.round(getStatus().getCurrentMp()))
-                            .exp(getStat().getExp())
-                            .sp(getStat().getSp())
-                            .fed(currentFed)
-                            .restore(restoreSummon)
-                            .build());
-
-            respawned = true;
-            if (restoreSummon) {
-                CharSummonTable.getInstance().getPets().put(getOwner().getObjectId(), getControlObjectId());
-            } else {
-                CharSummonTable.getInstance().getPets().remove(getOwner().getObjectId());
-            }
-        } catch (DataAccessException e) {
-            log.error("Failed to store Pet [ObjectId: {}] data", getObjectId(), e);
+        final Item itemInst = getControlItem();
+        if (itemInst != null) {
+            itemInst.setPet(petRow(itemInst.getPet()));
         }
 
-        final Item itemInst = getControlItem();
+        respawned = true;
+        if (restoreSummon) {
+            CharSummonTable.getInstance().getPets().put(getOwner().getObjectId(), getControlObjectId());
+        } else {
+            CharSummonTable.getInstance().getPets().remove(getOwner().getObjectId());
+        }
+
         if ((itemInst != null) && (itemInst.getEnchantLevel() != getStat().getLevel())) {
             itemInst.setEnchantLevel(getStat().getLevel());
-            itemInst.updateDatabase();
         }
+    }
+
+    /**
+     * The summoned pet's state onto its control item, for each save of its master: the master's last save comes before
+     * the pet leaves.
+     *
+     * @param now the game time of the master's save
+     */
+    public void keepOnControlItem(long now) {
+        WorldPartition.checkOwner();
+        final Item control = getControlItem();
+        if (control == null) {
+            return;
+        }
+
+        final PetEntity row = petRow(control.getPet());
+        control.setPet(PlayerConfig.SUMMON_STORE_SKILL_COOLTIME ? withSkillSaves(row, effectsToStore(now), now) : row);
+    }
+
+    private static PetEntity withSkillSaves(PetEntity pet, Map<Skill, StoredEffect> effects, long now) {
+        final List<PetSkillSave> saves = new ArrayList<>(effects.size());
+        effects.forEach((skill, stored) -> saves.add(PetSkillSave.builder()
+                .skillId(skill.getId())
+                .skillLevel(skill.getLevel())
+                .endsAtGameMs(StoredEffectRows.endsAt(stored, now))
+                .tickOriginGameMs(StoredEffectRows.tickOrigin(stored, now))
+                .build()));
+        return pet.toBuilder()
+                .skillSaves(saves)
+                .effectsSavedAtGameMs(saves.isEmpty() ? null : now)
+                .build();
+    }
+
+    // The control item carries the pet into its master's save; the skill saves kept stay until the pet stores its own.
+    private PetEntity petRow(PetEntity kept) {
+        return PetEntity.builder()
+                .name(textOrNull(getName()))
+                .level(getStat().getLevel())
+                .currentHp((int) Math.round(getStatus().getCurrentHp()))
+                .currentMp((int) Math.round(getStatus().getCurrentMp()))
+                .exp(getStat().getExp())
+                .sp(getStat().getSp())
+                .fed(currentFed)
+                .restore(restoreSummon)
+                .skillSaves(kept == null ? List.of() : kept.skillSaves())
+                .effectsSavedAtGameMs(kept == null ? null : kept.effectsSavedAtGameMs())
+                .build();
     }
 
     @Override
@@ -812,26 +837,14 @@ public class Pet extends Summon {
 
         SummonEffectTable.getInstance().clearPetEffects(getControlObjectId());
 
-        final List<SummonEffectRow> rows = new ArrayList<>();
-        if (storeEffects) {
-            for (Entry<Skill, StoredEffect> entry : effectsToStore().entrySet()) {
-                final Skill skill = entry.getKey();
-                final StoredEffect stored = entry.getValue();
-                rows.add(SummonEffectRow.builder()
-                        .skillId(skill.getId())
-                        .skillLevel(skill.getLevel())
-                        .remainingMillis(stored.remainingMillis())
-                        .tickPhaseMillis(stored.tickPhaseMillis())
-                        .build());
+        final long now = ClockBridge.gameMillis();
+        final Map<Skill, StoredEffect> effects = storeEffects ? effectsToStore(now) : Map.of();
+        effects.forEach(
+                (skill, stored) -> SummonEffectTable.getInstance().addPetEffect(getControlObjectId(), skill, stored));
 
-                SummonEffectTable.getInstance().addPetEffect(getControlObjectId(), skill, stored);
-            }
-        }
-
-        try {
-            CharSummonTable.getInstance().savePetEffects(controlObjectId, rows);
-        } catch (DataAccessException e) {
-            log.warn("Could not store pet effect data: ", e);
+        final Item control = getControlItem();
+        if (control != null) {
+            control.setPet(withSkillSaves(control.getPet() == null ? petRow(null) : control.getPet(), effects, now));
         }
     }
 
@@ -839,24 +852,26 @@ public class Pet extends Summon {
     public void restoreEffects() {
         WorldPartition.checkOwner();
         try {
-            if (!SummonEffectTable.getInstance().containsPetId(getControlObjectId())) {
-                for (SummonEffectRow row : CharSummonTable.getInstance().findPetEffects(controlObjectId)) {
-                    final Skill skill = SkillData.getInstance().getSkill(row.skillId(), row.skillLevel());
-                    if (skill == null) {
-                        continue;
-                    }
-
-                    if (skill.hasEffects(EffectScope.GENERAL)) {
-                        CharSummonTable.toStoredEffect(row, controlObjectId)
-                                .ifPresent(stored -> SummonEffectTable.getInstance()
-                                        .addPetEffect(getControlObjectId(), skill, stored));
+            final Item control = getControlItem();
+            final PetEntity kept = control == null ? null : control.getPet();
+            if (kept != null) {
+                if (!SummonEffectTable.getInstance().containsPetId(getControlObjectId())) {
+                    for (PetSkillSave save : kept.skillSaves()) {
+                        final Skill skill = SkillData.getInstance().getSkill(save.skillId(), save.skillLevel());
+                        if ((skill != null) && skill.hasEffects(EffectScope.GENERAL)) {
+                            CharSummonTable.toStoredEffect(save, kept.effectsSavedAtGameMs(), controlObjectId)
+                                    .ifPresent(stored -> SummonEffectTable.getInstance()
+                                            .addPetEffect(getControlObjectId(), skill, stored));
+                        }
                     }
                 }
-            }
 
-            CharSummonTable.getInstance().deletePetEffects(controlObjectId);
-        } catch (DataAccessException e) {
-            log.warn("Could not restore {} active effect data: {}", this, e.getMessage(), e);
+                // Applied now: the next save drops the rows, so a later summon does not apply them again.
+                control.setPet(kept.toBuilder()
+                        .skillSaves(List.of())
+                        .effectsSavedAtGameMs(null)
+                        .build());
+            }
         } finally {
             SummonEffectTable.getInstance().applyPetEffects(this, getControlObjectId());
         }
@@ -1073,9 +1088,7 @@ public class Pet extends Summon {
         final Item controlItem = getControlItem();
         if (controlItem != null) {
             if (controlItem.getCustomType2() == (name == null ? 1 : 0)) {
-                // Name not set yet.
                 controlItem.setCustomType2(name != null ? 1 : 0);
-                controlItem.updateDatabase();
 
                 final Player owner = getOwner();
                 if (owner != null) {

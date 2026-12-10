@@ -875,6 +875,7 @@ public class SevenSigns {
             currPlayerData.set("cabal", getCabalShortName(chosenCabal));
             currPlayerData.set("seal", chosenSeal);
             signsPlayerData.put(objectId, currPlayerData);
+            saveSevenSignsData(objectId);
         } else {
             currPlayerData = new StatSet();
             currPlayerData.set("charId", objectId);
@@ -888,11 +889,7 @@ public class SevenSigns {
             signsPlayerData.put(objectId, currPlayerData);
 
             // Update data in database, as we have a new player signing up.
-            try {
-                participantRepository.save(toParticipant(currPlayerData));
-            } catch (DataAccessException e) {
-                log.error("Failed to save data: {}", e.getMessage(), e);
-            }
+            saveSevenSignsData(objectId);
         }
 
         // Increasing Seal total score for the player chosen Seal.
@@ -925,8 +922,8 @@ public class SevenSigns {
         currPlayer.set("ancient_adena_amount", 0);
         if (removeReward) {
             signsPlayerData.put(objectId, currPlayer);
+            saveSevenSignsData(objectId);
             if (!FeatureConfig.ALT_SEVENSIGNS_LAZY_UPDATE) {
-                saveSevenSignsData(objectId);
                 saveSevenSignsStatus();
             }
         }
@@ -973,8 +970,8 @@ public class SevenSigns {
             }
         }
 
+        saveSevenSignsData(objectId);
         if (!FeatureConfig.ALT_SEVENSIGNS_LAZY_UPDATE) {
-            saveSevenSignsData(objectId);
             saveSevenSignsStatus();
         }
 

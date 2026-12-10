@@ -8,11 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -33,16 +31,16 @@ import org.springframework.dao.DataAccessResourceFailureException;
 @ResourceLock(WorldLoopExtension.LOCK)
 class AbstractVariablesTest {
     private static final class RecordingVariables extends AbstractVariables {
-        final List<Map<String, String>> persisted = new ArrayList<>();
+        final List<Map<String, Object>> persisted = new ArrayList<>();
         boolean failing;
 
         @Override
-        protected void persist(Set<String> deleted, Map<String, String> changed) {
+        protected void persist() {
             if (failing) {
                 throw new DataAccessResourceFailureException("save failed");
             }
 
-            persisted.add(changed);
+            persisted.add(Map.copyOf(allValues()));
         }
 
         @Override
@@ -77,7 +75,7 @@ class AbstractVariablesTest {
             });
 
             assertThat(actual).isTrue();
-            assertThat(variables.persisted).containsExactly(Map.of("a", "1"));
+            assertThat(variables.persisted).containsExactly(Map.of("a", 1));
         }
 
         @Test
@@ -94,40 +92,7 @@ class AbstractVariablesTest {
 
             assertThat(actual).isFalse();
             assertThat(retried).isTrue();
-            assertThat(variables.persisted).containsExactly(Map.of("a", "1"));
-        }
-    }
-
-    @Nested
-    class StoreMe {
-        @Test
-        void storeMe_shouldPersistNothingAtOnce_whenASaveIsAlreadyScheduled() {
-            final RecordingVariables variables = variables();
-
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                variables.set("a", 1);
-                variables.storeMe();
-                variables.set("b", 2);
-                return variables.storeMe();
-            });
-
-            assertThat(actual).isTrue();
-            assertThat(variables.persisted).isEmpty();
-        }
-
-        @Test
-        void storeMe_shouldPersistTheLaterChangesWithTheScheduledSave_whenASaveIsAlreadyScheduled() {
-            final RecordingVariables variables = variables();
-            WorldLoopExtension.runInPass(() -> {
-                variables.set("a", 1);
-                variables.storeMe();
-                variables.set("b", 2);
-                variables.storeMe();
-            });
-
-            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
-
-            assertThat(variables.persisted).containsExactly(Map.of("a", "1", "b", "2"));
+            assertThat(variables.persisted).containsExactly(Map.of("a", 1));
         }
     }
 
@@ -177,23 +142,12 @@ class AbstractVariablesTest {
     @Nested
     class ChangeTracking {
         @Test
-        void set_shouldMarkTheVariableAdded_whenItIsNew() {
+        void set_shouldMarkAChange() {
             final AbstractVariables variables = saved(Map.of());
 
             WorldLoopExtension.runInPass(() -> variables.set("NEW", 1));
 
             assertThat(WorldLoopExtension.callInPass(variables::hasChanges)).isTrue();
-            assertThat(WorldLoopExtension.callInPass(variables::changedValues)).containsExactly(Map.entry("NEW", "1"));
-            assertThat(WorldLoopExtension.callInPass(variables::deletedNames)).isEmpty();
-        }
-
-        @Test
-        void set_shouldMarkTheVariableModified_whenItIsStored() {
-            final AbstractVariables variables = saved(Map.of("KEPT", "1", "OLD", "2"));
-
-            WorldLoopExtension.runInPass(() -> variables.set("OLD", 3));
-
-            assertThat(WorldLoopExtension.callInPass(variables::changedValues)).containsExactly(Map.entry("OLD", "3"));
         }
 
         @Test
@@ -201,66 +155,17 @@ class AbstractVariablesTest {
             final AbstractVariables variables = saved(Map.of("OLD", "1"));
 
             assertThat(WorldLoopExtension.callInPass(variables::hasChanges)).isFalse();
-            assertThat(WorldLoopExtension.callInPass(variables::changedValues)).isEmpty();
         }
 
         @Test
-        void remove_shouldMarkTheVariableDeleted_whenItIsStored() {
+        void remove_shouldMarkAChange() {
             final AbstractVariables variables = saved(Map.of("OLD", "1"));
 
-            WorldLoopExtension.runInPass(() -> {
-                variables.set("OLD", 2);
-                variables.remove("OLD");
-            });
+            WorldLoopExtension.runInPass(() -> variables.remove("OLD"));
 
-            assertThat(WorldLoopExtension.callInPass(variables::deletedNames)).containsExactly("OLD");
-            assertThat(WorldLoopExtension.callInPass(variables::changedValues)).isEmpty();
+            assertThat(WorldLoopExtension.callInPass(variables::hasChanges)).isTrue();
             assertThat(WorldLoopExtension.callInPass(() -> variables.hasVariable("OLD")))
                     .isFalse();
-        }
-
-        @Test
-        void remove_shouldLeaveNothingToSave_whenTheVariableWasAddedSinceTheSave() {
-            final AbstractVariables variables = saved(Map.of());
-
-            WorldLoopExtension.runInPass(() -> {
-                variables.set("NEW", 1);
-                variables.remove("NEW");
-            });
-
-            assertThat(WorldLoopExtension.callInPass(variables::deletedNames)).isEmpty();
-            assertThat(WorldLoopExtension.callInPass(variables::changedValues)).isEmpty();
-        }
-
-        @Test
-        void markSaved_shouldClearTheChanges() {
-            final AbstractVariables variables = saved(Map.of("OLD", "1"));
-
-            WorldLoopExtension.runInPass(() -> {
-                variables.set("NEW", 1);
-                variables.remove("OLD");
-                variables.markSaved();
-            });
-
-            assertThat(WorldLoopExtension.callInPass(variables::hasChanges)).isFalse();
-            assertThat(WorldLoopExtension.callInPass(variables::changedValues)).isEmpty();
-            assertThat(WorldLoopExtension.callInPass(variables::deletedNames)).isEmpty();
-        }
-
-        @Test
-        void changedValues_shouldKeepTheOrderTheVariablesWereAddedIn() {
-            final AbstractVariables variables = saved(Map.of());
-
-            WorldLoopExtension.runInPass(() -> {
-                variables.set("C", 1);
-                variables.set("A", 2);
-                variables.set("B", 3);
-            });
-
-            assertThat(WorldLoopExtension.callInPass(variables::changedValues))
-                    .containsExactly(Map.entry("C", "1"), Map.entry("A", "2"), Map.entry("B", "3"));
-            assertThat(WorldLoopExtension.callInPass(variables::allValues).keySet())
-                    .containsExactly("C", "A", "B");
         }
     }
 
@@ -336,7 +241,6 @@ class AbstractVariablesTest {
 
             assertThat(WorldLoopExtension.callInPass(() -> variables.hasVariable("A")))
                     .isFalse();
-            assertThat(WorldLoopExtension.callInPass(variables::deletedNames)).containsExactly("A");
         }
     }
 }

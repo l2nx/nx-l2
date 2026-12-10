@@ -1212,15 +1212,13 @@ public class IceQueensCastleBattle extends InstanceScript {
                     party.broadcastPacket(sm);
                     return false;
                 } else if (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance()
-                                .getInstanceTime(channelMember.getObjectId(), TEMPLATE_ID_EASY)) {
+                        < InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID_EASY)) {
                     final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
                     sm.addPcName(channelMember);
                     party.broadcastPacket(sm);
                     return false;
                 } else if (ClockBridge.wallMillis()
-                        < InstanceManager.getInstance()
-                                .getInstanceTime(channelMember.getObjectId(), TEMPLATE_ID_HARD)) {
+                        < InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID_HARD)) {
                     final SystemMessage sm = new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET);
                     sm.addPcName(channelMember);
                     party.broadcastPacket(sm);

@@ -34,12 +34,11 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreManageListBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 
-/**
- * @version $Revision: 1.2.2.1.2.5 $ $Date: 2005/03/27 15:29:30 $ CPU Disasm Packets: ddhhQQ cddb
- */
 public class SetPrivateStoreListBuy extends ClientPacket {
-    private static final int BATCH_LENGTH = 40; // length of the one item
+    private static final int BATCH_LENGTH = 40;
 
     private Item[] items = null;
 
@@ -51,13 +50,15 @@ public class SetPrivateStoreListBuy extends ClientPacket {
         }
 
         items = new Item[count];
+        // The client merges a repeated template into one entry: a repeat is crafted input.
+        final IntSet listed = new IntOpenHashSet(count);
         for (int i = 0; i < count; i++) {
             final int itemId = readInt();
-            readInt(); // TODO analyse this
+            readInt(); // Unk
 
             final long cnt = readLong();
             final long price = readLong();
-            if ((itemId < 1) || (cnt < 1) || (price < 0)) {
+            if ((itemId < 1) || (cnt < 1) || (price < 0) || !listed.add(itemId)) {
                 items = null;
                 return;
             }
@@ -114,7 +115,6 @@ public class SetPrivateStoreListBuy extends ClientPacket {
         final TradeList tradeList = player.getBuyList();
         tradeList.clear();
 
-        // Check maximum number of allowed slots for pvt shops.
         if (items.length > player.getPrivateBuyStoreLimit()) {
             player.sendPacket(new PrivateStoreManageListBuy(player));
             player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
@@ -145,7 +145,6 @@ public class SetPrivateStoreListBuy extends ClientPacket {
             }
         }
 
-        // Check for available funds.
         if (totalCost > player.getAdena()) {
             player.sendPacket(new PrivateStoreManageListBuy(player));
             player.sendPacket(

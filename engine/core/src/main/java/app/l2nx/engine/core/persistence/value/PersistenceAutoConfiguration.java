@@ -5,6 +5,8 @@
 package app.l2nx.engine.core.persistence.value;
 
 import app.l2nx.engine.core.clock.GameClock;
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.aggregate.PersistenceProperties;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Metrics;
@@ -16,14 +18,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration;
 import org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * Value transactions exist only in a server with a database; one without (a test context) starts without them. The
- * submitter and the background queries need a scheduler too, to ask the database again after it gave no answer.
+ * Value transactions and write-behind saves need a database; a context without one (a test) starts without them. The
+ * submitter and background queries also need a scheduler, to ask again after no answer.
  */
 @AutoConfiguration(
         after = {TaskExecutionAutoConfiguration.class, TaskSchedulingAutoConfiguration.class},
@@ -31,6 +34,7 @@ import org.springframework.transaction.PlatformTransactionManager;
             "org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration",
             "org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration"
         })
+@EnableConfigurationProperties(PersistenceProperties.class)
 public class PersistenceAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
@@ -69,5 +73,19 @@ public class PersistenceAutoConfiguration {
             @Qualifier(TaskExecutionAutoConfiguration.APPLICATION_TASK_EXECUTOR_BEAN_NAME) Executor executor,
             TaskScheduler scheduler) {
         return new BackgroundQueries(executor, scheduler);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(
+            value = {JdbcTemplate.class, PlatformTransactionManager.class},
+            name = TaskExecutionAutoConfiguration.APPLICATION_TASK_EXECUTOR_BEAN_NAME)
+    public AggregateWriter aggregateWriter(
+            JdbcTemplate jdbcTemplate,
+            PlatformTransactionManager transactionManager,
+            @Qualifier(TaskExecutionAutoConfiguration.APPLICATION_TASK_EXECUTOR_BEAN_NAME) Executor executor,
+            ObjectProvider<MeterRegistry> registry) {
+        return new AggregateWriter(
+                jdbcTemplate, transactionManager, executor, registry.getIfAvailable(() -> Metrics.globalRegistry));
     }
 }

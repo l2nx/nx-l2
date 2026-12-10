@@ -6,7 +6,10 @@ package app.l2nx.highfive.entity.residences;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -19,12 +22,18 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
 import app.l2nx.highfive.repository.residence.model.ClanHallState;
 import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -173,6 +182,40 @@ class AuctionableHallTest {
 
             assertThat(actual).isEqualTo(PAID_UNTIL);
             verifyNoInteractions(states, functions);
+        }
+    }
+
+    @Nested
+    class ChargeFee {
+        @Test
+        void chargeFee_shouldTakeTheLeaseAndMarkTheHallPaid_inOneMove() {
+            final int clanId = 268_435_459;
+            final Clan clan = mock(Clan.class);
+            final ItemContainer warehouse = mock(ItemContainer.class);
+            when(clan.getId()).thenReturn(clanId);
+            when(clan.getWarehouse()).thenReturn(warehouse);
+            when(warehouse.getAdena()).thenReturn(200_000L);
+            when(ClanTable.getInstance().getClan(clanId)).thenReturn(clan);
+            final List<String> actual = new ArrayList<>();
+            when(warehouse.destroyItemByItemId(
+                            eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(100_000L), any(), any()))
+                    .thenAnswer(_ -> {
+                        actual.add("lease taken, moving "
+                                + WorldPartition.writeBehind().isMoving());
+                        return null;
+                    });
+            doAnswer(_ -> actual.add(
+                            "hall paid, moving " + WorldPartition.writeBehind().isMoving()))
+                    .when(states)
+                    .save(any());
+
+            final StatSet due = hallOwnedBy(clanId);
+            due.set("paidUntil", ClockBridgeExtension.WALL_START.toEpochMilli());
+
+            WorldLoopExtension.runInPass(() -> new AuctionableHall(due));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(actual).containsExactly("lease taken, moving true", "hall paid, moving false");
         }
     }
 }

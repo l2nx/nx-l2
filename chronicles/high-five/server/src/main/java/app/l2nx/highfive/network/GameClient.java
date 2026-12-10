@@ -44,15 +44,17 @@ import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.network.channel.Connections;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Consumer;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 
 /**
  * Legacy facade of one game connection. The session drain, the login link and every sending thread reach it, so the
@@ -202,7 +204,7 @@ public class GameClient {
             return;
         }
         port().legacy(packet);
-        // TODO (#73): move the send-time side effects of a legacy packet into the slice's handlers when it is ported.
+        // TODO: move the send-time side effects of a legacy packet into the slice's handlers when it is ported (#73).
         packet.runImpl(player);
     }
 
@@ -211,77 +213,87 @@ public class GameClient {
     }
 
     /**
-     * @return the deletion answer:
-     *         <li>-1: Error: No char was found for such charslot, caught exception, etc...
+     * Holds the session until the deletion time is written, so the list shown after the answer and the next command
+     * see it.
+     *
+     * @param answered on the world loop, the deletion answer:
+     *         <li>-1: Error: No char was found for such charslot, the time was not written, etc...
      *         <li>0: character is not member of any clan, proceed with deletion
      *         <li>1: character is member of a clan, but not clan leader
      *         <li>2: character is clan leader
      *         <li>3: character is loaded, such as an offline trader of the account, and stays
      */
-    public byte markToDeleteChar(int characterSlot) {
-        final int objectId = getObjectIdForSlot(characterSlot);
-        if (objectId < 0) {
-            return -1;
+    public void markToDeleteChar(int characterSlot, Consumer<Byte> answered) {
+        final CharacterSummary character = selection(characterSlot, "delete");
+        if (character == null) {
+            answered.accept((byte) -1);
+            return;
         }
+        final int objectId = character.objectId();
         // A character in memory, such as an offline trader of the account, would save its row over the mark.
         if (OfflineRows.isLoaded(objectId)) {
             log.info("Character {} of {} is not deleted: it is loaded", objectId, this);
-            return 3;
-        }
-
-        try {
-            byte answer = 0;
-            final int clanId = PlayerPersistenceManager.getInstance().findClanId(objectId);
-            if (clanId != 0) {
-                final Clan clan = ClanTable.getInstance().getClan(clanId);
-                if (clan == null) {
-                    answer = 0;
-                } else if (clan.getLeaderId() == objectId) {
-                    answer = 2;
-                } else {
-                    answer = 1;
-                }
-            }
-
-            if (answer == 0) {
-                if (PlayerConfig.DELETE_DAYS == 0) {
-                    // Due at once: a deletion the mail refuses is retried when the character list is shown next.
-                    PlayerPersistenceManager.getInstance().updateDeleteTime(objectId, ClockBridge.wallMillis());
-                    deleteCharByObjId(objectId);
-                } else {
-                    PlayerPersistenceManager.getInstance()
-                            .updateDeleteTime(
-                                    objectId, ClockBridge.wallMillis() + (PlayerConfig.DELETE_DAYS * 86400000L));
-                }
-
-                ACCOUNTING_LOG.info("Delete, {}, {}", objectId, this);
-            }
-
-            return answer;
-        } catch (DataAccessException e) {
-            log.error("Error updating delete time of character.", e);
-            return -1;
-        }
-    }
-
-    public void restore(int characterSlot) {
-        final int objectId = getObjectIdForSlot(characterSlot);
-        if (objectId < 0) {
+            answered.accept((byte) 3);
             return;
         }
+        final byte clanAnswer = clanAnswer(objectId, character.clanId());
+        if (clanAnswer != 0) {
+            answered.accept(clanAnswer);
+            return;
+        }
+
+        final Instant deleteAt = ClockBridge.wallClock().instant().plus(Duration.ofDays(PlayerConfig.DELETE_DAYS));
+        session().hold();
+        PlayerPersistenceManager.getInstance().updateDeleteTime(objectId, deleteAt, written -> {
+            // Released before the answer: the list it shows holds the session again.
+            session().release();
+            if (!written) {
+                answered.accept((byte) -1);
+                return;
+            }
+            if (PlayerConfig.DELETE_DAYS == 0) {
+                // Due at once: a deletion the mail refuses is retried when the character list is shown next.
+                deleteCharByObjId(objectId);
+            }
+            ACCOUNTING_LOG.info("Delete, {}, {}", objectId, this);
+            answered.accept((byte) 0);
+        });
+    }
+
+    // The clan of a character that is not loaded is in its selection row; the clan in memory tells whether it still is.
+    private static byte clanAnswer(int objectId, int clanId) {
+        final Clan clan = (clanId == 0) ? null : ClanTable.getInstance().getClan(clanId);
+        if ((clan == null) || !clan.isMember(objectId)) {
+            return 0;
+        }
+        return (byte) ((clan.getLeaderId() == objectId) ? 2 : 1);
+    }
+
+    /**
+     * Holds the session until the deletion time is cleared, like {@link #markToDeleteChar}.
+     */
+    public void restore(int characterSlot, Runnable done) {
+        final CharacterSummary character = selection(characterSlot, "restore");
+        if (character == null) {
+            done.run();
+            return;
+        }
+        final int objectId = character.objectId();
         // The protocol has no restore failure: the list shown next still counts the character down to deletion.
         if (OfflineRows.isLoaded(objectId)) {
             log.info("Character {} of {} is not restored: it is loaded", objectId, this);
+            done.run();
             return;
         }
 
-        try {
-            PlayerPersistenceManager.getInstance().updateDeleteTime(objectId, 0);
-        } catch (DataAccessException e) {
-            log.error("Error restoring character.", e);
-        }
-
-        ACCOUNTING_LOG.info("Restore, {}, {}", objectId, this);
+        session().hold();
+        PlayerPersistenceManager.getInstance().updateDeleteTime(objectId, null, written -> {
+            session().release();
+            if (written) {
+                ACCOUNTING_LOG.info("Restore, {}, {}", objectId, this);
+            }
+            done.run();
+        });
     }
 
     public static void deleteCharByObjId(int objectId) {
@@ -305,17 +317,12 @@ public class GameClient {
         return ((slots == null) || (slot < 0) || (slot >= slots.size())) ? null : slots.get(slot);
     }
 
-    private int getObjectIdForSlot(int characterSlot) {
-        final CharacterSummary info = getCharSelection(characterSlot);
-        if (info == null) {
-            log.warn(
-                    "{} tried to delete Character in slot {} but no characters exits at that slot.",
-                    toString(),
-                    characterSlot);
-            return -1;
+    private CharacterSummary selection(int characterSlot, String action) {
+        final CharacterSummary character = getCharSelection(characterSlot);
+        if (character == null) {
+            log.warn("{} tried to {} the character in slot {}, but the slot is empty", this, action, characterSlot);
         }
-
-        return info.objectId();
+        return character;
     }
 
     public void setClientTracert(int[][] tracert) {

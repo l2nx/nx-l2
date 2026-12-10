@@ -4,15 +4,21 @@
  */
 package app.l2nx.highfive.partition;
 
+import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.highfive.GameServer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+/**
+ * Stops before the world: no client input reaches the world after its shutdown saves, while the connections stay open
+ * for the shutdown's farewell.
+ */
 @Component
 @RequiredArgsConstructor
 class GamePortLifecycle implements SmartLifecycle {
     private final GameServer gameServer;
+    private final SessionFactory sessions;
     private volatile boolean running;
 
     @Override
@@ -26,6 +32,7 @@ class GamePortLifecycle implements SmartLifecycle {
         try {
             gameServer.stopPort();
         } finally {
+            sessions.stopInput();
             running = false;
         }
     }

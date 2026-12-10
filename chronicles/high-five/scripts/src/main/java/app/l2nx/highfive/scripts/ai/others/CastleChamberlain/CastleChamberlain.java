@@ -57,6 +57,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultI
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedSetting;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -730,8 +731,10 @@ public class CastleChamberlain extends Script {
                     final long amount = (st.hasMoreTokens()) ? Long.parseLong(st.nextToken()) : 0;
                     if ((amount > 0) && (amount < PlayerConfig.MAX_ADENA)) {
                         if (player.getAdena() >= amount) {
-                            takeItems(player, Inventory.ADENA_ID, amount);
-                            castle.addToTreasuryNoTax(amount);
+                            WorldPartition.writeBehind().move(() -> {
+                                takeItems(player, Inventory.ADENA_ID, amount);
+                                castle.addToTreasuryNoTax(amount);
+                            });
                         } else {
                             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                         }
@@ -747,8 +750,10 @@ public class CastleChamberlain extends Script {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT)) {
                     final long amount = (st.hasMoreTokens()) ? Long.parseLong(st.nextToken()) : 0;
                     if (amount <= castle.getTreasury()) {
-                        castle.addToTreasuryNoTax((-1) * amount);
-                        giveAdena(player, amount, false);
+                        WorldPartition.writeBehind().move(() -> {
+                            castle.addToTreasuryNoTax((-1) * amount);
+                            giveAdena(player, amount, false);
+                        });
                         htmltext = "chamberlain-01.html";
                     } else {
                         final NpcHtmlMessage html = getHtmlPacket(player, npc, "castlenotenoughbalance.html");

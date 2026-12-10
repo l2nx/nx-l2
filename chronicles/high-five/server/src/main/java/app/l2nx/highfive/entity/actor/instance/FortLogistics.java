@@ -71,8 +71,10 @@ public class FortLogistics extends Merchant {
                 final Clan clan = player.getClan();
                 final int blood = clan.getBloodOathCount();
                 if (blood > 0) {
-                    player.addItem(ItemProcessType.QUEST, 9910, blood, this, true);
-                    clan.resetBloodOathCount();
+                    WorldPartition.writeBehind().move(() -> {
+                        player.addItem(ItemProcessType.QUEST, 9910, blood, this, true);
+                        clan.resetBloodOathCount();
+                    });
                     html.setFile(player, "data/html/fortress/logistics-blood.htm");
                 } else {
                     html.setFile(player, "data/html/fortress/logistics-noblood.htm");

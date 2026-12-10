@@ -7,12 +7,13 @@ package app.l2nx.highfive.character.repository;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
+import app.l2nx.highfive.repository.account.model.AccountVariable;
 import app.l2nx.highfive.repository.character.CharacterHennaRepository;
+import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterMacroRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
@@ -30,31 +31,49 @@ import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTeleportBookmarkRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
-import app.l2nx.highfive.repository.character.model.CharacterRow;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
+import app.l2nx.highfive.repository.character.model.CharacterPremium;
+import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
+import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
-import app.l2nx.highfive.repository.item.model.ItemElemental;
-import app.l2nx.highfive.repository.item.model.StoredItem;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
+import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
+import app.l2nx.highfive.repository.offline.OfflineTradeItemRepository;
+import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
+import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
+import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
 public class StoredCharacterRepository {
+    private static final Set<ItemLocation> HELD_LOCATIONS = Set.of(
+            ItemLocation.INVENTORY,
+            ItemLocation.PAPERDOLL,
+            ItemLocation.WAREHOUSE,
+            ItemLocation.FREIGHT,
+            ItemLocation.PET,
+            ItemLocation.PET_EQUIP);
+
     private final CharacterRepository characters;
     private final CharacterSubclassRepository subclasses;
     private final CharacterSkillRepository skills;
@@ -78,9 +97,13 @@ public class StoredCharacterRepository {
     private final CharacterContactRepository contacts;
     private final CharacterRelationRepository relations;
     private final ItemRepository items;
-    private final ItemAugmentationRepository augmentations;
-    private final ItemElementalRepository elementals;
-    private final ItemVariableRepository itemVariables;
+    private final CharacterSummonRepository summons;
+    private final SummonSkillSaveRepository summonSkillSaves;
+    private final CharacterInstanceTimeRepository instanceTimes;
+    private final OfflineTradeRepository offlineTrades;
+    private final OfflineTradeItemRepository offlineTradeItems;
+    private final CharacterOfflinePlaySettingRepository offlinePlaySettings;
+    private final CharacterOfflinePlayPartyMemberRepository offlinePlayPartyMembers;
 
     public Optional<StoredCharacter> find(UUID characterId) {
         return characters.findById(characterId).map(character -> read(characterId, character));
@@ -90,67 +113,102 @@ public class StoredCharacterRepository {
         characters.updateOnlineStatus(characterId, status, at);
     }
 
-    private StoredCharacter read(UUID characterId, CharacterRow character) {
+    private StoredCharacter read(UUID characterId, CharacterEntity character) {
         final UUID accountId = character.accountId();
-        final List<CharacterSubclass> classes = subclasses.findAll(characterId);
+        final Optional<CharacterRebirth> rebirth = rebirths.findById(characterId);
+        final List<CharacterSubclass> classes = subclasses.findAllByCharacterId(characterId);
         final int classIndex = StoredCharacter.activeClassIndex(character, classes);
-        final UnaryOperator<StoredItem> attributes = attributes(characterId);
+        final List<ItemEntity> held = items.findOwned(characterId, HELD_LOCATIONS);
         return StoredCharacter.builder()
                 .characterId(characterId)
                 .character(character)
                 .subclasses(classes)
                 .classIndex(classIndex)
                 .otherCharacters(characters.findOtherNames(accountId, characterId))
-                .inventory(withAttributes(
-                        items.findStored(characterId, ItemLocation.INVENTORY, ItemLocation.PAPERDOLL), attributes))
-                .warehouse(withAttributes(items.findStored(characterId, ItemLocation.WAREHOUSE), attributes))
-                .freight(withAttributes(items.findStored(characterId, ItemLocation.FREIGHT), attributes))
-                .skills(skills.findAll(characterId, classIndex))
-                .macros(macros.findAll(characterId))
-                .shortcuts(shortcuts.findStored(characterId, classIndex))
-                .hennas(hennas.findAll(characterId, classIndex))
-                .bookmarks(bookmarks.findAll(characterId))
-                .recipes(recipes.findAll(characterId))
-                .recipeShop(PlayerConfig.STORE_RECIPE_SHOPLIST ? recipeShop.findAll(characterId) : List.of())
-                .premiumItems(premiumItems.findByCharacter(characterId))
-                .petItems(items.hasPetItems(characterId))
-                .itemReuses(itemReuses.findStored(characterId))
+                .inventory(in(held, ItemLocation.INVENTORY, ItemLocation.PAPERDOLL))
+                .warehouse(in(held, ItemLocation.WAREHOUSE))
+                .freight(in(held, ItemLocation.FREIGHT))
+                .skills(byClass(
+                        skills.findAllByCharacterId(characterId),
+                        row -> row.id().classIndex()))
+                .skillSaves(byClass(
+                        skillSaves.findAllByCharacterId(characterId),
+                        row -> row.id().classIndex()))
+                .macros(macros.findAllByCharacterId(characterId))
+                .shortcuts(byClass(
+                        shortcuts.findAllByCharacterId(characterId),
+                        row -> row.id().classIndex()))
+                .hennas(byClass(
+                        hennas.findAllByCharacterId(characterId),
+                        row -> row.id().classIndex()))
+                .bookmarks(bookmarks.findAllByCharacterId(characterId))
+                .recipes(recipes.findAllByCharacterId(characterId))
+                .recipeShop(
+                        PlayerConfig.STORE_RECIPE_SHOPLIST ? recipeShop.findAllByCharacterId(characterId) : List.of())
+                .premiumItems(premiumItems.findAllByCharacterId(characterId))
+                .petItems(in(held, ItemLocation.PET, ItemLocation.PET_EQUIP))
+                .itemReuses(itemReuses.findAllByCharacterId(characterId))
                 .friends(relations.findTargets(characterId, RelationType.FRIEND))
                 .blocked(relations.findTargets(characterId, RelationType.BLOCK))
-                .contacts(contacts.findContactNames(characterId))
-                .variables(variables.findAll(characterId))
-                .accountVariables(
-                        accountVariables.findAllWithoutPrefix(accountId, SecondaryPasswordAuth.VARIABLE_PREFIX))
-                .rebirthSkillIds(
-                        RebirthConfig.REBIRTH_ALLOW_REBIRTH ? rebirths.findSelectedSkillIds(characterId) : List.of())
+                .contacts(contactNames(characterId))
+                .variables(variables(
+                        variables.findAllByCharacterId(characterId),
+                        row -> row.id().name(),
+                        CharacterVariable::content))
+                .accountVariables(variables(
+                        accountVariables.findAllWithoutPrefix(accountId, SecondaryPasswordAuth.VARIABLE_PREFIX),
+                        row -> row.id().name(),
+                        AccountVariable::content))
+                .rebirthCount(rebirth.map(CharacterRebirth::rebirthCount).orElse(0))
+                .rebirthSkillIds(rebirth.map(CharacterRebirth::selectedSkillIds).orElse(List.of()))
+                .summons(summons.findAllByCharacterId(characterId))
+                .summonSkillSaves(summonSkillSaves.findAllByCharacterId(characterId))
+                .instanceTimes(instanceTimes(characterId))
+                .offlineTrade(offlineTrades.findById(characterId).orElse(null))
+                .offlineTradeItems(offlineTradeItems.findAllByCharacterId(characterId))
+                .offlinePlaySettings(offlinePlaySettings.findAllByCharacterId(characterId))
+                .offlinePlayPartyMember(
+                        offlinePlayPartyMembers.findById(characterId).orElse(null))
                 .worldEntry(StoredCharacter.WorldEntry.builder()
                         .questStates(quests.findStates(characterId))
                         .questVariables(quests.findVariables(characterId))
-                        .recommendation(recommendations.find(characterId).orElse(null))
-                        .skillSaves(
-                                PlayerConfig.STORE_SKILL_COOLTIME
-                                        ? skillSaves.findAll(characterId, classIndex)
-                                        : List.of())
+                        .recommendation(recommendations.findById(characterId).orElse(null))
                         .premiumEndsAt(premiumEndsAt(characterId, accountId))
                         .transmogItemIds(transmogItemIds(characterId, accountId))
                         .build())
                 .build();
     }
 
-    // Item variables are read whatever the config: an item built from a StoredItem trusts them to be the stored ones.
-    private UnaryOperator<StoredItem> attributes(UUID characterId) {
-        final Map<UUID, Integer> augmentationIds = augmentations.findByOwner(characterId);
-        final Map<UUID, List<ItemElemental>> elementalRows = elementals.findByOwner(characterId);
-        final Map<UUID, Map<String, String>> variableRows = itemVariables.findByOwner(characterId);
-        return item -> item.toBuilder()
-                .augmentationId(augmentationIds.get(item.id()))
-                .elementals(elementalRows.getOrDefault(item.id(), List.of()))
-                .variables(variableRows.getOrDefault(item.id(), Map.of()))
-                .build();
+    // A variable stored without a value is kept by name: memory leaves it unset, so the save deletes its row.
+    private static <R> Map<String, String> variables(
+            List<R> rows, Function<R, String> name, Function<R, String> content) {
+        final Map<String, String> variables = new LinkedHashMap<>();
+        rows.forEach(row -> variables.put(name.apply(row), content.apply(row)));
+        return variables;
     }
 
-    private static List<StoredItem> withAttributes(List<StoredItem> rows, UnaryOperator<StoredItem> attributes) {
-        return rows.stream().map(attributes).toList();
+    private Map<UUID, String> contactNames(UUID characterId) {
+        final Map<UUID, String> names = new LinkedHashMap<>();
+        contacts.findContactNames(characterId)
+                .forEach(contact -> names.put(contact.contactCharacterId(), contact.name()));
+        return names;
+    }
+
+    private Map<Integer, Instant> instanceTimes(UUID characterId) {
+        return instanceTimes.findAllByCharacterId(characterId).stream()
+                .collect(Collectors.toUnmodifiableMap(
+                        row -> row.id().instanceTemplateId(), CharacterInstanceTime::reenterAt));
+    }
+
+    /** @return the rows of each class index in the order read, a class without rows absent */
+    private static <R> Map<Integer, List<R>> byClass(List<R> rows, ToIntFunction<R> classIndex) {
+        return Map.copyOf(
+                rows.stream().collect(Collectors.groupingBy(classIndex::applyAsInt, Collectors.toUnmodifiableList())));
+    }
+
+    private static List<ItemEntity> in(List<ItemEntity> items, ItemLocation... locations) {
+        final Set<ItemLocation> wanted = Set.of(locations);
+        return items.stream().filter(item -> wanted.contains(item.location())).toList();
     }
 
     private Instant premiumEndsAt(UUID characterId, UUID accountId) {
@@ -159,7 +217,7 @@ public class StoredCharacterRepository {
         }
         return (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM
                         ? accountPremiums.findEndsAt(accountId)
-                        : characterPremiums.findEndsAt(characterId))
+                        : characterPremiums.findById(characterId).map(CharacterPremium::endsAt))
                 .orElse(null);
     }
 
@@ -169,6 +227,8 @@ public class StoredCharacterRepository {
         }
         return TransmogConfig.TRANSMOG_SHARE_ACCOUNT
                 ? transmogs.findByAccount(accountId)
-                : transmogs.findByCharacter(characterId);
+                : transmogs.findAllByCharacterId(characterId).stream()
+                        .map(row -> row.id().itemTemplateId())
+                        .toList();
     }
 }

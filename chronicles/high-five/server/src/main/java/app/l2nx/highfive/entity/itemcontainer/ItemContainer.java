@@ -26,6 +26,7 @@ package app.l2nx.highfive.entity.itemcontainer;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -36,14 +37,15 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
-import app.l2nx.highfive.repository.item.model.StoredItem;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
@@ -51,6 +53,7 @@ import it.unimi.dsi.fastutil.objects.ObjectCollections;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
@@ -78,6 +81,11 @@ public abstract class ItemContainer {
     protected abstract Creature getOwner();
 
     protected abstract ItemLocation getBaseLocation();
+
+    /** The loaded character whose save writes the rows of this container; {@code null} for rows written at once. */
+    protected ItemHolding holder() {
+        return null;
+    }
 
     /** For walks that call nothing able to add or remove an item; any other walk leases a snapshot of it. */
     protected final ObjectCollection<Item> liveItems() {
@@ -239,6 +247,7 @@ public abstract class ItemContainer {
 
     public Item addItem(ItemProcessType process, Item item, Player actor, Object reference) {
         WorldPartition.checkOwner();
+        joinMove();
         Item newItem = item;
         final Item olditem = findByItemId(newItem.getId(), null, true);
 
@@ -248,7 +257,6 @@ public abstract class ItemContainer {
             olditem.setLastChange(Item.MODIFIED);
 
             ItemManager.destroyItem(process, newItem, actor, reference);
-            newItem.updateDatabase();
             newItem = olditem;
         } else {
             newItem.setOwnerId(process, getOwnerId(), actor, reference);
@@ -258,17 +266,20 @@ public abstract class ItemContainer {
             addItem(newItem);
         }
 
+        newItem.saveUnheld();
         refreshWeight();
         return newItem;
     }
 
     public Item addItem(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
         WorldPartition.checkOwner();
+        joinMove();
         Item item = findByItemId(itemId, null, true);
 
         if ((item != null) && item.isStackable()) {
             item.changeCount(process, count, actor, reference);
             item.setLastChange(Item.MODIFIED);
+            item.saveUnheld();
         } else {
             final InventoryUpdate iu = new InventoryUpdate();
             for (int i = 0; i < count; i++) {
@@ -285,6 +296,7 @@ public abstract class ItemContainer {
                 item.setEnchantLevel(template.getDefaultEnchantLevel());
 
                 addItem(item);
+                item.saveUnheld();
 
                 if ((count > 1) && (i < (count - 1))) {
                     iu.addNewItem(item);
@@ -310,7 +322,8 @@ public abstract class ItemContainer {
 
     /**
      * The count is capped at the count present. Returns {@code null} when it is not positive, the container does not
-     * hold the item, or the item is pending.
+     * hold the item, or the item is pending. The move commits whole: both holders and the rows of unheld containers in
+     * one linked save.
      */
     public Item transferItem(
             ItemProcessType process,
@@ -320,6 +333,17 @@ public abstract class ItemContainer {
             Player actor,
             Object reference) {
         WorldPartition.checkOwner();
+        return WorldPartition.writeBehind()
+                .move(() -> transfer(process, objectId, countValue, target, actor, reference));
+    }
+
+    private Item transfer(
+            ItemProcessType process,
+            int objectId,
+            long countValue,
+            ItemContainer target,
+            Player actor,
+            Object reference) {
         if ((target == null) || (countValue <= 0)) {
             return null;
         }
@@ -332,6 +356,8 @@ public abstract class ItemContainer {
         Item targetitem = sourceitem.isStackable() ? target.findByItemId(sourceitem.getId(), null, true) : null;
 
         final long count = Math.min(countValue, sourceitem.getCount());
+
+        ItemHolding.link(holder(), target.holder());
 
         if ((sourceitem.getCount() == count) && (targetitem == null) && !sourceitem.isStackable()) {
             removeItem(sourceitem);
@@ -352,9 +378,9 @@ public abstract class ItemContainer {
             }
         }
 
-        sourceitem.updateDatabase(true);
+        sourceitem.saveUnheld();
         if ((targetitem != sourceitem) && (targetitem != null)) {
-            targetitem.updateDatabase();
+            targetitem.saveUnheld();
         }
 
         if (sourceitem.isAugmented()) {
@@ -382,20 +408,21 @@ public abstract class ItemContainer {
             return null;
         }
 
-        if (item.getCount() > count) {
-            item.changeCount(process, -count, actor, reference);
-            item.setLastChange(Item.MODIFIED);
-            refreshWeight();
-            return item;
-        }
-
         if (item.getCount() < count) {
             return null;
         }
 
+        joinMove();
+        if (item.getCount() > count) {
+            item.changeCount(process, -count, actor, reference);
+            item.setLastChange(Item.MODIFIED);
+            item.saveUnheld();
+            refreshWeight();
+            return item;
+        }
+
         removeItem(item);
         ItemManager.destroyItem(process, item, actor, reference);
-        item.updateDatabase();
         refreshWeight();
         item.stopAllTasks();
         return item;
@@ -476,6 +503,15 @@ public abstract class ItemContainer {
 
     protected void addItem(Item item) {
         byObjectId.put(item.getObjectId(), item);
+        item.setHolder(holder());
+    }
+
+    // Inside a move, the holder of every container it changes commits with the rest of the move.
+    private void joinMove() {
+        final ItemHolding holder = holder();
+        if ((holder != null) && WorldPartition.writeBehind().isMoving()) {
+            ItemHolding.link(holder, null);
+        }
     }
 
     protected boolean removeItem(Item item) {
@@ -495,19 +531,12 @@ public abstract class ItemContainer {
     public void deleteMe() {
         WorldPartition.checkOwner();
         try (Snapshot<Item> snapshot = ScratchBuffers.snapshot(byObjectId.values())) {
-            if ((this instanceof PlayerInventory) || (this instanceof PlayerWarehouse) || (getOwner() != null)) {
-                for (Item item : snapshot) {
-                    item.updateDatabase(true);
-                    item.stopAllTasks();
-
-                    final ItemVariables vars = item.getScript(ItemVariables.class);
-                    if (vars != null) {
-                        vars.saveNow();
-                    }
-                }
-            }
-
+            final boolean owned = getOwner() != null;
             for (Item item : snapshot) {
+                if (owned) {
+                    item.saveUnheld();
+                }
+                item.stopAllTasks();
                 World.removeObject(item);
             }
         }
@@ -527,22 +556,17 @@ public abstract class ItemContainer {
         clearItems();
     }
 
-    public void updateDatabase() {
-        WorldPartition.checkOwner();
-        if (getOwner() != null) {
-            try (Snapshot<Item> snapshot = ScratchBuffers.snapshot(byObjectId.values())) {
-                for (Item item : snapshot) {
-                    item.updateDatabase(true);
-                }
-            }
-        }
-    }
-
     public void restore() {
         WorldPartition.checkOwner();
         try {
+            // A control item takes its pet: the next write of the item rewrites the pet with it.
+            final Map<Integer, PetEntity> pets = CharSummonTable.getInstance().findPets(getOwnerId());
             for (ItemRow row : ItemManager.getInstance().findItems(getOwnerId(), getBaseLocation())) {
-                restoreItem(Item.restoreFromDb(getOwnerId(), row));
+                final Item item = Item.restoreFromDb(getOwnerId(), row);
+                if (item != null) {
+                    item.setPet(pets.get(row.objectId()));
+                }
+                restoreItem(item);
             }
 
             refreshWeight();
@@ -551,9 +575,9 @@ public abstract class ItemContainer {
         }
     }
 
-    public void restore(List<StoredItem> stored) {
+    public void restore(List<ItemEntity> stored) {
         WorldPartition.checkOwner();
-        for (StoredItem row : stored) {
+        for (ItemEntity row : stored) {
             restoreItem(Item.restoreStored(getOwnerId(), IdManager.getInstance().handleOf(row.id()), row));
         }
 
@@ -566,6 +590,8 @@ public abstract class ItemContainer {
         }
 
         World.addObject(item);
+        // A stored stack merged into another one is destroyed: the holder's save deletes its row.
+        item.setHolder(holder());
 
         final Player owner = getOwner() != null ? getOwner().asPlayer() : null;
 

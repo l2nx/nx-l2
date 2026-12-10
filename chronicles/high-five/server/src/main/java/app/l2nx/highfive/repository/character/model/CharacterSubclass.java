@@ -4,7 +4,21 @@
  */
 package app.l2nx.highfive.repository.character.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Embedded;
+import org.springframework.data.relational.core.mapping.Table;
 
+@Table("character_subclasses")
 @Builder(toBuilder = true)
-public record CharacterSubclass(int classIndex, int classId, long exp, long sp, int level) {}
+public record CharacterSubclass(
+        @Id @Embedded.Nullable Key id,
+        int classId,
+        long exp,
+        long sp,
+        @Column("class_level") int level) {
+    @Builder(toBuilder = true)
+    public record Key(UUID characterId, int classIndex) {}
+}

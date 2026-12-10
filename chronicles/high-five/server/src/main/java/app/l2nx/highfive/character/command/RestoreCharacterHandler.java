@@ -57,17 +57,18 @@ class RestoreCharacterHandler implements ContextCommandHandler<GameClient, Resto
             return;
         }
 
-        client.restore(command.slot());
-        characters.showCharacterList(client, FIRST_SLOT);
+        client.restore(command.slot(), () -> {
+            characters.showCharacterList(client, FIRST_SLOT);
 
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_RESTORE)) {
-            final CharacterSummary info = client.getCharSelection(command.slot());
-            EventDispatcher.getInstance()
-                    .notifyEvent(OnPlayerRestore.builder()
-                            .objectId(info.objectId())
-                            .name(info.name())
-                            .client(client)
-                            .build());
-        }
+            if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_RESTORE)) {
+                final CharacterSummary info = client.getCharSelection(command.slot());
+                EventDispatcher.getInstance()
+                        .notifyEvent(OnPlayerRestore.builder()
+                                .objectId(info.objectId())
+                                .name(info.name())
+                                .client(client)
+                                .build());
+            }
+        });
     }
 }

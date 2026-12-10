@@ -139,7 +139,7 @@ public final class GreatWarriorsMountedTroop extends InstanceScript {
                         player.getParty().collectMembers(members);
                         for (Player partyMember : members) {
                             InstanceManager.getInstance()
-                                    .setInstanceTime(partyMember.getObjectId(), TEMPLATE_ID, ClockBridge.wallMillis());
+                                    .setInstanceTime(partyMember, TEMPLATE_ID, ClockBridge.wallMillis());
                             enterInstance(partyMember, TEMPLATE_ID);
                         }
                     }
@@ -197,7 +197,7 @@ public final class GreatWarriorsMountedTroop extends InstanceScript {
                 }
 
                 if (ClockBridge.wallMillis()
-                        < (InstanceManager.getInstance().getInstanceTime(partyMember.getObjectId(), TEMPLATE_ID)
+                        < (InstanceManager.getInstance().getInstanceTime(partyMember, TEMPLATE_ID)
                                 + 86400000 /* 24 hours */)) {
                     final NpcHtmlMessage packet = new NpcHtmlMessage();
                     packet.setHtml(getHtm(player, "32527-instance-lock.html"));

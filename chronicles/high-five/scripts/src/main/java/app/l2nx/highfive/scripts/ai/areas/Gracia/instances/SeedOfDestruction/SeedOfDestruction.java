@@ -961,8 +961,7 @@ public class SeedOfDestruction extends Script {
                     return false;
                 }
 
-                final Long reentertime =
-                        InstanceManager.getInstance().getInstanceTime(channelMember.getObjectId(), INSTANCE_ID);
+                final Long reentertime = InstanceManager.getInstance().getInstanceTime(channelMember, INSTANCE_ID);
                 if (ClockBridge.wallMillis() < reentertime) {
                     final SystemMessage sm = (new SystemMessage(SystemMessageId.C1_MAY_NOT_RE_ENTER_YET));
                     sm.addPcName(channelMember);
@@ -1032,8 +1031,7 @@ public class SeedOfDestruction extends Script {
         final Party party = player.getParty();
         if (party == null) {
             player.sendMessage("Welcome to Seed of Destruction. Time to finish the instance is 130 minutes.");
-            InstanceManager.getInstance()
-                    .setInstanceTime(player.getObjectId(), INSTANCE_ID, (ClockBridge.wallMillis()));
+            InstanceManager.getInstance().setInstanceTime(player, INSTANCE_ID, (ClockBridge.wallMillis()));
             teleportplayer(player, teleto, (SODWorld) world);
             if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
                 removeBuffs(player);
@@ -1046,7 +1044,7 @@ public class SeedOfDestruction extends Script {
                 for (Player channelMember : members) {
                     player.sendMessage("Welcome to Seed of Destruction. Time to finish the instance is 130 minutes.");
                     InstanceManager.getInstance()
-                            .setInstanceTime(channelMember.getObjectId(), INSTANCE_ID, (ClockBridge.wallMillis()));
+                            .setInstanceTime(channelMember, INSTANCE_ID, (ClockBridge.wallMillis()));
                     teleportplayer(channelMember, teleto, (SODWorld) world);
                     if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
                         removeBuffs(channelMember);
@@ -1060,8 +1058,7 @@ public class SeedOfDestruction extends Script {
                 party.collectMembers(members);
                 for (Player partyMember : members) {
                     player.sendMessage("Welcome to Seed of Destruction. Time to finish the instance is 130 minutes.");
-                    InstanceManager.getInstance()
-                            .setInstanceTime(partyMember.getObjectId(), INSTANCE_ID, (ClockBridge.wallMillis()));
+                    InstanceManager.getInstance().setInstanceTime(partyMember, INSTANCE_ID, (ClockBridge.wallMillis()));
                     teleportplayer(partyMember, teleto, (SODWorld) world);
                     if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
                         removeBuffs(partyMember);

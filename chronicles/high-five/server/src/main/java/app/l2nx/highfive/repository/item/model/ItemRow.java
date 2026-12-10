@@ -13,7 +13,7 @@ import lombok.Builder;
  *
  * @param locationSlot paperdoll slot (PAPERDOLL, PET_EQUIP), sort order (INVENTORY), 0 elsewhere
  * @param mana shadow item mana, {@code -1} for an ordinary item
- * @param expiresAt {@code null} for an item without a time limit
+ * @param version of the stored row; {@code 0} for an item not stored yet
  */
 @Builder(toBuilder = true)
 public record ItemRow(
@@ -26,4 +26,21 @@ public record ItemRow(
         int customType1,
         int customType2,
         int mana,
-        Instant expiresAt) {}
+        Instant expiresAt,
+        long version) {
+    public static ItemRow of(int objectId, ItemEntity item) {
+        return ItemRow.builder()
+                .objectId(objectId)
+                .itemId(item.itemTemplateId())
+                .count(item.count())
+                .location(item.location())
+                .locationSlot(item.locationSlot() == null ? 0 : item.locationSlot())
+                .enchantLevel(item.enchantLevel())
+                .customType1(item.customType1())
+                .customType2(item.customType2())
+                .mana(item.manaLeft() == null ? -1 : item.manaLeft())
+                .expiresAt(item.expiresAt())
+                .version(item.version())
+                .build();
+    }
+}

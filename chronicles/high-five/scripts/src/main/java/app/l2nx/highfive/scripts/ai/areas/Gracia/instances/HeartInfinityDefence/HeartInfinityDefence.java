@@ -371,8 +371,7 @@ public class HeartInfinityDefence extends Script {
                     return false;
                 }
 
-                final Long reentertime =
-                        InstanceManager.getInstance().getInstanceTime(partyMember.getObjectId(), INSTANCEID);
+                final Long reentertime = InstanceManager.getInstance().getInstanceTime(partyMember, INSTANCEID);
                 if (ClockBridge.wallMillis() < reentertime) {
                     final SystemMessage sm = new SystemMessage(2100);
                     sm.addPcName(partyMember);

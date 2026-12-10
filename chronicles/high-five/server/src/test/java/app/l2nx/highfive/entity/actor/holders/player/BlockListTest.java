@@ -72,7 +72,6 @@ class BlockListTest {
         static Stream<Named<Consumer<Player>>> ownerCheckedCalls() {
             return Stream.of(
                     Named.of("restore", owner -> owner.getBlockList().restore(List.of())),
-                    Named.of("playerLogout", owner -> owner.getBlockList().playerLogout()),
                     Named.of("isInBlockList (id)", owner -> owner.getBlockList().isInBlockList(1)),
                     Named.of(
                             "isInBlockList (player)",
@@ -84,8 +83,7 @@ class BlockListTest {
                     Named.of("removeFromBlockList", owner -> BlockList.removeFromBlockList(owner, 1)),
                     Named.of("isInBlockList (static)", owner -> BlockList.isInBlockList(owner, owner)),
                     Named.of("setBlockAll", owner -> BlockList.setBlockAll(owner, true)),
-                    Named.of("sendListToOwner", BlockList::sendListToOwner),
-                    Named.of("isInBlockList (offline)", owner -> BlockList.isInBlockList(1, 2)));
+                    Named.of("sendListToOwner", BlockList::sendListToOwner));
         }
     }
 
@@ -102,16 +100,6 @@ class BlockListTest {
             });
 
             assertThat(actual).containsExactly(true, true, false);
-        }
-
-        @Test
-        void restore_shouldAnswerTheOfflineCheck_beforeTheOwnerIsInTheWorld() {
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                owner(268_200_006, List.of(4));
-                return BlockList.isInBlockList(268_200_006, 4);
-            });
-
-            assertThat(actual).isTrue();
         }
     }
 

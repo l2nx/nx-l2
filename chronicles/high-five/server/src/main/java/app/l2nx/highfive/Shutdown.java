@@ -32,14 +32,9 @@ import app.l2nx.engine.core.loop.timer.TimerHandler;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.data.SchemeBufferTable;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.sql.OfflinePlayTable;
-import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.login.ListingStatus;
@@ -258,28 +253,8 @@ public class Shutdown {
         countdownFinished = true;
 
         try {
-            if ((OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE)
-                    && OfflineTradeConfig.RESTORE_OFFLINERS
-                    && !OfflineTradeConfig.STORE_OFFLINE_TRADE_IN_REALTIME) {
-                OfflineTraderTable.getInstance().storeOffliners();
-                log.info("Offline Traders Table: Offline shops stored.");
-            }
-        } catch (Throwable t) {
-            log.warn("Error saving offline shops.", t);
-        }
-
-        try {
-            if (OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS && AutoPlayConfig.ENABLE_AUTO_ASSIST) {
-                OfflinePlayTable.getInstance().storeOfflineGroups();
-                log.info("Offline Play Table: Offline play groups stored.");
-            }
-        } catch (Throwable t) {
-            log.warn("Error saving offline play groups.", t);
-        }
-
-        try {
             disconnectAllCharacters();
-            log.info("All players disconnected and saved.");
+            log.info("All players disconnected.");
         } catch (Throwable t) {
             log.warn("Error disconnecting players.", t);
         }
@@ -366,11 +341,12 @@ public class Shutdown {
         }
     }
 
+    // The world lifecycle saves every aggregate before this runs, so nobody is saved again on the way out.
     private void disconnectAllCharacters() {
         for (Player player : World.getPlayers()) {
-            Disconnection.of(player).storeAndDeleteWith(ServerClose.STATIC_PACKET);
+            Disconnection.of(player).deleteSavedWith(ServerClose.STATIC_PACKET);
         }
-        Disconnection.storeRetriedOnShutdown();
+        Disconnection.deleteSaveRetried();
     }
 
     private final class Countdown implements TimerHandler {
