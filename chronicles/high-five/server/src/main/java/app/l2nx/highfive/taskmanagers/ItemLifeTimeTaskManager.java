@@ -22,21 +22,20 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class ItemLifeTimeTaskManager implements Runnable {
-    private static final Map<Item, Long> ITEMS = new ConcurrentHashMap<>();
-    private static boolean working = false;
+    private final Object2LongLinkedOpenHashMap<Item> items = new Object2LongLinkedOpenHashMap<>();
 
     protected ItemLifeTimeTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 1000, 1000, TimeUnit.MILLISECONDS);
@@ -44,38 +43,34 @@ public class ItemLifeTimeTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
+        WorldPartition.checkOwner();
+        if (items.isEmpty()) {
             return;
         }
 
-        working = true;
-
-        if (!ITEMS.isEmpty()) {
-            final long currentTime = ClockBridge.wallMillis();
-            final Iterator<Entry<Item, Long>> iterator = ITEMS.entrySet().iterator();
-            Entry<Item, Long> entry;
-
-            while (iterator.hasNext()) {
-                entry = iterator.next();
-                if (currentTime > entry.getValue()) {
-                    entry.getKey().endOfLife();
-                    iterator.remove();
+        final long currentTime = ClockBridge.wallMillis();
+        try (ScratchBuffers.Snapshot<Item> toCheck = ScratchBuffers.snapshot(items.keySet())) {
+            for (Item item : toCheck) {
+                if (currentTime > items.getOrDefault(item, Long.MAX_VALUE)) {
+                    items.removeLong(item);
+                    item.endOfLife();
                 }
             }
         }
-
-        working = false;
     }
 
     public void add(Item item, long endTime) {
-        ITEMS.putIfAbsent(item, endTime);
+        WorldPartition.checkOwner();
+        items.putIfAbsent(item, endTime);
     }
 
     public void remove(Item item) {
-        ITEMS.remove(item);
+        WorldPartition.checkOwner();
+        items.removeLong(item);
     }
 
     public static ItemLifeTimeTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

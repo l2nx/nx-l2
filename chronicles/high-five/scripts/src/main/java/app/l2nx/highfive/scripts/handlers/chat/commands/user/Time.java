@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.custom.ServerTimeConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IUserCommandHandler;
@@ -46,7 +47,7 @@ public class Time implements IUserCommandHandler {
             return false;
         }
 
-        final int t = GameTimeTaskManager.getInstance().getGameTime();
+        final int t = GameTime.minutesOfDay();
         final String h = Integer.toString(((t / 60) % 24));
         String m;
         if ((t % 60) < 10) {

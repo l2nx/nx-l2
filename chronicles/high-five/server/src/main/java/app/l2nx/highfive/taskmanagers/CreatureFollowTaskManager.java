@@ -22,66 +22,56 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class CreatureFollowTaskManager {
-    protected static final Map<Creature, Integer> NORMAL_FOLLOW_CREATURES = new ConcurrentHashMap<>();
-    protected static final Map<Creature, Integer> ATTACK_FOLLOW_CREATURES = new ConcurrentHashMap<>();
-    protected static boolean workingNormal = false;
-    protected static boolean workingAttack = false;
+    private final Object2IntLinkedOpenHashMap<Creature> normalFollowCreatures = new Object2IntLinkedOpenHashMap<>();
+    private final Object2IntLinkedOpenHashMap<Creature> attackFollowCreatures = new Object2IntLinkedOpenHashMap<>();
 
     protected CreatureFollowTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(new CreatureFollowNormalTask(), 1000, 1000, TimeUnit.MILLISECONDS);
         WorldPartition.loop().scheduleAtFixedRate(new CreatureFollowAttackTask(), 500, 500, TimeUnit.MILLISECONDS);
     }
 
+    @SingleWriter
     protected class CreatureFollowNormalTask implements Runnable {
         @Override
         public void run() {
-            if (workingNormal) {
-                return;
-            }
-
-            workingNormal = true;
-
-            if (!NORMAL_FOLLOW_CREATURES.isEmpty()) {
-                for (Entry<Creature, Integer> entry : NORMAL_FOLLOW_CREATURES.entrySet()) {
-                    follow(entry.getKey(), entry.getValue());
-                }
-            }
-
-            workingNormal = false;
+            WorldPartition.checkOwner();
+            followAll(normalFollowCreatures);
         }
     }
 
+    @SingleWriter
     protected class CreatureFollowAttackTask implements Runnable {
         @Override
         public void run() {
-            if (workingAttack) {
-                return;
-            }
+            WorldPartition.checkOwner();
+            followAll(attackFollowCreatures);
+        }
+    }
 
-            workingAttack = true;
-
-            if (!ATTACK_FOLLOW_CREATURES.isEmpty()) {
-                for (Entry<Creature, Integer> entry : ATTACK_FOLLOW_CREATURES.entrySet()) {
-                    follow(entry.getKey(), entry.getValue());
+    // A follow may move AI and remove or add followers, so the walk is over a copy and skips the ones removed.
+    private void followAll(Object2IntLinkedOpenHashMap<Creature> followers) {
+        try (ScratchBuffers.Snapshot<Creature> creatures = ScratchBuffers.snapshot(followers.keySet())) {
+            for (Creature creature : creatures) {
+                if (followers.containsKey(creature)) {
+                    follow(creature, followers.getInt(creature));
                 }
             }
-
-            workingAttack = false;
         }
     }
 
@@ -103,7 +93,7 @@ public class CreatureFollowTaskManager {
                     final int followRange = range == -1 ? ClockBridge.random().nextInt(50, 101) : range;
                     if (!creature.isInsideRadius3D(followTarget, followRange)) {
                         if (!creature.isInsideRadius3D(followTarget, 3000)) {
-                            // If the target is too far (maybe also teleported).
+                            // Too far, e.g. after a teleport.
                             if (creature.isSummon()) {
                                 creature.asSummon().setFollowStatus(false);
                             }
@@ -113,8 +103,7 @@ public class CreatureFollowTaskManager {
                         }
 
                         ai.moveToPawn(followTarget, followRange);
-                        // GeoEngine can reject or truncate a route without ever raising ARRIVED.
-                        //  Revalidate rather than leave the action waiting on an event that never comes.
+                        // GeoEngine can reject a route without raising ARRIVED; revalidate instead of waiting forever.
                         if (!creature.isMoving()
                                 && ((ai.getIntention() == Intention.ATTACK) || (ai.getIntention() == Intention.CAST))) {
                             ai.notifyActionArrived();
@@ -131,30 +120,34 @@ public class CreatureFollowTaskManager {
                 remove(creature);
             }
         } catch (Exception e) {
-            // Ignore.
         }
     }
 
     public boolean isFollowing(Creature creature) {
-        return NORMAL_FOLLOW_CREATURES.containsKey(creature) || ATTACK_FOLLOW_CREATURES.containsKey(creature);
+        WorldPartition.checkOwner();
+        return normalFollowCreatures.containsKey(creature) || attackFollowCreatures.containsKey(creature);
     }
 
     public void addNormalFollow(Creature creature, int range) {
-        NORMAL_FOLLOW_CREATURES.putIfAbsent(creature, range);
+        WorldPartition.checkOwner();
+        normalFollowCreatures.putIfAbsent(creature, range);
         follow(creature, range);
     }
 
     public void addAttackFollow(Creature creature, int range) {
-        ATTACK_FOLLOW_CREATURES.putIfAbsent(creature, range);
+        WorldPartition.checkOwner();
+        attackFollowCreatures.putIfAbsent(creature, range);
         follow(creature, range);
     }
 
     public void remove(Creature creature) {
-        NORMAL_FOLLOW_CREATURES.remove(creature);
-        ATTACK_FOLLOW_CREATURES.remove(creature);
+        WorldPartition.checkOwner();
+        normalFollowCreatures.removeInt(creature);
+        attackFollowCreatures.removeInt(creature);
     }
 
     public static CreatureFollowTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

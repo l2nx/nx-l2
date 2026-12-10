@@ -23,6 +23,7 @@
 package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -50,7 +51,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -303,7 +303,7 @@ public class CreatureAI extends AbstractAI {
                 return;
             }
 
-            final int gameTime = GameTimeTaskManager.getInstance().getGameTicks();
+            final int gameTime = GameTime.ticks();
             final int bowAttackEndTime = actor.getBowAttackEndTime();
             final long currentTime = ClockBridge.gameMillis();
             final long attackEndTime = actor.getAttackEndTime();
@@ -311,7 +311,7 @@ public class CreatureAI extends AbstractAI {
             // Wait for the current attack to finish, so its pending hit does not land during the cast.
             long delay = 0;
             if (bowAttackEndTime > gameTime) {
-                delay = (bowAttackEndTime - gameTime) * GameTimeTaskManager.MILLIS_IN_TICK;
+                delay = (bowAttackEndTime - gameTime) * GameTime.MILLIS_IN_TICK;
             } else if (attackEndTime > currentTime) {
                 delay = attackEndTime - currentTime;
             }

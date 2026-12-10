@@ -28,6 +28,7 @@ package app.l2nx.highfive.util;
 
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
@@ -36,7 +37,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.extern.slf4j.Slf4j;
 
@@ -95,12 +95,12 @@ public class FloodProtectorAction {
             return true;
         }
 
-        final int currentTick = GameTimeTaskManager.getInstance().getGameTicks();
+        final int currentTick = GameTime.ticks();
         if ((currentTick < nextGameTick) || punishmentInProgress) {
             // Log flooding if enabled and not already logged.
             if (log.isWarnEnabled() && settings.isLogFlooding() && !logged) {
-                final int timeUntilNext = (settings.getProtectionInterval() - (nextGameTick - currentTick))
-                        * GameTimeTaskManager.MILLIS_IN_TICK;
+                final int timeUntilNext =
+                        (settings.getProtectionInterval() - (nextGameTick - currentTick)) * GameTime.MILLIS_IN_TICK;
                 logFlooding(timeUntilNext);
                 logged = true;
             }
@@ -196,7 +196,7 @@ public class FloodProtectorAction {
             sb.append(" issued ")
                     .append(requestCount.get())
                     .append(" extra requests within ~")
-                    .append(settings.getProtectionInterval() * GameTimeTaskManager.MILLIS_IN_TICK)
+                    .append(settings.getProtectionInterval() * GameTime.MILLIS_IN_TICK)
                     .append(" ms.");
             log.warn(sb.toString());
         }

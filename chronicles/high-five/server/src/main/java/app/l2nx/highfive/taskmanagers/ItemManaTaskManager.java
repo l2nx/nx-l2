@@ -22,23 +22,23 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class ItemManaTaskManager implements Runnable {
-    private static final Map<Item, Long> ITEMS = new ConcurrentHashMap<>();
     private static final int MANA_CONSUMPTION_RATE = 60000;
-    private static boolean working = false;
+
+    private final Object2LongLinkedOpenHashMap<Item> items = new Object2LongLinkedOpenHashMap<>();
 
     protected ItemManaTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 1000, 1000, TimeUnit.MILLISECONDS);
@@ -46,41 +46,37 @@ public class ItemManaTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
+        WorldPartition.checkOwner();
+        if (items.isEmpty()) {
             return;
         }
 
-        working = true;
-
-        if (!ITEMS.isEmpty()) {
-            final long currentTime = ClockBridge.gameMillis();
-            final Iterator<Entry<Item, Long>> iterator = ITEMS.entrySet().iterator();
-            Entry<Item, Long> entry;
-
-            while (iterator.hasNext()) {
-                entry = iterator.next();
-                if (currentTime > entry.getValue()) {
-                    iterator.remove();
-
-                    final Item item = entry.getKey();
-                    final Player player = item.asPlayer();
-                    if ((player == null) || player.isInOfflineMode() || player.hasLeftWorld()) {
-                        continue;
-                    }
-
-                    item.decreaseMana(item.isEquipped());
+        final long currentTime = ClockBridge.gameMillis();
+        try (ScratchBuffers.Snapshot<Item> toCheck = ScratchBuffers.snapshot(items.keySet())) {
+            for (Item item : toCheck) {
+                if (currentTime <= items.getOrDefault(item, Long.MAX_VALUE)) {
+                    continue;
                 }
+
+                // Remove first: decreaseMana re-adds the item.
+                items.removeLong(item);
+                final Player player = item.asPlayer();
+                if ((player == null) || player.isInOfflineMode() || player.hasLeftWorld()) {
+                    continue;
+                }
+
+                item.decreaseMana(item.isEquipped());
             }
         }
-
-        working = false;
     }
 
     public void add(Item item) {
-        ITEMS.computeIfAbsent(item, k -> ClockBridge.gameMillis() + MANA_CONSUMPTION_RATE);
+        WorldPartition.checkOwner();
+        items.putIfAbsent(item, ClockBridge.gameMillis() + MANA_CONSUMPTION_RATE);
     }
 
     public static ItemManaTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

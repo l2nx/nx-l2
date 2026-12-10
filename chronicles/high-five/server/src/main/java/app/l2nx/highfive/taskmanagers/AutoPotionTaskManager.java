@@ -22,21 +22,22 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius, Gigi
  */
+@SingleWriter
 public class AutoPotionTaskManager implements Runnable {
-    private static final Set<Player> PLAYERS = ConcurrentHashMap.newKeySet();
-    private static boolean working = false;
+    private final ObjectLinkedOpenHashSet<Player> players = new ObjectLinkedOpenHashSet<>();
 
     protected AutoPotionTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
@@ -44,15 +45,18 @@ public class AutoPotionTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
+        WorldPartition.checkOwner();
+        if (players.isEmpty()) {
             return;
         }
 
-        working = true;
-
-        if (!PLAYERS.isEmpty()) {
+        try (ScratchBuffers.Snapshot<Player> toCheck = ScratchBuffers.snapshot(players)) {
             PLAYER:
-            for (Player player : PLAYERS) {
+            for (Player player : toCheck) {
+                if (!players.contains(player)) {
+                    continue PLAYER;
+                }
+
                 if ((player == null)
                         || player.isAlikeDead()
                         || (player.isOnlineInt() == 0)
@@ -124,25 +128,25 @@ public class AutoPotionTaskManager implements Runnable {
                 }
             }
         }
-
-        working = false;
     }
 
     public void add(Player player) {
-        if (!PLAYERS.contains(player)) {
-            PLAYERS.add(player);
-        }
+        WorldPartition.checkOwner();
+        players.add(player);
     }
 
     public void remove(Player player) {
-        PLAYERS.remove(player);
+        WorldPartition.checkOwner();
+        players.remove(player);
     }
 
     public boolean hasPlayer(Player player) {
-        return PLAYERS.contains(player);
+        WorldPartition.checkOwner();
+        return players.contains(player);
     }
 
     public static AutoPotionTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

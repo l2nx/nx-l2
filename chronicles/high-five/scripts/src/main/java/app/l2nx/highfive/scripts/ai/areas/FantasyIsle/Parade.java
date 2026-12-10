@@ -23,11 +23,11 @@
 package app.l2nx.highfive.scripts.ai.areas.FantasyIsle;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
@@ -186,7 +186,7 @@ public class Parade extends Script {
     }
 
     private long timeLeftMilli(int hh, int mm, int ss) {
-        final int now = GameTimeTaskManager.getInstance().getGameTime() * 60;
+        final int now = GameTime.minutesOfDay() * 60;
         int dd = ((hh * 3600) + (mm * 60) + ss) - (now % 86400);
         if (dd < 0) {
             dd += 86400;

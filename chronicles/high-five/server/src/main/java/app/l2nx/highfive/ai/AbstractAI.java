@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.ai;
 
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -39,33 +40,23 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * Mother class of all objects AI in the world.<br>
- * AbastractAI:<br>
- * <li>CreatureAI</li>
- */
 public abstract class AbstractAI {
-    /** The creature that this AI manages. */
     @Getter
     protected final Creature actor;
 
-    /** Current long-term intention. */
     @Getter
     protected Intention intention = Intention.IDLE;
 
-    /** Flags about client's state, in order to know which messages to send. */
     @Getter
     protected volatile boolean autoAttacking;
-    /** Flags about client's state, in order to know which messages to send. */
+
     @Getter
     protected int clientMovingToPawnOffset;
 
-    /** Different targets this AI maintains. */
     @Getter(AccessLevel.PROTECTED)
     @Setter(AccessLevel.PROTECTED)
     private WorldObject target;
@@ -81,10 +72,8 @@ public abstract class AbstractAI {
     @Getter
     protected Creature followTarget;
 
-    /** The skill we are currently casting by INTENTION_CAST. */
     protected Skill skill;
 
-    /** Different internal state flags. */
     private int moveToPawnTimeout;
 
     @Getter
@@ -95,14 +84,7 @@ public abstract class AbstractAI {
         actor = creature;
     }
 
-    /**
-     * @return the saved Intention pending replay (e.g. after a CAST finishes), or {@code null} if none.<br>
-     *         <b><u>Overridden in</u>:</b>
-     *         <ul>
-     *         <li><b>PlayerAI</b> : returns the intention that was interrupted by the current CAST</li>
-     *         <li><b>SummonAI</b> : returns {@link Intention#ATTACK} if a pending attack is saved</li>
-     *         </ul>
-     */
+    /** Intention to replay after a CAST finishes; {@code null} if none. */
     public Intention getNextIntention() {
         return null;
     }
@@ -167,33 +149,21 @@ public abstract class AbstractAI {
 
     public abstract void notifyActionFinishCasting();
 
-    /**
-     * Cancel action client side by sending Server->Client packet ActionFailed to the Player actor.<br>
-     * <font color=#FF0000><b><u>Caution</u>: Low level function, used by AI subclasses</b></font>
-     */
     protected void clientActionFailed() {
         if (actor.isPlayer()) {
             actor.sendPacket(ActionFailed.STATIC_PACKET);
         }
     }
 
-    /**
-     * Move the actor to Pawn server side AND client side by sending Server->Client packet MoveToPawn <i>(broadcast)</i>.<br>
-     * <font color=#FF0000><b><u>Caution</u>: Low level function, used by AI subclasses</b></font>
-     * @param pawn
-     * @param offsetValue
-     */
     public void moveToPawn(WorldObject pawn, int offsetValue) {
-        // Check if actor can move.
         if (!actor.isMovementDisabled() && !actor.isAttackingNow() && !actor.isCastingNow()) {
             int offset = offsetValue;
             if (offset < 10) {
                 offset = 10;
             }
 
-            // Prevent possible extra calls to this function (there is none?), also don't send movetopawn packets too
-            // often.
-            final int gameTime = GameTimeTaskManager.getInstance().getGameTicks();
+            // Throttles repeated calls so MoveToPawn is not sent too often.
+            final int gameTime = GameTime.ticks();
             if (actor.isMoving() && (target == pawn)) {
                 if (clientMovingToPawnOffset == offset) {
                     if (gameTime < moveToPawnTimeout) {
@@ -206,28 +176,17 @@ public abstract class AbstractAI {
                 }
             }
 
-            // Set AI movement data.
             clientMovingToPawnOffset = offset;
             target = pawn;
             moveToPawnTimeout = gameTime;
-            moveToPawnTimeout += 1000 / GameTimeTaskManager.MILLIS_IN_TICK;
+            moveToPawnTimeout += 1000 / GameTime.MILLIS_IN_TICK;
 
             if (pawn == null) {
                 return;
             }
 
-            // Calculate movement data for a move to location action and add the actor to movingObjects of
-            // GameTimeTaskManager.
             actor.moveToLocation(pawn.getX(), pawn.getY(), pawn.getZ(), offset);
 
-            // May result to make monsters stop moving.
-            // if (!_actor.isMoving())
-            // {
-            // clientActionFailed();
-            // return;
-            // }
-
-            // Send a Server->Client packet MoveToPawn/MoveToLocation to the actor and all Player in its known players.
             if (pawn.isCreature()) {
                 if (actor.isOnGeodataPath()) {
                     actor.broadcastMoveToLocation();
@@ -250,37 +209,19 @@ public abstract class AbstractAI {
         moveTo(loc.getX(), loc.getY(), loc.getZ());
     }
 
-    /**
-     * Move the actor to Location (x,y,z) server side AND client side by sending Server->Client packet MoveToLocation <i>(broadcast)</i>.<br>
-     * <font color=#FF0000><b><u>Caution</u>: Low level function, used by AI subclasses</b></font>
-     * @param x
-     * @param y
-     * @param z
-     */
     protected void moveTo(int x, int y, int z) {
-        // Check if actor can move.
         if (!actor.isMovementDisabled()) {
-            // Set AI movement data.
             clientMovingToPawnOffset = 0;
 
-            // Calculate movement data for a move to location action and add the actor to movingObjects of
-            // GameTimeTaskManager.
             actor.moveToLocation(x, y, z, 0);
 
-            // Send a Server->Client packet MoveToLocation to the actor and all Player in its known players.
             actor.broadcastMoveToLocation();
         } else {
             clientActionFailed();
         }
     }
 
-    /**
-     * Stop the actor movement server side AND client side by sending Server->Client packet StopMove/StopRotation <i>(broadcast)</i>.<br>
-     * <font color=#FF0000><b><u>Caution</u>: Low level function, used by AI subclasses</b></font>
-     * @param loc
-     */
     public void clientStopMoving(Location loc) {
-        // Stop movement of the Creature.
         if (actor.isMoving()) {
             actor.stopMove(loc);
         }
@@ -292,8 +233,7 @@ public abstract class AbstractAI {
      * Client has already arrived to target, no need to force StopMove packet.
      */
     protected void clientStoppedMoving() {
-        if (clientMovingToPawnOffset > 0) // movetoPawn needs to be stopped.
-        {
+        if (clientMovingToPawnOffset > 0) {
             clientMovingToPawnOffset = 0;
             actor.broadcastPacket(new StopMove(actor));
         }
@@ -311,12 +251,7 @@ public abstract class AbstractAI {
         autoAttacking = isAutoAttacking;
     }
 
-    /**
-     * Start the actor Auto Attack client side by sending Server->Client packet AutoAttackStart <i>(broadcast)</i>.<br>
-     * <font color=#FF0000><b><u>Caution</u>: Low level function, used by AI subclasses</b></font>
-     */
     public void clientStartAutoAttack() {
-        // Non attackable NPCs should not get in combat.
         if (actor.isNpc() && (!actor.isAttackable() || actor.isCoreAIDisabled())) {
             return;
         }
@@ -338,7 +273,6 @@ public abstract class AbstractAI {
                 }
             }
 
-            // Send a Server->Client packet AutoAttackStart to the actor and all Player in its known players.
             actor.broadcastPacket(new AutoAttackStart(actor.getObjectId()));
             setAutoAttacking(true);
         }
@@ -346,10 +280,6 @@ public abstract class AbstractAI {
         AttackStanceTaskManager.getInstance().addAttackStanceTask(actor);
     }
 
-    /**
-     * Stop the actor auto-attack client side by sending Server->Client packet AutoAttackStop <i>(broadcast)</i>.<br>
-     * <font color=#FF0000><b><u>Caution</u>: Low level function, used by AI subclasses</b></font>
-     */
     public void clientStopAutoAttack() {
         if (actor.isSummon()) {
             final Summon summon = actor.asSummon();
@@ -369,36 +299,22 @@ public abstract class AbstractAI {
         }
     }
 
-    /**
-     * Kill the actor client side by sending Server->Client packet AutoAttackStop, StopMove/StopRotation, Die <i>(broadcast)</i>.<br>
-     * <font color=#FF0000><b><u>Caution</u>: Low level function, used by AI subclasses</b></font>
-     */
     protected void clientNotifyDead() {
-        // Send a Server->Client packet Die to the actor and all Player in its known players.
         actor.broadcastPacket(new Die(actor));
 
-        // Init AI
         intention = Intention.IDLE;
         target = null;
         castTarget = null;
         attackTarget = null;
 
-        // Cancel the follow task if necessary.
         stopFollow();
     }
 
-    /**
-     * Update the state of this actor client side by sending Server->Client packet MoveToPawn/MoveToLocation and AutoAttackStart to the Player player.<br>
-     * <font color=#FF0000><b><u>Caution</u>: Low level function, used by AI subclasses</b></font>
-     * @param player The PlayerIstance to notify with state of this Creature
-     */
     public void describeStateToPlayer(Player player) {
         if (actor.isVisibleFor(player) && actor.isMoving()) {
             if ((clientMovingToPawnOffset != 0) && isFollowing()) {
-                // Send a Server->Client packet MoveToPawn to the actor and all Player in its known players.
                 player.sendPacket(new MoveToPawn(actor, followTarget, clientMovingToPawnOffset));
             } else {
-                // Send a Server->Client packet MoveToLocation to the actor and all Player in its known players.
                 player.sendPacket(new MoveToLocation(actor));
             }
         }
@@ -411,19 +327,10 @@ public abstract class AbstractAI {
                         || CreatureFollowTaskManager.getInstance().isFollowing(actor));
     }
 
-    /**
-     * Create and Launch an AI Follow Task to execute every 1s.
-     * @param target The Creature to follow
-     */
     public void startFollow(Creature target) {
         startFollow(target, -1);
     }
 
-    /**
-     * Create and Launch an AI Follow Task to execute every 0.5s, following at specified range.
-     * @param target The Creature to follow
-     * @param range
-     */
     public void startFollow(Creature target, int range) {
         stopFollow();
         followTarget = target;
@@ -434,17 +341,11 @@ public abstract class AbstractAI {
         }
     }
 
-    /**
-     * Stop an AI Follow Task.
-     */
     public void stopFollow() {
         CreatureFollowTaskManager.getInstance().remove(actor);
         followTarget = null;
     }
 
-    /**
-     * Stop all Ai tasks and futures.
-     */
     public void stopAITask() {
         stopFollow();
     }

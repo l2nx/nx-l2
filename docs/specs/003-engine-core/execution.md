@@ -533,7 +533,7 @@ silently, fails the build, and a change that annotates or deletes a class update
 synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
 the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
 51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
-partition code. Status: D1 delivered, D2 to D9 open.
+partition code. Status: D1 and D2 delivered, D3 to D9 open.
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
@@ -573,14 +573,27 @@ done when the store holds no violation of this rule. PMD then has nothing left t
 **Zone identity over a reload (D1).** `ZoneManager.reload` builds new zone objects, so nothing keeps one: residences,
 castles, forts, clan halls, olympiad tasks and scripts keep a zone id (or a residence id, resolved through an index
 `load` rebuilds) and look the zone up on use. Zones the datapack gives no id (olympiad arenas, the colosseum peace
-zones) keep their generated id over a reload as long as their type, name and place among namesakes stay, so these
-ids survive zones added before them. The replaced zone of the same type and id hands its runtime state to the new
-one: the settings when the name stays (residence binding, olympiad task), the listeners scripts registered by id, the
-creatures inside (no exit and no enter, so zone flags stay counted once) and the instance id a holder set. Creatures
-leave a replaced zone no new zone took over, and a taken-over zone whose new shape no longer holds them. Outward the manager returns copies (`getAllZones`), never its registry. Rejected:
-updating zone objects in place on reload (every zone type would need a merge of its shape and parameters); explicit
-datapack ids for every zone a holder keeps (2800 zones carry none, and the 40 copies of one arena differ only by
-order).
+zones) keep their generated id over a reload as long as their type, name and place among namesakes stay, so these ids
+survive zones added before them. The replaced zone of the same type and id hands its runtime state to the new one: the
+settings when the name stays (residence binding, olympiad task), the listeners scripts registered by id, the creatures
+inside (no exit and no enter, so zone flags stay counted once) and the instance id a holder set. Creatures leave a
+replaced zone no new zone took over, and a taken-over zone whose new shape no longer holds them. Outward the manager
+returns copies (`getAllZones`), never its registry. Rejected: updating zone objects in place on reload (every zone type
+would need a merge of its shape and parameters); explicit datapack ids for every zone a holder keeps (2800 zones carry
+none, and the 40 copies of one arena differ only by order).
+
+**Task manager walks (D2).** A task manager's periodic walk calls out into game code (decay, respawn, stance end,
+animation, follow), and that code adds to or removes from the same collection. The walk goes over a scratch snapshot,
+re-reads each entry before acting, and takes the entry out before the call, so an entry the callback puts back
+stays with its new time and one it removes is not acted on later in the walk. The Mobius walks removed after the call
+and lost an entry put back by it (an attack stance renewed while it ended, a re-decay); that is not kept. An npc its
+own random animation removed gets no next animation. The clock arithmetic of game time (ticks, minutes of the in-game
+day) lives in `GameTime`, a stateless class next to `ClockBridge` whose threading it inherits: the minutes of the day
+read the wall clock and answer any thread (the client time packet encodes on an IO thread), ticks read game time on
+the loop. `GameTimeTaskManager` keeps only day and night, a single writer like the other task managers. JMH A/B
+(`AttackStanceBenchmark`, 1000 creatures in combat): the per-hit refresh and check fell from 27.8 to 10.8 ns (no
+boxing in a fastutil long map), the once-a-second walk that finds nothing expired rose from 4.9 to 7.3 µs (the
+snapshot copy), both inside wide error bars on a shared machine.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

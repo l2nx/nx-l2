@@ -43,6 +43,7 @@ import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.communitybbs.BB.Forum;
 import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -4333,14 +4334,13 @@ public class Player extends Playable {
     public void setRecentFakeDeath(boolean protect) {
         WorldPartition.checkOwner();
         recentFakeDeathEndTime = protect
-                ? GameTimeTaskManager.getInstance().getGameTicks()
-                        + (PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION * GameTimeTaskManager.TICKS_PER_SECOND)
+                ? GameTime.ticks() + (PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION * GameTime.TICKS_PER_SECOND)
                 : 0;
     }
 
     public boolean isRecentFakeDeath() {
         WorldPartition.checkOwner();
-        return recentFakeDeathEndTime > GameTimeTaskManager.getInstance().getGameTicks();
+        return recentFakeDeathEndTime > GameTime.ticks();
     }
 
     @Override
@@ -5830,27 +5830,23 @@ public class Player extends Playable {
 
     public boolean isProcessingRequest() {
         WorldPartition.checkOwner();
-        return (getActiveRequester() != null)
-                || (requestExpireTime > GameTimeTaskManager.getInstance().getGameTicks());
+        return (getActiveRequester() != null) || (requestExpireTime > GameTime.ticks());
     }
 
     public boolean isProcessingTransaction() {
         WorldPartition.checkOwner();
-        return (getActiveRequester() != null)
-                || (activeTradeList != null)
-                || (requestExpireTime > GameTimeTaskManager.getInstance().getGameTicks());
+        return (getActiveRequester() != null) || (activeTradeList != null) || (requestExpireTime > GameTime.ticks());
     }
 
     public void onTransactionRequest(Player partner) {
         WorldPartition.checkOwner();
-        requestExpireTime = GameTimeTaskManager.getInstance().getGameTicks()
-                + (REQUEST_TIMEOUT * GameTimeTaskManager.TICKS_PER_SECOND);
+        requestExpireTime = GameTime.ticks() + (REQUEST_TIMEOUT * GameTime.TICKS_PER_SECOND);
         partner.setActiveRequester(this);
     }
 
     public boolean isRequestExpired() {
         WorldPartition.checkOwner();
-        return requestExpireTime <= GameTimeTaskManager.getInstance().getGameTicks();
+        return requestExpireTime <= GameTime.ticks();
     }
 
     public void onTransactionResponse() {

@@ -22,21 +22,21 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class RandomAnimationTaskManager implements Runnable {
-    private static final Map<Npc, Long> PENDING_ANIMATIONS = new ConcurrentHashMap<>();
-    private static boolean working = false;
+    private final Object2LongLinkedOpenHashMap<Npc> pendingAnimations = new Object2LongLinkedOpenHashMap<>();
 
     protected RandomAnimationTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
@@ -44,16 +44,14 @@ public class RandomAnimationTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
-            return;
-        }
-
-        working = true;
-
+        WorldPartition.checkOwner();
         final long currentTime = ClockBridge.gameMillis();
-        for (Entry<Npc, Long> entry : PENDING_ANIMATIONS.entrySet()) {
-            if (currentTime > entry.getValue().longValue()) {
-                final Npc npc = entry.getKey();
+        try (ScratchBuffers.Snapshot<Npc> npcs = ScratchBuffers.snapshot(pendingAnimations.keySet())) {
+            for (Npc npc : npcs) {
+                if (currentTime <= pendingAnimations.getOrDefault(npc, Long.MAX_VALUE)) {
+                    continue;
+                }
+
                 if (npc.isInActiveRegion()
                         && !npc.isDead()
                         && !npc.isInCombat()
@@ -64,16 +62,18 @@ public class RandomAnimationTaskManager implements Runnable {
                     npc.onRandomAnimation(ClockBridge.random().nextInt(2, 4));
                 }
 
-                PENDING_ANIMATIONS.put(npc, currentTime + getAnimationDelay(npc));
+                // An npc the animation removed gets no next one.
+                if (pendingAnimations.containsKey(npc)) {
+                    pendingAnimations.put(npc, currentTime + getAnimationDelay(npc));
+                }
             }
         }
-
-        working = false;
     }
 
     public void add(Npc npc) {
+        WorldPartition.checkOwner();
         if (npc.hasRandomAnimation()) {
-            PENDING_ANIMATIONS.putIfAbsent(npc, ClockBridge.gameMillis() + getAnimationDelay(npc));
+            pendingAnimations.putIfAbsent(npc, ClockBridge.gameMillis() + getAnimationDelay(npc));
         }
     }
 
@@ -84,10 +84,12 @@ public class RandomAnimationTaskManager implements Runnable {
     }
 
     public void remove(Npc npc) {
-        PENDING_ANIMATIONS.remove(npc);
+        WorldPartition.checkOwner();
+        pendingAnimations.removeLong(npc);
     }
 
     public static RandomAnimationTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

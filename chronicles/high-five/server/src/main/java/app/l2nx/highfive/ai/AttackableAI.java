@@ -24,6 +24,7 @@ package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.ai.system.AttackableThinkSystem;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
@@ -72,7 +73,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.List;
@@ -339,7 +339,7 @@ public class AttackableAI extends CreatureAI {
     @Override
     public synchronized void setIntentionAttack(WorldObject target) {
         // Calculate the attack timeout.
-        attackTimeout = MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+        attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
 
         // Manage the Attack Intention : Stop current Attack (if necessary), Start a new Attack and Launch Think Action.
         super.setIntentionAttack(target);
@@ -350,8 +350,7 @@ public class AttackableAI extends CreatureAI {
     public void notifyActionReadyToAct() {
         // A landed attack keeps the fight alive, the timeout is only for targets that cannot be reached.
         if (getIntention() == Intention.ATTACK) {
-            attackTimeout =
-                    MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+            attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
         }
 
         super.notifyActionReadyToAct();
@@ -361,8 +360,7 @@ public class AttackableAI extends CreatureAI {
     public void notifyActionFinishCasting() {
         // A finished cast keeps the fight alive, the timeout is only for targets that cannot be reached.
         if (getIntention() == Intention.ATTACK) {
-            attackTimeout =
-                    MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+            attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
         }
 
         super.notifyActionFinishCasting();
@@ -901,7 +899,7 @@ public class AttackableAI extends CreatureAI {
             return;
         }
 
-        if (attackTimeout < GameTimeTaskManager.getInstance().getGameTicks()) {
+        if (attackTimeout < GameTime.ticks()) {
             // Remember the combat state, the intention change below clears it.
             final boolean wasInCombat = npc.isInCombat();
 
@@ -2337,7 +2335,7 @@ public class AttackableAI extends CreatureAI {
         final Attackable me = getActiveChar();
 
         // Calculate the attack timeout.
-        attackTimeout = MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+        attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
 
         // Set the globalAggro to 0 to permit attack even just after spawn.
         if (globalAggro < 0) {

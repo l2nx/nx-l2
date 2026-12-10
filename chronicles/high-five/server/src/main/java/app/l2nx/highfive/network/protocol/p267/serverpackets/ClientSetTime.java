@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ClientSetTime extends ServerPacket {
@@ -34,10 +34,7 @@ public class ClientSetTime extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.CLIENT_SET_TIME.writeId(this, buffer);
-        buffer.writeInt(GameTimeTaskManager.getInstance().getGameTime()); // Time in client minutes.
-        buffer.writeInt(
-                GameTimeTaskManager
-                        .IG_DAYS_PER_DAY); // Constant to match the server time. This determines the speed of the client
-        // clock.
+        buffer.writeInt(GameTime.minutesOfDay());
+        buffer.writeInt(GameTime.IG_DAYS_PER_DAY);
     }
 }

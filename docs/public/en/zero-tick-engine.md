@@ -206,7 +206,7 @@ script extending a monster) carries the mark too, and a test pins the short list
 templates), which only shrinks. A second ArchUnit gate covers the whole game package, marked or not: no concurrent
 collection, lock, atomic, `volatile` or `synchronized` outside a short allowlist of types that run off the loop by
 design (the loop bridges, the network and login side of a connection, the static data parse pool). The allowlist only
-shrinks, and the violations still left in managers, data tables, scripts and task managers are frozen, so the build
+shrinks, and the violations still left in managers, data tables and scripts are frozen, so the build
 fails on any new one.
 
 - **What is covered.** The open world and its regions, every world object and creature down to monsters, pets,
@@ -343,8 +343,8 @@ replays a session.
   makes thousands of checks and little else pays for them: a region switch over 500 objects per region runs about
   twice as long, 23 µs to 54 µs ([#146](https://github.com/l2nx/nx-l2/issues/146), under the performance epic
   [#151](https://github.com/l2nx/nx-l2/issues/151)).
-- **Every world entity is a single writer; the global services are not yet.** Managers, data tables and task
-  managers outside the entity model still keep concurrent collections of their own and are the next step
+- **Every world entity is a single writer; the global services are not yet.** The task managers are single writers; managers and data
+  tables outside the entity model still keep concurrent collections of their own and are the next step
   ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
   - input ordered against due timers by arrival time ([#45](https://github.com/l2nx/nx-l2/issues/45));

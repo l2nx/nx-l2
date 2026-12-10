@@ -19,16 +19,15 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AutoAttackStop;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,12 +36,12 @@ import lombok.extern.slf4j.Slf4j;
  * @author Luca Baldi
  */
 @Slf4j
+@SingleWriter
 public class AttackStanceTaskManager implements Runnable {
 
     public static final long COMBAT_TIME = 15000;
 
-    private static final Map<Creature, Long> CREATURE_ATTACK_STANCES = new ConcurrentHashMap<>();
-    private static boolean working = false;
+    private final Object2LongLinkedOpenHashMap<Creature> attackStances = new Object2LongLinkedOpenHashMap<>();
 
     protected AttackStanceTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
@@ -50,54 +49,39 @@ public class AttackStanceTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
+        WorldPartition.checkOwner();
+        if (attackStances.isEmpty()) {
             return;
         }
 
-        working = true;
+        final long currentTime = ClockBridge.gameMillis();
+        // Removed before the callbacks, so a stance a callback starts again stays.
+        try (ScratchBuffers.Snapshot<Creature> creatures = ScratchBuffers.snapshot(attackStances.keySet())) {
+            for (Creature creature : creatures) {
+                if ((currentTime - attackStances.getOrDefault(creature, Long.MAX_VALUE)) <= COMBAT_TIME) {
+                    continue;
+                }
 
-        if (!CREATURE_ATTACK_STANCES.isEmpty()) {
-            try {
-                final long currentTime = ClockBridge.gameMillis();
-                final Iterator<Entry<Creature, Long>> iterator =
-                        CREATURE_ATTACK_STANCES.entrySet().iterator();
-                Entry<Creature, Long> entry;
-                Creature creature;
-
-                while (iterator.hasNext()) {
-                    entry = iterator.next();
-                    if ((currentTime - entry.getValue()) > COMBAT_TIME) {
-                        creature = entry.getKey();
-                        if (creature != null) {
-                            creature.broadcastPacket(new AutoAttackStop(creature.getObjectId()));
-                            creature.getAI().setAutoAttacking(false);
-                            if (creature.isPlayer()) {
-                                final Player player = creature.asPlayer();
-                                if (player.hasSummon()) {
-                                    player.getSummon()
-                                            .broadcastPacket(new AutoAttackStop(
-                                                    player.getSummon().getObjectId()));
-                                }
-                            }
-                        }
-
-                        iterator.remove();
+                attackStances.removeLong(creature);
+                creature.broadcastPacket(new AutoAttackStop(creature.getObjectId()));
+                creature.getAI().setAutoAttacking(false);
+                if (creature.isPlayer()) {
+                    final Player player = creature.asPlayer();
+                    if (player.hasSummon()) {
+                        player.getSummon()
+                                .broadcastPacket(
+                                        new AutoAttackStop(player.getSummon().getObjectId()));
                     }
                 }
-            } catch (Exception e) {
-                // Unless caught here, players remain in attack positions.
-                log.warn("Error in AttackStanceTaskManager: {}", e.getMessage(), e);
             }
+        } catch (Exception e) {
+            // Unless caught here, players remain in attack positions.
+            log.warn("Error in AttackStanceTaskManager: {}", e.getMessage(), e);
         }
-
-        working = false;
     }
 
-    /**
-     * Adds the attack stance task.
-     * @param creature the actor
-     */
     public void addAttackStanceTask(Creature creature) {
+        WorldPartition.checkOwner();
         if (creature == null) {
             return;
         }
@@ -110,47 +94,37 @@ public class AttackStanceTaskManager implements Runnable {
             }
         }
 
-        CREATURE_ATTACK_STANCES.put(creature, ClockBridge.gameMillis());
+        attackStances.put(creature, ClockBridge.gameMillis());
     }
 
-    /**
-     * Removes the attack stance task.
-     * @param creature the actor
-     */
     public void removeAttackStanceTask(Creature creature) {
+        WorldPartition.checkOwner();
         Creature actor = creature;
         if (actor != null) {
             if (actor.isSummon()) {
                 actor = actor.asPlayer();
             }
 
-            CREATURE_ATTACK_STANCES.remove(actor);
+            attackStances.removeLong(actor);
         }
     }
 
-    /**
-     * Checks for attack stance task.
-     * @param creature the actor
-     * @return {@code true} if the character has an attack stance task, {@code false} otherwise
-     */
     public boolean hasAttackStanceTask(Creature creature) {
+        WorldPartition.checkOwner();
         Creature actor = creature;
         if (actor != null) {
             if (actor.isSummon()) {
                 actor = actor.asPlayer();
             }
 
-            return CREATURE_ATTACK_STANCES.containsKey(actor);
+            return attackStances.containsKey(actor);
         }
 
         return false;
     }
 
-    /**
-     * Gets the single instance of AttackStanceTaskManager.
-     * @return single instance of AttackStanceTaskManager
-     */
     public static AttackStanceTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

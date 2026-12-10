@@ -57,7 +57,7 @@ Sub-features: tick clock · day/night state · day/night listeners · `/time` di
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/GameTimeTaskManager.java` (+ test `nx-l2:chronicles/high-five/server/src/test/java/app/l2nx/highfive/taskmanagers/GameTimeTaskManagerTest.java`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/conditions/ConditionGameTime.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clock/GameTime.java` (+ test `nx-l2:chronicles/high-five/server/src/test/java/app/l2nx/highfive/clock/GameTimeTest.java`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/GameTimeTaskManager.java` (+ test `nx-l2:chronicles/high-five/server/src/test/java/app/l2nx/highfive/taskmanagers/GameTimeTaskManagerTest.java`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/conditions/ConditionGameTime.java`
 - `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/GameTimeTaskManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/GameTimeTaskManager.java`
 

@@ -23,10 +23,11 @@
 package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerHandler;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
-import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -39,39 +40,35 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import java.time.Clock;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 
 /**
- * GameTime task manager class.
  * @author Forsaiken, Mobius
  */
+@SingleWriter
 public class GameTimeTaskManager {
-    public static final int TICKS_PER_SECOND = 10; // Not able to change this without checking through code.
-    public static final int MILLIS_IN_TICK = 1000 / TICKS_PER_SECOND;
-    public static final int IG_DAYS_PER_DAY = 6;
-    public static final int MILLIS_PER_IG_DAY = (3600000 * 24) / IG_DAYS_PER_DAY;
-    public static final int SECONDS_PER_IG_DAY = MILLIS_PER_IG_DAY / 1000;
-    public static final int TICKS_PER_IG_DAY = SECONDS_PER_IG_DAY * TICKS_PER_SECOND;
-
     private static final int NIGHT_END_HOUR = 6;
-    private static final long IG_DAY_NANOS = TimeUnit.MILLISECONDS.toNanos(MILLIS_PER_IG_DAY);
+    private static final long IG_DAY_NANOS = TimeUnit.MILLISECONDS.toNanos(GameTime.MILLIS_PER_IG_DAY);
     private static final long NIGHT_NANOS = IG_DAY_NANOS * NIGHT_END_HOUR / 24;
 
     private final TimerHandler dayChange = (loop, entry) -> follow(loop);
 
-    @Getter
     private boolean night;
 
     protected GameTimeTaskManager() {}
 
-    public void start(Loop world) {
-        world.checkOwner();
-        follow(world);
+    public void start() {
+        WorldPartition.checkOwner();
+        follow(WorldPartition.loop());
+    }
+
+    public boolean isNight() {
+        WorldPartition.checkOwner();
+        return night;
     }
 
     private void follow(Loop world) {
@@ -117,47 +114,14 @@ public class GameTimeTaskManager {
         }
     }
 
-    /** Read from the clock on every call: a cached value would lag the clock by up to a tick. */
-    public int getGameTicks() {
-        return ticksAt(ClockBridge.gameMillis());
-    }
-
-    static int ticksAt(long gameMillis) {
-        return (int) (gameMillis / MILLIS_IN_TICK);
-    }
-
-    public int getGameTime() {
-        return inGameMinutesAt(ClockBridge.wallClock());
-    }
-
-    public int getGameHour() {
-        return getGameTime() / 60;
-    }
-
-    public int getGameMinute() {
-        return getGameTime() % 60;
-    }
-
-    /**
-     * Counts from the local time of day, not from the time elapsed since midnight: on a DST change day the two differ
-     * by an hour, which is six in-game hours.
-     */
-    static int inGameMinutesAt(Clock wallClock) {
-        return inGameMinutesAt(LocalTime.now(wallClock));
-    }
-
-    private static int inGameMinutesAt(LocalTime localTime) {
-        final long realTicks = (localTime.toNanoOfDay() / 1_000_000) / MILLIS_IN_TICK;
-        return (int) ((realTicks % TICKS_PER_IG_DAY) / MILLIS_IN_TICK);
-    }
-
+    /** The first six in-game hours, in local time of day as {@link GameTime#minutesOfDay} counts them. */
     static boolean isNightAt(LocalTime localTime) {
-        return inGameMinutesAt(localTime) < NIGHT_END_HOUR * 60;
+        return localTime.toNanoOfDay() % IG_DAY_NANOS < NIGHT_NANOS;
     }
 
     /**
-     * Counted in local time of day, as {@link #inGameMinutesAt} counts. A change inside a DST gap moves to the gap's
-     * end; in a repeated hour the current offset is kept, so the change is not placed before now.
+     * Counted in local time of day, as {@link #isNightAt} counts. A change inside a DST gap moves to the gap's end; in
+     * a repeated hour the current offset is kept, so the change is not placed before now.
      */
     static Instant nextChangeAt(ZonedDateTime now) {
         final long intoGameDay = now.toLocalTime().toNanoOfDay() % IG_DAY_NANOS;
@@ -167,6 +131,7 @@ public class GameTimeTaskManager {
     }
 
     public static GameTimeTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

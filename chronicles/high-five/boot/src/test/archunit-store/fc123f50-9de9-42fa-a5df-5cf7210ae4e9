@@ -300,8 +300,6 @@ Method <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerO
 Method <app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF.onFirstTalk(app.l2nx.highfive.entity.actor.Npc, app.l2nx.highfive.entity.actor.Player)> calls method <java.util.concurrent.locks.Lock.tryLock()> in (CtF.java:822)
 Method <app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF.onFirstTalk(app.l2nx.highfive.entity.actor.Npc, app.l2nx.highfive.entity.actor.Player)> calls method <java.util.concurrent.locks.Lock.unlock()> in (CtF.java:854)
 Method <app.l2nx.highfive.scripts.handlers.bypass.npc.NpcViewMod.sendNpcView(app.l2nx.highfive.entity.actor.Player, app.l2nx.highfive.entity.actor.Npc)> calls method <java.util.concurrent.TimeUnit.values()> in (NpcViewMod.java:189)
-Method <app.l2nx.highfive.taskmanagers.AutoPlayTaskManager.startAutoPlay(app.l2nx.highfive.entity.actor.Player)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet(int)> in (AutoPlayTaskManager.java:395)
-Method <app.l2nx.highfive.taskmanagers.AutoUseTaskManager.startAutoUseTask(app.l2nx.highfive.entity.actor.Player)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet(int)> in (AutoUseTaskManager.java:424)
 Static Initializer <app.l2nx.highfive.cache.HtmCache.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (HtmCache.java:47)
 Static Initializer <app.l2nx.highfive.data.xml.NpcData.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (NpcData.java:68)
 Static Initializer <app.l2nx.highfive.data.xml.NpcNameLocalisationData.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (NpcNameLocalisationData.java:39)
@@ -381,23 +379,6 @@ Static Initializer <app.l2nx.highfive.scripts.handlers.chat.commands.admin.Admin
 Static Initializer <app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminDebug.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AdminDebug.java:61)
 Static Initializer <app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminDoorControl.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AdminDoorControl.java:49)
 Static Initializer <app.l2nx.highfive.scripts.handlers.skill.effects.Disarm.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (Disarm.java:41)
-Static Initializer <app.l2nx.highfive.taskmanagers.AttackStanceTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AttackStanceTaskManager.java:44)
-Static Initializer <app.l2nx.highfive.taskmanagers.AutoPlayTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AutoPlayTaskManager.java:53)
-Static Initializer <app.l2nx.highfive.taskmanagers.AutoPlayTaskManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (AutoPlayTaskManager.java:52)
-Static Initializer <app.l2nx.highfive.taskmanagers.AutoPotionTaskManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (AutoPotionTaskManager.java:38)
-Static Initializer <app.l2nx.highfive.taskmanagers.AutoUseTaskManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (AutoUseTaskManager.java:54)
-Static Initializer <app.l2nx.highfive.taskmanagers.BuyListTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BuyListTaskManager.java:39)
-Static Initializer <app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CreatureFollowTaskManager.java:40)
-Static Initializer <app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CreatureFollowTaskManager.java:41)
-Static Initializer <app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (CreatureSeeTaskManager.java:35)
-Static Initializer <app.l2nx.highfive.taskmanagers.DecayTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (DecayTaskManager.java:43)
-Static Initializer <app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ItemLifeTimeTaskManager.java:38)
-Static Initializer <app.l2nx.highfive.taskmanagers.ItemManaTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ItemManaTaskManager.java:39)
-Static Initializer <app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (ItemsAutoDestroyTaskManager.java:37)
-Static Initializer <app.l2nx.highfive.taskmanagers.PvpFlagTaskManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (PvpFlagTaskManager.java:36)
-Static Initializer <app.l2nx.highfive.taskmanagers.RandomAnimationTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RandomAnimationTaskManager.java:38)
-Static Initializer <app.l2nx.highfive.taskmanagers.RespawnTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RespawnTaskManager.java:39)
-Static Initializer <app.l2nx.highfive.taskmanagers.SpawnGroupTaskManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentLinkedQueue.<init>()> in (SpawnGroupTaskManager.java:40)
 app.l2nx.highfive.ai.AttackableAI.setIntentionActive is synchronized
 app.l2nx.highfive.ai.AttackableAI.setIntentionAttack is synchronized
 app.l2nx.highfive.ai.AttackableAI.setIntentionCast is synchronized
@@ -559,9 +540,5 @@ app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden.enterInstance is
 app.l2nx.highfive.scripts.instances.RimKamaloka.RimKamaloka.enterInstance is synchronized
 app.l2nx.highfive.scripts.instances.RimKamaloka.RimKamaloka.rewardPlayer is synchronized
 app.l2nx.highfive.scripts.instances.SSQDisciplesNecropolisPast.SSQDisciplesNecropolisPast.checkDoors is synchronized
-app.l2nx.highfive.taskmanagers.AutoPlayTaskManager.startAutoPlay is synchronized
-app.l2nx.highfive.taskmanagers.AutoUseTaskManager.startAutoUseTask is synchronized
-app.l2nx.highfive.taskmanagers.BuyListTaskManager$BuyListProductTask.run has a synchronized block
-app.l2nx.highfive.taskmanagers.BuyListTaskManager$BuyListSaveTask.run has a synchronized block
 app.l2nx.highfive.util.FloodProtectorAction.canPerformAction is synchronized
 app.l2nx.highfive.util.FormatUtil.formatAdena has a synchronized block

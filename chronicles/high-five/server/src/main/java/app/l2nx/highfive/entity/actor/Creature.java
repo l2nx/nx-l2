@@ -28,6 +28,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
@@ -165,7 +166,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -910,7 +910,7 @@ public abstract class Creature extends WorldObject {
         }
 
         // Broadcast MoveToLocation when forced or once per second.
-        final int gameTicks = GameTimeTaskManager.getInstance().getGameTicks();
+        final int gameTicks = GameTime.ticks();
         if (!force && !cursorKeyMovement && (move.moveTimestamp > 0) && ((gameTicks - move.lastBroadcastTime) < 10)) {
             return;
         }
@@ -1149,7 +1149,7 @@ public abstract class Creature extends WorldObject {
                 return false;
             }
 
-            if (bowAttackEndTime <= GameTimeTaskManager.getInstance().getGameTicks()) {
+            if (bowAttackEndTime <= GameTime.ticks()) {
                 int mpConsume = weaponItem.getMpConsume();
                 if ((weaponItem.getReducedMpConsume() > 0)
                         && (ClockBridge.random().nextInt(100) < weaponItem.getReducedMpConsumeChance())) {
@@ -1168,15 +1168,14 @@ public abstract class Creature extends WorldObject {
                     status.reduceMp(mpConsume);
                 }
 
-                bowAttackEndTime = (5 * GameTimeTaskManager.TICKS_PER_SECOND)
-                        + GameTimeTaskManager.getInstance().getGameTicks();
+                bowAttackEndTime = (5 * GameTime.TICKS_PER_SECOND) + GameTime.ticks();
             } else {
                 WorldPartition.loop().schedule(() -> getAI().notifyActionReadyToAct(), 1000, TimeUnit.MILLISECONDS);
                 sendPacket(ActionFailed.STATIC_PACKET);
                 return false;
             }
         } else if (isNpc()) {
-            if (bowAttackEndTime > GameTimeTaskManager.getInstance().getGameTicks()) {
+            if (bowAttackEndTime > GameTime.ticks()) {
                 return false;
             }
         }
@@ -1464,8 +1463,8 @@ public abstract class Creature extends WorldObject {
                         sAtk,
                         TimeUnit.MILLISECONDS);
 
-        final int gameTime = GameTimeTaskManager.getInstance().getGameTicks();
-        bowAttackEndTime = gameTime + ((sAtk + reuse) / GameTimeTaskManager.MILLIS_IN_TICK);
+        final int gameTime = GameTime.ticks();
+        bowAttackEndTime = gameTime + ((sAtk + reuse) / GameTime.MILLIS_IN_TICK);
 
         // Guards against int overflow.
         if (bowAttackEndTime < gameTime) {
@@ -1508,8 +1507,8 @@ public abstract class Creature extends WorldObject {
                         sAtk,
                         TimeUnit.MILLISECONDS);
 
-        final int gameTime = GameTimeTaskManager.getInstance().getGameTicks();
-        bowAttackEndTime = gameTime + ((sAtk + reuse) / GameTimeTaskManager.MILLIS_IN_TICK);
+        final int gameTime = GameTime.ticks();
+        bowAttackEndTime = gameTime + ((sAtk + reuse) / GameTime.MILLIS_IN_TICK);
 
         // Guards against int overflow.
         if (bowAttackEndTime < gameTime) {
@@ -1874,9 +1873,7 @@ public abstract class Creature extends WorldObject {
         }
 
         if (!simultaneously) {
-            castInterruptTime = -2
-                    + GameTimeTaskManager.getInstance().getGameTicks()
-                    + (skillTime / GameTimeTaskManager.MILLIS_IN_TICK);
+            castInterruptTime = -2 + GameTime.ticks() + (skillTime / GameTime.MILLIS_IN_TICK);
             setLastSkillCast(skill);
         } else {
             setLastSimultaneousSkillCast(skill);
@@ -3205,7 +3202,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean canAbortCast() {
         WorldPartition.checkOwner();
-        return castInterruptTime > GameTimeTaskManager.getInstance().getGameTicks();
+        return castInterruptTime > GameTime.ticks();
     }
 
     public boolean isAttackingOrCastingNow() {
@@ -3220,7 +3217,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean isRangeAttackingNow() {
         WorldPartition.checkOwner();
-        return bowAttackEndTime > GameTimeTaskManager.getInstance().getGameTicks();
+        return bowAttackEndTime > GameTime.ticks();
     }
 
     public void abortAttack() {
@@ -3286,7 +3283,7 @@ public abstract class Creature extends WorldObject {
             move.yAccurate = getY();
         }
 
-        final int gameTicks = GameTimeTaskManager.getInstance().getGameTicks();
+        final int gameTicks = GameTime.ticks();
         if (move.moveTimestamp == gameTicks) {
             return false;
         }
@@ -3428,7 +3425,7 @@ public abstract class Creature extends WorldObject {
         double distFraction = Double.MAX_VALUE;
         if (delta > 1) {
             final double distPassed =
-                    (stat.getMoveSpeed() * (gameTicks - move.moveTimestamp)) / GameTimeTaskManager.TICKS_PER_SECOND;
+                    (stat.getMoveSpeed() * (gameTicks - move.moveTimestamp)) / GameTime.TICKS_PER_SECOND;
             distFraction = distPassed / delta;
         }
 
@@ -3773,7 +3770,7 @@ public abstract class Creature extends WorldObject {
             distance = Math.sqrt((distance * distance) + (dz * dz));
         }
 
-        final int ticksToMove = (int) ((GameTimeTaskManager.TICKS_PER_SECOND * distance) / speed);
+        final int ticksToMove = (int) ((GameTime.TICKS_PER_SECOND * distance) / speed);
         move.xDestination = x;
         move.yDestination = y;
         move.zDestination = z;
@@ -3785,13 +3782,13 @@ public abstract class Creature extends WorldObject {
             setHeading(LocationUtil.calculateHeadingFrom(cos, sin));
         }
 
-        move.moveStartTime = GameTimeTaskManager.getInstance().getGameTicks();
+        move.moveStartTime = GameTime.ticks();
 
         this.move = move;
 
         Movement.register(this);
 
-        if ((ticksToMove * GameTimeTaskManager.MILLIS_IN_TICK) > 3000) {
+        if ((ticksToMove * GameTime.MILLIS_IN_TICK) > 3000) {
             WorldPartition.loop().schedule(() -> getAI().notifyActionArrivedRevalidate(), 2000, TimeUnit.MILLISECONDS);
         }
     }
@@ -3842,15 +3839,15 @@ public abstract class Creature extends WorldObject {
             setHeading(LocationUtil.calculateHeadingFrom(curX, curY, newMove.xDestination, newMove.yDestination));
         }
 
-        final int ticksToMove = (int) ((GameTimeTaskManager.TICKS_PER_SECOND * distance) / speed);
+        final int ticksToMove = (int) ((GameTime.TICKS_PER_SECOND * distance) / speed);
         newMove.heading = 0;
-        newMove.moveStartTime = GameTimeTaskManager.getInstance().getGameTicks();
+        newMove.moveStartTime = GameTime.ticks();
 
         this.move = newMove;
 
         Movement.register(this);
 
-        if ((ticksToMove * GameTimeTaskManager.MILLIS_IN_TICK) > 3000) {
+        if ((ticksToMove * GameTime.MILLIS_IN_TICK) > 3000) {
             WorldPartition.loop().schedule(() -> getAI().notifyActionArrivedRevalidate(), 2000, TimeUnit.MILLISECONDS);
         }
 

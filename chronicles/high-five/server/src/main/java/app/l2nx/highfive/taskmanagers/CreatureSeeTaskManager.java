@@ -22,18 +22,19 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class CreatureSeeTaskManager implements Runnable {
-    private static final Set<Creature> CREATURES = ConcurrentHashMap.newKeySet();
-    private static boolean working = false;
+    private final ObjectLinkedOpenHashSet<Creature> creatures = new ObjectLinkedOpenHashSet<>();
 
     protected CreatureSeeTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 1000, 1000, TimeUnit.MILLISECONDS);
@@ -41,28 +42,28 @@ public class CreatureSeeTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
-            return;
+        WorldPartition.checkOwner();
+        try (ScratchBuffers.Snapshot<Creature> toUpdate = ScratchBuffers.snapshot(creatures)) {
+            for (Creature creature : toUpdate) {
+                if (creatures.contains(creature)) {
+                    creature.updateSeenCreatures();
+                }
+            }
         }
-
-        working = true;
-
-        for (Creature creature : CREATURES) {
-            creature.updateSeenCreatures();
-        }
-
-        working = false;
     }
 
     public void add(Creature creature) {
-        CREATURES.add(creature);
+        WorldPartition.checkOwner();
+        creatures.add(creature);
     }
 
     public void remove(Creature creature) {
-        CREATURES.remove(creature);
+        WorldPartition.checkOwner();
+        creatures.remove(creature);
     }
 
     public static CreatureSeeTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

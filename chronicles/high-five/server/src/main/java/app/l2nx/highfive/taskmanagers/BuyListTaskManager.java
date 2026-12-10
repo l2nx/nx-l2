@@ -22,92 +22,76 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class BuyListTaskManager {
-    protected static final Map<Product, Long> PRODUCTS = new ConcurrentHashMap<>();
-    protected static final List<Product> PENDING_UPDATES = new ArrayList<>();
-    protected static boolean workingProducts = false;
-    protected static boolean workingSaves = false;
+    private final Object2LongLinkedOpenHashMap<Product> products = new Object2LongLinkedOpenHashMap<>();
+    private final ObjectLinkedOpenHashSet<Product> pendingUpdates = new ObjectLinkedOpenHashSet<>();
 
     protected BuyListTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(new BuyListProductTask(), 1000, 60000, TimeUnit.MILLISECONDS);
         WorldPartition.loop().scheduleAtFixedRate(new BuyListSaveTask(), 50, 50, TimeUnit.MILLISECONDS);
     }
 
+    @SingleWriter
     protected class BuyListProductTask implements Runnable {
         @Override
         public void run() {
-            if (workingProducts) {
-                return;
-            }
-
-            workingProducts = true;
-
+            WorldPartition.checkOwner();
             final long currentTime = ClockBridge.wallMillis();
-            for (Entry<Product, Long> entry : PRODUCTS.entrySet()) {
-                if (currentTime > entry.getValue().longValue()) {
-                    final Product product = entry.getKey();
-                    PRODUCTS.remove(product);
-                    synchronized (PENDING_UPDATES) {
-                        if (!PENDING_UPDATES.contains(product)) {
-                            PENDING_UPDATES.add(product);
-                        }
-                    }
+            // Only queues the product, nothing that could change the map, so the walk removes through its iterator.
+            for (ObjectIterator<Object2LongMap.Entry<Product>> iterator =
+                            products.object2LongEntrySet().fastIterator();
+                    iterator.hasNext(); ) {
+                final Object2LongMap.Entry<Product> entry = iterator.next();
+                if (currentTime > entry.getLongValue()) {
+                    pendingUpdates.add(entry.getKey());
+                    iterator.remove();
                 }
             }
-
-            workingProducts = false;
         }
     }
 
+    @SingleWriter
     protected class BuyListSaveTask implements Runnable {
         @Override
         public void run() {
-            if (workingSaves) {
-                return;
+            WorldPartition.checkOwner();
+            if (!pendingUpdates.isEmpty()) {
+                pendingUpdates.removeFirst().restock();
             }
-
-            workingSaves = true;
-
-            if (!PENDING_UPDATES.isEmpty()) {
-                final Product product;
-                synchronized (PENDING_UPDATES) {
-                    product = PENDING_UPDATES.get(0);
-                    PENDING_UPDATES.remove(product);
-                }
-
-                product.restock();
-            }
-
-            workingSaves = false;
         }
     }
 
     public void add(Product product, long endTime) {
-        PRODUCTS.putIfAbsent(product, endTime);
+        WorldPartition.checkOwner();
+        products.putIfAbsent(product, endTime);
     }
 
     public void update(Product product, long endTime) {
-        PRODUCTS.put(product, endTime);
+        WorldPartition.checkOwner();
+        products.put(product, endTime);
     }
 
     public long getRestockDelay(Product product) {
-        return PRODUCTS.getOrDefault(product, 0L);
+        WorldPartition.checkOwner();
+        return products.getLong(product);
     }
 
     public static BuyListTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

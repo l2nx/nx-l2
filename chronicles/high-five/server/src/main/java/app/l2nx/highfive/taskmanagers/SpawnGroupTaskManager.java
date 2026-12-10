@@ -22,23 +22,23 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.spawns.SpawnGroup;
 import app.l2nx.highfive.entity.spawns.SpawnGroupEntry;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Iterator;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Materializes pending spawn group replacements whose units were already reserved on death.<br>
- * A queue is used instead of a map because the same entry can have several replacements pending.
+ * Materializes pending spawn group replacements whose units were reserved on death.
+ * <br>Pending replacements are kept by identity: one entry can have several pending.
  * @author Altur
  */
+@SingleWriter
 public class SpawnGroupTaskManager implements Runnable {
-    private static final Queue<PendingGroupSpawn> PENDING_SPAWNS = new ConcurrentLinkedQueue<>();
-    private static boolean working = false;
+    private final ReferenceLinkedOpenHashSet<PendingGroupSpawn> pendingSpawns = new ReferenceLinkedOpenHashSet<>();
 
     protected SpawnGroupTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
@@ -46,33 +46,29 @@ public class SpawnGroupTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
+        WorldPartition.checkOwner();
+        if (pendingSpawns.isEmpty()) {
             return;
         }
 
-        working = true;
-
-        if (!PENDING_SPAWNS.isEmpty()) {
-            final long currentTime = ClockBridge.gameMillis();
-            final Iterator<PendingGroupSpawn> iterator = PENDING_SPAWNS.iterator();
-            while (iterator.hasNext()) {
-                final PendingGroupSpawn pending = iterator.next();
-                if (currentTime > pending.time) {
-                    iterator.remove();
-                    pending.group.spawnUnits(pending.entry, 1);
+        final long currentTime = ClockBridge.gameMillis();
+        try (ScratchBuffers.Snapshot<PendingGroupSpawn> pending = ScratchBuffers.snapshot(pendingSpawns)) {
+            for (PendingGroupSpawn spawn : pending) {
+                if ((currentTime > spawn.time) && pendingSpawns.remove(spawn)) {
+                    spawn.group.spawnUnits(spawn.entry, 1);
                 }
             }
         }
-
-        working = false;
     }
 
     public void add(SpawnGroup group, SpawnGroupEntry entry, long time) {
-        PENDING_SPAWNS.add(new PendingGroupSpawn(group, entry, time));
+        WorldPartition.checkOwner();
+        pendingSpawns.add(new PendingGroupSpawn(group, entry, time));
     }
 
     public void clear() {
-        PENDING_SPAWNS.clear();
+        WorldPartition.checkOwner();
+        pendingSpawns.clear();
     }
 
     private static class PendingGroupSpawn {
@@ -88,6 +84,7 @@ public class SpawnGroupTaskManager implements Runnable {
     }
 
     public static SpawnGroupTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

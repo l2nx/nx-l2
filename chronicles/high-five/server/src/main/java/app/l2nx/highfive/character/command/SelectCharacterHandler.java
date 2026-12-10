@@ -35,6 +35,7 @@ import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
@@ -58,7 +59,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.session.LegacyNotices;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -303,9 +303,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         LegacyNotices.sevenSignsSky(client);
         client.port()
                 .emit(CharacterSelected.of(
-                        cha,
-                        client.getSessionId().playOk1(),
-                        GameTimeTaskManager.getInstance().getGameTime() % MINUTES_PER_DAY));
+                        cha, client.getSessionId().playOk1(), GameTime.minutesOfDay() % MINUTES_PER_DAY));
         ACCOUNTING_LOG.info("Logged in, {}", client);
     }
 }

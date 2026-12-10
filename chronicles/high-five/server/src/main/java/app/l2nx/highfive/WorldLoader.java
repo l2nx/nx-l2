@@ -156,7 +156,6 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
@@ -187,7 +186,7 @@ public class WorldLoader {
     }
 
     private void startEngine() {
-        GameTimeTaskManager.getInstance().start(WorldPartition.loop());
+        GameTimeTaskManager.getInstance().start();
 
         printSection("Scripting Engine");
         EventDispatcher.getInstance();

@@ -22,19 +22,20 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Iterator;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
 
+@SingleWriter
 public class ItemsAutoDestroyTaskManager implements Runnable {
-    private static final Set<Item> ITEMS = ConcurrentHashMap.newKeySet();
+    private final ObjectLinkedOpenHashSet<Item> items = new ObjectLinkedOpenHashSet<>();
 
     protected ItemsAutoDestroyTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 5000, 5000, TimeUnit.MILLISECONDS);
@@ -42,48 +43,55 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (ITEMS.isEmpty()) {
+        WorldPartition.checkOwner();
+        if (items.isEmpty()) {
             return;
         }
 
         final long currentTime = ClockBridge.wallMillis();
-        final Iterator<Item> iterator = ITEMS.iterator();
-        Item itemInstance;
-
-        while (iterator.hasNext()) {
-            itemInstance = iterator.next();
-            if ((itemInstance.getDropTime() == 0) || (itemInstance.getItemLocation() != ItemLocation.VOID)) {
-                iterator.remove();
-            } else {
-                final long autoDestroyTime;
-                if (itemInstance.getTemplate().getAutoDestroyTime() > 0) {
-                    autoDestroyTime = itemInstance.getTemplate().getAutoDestroyTime();
-                } else if (itemInstance.getTemplate().hasExImmediateEffect()) {
-                    autoDestroyTime = GeneralConfig.HERB_AUTO_DESTROY_TIME;
-                } else {
-                    autoDestroyTime = ((GeneralConfig.AUTODESTROY_ITEM_AFTER == 0)
-                            ? 3600000
-                            : GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000);
-                }
-
-                if ((currentTime - itemInstance.getDropTime()) > autoDestroyTime) {
-                    itemInstance.decayMe();
-                    if (GeneralConfig.SAVE_DROPPED_ITEM) {
-                        ItemsOnGroundManager.getInstance().removeObject(itemInstance);
-                    }
-
-                    iterator.remove();
+        try (ScratchBuffers.Snapshot<Item> dropped = ScratchBuffers.snapshot(items)) {
+            for (Item itemInstance : dropped) {
+                if (items.contains(itemInstance)) {
+                    destroyIfExpired(itemInstance, currentTime);
                 }
             }
         }
     }
 
+    private void destroyIfExpired(Item itemInstance, long currentTime) {
+        if ((itemInstance.getDropTime() == 0) || (itemInstance.getItemLocation() != ItemLocation.VOID)) {
+            items.remove(itemInstance);
+            return;
+        }
+
+        final long autoDestroyTime;
+        if (itemInstance.getTemplate().getAutoDestroyTime() > 0) {
+            autoDestroyTime = itemInstance.getTemplate().getAutoDestroyTime();
+        } else if (itemInstance.getTemplate().hasExImmediateEffect()) {
+            autoDestroyTime = GeneralConfig.HERB_AUTO_DESTROY_TIME;
+        } else {
+            autoDestroyTime = ((GeneralConfig.AUTODESTROY_ITEM_AFTER == 0)
+                    ? 3600000
+                    : GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000);
+        }
+
+        if ((currentTime - itemInstance.getDropTime()) > autoDestroyTime) {
+            items.remove(itemInstance);
+            itemInstance.decayMe();
+            if (GeneralConfig.SAVE_DROPPED_ITEM) {
+                ItemsOnGroundManager.getInstance().removeObject(itemInstance);
+            }
+        }
+    }
+
     public void addItem(Item item) {
+        WorldPartition.checkOwner();
         item.setDropTime(ClockBridge.wallMillis());
-        ITEMS.add(item);
+        items.add(item);
     }
 
     public static ItemsAutoDestroyTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

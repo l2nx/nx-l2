@@ -20,7 +20,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -33,7 +32,6 @@ class PlayerAITest {
     private final Player player = mock(Player.class);
     private MockedStatic<CreatureFollowTaskManager> follow;
     private MockedStatic<AttackStanceTaskManager> stance;
-    private MockedStatic<GameTimeTaskManager> gameTime;
     private MockedStatic<ClockBridge> clock;
     private PlayerAI ai;
 
@@ -43,8 +41,6 @@ class PlayerAITest {
         follow.when(CreatureFollowTaskManager::getInstance).thenReturn(mock(CreatureFollowTaskManager.class));
         stance = mockStatic(AttackStanceTaskManager.class);
         stance.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
-        gameTime = mockStatic(GameTimeTaskManager.class);
-        gameTime.when(GameTimeTaskManager::getInstance).thenReturn(mock(GameTimeTaskManager.class));
         clock = mockStatic(ClockBridge.class);
         when(player.isPlayer()).thenReturn(true);
         when(player.asPlayer()).thenReturn(player);
@@ -56,7 +52,6 @@ class PlayerAITest {
     @AfterEach
     void tearDown() {
         clock.close();
-        gameTime.close();
         stance.close();
         follow.close();
     }

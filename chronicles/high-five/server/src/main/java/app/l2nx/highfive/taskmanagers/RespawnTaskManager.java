@@ -22,22 +22,21 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class RespawnTaskManager implements Runnable {
-    private static final Map<Npc, Long> PENDING_RESPAWNS = new ConcurrentHashMap<>();
-    private static boolean working = false;
+    private final Object2LongLinkedOpenHashMap<Npc> pendingRespawns = new Object2LongLinkedOpenHashMap<>();
 
     protected RespawnTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
@@ -45,40 +44,34 @@ public class RespawnTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
+        WorldPartition.checkOwner();
+        if (pendingRespawns.isEmpty()) {
             return;
         }
 
-        working = true;
+        final long currentTime = ClockBridge.gameMillis();
+        try (ScratchBuffers.Snapshot<Npc> npcs = ScratchBuffers.snapshot(pendingRespawns.keySet())) {
+            for (Npc npc : npcs) {
+                if (currentTime <= pendingRespawns.getOrDefault(npc, Long.MAX_VALUE)) {
+                    continue;
+                }
 
-        if (!PENDING_RESPAWNS.isEmpty()) {
-            final long currentTime = ClockBridge.gameMillis();
-            final Iterator<Entry<Npc, Long>> iterator =
-                    PENDING_RESPAWNS.entrySet().iterator();
-            Entry<Npc, Long> entry;
-
-            while (iterator.hasNext()) {
-                entry = iterator.next();
-                if (currentTime > entry.getValue()) {
-                    iterator.remove();
-
-                    final Npc npc = entry.getKey();
-                    final Spawn spawn = npc.getSpawn();
-                    if (spawn != null) {
-                        spawn.respawnNpc(npc);
-                    }
+                pendingRespawns.removeLong(npc);
+                final Spawn spawn = npc.getSpawn();
+                if (spawn != null) {
+                    spawn.respawnNpc(npc);
                 }
             }
         }
-
-        working = false;
     }
 
     public void add(Npc npc, long time) {
-        PENDING_RESPAWNS.put(npc, time);
+        WorldPartition.checkOwner();
+        pendingRespawns.put(npc, time);
     }
 
     public static RespawnTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

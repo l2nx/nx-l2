@@ -21,13 +21,13 @@ package app.l2nx.highfive.scripts.ai.areas.FantasyIsle;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -232,7 +232,7 @@ public class TalentShow extends Script {
     }
 
     private void scheduleTimer() {
-        final int gameTime = GameTimeTaskManager.getInstance().getGameTime();
+        final int gameTime = GameTime.minutesOfDay();
         final int hours = (gameTime / 60) % 24;
         final int minutes = gameTime % 60;
         int hourDiff;

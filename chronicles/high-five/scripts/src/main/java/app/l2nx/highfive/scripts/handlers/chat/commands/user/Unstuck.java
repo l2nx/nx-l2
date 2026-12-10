@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -34,7 +35,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -73,8 +73,7 @@ public class Unstuck implements IUserCommandHandler {
             return false;
         }
 
-        player.forceIsCasting(
-                GameTimeTaskManager.getInstance().getGameTicks() + (unstuckTimer / GameTimeTaskManager.MILLIS_IN_TICK));
+        player.forceIsCasting(GameTime.ticks() + (unstuckTimer / GameTime.MILLIS_IN_TICK));
 
         final Skill escape = SkillData.getInstance().getSkill(2099, 1); // 5 minutes escape
         final Skill gmEscape = SkillData.getInstance().getSkill(2100, 1); // 1 second escape

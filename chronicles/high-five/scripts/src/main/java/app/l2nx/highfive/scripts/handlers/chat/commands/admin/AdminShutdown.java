@@ -23,11 +23,11 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.Shutdown;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import org.apache.commons.lang3.StringUtils;
@@ -81,7 +81,7 @@ public class AdminShutdown implements IAdminCommandHandler {
 
     private void sendHtmlForm(Player activeChar) {
         final NpcHtmlMessage adminReply = new NpcHtmlMessage();
-        final int t = GameTimeTaskManager.getInstance().getGameTime();
+        final int t = GameTime.minutesOfDay();
         final int h = t / 60;
         final int m = t % 60;
         final LocalTime time = LocalTime.of(h, m);

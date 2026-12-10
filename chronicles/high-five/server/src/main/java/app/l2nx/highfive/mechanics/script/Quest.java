@@ -25,6 +25,7 @@ package app.l2nx.highfive.mechanics.script;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
@@ -156,7 +157,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
 import app.l2nx.highfive.scripting.ScriptEngine;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
@@ -4678,10 +4678,10 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * @return the number of ticks from the {@link app.l2nx.highfive.taskmanagers.GameTimeTaskManager}.
+     * @return the number of ticks from the {@link GameTime}.
      */
     public static int getGameTicks() {
-        return GameTimeTaskManager.getInstance().getGameTicks();
+        return GameTime.ticks();
     }
 
     /**

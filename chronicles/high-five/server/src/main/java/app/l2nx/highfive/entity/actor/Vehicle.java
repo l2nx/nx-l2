@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -40,7 +41,6 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
@@ -181,7 +181,7 @@ public abstract class Vehicle extends Creature {
                             setHeading(LocationUtil.calculateHeadingFrom(getX(), getY(), point.getX(), point.getY()));
                         }
 
-                        m.moveStartTime = GameTimeTaskManager.getInstance().getGameTicks();
+                        m.moveStartTime = GameTime.ticks();
                         move = m;
                         Movement.register(this);
 

@@ -23,6 +23,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.enums.StatType;
@@ -52,7 +53,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
@@ -298,8 +298,8 @@ public class RecipeManager {
                 if (!items.isEmpty()) {
                     delay = (int) (PlayerConfig.ALT_GAME_CREATION_SPEED
                             * player.getMReuseRate(skill)
-                            * GameTimeTaskManager.TICKS_PER_SECOND
-                            * GameTimeTaskManager.MILLIS_IN_TICK);
+                            * GameTime.TICKS_PER_SECOND
+                            * GameTime.MILLIS_IN_TICK);
 
                     player.broadcastSkillPacket(new MagicSkillUse(player, skillId, skillLevel, delay, 0), player);
                     player.sendPacket(new SetupGauge(player.getObjectId(), 0, delay));

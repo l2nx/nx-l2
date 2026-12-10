@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.xml.PetSkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -43,163 +44,241 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class AutoUseTaskManager {
-    private static final Set<Set<Player>> POOLS = ConcurrentHashMap.newKeySet();
     private static final int POOL_SIZE = 200;
     private static final int TASK_DELAY = 300;
     private static final int REUSE_MARGIN_TIME = 3;
 
+    private final List<ObjectLinkedOpenHashSet<Player>> pools = new ArrayList<>();
+
     protected AutoUseTaskManager() {}
 
+    @SingleWriter
     private class AutoUse implements Runnable {
-        private final Set<Player> players;
+        private final ObjectLinkedOpenHashSet<Player> players;
 
-        public AutoUse(Set<Player> players) {
+        public AutoUse(ObjectLinkedOpenHashSet<Player> players) {
             this.players = players;
         }
 
         @Override
         public void run() {
+            WorldPartition.checkOwner();
             if (players.isEmpty()) {
                 return;
             }
 
-            for (Player player : players) {
-                if (!player.isOnline() || (player.isInOfflineMode() && !player.isOfflinePlay())) {
-                    stopAutoUseTask(player);
-                    continue;
-                }
+            try (ScratchBuffers.Snapshot<Player> toUse = ScratchBuffers.snapshot(players)) {
+                for (Player player : toUse) {
+                    // Stopping auto use, here or in a callback for another player, leaves the pool.
+                    if (!players.contains(player)) {
+                        continue;
+                    }
 
-                if (player.isSitting()
-                        || player.isStunned()
-                        || player.isSleeping()
-                        || player.isParalyzed()
-                        || player.isControlBlocked()
-                        || player.isAlikeDead()
-                        || player.isMounted()
-                        || (player.isTransformed() && player.getTransformation().isRiding())) {
-                    continue;
-                }
+                    if (!player.isOnline() || (player.isInOfflineMode() && !player.isOfflinePlay())) {
+                        stopAutoUseTask(player);
+                        continue;
+                    }
 
-                final boolean isInPeaceZone = player.isInsideZone(ZoneId.PEACE);
+                    if (player.isSitting()
+                            || player.isStunned()
+                            || player.isSleeping()
+                            || player.isParalyzed()
+                            || player.isControlBlocked()
+                            || player.isAlikeDead()
+                            || player.isMounted()
+                            || (player.isTransformed()
+                                    && player.getTransformation().isRiding())) {
+                        continue;
+                    }
 
-                if (AutoPlayConfig.ENABLE_AUTO_ITEM && !isInPeaceZone) {
-                    try (IntSnapshot itemIds = ScratchBuffers.intEmpty()) {
-                        player.getAutoUseSettings().collectAutoSupplyItems(itemIds);
-                        ITEMS:
-                        for (int i = 0; i < itemIds.size(); i++) {
-                            final int itemId = itemIds.getInt(i);
-                            if (player.isTeleporting()) {
-                                break ITEMS;
+                    final boolean isInPeaceZone = player.isInsideZone(ZoneId.PEACE);
+
+                    if (AutoPlayConfig.ENABLE_AUTO_ITEM && !isInPeaceZone) {
+                        try (IntSnapshot itemIds = ScratchBuffers.intEmpty()) {
+                            player.getAutoUseSettings().collectAutoSupplyItems(itemIds);
+                            ITEMS:
+                            for (int i = 0; i < itemIds.size(); i++) {
+                                final int itemId = itemIds.getInt(i);
+                                if (player.isTeleporting()) {
+                                    break ITEMS;
+                                }
+
+                                final Item item = player.getInventory().getItemByItemId(itemId);
+                                if (item == null) {
+                                    if (player.getInventory().getItemByItemIdIncludingPending(itemId) == null) {
+                                        player.getAutoUseSettings().removeAutoSupplyItem(itemId);
+                                    }
+
+                                    continue ITEMS;
+                                }
+
+                                if (item.isOlyRestrictedItem() && player.isInOlympiadMode()) {
+                                    player.getAutoUseSettings().removeAutoSupplyItem(itemId);
+                                    continue ITEMS;
+                                }
+
+                                final ItemTemplate template = item.getTemplate();
+                                if ((template == null) || !template.checkCondition(player, player, false)) {
+                                    continue ITEMS;
+                                }
+
+                                final SkillHolder[] skills = item.getTemplate().getSkills();
+                                if (skills != null) {
+                                    ITEM_SKILL:
+                                    for (SkillHolder itemSkillHolder : skills) {
+                                        final Skill skill = itemSkillHolder.getSkill();
+                                        if (!skill.isActive()) {
+                                            continue ITEM_SKILL;
+                                        }
+
+                                        if (player.isAffectedBySkill(skill.getId())
+                                                || player.hasSkillReuse(skill.getReuseHashCode())
+                                                || !skill.checkCondition(player, player, false)) {
+                                            continue ITEMS;
+                                        }
+                                    }
+                                }
+
+                                final int reuseDelay = item.getReuseDelay();
+                                if ((reuseDelay <= 0) || (player.getItemRemainingReuseTime(item.getObjectId()) <= 0)) {
+                                    final IItemHandler handler =
+                                            ItemHandler.getInstance().getHandler(item.getEtcItem());
+                                    if ((handler != null)
+                                            && handler.onItemUse(player, item, false)
+                                            && (reuseDelay > 0)) {
+                                        player.addTimeStampItem(item, reuseDelay);
+                                    }
+                                }
                             }
+                        }
+                    }
 
+                    if (AutoPlayConfig.ENABLE_AUTO_POTION
+                            && !isInPeaceZone
+                            && (player.getCurrentHpPercent()
+                                    < player.getAutoPlaySettings().getAutoPotionPercent())) {
+                        final int itemId = player.getAutoUseSettings().getAutoPotionItem();
+                        if (itemId > 0) {
                             final Item item = player.getInventory().getItemByItemId(itemId);
                             if (item == null) {
                                 if (player.getInventory().getItemByItemIdIncludingPending(itemId) == null) {
-                                    player.getAutoUseSettings().removeAutoSupplyItem(itemId);
+                                    player.getAutoUseSettings().setAutoPotionItem(0);
                                 }
-
-                                continue ITEMS;
-                            }
-
-                            if (item.isOlyRestrictedItem() && player.isInOlympiadMode()) {
-                                player.getAutoUseSettings().removeAutoSupplyItem(itemId);
-                                continue ITEMS;
-                            }
-
-                            final ItemTemplate template = item.getTemplate();
-                            if ((template == null) || !template.checkCondition(player, player, false)) {
-                                continue ITEMS;
-                            }
-
-                            final SkillHolder[] skills = item.getTemplate().getSkills();
-                            if (skills != null) {
-                                ITEM_SKILL:
-                                for (SkillHolder itemSkillHolder : skills) {
-                                    final Skill skill = itemSkillHolder.getSkill();
-                                    if (!skill.isActive()) {
-                                        continue ITEM_SKILL;
+                            } else {
+                                final int reuseDelay = item.getReuseDelay();
+                                if ((reuseDelay <= 0) || (player.getItemRemainingReuseTime(item.getObjectId()) <= 0)) {
+                                    final EtcItem etcItem = item.getEtcItem();
+                                    final IItemHandler handler =
+                                            ItemHandler.getInstance().getHandler(etcItem);
+                                    if ((handler != null)
+                                            && handler.onItemUse(player, item, false)
+                                            && (reuseDelay > 0)) {
+                                        player.addTimeStampItem(item, reuseDelay);
                                     }
-
-                                    if (player.isAffectedBySkill(skill.getId())
-                                            || player.hasSkillReuse(skill.getReuseHashCode())
-                                            || !skill.checkCondition(player, player, false)) {
-                                        continue ITEMS;
-                                    }
-                                }
-                            }
-
-                            final int reuseDelay = item.getReuseDelay();
-                            if ((reuseDelay <= 0) || (player.getItemRemainingReuseTime(item.getObjectId()) <= 0)) {
-                                final IItemHandler handler =
-                                        ItemHandler.getInstance().getHandler(item.getEtcItem());
-                                if ((handler != null) && handler.onItemUse(player, item, false) && (reuseDelay > 0)) {
-                                    player.addTimeStampItem(item, reuseDelay);
                                 }
                             }
                         }
                     }
-                }
 
-                if (AutoPlayConfig.ENABLE_AUTO_POTION
-                        && !isInPeaceZone
-                        && (player.getCurrentHpPercent()
-                                < player.getAutoPlaySettings().getAutoPotionPercent())) {
-                    final int itemId = player.getAutoUseSettings().getAutoPotionItem();
-                    if (itemId > 0) {
-                        final Item item = player.getInventory().getItemByItemId(itemId);
-                        if (item == null) {
-                            if (player.getInventory().getItemByItemIdIncludingPending(itemId) == null) {
-                                player.getAutoUseSettings().setAutoPotionItem(0);
-                            }
-                        } else {
-                            final int reuseDelay = item.getReuseDelay();
-                            if ((reuseDelay <= 0) || (player.getItemRemainingReuseTime(item.getObjectId()) <= 0)) {
-                                final EtcItem etcItem = item.getEtcItem();
-                                final IItemHandler handler =
-                                        ItemHandler.getInstance().getHandler(etcItem);
-                                if ((handler != null) && handler.onItemUse(player, item, false) && (reuseDelay > 0)) {
-                                    player.addTimeStampItem(item, reuseDelay);
+                    if (AutoPlayConfig.ENABLE_AUTO_SKILL) {
+                        try (IntSnapshot buffIds = ScratchBuffers.intEmpty()) {
+                            player.getAutoUseSettings().collectAutoBuffs(buffIds);
+                            BUFFS:
+                            for (int i = 0; i < buffIds.size(); i++) {
+                                final int skillId = buffIds.getInt(i);
+                                if (isInPeaceZone) {
+                                    break BUFFS;
+                                }
+
+                                if (player.isCastingNow()) {
+                                    break BUFFS;
+                                }
+
+                                if (player.isAttackingNow()) {
+                                    break BUFFS;
+                                }
+
+                                if (player.isTeleporting()) {
+                                    break BUFFS;
+                                }
+
+                                Playable pet = null;
+                                Skill skill = player.getKnownSkill(skillId);
+                                if (skill == null) {
+                                    if (player.hasServitor() || player.hasPet()) {
+                                        final Summon summon = player.getSummon();
+                                        skill = summon.getKnownSkill(skillId);
+                                        if (skill == null) {
+                                            skill = PetSkillData.getInstance().getKnownSkill(summon, skillId);
+                                        }
+
+                                        if (skill != null) {
+                                            pet = summon;
+                                        }
+                                    }
+
+                                    if (skill == null) {
+                                        player.getAutoUseSettings().removeAutoBuff(skillId);
+                                        continue BUFFS;
+                                    }
+                                }
+
+                                final WorldObject target = player.getTarget();
+                                if (!canCastBuff(player, target, skill)) {
+                                    continue BUFFS;
+                                }
+
+                                final Playable caster = pet != null ? pet : player;
+                                if ((target != null) && (target.isPlayable())) {
+                                    final Player targetPlayer = target.asPlayer();
+                                    if (((targetPlayer.getPvpFlag() == 0) && (targetPlayer.getKarma() <= 0))
+                                            || (targetPlayer.getParty() == caster.getParty())) {
+                                        caster.doCast(skill);
+                                    } else {
+                                        if (!caster.getEffectList().isAffectedBySkill(skill.getId())) {
+                                            final WorldObject savedTarget = target;
+                                            caster.setTarget(caster);
+                                            caster.doCast(skill);
+                                            caster.setTarget(savedTarget);
+                                        }
+                                    }
+                                } else {
+                                    final WorldObject savedTarget = target;
+                                    caster.setTarget(caster);
+                                    caster.doCast(skill);
+                                    caster.setTarget(savedTarget);
                                 }
                             }
                         }
-                    }
-                }
 
-                if (AutoPlayConfig.ENABLE_AUTO_SKILL) {
-                    try (IntSnapshot buffIds = ScratchBuffers.intEmpty()) {
-                        player.getAutoUseSettings().collectAutoBuffs(buffIds);
-                        BUFFS:
-                        for (int i = 0; i < buffIds.size(); i++) {
-                            final int skillId = buffIds.getInt(i);
-                            // Fixes start area issue.
-                            if (isInPeaceZone) {
-                                break BUFFS;
-                            }
+                        if (!player.isAutoPlaying()) {
+                            continue;
+                        }
 
-                            // Already casting.
+                        final int count = player.getAutoUseSettings().getAutoSkillCount();
+                        SKILLS:
+                        for (int i = 0; i < count; i++) {
                             if (player.isCastingNow()) {
-                                break BUFFS;
+                                break SKILLS;
                             }
 
-                            // Attacking.
-                            if (player.isAttackingNow()) {
-                                break BUFFS;
-                            }
-
-                            // Player is teleporting.
                             if (player.isTeleporting()) {
-                                break BUFFS;
+                                break SKILLS;
                             }
 
                             Playable pet = null;
+                            final WorldObject target = player.getTarget();
+                            final int skillId = player.getAutoUseSettings().getNextSkillId();
                             Skill skill = player.getKnownSkill(skillId);
                             if (skill == null) {
                                 if (player.hasServitor() || player.hasPet()) {
@@ -211,129 +290,52 @@ public class AutoUseTaskManager {
 
                                     if (skill != null) {
                                         pet = summon;
+                                        pet.setTarget(target);
                                     }
                                 }
 
                                 if (skill == null) {
-                                    player.getAutoUseSettings().removeAutoBuff(skillId);
-                                    continue BUFFS;
+                                    player.getAutoUseSettings().removeAutoSkill(skillId);
+                                    player.getAutoUseSettings().resetSkillOrder();
+                                    break SKILLS;
                                 }
                             }
 
-                            // Buff use check.
-                            final WorldObject target = player.getTarget();
-                            if (!canCastBuff(player, target, skill)) {
-                                continue BUFFS;
+                            // Casting on self stops movement.
+                            if (target == player) {
+                                break SKILLS;
                             }
 
-                            // Playable target cast.
+                            if ((target == null) || target.asCreature().isDead()) {
+                                if (player.getQueuedSkill() != null) {
+                                    player.setQueuedSkill(null, false, false);
+                                }
+                                break SKILLS;
+                            }
+
+                            if (target.isInsideZone(ZoneId.PEACE) || !target.isAutoAttackable(player)) {
+                                break SKILLS;
+                            }
+
+                            if (target instanceof Guard) {
+                                final int targetMode =
+                                        player.getAutoPlaySettings().getNextTargetMode();
+                                if ((targetMode != 3 /* NPC */) && (targetMode != 0 /* Any Target */)) {
+                                    break SKILLS;
+                                }
+                            }
+
+                            player.getAutoUseSettings().incrementSkillOrder();
+
                             final Playable caster = pet != null ? pet : player;
-                            if ((target != null) && (target.isPlayable())) {
-                                final Player targetPlayer = target.asPlayer();
-                                if (((targetPlayer.getPvpFlag() == 0) && (targetPlayer.getKarma() <= 0))
-                                        || (targetPlayer.getParty() == caster.getParty())) {
-                                    caster.doCast(skill);
-                                } else {
-                                    if (!caster.getEffectList().isAffectedBySkill(skill.getId())) {
-                                        final WorldObject savedTarget = target;
-                                        caster.setTarget(caster);
-                                        caster.doCast(skill);
-                                        caster.setTarget(savedTarget);
-                                    }
-                                }
-                            } else {
-                                final WorldObject savedTarget = target;
-                                caster.setTarget(caster);
-                                caster.doCast(skill);
-                                caster.setTarget(savedTarget);
-                            }
-                        }
-                    }
-
-                    // Continue when auto play is not enabled.
-                    if (!player.isAutoPlaying()) {
-                        continue;
-                    }
-
-                    final int count = player.getAutoUseSettings().getAutoSkillCount();
-                    SKILLS:
-                    for (int i = 0; i < count; i++) {
-                        // Already casting.
-                        if (player.isCastingNow()) {
-                            break SKILLS;
-                        }
-
-                        // Player is teleporting.
-                        if (player.isTeleporting()) {
-                            break SKILLS;
-                        }
-
-                        // Acquire next skill.
-                        Playable pet = null;
-                        final WorldObject target = player.getTarget();
-                        final int skillId = player.getAutoUseSettings().getNextSkillId();
-                        Skill skill = player.getKnownSkill(skillId);
-                        if (skill == null) {
-                            if (player.hasServitor() || player.hasPet()) {
-                                final Summon summon = player.getSummon();
-                                skill = summon.getKnownSkill(skillId);
-                                if (skill == null) {
-                                    skill = PetSkillData.getInstance().getKnownSkill(summon, skillId);
-                                }
-
-                                if (skill != null) {
-                                    pet = summon;
-                                    pet.setTarget(target);
-                                }
+                            if (!canUseMagic(caster, target, skill)) {
+                                continue SKILLS;
                             }
 
-                            if (skill == null) {
-                                player.getAutoUseSettings().removeAutoSkill(skillId);
-                                player.getAutoUseSettings().resetSkillOrder();
-                                break SKILLS;
-                            }
-                        }
+                            caster.useMagic(skill, true, false);
 
-                        // Casting on self stops movement.
-                        if (target == player) {
                             break SKILLS;
                         }
-
-                        // Check negative effect skill target.
-                        if ((target == null) || target.asCreature().isDead()) {
-                            // Remove queued skill.
-                            if (player.getQueuedSkill() != null) {
-                                player.setQueuedSkill(null, false, false);
-                            }
-                            break SKILLS;
-                        }
-
-                        // Peace zone and auto attackable checks.
-                        if (target.isInsideZone(ZoneId.PEACE) || !target.isAutoAttackable(player)) {
-                            break SKILLS;
-                        }
-
-                        // Do not attack guards.
-                        if (target instanceof Guard) {
-                            final int targetMode = player.getAutoPlaySettings().getNextTargetMode();
-                            if ((targetMode != 3 /* NPC */) && (targetMode != 0 /* Any Target */)) {
-                                break SKILLS;
-                            }
-                        }
-
-                        // Increment skill order.
-                        player.getAutoUseSettings().incrementSkillOrder();
-
-                        // Skill use check.
-                        final Playable caster = pet != null ? pet : player;
-                        if (!canUseMagic(caster, target, skill)) {
-                            continue SKILLS;
-                        }
-
-                        // Use the skill.
-                        caster.useMagic(skill, true, false);
-
-                        break SKILLS;
                     }
                 }
             }
@@ -407,29 +409,31 @@ public class AutoUseTaskManager {
         }
     }
 
-    public synchronized void startAutoUseTask(Player player) {
-        for (Set<Player> pool : POOLS) {
+    public void startAutoUseTask(Player player) {
+        WorldPartition.checkOwner();
+        for (ObjectLinkedOpenHashSet<Player> pool : pools) {
             if (pool.contains(player)) {
                 return;
             }
         }
 
-        for (Set<Player> pool : POOLS) {
+        for (ObjectLinkedOpenHashSet<Player> pool : pools) {
             if (pool.size() < POOL_SIZE) {
                 pool.add(player);
                 return;
             }
         }
 
-        final Set<Player> pool = ConcurrentHashMap.newKeySet(POOL_SIZE);
+        final ObjectLinkedOpenHashSet<Player> pool = new ObjectLinkedOpenHashSet<>(POOL_SIZE);
         pool.add(player);
         WorldPartition.loop().scheduleAtFixedRate(new AutoUse(pool), TASK_DELAY, TASK_DELAY, TimeUnit.MILLISECONDS);
-        POOLS.add(pool);
+        pools.add(pool);
     }
 
     public void stopAutoUseTask(Player player) {
+        WorldPartition.checkOwner();
         player.getAutoUseSettings().resetSkillOrder();
-        for (Set<Player> pool : POOLS) {
+        for (ObjectLinkedOpenHashSet<Player> pool : pools) {
             if (pool.remove(player)) {
                 return;
             }
@@ -437,6 +441,7 @@ public class AutoUseTaskManager {
     }
 
     public static AutoUseTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

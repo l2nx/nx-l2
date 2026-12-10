@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -68,10 +69,7 @@ public class AdminServerInfo implements IAdminCommandHandler {
             html.replace("%os_name%", System.getProperty("os.name"));
             html.replace("%os_ver%", System.getProperty("os.version"));
             html.replace("%slots%", getPlayersCount("ALL") + "/" + ServerConfig.MAXIMUM_ONLINE_USERS);
-            html.replace(
-                    "%gameTime%",
-                    GameTimeTaskManager.getInstance().getGameHour() + ":"
-                            + GameTimeTaskManager.getInstance().getGameMinute());
+            html.replace("%gameTime%", GameTime.hour() + ":" + GameTime.minute());
             html.replace("%dayNight%", GameTimeTaskManager.getInstance().isNight() ? "Night" : "Day");
             html.replace("%geodata%", GeoEngineConfig.PATHFINDING > 0 ? "Enabled" : "Disabled");
             html.replace("%serverTime%", SDF.format(LocalDateTime.now(ClockBridge.wallClock())));

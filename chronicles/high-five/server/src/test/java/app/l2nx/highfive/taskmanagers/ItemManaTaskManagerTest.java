@@ -5,8 +5,10 @@
 package app.l2nx.highfive.taskmanagers;
 
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -53,6 +55,31 @@ class ItemManaTaskManagerTest {
 
             verify(item, never()).decreaseMana(anyBoolean());
         }
+
+        @Test
+        void run_shouldConsumeAgainAMinuteLater_whenDecreasingTheManaSchedulesTheItemAgain(ManualGameClock clock) {
+            final ItemManaTaskManager manager = WorldLoopExtension.callInPass(ItemManaTaskManager::new);
+            final Item first = itemOf(mock(Player.class));
+            final Item second = itemOf(mock(Player.class));
+            doAnswer(_ -> {
+                        manager.add(first);
+                        return null;
+                    })
+                    .when(first)
+                    .decreaseMana(anyBoolean());
+            WorldLoopExtension.runInPass(() -> {
+                manager.add(first);
+                manager.add(second);
+            });
+            clock.advance(Duration.ofSeconds(61));
+            WorldLoopExtension.runInPass(manager::run);
+            clock.advance(Duration.ofSeconds(61));
+
+            WorldLoopExtension.runInPass(manager::run);
+
+            verify(first, times(2)).decreaseMana(anyBoolean());
+            verify(second).decreaseMana(anyBoolean());
+        }
     }
 
     private static Item itemOf(Player owner) {
@@ -63,8 +90,8 @@ class ItemManaTaskManagerTest {
 
     private static void runAMinuteLater(ManualGameClock clock, Item item) {
         final ItemManaTaskManager manager = WorldLoopExtension.callInPass(ItemManaTaskManager::new);
-        manager.add(item);
+        WorldLoopExtension.runInPass(() -> manager.add(item));
         clock.advance(Duration.ofSeconds(61));
-        manager.run();
+        WorldLoopExtension.runInPass(manager::run);
     }
 }

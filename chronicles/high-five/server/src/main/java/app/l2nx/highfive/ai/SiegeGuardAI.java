@@ -23,6 +23,7 @@
 package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -35,7 +36,6 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Collection;
 import java.util.concurrent.Future;
@@ -209,7 +209,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
     @Override
     public synchronized void setIntentionAttack(WorldObject target) {
         // Calculate the attack timeout.
-        attackTimeout = MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+        attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
 
         // Manage the Attack Intention : Stop current Attack (if necessary), Start a new Attack and Launch Think Action.
         super.setIntentionAttack(target);
@@ -317,21 +317,18 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
      * TODO: Manage casting rules to healer mobs (like Ant Nurses)
      */
     private void thinkAttack() {
-        if ((attackTimeout < GameTimeTaskManager.getInstance().getGameTicks()) && actor.isRunning()) {
+        if ((attackTimeout < GameTime.ticks()) && actor.isRunning()) {
             // Set the actor movement type to walk and send Server->Client packet ChangeMoveType to all others Player.
             actor.setWalking();
 
             // Calculate a new attack timeout.
-            attackTimeout =
-                    MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+            attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
         }
 
         final Creature attackTarget = getAttackTarget();
 
         // Check if target is dead or if timeout is expired to stop this attack.
-        if ((attackTarget == null)
-                || attackTarget.isAlikeDead()
-                || (attackTimeout < GameTimeTaskManager.getInstance().getGameTicks())) {
+        if ((attackTarget == null) || attackTarget.isAlikeDead() || (attackTimeout < GameTime.ticks())) {
             // Stop hating this target after the attack timeout or if target is dead.
             if (attackTarget != null) {
                 actor.asAttackable().stopHating(attackTarget);
@@ -600,8 +597,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                     attackTarget = hated;
                 }
 
-                attackTimeout =
-                        MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+                attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
 
                 // check for close combat skills && heal/buff skills
                 if (!actor.isMuted() && (ClockBridge.random().nextInt(100) <= 5)) {
@@ -696,7 +692,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         }
 
         // Calculate the attack timeout.
-        attackTimeout = MAX_ATTACK_TIMEOUT + GameTimeTaskManager.getInstance().getGameTicks();
+        attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
 
         // Set the globalAggro to 0 to permit attack even just after spawn.
         if (globalAggro < 0) {

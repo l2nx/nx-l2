@@ -27,12 +27,14 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @ResourceLock(WorldLoopExtension.LOCK)
 class ProductTest {
 
-    /** The singleton manager keeps scheduled restocks in static state; clear them so no test sees another's. */
+    /** The singleton manager outlives a test; clear its scheduled restocks so no test sees another's. */
     @AfterEach
     void clearScheduledRestocks() throws ReflectiveOperationException {
-        final Field products = BuyListTaskManager.class.getDeclaredField("PRODUCTS");
+        final Field products = BuyListTaskManager.class.getDeclaredField("products");
         products.setAccessible(true);
-        ((Map<?, ?>) products.get(null)).clear();
+        final Map<?, ?> scheduled =
+                (Map<?, ?>) products.get(WorldLoopExtension.callInPass(BuyListTaskManager::getInstance));
+        WorldLoopExtension.runInPass(scheduled::clear);
     }
 
     @Nested
@@ -44,9 +46,10 @@ class ProductTest {
             final Product product = new Product(1, null, 10, 60, 5);
             final long expected = clock.wallMillis() + Duration.ofMinutes(30).toMillis();
 
-            product.restartRestockTask(expected);
+            WorldLoopExtension.runInPass(() -> product.restartRestockTask(expected));
 
-            final long actual = BuyListTaskManager.getInstance().getRestockDelay(product);
+            final long actual = WorldLoopExtension.callInPass(
+                    () -> BuyListTaskManager.getInstance().getRestockDelay(product));
             assertThat(actual).isEqualTo(expected);
         }
     }

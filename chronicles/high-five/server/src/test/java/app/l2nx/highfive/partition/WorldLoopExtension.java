@@ -15,6 +15,7 @@ import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -44,18 +45,26 @@ public final class WorldLoopExtension
     private static volatile World current;
 
     private final boolean perTest;
+    private final Instant wallStart;
+    private final ZoneId zone;
 
     public WorldLoopExtension() {
-        this(false);
+        this(false, WALL_START, ZoneOffset.UTC);
     }
 
-    private WorldLoopExtension(boolean perTest) {
+    private WorldLoopExtension(boolean perTest, Instant wallStart, ZoneId zone) {
         this.perTest = perTest;
+        this.wallStart = wallStart;
+        this.zone = zone;
     }
 
     /** A loop takes a periodic system name once, so a test that installs systems needs a loop of its own. */
     public static WorldLoopExtension perTest() {
-        return new WorldLoopExtension(true);
+        return perTest(WALL_START, ZoneOffset.UTC);
+    }
+
+    public static WorldLoopExtension perTest(Instant wallStart, ZoneId zone) {
+        return new WorldLoopExtension(true, wallStart, zone);
     }
 
     // The loop logs a failed task and goes on; a test must see the failure, so it is carried out of the pass.
@@ -127,12 +136,12 @@ public final class WorldLoopExtension
         }
     }
 
-    private static void bind(ExtensionContext context) {
+    private void bind(ExtensionContext context) {
         if (boundByEnclosingClass(context)) {
             return;
         }
 
-        final ManualGameClock clock = new ManualGameClock(WALL_START, ZoneOffset.UTC);
+        final ManualGameClock clock = new ManualGameClock(wallStart, zone);
         final World world = new World(clock, newLoop(clock));
         final Previous previous =
                 new Previous(Optional.ofNullable(current), Optional.ofNullable(WorldPartition.swap(world.loop())));

@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -42,7 +43,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DurationFormatUtils;
@@ -378,8 +378,7 @@ public class Wedding implements IVoicedCommandHandler {
         final EscapeFinalizer ef = new EscapeFinalizer(activeChar, partner.getLocation(), partner.isIn7sDungeon());
 
         activeChar.setSkillCast(WorldPartition.loop().schedule(ef, teleportTimer, TimeUnit.MILLISECONDS));
-        activeChar.forceIsCasting(GameTimeTaskManager.getInstance().getGameTicks()
-                + (teleportTimer / GameTimeTaskManager.MILLIS_IN_TICK));
+        activeChar.forceIsCasting(GameTime.ticks() + (teleportTimer / GameTime.MILLIS_IN_TICK));
 
         return true;
     }

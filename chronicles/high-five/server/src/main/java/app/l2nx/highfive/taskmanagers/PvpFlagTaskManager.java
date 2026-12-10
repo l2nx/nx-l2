@@ -22,19 +22,20 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class PvpFlagTaskManager implements Runnable {
-    private static final Set<Player> PLAYERS = ConcurrentHashMap.newKeySet();
-    private static boolean working = false;
+    private final ObjectLinkedOpenHashSet<Player> players = new ObjectLinkedOpenHashSet<>();
 
     protected PvpFlagTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 1000, 1000, TimeUnit.MILLISECONDS);
@@ -42,15 +43,19 @@ public class PvpFlagTaskManager implements Runnable {
 
     @Override
     public void run() {
-        if (working) {
+        WorldPartition.checkOwner();
+        if (players.isEmpty()) {
             return;
         }
 
-        working = true;
+        final long currentTime = ClockBridge.gameMillis();
+        // Snapshot: stopPvPFlag removes the player from the set mid-loop.
+        try (ScratchBuffers.Snapshot<Player> flagged = ScratchBuffers.snapshot(players)) {
+            for (Player player : flagged) {
+                if (!players.contains(player)) {
+                    continue;
+                }
 
-        if (!PLAYERS.isEmpty()) {
-            final long currentTime = ClockBridge.gameMillis();
-            for (Player player : PLAYERS) {
                 if (currentTime > player.getPvpFlagLasts()) {
                     player.stopPvPFlag();
                 } else if (currentTime > (player.getPvpFlagLasts() - 20000)) {
@@ -60,19 +65,20 @@ public class PvpFlagTaskManager implements Runnable {
                 }
             }
         }
-
-        working = false;
     }
 
     public void add(Player player) {
-        PLAYERS.add(player);
+        WorldPartition.checkOwner();
+        players.add(player);
     }
 
     public void remove(Player player) {
-        PLAYERS.remove(player);
+        WorldPartition.checkOwner();
+        players.remove(player);
     }
 
     public static PvpFlagTaskManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 
