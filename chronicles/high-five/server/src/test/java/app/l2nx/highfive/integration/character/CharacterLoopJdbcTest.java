@@ -238,7 +238,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
 
     @BeforeEach
     void setUp() {
-        new IdManager(registry);
+        final IdManager ids = new IdManager(registry);
         final WorldMail worldMail = mock(WorldMail.class);
         new ItemManager(
                 itemRows,
@@ -254,7 +254,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 data.repository(CharacterInstanceTimeRepository.class),
                 itemRows,
                 worldMail,
-                IdManager.getInstance(),
+                ids,
                 registry,
                 new TransactionTemplate(transactions),
                 queries,

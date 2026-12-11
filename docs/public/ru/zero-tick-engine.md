@@ -345,12 +345,11 @@ java -cp engine/core/build/libs/engine-core-jmh.jar app.l2nx.engine.core.loop.La
   который делает тысячи проверок и почти ничего больше, за них платит: смена региона при 500 объектах на регион идёт
   примерно вдвое дольше, 23 мкс против 54 мкс ([#146](https://github.com/l2nx/nx-l2/issues/146), в эпике
   производительности [#151](https://github.com/l2nx/nx-l2/issues/151)).
-- **Каждая сущность мира и большинство глобальных сервисов — single writer; остальные пока нет.** Task managers и
-  менеджеры zones, instances, spawns, raid и grand bosses, walking routes, duels, предметов на земле, residences и
-  sieges (castles, forts, clan halls, territory war), мини-игр, транспорта (boats, airships), captcha, rebirth,
-  anti-feed, couples, cursed weapons и dimensional rift — single writer; остальные менеджеры и таблицы данных вне
-  модели сущностей всё ещё держат свои concurrent-коллекции и идут следующим шагом
-  ([#161](https://github.com/l2nx/nx-l2/issues/161)).
+- **Каждая сущность мира и каждый manager — single writer, с двумя исключениями; остальное пока нет.** Все managers
+  работают в цикле мира, кроме punishment manager, чья проверка IP-бана при приёме соединения идёт вне цикла
+  ([#241](https://github.com/l2nx/nx-l2/issues/241)), и фасада переменных аккаунта, который не хранит состояния.
+  Таблицы данных, механики, handlers и скрипты вне модели сущностей всё ещё держат свои concurrent-коллекции и идут
+  следующим шагом ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Открытая работа:**
   - упорядочивание ввода относительно наступивших таймеров по времени прихода ([#45](https://github.com/l2nx/nx-l2/issues/45));
   - запись для replay в продакшене ([#44](https://github.com/l2nx/nx-l2/issues/44)).

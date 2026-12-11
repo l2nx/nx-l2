@@ -26,36 +26,38 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.xml.CastleData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@SingleWriter
 public class SiegeGuardManager {
 
-    @Getter
     private final Castle castle;
 
-    @Getter
-    private final List<Spawn> siegeGuardSpawn = new ArrayList<>();
+    // Replaced whole on every change, so a walk over it walks a snapshot.
+    private List<Spawn> siegeGuardSpawn = List.of();
 
     public SiegeGuardManager(Castle castle) {
         this.castle = castle;
     }
 
-    /**
-     * Hire merc.
-     * @param player
-     * @param npcId
-     */
+    public List<Spawn> getSiegeGuardSpawn() {
+        WorldPartition.checkOwner();
+        return siegeGuardSpawn;
+    }
+
     public void hireMerc(Player player, int npcId) {
+        WorldPartition.checkOwner();
         if (player == null) {
             return;
         }
@@ -63,15 +65,8 @@ public class SiegeGuardManager {
         hireMerc(player.getX(), player.getY(), player.getZ(), player.getHeading(), npcId);
     }
 
-    /**
-     * Hire merc.
-     * @param x
-     * @param y
-     * @param z
-     * @param heading
-     * @param npcId
-     */
     public void hireMerc(int x, int y, int z, int heading, int npcId) {
+        WorldPartition.checkOwner();
         MercTicketManager.getInstance()
                 .saveMercenary(CastleMercenary.builder()
                         .castleId(castle.getResidenceId())
@@ -83,44 +78,38 @@ public class SiegeGuardManager {
                         .build());
     }
 
-    /**
-     * Remove a single mercenary, identified by the npcId and location. Presumably, this is used when a castle lord picks up a previously dropped ticket
-     * @param npcId
-     * @param x
-     * @param y
-     * @param z
-     */
     public void removeMerc(int npcId, int x, int y, int z) {
+        WorldPartition.checkOwner();
         MercTicketManager.getInstance().deleteMercenary(npcId, x, y, z);
     }
 
-    /**
-     * Remove mercs.
-     */
     public void removeMercs() {
+        WorldPartition.checkOwner();
         MercTicketManager.getInstance().deleteMercenaries(castle.getResidenceId());
     }
 
-    /**
-     * Spawn guards.
-     */
     public void spawnSiegeGuard() {
+        WorldPartition.checkOwner();
         try {
             int hiredCount = 0;
             final int hiredMax = MercTicketManager.getInstance().getMaxAllowedMerc(castle.getResidenceId());
             final boolean isHired = castle.getOwnerId() > 0;
             loadSiegeGuard();
-            for (Spawn spawn : siegeGuardSpawn) {
-                if (spawn != null) {
-                    spawn.init();
-                    if (isHired) {
-                        spawn.stopRespawn();
-                        if (++hiredCount > hiredMax) {
-                            return;
-                        }
-                    } else if (spawn.getRespawnDelay() == 0) {
-                        spawn.stopRespawn();
+            final List<Spawn> spawns = siegeGuardSpawn;
+            for (Spawn spawn : spawns) {
+                // Spawning runs npc scripts: guards unspawned or spawned anew meanwhile end this walk.
+                if (siegeGuardSpawn != spawns) {
+                    return;
+                }
+
+                spawn.init();
+                if (isHired) {
+                    spawn.stopRespawn();
+                    if (++hiredCount > hiredMax) {
+                        return;
                     }
+                } else if (spawn.getRespawnDelay() == 0) {
+                    spawn.stopRespawn();
                 }
             }
         } catch (Exception e) {
@@ -128,46 +117,48 @@ public class SiegeGuardManager {
         }
     }
 
-    /**
-     * Unspawn guards.
-     */
     public void unspawnSiegeGuard() {
-        for (Spawn spawn : siegeGuardSpawn) {
-            if ((spawn != null) && (spawn.getLastSpawn() != null)) {
+        WorldPartition.checkOwner();
+        final List<Spawn> spawns = siegeGuardSpawn;
+        siegeGuardSpawn = List.of();
+        for (Spawn spawn : spawns) {
+            if (spawn.getLastSpawn() != null) {
                 spawn.stopRespawn();
                 spawn.getLastSpawn().deleteMe();
             }
         }
-
-        siegeGuardSpawn.clear();
     }
 
     private void loadSiegeGuard() {
+        final List<Spawn> spawns = new ArrayList<>(siegeGuardSpawn);
         try {
             if (castle.getOwnerId() > 0) {
                 for (CastleMercenary mercenary :
                         MercTicketManager.getInstance().findMercenaries(castle.getResidenceId())) {
-                    addSpawn(mercenary.npcId(), mercenary.x(), mercenary.y(), mercenary.z(), mercenary.heading(), 0);
+                    spawns.add(spawn(
+                            mercenary.npcId(), mercenary.x(), mercenary.y(), mercenary.z(), mercenary.heading(), 0));
                 }
             } else {
                 for (SiegeGuardSpawn guard : CastleData.getInstance()
                         .getCastle(castle.getResidenceId())
                         .siegeGuards()) {
-                    addSpawn(
+                    spawns.add(spawn(
                             guard.npcId(),
                             guard.spawnPoint().x(),
                             guard.spawnPoint().y(),
                             guard.spawnPoint().z(),
                             guard.spawnPoint().heading(),
-                            guard.respawnDelay());
+                            guard.respawnDelay()));
                 }
             }
         } catch (Exception e) {
             log.warn("Error loading siege guard for castle {}: {}", castle.getName(), e.getMessage(), e);
         }
+
+        siegeGuardSpawn = List.copyOf(spawns);
     }
 
-    private void addSpawn(int npcId, int x, int y, int z, int heading, int respawnDelay)
+    private static Spawn spawn(int npcId, int x, int y, int z, int heading, int respawnDelay)
             throws ClassNotFoundException, NoSuchMethodException {
         final Spawn spawn = new Spawn(npcId);
         spawn.setAmount(1);
@@ -175,6 +166,6 @@ public class SiegeGuardManager {
         spawn.setHeading(heading);
         spawn.setRespawnDelay(respawnDelay);
         spawn.setLocationId(0);
-        siegeGuardSpawn.add(spawn);
+        return spawn;
     }
 }

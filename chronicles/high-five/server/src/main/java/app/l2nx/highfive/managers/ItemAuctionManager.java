@@ -23,18 +23,21 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.partition.LinkedRecord;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.io.File;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
@@ -49,10 +52,11 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class ItemAuctionManager {
-    private static volatile ItemAuctionManager instance;
+    private static ItemAuctionManager instance;
 
-    private final Map<Integer, ItemAuctionInstance> managerInstances = new HashMap<>();
+    private Int2ObjectMap<ItemAuctionInstance> managerInstances = Int2ObjectMaps.emptyMap();
 
     private final ItemAuctionRepository itemAuctionRepository;
 
@@ -62,6 +66,7 @@ public class ItemAuctionManager {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         if (!GeneralConfig.ALT_ITEM_AUCTION_ENABLED) {
             log.info("Disabled.");
             return;
@@ -77,6 +82,7 @@ public class ItemAuctionManager {
         factory.setValidating(false);
         factory.setIgnoringComments(true);
 
+        final Int2ObjectMap<ItemAuctionInstance> loading = new Int2ObjectLinkedOpenHashMap<>();
         try {
             final Document document = factory.newDocumentBuilder().parse(file);
             for (Node na = document.getFirstChild(); na != null; na = na.getNextSibling()) {
@@ -87,49 +93,58 @@ public class ItemAuctionManager {
                             final int instanceId =
                                     Integer.parseInt(nab.getNamedItem("id").getNodeValue());
 
-                            if (managerInstances.containsKey(instanceId)) {
+                            if (loading.containsKey(instanceId)) {
                                 throw new Exception("Dublicated instanceId " + instanceId);
                             }
 
-                            managerInstances.put(instanceId, new ItemAuctionInstance(instanceId, nb));
+                            loading.put(instanceId, new ItemAuctionInstance(instanceId, nb));
                         }
                     }
                 }
             }
 
-            log.info("Loaded {} instance(s).", managerInstances.size());
+            log.info("Loaded {} instance(s).", loading.size());
         } catch (Exception e) {
             log.error("Failed loading auctions from xml.", e);
         }
+
+        managerInstances = Int2ObjectMaps.unmodifiable(loading);
     }
 
     public void shutdown() {
+        WorldPartition.checkOwner();
         for (ItemAuctionInstance instance : managerInstances.values()) {
             instance.shutdown();
         }
     }
 
     public ItemAuctionInstance getManagerInstance(int instanceId) {
+        WorldPartition.checkOwner();
         return managerInstances.get(instanceId);
     }
 
     public List<Integer> findAuctionIds(int instanceId) {
+        WorldPartition.checkOwner();
         return itemAuctionRepository.findIdsByInstance(instanceId);
     }
 
     public Optional<ItemAuctionRow> findAuction(int auctionId) {
+        WorldPartition.checkOwner();
         return itemAuctionRepository.find(auctionId);
     }
 
     public List<ItemAuctionBidRow> findBids(int auctionId) {
+        WorldPartition.checkOwner();
         return itemAuctionRepository.findBids(auctionId);
     }
 
     public int createAuction(ItemAuctionRow auction) {
+        WorldPartition.checkOwner();
         return itemAuctionRepository.create(auction);
     }
 
     public void updateAuctionState(int auctionId, ItemAuctionState state) {
+        WorldPartition.checkOwner();
         try {
             itemAuctionRepository.updateState(auctionId, state);
         } catch (DataAccessException e) {
@@ -139,6 +154,7 @@ public class ItemAuctionManager {
 
     /** A bid holds the bidder's adena: inside a move it commits with the bidder. */
     public void saveBid(int auctionId, ItemAuctionBidRow bid) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(
                 "item auction bid",
                 List.of(auctionId, bid.characterId()),
@@ -146,6 +162,7 @@ public class ItemAuctionManager {
     }
 
     public void deleteBid(int auctionId, int characterId) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(
                 "item auction bid",
                 List.of(auctionId, characterId),
@@ -153,6 +170,7 @@ public class ItemAuctionManager {
     }
 
     public void deleteAuction(int auctionId) {
+        WorldPartition.checkOwner();
         try {
             itemAuctionRepository.delete(auctionId);
         } catch (DataAccessException e) {
@@ -162,6 +180,7 @@ public class ItemAuctionManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static ItemAuctionManager getInstance() {
+        WorldPartition.checkOwner();
         final ItemAuctionManager current = instance;
         if (current == null) {
             throw new IllegalStateException("ItemAuctionManager is used before the Spring context created it.");

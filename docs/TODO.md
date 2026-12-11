@@ -133,3 +133,6 @@ lists what is open.
 - [#238](https://github.com/l2nx/nx-l2/issues/238) A walk route with repeat="false" restarts from the first node instead of ending
 - [#239](https://github.com/l2nx/nx-l2/issues/239) Reloading cursed weapons leaves the old weapons timers armed and drops their state
 - [#240](https://github.com/l2nx/nx-l2/issues/240) ClassListData drops the parent of every class whose parent is class 0
+- [#241](https://github.com/l2nx/nx-l2/issues/241) IP ban check on connection accept reads PunishmentManager off the world loop
+- [#242](https://github.com/l2nx/nx-l2/issues/242) PC cafe points reward task is scheduled again on every call and never cancelled
+- [#243](https://github.com/l2nx/nx-l2/issues/243) Siege guards spawn twice when the castle guards are spawned again before an unspawn

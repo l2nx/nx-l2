@@ -4,14 +4,17 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.PrimeShopTransactionRepository;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
+@SingleWriter
 public class PrimeShopManager {
-    private static volatile PrimeShopManager instance;
+    private static PrimeShopManager instance;
 
     private final PrimeShopTransactionRepository transactionRepository;
 
@@ -21,16 +24,19 @@ public class PrimeShopManager {
     }
 
     public void recordPurchase(int characterId, int productId, int count) {
+        WorldPartition.checkOwner();
         transactionRepository.insert(
                 characterId, productId, count, ClockBridge.wallClock().instant());
     }
 
     public List<Integer> findPurchasedProductIds(int characterId) {
+        WorldPartition.checkOwner();
         return transactionRepository.findProductIds(characterId);
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static PrimeShopManager getInstance() {
+        WorldPartition.checkOwner();
         final PrimeShopManager current = instance;
         if (current == null) {
             throw new IllegalStateException("PrimeShopManager is used before the Spring context created it.");

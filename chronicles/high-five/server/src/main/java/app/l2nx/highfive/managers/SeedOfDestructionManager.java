@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.entity.World;
@@ -30,10 +31,10 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Calendar;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@SingleWriter
 public class SeedOfDestructionManager {
 
     public static final String ENERGY_SEEDS = "EnergySeeds";
@@ -41,16 +42,12 @@ public class SeedOfDestructionManager {
     private static final byte SOITYPE = 2;
     private static final byte SOATYPE = 3;
 
-    // Seed of Destruction
     private static final byte SODTYPE = 1;
 
-    @Getter
     private int soDTiatKilled = 0;
 
-    @Getter
     private int soDState = 1;
 
-    @Getter
     private final Calendar soDLastStateChangeDate;
 
     protected SeedOfDestructionManager() {
@@ -61,20 +58,18 @@ public class SeedOfDestructionManager {
     }
 
     public void saveData(byte seedType) {
+        WorldPartition.checkOwner();
         switch (seedType) {
             case SODTYPE: {
-                // Seed of Destruction
                 GlobalVariablesManager.getInstance().set("SoDState", soDState);
                 GlobalVariablesManager.getInstance().set("SoDTiatKilled", soDTiatKilled);
                 GlobalVariablesManager.getInstance().set("SoDLSCDate", soDLastStateChangeDate.getTimeInMillis());
                 break;
             }
             case SOITYPE: {
-                // Seed of Infinity
                 break;
             }
             case SOATYPE: {
-                // Seed of Annihilation
                 break;
             }
             default: {
@@ -85,14 +80,13 @@ public class SeedOfDestructionManager {
     }
 
     public void loadData() {
-        // Seed of Destruction variables
+        WorldPartition.checkOwner();
         if (GlobalVariablesManager.getInstance().hasVariable("SoDState")) {
             soDState = GlobalVariablesManager.getInstance().getInt("SoDState", 0);
             soDTiatKilled = GlobalVariablesManager.getInstance().getInt("SoDTiatKilled", 0);
             soDLastStateChangeDate.setTimeInMillis(
                     GlobalVariablesManager.getInstance().getLong("SoDLSCDate", 0));
         } else {
-            // save Initial values
             saveData(SODTYPE);
         }
     }
@@ -104,10 +98,9 @@ public class SeedOfDestructionManager {
                 break;
             }
             case 2: {
-                // Conquest Complete state, if too much time is passed than change to defense state
                 final long timePast = ClockBridge.wallMillis() - soDLastStateChangeDate.getTimeInMillis();
                 if (timePast >= GraciaSeedsConfig.SOD_STAGE_2_LENGTH) {
-                    // change to Attack state because Defend statet is not implemented
+                    // TODO: enter the defense state when it is implemented; state 1 is the fallback
                     setSoDState(1, true);
                 } else {
                     WorldPartition.loop()
@@ -122,7 +115,7 @@ public class SeedOfDestructionManager {
                 break;
             }
             case 3: {
-                // not implemented
+                // TODO: handle the defense state when it is implemented; state 1 is the fallback
                 setSoDState(1, true);
                 break;
             }
@@ -145,7 +138,18 @@ public class SeedOfDestructionManager {
         }
     }
 
+    public int getSoDTiatKilled() {
+        WorldPartition.checkOwner();
+        return soDTiatKilled;
+    }
+
+    public int getSoDState() {
+        WorldPartition.checkOwner();
+        return soDState;
+    }
+
     public void updateSodState() {
+        WorldPartition.checkOwner();
         final Quest quest = ScriptManager.getInstance().getScript(ENERGY_SEEDS);
         if (quest == null) {
             log.warn("Missing EnergySeeds Quest!");
@@ -155,6 +159,7 @@ public class SeedOfDestructionManager {
     }
 
     public void increaseSoDTiatKilled() {
+        WorldPartition.checkOwner();
         if (soDState == 1) {
             soDTiatKilled++;
             if (soDTiatKilled >= GraciaSeedsConfig.SOD_TIAT_KILL_COUNT) {
@@ -172,11 +177,11 @@ public class SeedOfDestructionManager {
     }
 
     public void setSoDState(int value, boolean doSave) {
+        WorldPartition.checkOwner();
         log.info("New Seed of Destruction state -> {}.", value);
         soDLastStateChangeDate.setTimeInMillis(ClockBridge.wallMillis());
         soDState = value;
 
-        // Reset number of Tiat kills.
         if (soDState == 1) {
             soDTiatKilled = 0;
         }
@@ -189,6 +194,7 @@ public class SeedOfDestructionManager {
     }
 
     public long getSoDTimeForNextStateChange() {
+        WorldPartition.checkOwner();
         switch (soDState) {
             case 1: {
                 return -1;
@@ -198,21 +204,17 @@ public class SeedOfDestructionManager {
                         - ClockBridge.wallMillis());
             }
             case 3: {
-                // not implemented yet
+                // TODO: return the defense-state timer when that state is implemented
                 return -1;
             }
             default: {
-                // this should not happen!
                 return -1;
             }
         }
     }
 
-    /**
-     * Gets the single instance of {@code GraciaSeedsManager}.
-     * @return single instance of {@code GraciaSeedsManager}
-     */
     public static SeedOfDestructionManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

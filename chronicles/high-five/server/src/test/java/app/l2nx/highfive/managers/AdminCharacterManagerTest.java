@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
@@ -27,9 +28,16 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class AdminCharacterManagerTest {
     private static final String NAME = "Stuck";
     private static final int OBJECT_ID = 268_435_457;
@@ -61,7 +69,7 @@ class AdminCharacterManagerTest {
                             .name(NAME)
                             .build()));
 
-            final boolean actual = manager.repairCharacter(NAME, 1, 2, 3);
+            final boolean actual = WorldLoopExtension.callInPass(() -> manager.repairCharacter(NAME, 1, 2, 3));
 
             assertThat(actual).isTrue();
             verify(characters).updatePositionByName(NAME, 1, 2, 3);
@@ -73,7 +81,7 @@ class AdminCharacterManagerTest {
         void repairCharacter_shouldWriteNothing_whenCharacterIsMissing() {
             when(characters.findAccessByName(NAME)).thenReturn(Optional.empty());
 
-            final boolean actual = manager.repairCharacter(NAME, 1, 2, 3);
+            final boolean actual = WorldLoopExtension.callInPass(() -> manager.repairCharacter(NAME, 1, 2, 3));
 
             assertThat(actual).isFalse();
             verify(characters, never()).updatePositionByName(anyString(), anyInt(), anyInt(), anyInt());
@@ -93,7 +101,8 @@ class AdminCharacterManagerTest {
                             variable(QUEST, "note", null),
                             variable("Q00002_Other", "cond", "1")));
 
-            final Map<String, String> actual = manager.findQuestVariables(target, QUEST);
+            final Map<String, String> actual =
+                    WorldLoopExtension.callInPass(() -> manager.findQuestVariables(target, QUEST));
 
             assertThat(actual)
                     .containsOnlyKeys("cond", "note")

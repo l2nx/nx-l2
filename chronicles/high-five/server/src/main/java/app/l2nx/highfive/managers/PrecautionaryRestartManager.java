@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.World;
@@ -45,12 +46,13 @@ import lombok.extern.slf4j.Slf4j;
  * @author Mobius
  */
 @Slf4j
+@SingleWriter
 public class PrecautionaryRestartManager {
 
     private static final String SYSTEM_CPU_LOAD_VAR = "SystemCpuLoad";
     private static final String PROCESS_CPU_LOAD_VAR = "ProcessCpuLoad";
 
-    private static boolean restarting = false;
+    private boolean restarting;
 
     protected PrecautionaryRestartManager() {
         BackgroundTasks.scheduleWithFixedDelay(
@@ -167,14 +169,17 @@ public class PrecautionaryRestartManager {
     }
 
     public void restartEnabled() {
+        WorldPartition.checkOwner();
         restarting = true;
     }
 
     public void restartAborted() {
+        WorldPartition.checkOwner();
         restarting = false;
     }
 
     public static PrecautionaryRestartManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

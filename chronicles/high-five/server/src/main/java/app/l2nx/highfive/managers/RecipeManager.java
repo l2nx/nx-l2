@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -53,21 +54,24 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
+@SingleWriter
 public class RecipeManager {
-    protected static final Map<Integer, RecipeItemMaker> activeMakers = new ConcurrentHashMap<>();
+    private final Int2ObjectMap<RecipeItemMaker> activeMakers = new Int2ObjectLinkedOpenHashMap<>();
 
     protected RecipeManager() {}
 
     public void requestBookOpen(Player player, boolean isDwarvenCraft) {
+        WorldPartition.checkOwner();
         if (!activeMakers.containsKey(player.getObjectId())) {
             final RecipeBookItemList response = new RecipeBookItemList(isDwarvenCraft, player.getMaxMp());
             response.addRecipes(isDwarvenCraft ? player.getDwarvenRecipeBook() : player.getCommonRecipeBook());
@@ -79,10 +83,12 @@ public class RecipeManager {
     }
 
     public void requestMakeItemAbort(Player player) {
+        WorldPartition.checkOwner();
         activeMakers.remove(player.getObjectId());
     }
 
     public void requestManufactureItem(Player manufacturer, int recipeListId, Player player) {
+        WorldPartition.checkOwner();
         final RecipeList recipeList = RecipeData.getInstance().getValidRecipeList(player, recipeListId);
         if (recipeList == null) {
             return;
@@ -116,6 +122,7 @@ public class RecipeManager {
     }
 
     public void requestMakeItem(Player player, int recipeListId) {
+        WorldPartition.checkOwner();
         if ((player.isInCombat() && !PlayerConfig.CRAFTING_IN_COMBAT) || player.isInDuel()) {
             player.sendPacket(
                     SystemMessageId
@@ -156,8 +163,7 @@ public class RecipeManager {
         }
     }
 
-    @Slf4j
-    private static class RecipeItemMaker implements Runnable {
+    private class RecipeItemMaker implements Runnable {
         protected boolean valid;
         protected List<RecipeItemInfo> items = null;
         protected final RecipeList recipeList;
@@ -306,7 +312,7 @@ public class RecipeManager {
                     WorldPartition.loop().schedule(this, 100 + delay, TimeUnit.MILLISECONDS);
                 } else {
                     player.sendPacket(new SetupGauge(player.getObjectId(), 0, delay));
-                    // TODO: an abort during this delay does not cancel the craft (#82).
+                    // TODO: cancel the craft when an abort arrives during this delay (#82).
                     WorldPartition.loop().schedule(this::finishCrafting, delay, TimeUnit.MILLISECONDS);
                 }
 
@@ -359,9 +365,8 @@ public class RecipeManager {
                 }
             }
 
-            // Craft window counts come from the client inventory, so it is sent directly, sendItemList is delayed.
-            // The pending item added update goes first, otherwise it arrives after the list and duplicates the
-            // item.
+            // The craft window counts come from the client inventory, so the list is sent directly; the pending
+            // item update goes first, otherwise it arrives after the list and duplicates the item.
             target.flushInventoryUpdate();
             target.sendPacket(new ItemList(target, false));
             updateMakeInfo(success);
@@ -660,6 +665,7 @@ public class RecipeManager {
     }
 
     public static RecipeManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

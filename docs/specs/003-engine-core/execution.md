@@ -533,7 +533,8 @@ silently, fails the build, and a change that annotates or deletes a class update
 synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
 the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
 51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
-partition code. Status: D1 to D3 delivered, D4 in progress (the game and residence managers delivered), D5 to D9 open.
+partition code. Status: D1 to D4 delivered (the punishment manager is left for
+[#241](https://github.com/l2nx/nx-l2/issues/241)), D5 to D9 open.
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
@@ -626,7 +627,22 @@ disconnection stops the player's tasks and updates the anti-feed counters only o
 it authed, or after the loop has stopped, carries no world task. The monster race history, which grows by one race per
 race, is read by race id and as its last races instead of copied whole. No touched path runs per tick (the captcha
 counter only with captcha on, anti-feed on login, PvP and olympiad, the peace-zone check once per attack intent), so
-D4 has no JMH A/B.
+D4 has no JMH A/B. The rest of the managers (ids, items, item auctions, scripts, character persistence, premium, daily
+reset, event drops, recipes, prime shop, transmogrification and the small character managers) are single writers too:
+every caller is on the loop, since the database work of loading and saving characters goes through the identity
+registry, not the managers, and hands its outcome back to the loop. A replaced script unloads without unregistering its
+replacement, a finished premium timer leaves the manager, and the scripts are walked over a scratch snapshot, since
+their code may unregister another script. The account variables manager holds no state and is only a database facade,
+used before a session is authed; it stays outside the single writers. The punishment manager is read by the IP ban check
+on connection accept, off the loop by design, and waits for a banned-address set the loop publishes
+([#241](https://github.com/l2nx/nx-l2/issues/241)). The managers the frozen gate could not see, since they hold no
+concurrency primitive, are single writers too: petitions (ending one goes through the manager), Seed of Destruction, the
+precautionary restart, the castle and fort siege guards (an immutable list replaced whole on every change) and Kratei's
+Cube, whose arenas are static data published read-only in datapack order; the fake player chat and sell-buff managers
+are static data tables, and the Seed of Infinity, town, PC café and server restart managers hold no live state. The
+checks this part adds sit on per-action paths, not per tick (an item and its id per created item, the event drops per
+kill, a quest lookup per quest event, the script walk per login), one owner compare each next to an allocation and a
+registry insert, so this part has no JMH A/B either.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

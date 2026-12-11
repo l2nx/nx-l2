@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -64,8 +65,9 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class DailyResetManager {
-    private static volatile DailyResetManager instance;
+    private static DailyResetManager instance;
 
     private static final int[] RESET_SKILLS = {
         2510, // Wondrous Cubic
@@ -87,7 +89,7 @@ public class DailyResetManager {
     }
 
     public void load() {
-        // Schedule reset everyday at 6:30.
+        WorldPartition.checkOwner();
         final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
         final ZonedDateTime todayResetTime = now.with(LocalTime.of(6, 30));
         final long nextResetTime = (todayResetTime.isBefore(now) ? todayResetTime.plusDays(1) : todayResetTime)
@@ -95,7 +97,6 @@ public class DailyResetManager {
                 .toEpochMilli();
         final long currentTime = ClockBridge.wallMillis();
 
-        // Get today's 6:30 AM timestamp.
         final Calendar calendar = ClockBridge.calendar();
         calendar.set(Calendar.HOUR_OF_DAY, 6);
         calendar.set(Calendar.MINUTE, 30);
@@ -103,7 +104,6 @@ public class DailyResetManager {
         calendar.set(Calendar.MILLISECOND, 0);
         final long currentResetTime = calendar.getTimeInMillis();
 
-        // Check if 24 hours have passed since the last daily reset.
         if ((currentTime < currentResetTime)
                 || (GlobalVariablesManager.getInstance().getLong(GlobalVariablesManager.DAILY_TASK_RESET, 0)
                         > currentResetTime)) {
@@ -113,34 +113,26 @@ public class DailyResetManager {
             onReset();
         }
 
-        // Daily reset task.
         final long startDelay = Math.max(0, nextResetTime - currentTime);
-        WorldPartition.loop()
-                .scheduleAtFixedRate(this::onReset, startDelay, 86400000, TimeUnit.MILLISECONDS); // 86400000 = 1 day
+        WorldPartition.loop().scheduleAtFixedRate(this::onReset, startDelay, 86400000, TimeUnit.MILLISECONDS);
 
-        // Global save task.
-        WorldPartition.loop()
-                .scheduleAtFixedRate(this::onSave, 1800000, 1800000, TimeUnit.MILLISECONDS); // 1800000 = 30 minutes
+        WorldPartition.loop().scheduleAtFixedRate(this::onSave, 1800000, 1800000, TimeUnit.MILLISECONDS);
     }
 
     private void onReset() {
         log.info("Starting reset of daily tasks...");
 
-        // Store last reset time.
         GlobalVariablesManager.getInstance().set(GlobalVariablesManager.DAILY_TASK_RESET, ClockBridge.wallMillis());
 
-        // Wednesday weekly tasks.
         final Calendar calendar = ClockBridge.calendar();
         if (calendar.get(Calendar.DAY_OF_WEEK) == Calendar.WEDNESDAY) {
             clanLeaderApply();
         }
 
-        // Daily tasks.
         resetDailySkills();
         resetNevit();
         resetRecommends();
 
-        // Trigger daily reset event.
         if (EventDispatcher.getInstance().hasListener(EventType.ON_DAILY_RESET)) {
             EventDispatcher.getInstance().notifyEvent(new OnDailyReset());
         }
@@ -203,7 +195,7 @@ public class DailyResetManager {
 
     private static void resetDailyReuse(Player player) {
         for (int skillId : RESET_SKILLS) {
-            final Skill skill = SkillData.getInstance().getSkill(skillId, 1 /* No known need for more levels */);
+            final Skill skill = SkillData.getInstance().getSkill(skillId, 1);
             if ((skill != null) && player.hasSkillReuse(skill.getReuseHashCode())) {
                 player.removeTimeStamp(skill);
             }
@@ -244,7 +236,6 @@ public class DailyResetManager {
                 characterId -> recommendationRepository.resetDaily(
                         characterId, DAILY_RECOMMENDATIONS, RECOMMENDATION_BONUS_TIME_MS, DAILY_RECOMMENDATIONS));
 
-        // Refresh reco bonus for online players.
         if (PlayerConfig.NEVIT_ENABLED) {
             for (Player player : World.getPlayers()) {
                 if (player != null) {
@@ -263,8 +254,7 @@ public class DailyResetManager {
         player.broadcastUserInfo();
     }
 
-    // Busy characters were spared by the bulk statement; applying the reset after the build could lower the received
-    // count twice.
+    // The bulk statement spared busy characters; a reset applied after the build would lower the count twice.
     private static void whenSettled(Set<UUID> busy, Consumer<Player> inWorld, Consumer<UUID> offline) {
         for (UUID characterId : busy) {
             WorldPartition.loadedCharacters().whenSettled(characterId, () -> {
@@ -285,6 +275,7 @@ public class DailyResetManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static DailyResetManager getInstance() {
+        WorldPartition.checkOwner();
         final DailyResetManager current = instance;
         if (current == null) {
             throw new IllegalStateException("DailyResetManager is used before the Spring context created it.");

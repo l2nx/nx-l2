@@ -80,13 +80,11 @@ public class Petition {
             if (endState == PetitionState.RESPONDER_REJECT) {
                 petitioner.sendMessage("Your petition was rejected. Please try again later.");
             } else {
-                // Ending petition consultation with <Player>.
                 SystemMessage sm = new SystemMessage(SystemMessageId.ENDING_PETITION_CONSULTATION_WITH_C1);
                 sm.addString(petitioner.getName());
                 responder.sendPacket(sm);
 
                 if (endState == PetitionState.PETITIONER_CANCEL) {
-                    // Receipt No. <ID> petition cancelled.
                     sm = new SystemMessage(SystemMessageId.RECEIPT_NO_S1_PETITION_CANCELLED);
                     sm.addInt(id);
                     responder.sendPacket(sm);
@@ -94,8 +92,6 @@ public class Petition {
             }
         }
 
-        // End petition consultation and inform them, if they are still online. And if petitioner is online, enable
-        // Evaluation button.
         if ((petitioner != null) && petitioner.isOnline()) {
             petitioner.sendPacket(
                     SystemMessageId
@@ -103,8 +99,7 @@ public class Petition {
             petitioner.sendPacket(PetitionVotePacket.STATIC_PACKET);
         }
 
-        PetitionManager.getInstance().getCompletedPetitions().put(getId(), this);
-        return PetitionManager.getInstance().getPendingPetitions().remove(getId()) != null;
+        return PetitionManager.getInstance().completePetition(id);
     }
 
     public String getTypeAsString() {
@@ -113,10 +108,6 @@ public class Petition {
 
     public void sendPetitionerPacket(ServerPacket responsePacket) {
         if ((petitioner == null) || !petitioner.isOnline()) {
-            // Allows petitioners to see the results of their petition when
-            // they log back into the game.
-
-            // endPetitionConsultation(PetitionState.Petitioner_Missing);
             return;
         }
 

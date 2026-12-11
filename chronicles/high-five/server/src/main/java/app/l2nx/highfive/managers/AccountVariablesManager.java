@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class AccountVariablesManager {
-    private static volatile AccountVariablesManager instance;
+    private static AccountVariablesManager instance;
 
     private final JdbcAggregateOperations template;
     private final AccountVariableRepository variableRepository;

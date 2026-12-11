@@ -35,11 +35,12 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
 import app.l2nx.highfive.util.FormatUtil;
 import app.l2nx.highfive.util.HtmlUtil;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.ints.IntSets;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -51,8 +52,11 @@ import org.w3c.dom.NodeList;
 @Slf4j
 public class SellBuffsManager implements IXmlReader {
 
-    private static final Set<Integer> ALLOWED_BUFFS = new HashSet<>();
     private static final String HTML_FOLDER = "data/html/mods/SellBuffs/";
+
+    // Static data, published read-only when the load ends.
+    private IntSet allowedBuffs = IntSets.EMPTY_SET;
+    private IntSet loadingAllowedBuffs;
 
     protected SellBuffsManager() {
         load();
@@ -61,9 +65,11 @@ public class SellBuffsManager implements IXmlReader {
     @Override
     public void load() {
         if (SellBuffsConfig.SELLBUFF_ENABLED) {
-            ALLOWED_BUFFS.clear();
+            loadingAllowedBuffs = new IntOpenHashSet();
             parseDatapackFile("data/SellBuffData.xml");
-            log.info("Loaded {} allowed buffs.", ALLOWED_BUFFS.size());
+            allowedBuffs = IntSets.unmodifiable(loadingAllowedBuffs);
+            loadingAllowedBuffs = null;
+            log.info("Loaded {} allowed buffs.", allowedBuffs.size());
         }
     }
 
@@ -73,7 +79,7 @@ public class SellBuffsManager implements IXmlReader {
         for (int i = 0; i < node.getLength(); ++i) {
             final Element elem = (Element) node.item(i);
             final int skillId = Integer.parseInt(elem.getAttribute("id"));
-            ALLOWED_BUFFS.add(skillId);
+            loadingAllowedBuffs.add(skillId);
         }
     }
 
@@ -333,7 +339,7 @@ public class SellBuffsManager implements IXmlReader {
 
         int count = 0;
         for (Skill skill : player.getAllSkills()) {
-            if (ALLOWED_BUFFS.contains(skill.getId()) && !isInSellList(player, skill)) {
+            if (allowedBuffs.contains(skill.getId()) && !isInSellList(player, skill)) {
                 count++;
 
                 if ((count > index) && (count <= ceiling)) {

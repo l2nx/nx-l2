@@ -19,6 +19,7 @@ import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.SystemMail;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.BirthdayCharacter;
 import java.time.Instant;
@@ -30,11 +31,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
 
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class CharacterBirthdayManagerTest {
     private static final Instant NOW = Instant.parse("2027-01-15T08:00:00Z");
     private static final UUID FIRST = UUID.fromString("01a00000-0000-7000-8000-0000000000b1");
@@ -80,7 +85,7 @@ class CharacterBirthdayManagerTest {
         void sendGifts_shouldSendTheGiftMail_keyedByCharacterAndAnniversaryYear() {
             when(repository.findBirthdays(NOW)).thenReturn(List.of(birthday(FIRST, "Alice")));
 
-            manager.sendGifts(NOW);
+            WorldLoopExtension.runInPass(() -> manager.sendGifts(NOW));
 
             final ArgumentCaptor<SystemMail> mail = ArgumentCaptor.captor();
             verify(worldMail).sendSystem(mail.capture(), any());
@@ -103,7 +108,7 @@ class CharacterBirthdayManagerTest {
             GeneralConfig.ALT_BIRTHDAY_MAIL_TEXT = "   ";
             when(repository.findBirthdays(NOW)).thenReturn(List.of(birthday(FIRST, "Alice")));
 
-            manager.sendGifts(NOW);
+            WorldLoopExtension.runInPass(() -> manager.sendGifts(NOW));
 
             verify(worldMail).sendSystem(argThat(mail -> mail.body() == null), any());
         }
@@ -115,7 +120,7 @@ class CharacterBirthdayManagerTest {
                     .when(worldMail)
                     .sendSystem(argThat(mail -> FIRST.equals(mail.receiverId())), any());
 
-            manager.sendGifts(NOW);
+            WorldLoopExtension.runInPass(() -> manager.sendGifts(NOW));
 
             verify(worldMail).sendSystem(argThat(mail -> SECOND.equals(mail.receiverId())), any());
         }

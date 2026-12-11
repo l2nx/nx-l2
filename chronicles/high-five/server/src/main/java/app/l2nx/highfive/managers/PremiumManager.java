@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -43,12 +44,12 @@ import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -64,15 +65,16 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Slf4j
+@SingleWriter
 public class PremiumManager {
-    private static volatile PremiumManager instance;
+    private static PremiumManager instance;
 
     private final AccountPremiumRepository accountPremiumRepository;
     private final CharacterPremiumRepository characterPremiumRepository;
     private final CharacterRepository characterRepository;
 
     // By the object id of the online character.
-    private final Map<Integer, ScheduledFuture<?>> expireTasks = new ConcurrentHashMap<>();
+    private final Int2ObjectMap<ScheduledFuture<?>> expireTasks = new Int2ObjectLinkedOpenHashMap<>();
 
     private final ListenersContainer listenerContainer = Containers.Players();
 
@@ -108,16 +110,31 @@ public class PremiumManager {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         listenerContainer.addListener(
                 new ConsumerEventListener(listenerContainer, EventType.ON_PLAYER_LOGIN, playerLoginEvent, this));
         listenerContainer.addListener(
                 new ConsumerEventListener(listenerContainer, EventType.ON_PLAYER_LOGOUT, playerLogoutEvent, this));
     }
 
-    private void startExpireTask(Player player, long delay) {
+    void startExpireTask(Player player, long delay) {
+        WorldPartition.checkOwner();
+        stopExpireTask(player);
         expireTasks.put(
                 player.getObjectId(),
-                WorldPartition.loop().schedule(() -> player.setPremiumStatus(false), delay, TimeUnit.MILLISECONDS));
+                WorldPartition.loop()
+                        .schedule(
+                                () -> {
+                                    expireTasks.remove(player.getObjectId());
+                                    player.setPremiumStatus(false);
+                                },
+                                delay,
+                                TimeUnit.MILLISECONDS));
+    }
+
+    boolean hasExpireTask(Player player) {
+        WorldPartition.checkOwner();
+        return expireTasks.containsKey(player.getObjectId());
     }
 
     private void stopExpireTask(Player player) {
@@ -131,6 +148,7 @@ public class PremiumManager {
      * @return when the premium of the character's holder ends, in epoch milliseconds; {@code 0} for none
      */
     public long getPremiumExpiration(int objectId) {
+        WorldPartition.checkOwner();
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             return findAccountId(objectId)
                     .flatMap(accountPremiumRepository::findEndsAt)
@@ -149,6 +167,7 @@ public class PremiumManager {
 
     /** The premium of a loaded character lives in its memory; a character being loaded is written once settled. */
     public void addPremiumTime(int objectId, int timeValue, TimeUnit timeUnit) {
+        WorldPartition.checkOwner();
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             final long now = ClockBridge.wallMillis();
             final long endsAt = Math.max(now, getPremiumExpiration(objectId)) + timeUnit.toMillis(timeValue);
@@ -173,12 +192,12 @@ public class PremiumManager {
     }
 
     private void premiumUntil(Player player, long endsAt, long now) {
-        stopExpireTask(player);
         startExpireTask(player, endsAt - now);
         player.setPremiumStatus(true);
     }
 
     public void removePremiumStatus(int objectId) {
+        WorldPartition.checkOwner();
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             for (Player player : onlineHolders(objectId)) {
                 player.setPremiumStatus(false);
@@ -225,8 +244,9 @@ public class PremiumManager {
                 .orElseThrow(() -> new IllegalArgumentException("No character with object id " + objectId + "."));
     }
 
-    // TODO: pass the bean to callers through their constructors when #41 lands, then drop this accessor.
+    // TODO: callers receive the bean through their constructor (#41).
     public static PremiumManager getInstance() {
+        WorldPartition.checkOwner();
         final PremiumManager current = instance;
         if (current == null) {
             throw new IllegalStateException("PremiumManager is used before the Spring context created it.");

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.managers.games;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -43,15 +44,16 @@ import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -61,17 +63,17 @@ import org.w3c.dom.Node;
  * @author LordWinter
  */
 @Slf4j
+@SingleWriter
 public class KrateisCubeManager implements IXmlReader {
 
-    @Getter
-    private final Map<Integer, KrateiArena> arenas = new HashMap<>(3);
+    // Static data, published read-only when the load ends; in the order of the datapack.
+    private Int2ObjectMap<KrateiArena> arenas = Int2ObjectMaps.emptyMap();
+    private Int2ObjectMap<KrateiArena> loadingArenas;
 
     private Npc manager = null;
 
-    @Getter
     private long nextMatchTime;
 
-    @Getter
     private boolean registerTime = false;
 
     private boolean halfAnHour = false;
@@ -93,7 +95,11 @@ public class KrateisCubeManager implements IXmlReader {
 
     @Override
     public void load() {
+        WorldPartition.checkOwner();
+        loadingArenas = new Int2ObjectLinkedOpenHashMap<>();
         parseDatapackFile("data/KrateisCube.xml");
+        arenas = Int2ObjectMaps.unmodifiable(loadingArenas);
+        loadingArenas = null;
 
         log.info("Loaded {} arena templates.", arenas.size());
 
@@ -108,6 +114,7 @@ public class KrateisCubeManager implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
+        WorldPartition.checkOwner();
         NamedNodeMap map;
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
             if ("list".equalsIgnoreCase(n.getNodeName())) {
@@ -253,14 +260,25 @@ public class KrateisCubeManager implements IXmlReader {
                             }
                         }
 
-                        arenas.put(arena.getId(), arena);
+                        loadingArenas.put(arena.getId(), arena);
                     }
                 }
             }
         }
     }
 
+    public Map<Integer, KrateiArena> getArenas() {
+        WorldPartition.checkOwner();
+        return arenas;
+    }
+
+    public boolean isRegisterTime() {
+        WorldPartition.checkOwner();
+        return registerTime;
+    }
+
     public void prepareEvent() {
+        WorldPartition.checkOwner();
         if (registerTime) {
             registerTime = false;
         }
@@ -308,7 +326,6 @@ public class KrateisCubeManager implements IXmlReader {
                     arena.waitTimeInfo();
                     isActive = true;
                 } else {
-                    // Match will not start, revert players to their registered state.
                     for (KrateiCubePlayer pl : arena.getPlayers().values()) {
                         if ((pl != null) && pl.isInside()) {
                             pl.setIsInside(false);
@@ -328,6 +345,7 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public void startEvent() {
+        WorldPartition.checkOwner();
         if (eventTask != null) {
             eventTask.cancel(false);
         }
@@ -343,6 +361,7 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public void abortEvent() {
+        WorldPartition.checkOwner();
         for (KrateiArena arena : arenas.values()) {
             if ((arena != null) && arena.isBattleNow()) {
                 arena.endEvent();
@@ -355,20 +374,24 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public boolean isActive() {
+        WorldPartition.checkOwner();
         return state == EventState.STARTED;
     }
 
     public boolean isPreparing() {
+        WorldPartition.checkOwner();
         return state == EventState.PREPARING;
     }
 
     public void setIsActivate(boolean val) {
+        WorldPartition.checkOwner();
         if (!val) {
             state = EventState.REGISTRATION;
         }
     }
 
     public void recalcEventTime() {
+        WorldPartition.checkOwner();
         if (!registerTime) {
             registerTime = true;
         }
@@ -429,12 +452,10 @@ public class KrateisCubeManager implements IXmlReader {
         if (state != EventState.STARTED) {
             state = EventState.REGISTRATION;
         }
-
-        // LOGGER.info(getClass().getSimpleName() + ": Next match " +
-        // TimeUtil.getDateTimeString(calendar.getTimeInMillis()));
     }
 
     public void closeRegistration() {
+        WorldPartition.checkOwner();
         if (periodTask != null) {
             periodTask.cancel(false);
         }
@@ -502,10 +523,12 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public KrateiArena getArenaId(int id) {
+        WorldPartition.checkOwner();
         return arenas.get(id);
     }
 
     public static KrateisCubeManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

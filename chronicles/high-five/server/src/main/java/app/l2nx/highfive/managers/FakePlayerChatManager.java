@@ -49,9 +49,12 @@ import org.w3c.dom.Document;
 @Slf4j
 public class FakePlayerChatManager implements IXmlReader {
 
-    private static final List<FakePlayerChatHolder> MESSAGES = new ArrayList<>();
     private static final int MIN_DELAY = 5000;
     private static final int MAX_DELAY = 15000;
+
+    // Static data, published read-only when a load ends; a reload replaces it whole.
+    private List<FakePlayerChatHolder> messages = List.of();
+    private List<FakePlayerChatHolder> loadingMessages;
 
     protected FakePlayerChatManager() {
         load();
@@ -62,9 +65,11 @@ public class FakePlayerChatManager implements IXmlReader {
         if (FakePlayersConfig.FAKE_PLAYERS_ENABLED) {
             FakePlayerData.getInstance().report();
             if (FakePlayersConfig.FAKE_PLAYER_CHAT) {
-                MESSAGES.clear();
+                loadingMessages = new ArrayList<>();
                 parseDatapackFile("data/FakePlayerChatData.xml");
-                log.info("Loaded {} chat templates.", MESSAGES.size());
+                messages = List.copyOf(loadingMessages);
+                loadingMessages = null;
+                log.info("Loaded {} chat templates.", messages.size());
             }
         }
     }
@@ -75,11 +80,9 @@ public class FakePlayerChatManager implements IXmlReader {
                 document,
                 "list",
                 listNode -> forEach(listNode, "fakePlayerChat", fakePlayerChatNode -> {
-                    // Parse attributes of the "fakePlayerChat" element.
                     final StatSet set = new StatSet(parseAttributes(fakePlayerChatNode));
 
-                    // Add a new FakePlayerChatHolder to the MESSAGES collection.
-                    MESSAGES.add(new FakePlayerChatHolder(
+                    loadingMessages.add(new FakePlayerChatHolder(
                             set.getString("fpcName"),
                             set.getString("searchMethod"),
                             set.getString("searchText"),
@@ -110,7 +113,6 @@ public class FakePlayerChatManager implements IXmlReader {
 
         final String text = message.toLowerCase();
 
-        // tricky question
         if (text.contains("can you see me")) {
             final Spawn spawn = SpawnTable.getInstance()
                     .getAnySpawn(FakePlayerData.getInstance().getNpcIdByName(fpcName));
@@ -148,7 +150,7 @@ public class FakePlayerChatManager implements IXmlReader {
             }
         }
 
-        for (FakePlayerChatHolder chatHolder : MESSAGES) {
+        for (FakePlayerChatHolder chatHolder : messages) {
             if (!chatHolder.getFpcName().equals(fpcName)
                     && !chatHolder.getFpcName().equals("ALL")) {
                 continue;

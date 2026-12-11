@@ -5,6 +5,8 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -15,8 +17,9 @@ import org.springframework.stereotype.Component;
  * with {@link #getNextId()} gets its UUID when it is first saved.
  */
 @Component
+@SingleWriter
 public class IdManager {
-    private static volatile IdManager instance;
+    private static IdManager instance;
 
     private final IdentityRegistry registry;
 
@@ -26,32 +29,39 @@ public class IdManager {
     }
 
     public int getNextId() {
+        WorldPartition.checkOwner();
         return registry.allocateTransient();
     }
 
     public void releaseId(int objectId) {
+        WorldPartition.checkOwner();
         registry.release(objectId);
     }
 
     /** @return the UUID of a stored entity; empty for an entity never saved */
     public Optional<UUID> findId(int objectId) {
+        WorldPartition.checkOwner();
         return registry.findId(objectId);
     }
 
     public int handleOf(UUID id) {
+        WorldPartition.checkOwner();
         return registry.handleOf(id);
     }
 
     public OptionalInt findHandle(UUID id) {
+        WorldPartition.checkOwner();
         return registry.findHandle(id);
     }
 
     public int getAllocatedIdCount() {
+        WorldPartition.checkOwner();
         return registry.allocatedCount();
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static IdManager getInstance() {
+        WorldPartition.checkOwner();
         final IdManager current = instance;
         if (current == null) {
             throw new IllegalStateException("IdManager is used before the Spring context created it.");

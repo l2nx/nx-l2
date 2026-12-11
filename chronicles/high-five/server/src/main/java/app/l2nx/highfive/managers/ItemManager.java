@@ -27,6 +27,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -87,11 +88,12 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class ItemManager {
 
     private static final Logger ITEM_LOG = LoggerFactory.getLogger("item");
 
-    private static volatile ItemManager instance;
+    private static ItemManager instance;
 
     private final ItemRepository itemRepository;
     private final ItemAugmentationRepository augmentationRepository;
@@ -121,6 +123,7 @@ public class ItemManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static ItemManager getInstance() {
+        WorldPartition.checkOwner();
         final ItemManager current = instance;
         if (current == null) {
             throw new IllegalStateException("ItemManager is used before the Spring context created it.");
@@ -128,11 +131,8 @@ public class ItemManager {
         return current;
     }
 
-    public static Item createItem(ItemProcessType process, int itemId, long count, Player actor) {
-        return createItem(process, itemId, count, actor, null);
-    }
-
     public static Item createItem(ItemProcessType process, int itemId, long count, Creature actor, Object reference) {
+        WorldPartition.checkOwner();
         final Item item = new Item(IdManager.getInstance().getNextId(), itemId);
         if ((process == ItemProcessType.LOOT) && !PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(itemId)) {
             ScheduledFuture<?> itemLootShedule;
@@ -220,6 +220,7 @@ public class ItemManager {
     }
 
     public static void destroyItem(ItemProcessType process, Item item, Player actor, Object reference) {
+        WorldPartition.checkOwner();
         final long old = item.getCount();
         // Marked while the handle still resolves to the item's id: the holder's next save deletes the row.
         final ItemHolding holder = item.getHolder();
@@ -291,10 +292,12 @@ public class ItemManager {
      * @return the items of both locations, in slot order
      */
     public List<ItemRow> findItems(int ownerId, ItemLocation baseLocation, ItemLocation equipLocation) {
+        WorldPartition.checkOwner();
         return itemRepository.findByOwner(ownerId, baseLocation, equipLocation);
     }
 
     public List<ItemRow> findItems(int ownerId, ItemLocation location) {
+        WorldPartition.checkOwner();
         return itemRepository.findByOwner(ownerId, location);
     }
 
@@ -302,10 +305,12 @@ public class ItemManager {
      * @return the owner of any stored item of the template; an item attached to a mail has none
      */
     public Optional<Integer> findAnyOwner(int itemId) {
+        WorldPartition.checkOwner();
         return itemRepository.findAnyOwner(itemId);
     }
 
     public List<LotteryTicket> findLotteryTickets(int ticketItemId, int lotteryId) {
+        WorldPartition.checkOwner();
         return itemRepository.findLotteryTickets(ticketItemId, lotteryId);
     }
 
@@ -315,6 +320,7 @@ public class ItemManager {
      * @throws OptimisticLockingFailureException when another write moved the row since this item read it
      */
     public long saveItem(Item item) {
+        WorldPartition.checkOwner();
         final UUID itemId = registry.idOf(item.getObjectId());
         return itemRepository
                 .save(item.toEntity(itemId, References.required(registry, item.getOwnerId())))
@@ -328,6 +334,7 @@ public class ItemManager {
      * @return empty for an item destroyed already
      */
     public Optional<UnheldRow> unheldRow(Item item) {
+        WorldPartition.checkOwner();
         // A destroyed item's handle has no id left: the destroy linked its delete before it released the handle.
         final Optional<UUID> itemId = item.keepsNoRow()
                 ? registry.findId(item.getObjectId())
@@ -341,6 +348,7 @@ public class ItemManager {
      * @throws OptimisticLockingFailureException when another write moved the row since this item read it
      */
     public void deleteItem(int objectId, long version) {
+        WorldPartition.checkOwner();
         itemRepository.delete(ItemEntity.builder()
                 .id(References.required(registry, objectId))
                 .version(version)
@@ -349,6 +357,7 @@ public class ItemManager {
 
     /** As {@link #deleteItem}, on the task executor; a failure is logged. */
     public void deleteInBackground(int objectId, long version) {
+        WorldPartition.checkOwner();
         final ItemEntity item = ItemEntity.builder()
                 .id(References.required(registry, objectId))
                 .version(version)
@@ -363,6 +372,7 @@ public class ItemManager {
     }
 
     public int deleteItems(int ownerId, int itemId) {
+        WorldPartition.checkOwner();
         return itemRepository.deleteByOwner(ownerId, itemId);
     }
 
@@ -510,14 +520,17 @@ public class ItemManager {
     }
 
     public Optional<Integer> findAugmentation(int objectId) {
+        WorldPartition.checkOwner();
         return augmentationRepository.find(objectId);
     }
 
     public List<ItemElemental> findElementals(int objectId) {
+        WorldPartition.checkOwner();
         return elementalRepository.findAll(objectId);
     }
 
     public Map<String, String> findVariables(int objectId) {
+        WorldPartition.checkOwner();
         return variableRepository.findAll(objectId);
     }
 

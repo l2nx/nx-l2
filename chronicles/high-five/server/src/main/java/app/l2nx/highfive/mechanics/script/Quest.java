@@ -1122,9 +1122,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         player.enteredQuests(kept);
 
         // Events? Remove this?
-        for (String name : ScriptManager.getInstance().getScripts().keySet()) {
-            player.processScriptEvent(name, "enter");
-        }
+        ScriptManager.getInstance().forEachScript(script -> player.processScriptEvent(script.getName(), "enter"));
     }
 
     /**

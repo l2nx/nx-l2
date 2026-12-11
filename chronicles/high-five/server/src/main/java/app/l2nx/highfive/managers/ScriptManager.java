@@ -22,48 +22,57 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripting.ScriptEngine;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@SingleWriter
 public class ScriptManager {
 
-    /** Map containing all the quests. */
-    @Getter
-    private final Map<String, Quest> quests = new ConcurrentHashMap<>();
-    /** Map containing all the scripts. */
-    @Getter
-    private final Map<String, Quest> scripts = new ConcurrentHashMap<>();
+    private final Map<String, Quest> quests = new LinkedHashMap<>();
+    private final Map<String, Quest> scripts = new LinkedHashMap<>();
 
     protected ScriptManager() {}
 
+    public Map<String, Quest> getScripts() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableMap(new LinkedHashMap<>(scripts));
+    }
+
+    /** Walks the registered scripts; one unregistered by an earlier script's code meanwhile is skipped. */
+    public void forEachScript(Consumer<Quest> action) {
+        WorldPartition.checkOwner();
+        forEachRegistered(scripts, action);
+    }
+
     public void reload(String questFolder) {
+        WorldPartition.checkOwner();
         final Quest q = getScript(questFolder);
         if (q != null) {
             q.reload();
         }
     }
 
-    /**
-     * Reloads a the quest by ID.
-     * @param questId the ID of the quest to be reloaded
-     */
     public void reload(int questId) {
+        WorldPartition.checkOwner();
         final Quest q = getQuest(questId);
         if (q != null) {
             q.reload();
         }
     }
 
-    /**
-     * Unload all quests and scripts and reload them.
-     */
     public void reloadAllScripts() {
+        WorldPartition.checkOwner();
         unloadAllScripts();
 
         log.info("Reloading all server scripts.");
@@ -74,75 +83,50 @@ public class ScriptManager {
             log.error("Failed executing script list!", e);
         }
 
-        getInstance().report();
+        report();
     }
 
-    /**
-     * Unload all quests and scripts.
-     */
     public void unloadAllScripts() {
+        WorldPartition.checkOwner();
         log.info("Unloading all server scripts.");
-
-        // Unload quests.
-        for (Quest quest : quests.values()) {
-            if (quest != null) {
-                quest.unload(false);
-            }
-        }
-
+        forEachRegistered(quests, quest -> quest.unload(false));
         quests.clear();
-
-        // Unload scripts.
-        for (Quest script : scripts.values()) {
-            if (script != null) {
-                script.unload(false);
-            }
-        }
-
+        forEachRegistered(scripts, script -> script.unload(false));
         scripts.clear();
     }
 
-    /**
-     * Logs how many quests and scripts are loaded.
-     */
+    private static void forEachRegistered(Map<String, Quest> registry, Consumer<Quest> action) {
+        try (Snapshot<String> names = ScratchBuffers.snapshot(registry.keySet())) {
+            for (String name : names) {
+                final Quest quest = registry.get(name);
+                if (quest != null) {
+                    action.accept(quest);
+                }
+            }
+        }
+    }
+
     public void report() {
+        WorldPartition.checkOwner();
         log.info("Loaded {} quests.", quests.size());
         log.info("Loaded {} scripts.", scripts.size());
     }
 
-    /**
-     * Calls {@link Quest#onSave()} in all quests and scripts.
-     */
     public void save() {
-        // Save quests.
-        for (Quest quest : quests.values()) {
-            quest.onSave();
-        }
-
-        // Save scripts.
-        for (Quest script : scripts.values()) {
-            script.onSave();
-        }
+        WorldPartition.checkOwner();
+        forEachRegistered(quests, Quest::onSave);
+        forEachRegistered(scripts, Quest::onSave);
     }
 
-    /**
-     * Retrieves a Quest object by its name from either the quests or scripts map.<br>
-     * This method first checks the quests map for the specified name.<br>
-     * If not found, it falls back to checking the scripts map.
-     * @param name the name of the quest/script to retrieve
-     * @return the Quest object associated with the given name if found in either map, or null if the name is not present in either map
-     */
+    /** Looks in the quests first, then the scripts; {@code null} when in neither. */
     public Quest getScript(String name) {
+        WorldPartition.checkOwner();
         final Quest quest = quests.get(name);
         return (quest != null) ? quest : scripts.get(name);
     }
 
-    /**
-     * Gets a quest by ID.
-     * @param questId the ID of the quest to get
-     * @return if found, the quest, {@code null} otherwise
-     */
     public Quest getQuest(int questId) {
+        WorldPartition.checkOwner();
         for (Quest q : quests.values()) {
             if (q.getId() == questId) {
                 return q;
@@ -152,24 +136,14 @@ public class ScriptManager {
         return null;
     }
 
-    /**
-     * Adds a new quest.
-     * @param quest the quest to be added
-     */
     public void addQuest(Quest quest) {
+        WorldPartition.checkOwner();
         if (quest == null) {
             throw new IllegalArgumentException("Quest argument cannot be null");
         }
 
-        // FIXME: unloading the old quest at this point is a tad too late.
-        // the new quest has already initialized itself and read the data, starting
-        // an unpredictable number of tasks with that data. The old quest will now
-        // save data which will never be read.
-        // However, requesting the newQuest to re-read the data is not necessarily a
-        // good option, since the newQuest may have already started timers, spawned NPCs
-        // or taken any other action which it might re-take by re-reading the data.
-        // the current solution properly closes the running tasks of the old quest but
-        // ignores the data; perhaps the least of all evils...
+        // The new quest has already read its data and started tasks, so what the old quest saves on unload is never
+        // read; re-reading would repeat the new quest's timers and spawns.
         final Quest old = quests.put(quest.getName(), quest);
         if (old != null) {
             old.unload();
@@ -184,33 +158,14 @@ public class ScriptManager {
         }
     }
 
-    /**
-     * Removes a script.
-     * @param script the script to remove
-     * @return {@code true} if the script was removed, {@code false} otherwise
-     */
     public boolean removeScript(Quest script) {
-        if (quests.containsKey(script.getName())) {
-            quests.remove(script.getName());
-            return true;
-        } else if (scripts.containsKey(script.getName())) {
-            scripts.remove(script.getName());
-            return true;
-        }
-
-        return false;
+        WorldPartition.checkOwner();
+        // By instance: a replaced quest unloads after its replacement took its name.
+        return quests.remove(script.getName(), script) || scripts.remove(script.getName(), script);
     }
 
-    public boolean unload(Quest ms) {
-        ms.onSave();
-        return removeScript(ms);
-    }
-
-    /**
-     * Adds a script.
-     * @param script the script to be added
-     */
     public void addScript(Quest script) {
+        WorldPartition.checkOwner();
         final Quest old = scripts.put(script.getClass().getSimpleName(), script);
         if (old != null) {
             old.unload();
@@ -236,11 +191,8 @@ public class ScriptManager {
         return result.toString();
     }
 
-    /**
-     * Gets the single instance of {@code ScriptManager}.
-     * @return single instance of {@code ScriptManager}
-     */
     public static ScriptManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

@@ -22,47 +22,49 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.awt.Color;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Mobius
  */
 @Slf4j
+@SingleWriter
 public class ZoneBuildManager {
 
     private static final String HTML_DELETE_BUTTON =
             "<button value=\"Delete\" action=\"bypass -h admin_zone_build_delete %d\" width=65 height=21 back=\"L2UI_CT1.Button_DF_Down\" fore=\"L2UI_CT1.Button_DF\">";
-    private static final Map<Player, List<Location>> PLAYER_LOCATIONS = new ConcurrentHashMap<>();
+
+    // By the object id of the builder.
+    private final Int2ObjectMap<List<Location>> playerLocations = new Int2ObjectLinkedOpenHashMap<>();
 
     public void addPoint(Player player, Location location) {
-        List<Location> locations = PLAYER_LOCATIONS.get(player);
-        if (locations == null) {
-            locations = new ArrayList<>();
-            PLAYER_LOCATIONS.put(player, locations);
-        }
-
-        locations.add(location);
+        WorldPartition.checkOwner();
+        playerLocations
+                .computeIfAbsent(player.getObjectId(), _ -> new ArrayList<>())
+                .add(location);
         player.sendMessage("Point saved " + location);
         displayZones(player);
 
         AdminCommandHandler.getInstance().onCommand(player, "admin_zone_build", false);
     }
 
-    public void displayZones(Player player) {
-        final List<Location> locations = PLAYER_LOCATIONS.get(player);
+    private void displayZones(Player player) {
+        final List<Location> locations = playerLocations.get(player.getObjectId());
         if ((locations != null) && !locations.isEmpty()) {
             int packetCount = 1;
             ExServerPrimitive packet = new ExServerPrimitive(
@@ -109,12 +111,9 @@ public class ZoneBuildManager {
         }
     }
 
-    public List<Location> getLocations(Player player) {
-        return PLAYER_LOCATIONS.get(player);
-    }
-
     public String getPathsForHtml(Player player) {
-        final List<Location> locations = PLAYER_LOCATIONS.get(player);
+        WorldPartition.checkOwner();
+        final List<Location> locations = playerLocations.get(player.getObjectId());
         if ((locations != null) && !locations.isEmpty()) {
             final StringBuilder sb = new StringBuilder(locations.size() * 50);
             sb.append("<table width=300>");
@@ -135,7 +134,8 @@ public class ZoneBuildManager {
     }
 
     public void clearZone(Player player) {
-        final List<Location> locations = PLAYER_LOCATIONS.remove(player);
+        WorldPartition.checkOwner();
+        final List<Location> locations = playerLocations.remove(player.getObjectId());
         if ((locations != null) && !locations.isEmpty()) {
             int packetCount = 1;
             ExServerPrimitive packet =
@@ -159,7 +159,8 @@ public class ZoneBuildManager {
     }
 
     public void buildZone(Player player) {
-        final List<Location> locations = PLAYER_LOCATIONS.get(player);
+        WorldPartition.checkOwner();
+        final List<Location> locations = playerLocations.get(player.getObjectId());
         if ((locations == null) || locations.isEmpty()) {
             player.sendMessage("No path entries to save.");
             return;
@@ -205,7 +206,8 @@ public class ZoneBuildManager {
     }
 
     public void deleteEntry(Player player, int entry) {
-        final List<Location> locations = PLAYER_LOCATIONS.get(player);
+        WorldPartition.checkOwner();
+        final List<Location> locations = playerLocations.get(player.getObjectId());
         if ((locations == null) || (entry < 0) || (entry >= locations.size())) {
             return;
         }
@@ -220,12 +222,13 @@ public class ZoneBuildManager {
         if (modifiedLocations.size() <= 1) {
             clearZone(player);
         } else {
-            PLAYER_LOCATIONS.put(player, modifiedLocations);
+            playerLocations.put(player.getObjectId(), modifiedLocations);
             displayZones(player);
         }
     }
 
     public static ZoneBuildManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

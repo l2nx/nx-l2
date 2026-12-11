@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.World;
@@ -32,8 +33,9 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class CharacterRelationsManager {
-    private static volatile CharacterRelationsManager instance;
+    private static CharacterRelationsManager instance;
 
     private final CharacterRelationRepository relationRepository;
     private final CharacterRepository characterRepository;
@@ -51,6 +53,7 @@ public class CharacterRelationsManager {
 
     /** Both characters are in the world: an invitation is answered in it. */
     public void addFriendship(Player player, Player friend) {
+        WorldPartition.checkOwner();
         player.addFriend(friend.getObjectId());
         friend.addFriend(player.getObjectId());
     }
@@ -62,6 +65,7 @@ public class CharacterRelationsManager {
      * @param loadedFriend told the friend once its memory forgot the friendship, when the friend is loaded
      */
     public void removeFriendship(Player player, int friendHandle, Consumer<Player> loadedFriend) {
+        WorldPartition.checkOwner();
         player.removeFriend(friendHandle);
         forgetFriend(friendHandle, player.getObjectId(), player.getCharacterId(), loadedFriend);
     }
@@ -114,6 +118,7 @@ public class CharacterRelationsManager {
      */
     public void findSummaries(
             Collection<Integer> characterHandles, Consumer<Map<Integer, CharacterSummaryRow>> onRead) {
+        WorldPartition.checkOwner();
         final IdManager ids = IdManager.getInstance();
         final List<UUID> characterIds = characterHandles.stream()
                 .map(ids::findId)
@@ -128,6 +133,7 @@ public class CharacterRelationsManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static CharacterRelationsManager getInstance() {
+        WorldPartition.checkOwner();
         final CharacterRelationsManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CharacterRelationsManager is used before the Spring context created it.");

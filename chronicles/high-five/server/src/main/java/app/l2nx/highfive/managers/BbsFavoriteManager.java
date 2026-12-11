@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
 import app.l2nx.highfive.repository.forum.model.BbsFavorite;
 import java.time.Instant;
@@ -11,8 +13,9 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
+@SingleWriter
 public class BbsFavoriteManager {
-    private static volatile BbsFavoriteManager instance;
+    private static BbsFavoriteManager instance;
 
     private final BbsFavoriteRepository favoriteRepository;
 
@@ -25,10 +28,12 @@ public class BbsFavoriteManager {
      * @return the favorites, newest first
      */
     public List<BbsFavorite> findFavorites(int characterId) {
+        WorldPartition.checkOwner();
         return favoriteRepository.findByCharacter(characterId);
     }
 
     public int countFavorites(int characterId) {
+        WorldPartition.checkOwner();
         return favoriteRepository.countByCharacter(characterId);
     }
 
@@ -36,15 +41,18 @@ public class BbsFavoriteManager {
      * Adds the link, or renames and moves to the top a link already bookmarked.
      */
     public void addFavorite(int characterId, String title, String bypass, Instant now) {
+        WorldPartition.checkOwner();
         favoriteRepository.save(characterId, title, bypass, now);
     }
 
     public boolean deleteFavorite(int characterId, int favoriteId) {
+        WorldPartition.checkOwner();
         return favoriteRepository.delete(characterId, favoriteId);
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static BbsFavoriteManager getInstance() {
+        WorldPartition.checkOwner();
         final BbsFavoriteManager current = instance;
         if (current == null) {
             throw new IllegalStateException("BbsFavoriteManager is used before the Spring context created it.");

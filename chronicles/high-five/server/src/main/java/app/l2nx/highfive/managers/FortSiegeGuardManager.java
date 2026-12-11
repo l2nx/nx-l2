@@ -26,44 +26,38 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@SingleWriter
 public class FortSiegeGuardManager {
 
-    @Getter
     private final Fort fort;
 
-    @Getter
-    private final Map<Integer, List<Spawn>> siegeGuardSpawn = new HashMap<>();
+    // Published whole by a load, so the spawn and unspawn walks run over a list nothing changes.
+    private List<Spawn> siegeGuardSpawn = List.of();
 
     public FortSiegeGuardManager(Fort fort) {
         this.fort = fort;
     }
 
-    /**
-     * Spawn guards.
-     */
     public void spawnSiegeGuard() {
+        WorldPartition.checkOwner();
         try {
-            final List<Spawn> monsterList = siegeGuardSpawn.get(fort.getResidenceId());
-            if (monsterList != null) {
-                for (Spawn spawnDat : monsterList) {
-                    spawnDat.doSpawn(false);
-                    if (spawnDat.getRespawnDelay() == 0) {
-                        spawnDat.stopRespawn();
-                    } else {
-                        spawnDat.startRespawn();
-                    }
+            for (Spawn spawnDat : siegeGuardSpawn) {
+                spawnDat.doSpawn(false);
+                if (spawnDat.getRespawnDelay() == 0) {
+                    spawnDat.stopRespawn();
+                } else {
+                    spawnDat.startRespawn();
                 }
             }
         } catch (Exception e) {
@@ -71,18 +65,13 @@ public class FortSiegeGuardManager {
         }
     }
 
-    /**
-     * Unspawn guards.
-     */
     public void unspawnSiegeGuard() {
+        WorldPartition.checkOwner();
         try {
-            final List<Spawn> monsterList = siegeGuardSpawn.get(fort.getResidenceId());
-            if (monsterList != null) {
-                for (Spawn spawnDat : monsterList) {
-                    spawnDat.stopRespawn();
-                    if (spawnDat.getLastSpawn() != null) {
-                        spawnDat.getLastSpawn().doDie(spawnDat.getLastSpawn());
-                    }
+            for (Spawn spawnDat : siegeGuardSpawn) {
+                spawnDat.stopRespawn();
+                if (spawnDat.getLastSpawn() != null) {
+                    spawnDat.getLastSpawn().doDie(spawnDat.getLastSpawn());
                 }
             }
         } catch (Exception e) {
@@ -90,15 +79,12 @@ public class FortSiegeGuardManager {
         }
     }
 
-    /**
-     * Load guards.
-     */
     void loadSiegeGuard() {
-        siegeGuardSpawn.clear();
+        WorldPartition.checkOwner();
+        final List<Spawn> siegeGuardSpawns = new ArrayList<>();
         try {
-            final int fortId = fort.getResidenceId();
-            final List<Spawn> siegeGuardSpawns = new ArrayList<>();
-            for (SiegeGuardSpawn guard : FortData.getInstance().getFort(fortId).siegeGuards()) {
+            for (SiegeGuardSpawn guard :
+                    FortData.getInstance().getFort(fort.getResidenceId()).siegeGuards()) {
                 final Spawn spawn = new Spawn(guard.npcId());
                 spawn.setAmount(1);
                 spawn.setXYZ(
@@ -111,10 +97,11 @@ public class FortSiegeGuardManager {
 
                 siegeGuardSpawns.add(spawn);
             }
-
-            siegeGuardSpawn.put(fortId, siegeGuardSpawns);
         } catch (Exception e) {
             log.warn("Error loading siege guard for fort {}: {}", fort.getName(), e.getMessage(), e);
+            siegeGuardSpawns.clear();
         }
+
+        siegeGuardSpawn = List.copyOf(siegeGuardSpawns);
     }
 }

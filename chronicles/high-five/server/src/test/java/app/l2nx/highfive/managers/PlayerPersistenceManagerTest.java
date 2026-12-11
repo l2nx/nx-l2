@@ -165,8 +165,8 @@ class PlayerPersistenceManagerTest {
                     .run(any(), any(Executor.class), any(), any());
             settleMail(true);
 
-            manager.deleteCharacter(OBJECT_ID, answers::add);
-            manager.deleteCharacter(OBJECT_ID, answers::add);
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
 
             verify(characters, never()).delete(anyInt());
             verify(mail, times(1)).onCharacterDeleted(eq(CHARACTER_ID), any());
@@ -183,7 +183,7 @@ class PlayerPersistenceManagerTest {
         void deleteCharacter_shouldKeepCharacter_whenMailIsNotSettled() {
             settleMail(false);
 
-            manager.deleteCharacter(OBJECT_ID, answers::add);
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
 
             verify(characters, never()).delete(anyInt());
             verify(ids, never()).releaseId(anyInt());
@@ -197,7 +197,7 @@ class PlayerPersistenceManagerTest {
                     .when(characters)
                     .delete(OBJECT_ID);
 
-            manager.deleteCharacter(OBJECT_ID, answers::add);
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
 
             verify(ids, never()).releaseId(anyInt());
             assertThat(answers).containsExactly(false);
@@ -205,8 +205,8 @@ class PlayerPersistenceManagerTest {
 
         @Test
         void deleteCharacter_shouldSettleMailOnce_whenDeletionIsUnderWay() {
-            manager.deleteCharacter(OBJECT_ID, answers::add);
-            manager.deleteCharacter(OBJECT_ID, answers::add);
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
 
             verify(mail, times(1)).onCharacterDeleted(eq(CHARACTER_ID), any());
             assertThat(answers).isEmpty();
@@ -215,7 +215,7 @@ class PlayerPersistenceManagerTest {
         @Test
         void deleteCharacter_shouldRetry_whenPreviousAttemptWasRefused() {
             settleMail(false);
-            manager.deleteCharacter(OBJECT_ID, answers::add);
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
             settleMail(true);
 
             WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
@@ -228,7 +228,7 @@ class PlayerPersistenceManagerTest {
         void deleteCharacter_shouldAnswerFalse_whenCharacterWasNeverStored() {
             when(ids.findId(OBJECT_ID)).thenReturn(Optional.empty());
 
-            manager.deleteCharacter(OBJECT_ID, answers::add);
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
 
             verify(mail, never()).onCharacterDeleted(any(), any());
             assertThat(answers).containsExactly(false);
@@ -338,7 +338,7 @@ class PlayerPersistenceManagerTest {
                     .when(queries)
                     .run(any(), any(Executor.class), any(), any());
 
-            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
 
             verify(characters, never()).insert(any());
             assertThat(refusals).isEmpty();
@@ -351,7 +351,7 @@ class PlayerPersistenceManagerTest {
         void insertCharacter_shouldRegisterTheName_onceTheInsertCommitted() {
             when(registry.handleOf(CHARACTER_ID)).thenReturn(OBJECT_ID);
 
-            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
 
             assertThat(names.getIdByName("Newbie")).isEqualTo(OBJECT_ID);
         }
@@ -362,7 +362,7 @@ class PlayerPersistenceManagerTest {
                     .when(characters)
                     .insert(ROW);
 
-            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
 
             assertThat(names.doesCharNameExist("Newbie")).isFalse();
         }
@@ -371,7 +371,7 @@ class PlayerPersistenceManagerTest {
         void insertCharacter_shouldRefuse_whenTheAccountHasTheMostCharacters() {
             when(characters.countByAccount(ACCOUNT_ID)).thenReturn(MAX_PER_ACCOUNT);
 
-            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
 
             verify(characters, never()).insert(any());
             assertThat(refusals).containsExactly(Optional.of(CreateFailure.TOO_MANY_CHARACTERS));
@@ -383,7 +383,7 @@ class PlayerPersistenceManagerTest {
                     .when(characters)
                     .insert(ROW);
 
-            manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add);
+            WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
 
             assertThat(refusals).containsExactly(Optional.of(CreateFailure.NAME_ALREADY_EXISTS));
         }
@@ -395,7 +395,7 @@ class PlayerPersistenceManagerTest {
         void cleanUpAtStart_shouldResetOnlineStatusAndDropExpiredTimes() {
             final Instant now = Instant.parse("2026-10-20T10:00:00Z");
 
-            manager.cleanUpAtStart(now);
+            WorldLoopExtension.runInPass(() -> manager.cleanUpAtStart(now));
 
             verify(characters).resetOnlineStatus();
             verify(skillSaves).deleteExpiredReuse(now);
@@ -404,7 +404,7 @@ class PlayerPersistenceManagerTest {
 
         @Test
         void cleanUpAtStart_shouldDeleteTheRowsOfDroppedItems() {
-            manager.cleanUpAtStart(Instant.EPOCH);
+            WorldLoopExtension.runInPass(() -> manager.cleanUpAtStart(Instant.EPOCH));
 
             verify(items).deleteVoid();
         }
