@@ -302,6 +302,7 @@ public abstract class Creature extends WorldObject {
     private int castInterruptTime;
 
     private static final Calculator[] NPC_STD_CALCULATOR = Formulas.getStdNPCCalculators();
+    private static final Stat[] STATS = Stat.values();
 
     private CreatureAI ai = null;
 
@@ -315,8 +316,6 @@ public abstract class Creature extends WorldObject {
     private int seenCreatureRange = PlayerConfig.ALT_PARTY_RANGE;
 
     private final ObjectArrayList<Item> fakePlayerDrops = new ObjectArrayList<>();
-
-    private OnCreatureSkillUse onCreatureSkillUse = null;
 
     public Creature(CreatureTemplate template) {
         this(IdManager.getInstance().getNextId(), template);
@@ -1796,17 +1795,14 @@ public abstract class Creature extends WorldObject {
         }
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_SKILL_USE, this)) {
-            if (onCreatureSkillUse == null) {
-                onCreatureSkillUse = new OnCreatureSkillUse();
-            }
-
-            onCreatureSkillUse.setCaster(this);
-            onCreatureSkillUse.setSkill(skill);
-            onCreatureSkillUse.setSimultaneously(simultaneously);
-            onCreatureSkillUse.setTarget(target);
-            onCreatureSkillUse.setTargets(targets);
-            final TerminateReturn term =
-                    EventDispatcher.getInstance().notifyEvent(onCreatureSkillUse, this, TerminateReturn.class);
+            final OnCreatureSkillUse event = OnCreatureSkillUse.builder()
+                    .caster(this)
+                    .skill(skill)
+                    .simultaneously(simultaneously)
+                    .target(target)
+                    .targets(targets)
+                    .build();
+            final TerminateReturn term = EventDispatcher.getInstance().notifyEvent(event, this, TerminateReturn.class);
             if ((term != null) && term.terminate()) {
                 if (simultaneously) {
                     setCastingSimultaneouslyNow(false);
@@ -2416,8 +2412,6 @@ public abstract class Creature extends WorldObject {
 
         coreAIDisabled = false;
 
-        onCreatureSkillUse = null;
-
         return super.decayMe();
     }
 
@@ -2938,21 +2932,9 @@ public abstract class Creature extends WorldObject {
             return;
         }
 
-        if (calculators == NPC_STD_CALCULATOR) {
-            calculators = new Calculator[Stat.NUM_STATS];
-            for (int i = 0; i < Stat.NUM_STATS; i++) {
-                if (NPC_STD_CALCULATOR[i] != null) {
-                    calculators[i] = new Calculator(NPC_STD_CALCULATOR[i]);
-                }
-            }
-        }
-
         final int stat = function.getStat().ordinal();
-        if (calculators[stat] == null) {
-            calculators[stat] = new Calculator();
-        }
-
-        calculators[stat].addFunc(function);
+        final Calculator calc = calculators[stat];
+        ownCalculators()[stat] = calc == null ? Calculator.of(function) : calc.with(function);
     }
 
     public void addStatFuncs(List<AbstractFunction> functions) {
@@ -2967,72 +2949,30 @@ public abstract class Creature extends WorldObject {
     }
 
     /** Re-links an NPC to the shared NPC_STD_CALCULATOR once its calculators match it again. */
-    public void removeStatFunc(AbstractFunction function) {
+    public void removeStatsOwner(Object owner) {
         WorldPartition.checkOwner();
-        if (function == null) {
-            return;
-        }
+        List<Stat> modifiedStats = null;
+        for (int i = 0; i < Stat.NUM_STATS; i++) {
+            final Calculator calc = calculators[i];
+            if (calc == null) {
+                continue;
+            }
 
-        final int stat = function.getStat().ordinal();
+            final Calculator kept = calc.withoutOwner(owner);
+            if (kept == calc) {
+                continue;
+            }
 
-        if (calculators[stat] == null) {
-            return;
-        }
+            ownCalculators()[i] = kept.size() == 0 ? null : kept;
+            if (modifiedStats == null) {
+                modifiedStats = new ArrayList<>();
+            }
 
-        calculators[stat].removeFunc(function);
-
-        if (calculators[stat].size() == 0) {
-            calculators[stat] = null;
+            modifiedStats.add(STATS[i]);
         }
 
         if (isNpc()) {
             int i = 0;
-            for (; i < Stat.NUM_STATS; i++) {
-                if (!Calculator.equalsCals(calculators[i], NPC_STD_CALCULATOR[i])) {
-                    break;
-                }
-            }
-
-            if (i >= Stat.NUM_STATS) {
-                calculators = NPC_STD_CALCULATOR;
-            }
-        }
-    }
-
-    public void removeStatFuncs(AbstractFunction[] functions) {
-        WorldPartition.checkOwner();
-        final List<Stat> modifiedStats = new ArrayList<>();
-        for (AbstractFunction f : functions) {
-            modifiedStats.add(f.getStat());
-            removeStatFunc(f);
-        }
-
-        broadcastModifiedStats(modifiedStats);
-    }
-
-    public void removeStatsOwner(Object owner) {
-        WorldPartition.checkOwner();
-        List<Stat> modifiedStats = null;
-        int i = 0;
-
-        for (Calculator calc : calculators) {
-            if (calc != null) {
-                if (modifiedStats != null) {
-                    modifiedStats.addAll(calc.removeOwner(owner));
-                } else {
-                    modifiedStats = calc.removeOwner(owner);
-                }
-
-                if (calc.size() == 0) {
-                    calculators[i] = null;
-                }
-            }
-
-            i++;
-        }
-
-        if (isNpc()) {
-            i = 0;
             for (; i < Stat.NUM_STATS; i++) {
                 if (!Calculator.equalsCals(calculators[i], NPC_STD_CALCULATOR[i])) {
                     break;
@@ -3055,6 +2995,14 @@ public abstract class Creature extends WorldObject {
         }
 
         broadcastModifiedStats(modifiedStats);
+    }
+
+    private Calculator[] ownCalculators() {
+        if (calculators == NPC_STD_CALCULATOR) {
+            calculators = NPC_STD_CALCULATOR.clone();
+        }
+
+        return calculators;
     }
 
     protected void broadcastModifiedStats(List<Stat> stats) {
@@ -5560,7 +5508,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean isChannelized() {
         WorldPartition.checkOwner();
-        return (channelized != null) && !channelized.isChannelized();
+        return (channelized != null) && channelized.isChannelized();
     }
 
     public SkillChannelized getSkillChannelized() {

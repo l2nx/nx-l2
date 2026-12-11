@@ -25,40 +25,20 @@ package app.l2nx.highfive.mechanics.stats;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.functions.AbstractFunction;
-import java.util.ArrayList;
-import java.util.List;
-import lombok.Getter;
 
 /**
- * A calculator is created to manage and dynamically calculate the effect of a character property (ex : MAX_HP, REGENERATE_HP_RATE...).<br>
- * In fact, each calculator is a table of Func object in which each Func represents a mathematical function:<br>
- * FuncAtkAccuracy -> Math.sqrt(_player.getDEX())*6+_player.getLevel()<br>
- * When the calc method of a calculator is launched, each mathematical function is called according to its priority <b>order</b>.<br>
- * Indeed, Func with lowest priority order is executed first and Funcs with the same order are executed in unspecified order.<br>
- * The result of the calculation is stored in the value property of an Env class instance.<br>
- * Method addFunc and removeFunc permit to add and remove a Func object from a Calculator.
+ * Functions of one stat sorted by order, equal orders in insertion order. Immutable, so NPCs share the standard
+ * calculators.
  */
-public class Calculator {
-    /** Empty Func table definition */
-    private static final AbstractFunction[] EMPTY_FUNCS = new AbstractFunction[0];
+public final class Calculator {
+    private final AbstractFunction[] functions;
 
-    /** Table of Func object */
-    @Getter
-    private AbstractFunction[] functions;
-
-    /**
-     * Constructor of Calculator (Init value : emptyFuncs).
-     */
-    public Calculator() {
-        functions = EMPTY_FUNCS;
+    private Calculator(AbstractFunction[] functions) {
+        this.functions = functions;
     }
 
-    /**
-     * Constructor of Calculator (Init value : Calculator c).
-     * @param c
-     */
-    public Calculator(Calculator c) {
-        functions = c.functions;
+    public static Calculator of(AbstractFunction function) {
+        return new Calculator(new AbstractFunction[] {function});
     }
 
     /**
@@ -86,10 +66,6 @@ public class Calculator {
             return false;
         }
 
-        if (funcs1.length == 0) {
-            return true;
-        }
-
         for (int i = 0; i < funcs1.length; i++) {
             if (funcs1[i] != funcs2[i]) {
                 return false;
@@ -99,77 +75,47 @@ public class Calculator {
         return true;
     }
 
-    /**
-     * Return the number of Funcs in the Calculator.
-     * @return
-     */
     public int size() {
         return functions.length;
     }
 
-    /**
-     * Adds a function to the Calculator.
-     * @param function the function
-     */
-    public synchronized void addFunc(AbstractFunction function) {
+    public Calculator with(AbstractFunction function) {
         final AbstractFunction[] funcs = functions;
         final AbstractFunction[] tmp = new AbstractFunction[funcs.length + 1];
         final int order = function.getOrder();
-        int i;
-        for (i = 0; (i < funcs.length) && (order >= funcs[i].getOrder()); i++) {
-            tmp[i] = funcs[i];
+        int i = 0;
+        while ((i < funcs.length) && (order >= funcs[i].getOrder())) {
+            i++;
         }
 
+        System.arraycopy(funcs, 0, tmp, 0, i);
         tmp[i] = function;
-        for (; i < funcs.length; i++) {
-            tmp[i + 1] = funcs[i];
-        }
-
-        functions = tmp;
+        System.arraycopy(funcs, i, tmp, i + 1, funcs.length - i);
+        return new Calculator(tmp);
     }
 
-    /**
-     * Removes a function from the Calculator.
-     * @param function the function
-     */
-    public synchronized void removeFunc(AbstractFunction function) {
+    public Calculator withoutOwner(Object owner) {
         final AbstractFunction[] funcs = functions;
-        final AbstractFunction[] tmp = new AbstractFunction[funcs.length - 1];
-        int i;
-        for (i = 0; (i < (funcs.length - 1)) && (function != funcs[i]); i++) {
-            tmp[i] = funcs[i];
-        }
-
-        if (i == funcs.length) {
-            return;
-        }
-
-        for (i++; i < funcs.length; i++) {
-            tmp[i - 1] = funcs[i];
-        }
-
-        if (tmp.length == 0) {
-            functions = EMPTY_FUNCS;
-        } else {
-            functions = tmp;
-        }
-    }
-
-    /**
-     * Remove each Func with the specified owner of the Calculator.
-     * @param owner the owner
-     * @return a list of modified stats
-     */
-    public synchronized List<Stat> removeOwner(Object owner) {
-        final List<Stat> modifiedStats = new ArrayList<>();
-        for (AbstractFunction func : functions) {
-            if (func.getFuncOwner() == owner) {
-                modifiedStats.add(func.getStat());
-                removeFunc(func);
+        int kept = 0;
+        for (AbstractFunction func : funcs) {
+            if (func.getFuncOwner() != owner) {
+                kept++;
             }
         }
 
-        return modifiedStats;
+        if (kept == funcs.length) {
+            return this;
+        }
+
+        final AbstractFunction[] tmp = new AbstractFunction[kept];
+        int i = 0;
+        for (AbstractFunction func : funcs) {
+            if (func.getFuncOwner() != owner) {
+                tmp[i++] = func;
+            }
+        }
+
+        return new Calculator(tmp);
     }
 
     /**

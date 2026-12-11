@@ -17,13 +17,20 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
+import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -81,6 +88,26 @@ class CreatureTest {
             WorldLoopExtension.runInPass(() -> actual.set(creature.getTeam()));
 
             assertThat(actual.get()).isNotNull();
+        }
+    }
+
+    @Nested
+    class IsChannelized {
+        @ParameterizedTest(name = "channelizers {0}")
+        @ValueSource(ints = {0, 1})
+        void isChannelized_shouldReportAChannelizer_whenOneChannelsTheCreature(int channelizers) {
+            final AtomicBoolean actual = new AtomicBoolean();
+
+            WorldLoopExtension.runInPass(() -> {
+                final TestAttackable channelized = new TestAttackable();
+                channelized.getSkillChannelized();
+                if (channelizers > 0) {
+                    channelized.getSkillChannelized().addChannelizer(1_000, new TestAttackable());
+                }
+                actual.set(channelized.isChannelized());
+            });
+
+            assertThat(actual.get()).isEqualTo(channelizers > 0);
         }
     }
 
@@ -395,6 +422,39 @@ class CreatureTest {
             assertThat(actual.get().attackChecks)
                     .as("only the outer attack reaches the hook")
                     .isEqualTo(1);
+        }
+    }
+
+    @Nested
+    class DoCast {
+        @Test
+        void doCast_shouldHandEachCastAnEventOfItsOwn() {
+            final List<OnCreatureSkillUse> events = new ArrayList<>();
+            final Skill first = castSkill(1_000);
+            final Skill second = castSkill(1_001);
+
+            WorldLoopExtension.runInPass(() -> {
+                final TestAttackable caster = new TestAttackable();
+                caster.setCurrentHp(100);
+                caster.addListener(new FunctionEventListener(
+                        caster,
+                        EventType.ON_CREATURE_SKILL_USE,
+                        (OnCreatureSkillUse event) -> {
+                            events.add(event);
+                            return new TerminateReturn(true, false, false);
+                        },
+                        this));
+                final TestAttackable target = new TestAttackable();
+                caster.doCast(first, target, List.of(target));
+                caster.doCast(second, target, List.of(target));
+            });
+
+            assertThat(events).extracting(OnCreatureSkillUse::skill).containsExactly(first, second);
+        }
+
+        // A real skill: its constructor reads the skill trees, which load from the datapack in the working directory.
+        private static Skill castSkill(int id) {
+            return new Skill(new StatSet(Map.of("skill_id", id, "level", 1, "operateType", SkillOperateType.A1)));
         }
     }
 

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.skill;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -32,7 +33,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -40,14 +40,12 @@ import lombok.extern.slf4j.Slf4j;
  * @author UnAfraid
  */
 @Slf4j
+@SingleWriter
 public class SkillChannelizer implements Runnable {
-
-    @Getter
     private final Creature channelizer;
 
     private List<Creature> channelized;
 
-    @Getter
     private Skill skill;
 
     private ScheduledFuture<?> task = null;
@@ -56,15 +54,13 @@ public class SkillChannelizer implements Runnable {
         this.channelizer = channelizer;
     }
 
-    public List<Creature> getChannelized() {
-        return channelized;
-    }
-
     public boolean hasChannelized() {
+        WorldPartition.checkOwner();
         return channelized != null;
     }
 
     public void startChanneling(Skill skill) {
+        WorldPartition.checkOwner();
         // Verify for same status.
         if (isChanneling()) {
             log.warn("Character: {} is attempting to channel skill but he already does!", channelizer);
@@ -85,6 +81,7 @@ public class SkillChannelizer implements Runnable {
     }
 
     public void stopChanneling() {
+        WorldPartition.checkOwner();
         // Verify for same status.
         if (!isChanneling()) {
             log.warn("Character: {} is attempting to stop channel skill but he does not!", channelizer);
@@ -108,12 +105,31 @@ public class SkillChannelizer implements Runnable {
         skill = null;
     }
 
+    // A target that left the area must lose this channelizer, or its death would abort a later cast of the caster.
+    void retarget(int channelingSkillId, List<Creature> targets) {
+        if (channelized != null) {
+            for (Creature creature : channelized) {
+                if (!targets.contains(creature)) {
+                    creature.getSkillChannelized().removeChannelizer(channelingSkillId, channelizer);
+                }
+            }
+        }
+
+        for (Creature creature : targets) {
+            creature.getSkillChannelized().addChannelizer(channelingSkillId, channelizer);
+        }
+
+        channelized = targets;
+    }
+
     public boolean isChanneling() {
+        WorldPartition.checkOwner();
         return task != null;
     }
 
     @Override
     public void run() {
+        WorldPartition.checkOwner();
         if (!isChanneling()) {
             return;
         }
@@ -152,17 +168,13 @@ public class SkillChannelizer implements Runnable {
                 for (WorldObject chars : skill.getTargetList(channelizer)) {
                     if (chars.isCreature()) {
                         targetList.add(chars.asCreature());
-                        chars.asCreature()
-                                .getSkillChannelized()
-                                .addChannelizer(skill.getChannelingSkillId(), channelizer);
                     }
                 }
 
+                retarget(skill.getChannelingSkillId(), targetList);
                 if (targetList.isEmpty()) {
                     return;
                 }
-
-                channelized = targetList;
 
                 for (Creature creature : channelized) {
                     if (!LocationUtil.checkIfInRange(skill.getEffectRange(), channelizer, creature, true)) {

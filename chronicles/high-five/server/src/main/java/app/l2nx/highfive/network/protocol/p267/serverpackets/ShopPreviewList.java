@@ -28,24 +28,25 @@ import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
+import java.util.ArrayList;
+import java.util.List;
 
+/** The try-on items are filtered at construction because the packet is written on an IO thread. */
 public class ShopPreviewList extends ServerPacket {
     private final int listId;
-    private final Collection<Product> list;
+    private final List<ItemTemplate> items;
     private final long money;
-    private int expertise;
 
     public ShopPreviewList(BuyListHolder list, long currentMoney, int expertiseIndex) {
         listId = list.getListId();
-        this.list = list.getProducts();
-        money = currentMoney;
-        expertise = expertiseIndex;
-    }
+        items = new ArrayList<>();
+        for (Product product : list.getProducts()) {
+            final ItemTemplate item = product.getItem();
+            if ((item.getCrystalType().getLevel() <= expertiseIndex) && item.isEquipable()) {
+                items.add(item);
+            }
+        }
 
-    public ShopPreviewList(Collection<Product> lst, int listId, long currentMoney) {
-        this.listId = listId;
-        list = lst;
         money = currentMoney;
     }
 
@@ -58,34 +59,21 @@ public class ShopPreviewList extends ServerPacket {
         buffer.writeByte(0); // ?
         buffer.writeLong(money); // current money
         buffer.writeInt(listId);
-        int newlength = 0;
-        for (Product product : list) {
-            if ((product.getItem().getCrystalType().getLevel() <= expertise)
-                    && product.getItem().isEquipable()) {
-                newlength++;
+        buffer.writeShort(items.size());
+        for (ItemTemplate item : items) {
+            buffer.writeInt(item.getId());
+            buffer.writeShort(item.getType2()); // item type2
+            if (item.getType1() != ItemTemplate.TYPE1_ITEM_QUESTITEM_ADENA) {
+                buffer.writeShort(item.getBodyPart()
+                        .getMask()); // rev 415 slot 0006-lr.ear 0008-neck 0030-lr.finger 0040-head 0080-??
+                // 0100-l.hand 0200-gloves 0400-chest 0800-pants 1000-feet 2000-?? 4000-r.hand
+                // 8000-r.hand
+            } else {
+                buffer.writeShort(0); // rev 415 slot 0006-lr.ear 0008-neck 0030-lr.finger 0040-head 0080-?? 0100-l.hand
+                // 0200-gloves 0400-chest 0800-pants 1000-feet 2000-?? 4000-r.hand 8000-r.hand
             }
-        }
 
-        buffer.writeShort(newlength);
-        for (Product product : list) {
-            if ((product.getItem().getCrystalType().getLevel() <= expertise)
-                    && product.getItem().isEquipable()) {
-                buffer.writeInt(product.getItemId());
-                buffer.writeShort(product.getItem().getType2()); // item type2
-                if (product.getItem().getType1() != ItemTemplate.TYPE1_ITEM_QUESTITEM_ADENA) {
-                    buffer.writeShort(product.getItem()
-                            .getBodyPart()
-                            .getMask()); // rev 415 slot 0006-lr.ear 0008-neck 0030-lr.finger 0040-head 0080-??
-                    // 0100-l.hand 0200-gloves 0400-chest 0800-pants 1000-feet 2000-?? 4000-r.hand
-                    // 8000-r.hand
-                } else {
-                    buffer.writeShort(
-                            0); // rev 415 slot 0006-lr.ear 0008-neck 0030-lr.finger 0040-head 0080-?? 0100-l.hand
-                    // 0200-gloves 0400-chest 0800-pants 1000-feet 2000-?? 4000-r.hand 8000-r.hand
-                }
-
-                buffer.writeLong(GeneralConfig.WEAR_PRICE);
-            }
+            buffer.writeLong(GeneralConfig.WEAR_PRICE);
         }
     }
 }

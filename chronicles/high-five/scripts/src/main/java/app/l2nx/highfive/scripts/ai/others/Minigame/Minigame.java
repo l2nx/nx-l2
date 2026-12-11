@@ -224,9 +224,9 @@ public class Minigame extends Script {
     }
 
     public void onSkillUse(OnCreatureSkillUse event) {
-        final MinigameRoom room = getRoomByParticipant(event.getCaster().asPlayer());
-        if (room.getStarted() && (event.getSkill().getId() == SKILL_TORCH_LIGHT)) {
-            for (WorldObject obj : event.getTargets()) {
+        final MinigameRoom room = getRoomByParticipant(event.caster().asPlayer());
+        if (room.getStarted() && (event.skill().getId() == SKILL_TORCH_LIGHT)) {
+            for (WorldObject obj : event.targets()) {
                 if ((obj != null) && obj.isNpc()) {
                     final Npc npc = obj.asNpc();
                     if (npc.getId() == BURNER) {

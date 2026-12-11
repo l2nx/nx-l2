@@ -53,11 +53,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.HashSet;
+import java.util.EnumSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -285,7 +284,7 @@ public class Skill {
     @Getter
     private final String icon;
 
-    private volatile Byte[] effectTypes;
+    private final Set<EffectType> effectTypes = EnumSet.noneOf(EffectType.class);
 
     @Getter
     private final int channelingSkillId;
@@ -970,6 +969,10 @@ public class Skill {
         }
 
         effects.add(effect);
+        // A loader that could not create the effect adds null; the effect list keeps it, the types skip it.
+        if (effect != null) {
+            effectTypes.add(effect.getEffectType());
+        }
     }
 
     public void attach(Condition c, boolean itemOrWeapon) {
@@ -1062,35 +1065,12 @@ public class Skill {
     }
 
     public boolean hasEffectType(EffectType effectType, EffectType... effectTypes) {
-        if (this.effectTypes == null) {
-            synchronized (this) {
-                if (this.effectTypes == null) {
-                    final Set<Byte> effectTypesSet = new HashSet<>();
-                    for (List<AbstractEffect> effectList : effectLists.values()) {
-                        if (effectList != null) {
-                            for (AbstractEffect effect : effectList) {
-                                if (effect == null) {
-                                    continue;
-                                }
-
-                                effectTypesSet.add((byte) effect.getEffectType().ordinal());
-                            }
-                        }
-                    }
-
-                    final Byte[] effectTypesArray = effectTypesSet.toArray(new Byte[0]);
-                    Arrays.sort(effectTypesArray);
-                    this.effectTypes = effectTypesArray;
-                }
-            }
-        }
-
-        if (Arrays.binarySearch(this.effectTypes, (byte) effectType.ordinal()) >= 0) {
+        if (this.effectTypes.contains(effectType)) {
             return true;
         }
 
         for (EffectType type : effectTypes) {
-            if (Arrays.binarySearch(this.effectTypes, (byte) type.ordinal()) >= 0) {
+            if (this.effectTypes.contains(type)) {
                 return true;
             }
         }

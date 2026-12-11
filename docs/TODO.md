@@ -137,3 +137,5 @@ lists what is open.
 - [#242](https://github.com/l2nx/nx-l2/issues/242) PC cafe points reward task is scheduled again on every call and never cancelled
 - [#243](https://github.com/l2nx/nx-l2/issues/243) Siege guards spawn twice when the castle guards are spawned again before an unspawn
 - [#244](https://github.com/l2nx/nx-l2/issues/244) Admin Mammon commands use the Seven Signs period of server start
+- [#245](https://github.com/l2nx/nx-l2/issues/245) Skill holders keep the old skill after a skill data reload
+- [#246](https://github.com/l2nx/nx-l2/issues/246) Buy list reload loses the stock and restock time of limited products

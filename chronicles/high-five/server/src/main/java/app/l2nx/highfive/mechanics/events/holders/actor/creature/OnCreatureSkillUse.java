@@ -24,49 +24,21 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import java.util.Collection;
-import lombok.Getter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import lombok.Builder;
 
 /**
- * An instantly executed event when Creature is attacked by Creature.
  * @author UnAfraid
  */
-public class OnCreatureSkillUse implements IBaseEvent {
-    @Getter
-    private Creature caster;
-
-    @Getter
-    private Skill skill;
-
-    @Getter
-    private boolean simultaneously;
-
-    @Getter
-    private Creature target;
-
-    @Getter
-    private Collection<WorldObject> targets;
-
-    public OnCreatureSkillUse() {}
-
-    public synchronized void setCaster(Creature caster) {
-        this.caster = caster;
-    }
-
-    public synchronized void setSkill(Skill skill) {
-        this.skill = skill;
-    }
-
-    public synchronized void setSimultaneously(boolean simultaneously) {
-        this.simultaneously = simultaneously;
-    }
-
-    public synchronized void setTarget(Creature target) {
-        this.target = target;
-    }
-
-    public synchronized void setTargets(Collection<WorldObject> targets) {
-        this.targets = targets;
+@Builder(toBuilder = true)
+public record OnCreatureSkillUse(
+        Creature caster, Skill skill, boolean simultaneously, Creature target, List<WorldObject> targets)
+        implements IBaseEvent {
+    // The cast keeps changing its target list; the list may hold null, so List.copyOf does not fit.
+    public OnCreatureSkillUse {
+        targets = targets == null ? null : Collections.unmodifiableList(new ArrayList<>(targets));
     }
 
     @Override

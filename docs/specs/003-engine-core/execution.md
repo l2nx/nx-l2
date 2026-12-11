@@ -658,8 +658,23 @@ change. The olympiad registration window counts the waiting players of the class
 Hot paths pay owner compares, no allocation: every regeneration reads the festival state and, in a siege zone, the
 clan's first flag instead of a copy of its flags; an olympiad hit and a coliseum kill pay a few compares; a Kratei's
 Cube kill builds one ranking map for its packet instead of two copies and a stream. A compare against the current thread
-costs nanoseconds next to the regeneration period of seconds, so this part has no JMH A/B. The clan hall siege engine
-already drops its concurrent map; it and its conquerable hall scripts become single writers with the scripts of D5.
+costs nanoseconds next to the regeneration period of seconds, so this part has no JMH A/B. The skill and stat part
+follows. A stat calculator is an immutable value: adding or removing a function returns a new calculator, the creature
+swaps it in its own array, and the standard npc calculators are shared by every npc safely, so a stat read pays no check
+and no lock (JMH `CreatureBenchmark`, ns/op before and after: `statCalc` 11.7 and 11.6, `statFuncAddRemove` 395.8 and
+269.4). The buff finish timer, the channelized state of a creature and the channelizer are single writers over linked
+collections, so buffs end in the order they began (`BuffFinishBenchmark.walkNoneExpired`, a pass over 100 creatures with
+20 buffs each, 21362 and 20210 ns; `EffectListBenchmark.addRemove` 5107 and 4696 ns). A skill collects its effect types
+as its effects attach during the load instead of in a lazy cache. The skill use event is a record built per cast for its
+listeners instead of one mutable holder reused per creature, with a copy of the target list; it is built only when a
+listener waits for it, which two scripts do, and replaces five setter calls under a lock, so it has no JMH A/B. A
+limited product of a buy list is a single writer, and the buy list packets copy what they write when they are built,
+since they are written on the network thread; a buy list packet now announces the number of products it writes, where a
+sold out product made it announce one more. A creature is channelized when a channelizer holds it, where the check was
+inverted, so a death, a removal, a class change, a logout or a party leave of the target now ends the channeling on it;
+a channel tick releases the targets that left its area, so a later death of such a target no longer aborts the caster.
+The event listeners and the clan hall siege engine, which already drops its concurrent map, become single writers with
+the scripts of D5.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

@@ -22,66 +22,83 @@
  */
 package app.l2nx.highfive.mechanics.skill;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class BuffFinishTask {
-    private final Set<BuffInfo> buffInfos = ConcurrentHashMap.newKeySet();
+    private static final long PERIOD_MILLIS = 1000;
+
+    private final ObjectLinkedOpenHashSet<BuffInfo> buffInfos = new ObjectLinkedOpenHashSet<>();
     private ScheduledFuture<?> task = null;
     private boolean stopped = false;
 
-    private class BuffFinishRunnable implements Runnable {
-        @Override
-        public void run() {
-            for (BuffInfo info : buffInfos) {
-                final Creature effected = info.getEffected();
-                if ((effected != null) && info.isExpired()) {
-                    // Stop this exact buff once, a newer buff of the same skill must not be affected.
-                    WorldPartition.loop().execute(() -> effected.getEffectList().remove(SkillFinishType.NORMAL, info));
-                    removeBuffInfo(info);
-                }
-            }
+    public void removeBuffInfo(BuffInfo info) {
+        WorldPartition.checkOwner();
+        buffInfos.remove(info);
+        if (buffInfos.isEmpty()) {
+            cancel();
         }
     }
 
-    public synchronized void removeBuffInfo(BuffInfo info) {
-        buffInfos.remove(info);
+    public void addBuffInfo(BuffInfo info) {
+        WorldPartition.checkOwner();
+        buffInfos.add(info);
+        if (!stopped) {
+            schedule();
+        }
+    }
 
-        if (buffInfos.isEmpty() && (task != null)) {
-            task.cancel(true);
+    public void start() {
+        WorldPartition.checkOwner();
+        stopped = false;
+        if (!buffInfos.isEmpty()) {
+            schedule();
+        }
+    }
+
+    public void stop() {
+        WorldPartition.checkOwner();
+        stopped = true;
+        cancel();
+    }
+
+    private void schedule() {
+        if (task == null) {
+            task = WorldPartition.loop().scheduleAtFixedRate(this::endExpired, 0, PERIOD_MILLIS, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    private void cancel() {
+        if (task != null) {
+            task.cancel(false);
             task = null;
         }
     }
 
-    public synchronized void addBuffInfo(BuffInfo info) {
-        buffInfos.add(info);
-
-        if ((task == null) && !stopped) {
-            task = WorldPartition.loop().scheduleAtFixedRate(new BuffFinishRunnable(), 0, 1000, TimeUnit.MILLISECONDS);
+    // Ending a buff may add or remove buffs here, so each end runs as its own task, not inside this walk.
+    private void endExpired() {
+        final ObjectIterator<BuffInfo> iterator = buffInfos.iterator();
+        while (iterator.hasNext()) {
+            final BuffInfo info = iterator.next();
+            final Creature effected = info.getEffected();
+            if ((effected != null) && info.isExpired()) {
+                WorldPartition.loop().execute(() -> effected.getEffectList().remove(SkillFinishType.NORMAL, info));
+                iterator.remove();
+            }
         }
-    }
 
-    public synchronized void start() {
-        stopped = false;
-
-        if (!buffInfos.isEmpty() && (task == null)) {
-            task = WorldPartition.loop().scheduleAtFixedRate(new BuffFinishRunnable(), 0, 1000, TimeUnit.MILLISECONDS);
-        }
-    }
-
-    public synchronized void stop() {
-        stopped = true;
-
-        if (task != null) {
-            task.cancel(true);
+        if (buffInfos.isEmpty()) {
+            cancel();
         }
     }
 }

@@ -65,12 +65,9 @@ Constructor <app.l2nx.highfive.data.xml.TerritoryData.<init>()> calls constructo
 Constructor <app.l2nx.highfive.data.xml.TransformData.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TransformData.java:44)
 Constructor <app.l2nx.highfive.handler.CommunityBoardHandler.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CommunityBoardHandler.java:40)
 Constructor <app.l2nx.highfive.managers.PunishmentManager.<init>(app.l2nx.highfive.repository.world.PunishmentRepository, app.l2nx.highfive.repository.character.CharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PunishmentManager.java:67)
-Constructor <app.l2nx.highfive.mechanics.buylist.Product.<init>(int, app.l2nx.highfive.entity.item.ItemTemplate, long, long, long)> calls constructor <java.util.concurrent.atomic.AtomicLong.<init>(long)> in (Product.java:67)
 Constructor <app.l2nx.highfive.mechanics.script.Quest.<init>(int)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (Quest.java:206)
 Constructor <app.l2nx.highfive.mechanics.script.Quest.<init>(int)> calls constructor <java.util.concurrent.ConcurrentLinkedQueue.<init>()> in (Quest.java:208)
 Constructor <app.l2nx.highfive.mechanics.script.timers.TimerExecutor.<init>(app.l2nx.highfive.mechanics.script.timers.IEventTimerEvent, app.l2nx.highfive.mechanics.script.timers.IEventTimerCancel)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TimerExecutor.java:41)
-Constructor <app.l2nx.highfive.mechanics.skill.BuffFinishTask.<init>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (BuffFinishTask.java:37)
-Constructor <app.l2nx.highfive.mechanics.skill.SkillChannelized.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SkillChannelized.java:31)
 Constructor <app.l2nx.highfive.network.holders.TradeList.<init>(app.l2nx.highfive.entity.actor.Player)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TradeList.java:61)
 Constructor <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.<init>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (Parade.java:152)
 Constructor <app.l2nx.highfive.scripts.ai.areas.ForgeOfTheGods.TarBeetleSpawn$SpawnZone.<init>(app.l2nx.highfive.scripts.ai.areas.ForgeOfTheGods.TarBeetleSpawn, int, int)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TarBeetleSpawn.java:178)
@@ -136,8 +133,6 @@ Field <app.l2nx.highfive.geoengine.GeoEngine.REGIONS> has raw type a concurrent 
 Field <app.l2nx.highfive.mail.WorldMail.instance> has modifier VOLATILE in (WorldMail.java:0)
 Field <app.l2nx.highfive.mail.WorldMailParticipants.WORLD_LOOP> has raw type a concurrent collection, atomic, lock, synchronizer or executor type in (WorldMailParticipants.java:0)
 Field <app.l2nx.highfive.managers.PunishmentManager.instance> has modifier VOLATILE in (PunishmentManager.java:0)
-Field <app.l2nx.highfive.mechanics.buylist.Product.count> has raw type a concurrent collection, atomic, lock, synchronizer or executor type in (Product.java:0)
-Field <app.l2nx.highfive.mechanics.skill.Skill.effectTypes> has modifier VOLATILE in (Skill.java:0)
 Field <app.l2nx.highfive.movement.Movement.systems> has modifier VOLATILE in (Movement.java:0)
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departSchedule> has raw type a concurrent collection, atomic, lock, synchronizer or executor type in (AirShipController.java:0)
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.despawnedSporesCount> has raw type a concurrent collection, atomic, lock, synchronizer or executor type in (TowerOfNaia.java:0)
@@ -181,14 +176,12 @@ Method <app.l2nx.highfive.mail.WorldMail.hasAttached(app.l2nx.highfive.entity.ac
 Method <app.l2nx.highfive.mail.WorldMail.onCharacterDeleted(java.util.UUID, java.util.function.Consumer)> calls method <app.l2nx.highfive.mail.WorldMailParticipants.loop()> in (WorldMail.java:93)
 Method <app.l2nx.highfive.mail.WorldMail.sendSystem(app.l2nx.engine.mail.SystemMail, java.util.function.Consumer)> calls method <app.l2nx.highfive.mail.WorldMailParticipants.loop()> in (WorldMail.java:70)
 Method <app.l2nx.highfive.mail.WorldMail.submit(app.l2nx.highfive.mail.repository.ItemTemplatePurge, app.l2nx.engine.core.persistence.ScheduledRetry)> calls method <app.l2nx.highfive.mail.WorldMailParticipants.loop()> in (WorldMail.java:112)
-Method <app.l2nx.highfive.mechanics.buylist.Product.setCount(long)> calls constructor <java.util.concurrent.atomic.AtomicLong.<init>()> in (Product.java:90)
 Method <app.l2nx.highfive.mechanics.script.Event$1.parseDocument(org.w3c.dom.Document, java.io.File)> calls constructor <java.util.concurrent.atomic.AtomicInteger.<init>(int)> in (Event.java:61)
 Method <app.l2nx.highfive.mechanics.script.Quest.initializeAnnotationListeners()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (Quest.java:2274)
 Method <app.l2nx.highfive.mechanics.script.Quest.registerListener(java.util.function.Function, app.l2nx.highfive.mechanics.events.ListenerRegisterType, [I)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (Quest.java:3404)
 Method <app.l2nx.highfive.mechanics.script.Quest.registerListener(java.util.function.Function, app.l2nx.highfive.mechanics.events.ListenerRegisterType, java.util.Collection)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (Quest.java:3502)
 Method <app.l2nx.highfive.mechanics.script.Quest.startQuestTimer(java.lang.String, long, app.l2nx.highfive.entity.actor.Npc, app.l2nx.highfive.entity.actor.Player, boolean)> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (Quest.java:452)
 Method <app.l2nx.highfive.mechanics.script.timers.TimerExecutor.addTimer(app.l2nx.highfive.mechanics.script.timers.TimerHolder)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TimerExecutor.java:57)
-Method <app.l2nx.highfive.mechanics.skill.SkillChannelized.addChannelizer(int, app.l2nx.highfive.entity.actor.Creature)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SkillChannelized.java:35)
 Method <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.startRoom(int)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TowerOfNaia.java:673)
 Method <app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF.onFirstTalk(app.l2nx.highfive.entity.actor.Npc, app.l2nx.highfive.entity.actor.Player)> calls method <java.util.concurrent.locks.Lock.tryLock()> in (CtF.java:822)
 Method <app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF.onFirstTalk(app.l2nx.highfive.entity.actor.Npc, app.l2nx.highfive.entity.actor.Player)> calls method <java.util.concurrent.locks.Lock.unlock()> in (CtF.java:854)
@@ -300,21 +293,8 @@ app.l2nx.highfive.handler.PunishmentHandler.removeHandler is synchronized
 app.l2nx.highfive.handler.TargetHandler.removeHandler is synchronized
 app.l2nx.highfive.handler.UserCommandHandler.removeHandler is synchronized
 app.l2nx.highfive.handler.VoicedCommandHandler.removeHandler is synchronized
-app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse.setCaster is synchronized
-app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse.setSimultaneously is synchronized
-app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse.setSkill is synchronized
-app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse.setTarget is synchronized
-app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse.setTargets is synchronized
 app.l2nx.highfive.mechanics.script.Quest.getTimers has a synchronized block
 app.l2nx.highfive.mechanics.script.Quest.startQuestTimer has a synchronized block
-app.l2nx.highfive.mechanics.skill.BuffFinishTask.addBuffInfo is synchronized
-app.l2nx.highfive.mechanics.skill.BuffFinishTask.removeBuffInfo is synchronized
-app.l2nx.highfive.mechanics.skill.BuffFinishTask.start is synchronized
-app.l2nx.highfive.mechanics.skill.BuffFinishTask.stop is synchronized
-app.l2nx.highfive.mechanics.skill.Skill.hasEffectType has a synchronized block
-app.l2nx.highfive.mechanics.stats.Calculator.addFunc is synchronized
-app.l2nx.highfive.mechanics.stats.Calculator.removeFunc is synchronized
-app.l2nx.highfive.mechanics.stats.Calculator.removeOwner is synchronized
 app.l2nx.highfive.network.holders.RequestPartner.setPartner is synchronized
 app.l2nx.highfive.network.holders.RequestPartner.setRequest is synchronized
 app.l2nx.highfive.network.holders.RequestPartner.setRequestPacket is synchronized

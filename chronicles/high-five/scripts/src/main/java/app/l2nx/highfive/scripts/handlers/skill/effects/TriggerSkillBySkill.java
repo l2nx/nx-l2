@@ -66,7 +66,7 @@ public class TriggerSkillBySkill extends AbstractEffect {
             return;
         }
 
-        if (castSkillId != event.getSkill().getId()) {
+        if (castSkillId != event.skill().getId()) {
             return;
         }
 
@@ -82,14 +82,14 @@ public class TriggerSkillBySkill extends AbstractEffect {
 
         final Skill triggerSkill = skill.getSkill();
         for (WorldObject triggerTarget :
-                targetHandler.getTargetList(triggerSkill, event.getCaster(), false, event.getTarget())) {
+                targetHandler.getTargetList(triggerSkill, event.caster(), false, event.target())) {
             if ((triggerTarget == null) || !triggerTarget.isCreature()) {
                 continue;
             }
 
             final Creature targetChar = triggerTarget.asCreature();
             if (!targetChar.isInvul()) {
-                event.getCaster().makeTriggerCast(triggerSkill, targetChar);
+                event.caster().makeTriggerCast(triggerSkill, targetChar);
             }
         }
     }

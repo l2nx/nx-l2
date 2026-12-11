@@ -25,13 +25,13 @@ package app.l2nx.highfive.mechanics.buylist;
 
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.BuylistStock;
 import app.l2nx.highfive.taskmanagers.BuyListTaskManager;
-import java.util.concurrent.atomic.AtomicLong;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 
@@ -39,23 +39,20 @@ import org.springframework.dao.DataAccessException;
  * @author NosBit
  */
 @Slf4j
+@SingleWriter
 public class Product {
-
-    @Getter
     private final int buyListId;
 
-    @Getter
     private final ItemTemplate item;
 
     private final long price;
 
-    @Getter
     private final long restockDelay;
 
-    @Getter
     private final long maxCount;
 
-    private AtomicLong count = null;
+    // Only a product with limited stock counts; a sale may take it below zero.
+    private long count;
 
     public Product(int buyListId, ItemTemplate item, long price, long restockDelay, long maxCount) {
         this.buyListId = buyListId;
@@ -63,53 +60,59 @@ public class Product {
         this.price = price;
         this.restockDelay = restockDelay * 60000;
         this.maxCount = maxCount;
-        if (hasLimitedStock()) {
-            count = new AtomicLong(maxCount);
-        }
+        count = maxCount;
+    }
+
+    public ItemTemplate getItem() {
+        WorldPartition.checkOwner();
+        return item;
+    }
+
+    public long getMaxCount() {
+        WorldPartition.checkOwner();
+        return maxCount;
     }
 
     public int getItemId() {
+        WorldPartition.checkOwner();
         return item.getId();
     }
 
     public long getPrice() {
+        WorldPartition.checkOwner();
         return price < 0 ? item.getReferencePrice() : price;
     }
 
     public long getCount() {
-        if (this.count == null) {
-            return 0;
-        }
-
-        final long count = this.count.get();
-        return count > 0 ? count : 0;
+        WorldPartition.checkOwner();
+        return hasLimitedStock() ? Math.max(count, 0) : 0;
     }
 
     public void setCount(long currentCount) {
-        if (count == null) {
-            count = new AtomicLong();
-        }
-
-        count.set(currentCount);
+        WorldPartition.checkOwner();
+        count = currentCount;
     }
 
     public boolean decreaseCount(long value) {
-        if (count == null) {
+        WorldPartition.checkOwner();
+        if (!hasLimitedStock()) {
             return false;
         }
 
         BuyListTaskManager.getInstance().add(this, ClockBridge.wallMillis() + restockDelay);
 
-        final boolean result = count.addAndGet(-value) >= 0;
+        count -= value;
         save();
-        return result;
+        return count >= 0;
     }
 
     public boolean hasLimitedStock() {
+        WorldPartition.checkOwner();
         return maxCount > -1;
     }
 
     public void restartRestockTask(long nextRestockTime) {
+        WorldPartition.checkOwner();
         if (nextRestockTime > ClockBridge.wallMillis()) {
             BuyListTaskManager.getInstance().update(this, nextRestockTime);
         } else {
@@ -118,7 +121,8 @@ public class Product {
     }
 
     public void restock() {
-        setCount(maxCount);
+        WorldPartition.checkOwner();
+        count = maxCount;
         save();
     }
 

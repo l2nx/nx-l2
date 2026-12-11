@@ -111,46 +111,33 @@ public class Formulas {
     public static Calculator[] getStdNPCCalculators() {
         final Calculator[] std = new Calculator[Stat.NUM_STATS];
 
-        std[Stat.MAX_HP.ordinal()] = new Calculator();
-        std[Stat.MAX_HP.ordinal()].addFunc(FuncMaxHpMul.getInstance());
+        std[Stat.MAX_HP.ordinal()] = Calculator.of(FuncMaxHpMul.getInstance());
 
-        std[Stat.MAX_MP.ordinal()] = new Calculator();
-        std[Stat.MAX_MP.ordinal()].addFunc(FuncMaxMpMul.getInstance());
+        std[Stat.MAX_MP.ordinal()] = Calculator.of(FuncMaxMpMul.getInstance());
 
-        std[Stat.POWER_ATTACK.ordinal()] = new Calculator();
-        std[Stat.POWER_ATTACK.ordinal()].addFunc(FuncPAtkMod.getInstance());
+        std[Stat.POWER_ATTACK.ordinal()] = Calculator.of(FuncPAtkMod.getInstance());
 
-        std[Stat.MAGIC_ATTACK.ordinal()] = new Calculator();
-        std[Stat.MAGIC_ATTACK.ordinal()].addFunc(FuncMAtkMod.getInstance());
+        std[Stat.MAGIC_ATTACK.ordinal()] = Calculator.of(FuncMAtkMod.getInstance());
 
-        std[Stat.POWER_DEFENCE.ordinal()] = new Calculator();
-        std[Stat.POWER_DEFENCE.ordinal()].addFunc(FuncPDefMod.getInstance());
+        std[Stat.POWER_DEFENCE.ordinal()] = Calculator.of(FuncPDefMod.getInstance());
 
-        std[Stat.MAGIC_DEFENCE.ordinal()] = new Calculator();
-        std[Stat.MAGIC_DEFENCE.ordinal()].addFunc(FuncMDefMod.getInstance());
+        std[Stat.MAGIC_DEFENCE.ordinal()] = Calculator.of(FuncMDefMod.getInstance());
 
-        std[Stat.CRITICAL_RATE.ordinal()] = new Calculator();
-        std[Stat.CRITICAL_RATE.ordinal()].addFunc(FuncAtkCritical.getInstance());
+        std[Stat.CRITICAL_RATE.ordinal()] = Calculator.of(FuncAtkCritical.getInstance());
 
-        std[Stat.MCRITICAL_RATE.ordinal()] = new Calculator();
-        std[Stat.MCRITICAL_RATE.ordinal()].addFunc(FuncMAtkCritical.getInstance());
+        std[Stat.MCRITICAL_RATE.ordinal()] = Calculator.of(FuncMAtkCritical.getInstance());
 
-        std[Stat.ACCURACY_COMBAT.ordinal()] = new Calculator();
-        std[Stat.ACCURACY_COMBAT.ordinal()].addFunc(FuncAtkAccuracy.getInstance());
+        std[Stat.ACCURACY_COMBAT.ordinal()] = Calculator.of(FuncAtkAccuracy.getInstance());
 
-        std[Stat.EVASION_RATE.ordinal()] = new Calculator();
-        std[Stat.EVASION_RATE.ordinal()].addFunc(FuncAtkEvasion.getInstance());
+        std[Stat.EVASION_RATE.ordinal()] = Calculator.of(FuncAtkEvasion.getInstance());
 
-        std[Stat.POWER_ATTACK_SPEED.ordinal()] = new Calculator();
-        std[Stat.POWER_ATTACK_SPEED.ordinal()].addFunc(FuncPAtkSpeed.getInstance());
+        std[Stat.POWER_ATTACK_SPEED.ordinal()] = Calculator.of(FuncPAtkSpeed.getInstance());
 
         // NPC casting and movement speeds are used as defined, unless the WIT and DEX bonuses are enabled for them.
         if (!NpcConfig.NPC_SPEEDS_WITHOUT_STAT_BONUS) {
-            std[Stat.MAGIC_ATTACK_SPEED.ordinal()] = new Calculator();
-            std[Stat.MAGIC_ATTACK_SPEED.ordinal()].addFunc(FuncMAtkSpeed.getInstance());
+            std[Stat.MAGIC_ATTACK_SPEED.ordinal()] = Calculator.of(FuncMAtkSpeed.getInstance());
 
-            std[Stat.MOVE_SPEED.ordinal()] = new Calculator();
-            std[Stat.MOVE_SPEED.ordinal()].addFunc(FuncMoveSpeed.getInstance());
+            std[Stat.MOVE_SPEED.ordinal()] = Calculator.of(FuncMoveSpeed.getInstance());
         }
 
         return std;
@@ -159,17 +146,13 @@ public class Formulas {
     public static Calculator[] getStdDoorCalculators() {
         final Calculator[] std = new Calculator[Stat.NUM_STATS];
 
-        std[Stat.ACCURACY_COMBAT.ordinal()] = new Calculator();
-        std[Stat.ACCURACY_COMBAT.ordinal()].addFunc(FuncAtkAccuracy.getInstance());
+        std[Stat.ACCURACY_COMBAT.ordinal()] = Calculator.of(FuncAtkAccuracy.getInstance());
 
-        std[Stat.EVASION_RATE.ordinal()] = new Calculator();
-        std[Stat.EVASION_RATE.ordinal()].addFunc(FuncAtkEvasion.getInstance());
+        std[Stat.EVASION_RATE.ordinal()] = Calculator.of(FuncAtkEvasion.getInstance());
 
-        std[Stat.POWER_DEFENCE.ordinal()] = new Calculator();
-        std[Stat.POWER_DEFENCE.ordinal()].addFunc(FuncGatesPDefMod.getInstance());
+        std[Stat.POWER_DEFENCE.ordinal()] = Calculator.of(FuncGatesPDefMod.getInstance());
 
-        std[Stat.MAGIC_DEFENCE.ordinal()] = new Calculator();
-        std[Stat.MAGIC_DEFENCE.ordinal()].addFunc(FuncGatesMDefMod.getInstance());
+        std[Stat.MAGIC_DEFENCE.ordinal()] = Calculator.of(FuncGatesMDefMod.getInstance());
 
         return std;
     }

@@ -19,38 +19,51 @@
  */
 package app.l2nx.highfive.mechanics.skill;
 
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Creature;
-import java.util.Collections;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 
 /**
  * @author UnAfraid
  */
+@SingleWriter
 public class SkillChannelized {
-    private final Map<Integer, Map<Integer, Creature>> channelizers = new ConcurrentHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<Int2ObjectLinkedOpenHashMap<Creature>> channelizers =
+            new Int2ObjectLinkedOpenHashMap<>();
 
     public void addChannelizer(int skillId, Creature channelizer) {
+        WorldPartition.checkOwner();
         channelizers
-                .computeIfAbsent(skillId, _ -> new ConcurrentHashMap<>())
+                .computeIfAbsent(skillId, _ -> new Int2ObjectLinkedOpenHashMap<>())
                 .put(channelizer.getObjectId(), channelizer);
     }
 
     public void removeChannelizer(int skillId, Creature channelizer) {
-        getChannelizers(skillId).remove(channelizer.getObjectId());
+        WorldPartition.checkOwner();
+        final Int2ObjectLinkedOpenHashMap<Creature> ofSkill = channelizers.get(skillId);
+        if (ofSkill != null) {
+            ofSkill.remove(channelizer.getObjectId());
+        }
     }
 
     public int getChannerlizersSize(int skillId) {
-        return getChannelizers(skillId).size();
+        WorldPartition.checkOwner();
+        final Int2ObjectLinkedOpenHashMap<Creature> ofSkill = channelizers.get(skillId);
+        return ofSkill == null ? 0 : ofSkill.size();
     }
 
-    public Map<Integer, Creature> getChannelizers(int skillId) {
-        return channelizers.getOrDefault(skillId, Collections.emptyMap());
-    }
-
+    // Aborting a cast removes its channelizer from this map, so the aborts walk a copy.
     public void abortChannelization() {
-        for (Map<Integer, Creature> map : channelizers.values()) {
-            for (Creature channelizer : map.values()) {
+        WorldPartition.checkOwner();
+        try (Snapshot<Creature> all = ScratchBuffers.empty()) {
+            for (Int2ObjectLinkedOpenHashMap<Creature> ofSkill : channelizers.values()) {
+                all.addAll(ofSkill.values());
+            }
+
+            for (Creature channelizer : all) {
                 channelizer.abortCast();
             }
         }
@@ -59,8 +72,9 @@ public class SkillChannelized {
     }
 
     public boolean isChannelized() {
-        for (Map<Integer, Creature> map : channelizers.values()) {
-            if (!map.isEmpty()) {
+        WorldPartition.checkOwner();
+        for (Int2ObjectLinkedOpenHashMap<Creature> ofSkill : channelizers.values()) {
+            if (!ofSkill.isEmpty()) {
                 return true;
             }
         }
