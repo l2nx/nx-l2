@@ -126,7 +126,6 @@ lists what is open.
 - [#223](https://github.com/l2nx/nx-l2/issues/223) Make the client packets byte-identical to the stock client of each protocol
 - [#225](https://github.com/l2nx/nx-l2/issues/225) Deleting a subclass leaves its dwarven recipes
 - [#226](https://github.com/l2nx/nx-l2/issues/226) Daily reset leaves skill reuse of inactive classes of online players
-- [#227](https://github.com/l2nx/nx-l2/issues/227) SummonEffectTable is never cleared
 - [#228](https://github.com/l2nx/nx-l2/issues/228) Switching subclass carries the old class's effects to the new class
 - [#229](https://github.com/l2nx/nx-l2/issues/229) Offline mode of a manufacture store follows OfflineTradeEnable instead of OfflineCraftEnable
 - [#236](https://github.com/l2nx/nx-l2/issues/236) Clan halls 26-30 ignore one of their two zone polygons
