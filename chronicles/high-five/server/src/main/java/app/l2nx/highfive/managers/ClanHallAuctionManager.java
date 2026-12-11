@@ -28,31 +28,32 @@ package app.l2nx.highfive.managers;
 
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.partition.LinkedRecord;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@SingleWriter
 public class ClanHallAuctionManager {
     private static final String AUCTION = "clan hall auction";
     private static final String BID = "clan hall bid";
 
-    private static volatile ClanHallAuctionManager instance;
+    private static ClanHallAuctionManager instance;
 
-    @Getter
     private final List<ClanHallAuction> auctions = new ArrayList<>();
 
     private final ClanHallAuctionRepository auctionRepository;
@@ -62,12 +63,8 @@ public class ClanHallAuctionManager {
         instance = this;
     }
 
-    public void reload() {
-        auctions.clear();
-        load();
-    }
-
     public void load() {
+        WorldPartition.checkOwner();
         try {
             for (int id : auctionRepository.findAllIds()) {
                 auctions.add(new ClanHallAuction(id));
@@ -79,7 +76,23 @@ public class ClanHallAuctionManager {
         }
     }
 
+    public List<ClanHallAuction> getAuctions() {
+        WorldPartition.checkOwner();
+        return List.copyOf(auctions);
+    }
+
+    public void addAuction(ClanHallAuction auction) {
+        WorldPartition.checkOwner();
+        auctions.add(auction);
+    }
+
+    public void removeAuction(ClanHallAuction auction) {
+        WorldPartition.checkOwner();
+        auctions.remove(auction);
+    }
+
     public ClanHallAuction getAuction(int auctionId) {
+        WorldPartition.checkOwner();
         final int index = getAuctionIndex(auctionId);
         if (index >= 0) {
             return auctions.get(index);
@@ -89,6 +102,7 @@ public class ClanHallAuctionManager {
     }
 
     public int getAuctionIndex(int auctionId) {
+        WorldPartition.checkOwner();
         ClanHallAuction auction;
         for (int i = 0; i < auctions.size(); i++) {
             auction = auctions.get(i);
@@ -101,6 +115,7 @@ public class ClanHallAuctionManager {
     }
 
     public void initNPC(int id) {
+        WorldPartition.checkOwner();
         final ClanHallTemplate hall = ClanHallData.getInstance().getClanHall(id);
         if ((hall == null) || (hall.auctionStartingBid() == null)) {
             log.warn("Clan Hall auction not found for Id :{}", id);
@@ -121,6 +136,7 @@ public class ClanHallAuctionManager {
     }
 
     public Optional<ClanHallAuctionRow> findAuction(int clanHallId) {
+        WorldPartition.checkOwner();
         try {
             return auctionRepository.find(clanHallId);
         } catch (DataAccessException e) {
@@ -134,6 +150,7 @@ public class ClanHallAuctionManager {
      * save is the same record, so the delete and the new row are written as one.
      */
     public void saveAuction(ClanHallAuctionRow auction) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(AUCTION, auction.clanHallId(), () -> {
             auctionRepository.delete(auction.clanHallId());
             auctionRepository.create(auction);
@@ -141,6 +158,7 @@ public class ClanHallAuctionManager {
     }
 
     public void saveAuctionEndDate(int clanHallId, long endDate) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(
                 "clan hall auction end",
                 clanHallId,
@@ -149,6 +167,7 @@ public class ClanHallAuctionManager {
 
     /** The sale's bids go with it; inside a move it commits with the refunds. */
     public void deleteAuction(int clanHallId) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(AUCTION, clanHallId, () -> auctionRepository.delete(clanHallId));
     }
 
@@ -156,6 +175,7 @@ public class ClanHallAuctionManager {
      * @return the bids, the highest first
      */
     public List<ClanHallBid> findBids(int clanHallId) {
+        WorldPartition.checkOwner();
         try {
             return auctionRepository.findBids(clanHallId);
         } catch (DataAccessException e) {
@@ -166,15 +186,18 @@ public class ClanHallAuctionManager {
 
     /** A bid holds the clan warehouse's adena: inside a move it commits with the warehouse. */
     public void saveBid(int clanHallId, ClanHallBid bid) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(BID, List.of(clanHallId, bid.clanId()), () -> auctionRepository.saveBid(clanHallId, bid));
     }
 
     public void deleteBid(int clanHallId, int clanId) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(BID, List.of(clanHallId, clanId), () -> auctionRepository.deleteBid(clanHallId, clanId));
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static ClanHallAuctionManager getInstance() {
+        WorldPartition.checkOwner();
         final ClanHallAuctionManager current = instance;
         if (current == null) {
             throw new IllegalStateException("ClanHallAuctionManager is used before the Spring context created it.");

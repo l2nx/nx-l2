@@ -23,7 +23,10 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Defender;
@@ -31,11 +34,12 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleMercenaryRepository;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
-import java.util.Collection;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -49,14 +53,14 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class MercTicketManager {
-    private static volatile MercTicketManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static MercTicketManager instance;
 
-    private static final Collection<Item> DROPPED_TICKETS = ConcurrentHashMap.newKeySet();
+    private final Set<Item> droppedTickets = new ObjectLinkedOpenHashSet<>();
 
     // TODO: move all these values into siege.properties
-    // max tickets per merc type = 10 + (castleid * 2)?
-    // max ticker per castle = 40 + (castleid * 20)?
     // @formatter:off
     private static final int[] MAX_MERC_PER_TYPE = {
         10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -84,7 +88,7 @@ public class MercTicketManager {
     };
 
     // TODO: not retail like: clan level 5 - 30 ticks max, level 7+ - 50 max
-    protected static final int[] MERCS_MAX_PER_CASTLE = {
+    private final int[] mercsMaxPerCastle = {
         100, // Gludio
         150, // Dion
         200, // Giran
@@ -184,12 +188,10 @@ public class MercTicketManager {
         instance = this;
     }
 
-    // returns the castleId for the passed ticket item id
     public int getTicketCastleId(int itemId) {
-        for (int i = 0; i < 9; i++) // CastleID`s from 1 to 9 minus;
-        {
+        WorldPartition.checkOwner();
+        for (int i = 0; i < 9; i++) {
             for (int i2 = 0; i2 < 50; i2 += 10) {
-                // Simplified if statement;
                 if ((itemId >= ITEM_IDS[i2 + (i * GUARDIAN_TYPES_COUNT)])
                         && (itemId <= ITEM_IDS[i2 + 9 + (i * GUARDIAN_TYPES_COUNT)])) {
                     return i + 1;
@@ -204,15 +206,8 @@ public class MercTicketManager {
         return -1;
     }
 
-    public void reload() {
-        DROPPED_TICKETS.clear();
-        load();
-    }
-
-    /**
-     * Load merc tickets into the world.
-     */
     public void load() {
+        WorldPartition.checkOwner();
         final List<CastleMercenary> mercenaries;
         try {
             mercenaries = mercenaryRepository.findAll();
@@ -224,10 +219,7 @@ public class MercTicketManager {
         int itemId;
         final int[] mercPlaced = new int[20];
 
-        // start index to begin the search for the itemId corresponding to this NPC
-        // this will help with:
-        // a) skip unnecessary iterations in the search loop
-        // b) avoid finding the wrong itemId whenever tickets of different spawn the same npc!
+        // Restricts the search to the castle's own tickets: other castles' tickets can spawn the same NPC.
         int startindex = 0;
 
         for (CastleMercenary mercenary : mercenaries) {
@@ -236,7 +228,7 @@ public class MercTicketManager {
             final int z = mercenary.z();
             final Castle castle = CastleManager.getInstance().getCastle(x, y, z);
             if (castle != null) {
-                if (mercPlaced[castle.getResidenceId() - 1] >= MERCS_MAX_PER_CASTLE[castle.getResidenceId() - 1]) {
+                if (mercPlaced[castle.getResidenceId() - 1] >= mercsMaxPerCastle[castle.getResidenceId() - 1]) {
                     continue;
                 }
 
@@ -244,31 +236,28 @@ public class MercTicketManager {
                 mercPlaced[castle.getResidenceId() - 1] += 1;
             }
 
-            // Find the FIRST ticket itemId with spawns the saved NPC in the saved location.
             for (int i = startindex; i < (startindex + GUARDIAN_TYPES_COUNT); i++) {
-                if (NPC_IDS[i] == mercenary.npcId()) // Find the index of the item used.
-                {
-                    // only handle tickets if a siege is not ongoing in this npc's castle
+                if (NPC_IDS[i] == mercenary.npcId()) {
                     if ((castle != null) && !castle.getSiege().isInProgress()) {
                         itemId = ITEM_IDS[i];
 
-                        // Create the ticket in the gameworld.
                         final Item dropticket = new Item(IdManager.getInstance().getNextId(), itemId);
                         dropticket.setItemLocation(ItemLocation.VOID);
                         dropticket.dropMe(null, x, y, z);
-                        dropticket.setDropTime(0); // avoids it from being removed by the auto item destroyer
+                        dropticket.setDropTime(0); // keeps the auto item destroyer from removing it
                         World.addObject(dropticket);
-                        DROPPED_TICKETS.add(dropticket);
+                        droppedTickets.add(dropticket);
                     }
                     break;
                 }
             }
         }
 
-        log.info("Loaded {} Mercenary Tickets", DROPPED_TICKETS.size());
+        log.info("Loaded {} Mercenary Tickets", droppedTickets.size());
     }
 
     public List<CastleMercenary> findMercenaries(int castleId) {
+        WorldPartition.checkOwner();
         try {
             return mercenaryRepository.findByCastle(castleId);
         } catch (DataAccessException e) {
@@ -278,6 +267,7 @@ public class MercTicketManager {
     }
 
     public void saveMercenary(CastleMercenary mercenary) {
+        WorldPartition.checkOwner();
         try {
             mercenaryRepository.insert(mercenary);
         } catch (DataAccessException e) {
@@ -286,6 +276,7 @@ public class MercTicketManager {
     }
 
     public void deleteMercenary(int npcId, int x, int y, int z) {
+        WorldPartition.checkOwner();
         try {
             mercenaryRepository.delete(npcId, x, y, z);
         } catch (DataAccessException e) {
@@ -294,6 +285,7 @@ public class MercTicketManager {
     }
 
     public void deleteMercenaries(int castleId) {
+        WorldPartition.checkOwner();
         try {
             mercenaryRepository.deleteByCastle(castleId);
         } catch (DataAccessException e) {
@@ -301,18 +293,12 @@ public class MercTicketManager {
         }
     }
 
-    /**
-     * Checks if the passed item has reached the limit of number of dropped tickets that this SPECIFIC item may have in its castle
-     * @param itemId
-     * @return
-     */
     public boolean isAtTypeLimit(int itemId) {
+        WorldPartition.checkOwner();
         int limit = -1;
 
-        // find the max value for this item
         for (int i = 0; i < ITEM_IDS.length; i++) {
-            if (ITEM_IDS[i] == itemId) // Find the index of the item used.
-            {
+            if (ITEM_IDS[i] == itemId) {
                 limit = MAX_MERC_PER_TYPE[i];
                 break;
             }
@@ -323,7 +309,7 @@ public class MercTicketManager {
         }
 
         int count = 0;
-        for (Item ticket : DROPPED_TICKETS) {
+        for (Item ticket : droppedTickets) {
             if ((ticket != null) && (ticket.getId() == itemId)) {
                 count++;
             }
@@ -332,24 +318,20 @@ public class MercTicketManager {
         return count >= limit;
     }
 
-    /**
-     * Checks if the passed item belongs to a castle which has reached its limit of number of dropped tickets.
-     * @param itemId
-     * @return
-     */
     public boolean isAtCasleLimit(int itemId) {
+        WorldPartition.checkOwner();
         final int castleId = getTicketCastleId(itemId);
         if (castleId <= 0) {
             return true;
         }
 
-        final int limit = MERCS_MAX_PER_CASTLE[castleId - 1];
+        final int limit = mercsMaxPerCastle[castleId - 1];
         if (limit <= 0) {
             return true;
         }
 
         int count = 0;
-        for (Item ticket : DROPPED_TICKETS) {
+        for (Item ticket : droppedTickets) {
             if ((ticket != null) && (getTicketCastleId(ticket.getId()) == castleId)) {
                 count++;
             }
@@ -359,11 +341,18 @@ public class MercTicketManager {
     }
 
     public int getMaxAllowedMerc(int castleId) {
-        return MERCS_MAX_PER_CASTLE[castleId - 1];
+        WorldPartition.checkOwner();
+        return mercsMaxPerCastle[castleId - 1];
+    }
+
+    public void setMaxAllowedMerc(int castleId, int max) {
+        WorldPartition.checkOwner();
+        mercsMaxPerCastle[castleId - 1] = max;
     }
 
     public boolean isTooCloseToAnotherTicket(int x, int y, int z) {
-        for (Item item : DROPPED_TICKETS) {
+        WorldPartition.checkOwner();
+        for (Item item : droppedTickets) {
             final double dx = x - item.getX();
             final double dy = y - item.getY();
             final double dz = z - item.getZ();
@@ -375,14 +364,9 @@ public class MercTicketManager {
         return false;
     }
 
-    /**
-     * addTicket actions 1) find the npc that needs to be saved in the mercenary spawns, given this item 2) Use the passed character's location info to add the spawn 3) create a copy of the item to drop in the world returns the id of the mercenary npc that was added to the spawn returns -1 if this
-     * fails.
-     * @param itemId
-     * @param player
-     * @return
-     */
+    /** Returns the hired mercenary NPC id, or -1 when the item is not a ticket or the player is outside a castle. */
     public int addTicket(int itemId, Player player) {
+        WorldPartition.checkOwner();
         final Castle castle = CastleManager.getInstance().getCastle(player);
         if (castle == null) {
             return -1;
@@ -393,22 +377,18 @@ public class MercTicketManager {
         final int z = player.getZ();
         final int heading = player.getHeading();
         for (int i = 0; i < ITEM_IDS.length; i++) {
-            if (ITEM_IDS[i] == itemId) // Find the index of the item used.
-            {
+            if (ITEM_IDS[i] == itemId) {
                 spawnMercenary(NPC_IDS[i], x, y, z, 3000);
 
-                // Hire merc for this castle. NpcId is at the same index as the item used.
                 castle.getSiege().getSiegeGuardManager().hireMerc(x, y, z, heading, NPC_IDS[i]);
 
-                // Create the ticket in the gameworld.
                 final Item dropticket = new Item(IdManager.getInstance().getNextId(), itemId);
                 dropticket.setItemLocation(ItemLocation.VOID);
                 dropticket.dropMe(null, x, y, z);
-                dropticket.setDropTime(0); // avoids it from beeing removed by the auto item destroyer
-                World.addObject(dropticket); // add to the world
+                dropticket.setDropTime(0); // keeps the auto item destroyer from removing it
+                World.addObject(dropticket);
 
-                // and keep track of this ticket in the list
-                DROPPED_TICKETS.add(dropticket);
+                droppedTickets.add(dropticket);
 
                 return NPC_IDS[i];
             }
@@ -432,60 +412,40 @@ public class MercTicketManager {
         }
     }
 
-    /**
-     * Delete all tickets from a castle; remove the items from the world and remove references to them from this class
-     * @param castleId
-     */
     public void deleteTickets(int castleId) {
-        for (Item item : DROPPED_TICKETS) {
-            if ((item != null) && (getTicketCastleId(item.getId()) == castleId)) {
-                item.decayMe();
-                // World.removeObject(item); // redundant - decayMe() already calls World.removeObject
-                DROPPED_TICKETS.remove(item);
+        WorldPartition.checkOwner();
+        try (Snapshot<Item> tickets = ScratchBuffers.snapshot(droppedTickets)) {
+            for (Item item : tickets) {
+                if ((getTicketCastleId(item.getId()) == castleId) && droppedTickets.remove(item)) {
+                    item.decayMe();
+                }
             }
         }
     }
 
-    /**
-     * remove a single ticket and its associated spawn from the world (used when the castle lord picks up a ticket, for example)
-     * @param item
-     */
     public void removeTicket(Item item) {
+        WorldPartition.checkOwner();
         final int itemId = item.getId();
         int npcId = -1;
 
-        // Find the FIRST ticket itemId with spawns the saved NPC in the saved location.
         for (int i = 0; i < ITEM_IDS.length; i++) {
-            if (ITEM_IDS[i] == itemId) // Find the index of the item used.
-            {
+            if (ITEM_IDS[i] == itemId) {
                 npcId = NPC_IDS[i];
                 break;
             }
         }
 
-        // find the castle where this item is
         final Castle castle = CastleManager.getInstance().getCastleById(getTicketCastleId(itemId));
         if ((npcId > 0) && (castle != null)) {
             deleteMercenary(npcId, item.getX(), item.getY(), item.getZ());
         }
 
-        DROPPED_TICKETS.remove(item);
+        droppedTickets.remove(item);
     }
 
-    public int[] getItemIds() {
-        return ITEM_IDS;
-    }
-
-    public Collection<Item> getDroppedTickets() {
-        return DROPPED_TICKETS;
-    }
-
-    /**
-     * Gets the single instance of {@code MercTicketManager}.
-     * @return single instance of {@code MercTicketManager}
-     */
     // TODO: callers receive the bean through their constructor (#41).
     public static MercTicketManager getInstance() {
+        WorldPartition.checkOwner();
         final MercTicketManager current = instance;
         if (current == null) {
             throw new IllegalStateException("MercTicketManager is used before the Spring context created it.");

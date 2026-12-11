@@ -25,14 +25,15 @@ package app.l2nx.highfive.managers;
 
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Couple;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.CoupleRepository;
 import app.l2nx.highfive.repository.world.model.CoupleRow;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -42,11 +43,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class CoupleManager {
-    private static volatile CoupleManager instance;
+    private static CoupleManager instance;
 
-    @Getter
-    private final List<Couple> couples = new CopyOnWriteArrayList<>();
+    private final List<Couple> couples = new ArrayList<>();
 
     private final CoupleRepository coupleRepository;
 
@@ -55,12 +56,8 @@ public class CoupleManager {
         instance = this;
     }
 
-    public void reload() {
-        couples.clear();
-        load();
-    }
-
     public void load() {
+        WorldPartition.checkOwner();
         try {
             for (CoupleRow row : coupleRepository.findAll()) {
                 couples.add(new Couple(row));
@@ -76,6 +73,7 @@ public class CoupleManager {
      * @param engagedAt epoch milliseconds
      */
     public long insert(int player1Id, int player2Id, long engagedAt) {
+        WorldPartition.checkOwner();
         return coupleRepository.insert(player1Id, player2Id, instantOrNull(engagedAt));
     }
 
@@ -83,19 +81,28 @@ public class CoupleManager {
      * @param marriedAt epoch milliseconds
      */
     public void updateMarried(long coupleId, long marriedAt) {
+        WorldPartition.checkOwner();
         coupleRepository.updateMarried(coupleId, instantOrNull(marriedAt));
     }
 
     public void delete(long coupleId) {
+        WorldPartition.checkOwner();
         coupleRepository.delete(coupleId);
     }
 
+    public List<Couple> getCouples() {
+        WorldPartition.checkOwner();
+        return List.copyOf(couples);
+    }
+
     public Couple getCouple(long coupleId) {
+        WorldPartition.checkOwner();
         final int index = getCoupleIndex(coupleId);
         return index >= 0 ? couples.get(index) : null;
     }
 
     public void createCouple(Player player1, Player player2) {
+        WorldPartition.checkOwner();
         if ((player1 == null) || (player2 == null) || (player1.getPartnerId() != 0) || (player2.getPartnerId() != 0)) {
             return;
         }
@@ -118,6 +125,7 @@ public class CoupleManager {
     }
 
     public void deleteCouple(long coupleId) {
+        WorldPartition.checkOwner();
         final int index = getCoupleIndex(coupleId);
         if (index < 0) {
             return;
@@ -143,6 +151,7 @@ public class CoupleManager {
     }
 
     public int getCoupleIndex(long coupleId) {
+        WorldPartition.checkOwner();
         int i = 0;
         for (Couple temp : couples) {
             if ((temp != null) && (temp.getId() == coupleId)) {
@@ -157,6 +166,7 @@ public class CoupleManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static CoupleManager getInstance() {
+        WorldPartition.checkOwner();
         final CoupleManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CoupleManager is used before the Spring context created it.");

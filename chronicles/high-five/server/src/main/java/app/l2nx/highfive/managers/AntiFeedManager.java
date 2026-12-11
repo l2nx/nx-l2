@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
@@ -29,13 +30,17 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.GameClient;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@SingleWriter
 public class AntiFeedManager {
 
     private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
@@ -46,26 +51,18 @@ public class AntiFeedManager {
     public static final int L2EVENT_ID = 3;
     public static final int OFFLINE_PLAY = 4;
 
-    private final Map<Integer, Long> lastDeathTimes = new ConcurrentHashMap<>();
-    private final Map<Integer, Map<Integer, AtomicInteger>> eventIPs = new ConcurrentHashMap<>();
+    private final Int2LongMap lastDeathTimes = new Int2LongLinkedOpenHashMap();
+    private final Int2ObjectMap<Int2IntMap> eventIPs = new Int2ObjectLinkedOpenHashMap<>();
 
     protected AntiFeedManager() {}
 
-    /**
-     * Set time of the last player's death to current
-     * @param objectId Player's objectId
-     */
     public void setLastDeathTime(int objectId) {
+        WorldPartition.checkOwner();
         lastDeathTimes.put(objectId, ClockBridge.gameMillis());
     }
 
-    /**
-     * Check if current kill should be counted as non-feeded.
-     * @param attacker Attacker character
-     * @param target Target character
-     * @return True if kill is non-feeded.
-     */
     public boolean check(Creature attacker, Creature target) {
+        WorldPartition.checkOwner();
         if (!PvpConfig.ANTIFEED_ENABLE) {
             return true;
         }
@@ -79,7 +76,7 @@ public class AntiFeedManager {
             return false;
         }
 
-        // Players in offline mode should't be valid targets.
+        // Offline-mode players are not valid targets.
         if (targetPlayer.getClient().isDetached()) {
             return false;
         }
@@ -103,7 +100,6 @@ public class AntiFeedManager {
                     || (attackerClient == null)
                     || targetClient.isDetached()
                     || attackerClient.isDetached()) {
-                // Unable to check ip address.
                 return !PvpConfig.ANTIFEED_DISCONNECTED_AS_DUALBOX;
             }
 
@@ -113,102 +109,77 @@ public class AntiFeedManager {
         return true;
     }
 
-    /**
-     * Clears all timestamps
-     */
     public void clear() {
+        WorldPartition.checkOwner();
         lastDeathTimes.clear();
     }
 
-    /**
-     * Register new event for dualbox check. Should be called only once.
-     * @param eventId
-     */
     public void registerEvent(int eventId) {
-        eventIPs.putIfAbsent(eventId, new ConcurrentHashMap<>());
+        WorldPartition.checkOwner();
+        eventIPs.putIfAbsent(eventId, new Int2IntLinkedOpenHashMap());
     }
 
-    /**
-     * @param eventId
-     * @param player
-     * @param max
-     * @return If number of all simultaneous connections from player's IP address lower than max then increment connection count and return true.<br>
-     *         False if number of all simultaneous connections from player's IP address higher than max.
-     */
     public boolean tryAddPlayer(int eventId, Player player, int max) {
+        WorldPartition.checkOwner();
         return tryAddClient(eventId, player.getClient(), max);
     }
 
-    /**
-     * @param eventId
-     * @param client
-     * @param max
-     * @return If number of all simultaneous connections from player's IP address lower than max then increment connection count and return true.<br>
-     *         False if number of all simultaneous connections from player's IP address higher than max.
-     */
+    /** Counts the connection unless the IP would exceed {@code max} plus its whitelist allowance. */
     public boolean tryAddClient(int eventId, GameClient client, int max) {
+        WorldPartition.checkOwner();
         if (client == null) {
-            return false; // Unable to determine IP address.
+            return false;
         }
 
-        final Map<Integer, AtomicInteger> event = eventIPs.get(eventId);
+        final Int2IntMap event = eventIPs.get(eventId);
         if (event == null) {
-            return false; // no such event registered
+            return false;
         }
 
-        final Integer addrHash = client.getIp().hashCode();
-        final AtomicInteger connectionCount = event.computeIfAbsent(addrHash, _ -> new AtomicInteger());
-        if ((connectionCount.get() + 1)
-                <= (max + DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.getOrDefault(addrHash, 0))) {
-            connectionCount.incrementAndGet();
+        final int addrHash = client.getIp().hashCode();
+        final int connectionCount = event.get(addrHash);
+        if ((connectionCount + 1) <= (max + DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.getOrDefault(addrHash, 0))) {
+            event.put(addrHash, connectionCount + 1);
             return true;
         }
 
         return false;
     }
 
-    /**
-     * Decreasing number of active connection from player's IP address
-     * @param eventId
-     * @param player
-     * @return true if success and false if any problem detected.
-     */
     public boolean removePlayer(int eventId, Player player) {
+        WorldPartition.checkOwner();
         return removeClient(eventId, player.getClient());
     }
 
-    /**
-     * Decreasing number of active connection from player's IP address
-     * @param eventId
-     * @param client
-     * @return true if success and false if any problem detected.
-     */
+    /** Returns false when the IP has no entry or this was its last connection, which drops the entry. */
     public boolean removeClient(int eventId, GameClient client) {
+        WorldPartition.checkOwner();
         if (client == null) {
-            return false; // Unable to determine IP address.
+            return false;
         }
 
-        final Map<Integer, AtomicInteger> event = eventIPs.get(eventId);
+        final Int2IntMap event = eventIPs.get(eventId);
         if (event == null) {
-            return false; // no such event registered
+            return false;
         }
 
-        final Integer addrHash = client.getIp().hashCode();
-        return event.computeIfPresent(addrHash, (_, v) -> {
-                    if ((v == null) || (v.decrementAndGet() == 0)) {
-                        return null;
-                    }
+        final int addrHash = client.getIp().hashCode();
+        if (!event.containsKey(addrHash)) {
+            return false;
+        }
 
-                    return v;
-                })
-                != null;
+        final int connectionCount = event.get(addrHash) - 1;
+        if (connectionCount == 0) {
+            event.remove(addrHash);
+            return false;
+        }
+
+        event.put(addrHash, connectionCount);
+        return true;
     }
 
-    /**
-     * Remove player connection IP address from all registered events lists.
-     * @param client
-     */
     public void onDisconnect(GameClient client) {
+        WorldPartition.checkOwner();
         if (client == null) {
             return;
         }
@@ -227,13 +198,15 @@ public class AntiFeedManager {
             return;
         }
 
-        for (Entry<Integer, Map<Integer, AtomicInteger>> entry : eventIPs.entrySet()) {
-            final int eventId = entry.getKey();
+        // removeClient changes only the inner per-event maps, never this walk's key set.
+        for (Int2ObjectMap.Entry<Int2IntMap> entry : eventIPs.int2ObjectEntrySet()) {
+            final int eventId = entry.getIntKey();
             if (eventId == OLYMPIAD_ID) {
-                final AtomicInteger count = entry.getValue().get(clientIp.hashCode());
-                if ((count != null)
+                final Int2IntMap event = entry.getValue();
+                final int addrHash = clientIp.hashCode();
+                if (event.containsKey(addrHash)
                         && (OlympiadManager.getInstance().isRegistered(player) || (player.getOlympiadGameId() != -1))) {
-                    count.decrementAndGet();
+                    event.put(addrHash, event.get(addrHash) - 1);
                 }
             } else {
                 removeClient(eventId, client);
@@ -241,32 +214,21 @@ public class AntiFeedManager {
         }
     }
 
-    /**
-     * Clear all entries for this eventId.
-     * @param eventId
-     */
     public void clear(int eventId) {
-        final Map<Integer, AtomicInteger> event = eventIPs.get(eventId);
+        WorldPartition.checkOwner();
+        final Int2IntMap event = eventIPs.get(eventId);
         if (event != null) {
             event.clear();
         }
     }
 
-    /**
-     * @param player
-     * @param max
-     * @return maximum number of allowed connections (whitelist + max)
-     */
     public int getLimit(Player player, int max) {
+        WorldPartition.checkOwner();
         return getLimit(player.getClient(), max);
     }
 
-    /**
-     * @param client
-     * @param max
-     * @return maximum number of allowed connections (whitelist + max)
-     */
     public int getLimit(GameClient client, int max) {
+        WorldPartition.checkOwner();
         if (client == null) {
             return max;
         }
@@ -275,8 +237,7 @@ public class AntiFeedManager {
         int limit = max;
         final Integer whiteListLimit = DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.get(addrHash);
         if (whiteListLimit != null) {
-            if (whiteListLimit
-                    < 1) // DualboxCheckWhitelist takes 0 or negative value for unlimited number of connections.
+            if (whiteListLimit < 1) // A whitelist value of 0 or less means unlimited connections.
             {
                 return Integer.MAX_VALUE;
             }
@@ -288,6 +249,7 @@ public class AntiFeedManager {
     }
 
     public static AntiFeedManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -29,12 +30,14 @@ import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 
+@SingleWriter
 public class BoatManager {
-    private final Map<Integer, Boat> boats = new ConcurrentHashMap<>();
+    private final Int2ObjectMap<Boat> boats = new Int2ObjectLinkedOpenHashMap<>();
     private final boolean[] docksBusy = new boolean[3];
 
     public static final int TALKING_ISLAND = 1;
@@ -42,6 +45,7 @@ public class BoatManager {
     public static final int RUNE_HARBOR = 3;
 
     public static BoatManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 
@@ -52,6 +56,7 @@ public class BoatManager {
     }
 
     public Boat getNewBoat(int boatId, int x, int y, int z, int heading) {
+        WorldPartition.checkOwner();
         if (!GeneralConfig.ALLOW_BOAT) {
             return null;
         }
@@ -66,7 +71,6 @@ public class BoatManager {
         npcDat.set("baseEvasRate", 38);
         npcDat.set("baseCritRate", 38);
 
-        // npcDat.set("name", "");
         npcDat.set("collisionRadius", 0);
         npcDat.set("collisionHeight", 0);
         npcDat.set("sex", "male");
@@ -101,33 +105,22 @@ public class BoatManager {
         return boat;
     }
 
-    /**
-     * @param boatId
-     * @return
-     */
     public Boat getBoat(int boatId) {
+        WorldPartition.checkOwner();
         return boats.get(boatId);
     }
 
-    /**
-     * Lock/unlock dock so only one ship can be docked
-     * @param h Dock Id
-     * @param value True if dock is locked
-     */
     public void dockShip(int h, boolean value) {
+        WorldPartition.checkOwner();
         try {
             docksBusy[h] = value;
         } catch (ArrayIndexOutOfBoundsException e) {
-            // Ignore.
+            // Out-of-range dock ids are ignored.
         }
     }
 
-    /**
-     * Check if dock is busy
-     * @param h Dock Id
-     * @return Trye if dock is locked
-     */
     public boolean dockBusy(int h) {
+        WorldPartition.checkOwner();
         try {
             return docksBusy[h];
         } catch (ArrayIndexOutOfBoundsException e) {
@@ -135,23 +128,13 @@ public class BoatManager {
         }
     }
 
-    /**
-     * Broadcast one packet in both path points
-     * @param point1
-     * @param point2
-     * @param packet
-     */
     public void broadcastPacket(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket packet) {
+        WorldPartition.checkOwner();
         broadcastPacketsToPlayers(point1, point2, packet);
     }
 
-    /**
-     * Broadcast several packets in both path points
-     * @param point1
-     * @param point2
-     * @param packets
-     */
     public void broadcastPackets(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket... packets) {
+        WorldPartition.checkOwner();
         broadcastPacketsToPlayers(point1, point2, packets);
     }
 

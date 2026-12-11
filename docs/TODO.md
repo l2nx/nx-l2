@@ -18,7 +18,6 @@ lists what is open.
 - [#156](https://github.com/l2nx/nx-l2/issues/156) Second ownership check on Creature and Player stat delegation
 - [#157](https://github.com/l2nx/nx-l2/issues/157) Remaining group and clan member copies on cold paths
 - [#164](https://github.com/l2nx/nx-l2/issues/164) Ownership checks on the aggro holders cost the hate list 7-21%
-- [#160](https://github.com/l2nx/nx-l2/issues/160) ClanHallAuctionManager.reload leaves the old auction timers running
 - [#161](https://github.com/l2nx/nx-l2/issues/161) Single writer for managers, data tables, mechanics and task managers
 - [#162](https://github.com/l2nx/nx-l2/issues/162) Clan hall sale returns a deposit that was never taken
 - [#163](https://github.com/l2nx/nx-l2/issues/163) Ekimus ignores the tumor count: stat scaling hook is empty
@@ -132,3 +131,5 @@ lists what is open.
 - [#229](https://github.com/l2nx/nx-l2/issues/229) Offline mode of a manufacture store follows OfflineTradeEnable instead of OfflineCraftEnable
 - [#236](https://github.com/l2nx/nx-l2/issues/236) Clan halls 26-30 ignore one of their two zone polygons
 - [#238](https://github.com/l2nx/nx-l2/issues/238) A walk route with repeat="false" restarts from the first node instead of ending
+- [#239](https://github.com/l2nx/nx-l2/issues/239) Reloading cursed weapons leaves the old weapons timers armed and drops their state
+- [#240](https://github.com/l2nx/nx-l2/issues/240) ClassListData drops the parent of every class whose parent is class 0

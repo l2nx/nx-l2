@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.holders.SiegableHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.LegacyValues;
 import app.l2nx.highfive.repository.residence.SiegableClanHallStateRepository;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
@@ -43,12 +45,14 @@ import app.l2nx.highfive.repository.siege.FlagWarAttackerRepository;
 import app.l2nx.highfive.repository.siege.RainbowSpringsAttackerRepository;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -58,11 +62,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class CHSiegeManager {
-    private static volatile CHSiegeManager instance;
+    private static CHSiegeManager instance;
 
-    @Getter
-    private final Map<Integer, SiegableHall> conquerableHalls = new HashMap<>();
+    private Map<Integer, SiegableHall> conquerableHalls = Map.of();
 
     private final SiegableClanHallStateRepository stateRepository;
     private final ClanHallSiegeAttackerRepository attackerRepository;
@@ -82,6 +86,7 @@ public class CHSiegeManager {
     }
 
     public void loadClanHalls() {
+        WorldPartition.checkOwner();
         final Map<Integer, SiegableClanHallState> states = new HashMap<>();
         try {
             for (SiegableClanHallState state : stateRepository.findAll()) {
@@ -92,7 +97,7 @@ public class CHSiegeManager {
             return;
         }
 
-        conquerableHalls.clear();
+        final Int2ObjectMap<SiegableHall> loaded = new Int2ObjectLinkedOpenHashMap<>();
         for (SiegableHallTemplate template : SiegableHallData.getInstance().getHalls()) {
             final int id = template.id();
             final SiegableClanHallState state = states.get(id);
@@ -111,22 +116,32 @@ public class CHSiegeManager {
             set.set("siegeMinute", template.siegeMinute());
             final SiegableHall hall = new SiegableHall(set);
             hall.releaseUnloadedOwner();
-            conquerableHalls.put(id, hall);
+            loaded.put(id, hall);
             ClanHallTable.addClanHall(hall);
         }
+
+        conquerableHalls = Int2ObjectMaps.unmodifiable(loaded);
 
         log.info("Loaded {} conquerable clan halls.", conquerableHalls.size());
     }
 
+    public Map<Integer, SiegableHall> getConquerableHalls() {
+        WorldPartition.checkOwner();
+        return conquerableHalls;
+    }
+
     public SiegableHall getSiegableHall(int clanHall) {
+        WorldPartition.checkOwner();
         return conquerableHalls.get(clanHall);
     }
 
     public SiegableHall getNearbyClanHall(Creature creature) {
+        WorldPartition.checkOwner();
         return getNearbyClanHall(creature.getX(), creature.getY(), 10000);
     }
 
     public SiegableHall getNearbyClanHall(int x, int y, int maxDist) {
+        WorldPartition.checkOwner();
         ClanHallZone zone = null;
         for (Entry<Integer, SiegableHall> ch : conquerableHalls.entrySet()) {
             zone = ch.getValue().getZone();
@@ -139,11 +154,13 @@ public class CHSiegeManager {
     }
 
     public ClanHallSiegeEngine getSiege(Creature creature) {
+        WorldPartition.checkOwner();
         final SiegableHall hall = getNearbyClanHall(creature);
         return hall == null ? null : hall.getSiege();
     }
 
     public void registerClan(Clan clan, SiegableHall hall, Player player) {
+        WorldPartition.checkOwner();
         if (clan.getLevel() < ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL) {
             player.sendMessage("Only clans of level " + ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL
                     + " or higher may register for a castle siege");
@@ -174,6 +191,7 @@ public class CHSiegeManager {
     }
 
     public void unRegisterClan(Clan clan, SiegableHall hall) {
+        WorldPartition.checkOwner();
         if (!hall.isRegistering()) {
             return;
         }
@@ -182,6 +200,7 @@ public class CHSiegeManager {
     }
 
     public boolean isClanParticipating(Clan clan) {
+        WorldPartition.checkOwner();
         for (SiegableHall hall : conquerableHalls.values()) {
             if ((hall.getSiege() != null) && hall.getSiege().checkIsAttacker(clan)) {
                 return true;
@@ -192,6 +211,7 @@ public class CHSiegeManager {
     }
 
     public void onServerShutDown() {
+        WorldPartition.checkOwner();
         for (SiegableHall hall : conquerableHalls.values()) {
             if (hall.getSiege() == null) {
                 continue;
@@ -202,6 +222,7 @@ public class CHSiegeManager {
     }
 
     public void saveState(SiegableClanHallState state) {
+        WorldPartition.checkOwner();
         try {
             stateRepository.save(state);
         } catch (DataAccessException e) {
@@ -210,6 +231,7 @@ public class CHSiegeManager {
     }
 
     public List<Integer> findSiegeAttackers(int clanHallId) {
+        WorldPartition.checkOwner();
         try {
             return attackerRepository.findClanIdsByHall(clanHallId);
         } catch (DataAccessException e) {
@@ -219,6 +241,7 @@ public class CHSiegeManager {
     }
 
     public void saveSiegeAttackers(int clanHallId, Collection<Integer> clanIds) {
+        WorldPartition.checkOwner();
         try {
             attackerRepository.replaceAll(clanHallId, clanIds);
             log.info("Successfully saved the attackers of clan hall {}.", clanHallId);
@@ -228,6 +251,7 @@ public class CHSiegeManager {
     }
 
     public List<FlagWarAttacker> findFlagWarAttackers(int clanHallId) {
+        WorldPartition.checkOwner();
         try {
             return flagWarAttackerRepository.findByHall(clanHallId);
         } catch (DataAccessException e) {
@@ -237,6 +261,7 @@ public class CHSiegeManager {
     }
 
     public List<Integer> findFlagWarMembers(int clanHallId, int clanId) {
+        WorldPartition.checkOwner();
         try {
             return flagWarAttackerRepository.findMemberIds(clanHallId, clanId);
         } catch (DataAccessException e) {
@@ -246,6 +271,7 @@ public class CHSiegeManager {
     }
 
     public void saveFlagWarAttacker(int clanHallId, int clanId, int flagNpcId) {
+        WorldPartition.checkOwner();
         try {
             flagWarAttackerRepository.insert(clanHallId, clanId, flagNpcId);
         } catch (DataAccessException e) {
@@ -254,6 +280,7 @@ public class CHSiegeManager {
     }
 
     public void saveFlagWarAllyNpc(int clanHallId, int clanId, int allyNpcId) {
+        WorldPartition.checkOwner();
         try {
             flagWarAttackerRepository.updateAllyNpc(clanHallId, clanId, allyNpcId);
         } catch (DataAccessException e) {
@@ -262,6 +289,7 @@ public class CHSiegeManager {
     }
 
     public void saveFlagWarMember(int clanHallId, int clanId, int characterId) {
+        WorldPartition.checkOwner();
         try {
             flagWarAttackerRepository.insertMember(clanHallId, clanId, characterId);
         } catch (DataAccessException e) {
@@ -270,6 +298,7 @@ public class CHSiegeManager {
     }
 
     public void deleteFlagWarAttackers(int clanHallId) {
+        WorldPartition.checkOwner();
         try {
             flagWarAttackerRepository.deleteByHall(clanHallId);
         } catch (DataAccessException e) {
@@ -277,10 +306,9 @@ public class CHSiegeManager {
         }
     }
 
-    /**
-     * @return War Decree count by clan id
-     */
+    /** Clan id to war decree count. */
     public Map<Integer, Long> findRainbowSpringsAttackers() {
+        WorldPartition.checkOwner();
         try {
             return rainbowSpringsAttackerRepository.findAll();
         } catch (DataAccessException e) {
@@ -290,6 +318,7 @@ public class CHSiegeManager {
     }
 
     public void saveRainbowSpringsAttacker(int clanId, long warDecreeCount) {
+        WorldPartition.checkOwner();
         try {
             rainbowSpringsAttackerRepository.insert(clanId, warDecreeCount);
         } catch (DataAccessException e) {
@@ -298,6 +327,7 @@ public class CHSiegeManager {
     }
 
     public void deleteRainbowSpringsAttacker(int clanId) {
+        WorldPartition.checkOwner();
         try {
             rainbowSpringsAttackerRepository.delete(clanId);
         } catch (DataAccessException e) {
@@ -306,6 +336,7 @@ public class CHSiegeManager {
     }
 
     public void deleteRainbowSpringsAttackers() {
+        WorldPartition.checkOwner();
         try {
             rainbowSpringsAttackerRepository.deleteAll();
         } catch (DataAccessException e) {
@@ -315,6 +346,7 @@ public class CHSiegeManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static CHSiegeManager getInstance() {
+        WorldPartition.checkOwner();
         final CHSiegeManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CHSiegeManager is used before the Spring context created it.");

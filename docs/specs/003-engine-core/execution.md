@@ -533,7 +533,7 @@ silently, fails the build, and a change that annotates or deletes a class update
 synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
 the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
 51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
-partition code. Status: D1 to D3 delivered, D4 to D9 open.
+partition code. Status: D1 to D3 delivered, D4 in progress (the game and residence managers delivered), D5 to D9 open.
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
@@ -610,6 +610,23 @@ reload). A walk that spawns or deletes npcs (raid boss reload, day and night cha
 hot path is the instance lookup of every zone check (`Creature.isInsideZone`): JMH A/B
 (`CreatureBenchmark.zoneEnterLeave`) 6.3 to 9.3 ns, inside overlapping error bars, the ownership check of the lookup
 and of `getInstance` that §7.2 prices.
+
+**Managers (D4).** The residence and siege managers (castle, fort, clan hall siege, siege, fort siege, territory war,
+mercenary ticket, manor, clan hall auction), the mini-game managers (block checker, monster race, coliseum, lottery,
+fishing championship), the transport managers (boat, airship) and the captcha, rebirth, anti-feed, couple, cursed
+weapon and dimensional rift managers are single writers; all of them load in the startup pass of the loop. Their
+static data (castles, forts, siege towers, commanders, flags, arenas, cursed weapons) is published read-only at the
+end of a load, except the forts, which are published one by one, since a fort's npcs look up the forts built before it.
+The territory war settings, mutable static fields before, and the fort siege settings, instance fields behind
+unchecked Lombok getters before, are read through checked getters. The mercenary limit per castle, which the siege
+manager wrote into a static array of the ticket manager, is a field of the ticket manager: the siege load sets it
+through a checked setter before the tickets load. Unused reloads that would have doubled live state are deleted (clan
+hall auctions, [#160](https://github.com/l2nx/nx-l2/issues/160), the dimensional rift, couples, mercenary tickets). A
+disconnection stops the player's tasks and updates the anti-feed counters only on the loop: a session closed before
+it authed, or after the loop has stopped, carries no world task. The monster race history, which grows by one race per
+race, is read by race id and as its last races instead of copied whole. No touched path runs per tick (the captcha
+counter only with captcha on, anti-feed on login, PvP and olympiad, the peace-zone check once per attack intent), so
+D4 has no JMH A/B.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ServerConfig;
@@ -47,9 +48,14 @@ import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.DDSConverter;
 import app.l2nx.highfive.util.MathUtil;
+import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.awt.image.BufferedImage;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -59,21 +65,22 @@ import lombok.extern.slf4j.Slf4j;
  * @author Skache
  */
 @Slf4j
+@SingleWriter
 public class CaptchaManager {
 
-    private static final Map<Integer, Integer> JAIL_COUNT = new ConcurrentHashMap<>();
-    private static final Map<Integer, Integer> RETRIES = new ConcurrentHashMap<>();
-    private static final Map<Integer, Long> LAST_JAIL_TIME = new ConcurrentHashMap<>();
-    private static final int MAX_JAIL_TIME = 24 * 60; // Maximum (double) jail time in minutes (24 hours).
+    private static final int MAX_JAIL_TIME = 24 * 60; // minutes
+    private static final int WINDOW_DELAY = 3;
 
-    protected static Map<Integer, ImageData> IMAGES;
-    protected static Map<Integer, Integer> MONSTER_COUNTER = new ConcurrentHashMap<>();
-    protected static Map<Integer, Long> LAST_KILL_TIME = new ConcurrentHashMap<>();
-    protected static Map<Integer, Future<?>> BEGIN_VALIDATION = new ConcurrentHashMap<>();
-    protected static Map<Integer, PlayerData> VALIDATION = new ConcurrentHashMap<>();
-    protected static int WINDOW_DELAY = 3; // Delay used to generate new window if previous have been closed.
-    private static int USED_ID = 0;
-    private static boolean rebuildingImages = false;
+    private final Int2IntMap jailCounts = new Int2IntLinkedOpenHashMap();
+    private final Int2IntMap retryCounts = new Int2IntLinkedOpenHashMap();
+    private final Int2LongMap lastJailTimes = new Int2LongLinkedOpenHashMap();
+    private final Int2IntMap monsterCounter = new Int2IntLinkedOpenHashMap();
+    private final Int2LongMap lastKillTime = new Int2LongLinkedOpenHashMap();
+    private final Int2ObjectMap<Future<?>> beginValidation = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectMap<PlayerData> validation = new Int2ObjectLinkedOpenHashMap<>();
+    private Map<Integer, ImageData> images;
+    private int usedId = 0;
+    private boolean rebuildingImages = false;
 
     public class PlayerData {
         public PlayerData() {
@@ -88,12 +95,21 @@ public class CaptchaManager {
 
     protected CaptchaManager() {
         if (CaptchaConfig.ENABLE_CAPTCHA) {
-            IMAGES = Captcha.getInstance().createImageList();
+            images = Captcha.getInstance().createImageList();
             log.info("Enabled.");
         }
     }
 
+    CaptchaManager(Map<Integer, ImageData> images) {
+        this.images = images;
+    }
+
+    Map<Integer, ImageData> images() {
+        return images;
+    }
+
     public void updateCounter(Creature player, Creature monster) {
+        WorldPartition.checkOwner();
         if (!CaptchaConfig.ENABLE_CAPTCHA) {
             return;
         }
@@ -102,44 +118,41 @@ public class CaptchaManager {
             return;
         }
 
-        // Check if auto-play is enabled and player is auto-playing.
         final Player killer = player.asPlayer();
         if (AutoPlayConfig.ENABLE_AUTO_PLAY && killer.isAutoPlaying()) {
-            return; // Don't count kills when auto-play is enabled.
+            return;
         }
 
-        if (VALIDATION.get(killer.getObjectId()) != null) {
+        if (validation.get(killer.getObjectId()) != null) {
             return;
         }
 
         if (CaptchaConfig.KILL_COUNTER_RESET) {
             final long currentTime = ClockBridge.gameMillis();
-            final long previousKillTime = LAST_KILL_TIME.getOrDefault(killer.getObjectId(), currentTime);
+            final long previousKillTime = lastKillTime.getOrDefault(killer.getObjectId(), currentTime);
             if ((currentTime - previousKillTime) > CaptchaConfig.KILL_COUNTER_RESET_TIME) {
-                MONSTER_COUNTER.put(killer.getObjectId(), 0);
+                monsterCounter.put(killer.getObjectId(), 0);
             }
 
-            LAST_KILL_TIME.put(killer.getObjectId(), currentTime);
+            lastKillTime.put(killer.getObjectId(), currentTime);
         }
 
-        int count = 1;
-        if (MONSTER_COUNTER.get(killer.getObjectId()) != null) {
-            count = MONSTER_COUNTER.get(killer.getObjectId()) + 1;
-        }
+        final int count = monsterCounter.get(killer.getObjectId()) + 1;
 
         final int next = CaptchaConfig.KILL_COUNTER_RANDOMIZATION > 0
                 ? ClockBridge.random().nextInt(CaptchaConfig.KILL_COUNTER_RANDOMIZATION)
                 : 0;
         if ((CaptchaConfig.KILL_COUNTER + next) < count) {
             validationTasks(killer);
-            MONSTER_COUNTER.remove(killer.getObjectId());
+            monsterCounter.remove(killer.getObjectId());
         } else {
-            MONSTER_COUNTER.put(killer.getObjectId(), count);
+            monsterCounter.put(killer.getObjectId(), count);
         }
     }
 
     public void preValidationWindow(Player player) {
-        RETRIES.put(player.getObjectId(), 0);
+        WorldPartition.checkOwner();
+        retryCounts.put(player.getObjectId(), 0);
         final NpcHtmlMessage html = new NpcHtmlMessage(1);
         final StringBuilder sb = new StringBuilder();
         sb.append("<html>");
@@ -157,8 +170,8 @@ public class CaptchaManager {
         player.sendPacket(html);
     }
 
-    private static void validationWindow(Player player) {
-        final PlayerData data = VALIDATION.get(player.getObjectId());
+    private void validationWindow(Player player) {
+        final PlayerData data = validation.get(player.getObjectId());
         final NpcHtmlMessage html = new NpcHtmlMessage(1);
         final StringBuilder sb = new StringBuilder();
         sb.append("<html>");
@@ -167,7 +180,6 @@ public class CaptchaManager {
         sb.append(
                 "<br><br><font color=\"a2a0a2\">in order to prove you are a human being<br1>you've to</font> <font color=\"b09979\">enter the code from picture:</font>");
 
-        // Generated main pattern.
         sb.append("<br><br><img src=\"Crest.crest_" + ServerConfig.SERVER_ID + "_" + data.captchaId
                 + "\" width=256 height=64></td></tr>");
         sb.append("<br>");
@@ -184,6 +196,7 @@ public class CaptchaManager {
     }
 
     public void punishmentWindow(Player player) {
+        WorldPartition.checkOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage(1);
         final StringBuilder sb = new StringBuilder();
         sb.append("<html>");
@@ -199,31 +212,32 @@ public class CaptchaManager {
     }
 
     public void validationTasks(Player player) {
+        WorldPartition.checkOwner();
         final PlayerData data = new PlayerData();
         Captcha.getInstance().generateCaptcha(data, player);
-        data.image = IMAGES.get(USED_ID).image;
-        data.captchaId = IMAGES.get(USED_ID).captchaID;
-        data.captchaText = IMAGES.get(USED_ID).captchaText;
+        data.image = images.get(usedId).image;
+        data.captchaId = images.get(usedId).captchaID;
+        data.captchaText = images.get(usedId).captchaText;
         final PledgeCrest packet = new PledgeCrest(
                 data.captchaId, DDSConverter.convertToDDS(data.image).array());
         player.sendPacket(packet);
-        USED_ID++;
+        usedId++;
 
-        if (CaptchaManager.USED_ID == 998) {
-            CaptchaManager.USED_ID = 0;
+        if (usedId == 998) {
+            usedId = 0;
             rebuildImages();
         }
 
-        VALIDATION.put(player.getObjectId(), data);
+        validation.put(player.getObjectId(), data);
 
         final Future<?> newTask = WorldPartition.loop()
                 .schedule(new ReportCheckTask(player), CaptchaConfig.VALIDATION_TIME * 1000, TimeUnit.MILLISECONDS);
         WorldPartition.loop().schedule(new countdown(player, CaptchaConfig.VALIDATION_TIME), 0, TimeUnit.MILLISECONDS);
-        BEGIN_VALIDATION.put(player.getObjectId(), newTask);
+        beginValidation.put(player.getObjectId(), newTask);
     }
 
     // A thousand images take far longer than a world pass: they are drawn in the background and swapped in by a pass.
-    static void rebuildImages() {
+    void rebuildImages() {
         if (rebuildingImages) {
             return;
         }
@@ -241,7 +255,7 @@ public class CaptchaManager {
                 }
 
                 WorldPartition.offer(() -> {
-                    IMAGES = images;
+                    this.images = images;
                     rebuildingImages = false;
                 });
             });
@@ -252,14 +266,10 @@ public class CaptchaManager {
     }
 
     protected void banPunishment(Player player) {
-        VALIDATION.remove(player.getObjectId());
-        BEGIN_VALIDATION.get(player.getObjectId()).cancel(true);
-        BEGIN_VALIDATION.remove(player.getObjectId());
+        validation.remove(player.getObjectId());
+        beginValidation.get(player.getObjectId()).cancel(true);
+        beginValidation.remove(player.getObjectId());
 
-        // 0 = move character to the closest village.
-        // 1 = kick characters from the server.
-        // 2 = put character to jail.
-        // 3 = ban character from the server.
         switch (CaptchaConfig.PUNISHMENT) {
             case 0: {
                 player.stopMove(null);
@@ -308,11 +318,11 @@ public class CaptchaManager {
     }
 
     private int getPlayerJailCount(Player player) {
-        return JAIL_COUNT.getOrDefault(player.getObjectId(), 0);
+        return jailCounts.getOrDefault(player.getObjectId(), 0);
     }
 
     private void incrementPlayerJailCount(Player player) {
-        JAIL_COUNT.put(player.getObjectId(), getPlayerJailCount(player) + 1);
+        jailCounts.put(player.getObjectId(), getPlayerJailCount(player) + 1);
     }
 
     private void applyJailPunishment(Player player) {
@@ -321,33 +331,28 @@ public class CaptchaManager {
             int jailTime;
 
             if (CaptchaConfig.DOUBLE_JAIL_TIME) {
-                final long lastJailTime = LAST_JAIL_TIME.getOrDefault(player.getObjectId(), 0L);
+                final long lastJailTime = lastJailTimes.getOrDefault(player.getObjectId(), 0L);
                 final int previousJailCount = getPlayerJailCount(player);
 
-                // Use multiplier if enabled.
+                // Jail history older than 24 hours resets the doubling.
                 if ((currentTime - lastJailTime) >= TimeUnit.HOURS.toMillis(24)) {
-                    jailTime = CaptchaConfig.JAIL_TIME; // Initial jail time from CaptchaConfig.
+                    jailTime = CaptchaConfig.JAIL_TIME;
                 } else {
-                    // Double the previous jail time, capped at maximum jail time.
                     jailTime =
                             Math.min((int) MathUtil.pow(2, previousJailCount) * CaptchaConfig.JAIL_TIME, MAX_JAIL_TIME);
                 }
 
-                // Increment the jail count for the player.
                 incrementPlayerJailCount(player);
 
-                // Send a generic message to the player about the increased punishment next time with a delay.
                 WorldPartition.loop()
                         .schedule(
                                 () -> player.sendMessage("Warning: Your next jail time will be increased."),
                                 2000,
                                 TimeUnit.MILLISECONDS);
             } else {
-                // If multiplier is disabled, use the initial jail time from CaptchaConfig.
                 jailTime = CaptchaConfig.JAIL_TIME;
             }
 
-            // Calculate punishment time.
             final long punishmentTime;
             if (jailTime == 0) {
                 punishmentTime = 0;
@@ -355,7 +360,6 @@ public class CaptchaManager {
                 punishmentTime = currentTime + TimeUnit.MINUTES.toMillis(jailTime);
             }
 
-            // Create a PunishmentTask instance.
             final PunishmentTask punishmentTask = new PunishmentTask(
                     player.getObjectId(),
                     PunishmentAffect.CHARACTER,
@@ -365,16 +369,12 @@ public class CaptchaManager {
                     "System");
             PunishmentManager.getInstance().startPunishment(punishmentTask);
 
-            // Update the last jail time for the player if applicable.
             if (jailTime != 0) {
-                LAST_JAIL_TIME.put(player.getObjectId(), currentTime);
+                lastJailTimes.put(player.getObjectId(), currentTime);
                 if (CaptchaConfig.DOUBLE_JAIL_TIME) {
-                    LAST_JAIL_TIME.put(player.getObjectId(), currentTime);
+                    lastJailTimes.put(player.getObjectId(), currentTime);
                 }
             }
-
-            // Message to inform the player about the punishment.
-            // player.sendMessage("You've been jailed for not completing bot protection");
         }
     }
 
@@ -392,39 +392,38 @@ public class CaptchaManager {
     }
 
     public void analyseBypass(String command, Player player) {
-        if (!VALIDATION.containsKey(player.getObjectId())) {
+        WorldPartition.checkOwner();
+        if (!validation.containsKey(player.getObjectId())) {
             return;
         }
 
         final String params = command.substring(command.indexOf("_") + 1);
         if (params.startsWith("continue")) {
             validationWindow(player);
-            VALIDATION.get(player.getObjectId()).firstWindow = false;
+            validation.get(player.getObjectId()).firstWindow = false;
             return;
         }
 
-        final PlayerData data = VALIDATION.get(player.getObjectId());
+        final PlayerData data = validation.get(player.getObjectId());
         if (!params.trim().equalsIgnoreCase(data.captchaText)) {
-            int retries = RETRIES.getOrDefault(player.getObjectId(), 0) + 1;
-            RETRIES.put(player.getObjectId(), retries);
+            int retries = retryCounts.getOrDefault(player.getObjectId(), 0) + 1;
+            retryCounts.put(player.getObjectId(), retries);
 
             if (retries >= CaptchaConfig.CAPTCHA_ATTEMPTS) {
                 banPunishment(player);
             } else {
                 player.sendMessage("Incorrect code. You have " + (CaptchaConfig.CAPTCHA_ATTEMPTS - retries)
                         + " more attempt(s) left.");
-                validationWindow(player); // Provide another chance.
+                validationWindow(player);
 
-                // Play sound when doesn't match.
                 player.sendPacket(QuestSound.ITEMSOUND_BROKEN_KEY.getPacket());
             }
         } else {
             player.sendMessage("Congratulations, code matches!");
-            VALIDATION.remove(player.getObjectId());
-            BEGIN_VALIDATION.get(player.getObjectId()).cancel(true);
-            BEGIN_VALIDATION.remove(player.getObjectId());
+            validation.remove(player.getObjectId());
+            beginValidation.get(player.getObjectId()).cancel(true);
+            beginValidation.remove(player.getObjectId());
 
-            // Play sound when code matches.
             player.sendPacket(QuestSound.ITEMSOUND_SOW_SUCCESS.getPacket());
         }
     }
@@ -441,7 +440,7 @@ public class CaptchaManager {
         @Override
         public void run() {
             if (player.isOnline()) {
-                if (VALIDATION.containsKey(player.getObjectId()) && VALIDATION.get(player.getObjectId()).firstWindow) {
+                if (validation.containsKey(player.getObjectId()) && validation.get(player.getObjectId()).firstWindow) {
                     if ((time % WINDOW_DELAY) == 0) {
                         preValidationWindow(player);
                     }
@@ -468,7 +467,7 @@ public class CaptchaManager {
                     }
                 }
 
-                if ((time > 1) && VALIDATION.containsKey(player.getObjectId())) {
+                if ((time > 1) && validation.containsKey(player.getObjectId())) {
                     WorldPartition.loop().schedule(new countdown(player, time - 1), 1000, TimeUnit.MILLISECONDS);
                 }
             }
@@ -476,13 +475,15 @@ public class CaptchaManager {
     }
 
     public void captchaSuccessfull(Player player) {
-        if (VALIDATION.get(player.getObjectId()) != null) {
-            VALIDATION.remove(player.getObjectId());
+        WorldPartition.checkOwner();
+        if (validation.get(player.getObjectId()) != null) {
+            validation.remove(player.getObjectId());
         }
     }
 
     public boolean isAlredyInReportMode(Player player) {
-        return VALIDATION.get(player.getObjectId()) != null;
+        WorldPartition.checkOwner();
+        return validation.get(player.getObjectId()) != null;
     }
 
     private class ReportCheckTask implements Runnable {
@@ -494,13 +495,14 @@ public class CaptchaManager {
 
         @Override
         public void run() {
-            if (VALIDATION.get(player.getObjectId()) != null) {
+            if (validation.get(player.getObjectId()) != null) {
                 banPunishment(player);
             }
         }
     }
 
     public static CaptchaManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

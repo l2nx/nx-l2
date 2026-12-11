@@ -64,26 +64,10 @@ Constructor <app.l2nx.highfive.data.xml.TeleporterData.<init>()> calls construct
 Constructor <app.l2nx.highfive.data.xml.TerritoryData.<init>()> calls constructor <java.util.concurrent.ConcurrentSkipListMap.<init>()> in (TerritoryData.java:23)
 Constructor <app.l2nx.highfive.data.xml.TransformData.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TransformData.java:44)
 Constructor <app.l2nx.highfive.handler.CommunityBoardHandler.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CommunityBoardHandler.java:40)
-Constructor <app.l2nx.highfive.managers.AntiFeedManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AntiFeedManager.java:49)
-Constructor <app.l2nx.highfive.managers.AntiFeedManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AntiFeedManager.java:50)
-Constructor <app.l2nx.highfive.managers.BoatManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BoatManager.java:37)
-Constructor <app.l2nx.highfive.managers.CoupleManager.<init>(app.l2nx.highfive.repository.world.CoupleRepository)> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (CoupleManager.java:48)
 Constructor <app.l2nx.highfive.managers.PremiumManager.<init>(app.l2nx.highfive.repository.account.AccountPremiumRepository, app.l2nx.highfive.repository.character.CharacterPremiumRepository, app.l2nx.highfive.repository.character.CharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PremiumManager.java:75)
 Constructor <app.l2nx.highfive.managers.PunishmentManager.<init>(app.l2nx.highfive.repository.world.PunishmentRepository, app.l2nx.highfive.repository.character.CharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PunishmentManager.java:67)
 Constructor <app.l2nx.highfive.managers.ScriptManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ScriptManager.java:37)
 Constructor <app.l2nx.highfive.managers.ScriptManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ScriptManager.java:40)
-Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TerritoryWarManager.java:117)
-Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TerritoryWarManager.java:118)
-Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TerritoryWarManager.java:119)
-Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TerritoryWarManager.java:125)
-Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TerritoryWarManager.java:126)
-Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TerritoryWarManager.java:120)
-Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TerritoryWarManager.java:123)
-Constructor <app.l2nx.highfive.managers.games.BlockCheckerManager.<init>(app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder, int)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BlockCheckerManager.java:66)
-Constructor <app.l2nx.highfive.managers.games.BlockCheckerManager.<init>(app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder, int)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BlockCheckerManager.java:67)
-Constructor <app.l2nx.highfive.managers.games.BlockCheckerManager.<init>(app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder, int)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (BlockCheckerManager.java:104)
-Constructor <app.l2nx.highfive.managers.games.BlockCheckerManager.<init>(app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder, int)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (BlockCheckerManager.java:78)
-Constructor <app.l2nx.highfive.managers.games.MonsterRaceManager.<init>(app.l2nx.highfive.repository.minigame.MonsterRaceRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (MonsterRaceManager.java:91)
 Constructor <app.l2nx.highfive.mechanics.buylist.Product.<init>(int, app.l2nx.highfive.entity.item.ItemTemplate, long, long, long)> calls constructor <java.util.concurrent.atomic.AtomicLong.<init>(long)> in (Product.java:67)
 Constructor <app.l2nx.highfive.mechanics.krateisCube.KrateiArena.<init>(int, int, int, int, int, int)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (KrateiArena.java:82)
 Constructor <app.l2nx.highfive.mechanics.olympiad.OlympiadManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (OlympiadManager.java:61)
@@ -173,37 +157,19 @@ Field <app.l2nx.highfive.mail.WorldMail.instance> has modifier VOLATILE in (Worl
 Field <app.l2nx.highfive.mail.WorldMailParticipants.WORLD_LOOP> has raw type a concurrent collection, atomic, lock, synchronizer or executor type in (WorldMailParticipants.java:0)
 Field <app.l2nx.highfive.managers.AccountVariablesManager.instance> has modifier VOLATILE in (AccountVariablesManager.java:0)
 Field <app.l2nx.highfive.managers.AdminCharacterManager.instance> has modifier VOLATILE in (AdminCharacterManager.java:0)
-Field <app.l2nx.highfive.managers.AirShipManager.instance> has modifier VOLATILE in (AirShipManager.java:0)
 Field <app.l2nx.highfive.managers.BbsFavoriteManager.instance> has modifier VOLATILE in (BbsFavoriteManager.java:0)
-Field <app.l2nx.highfive.managers.CHSiegeManager.instance> has modifier VOLATILE in (CHSiegeManager.java:0)
-Field <app.l2nx.highfive.managers.CastleManager.instance> has modifier VOLATILE in (CastleManager.java:0)
-Field <app.l2nx.highfive.managers.CastleManorManager.instance> has modifier VOLATILE in (CastleManorManager.java:0)
 Field <app.l2nx.highfive.managers.CharacterBirthdayManager.instance> has modifier VOLATILE in (CharacterBirthdayManager.java:0)
 Field <app.l2nx.highfive.managers.CharacterRelationsManager.instance> has modifier VOLATILE in (CharacterRelationsManager.java:0)
-Field <app.l2nx.highfive.managers.ClanHallAuctionManager.instance> has modifier VOLATILE in (ClanHallAuctionManager.java:0)
-Field <app.l2nx.highfive.managers.CoupleManager.instance> has modifier VOLATILE in (CoupleManager.java:0)
-Field <app.l2nx.highfive.managers.CursedWeaponsManager.instance> has modifier VOLATILE in (CursedWeaponsManager.java:0)
 Field <app.l2nx.highfive.managers.DailyResetManager.instance> has modifier VOLATILE in (DailyResetManager.java:0)
-Field <app.l2nx.highfive.managers.FishingChampionshipManager.instance> has modifier VOLATILE in (FishingChampionshipManager.java:0)
-Field <app.l2nx.highfive.managers.FortManager.instance> has modifier VOLATILE in (FortManager.java:0)
-Field <app.l2nx.highfive.managers.FortSiegeManager.instance> has modifier VOLATILE in (FortSiegeManager.java:0)
 Field <app.l2nx.highfive.managers.IdManager.instance> has modifier VOLATILE in (IdManager.java:0)
 Field <app.l2nx.highfive.managers.ItemAuctionManager.instance> has modifier VOLATILE in (ItemAuctionManager.java:0)
 Field <app.l2nx.highfive.managers.ItemManager.instance> has modifier VOLATILE in (ItemManager.java:0)
-Field <app.l2nx.highfive.managers.MercTicketManager.instance> has modifier VOLATILE in (MercTicketManager.java:0)
 Field <app.l2nx.highfive.managers.PetitionFeedbackManager.instance> has modifier VOLATILE in (PetitionFeedbackManager.java:0)
 Field <app.l2nx.highfive.managers.PlayerPersistenceManager.instance> has modifier VOLATILE in (PlayerPersistenceManager.java:0)
 Field <app.l2nx.highfive.managers.PremiumManager.instance> has modifier VOLATILE in (PremiumManager.java:0)
 Field <app.l2nx.highfive.managers.PrimeShopManager.instance> has modifier VOLATILE in (PrimeShopManager.java:0)
 Field <app.l2nx.highfive.managers.PunishmentManager.instance> has modifier VOLATILE in (PunishmentManager.java:0)
-Field <app.l2nx.highfive.managers.RebirthManager.ROOT_CLASS_IDS_LOADED> has modifier VOLATILE in (RebirthManager.java:0)
-Field <app.l2nx.highfive.managers.RebirthManager.instance> has modifier VOLATILE in (RebirthManager.java:0)
-Field <app.l2nx.highfive.managers.SiegeManager.instance> has modifier VOLATILE in (SiegeManager.java:0)
-Field <app.l2nx.highfive.managers.TerritoryWarManager.instance> has modifier VOLATILE in (TerritoryWarManager.java:0)
 Field <app.l2nx.highfive.managers.TransmogManager.instance> has modifier VOLATILE in (TransmogManager.java:0)
-Field <app.l2nx.highfive.managers.games.LotteryManager.instance> has modifier VOLATILE in (LotteryManager.java:0)
-Field <app.l2nx.highfive.managers.games.MonsterRaceManager.instance> has modifier VOLATILE in (MonsterRaceManager.java:0)
-Field <app.l2nx.highfive.managers.games.UndergroundColiseumManager.instance> has modifier VOLATILE in (UndergroundColiseumManager.java:0)
 Field <app.l2nx.highfive.mechanics.buylist.Product.count> has raw type a concurrent collection, atomic, lock, synchronizer or executor type in (Product.java:0)
 Field <app.l2nx.highfive.mechanics.fishing.Fishing.fishAiTask> has raw type a concurrent collection, atomic, lock, synchronizer or executor type in (Fishing.java:0)
 Field <app.l2nx.highfive.mechanics.olympiad.Hero.instance> has modifier VOLATILE in (Hero.java:0)
@@ -259,14 +225,6 @@ Method <app.l2nx.highfive.mail.WorldMail.hasAttached(app.l2nx.highfive.entity.ac
 Method <app.l2nx.highfive.mail.WorldMail.onCharacterDeleted(java.util.UUID, java.util.function.Consumer)> calls method <app.l2nx.highfive.mail.WorldMailParticipants.loop()> in (WorldMail.java:93)
 Method <app.l2nx.highfive.mail.WorldMail.sendSystem(app.l2nx.engine.mail.SystemMail, java.util.function.Consumer)> calls method <app.l2nx.highfive.mail.WorldMailParticipants.loop()> in (WorldMail.java:70)
 Method <app.l2nx.highfive.mail.WorldMail.submit(app.l2nx.highfive.mail.repository.ItemTemplatePurge, app.l2nx.engine.core.persistence.ScheduledRetry)> calls method <app.l2nx.highfive.mail.WorldMailParticipants.loop()> in (WorldMail.java:112)
-Method <app.l2nx.highfive.managers.AntiFeedManager.registerEvent(int)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AntiFeedManager.java:128)
-Method <app.l2nx.highfive.managers.AntiFeedManager.tryAddClient(int, app.l2nx.highfive.network.GameClient, int)> calls constructor <java.util.concurrent.atomic.AtomicInteger.<init>()> in (AntiFeedManager.java:160)
-Method <app.l2nx.highfive.managers.FortSiegeManager.load()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (FortSiegeManager.java:143)
-Method <app.l2nx.highfive.managers.FortSiegeManager.load()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (FortSiegeManager.java:144)
-Method <app.l2nx.highfive.managers.TerritoryWarManager.load()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (TerritoryWarManager.java:767)
-Method <app.l2nx.highfive.managers.TerritoryWarManager.load()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (TerritoryWarManager.java:772)
-Method <app.l2nx.highfive.managers.TerritoryWarManager.registerClan(int, app.l2nx.highfive.entity.clan.Clan)> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (TerritoryWarManager.java:303)
-Method <app.l2nx.highfive.managers.TerritoryWarManager.registerMerc(int, app.l2nx.highfive.entity.actor.Player)> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (TerritoryWarManager.java:316)
 Method <app.l2nx.highfive.mechanics.buylist.Product.setCount(long)> calls constructor <java.util.concurrent.atomic.AtomicLong.<init>()> in (Product.java:90)
 Method <app.l2nx.highfive.mechanics.captcha.Captcha.createImageList()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (Captcha.java:79)
 Method <app.l2nx.highfive.mechanics.olympiad.OlympiadManager.hasEnoughRegisteredClassed()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (OlympiadManager.java:74)
@@ -288,22 +246,7 @@ Static Initializer <app.l2nx.highfive.data.xml.NpcNameLocalisationData.<clinit>(
 Static Initializer <app.l2nx.highfive.data.xml.OptionData.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (OptionData.java:45)
 Static Initializer <app.l2nx.highfive.data.xml.SendMessageLocalisationData.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SendMessageLocalisationData.java:42)
 Static Initializer <app.l2nx.highfive.geoengine.GeoEngine.<clinit>()> calls constructor <java.util.concurrent.atomic.AtomicReferenceArray.<init>(int)> in (GeoEngine.java:85)
-Static Initializer <app.l2nx.highfive.managers.CaptchaManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CaptchaManager.java:64)
-Static Initializer <app.l2nx.highfive.managers.CaptchaManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CaptchaManager.java:65)
-Static Initializer <app.l2nx.highfive.managers.CaptchaManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CaptchaManager.java:66)
-Static Initializer <app.l2nx.highfive.managers.CaptchaManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CaptchaManager.java:70)
-Static Initializer <app.l2nx.highfive.managers.CaptchaManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CaptchaManager.java:71)
-Static Initializer <app.l2nx.highfive.managers.CaptchaManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CaptchaManager.java:72)
-Static Initializer <app.l2nx.highfive.managers.CaptchaManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CaptchaManager.java:73)
-Static Initializer <app.l2nx.highfive.managers.CastleManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CastleManager.java:68)
-Static Initializer <app.l2nx.highfive.managers.CastleManager.<clinit>()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (CastleManager.java:66)
 Static Initializer <app.l2nx.highfive.managers.EventDropManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>(int)> in (EventDropManager.java:42)
-Static Initializer <app.l2nx.highfive.managers.FortManager.<clinit>()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (FortManager.java:53)
-Static Initializer <app.l2nx.highfive.managers.HandysBlockCheckerManager.<clinit>()> calls method <java.util.Collections.synchronizedSet(java.util.Set)> in (HandysBlockCheckerManager.java:59)
-Static Initializer <app.l2nx.highfive.managers.MercTicketManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (MercTicketManager.java:55)
-Static Initializer <app.l2nx.highfive.managers.RebirthManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RebirthManager.java:82)
-Static Initializer <app.l2nx.highfive.managers.RebirthManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (RebirthManager.java:86)
-Static Initializer <app.l2nx.highfive.managers.RebirthManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (RebirthManager.java:87)
 Static Initializer <app.l2nx.highfive.managers.RecipeManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RecipeManager.java:66)
 Static Initializer <app.l2nx.highfive.managers.ZoneBuildManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ZoneBuildManager.java:48)
 Static Initializer <app.l2nx.highfive.mechanics.olympiad.Hero.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (Hero.java:100)
@@ -414,22 +357,6 @@ app.l2nx.highfive.handler.PunishmentHandler.removeHandler is synchronized
 app.l2nx.highfive.handler.TargetHandler.removeHandler is synchronized
 app.l2nx.highfive.handler.UserCommandHandler.removeHandler is synchronized
 app.l2nx.highfive.handler.VoicedCommandHandler.removeHandler is synchronized
-app.l2nx.highfive.managers.CursedWeaponsManager.checkDrop is synchronized
-app.l2nx.highfive.managers.DimensionalRiftManager.start is synchronized
-app.l2nx.highfive.managers.FishingChampionshipManager.newFish is synchronized
-app.l2nx.highfive.managers.FishingChampionshipManager.refreshResult is synchronized
-app.l2nx.highfive.managers.HandysBlockCheckerManager.addPlayerToArena has a synchronized block
-app.l2nx.highfive.managers.HandysBlockCheckerManager.changePlayerToTeam has a synchronized block
-app.l2nx.highfive.managers.HandysBlockCheckerManager.clearArenaVotes is synchronized
-app.l2nx.highfive.managers.HandysBlockCheckerManager.clearPaticipantQueueByArenaId is synchronized
-app.l2nx.highfive.managers.HandysBlockCheckerManager.getArenaVotes is synchronized
-app.l2nx.highfive.managers.HandysBlockCheckerManager.increaseArenaVotes is synchronized
-app.l2nx.highfive.managers.HandysBlockCheckerManager.removePlayer has a synchronized block
-app.l2nx.highfive.managers.RebirthManager.ensureRootClassIdsLoaded has a synchronized block
-app.l2nx.highfive.managers.games.BlockCheckerManager.endEventAbnormally has a synchronized block
-app.l2nx.highfive.managers.games.BlockCheckerManager.getBluePoints has a synchronized block
-app.l2nx.highfive.managers.games.BlockCheckerManager.getRedPoints has a synchronized block
-app.l2nx.highfive.managers.games.BlockCheckerManager.increasePlayerPoints is synchronized
 app.l2nx.highfive.mechanics.captcha.Captcha.createImageList is synchronized
 app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse.setCaster is synchronized
 app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse.setSimultaneously is synchronized

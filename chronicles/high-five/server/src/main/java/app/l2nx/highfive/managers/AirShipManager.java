@@ -26,16 +26,18 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipTeleportList;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.AirshipRepository;
 import app.l2nx.highfive.util.StatSet;
-import java.util.HashMap;
-import java.util.Map;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -43,8 +45,9 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@SingleWriter
 public class AirShipManager {
-    private static volatile AirShipManager instance;
+    private static AirShipManager instance;
 
     private static class AirShipTeleportList {
         @Getter
@@ -64,9 +67,9 @@ public class AirShipManager {
     }
 
     private CreatureTemplate airShipTemplate = null;
-    private final Map<Integer, StatSet> airShipsInfo = new HashMap<>();
-    private final Map<Integer, AirShip> airShips = new HashMap<>();
-    private final Map<Integer, AirShipTeleportList> teleports = new HashMap<>();
+    private final Int2ObjectMap<StatSet> airShipsInfo = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectMap<AirShip> airShips = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectMap<AirShipTeleportList> teleports = new Int2ObjectLinkedOpenHashMap<>();
 
     private final AirshipRepository airshipRepository;
 
@@ -76,6 +79,7 @@ public class AirShipManager {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         final StatSet npcDat = new StatSet();
         npcDat.set("npcId", 9);
         npcDat.set("level", 0);
@@ -115,6 +119,7 @@ public class AirShipManager {
     }
 
     public AirShip getNewAirShip(int x, int y, int z, int heading) {
+        WorldPartition.checkOwner();
         final AirShip airShip = new AirShip(airShipTemplate);
         airShip.setHeading(heading);
         airShip.setXYZInvisible(x, y, z);
@@ -125,6 +130,7 @@ public class AirShipManager {
     }
 
     public AirShip getNewAirShip(int x, int y, int z, int heading, int ownerId) {
+        WorldPartition.checkOwner();
         final StatSet info = airShipsInfo.get(ownerId);
         if (info == null) {
             return null;
@@ -150,6 +156,7 @@ public class AirShipManager {
     }
 
     public void removeAirShip(AirShip ship) {
+        WorldPartition.checkOwner();
         if (ship.getOwnerId() == 0) {
             return;
         }
@@ -163,10 +170,12 @@ public class AirShipManager {
     }
 
     public boolean hasAirShipLicense(int ownerId) {
+        WorldPartition.checkOwner();
         return airShipsInfo.containsKey(ownerId);
     }
 
     public void registerLicense(int ownerId) {
+        WorldPartition.checkOwner();
         if (airShipsInfo.containsKey(ownerId)) {
             return;
         }
@@ -182,12 +191,14 @@ public class AirShipManager {
     }
 
     public boolean hasAirShip(int ownerId) {
+        WorldPartition.checkOwner();
         final AirShip ship = airShips.get(ownerId);
         return (ship != null) && (ship.isSpawned() || ship.isTeleporting());
     }
 
     public void registerAirShipTeleportList(
             int dockId, int locationId, VehiclePathPoint[][] tp, int[] fuelConsumption) {
+        WorldPartition.checkOwner();
         if (tp.length != fuelConsumption.length) {
             return;
         }
@@ -196,6 +207,7 @@ public class AirShipManager {
     }
 
     public void sendAirShipTeleportList(Player player) {
+        WorldPartition.checkOwner();
         if ((player == null) || !player.isInAirShip()) {
             return;
         }
@@ -215,11 +227,13 @@ public class AirShipManager {
     }
 
     public VehiclePathPoint[] getTeleportDestination(int dockId, int index) {
+        WorldPartition.checkOwner();
         final AirShipTeleportList all = teleports.get(dockId);
         return (all == null) || (index < -1) || (index >= all.getRoute().length) ? null : all.getRoute()[index + 1];
     }
 
     public int getFuelConsumption(int dockId, int index) {
+        WorldPartition.checkOwner();
         final AirShipTeleportList all = teleports.get(dockId);
         return (all == null) || (index < -1) || (index >= all.getFuel().length) ? 0 : all.getFuel()[index + 1];
     }
@@ -229,7 +243,7 @@ public class AirShipManager {
             airshipRepository.findAll().forEach((clanId, fuel) -> {
                 final StatSet info = new StatSet();
                 info.set("fuel", fuel);
-                airShipsInfo.put(clanId, info);
+                airShipsInfo.put(clanId.intValue(), info);
             });
         } catch (DataAccessException e) {
             log.warn("Could not load airships table: {}", e.getMessage(), e);
@@ -253,6 +267,7 @@ public class AirShipManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static AirShipManager getInstance() {
+        WorldPartition.checkOwner();
         final AirShipManager current = instance;
         if (current == null) {
             throw new IllegalStateException("AirShipManager is used before the Spring context created it.");

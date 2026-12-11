@@ -29,6 +29,7 @@ package app.l2nx.highfive.managers.games;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
@@ -45,37 +46,33 @@ import app.l2nx.highfive.util.MathUtil;
 import java.util.Calendar;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@SingleWriter
 public class LotteryManager {
     public static final long SECOND = 1000;
     public static final long MINUTE = 60000;
 
     private static final int TICKET_ITEM_ID = 4442;
 
-    private static volatile LotteryManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static LotteryManager instance;
 
     private final LotteryRepository lotteryRepository;
     private final ItemManager itemManager;
 
-    @Getter
     protected int id;
 
-    @Getter
     protected long prize;
 
-    @Getter
     protected boolean sellableTickets;
 
-    @Getter
     protected boolean started;
 
-    @Getter
     protected long endDate;
 
     public LotteryManager(LotteryRepository lotteryRepository, ItemManager itemManager) {
@@ -84,7 +81,33 @@ public class LotteryManager {
         instance = this;
     }
 
+    public int getId() {
+        WorldPartition.checkOwner();
+        return id;
+    }
+
+    public long getPrize() {
+        WorldPartition.checkOwner();
+        return prize;
+    }
+
+    public boolean isSellableTickets() {
+        WorldPartition.checkOwner();
+        return sellableTickets;
+    }
+
+    public boolean isStarted() {
+        WorldPartition.checkOwner();
+        return started;
+    }
+
+    public long getEndDate() {
+        WorldPartition.checkOwner();
+        return endDate;
+    }
+
     public void load() {
+        WorldPartition.checkOwner();
         id = 1;
         prize = GeneralConfig.ALT_LOTTERY_PRIZE;
         sellableTickets = false;
@@ -96,6 +119,7 @@ public class LotteryManager {
     }
 
     public void increasePrize(long count) {
+        WorldPartition.checkOwner();
         prize += count;
         try {
             lotteryRepository.updatePrize(id, prize, prize);
@@ -105,9 +129,7 @@ public class LotteryManager {
     }
 
     private class startLottery implements Runnable {
-        protected startLottery() {
-            // Do nothing.
-        }
+        protected startLottery() {}
 
         @Override
         public void run() {
@@ -163,7 +185,6 @@ public class LotteryManager {
                 LotteryManager.this.endDate = finishtime.getTimeInMillis();
             }
 
-            // The database numbers the round; the number is announced and stored on its tickets.
             try {
                 id = lotteryRepository.create(instantOrNull(LotteryManager.this.endDate), prize, prize);
             } catch (DataAccessException e) {
@@ -182,9 +203,7 @@ public class LotteryManager {
     }
 
     private class stopSellingTickets implements Runnable {
-        protected stopSellingTickets() {
-            // Do nothing.
-        }
+        protected stopSellingTickets() {}
 
         @Override
         public void run() {
@@ -195,9 +214,7 @@ public class LotteryManager {
     }
 
     private class finishLottery implements Runnable {
-        protected finishLottery() {
-            // Do nothing.
-        }
+        protected finishLottery() {}
 
         @Override
         public void run() {
@@ -291,7 +308,6 @@ public class LotteryManager {
             final long newprize = prize - (prize1 + prize2 + prize3 + prize4);
             SystemMessage sm;
             if (count1 > 0) {
-                // There are winners.
                 sm = new SystemMessage(
                         SystemMessageId
                                 .THE_PRIZE_AMOUNT_FOR_THE_WINNER_OF_LOTTERY_S1_IS_S2_ADENA_WE_HAVE_S3_FIRST_PRIZE_WINNERS);
@@ -299,7 +315,6 @@ public class LotteryManager {
                 sm.addLong(prize);
                 sm.addLong(count1);
             } else {
-                // There are no winners.
                 sm = new SystemMessage(
                         SystemMessageId
                                 .THE_PRIZE_AMOUNT_FOR_LUCKY_LOTTERY_S1_IS_S2_ADENA_THERE_WAS_NO_FIRST_PRIZE_WINNER_IN_THIS_DRAWING_THEREFORE_THE_JACKPOT_WILL_BE_ADDED_TO_THE_NEXT_DRAWING);
@@ -332,6 +347,7 @@ public class LotteryManager {
     }
 
     public int[] decodeNumbers(int enchantValue, int type2Value) {
+        WorldPartition.checkOwner();
         final int[] res = new int[5];
         int id = 0;
         int nr = 1;
@@ -366,10 +382,12 @@ public class LotteryManager {
     }
 
     public long[] checkTicket(Item item) {
+        WorldPartition.checkOwner();
         return checkTicket(item.getCustomType1(), item.getEnchantLevel(), item.getCustomType2());
     }
 
     public long[] checkTicket(int id, int enchant, int type2) {
+        WorldPartition.checkOwner();
         final long[] res = {0, 0};
         try {
             final Optional<LotteryResult> result = lotteryRepository.findResult(id);
@@ -431,6 +449,7 @@ public class LotteryManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static LotteryManager getInstance() {
+        WorldPartition.checkOwner();
         final LotteryManager current = instance;
         if (current == null) {
             throw new IllegalStateException("LotteryManager is used before the Spring context created it.");

@@ -11,8 +11,6 @@ import app.l2nx.highfive.partition.BackgroundTasksExtension;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.Map;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,19 +24,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @ResourceLock(BackgroundTasksExtension.LOCK)
 class CaptchaManagerTest {
     private final Map<Integer, ImageData> current = Map.of(0, new ImageData());
-
-    private Map<Integer, ImageData> previous;
-
-    @BeforeEach
-    void setImages() {
-        previous = CaptchaManager.IMAGES;
-        CaptchaManager.IMAGES = current;
-    }
-
-    @AfterEach
-    void restoreImages() {
-        CaptchaManager.IMAGES = previous;
-    }
+    private final CaptchaManager manager = new CaptchaManager(current);
 
     private static void rebuildInBackgroundAndApply() {
         BackgroundTasksExtension.runPending();
@@ -49,24 +35,24 @@ class CaptchaManagerTest {
     class RebuildImages {
         @Test
         void rebuildImages_shouldSwapTheImagesInTheNextWorldPass_afterTheBackgroundBuild() {
-            CaptchaManager.rebuildImages();
+            manager.rebuildImages();
 
             assertThat(BackgroundTasksExtension.pending()).hasSize(1);
-            assertThat(CaptchaManager.IMAGES).isSameAs(current);
+            assertThat(manager.images()).isSameAs(current);
 
             BackgroundTasksExtension.runPending();
 
-            assertThat(CaptchaManager.IMAGES).isSameAs(current);
+            assertThat(manager.images()).isSameAs(current);
 
             WorldLoopExtension.passAfter(Duration.ZERO);
 
-            assertThat(CaptchaManager.IMAGES).isNotSameAs(current).hasSize(1000);
+            assertThat(manager.images()).isNotSameAs(current).hasSize(1000);
         }
 
         @Test
         void rebuildImages_shouldNotStartASecondBuild_whileOneIsPending() {
-            CaptchaManager.rebuildImages();
-            CaptchaManager.rebuildImages();
+            manager.rebuildImages();
+            manager.rebuildImages();
 
             assertThat(BackgroundTasksExtension.pending()).hasSize(1);
 
@@ -75,10 +61,10 @@ class CaptchaManagerTest {
 
         @Test
         void rebuildImages_shouldStartAgain_afterThePreviousBuildWasApplied() {
-            CaptchaManager.rebuildImages();
+            manager.rebuildImages();
             rebuildInBackgroundAndApply();
 
-            CaptchaManager.rebuildImages();
+            manager.rebuildImages();
 
             assertThat(BackgroundTasksExtension.pending()).hasSize(1);
 

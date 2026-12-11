@@ -44,26 +44,19 @@ public class ExShowDominionRegistry extends ServerPacket {
 
     public ExShowDominionRegistry(int castleId, Player player) {
         this.castleId = castleId;
-        if (TerritoryWarManager.getInstance().getRegisteredClans(castleId) != null) {
-            clanReq = TerritoryWarManager.getInstance()
-                    .getRegisteredClans(castleId)
-                    .size();
-
+        final List<Clan> clans = TerritoryWarManager.getInstance().getRegisteredClans(castleId);
+        if (clans != null) {
+            clanReq = clans.size();
             final Clan clan = player.getClan();
             if (clan != null) {
-                clanRegistered = (TerritoryWarManager.getInstance()
-                        .getRegisteredClans(castleId)
-                        .contains(clan));
+                clanRegistered = clans.contains(clan);
             }
         }
 
-        if (TerritoryWarManager.getInstance().getRegisteredMercenaries(castleId) != null) {
-            mercReq = TerritoryWarManager.getInstance()
-                    .getRegisteredMercenaries(castleId)
-                    .size();
-            mercRegistered = (TerritoryWarManager.getInstance()
-                    .getRegisteredMercenaries(castleId)
-                    .contains(player.getObjectId()));
+        final List<Integer> mercenaries = TerritoryWarManager.getInstance().getRegisteredMercenaries(castleId);
+        if (mercenaries != null) {
+            mercReq = mercenaries.size();
+            mercRegistered = mercenaries.contains(player.getObjectId());
         }
 
         warTime = (int) (TerritoryWarManager.getInstance().getTWStartTimeInMillis() / 1000);
@@ -72,41 +65,39 @@ public class ExShowDominionRegistry extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_DOMINION_REGISTRY.writeId(this, buffer);
-        buffer.writeInt(MINID + castleId); // Current Territory Id
+        buffer.writeInt(MINID + castleId);
         if (TerritoryWarManager.getInstance().getTerritory(castleId) == null) {
-            // something is wrong
-            buffer.writeString("No Owner"); // Owners Clan
-            buffer.writeString("No Owner"); // Owner Clan Leader
-            buffer.writeString("No Ally"); // Owner Alliance
+            buffer.writeString("No Owner");
+            buffer.writeString("No Owner");
+            buffer.writeString("No Ally");
         } else {
             final Clan clan =
                     TerritoryWarManager.getInstance().getTerritory(castleId).getOwnerClan();
             if (clan == null) {
-                // something is wrong
-                buffer.writeString("No Owner"); // Owners Clan
-                buffer.writeString("No Owner"); // Owner Clan Leader
-                buffer.writeString("No Ally"); // Owner Alliance
+                buffer.writeString("No Owner");
+                buffer.writeString("No Owner");
+                buffer.writeString("No Ally");
             } else {
-                buffer.writeString(clan.getName()); // Owners Clan
-                buffer.writeString(clan.getLeaderName()); // Owner Clan Leader
-                buffer.writeString(clan.getAllyName()); // Owner Alliance
+                buffer.writeString(clan.getName());
+                buffer.writeString(clan.getLeaderName());
+                buffer.writeString(clan.getAllyName());
             }
         }
 
-        buffer.writeInt(clanReq); // Clan Request
-        buffer.writeInt(mercReq); // Merc Request
-        buffer.writeInt(warTime); // War Time
-        buffer.writeInt(currentTime); // Current Time
+        buffer.writeInt(clanReq);
+        buffer.writeInt(mercReq);
+        buffer.writeInt(warTime);
+        buffer.writeInt(currentTime);
         buffer.writeInt(clanRegistered); // is Cancel clan registration
         buffer.writeInt(mercRegistered); // is Cancel mercenaries registration
         buffer.writeInt(1); // unknown
         final List<Territory> territoryList = TerritoryWarManager.getInstance().getAllTerritories();
-        buffer.writeInt(territoryList.size()); // Territory Count
+        buffer.writeInt(territoryList.size());
         for (Territory t : territoryList) {
-            buffer.writeInt(t.getTerritoryId()); // Territory Id
-            buffer.writeInt(t.getOwnedWardIds().size()); // Emblem Count
+            buffer.writeInt(t.getTerritoryId());
+            buffer.writeInt(t.getOwnedWardIds().size()); // wards are sent as emblems
             for (int i : t.getOwnedWardIds()) {
-                buffer.writeInt(i); // Emblem ID - should be in for loop for emblem count
+                buffer.writeInt(i);
             }
         }
     }

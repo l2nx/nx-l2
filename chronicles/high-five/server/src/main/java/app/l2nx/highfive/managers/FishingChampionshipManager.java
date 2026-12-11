@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -55,11 +56,14 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class FishingChampionshipManager {
-    private static volatile FishingChampionshipManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static FishingChampionshipManager instance;
 
     // TODO: callers receive the bean through their constructor (#41).
     public static FishingChampionshipManager getInstance() {
+        WorldPartition.checkOwner();
         final FishingChampionshipManager current = instance;
         if (current == null) {
             throw new IllegalStateException("FishingChampionshipManager is used before the Spring context created it.");
@@ -85,6 +89,7 @@ public class FishingChampionshipManager {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         restoreData();
         refreshWinResult();
         recalculateMinLength();
@@ -127,7 +132,8 @@ public class FishingChampionshipManager {
         }
     }
 
-    public synchronized void newFish(Player pl, int lureId) {
+    public void newFish(Player pl, int lureId) {
+        WorldPartition.checkOwner();
         if (!GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
             return;
         }
@@ -199,26 +205,32 @@ public class FishingChampionshipManager {
     }
 
     public long getTimeRemaining() {
+        WorldPartition.checkOwner();
         return (enddate - ClockBridge.wallMillis()) / 60000;
     }
 
     public String getWinnerName(int par) {
+        WorldPartition.checkOwner();
         return winPlayersName.size() >= par ? winPlayersName.get(par - 1) : "None";
     }
 
     public String getCurrentName(int par) {
+        WorldPartition.checkOwner();
         return playersName.size() >= par ? playersName.get(par - 1) : "None";
     }
 
     public String getFishLength(int par) {
+        WorldPartition.checkOwner();
         return winFishLength.size() >= par ? winFishLength.get(par - 1) : "0";
     }
 
     public String getCurrentFishLength(int par) {
+        WorldPartition.checkOwner();
         return fishLength.size() >= par ? fishLength.get(par - 1) : "0";
     }
 
     public boolean isWinner(int objectId) {
+        WorldPartition.checkOwner();
         for (Fisher fisher : winPlayers) {
             if (fisher.getObjectId() == objectId) {
                 return true;
@@ -229,6 +241,7 @@ public class FishingChampionshipManager {
     }
 
     public void getReward(Player pl) {
+        WorldPartition.checkOwner();
         for (Fisher fisher : winPlayers) {
             if ((fisher.getObjectId() == pl.getObjectId()) && (fisher.getRewardType() != 2)) {
                 int rewardCnt = 0;
@@ -277,6 +290,7 @@ public class FishingChampionshipManager {
     }
 
     public void showMidResult(Player pl) {
+        WorldPartition.checkOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage();
 
         if (needRefresh) {
@@ -312,6 +326,7 @@ public class FishingChampionshipManager {
     }
 
     public void showChampScreen(Player pl, Folk npc) {
+        WorldPartition.checkOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage();
         html.setFile(pl, "data/html/fisherman/championship/fish_event001.htm");
 
@@ -339,6 +354,7 @@ public class FishingChampionshipManager {
     }
 
     public void shutdown() {
+        WorldPartition.checkOwner();
         GlobalVariablesManager.getInstance().set("fishChampionshipEnd", enddate);
 
         final List<FishingChampionshipEntry> entries = new ArrayList<>();
@@ -357,7 +373,7 @@ public class FishingChampionshipManager {
         }
     }
 
-    private synchronized void refreshResult() {
+    private void refreshResult() {
         needRefresh = false;
 
         playersName.clear();
@@ -408,9 +424,7 @@ public class FishingChampionshipManager {
     }
 
     private class finishChamp implements Runnable {
-        protected finishChamp() {
-            // Do nothing.
-        }
+        protected finishChamp() {}
 
         @Override
         public void run() {
@@ -433,9 +447,7 @@ public class FishingChampionshipManager {
     }
 
     private class needRefresh implements Runnable {
-        protected needRefresh() {
-            // Do nothing.
-        }
+        protected needRefresh() {}
 
         @Override
         public void run() {

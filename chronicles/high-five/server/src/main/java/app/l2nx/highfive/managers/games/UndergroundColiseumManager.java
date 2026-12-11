@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers.games;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -43,15 +44,15 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.UndergroundColiseumBestTeamRepository;
 import app.l2nx.highfive.repository.world.model.UndergroundColiseumBestTeam;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 import org.springframework.dao.DataAccessException;
@@ -62,18 +63,20 @@ import org.w3c.dom.Node;
 
 @Slf4j
 @Component
+@SingleWriter
 public class UndergroundColiseumManager implements IXmlReader {
-    private static volatile UndergroundColiseumManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static UndergroundColiseumManager instance;
 
-    private final Map<Integer, UCArena> arenas = new HashMap<>(5);
+    private Int2ObjectMap<UCArena> arenas = Int2ObjectMaps.emptyMap();
+    private Int2ObjectLinkedOpenHashMap<UCArena> loadingArenas;
 
-    @Getter
     private boolean started = false;
 
     private long periodStartTime;
     private long periodEndTime;
     private ScheduledFuture<?> regTask = null;
-    private final Map<Integer, UCBestTeam> bestTeams = new HashMap<>(5);
+    private final Int2ObjectMap<UCBestTeam> bestTeams = new Int2ObjectLinkedOpenHashMap<>();
 
     private final UndergroundColiseumBestTeamRepository bestTeamRepository;
 
@@ -84,6 +87,7 @@ public class UndergroundColiseumManager implements IXmlReader {
 
     @Override
     public void load() {
+        WorldPartition.checkOwner();
         periodStartTime = GlobalVariablesManager.getInstance().getLong("UC_START_TIME", 0);
         periodEndTime = GlobalVariablesManager.getInstance().getLong("UC_STOP_TIME", 0);
 
@@ -92,7 +96,10 @@ public class UndergroundColiseumManager implements IXmlReader {
             generateNewDate();
         }
 
+        loadingArenas = new Int2ObjectLinkedOpenHashMap<>();
         parseDatapackFile("data/UndergroundColiseum.xml");
+        arenas = Int2ObjectMaps.unmodifiable(loadingArenas);
+        loadingArenas = null;
 
         log.info("Loaded {} coliseum arenas.", arenas.size());
 
@@ -109,6 +116,7 @@ public class UndergroundColiseumManager implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
+        WorldPartition.checkOwner();
         NamedNodeMap map;
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
             if ("list".equalsIgnoreCase(n.getNodeName())) {
@@ -196,7 +204,7 @@ public class UndergroundColiseumManager implements IXmlReader {
                             }
                         }
 
-                        arenas.put(arena.getId(), arena);
+                        loadingArenas.put(arena.getId(), arena);
                     }
                 }
             }
@@ -230,10 +238,12 @@ public class UndergroundColiseumManager implements IXmlReader {
     }
 
     public UCBestTeam getBestTeam(int arenaId) {
+        WorldPartition.checkOwner();
         return bestTeams.get(arenaId);
     }
 
     public void updateBestTeam(int arenaId, Player leader, int wins) {
+        WorldPartition.checkOwner();
         UCBestTeam team = getBestTeam(arenaId);
         if (team == null) {
             team = new UCBestTeam(arenaId, leader.getObjectId(), leader.getName(), wins);
@@ -257,11 +267,18 @@ public class UndergroundColiseumManager implements IXmlReader {
         GlobalVariablesManager.getInstance().set("UC_STOP_TIME", periodEndTime);
     }
 
+    public boolean isStarted() {
+        WorldPartition.checkOwner();
+        return started;
+    }
+
     public UCArena getArena(int id) {
+        WorldPartition.checkOwner();
         return arenas.get(id);
     }
 
     public void setStarted(boolean started) {
+        WorldPartition.checkOwner();
         this.started = started;
         for (UCArena arena : getAllArenas()) {
             arena.switchStatus(started);
@@ -277,6 +294,7 @@ public class UndergroundColiseumManager implements IXmlReader {
     }
 
     public Collection<UCArena> getAllArenas() {
+        WorldPartition.checkOwner();
         return arenas.values();
     }
 
@@ -314,6 +332,7 @@ public class UndergroundColiseumManager implements IXmlReader {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static UndergroundColiseumManager getInstance() {
+        WorldPartition.checkOwner();
         final UndergroundColiseumManager current = instance;
         if (current == null) {
             throw new IllegalStateException("UndergroundColiseumManager is used before the Spring context created it.");

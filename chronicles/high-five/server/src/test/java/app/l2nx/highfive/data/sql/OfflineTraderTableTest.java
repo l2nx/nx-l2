@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeList;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -27,9 +28,10 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
-@ExtendWith(ClockBridgeExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("OfflineTradeConfig")
 class OfflineTraderTableTest {
     private static final long STARTED_AT = 1_760_000_000_000L;
@@ -61,7 +63,7 @@ class OfflineTraderTableTest {
                     .setDetached(anyBoolean());
             when(trader.getClient()).thenReturn(client);
 
-            final boolean actual = table.enteredOfflineMode(trader);
+            final boolean actual = WorldLoopExtension.callInPass(() -> table.enteredOfflineMode(trader));
 
             assertThat(actual).isTrue();
             verifyNoInteractions(trades);

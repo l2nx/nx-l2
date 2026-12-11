@@ -28,6 +28,7 @@ package app.l2nx.highfive.managers;
 
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.xml.CastleData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -43,6 +44,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.OfflineRows;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.residence.CastleDoorUpgradeRepository;
 import app.l2nx.highfive.repository.residence.CastleFunctionRepository;
@@ -50,22 +52,24 @@ import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import app.l2nx.highfive.repository.residence.model.CastleDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.CastleState;
 import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
+import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@SingleWriter
 public class CastleManager {
-    private static volatile CastleManager instance;
+    private static CastleManager instance;
 
-    private static final List<Castle> castles = new CopyOnWriteArrayList<>();
+    private List<Castle> castles = List.of();
 
-    private static final Map<Integer, Long> castleSiegeDate = new ConcurrentHashMap<>();
+    private final Int2LongMap castleSiegeDate = new Int2LongLinkedOpenHashMap();
 
     private static final int[] castleCirclets = {0, 6838, 6835, 6839, 6837, 6840, 6834, 6836, 8182, 8183};
 
@@ -87,10 +91,12 @@ public class CastleManager {
     }
 
     public int findNearestCastleIndex(WorldObject obj) {
+        WorldPartition.checkOwner();
         return findNearestCastleIndex(obj, Long.MAX_VALUE);
     }
 
     public int findNearestCastleIndex(WorldObject obj, long maxDistanceValue) {
+        WorldPartition.checkOwner();
         int index = getCastleIndex(obj);
         if (index < 0) {
             Castle castle;
@@ -114,6 +120,7 @@ public class CastleManager {
     }
 
     public Castle getCastleById(int castleId) {
+        WorldPartition.checkOwner();
         for (Castle temp : castles) {
             if (temp.getResidenceId() == castleId) {
                 return temp;
@@ -124,6 +131,7 @@ public class CastleManager {
     }
 
     public Castle getCastleByOwner(Clan clan) {
+        WorldPartition.checkOwner();
         if (clan == null) {
             return null;
         }
@@ -138,6 +146,7 @@ public class CastleManager {
     }
 
     public Castle getCastle(String name) {
+        WorldPartition.checkOwner();
         for (Castle temp : castles) {
             if (temp.getName().equalsIgnoreCase(name.trim())) {
                 return temp;
@@ -148,6 +157,7 @@ public class CastleManager {
     }
 
     public Castle getCastle(int x, int y, int z) {
+        WorldPartition.checkOwner();
         for (Castle temp : castles) {
             if (temp.checkIfInZone(x, y, z)) {
                 return temp;
@@ -158,10 +168,12 @@ public class CastleManager {
     }
 
     public Castle getCastle(WorldObject activeObject) {
+        WorldPartition.checkOwner();
         return getCastle(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public int getCastleIndex(int castleId) {
+        WorldPartition.checkOwner();
         Castle castle;
         for (int i = 0; i < castles.size(); i++) {
             castle = castles.get(i);
@@ -174,10 +186,12 @@ public class CastleManager {
     }
 
     public int getCastleIndex(WorldObject activeObject) {
+        WorldPartition.checkOwner();
         return getCastleIndex(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public int getCastleIndex(int x, int y, int z) {
+        WorldPartition.checkOwner();
         Castle castle;
         for (int i = 0; i < castles.size(); i++) {
             castle = castles.get(i);
@@ -190,10 +204,12 @@ public class CastleManager {
     }
 
     public List<Castle> getCastles() {
+        WorldPartition.checkOwner();
         return castles;
     }
 
     public boolean hasOwnedCastle() {
+        WorldPartition.checkOwner();
         boolean hasOwnedCastle = false;
         for (Castle castle : castles) {
             if (castle.getOwnerId() > 0) {
@@ -206,6 +222,7 @@ public class CastleManager {
     }
 
     public void validateTaxes(int sealStrifeOwner) {
+        WorldPartition.checkOwner();
         int maxTax;
         switch (sealStrifeOwner) {
             case SevenSigns.CABAL_DUSK: {
@@ -230,10 +247,12 @@ public class CastleManager {
     }
 
     public int getCirclet() {
+        WorldPartition.checkOwner();
         return getCircletByCastleId(1);
     }
 
     public int getCircletByCastleId(int castleId) {
+        WorldPartition.checkOwner();
         if ((castleId > 0) && (castleId < 10)) {
             return castleCirclets[castleId];
         }
@@ -242,6 +261,7 @@ public class CastleManager {
     }
 
     public void removeCirclet(Clan clan, int castleId) {
+        WorldPartition.checkOwner();
         try (Snapshot<ClanMember> members = ScratchBuffers.empty()) {
             clan.collectMembers(members);
             for (ClanMember member : members) {
@@ -251,6 +271,7 @@ public class CastleManager {
     }
 
     public void removeCirclet(ClanMember member, int castleId) {
+        WorldPartition.checkOwner();
         if (member == null) {
             return;
         }
@@ -288,6 +309,7 @@ public class CastleManager {
     }
 
     public void loadInstances() {
+        WorldPartition.checkOwner();
         try {
             // An owner clan deleted outside the game leaves its castle with the tax it set; the next owner starts at 0.
             stateRepository.resetTaxOfUnownedCastles();
@@ -295,27 +317,33 @@ public class CastleManager {
             log.warn("Could not reset the tax of unowned castles: {}", e.getMessage(), e);
         }
 
+        final List<Castle> loaded = new ArrayList<>();
         for (CastleTemplate template : CastleData.getInstance().getCastles()) {
-            castles.add(new Castle(template.id()));
+            loaded.add(new Castle(template.id()));
         }
+        castles = List.copyOf(loaded);
 
         log.info("Loaded {} castles", castles.size());
     }
 
     public void activateInstances() {
+        WorldPartition.checkOwner();
         for (Castle castle : castles) {
             castle.activateInstance();
         }
     }
 
     public void registerSiegeDate(int castleId, long siegeDate) {
+        WorldPartition.checkOwner();
         castleSiegeDate.put(castleId, siegeDate);
     }
 
     public int getSiegeDates(long siegeDate) {
+        WorldPartition.checkOwner();
         int count = 0;
-        for (long date : castleSiegeDate.values()) {
-            if (Math.abs(date - siegeDate) < 1000) {
+        final LongIterator dates = castleSiegeDate.values().iterator();
+        while (dates.hasNext()) {
+            if (Math.abs(dates.nextLong() - siegeDate) < 1000) {
                 count++;
             }
         }
@@ -327,6 +355,7 @@ public class CastleManager {
      * @return the stored state, or the initial state of a castle that has none yet
      */
     public CastleState findState(int castleId) {
+        WorldPartition.checkOwner();
         try {
             return stateRepository.findById(castleId).orElseGet(() -> initialState(castleId));
         } catch (DataAccessException e) {
@@ -339,12 +368,9 @@ public class CastleManager {
         return CastleState.builder().castleId(castleId).registrationOver(true).build();
     }
 
-    /**
-     * Makes the clan the owner and frees the castle it held before.
-     *
-     * @param clanId {@code 0} leaves the castle without an owner
-     */
+    /** Frees the castle the clan held before; {@code clanId} 0 leaves this castle without an owner. */
     public void saveOwner(int castleId, int clanId) {
+        WorldPartition.checkOwner();
         try {
             stateRepository.updateOwner(castleId, clanId);
         } catch (DataAccessException e) {
@@ -354,10 +380,12 @@ public class CastleManager {
 
     /** The treasury takes and gives adena: inside a move it commits with the holders on the other end. */
     public void saveTreasury(int castleId, long treasury) {
+        WorldPartition.checkOwner();
         LinkedRecord.write("castle treasury", castleId, () -> stateRepository.updateTreasury(castleId, treasury));
     }
 
     public void saveTaxPercent(int castleId, int taxPercent) {
+        WorldPartition.checkOwner();
         try {
             stateRepository.updateTaxPercent(castleId, taxPercent);
         } catch (DataAccessException e) {
@@ -366,6 +394,7 @@ public class CastleManager {
     }
 
     public void saveShowNpcCrest(int castleId, boolean showNpcCrest) {
+        WorldPartition.checkOwner();
         try {
             stateRepository.updateShowNpcCrest(castleId, showNpcCrest);
         } catch (DataAccessException e) {
@@ -374,6 +403,7 @@ public class CastleManager {
     }
 
     public void saveTicketBuyCount(int castleId, int ticketBuyCount) {
+        WorldPartition.checkOwner();
         try {
             stateRepository.updateTicketBuyCount(castleId, ticketBuyCount);
         } catch (DataAccessException e) {
@@ -386,6 +416,7 @@ public class CastleManager {
      * @param registrationEndDate epoch milliseconds
      */
     public void saveSiegeSchedule(int castleId, long siegeDate, long registrationEndDate, boolean registrationOver) {
+        WorldPartition.checkOwner();
         try {
             stateRepository.updateSiegeSchedule(
                     castleId, instantOrNull(siegeDate), instantOrNull(registrationEndDate), registrationOver);
@@ -395,6 +426,7 @@ public class CastleManager {
     }
 
     public List<ResidenceFunction> findFunctions(int castleId) {
+        WorldPartition.checkOwner();
         try {
             return functionRepository.findByCastle(castleId);
         } catch (DataAccessException e) {
@@ -404,6 +436,7 @@ public class CastleManager {
     }
 
     public void saveFunction(int castleId, ResidenceFunction function) {
+        WorldPartition.checkOwner();
         try {
             functionRepository.save(castleId, function);
         } catch (DataAccessException e) {
@@ -412,6 +445,7 @@ public class CastleManager {
     }
 
     public void deleteFunction(int castleId, int functionType) {
+        WorldPartition.checkOwner();
         try {
             functionRepository.delete(castleId, functionType);
         } catch (DataAccessException e) {
@@ -420,6 +454,7 @@ public class CastleManager {
     }
 
     public List<CastleDoorUpgrade> findDoorUpgrades(int castleId) {
+        WorldPartition.checkOwner();
         try {
             return doorUpgradeRepository.findByCastle(castleId);
         } catch (DataAccessException e) {
@@ -429,6 +464,7 @@ public class CastleManager {
     }
 
     public void saveDoorUpgrade(int castleId, CastleDoorUpgrade upgrade) {
+        WorldPartition.checkOwner();
         try {
             doorUpgradeRepository.save(castleId, upgrade);
         } catch (DataAccessException e) {
@@ -437,6 +473,7 @@ public class CastleManager {
     }
 
     public void deleteDoorUpgrades(int castleId) {
+        WorldPartition.checkOwner();
         try {
             doorUpgradeRepository.deleteByCastle(castleId);
         } catch (DataAccessException e) {
@@ -446,6 +483,7 @@ public class CastleManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static CastleManager getInstance() {
+        WorldPartition.checkOwner();
         final CastleManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CastleManager is used before the Spring context created it.");

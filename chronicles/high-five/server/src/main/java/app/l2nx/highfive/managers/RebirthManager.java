@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -40,6 +41,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMaps;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,7 +55,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -68,10 +74,11 @@ import org.w3c.dom.NodeList;
  */
 @Slf4j
 @Component
+@SingleWriter
 public final class RebirthManager {
-    private static volatile RebirthManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static RebirthManager instance;
 
-    // Constants.
     private static final int SKILLS_PER_ROW = 3;
     private static final int SKILL_ICON_PADDING_THRESHOLD = 1000;
 
@@ -79,23 +86,20 @@ public final class RebirthManager {
 
     private static final String CLASS_LIST_FILE = "data/stats/players/classList.xml";
 
-    private static final Map<Integer, Integer> ROOT_CLASS_IDS = new ConcurrentHashMap<>();
-    private static volatile boolean ROOT_CLASS_IDS_LOADED = false;
+    private Int2IntMap rootClassIds = Int2IntMaps.EMPTY_MAP;
 
-    // Operation guards.
-    private static final Set<Integer> REBIRTH_OPERATIONS_IN_PROGRESS = ConcurrentHashMap.newKeySet();
-    private static final Set<Integer> REBIRTH_SKILL_OPERATIONS_IN_PROGRESS = ConcurrentHashMap.newKeySet();
+    private final IntSet rebirthOperationsInProgress = new IntOpenHashSet();
+    private final IntSet rebirthSkillOperationsInProgress = new IntOpenHashSet();
 
     public RebirthManager() {
         instance = this;
     }
 
-    /**
-     * Checks whether the skill belongs to the root starting class skill tree of the player.
-     * @param player
-     * @param skill
-     * @return {@code true} if the skill belongs to the starting class tree.
-     */
+    public void load() {
+        WorldPartition.checkOwner();
+        rootClassIds = loadRootClassIds();
+    }
+
     private boolean isStartingClassSkill(Player player, Skill skill) {
         if ((player == null) || (skill == null)) {
             return false;
@@ -110,12 +114,6 @@ public final class RebirthManager {
         return isSkillInTree(skill, SkillTreeData.getInstance().getCompleteClassSkillTree(rootClass));
     }
 
-    /**
-     * Returns {@code true} if the skill belongs to the transfer skill tree of the player base class.
-     * @param player
-     * @param skill
-     * @return {@code true} if the skill belongs to the transfer skill tree.
-     */
     private boolean isTransferSkill(Player player, Skill skill) {
         if ((player == null) || (skill == null)) {
             return false;
@@ -129,84 +127,38 @@ public final class RebirthManager {
         return isSkillInTree(skill, SkillTreeData.getInstance().getTransferSkillTree(playerClass));
     }
 
-    /**
-     * Checks if a skill belongs to the fishing skill tree.
-     * @param skill
-     * @return {@code true} if the skill belongs to the fishing skill tree.
-     */
     private boolean isFishingSkill(Skill skill) {
         return isSkillInTree(skill, SkillTreeData.getInstance().getFishingSkillTree());
     }
 
-    /**
-     * Checks if a skill belongs to the noble skill tree.
-     * @param skill
-     * @return {@code true} if the skill belongs to the noble skill tree.
-     */
     private boolean isNobleSkill(Skill skill) {
         return isSkillInTree(skill, SkillTreeData.getInstance().getNobleSkillTree());
     }
 
-    /**
-     * Checks if a skill belongs to the hero skill tree.
-     * @param skill
-     * @return {@code true} if the skill belongs to the hero skill tree.
-     */
     private boolean isHeroSkill(Skill skill) {
         return isSkillInTree(skill, SkillTreeData.getInstance().getHeroSkillTree());
     }
 
-    /**
-     * Checks if a skill belongs to the clan skill tree.
-     * @param skill
-     * @return {@code true} if the skill belongs to the clan skill tree.
-     */
     private boolean isClanSkill(Skill skill) {
         return isSkillInTree(skill, SkillTreeData.getInstance().getPledgeSkillTree());
     }
 
-    /**
-     * Checks if a skill belongs to the collect skill tree.
-     * @param skill
-     * @return {@code true} if the skill belongs to the collect skill tree.
-     */
     private boolean isCollectSkill(Skill skill) {
         return isSkillInTree(skill, SkillTreeData.getInstance().getCollectSkillTree());
     }
 
-    /**
-     * Checks if a skill belongs to the subclass skill tree.
-     * @param skill
-     * @return {@code true} if the skill belongs to the subclass skill tree.
-     */
     private boolean isSubClassSkill(Skill skill) {
         return isSkillInTree(skill, SkillTreeData.getInstance().getSubClassSkillTree());
     }
 
-    /**
-     * Checks if a skill belongs to the sub-pledge skill tree.
-     * @param skill
-     * @return {@code true} if the skill belongs to the sub-pledge skill tree.
-     */
     private boolean isSubPledgeSkill(Skill skill) {
         return isSkillInTree(skill, SkillTreeData.getInstance().getSubPledgeSkillTree());
     }
 
-    /**
-     * Checks if a skill belongs to the transform skill tree.
-     * @param skill
-     * @return {@code true} if the skill belongs to the transform skill tree.
-     */
     private boolean isTransformSkill(Skill skill) {
         return isSkillInTree(skill, SkillTreeData.getInstance().getTransformSkillTree());
     }
 
-    /**
-     * Checks whether a skill is protected by any configured group.
-     * @param player
-     * @param skill
-     * @return {@code true} if the skill is protected.
-     */
     private boolean isProtectedByGroup(Player player, Skill skill) {
         if ((player == null) || (skill == null)) {
             return false;
@@ -279,11 +231,6 @@ public final class RebirthManager {
         return false;
     }
 
-    /**
-     * Resolves the ExShowScreenMessage position id from configuration.
-     * @param position
-     * @return The screen message position id.
-     */
     private int getScreenMessagePosition(String position) {
         if (position == null) {
             return 2;
@@ -318,14 +265,6 @@ public final class RebirthManager {
         }
     }
 
-    /**
-     * Builds the HTML fragment with already acquired rebirth skills.
-     * @param player
-     * @param selectedSkills
-     * @param skillDefinitionMap
-     * @param showResetButton
-     * @return The HTML fragment.
-     */
     private String buildAcquiredSkillsHtml(
             Player player,
             List<Integer> selectedSkills,
@@ -399,23 +338,12 @@ public final class RebirthManager {
         return htmlBuilder.toString();
     }
 
-    /**
-     * Returns the configured skill pool for the player's class type.
-     * @param player
-     * @return The configured skill pool.
-     */
     private List<String> getSkillPool(Player player) {
         return player.getPlayerClass().isMage()
                 ? RebirthConfig.REBIRTH_MAGE_SKILLS
                 : RebirthConfig.REBIRTH_FIGHTER_SKILLS;
     }
 
-    /**
-     * Creates a skill definition lookup map indexed by skill id.
-     * @param skillDefinitions
-     * @param player
-     * @return The indexed skill definition map.
-     */
     private Map<Integer, String> createSkillDefinitionMap(List<String> skillDefinitions, Player player) {
         final Map<Integer, String> skillDefinitionMap = new HashMap<>();
         for (String definition : skillDefinitions) {
@@ -445,21 +373,10 @@ public final class RebirthManager {
         return skillDefinitionMap;
     }
 
-    /**
-     * Creates a skill membership set from the persisted selected skill list.
-     * @param skills
-     * @return The indexed skill set.
-     */
     private Set<Integer> createSkillSet(List<Integer> skills) {
         return new HashSet<>(skills);
     }
 
-    /**
-     * Loads and sanitizes selected skills against current configuration.
-     * @param player
-     * @param skillDefinitionMap
-     * @return The validated selected skills list.
-     */
     private List<Integer> loadValidatedSelectedSkills(Player player, Map<Integer, String> skillDefinitionMap) {
         return validatedSelectedSkills(player, skillDefinitionMap, getSelectedSkills(player));
     }
@@ -492,21 +409,11 @@ public final class RebirthManager {
         return validSkills;
     }
 
-    /**
-     * Returns the configured skill definition for a skill id.
-     * @param skillDefinitionMap
-     * @param skillId
-     * @return The skill definition, or {@code null} if not found.
-     */
     private String getSkillDefinition(Map<Integer, String> skillDefinitionMap, int skillId) {
         return skillDefinitionMap.get(Integer.valueOf(skillId));
     }
 
-    /**
-     * Extracts the skill id from a configured skill definition.
-     * @param definition
-     * @return The configured skill id, or {@code 0} if invalid.
-     */
+    /** Returns {@code 0} when the definition is malformed. */
     private int getSkillId(String definition) {
         final String[] parts = definition.split(",");
         if (parts.length < 2) {
@@ -521,11 +428,7 @@ public final class RebirthManager {
         }
     }
 
-    /**
-     * Extracts the skill level from a configured skill definition.
-     * @param definition
-     * @return The configured skill level, or {@code 1} if invalid.
-     */
+    /** Returns {@code 1} when the definition is malformed. */
     private int getSkillLevel(String definition) {
         final String[] parts = definition.split(",");
         if (parts.length < 2) {
@@ -540,11 +443,7 @@ public final class RebirthManager {
         }
     }
 
-    /**
-     * Extracts the skill token cost from a configured skill definition.
-     * @param definition
-     * @return The configured skill cost, or {@code 1} if invalid.
-     */
+    /** Returns {@code 1} when the definition is malformed. */
     private int getSkillCost(String definition) {
         final String[] parts = definition.split(",");
         if (parts.length < 3) {
@@ -559,11 +458,6 @@ public final class RebirthManager {
         }
     }
 
-    /**
-     * Calculates the token refund amount for a skill reset.
-     * @param itemCost
-     * @return The refund amount.
-     */
     private int getRefundAmount(int itemCost) {
         switch (RebirthConfig.REBIRTH_SKILL_REFUND_MODE) {
             case "FULL":
@@ -575,23 +469,13 @@ public final class RebirthManager {
         }
     }
 
-    /**
-     * Returns the player inventory count for a specific item.
-     * @param player
-     * @param itemId
-     * @return The available item count.
-     */
     private long getItemCount(Player player, int itemId) {
         final Item item = player.getInventory().getItemByItemId(itemId);
         return item != null ? item.getCount() : 0;
     }
 
-    /**
-     * Displays the rebirth skill selection window.
-     * @param player
-     * @param objectId
-     */
     public void displaySkillSelectionWindow(Player player, int objectId) {
+        WorldPartition.checkOwner();
         final int rebirthCount = getRebirthLevel(player);
         if (rebirthCount <= 0) {
             player.sendMessage("You must perform at least one Rebirth before selecting skills.");
@@ -694,13 +578,8 @@ public final class RebirthManager {
         player.sendPacket(html);
     }
 
-    /**
-     * Displays the rebirth skill preview window for a specific skill.
-     * @param player
-     * @param objectId
-     * @param skillId
-     */
     public void displaySkillPreviewWindow(Player player, int objectId, int skillId) {
+        WorldPartition.checkOwner();
         final List<String> skillDefinitions = getSkillPool(player);
         final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(skillDefinitions, player);
         final List<Integer> savedSkills = loadValidatedSelectedSkills(player, skillDefinitionMap);
@@ -710,27 +589,18 @@ public final class RebirthManager {
                 player, objectId, skillId, skillDefinitionMap, savedSkills, savedSkillSet, rebirthCount);
     }
 
-    /**
-     * Displays the rebirth main window.
-     * @param player
-     * @param objectId
-     */
     public void displayMainWindow(Player player, int objectId) {
+        WorldPartition.checkOwner();
         final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(getSkillPool(player), player);
         final List<Integer> selectedSkills = loadValidatedSelectedSkills(player, skillDefinitionMap);
         final int currentRebirthCount = getRebirthLevel(player);
         displayMainWindow(player, objectId, selectedSkills, currentRebirthCount, skillDefinitionMap);
     }
 
-    /**
-     * Acquires and persists a rebirth skill for the player.
-     * @param player
-     * @param objectId
-     * @param skillId
-     */
     public void acquireRebirthSkill(Player player, int objectId, int skillId) {
+        WorldPartition.checkOwner();
         final int playerId = player.getObjectId();
-        if (!REBIRTH_SKILL_OPERATIONS_IN_PROGRESS.add(Integer.valueOf(playerId))) {
+        if (!rebirthSkillOperationsInProgress.add(playerId)) {
             player.sendMessage(REBIRTH_BUSY_MESSAGE);
             return;
         }
@@ -781,19 +651,14 @@ public final class RebirthManager {
             player.sendMessage("Rebirth skill purchased successfully.");
             displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
         } finally {
-            REBIRTH_SKILL_OPERATIONS_IN_PROGRESS.remove(Integer.valueOf(playerId));
+            rebirthSkillOperationsInProgress.remove(playerId);
         }
     }
 
-    /**
-     * Resets a previously acquired rebirth skill.
-     * @param player
-     * @param objectId
-     * @param skillId
-     */
     public void resetRebirthSkill(Player player, int objectId, int skillId) {
+        WorldPartition.checkOwner();
         final int playerId = player.getObjectId();
-        if (!REBIRTH_SKILL_OPERATIONS_IN_PROGRESS.add(Integer.valueOf(playerId))) {
+        if (!rebirthSkillOperationsInProgress.add(playerId)) {
             player.sendMessage(REBIRTH_BUSY_MESSAGE);
             return;
         }
@@ -849,17 +714,14 @@ public final class RebirthManager {
 
             displayMainWindow(player, objectId, savedSkills, rebirthCount, skillDefinitionMap);
         } finally {
-            REBIRTH_SKILL_OPERATIONS_IN_PROGRESS.remove(Integer.valueOf(playerId));
+            rebirthSkillOperationsInProgress.remove(playerId);
         }
     }
 
-    /**
-     * Validates and processes a rebirth request.
-     * @param player
-     */
     public void requestRebirth(Player player) {
+        WorldPartition.checkOwner();
         final int playerId = player.getObjectId();
-        if (!REBIRTH_OPERATIONS_IN_PROGRESS.add(Integer.valueOf(playerId))) {
+        if (!rebirthOperationsInProgress.add(playerId)) {
             player.sendMessage(REBIRTH_BUSY_MESSAGE);
             return;
         }
@@ -896,22 +758,16 @@ public final class RebirthManager {
 
             grantRebirth(player, currentRebirthCount + 1);
         } finally {
-            REBIRTH_OPERATIONS_IN_PROGRESS.remove(Integer.valueOf(playerId));
+            rebirthOperationsInProgress.remove(playerId);
         }
     }
 
-    /**
-     * Applies the rebirth state change and updates the character.
-     * @param player
-     * @param newCount
-     */
     private void grantRebirth(Player player, int newCount) {
         final int playerId = player.getObjectId();
         final String playerName = player.getName();
         player.setRebirthCount(newCount);
 
         try {
-            // Critical player mutation step.
             final long currentExp = player.getExp();
             final long targetExp = ExperienceData.getInstance().getExpForLevel(1);
             if (currentExp > targetExp) {
@@ -953,7 +809,6 @@ public final class RebirthManager {
         }
 
         try {
-            // Post-commit section.
             final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(getSkillPool(player), player);
             final List<Integer> selectedSkills = loadValidatedSelectedSkills(player, skillDefinitionMap);
             grantRewardTokens(player);
@@ -976,12 +831,7 @@ public final class RebirthManager {
         }
     }
 
-    /**
-     * Checks whether the skill exists in the specified skill tree regardless of numeric key type.
-     * @param skill
-     * @param tree
-     * @return {@code true} if the skill exists in the tree.
-     */
+    /** Matches the tree key whatever its numeric type. */
     private boolean isSkillInTree(Skill skill, Map<?, ?> tree) {
         if ((skill == null) || (tree == null) || tree.isEmpty()) {
             return false;
@@ -991,17 +841,9 @@ public final class RebirthManager {
         return tree.containsKey(Integer.valueOf((int) skillHashCode)) || tree.containsKey(Long.valueOf(skillHashCode));
     }
 
-    /**
-     * Returns the root class id for the specified class id using classList.xml.
-     * @param classId
-     * @return the resolved root class id.
-     */
     private int getRootClassId(int classId) {
-        ensureRootClassIdsLoaded();
-
-        final Integer rootClassId = ROOT_CLASS_IDS.get(Integer.valueOf(classId));
-        if (rootClassId != null) {
-            return rootClassId.intValue();
+        if (rootClassIds.containsKey(classId)) {
+            return rootClassIds.get(classId);
         }
 
         final PlayerClass playerClass = PlayerClass.getPlayerClass(classId);
@@ -1011,33 +853,14 @@ public final class RebirthManager {
         return classId;
     }
 
-    /**
-     * Loads root class ids from classList.xml once.
-     */
-    private void ensureRootClassIdsLoaded() {
-        if (ROOT_CLASS_IDS_LOADED) {
-            return;
-        }
-
-        synchronized (ROOT_CLASS_IDS) {
-            if (ROOT_CLASS_IDS_LOADED) {
-                return;
-            }
-
-            loadRootClassIds();
-            ROOT_CLASS_IDS_LOADED = true;
-        }
-    }
-
-    /**
-     * Parses classList.xml and caches classId -> rootClassId mappings.
-     */
-    private void loadRootClassIds() {
+    private Int2IntMap loadRootClassIds() {
         final File file = new File(CLASS_LIST_FILE);
         if (!file.exists()) {
             log.warn("Rebirth class list file not found: {}", CLASS_LIST_FILE);
-            return;
+            return Int2IntMaps.EMPTY_MAP;
         }
+
+        final Int2IntMap loaded = new Int2IntLinkedOpenHashMap();
 
         final Map<Integer, Integer> parentClassIds = new HashMap<>();
         try {
@@ -1056,19 +879,15 @@ public final class RebirthManager {
             }
 
             for (Integer classId : parentClassIds.keySet()) {
-                ROOT_CLASS_IDS.put(classId, Integer.valueOf(resolveRootClassId(classId.intValue(), parentClassIds)));
+                loaded.put(classId.intValue(), resolveRootClassId(classId.intValue(), parentClassIds));
             }
         } catch (Exception e) {
             log.warn("Failed to parse rebirth class list file: {}", CLASS_LIST_FILE, e);
         }
+
+        return Int2IntMaps.unmodifiable(loaded);
     }
 
-    /**
-     * Resolves the root class id by walking parentClassId values.
-     * @param classId
-     * @param parentClassIds
-     * @return the resolved root class id.
-     */
     private int resolveRootClassId(int classId, Map<Integer, Integer> parentClassIds) {
         int currentClassId = classId;
         final Set<Integer> visited = new HashSet<>();
@@ -1082,13 +901,6 @@ public final class RebirthManager {
         return classId;
     }
 
-    /**
-     * Parses an integer XML attribute from the specified node.
-     * @param node
-     * @param attributeName
-     * @param defaultValue
-     * @return the parsed attribute value, or the default value if unavailable.
-     */
     private int parseIntAttribute(Node node, String attributeName, int defaultValue) {
         if ((node == null)
                 || (node.getAttributes() == null)
@@ -1109,10 +921,6 @@ public final class RebirthManager {
         }
     }
 
-    /**
-     * Grants configured rebirth reward tokens.
-     * @param player
-     */
     private void grantRewardTokens(Player player) {
         if ((RebirthConfig.REBIRTH_REWARD_ITEM_ID <= 0) || (RebirthConfig.REBIRTH_REWARD_ITEM_AMOUNT <= 0)) {
             return;
@@ -1127,11 +935,6 @@ public final class RebirthManager {
         player.sendMessage("You received " + RebirthConfig.REBIRTH_REWARD_ITEM_AMOUNT + " rebirth token(s).");
     }
 
-    /**
-     * Displays configured congratulations effects and announcements.
-     * @param player
-     * @param rebirthCount
-     */
     private void displayCongrats(Player player, int rebirthCount) {
         if (RebirthConfig.REBIRTH_FINISH_SOCIAL_ID > 0) {
             player.broadcastPacket(new SocialAction(player.getObjectId(), RebirthConfig.REBIRTH_FINISH_SOCIAL_ID));
@@ -1168,24 +971,14 @@ public final class RebirthManager {
         player.sendMessage("Congratulations " + player.getName() + "! You have been Reborn!");
     }
 
-    /**
-     * Routes the player to the post-rebirth UI flow.
-     * @param player
-     * @param selectedSkills
-     * @param rebirthCount
-     * @param skillDefinitionMap
-     */
     private void routePostRebirthUi(
             Player player, List<Integer> selectedSkills, int rebirthCount, Map<Integer, String> skillDefinitionMap) {
         displayMainWindow(player, 0, selectedSkills, rebirthCount, skillDefinitionMap);
         player.sendMessage("Use your rebirth tokens to purchase skills.");
     }
 
-    /**
-     * Plays configured skill selection visual effects.
-     * @param player
-     */
     public void playRebirthSelectFx(Player player) {
+        WorldPartition.checkOwner();
         if (RebirthConfig.REBIRTH_SELECT_SOCIAL_ID > 0) {
             player.broadcastPacket(new SocialAction(player.getObjectId(), RebirthConfig.REBIRTH_SELECT_SOCIAL_ID));
         }
@@ -1200,15 +993,6 @@ public final class RebirthManager {
         }
     }
 
-    /**
-     * Consumes an item amount from the player inventory.
-     * @param player
-     * @param itemId
-     * @param amount
-     * @param processType
-     * @param reason
-     * @return {@code true} if the item was consumed, {@code false} otherwise.
-     */
     private boolean consumeItem(Player player, int itemId, long amount, ItemProcessType processType, String reason) {
         if ((player == null) || (itemId <= 0) || (amount <= 0) || (amount > Integer.MAX_VALUE)) {
             log.warn(
@@ -1233,26 +1017,18 @@ public final class RebirthManager {
         return player.getInventory().destroyItem(processType, item, amount, player, null) != null;
     }
 
-    /**
-     * Grants all selected rebirth skills.
-     * @param player
-     */
     public void grantRebirthSkills(Player player) {
+        WorldPartition.checkOwner();
         grantRebirthSkills(player, getSelectedSkills(player));
     }
 
     public void grantRebirthSkills(Player player, List<Integer> storedSkillIds) {
+        WorldPartition.checkOwner();
         final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(getSkillPool(player), player);
         grantRebirthSkills(
                 player, skillDefinitionMap, validatedSelectedSkills(player, skillDefinitionMap, storedSkillIds));
     }
 
-    /**
-     * Grants all selected rebirth skills.
-     * @param player
-     * @param skillDefinitionMap
-     * @param selectedSkills
-     */
     private void grantRebirthSkills(
             Player player, Map<Integer, String> skillDefinitionMap, List<Integer> selectedSkills) {
         if (!RebirthConfig.REBIRTH_INHERIT_SKILLS_TO_SUBCLASSES && (player.getClassIndex() > 0)) {
@@ -1287,33 +1063,21 @@ public final class RebirthManager {
         player.sendSkillList();
     }
 
-    /**
-     * Returns the current player rebirth level.
-     * @param player
-     * @return The current rebirth count.
-     */
     public int getRebirthLevel(Player player) {
+        WorldPartition.checkOwner();
         return player.getRebirthCount();
     }
 
     public List<Integer> getSelectedSkills(Player player) {
+        WorldPartition.checkOwner();
         return new ArrayList<>(player.getRebirthSkillIds());
     }
 
     public void saveSelectedSkills(Player player, List<Integer> skills) {
+        WorldPartition.checkOwner();
         player.setRebirthSkillIds(skills);
     }
 
-    /**
-     * Displays the rebirth skill preview window for a specific skill.
-     * @param player
-     * @param objectId
-     * @param skillId
-     * @param skillDefinitionMap
-     * @param savedSkills
-     * @param savedSkillSet
-     * @param rebirthCount
-     */
     private void displaySkillPreviewWindow(
             Player player,
             int objectId,
@@ -1416,14 +1180,6 @@ public final class RebirthManager {
         player.sendPacket(html);
     }
 
-    /**
-     * Displays the rebirth main window.
-     * @param player
-     * @param objectId
-     * @param selectedSkills
-     * @param rebirthCount
-     * @param skillDefinitionMap
-     */
     private void displayMainWindow(
             Player player,
             int objectId,
@@ -1455,6 +1211,7 @@ public final class RebirthManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static RebirthManager getInstance() {
+        WorldPartition.checkOwner();
         final RebirthManager current = instance;
         if (current == null) {
             throw new IllegalStateException("RebirthManager is used before the Spring context created it.");

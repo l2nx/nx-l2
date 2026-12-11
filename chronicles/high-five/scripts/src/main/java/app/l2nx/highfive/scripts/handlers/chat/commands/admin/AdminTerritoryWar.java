@@ -118,15 +118,14 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
             TerritoryWarManager.getInstance().setTWStartTimeInMillis(ClockBridge.wallMillis());
         } else if (command.equalsIgnoreCase("admin_territory_war_end")) {
             TerritoryWarManager.getInstance()
-                    .setTWStartTimeInMillis(ClockBridge.wallMillis() - TerritoryWarManager.WARLENGTH);
+                    .setTWStartTimeInMillis(ClockBridge.wallMillis()
+                            - TerritoryWarManager.getInstance().getWarLength());
         } else if (command.equalsIgnoreCase("admin_territory_wards_list")) {
-            // build beginning of html page
             final NpcHtmlMessage npcHtmlMessage = new NpcHtmlMessage(0, 1);
             final StringBuilder sb = new StringBuilder();
             sb.append(
                     "<html><title>Territory War</title><body><br><center><font color=\"LEVEL\">Active Wards List:</font></center>");
 
-            // get,build & send current Wards list
             if (TerritoryWarManager.getInstance().isTWInProgress()) {
                 final Collection<TerritoryWard> territoryWardList =
                         TerritoryWarManager.getInstance().getAllTerritoryWards();

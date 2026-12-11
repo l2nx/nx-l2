@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -37,52 +38,47 @@ import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Properties;
 import java.util.StringTokenizer;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@SingleWriter
 public class FortSiegeManager {
-    private static volatile FortSiegeManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static FortSiegeManager instance;
 
     private static final String FORTSIEGE_CONFIG_FILE = "./config/FortSiege.ini";
 
-    @Getter
-    private int attackerMaxClans = 500; // Max number of clans.
+    private int attackerMaxClans = 500;
 
-    // Fort Siege settings
-    private Map<Integer, List<FortSpawnHolder>> commanderSpawnList;
-    private Map<Integer, List<CombatFlag>> flagList;
-    private boolean justToTerritory = true; // Changeable in fortsiege.properties
+    private Int2ObjectMap<List<FortSpawnHolder>> commanderSpawnList;
+    private Int2ObjectMap<List<CombatFlag>> flagList;
+    private boolean justToTerritory = true;
 
-    @Getter
-    private int flagMaxCount = 1; // Changeable in fortsiege.properties
+    private int flagMaxCount = 1;
 
-    @Getter
-    private int siegeClanMinLevel = 4; // Changeable in fortsiege.properties
+    private int siegeClanMinLevel = 4;
 
-    @Getter
-    private int siegeLength = 60; // Time in minute. Changeable in fortsiege.properties.
+    private int siegeLength = 60; // minutes
 
-    @Getter
-    private int countDownLength = 10; // Time in minute. Changeable in fortsiege.properties.
+    private int countDownLength = 10; // minutes
 
-    @Getter
-    private int suspiciousMerchantRespawnDelay = 180; // Time in minute. Changeable in fortsiege.properties.
+    private int suspiciousMerchantRespawnDelay = 180; // minutes
 
-    @Getter
     private final List<FortSiege> sieges = new ArrayList<>();
 
     private final FortSiegeClanRepository siegeClanRepository;
@@ -93,16 +89,13 @@ public class FortSiegeManager {
     }
 
     public void addSiegeSkills(Player character) {
+        WorldPartition.checkOwner();
         character.addSkill(CommonSkill.SEAL_OF_RULER.getSkill(), false);
         character.addSkill(CommonSkill.BUILD_HEADQUARTERS.getSkill(), false);
     }
 
-    /**
-     * @param clan The Clan of the player
-     * @param fortid
-     * @return true if the clan is registered or owner of a fort
-     */
     public boolean checkIsRegistered(Clan clan, int fortid) {
+        WorldPartition.checkOwner();
         if (clan == null) {
             return false;
         }
@@ -116,11 +109,13 @@ public class FortSiegeManager {
     }
 
     public void removeSiegeSkills(Player character) {
+        WorldPartition.checkOwner();
         character.removeSkill(CommonSkill.SEAL_OF_RULER.getSkill());
         character.removeSkill(CommonSkill.BUILD_HEADQUARTERS.getSkill());
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         final Properties siegeSettings = new Properties();
         final File file = new File(FORTSIEGE_CONFIG_FILE);
         try (InputStream is = new FileInputStream(file)) {
@@ -129,7 +124,6 @@ public class FortSiegeManager {
             log.warn("Error while loading Fort Siege Manager settings!", e);
         }
 
-        // Siege setting
         justToTerritory = Boolean.parseBoolean(siegeSettings.getProperty("JustToTerritory", "true"));
         attackerMaxClans = Integer.decode(siegeSettings.getProperty("AttackerMaxClans", "500"));
         flagMaxCount = Integer.decode(siegeSettings.getProperty("MaxFlags", "1"));
@@ -139,9 +133,8 @@ public class FortSiegeManager {
         suspiciousMerchantRespawnDelay =
                 Integer.decode(siegeSettings.getProperty("SuspiciousMerchantRespawnDelay", "180"));
 
-        // Siege spawns settings
-        commanderSpawnList = new ConcurrentHashMap<>();
-        flagList = new ConcurrentHashMap<>();
+        final Int2ObjectMap<List<FortSpawnHolder>> loadedCommanderSpawns = new Int2ObjectLinkedOpenHashMap<>();
+        final Int2ObjectMap<List<CombatFlag>> loadedFlags = new Int2ObjectLinkedOpenHashMap<>();
         for (Fort fort : FortManager.getInstance().getForts()) {
             final List<FortSpawnHolder> commanderSpawns = new ArrayList<>();
             final List<CombatFlag> flagSpawns = new ArrayList<>();
@@ -166,7 +159,7 @@ public class FortSiegeManager {
                 }
             }
 
-            commanderSpawnList.put(fort.getResidenceId(), commanderSpawns);
+            loadedCommanderSpawns.put(fort.getResidenceId(), List.copyOf(commanderSpawns));
 
             for (int i = 1; i < 4; i++) {
                 final String _spawnParams =
@@ -188,27 +181,70 @@ public class FortSiegeManager {
                 }
             }
 
-            flagList.put(fort.getResidenceId(), flagSpawns);
+            loadedFlags.put(fort.getResidenceId(), List.copyOf(flagSpawns));
         }
+
+        commanderSpawnList = Int2ObjectMaps.unmodifiable(loadedCommanderSpawns);
+        flagList = Int2ObjectMaps.unmodifiable(loadedFlags);
+    }
+
+    public int getAttackerMaxClans() {
+        WorldPartition.checkOwner();
+        return attackerMaxClans;
+    }
+
+    public int getFlagMaxCount() {
+        WorldPartition.checkOwner();
+        return flagMaxCount;
+    }
+
+    public int getSiegeClanMinLevel() {
+        WorldPartition.checkOwner();
+        return siegeClanMinLevel;
+    }
+
+    public int getSiegeLength() {
+        WorldPartition.checkOwner();
+        return siegeLength;
+    }
+
+    public int getCountDownLength() {
+        WorldPartition.checkOwner();
+        return countDownLength;
+    }
+
+    public int getSuspiciousMerchantRespawnDelay() {
+        WorldPartition.checkOwner();
+        return suspiciousMerchantRespawnDelay;
+    }
+
+    public List<FortSiege> getSieges() {
+        WorldPartition.checkOwner();
+        return List.copyOf(sieges);
     }
 
     public List<FortSpawnHolder> getCommanderSpawnList(int fortId) {
+        WorldPartition.checkOwner();
         return commanderSpawnList.get(fortId);
     }
 
     public List<CombatFlag> getFlagList(int fortId) {
+        WorldPartition.checkOwner();
         return flagList.get(fortId);
     }
 
     public boolean canRegisterJustTerritory() {
+        WorldPartition.checkOwner();
         return justToTerritory;
     }
 
     public FortSiege getSiege(WorldObject activeObject) {
+        WorldPartition.checkOwner();
         return getSiege(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public FortSiege getSiege(int x, int y, int z) {
+        WorldPartition.checkOwner();
         for (Fort fort : FortManager.getInstance().getForts()) {
             if (fort.getSiege().checkIfInZone(x, y, z)) {
                 return fort.getSiege();
@@ -219,14 +255,17 @@ public class FortSiegeManager {
     }
 
     public void addSiege(FortSiege fortSiege) {
+        WorldPartition.checkOwner();
         sieges.add(fortSiege);
     }
 
     public boolean isCombat(int itemId) {
+        WorldPartition.checkOwner();
         return itemId == 9819;
     }
 
     public boolean activateCombatFlag(Player player, Item item) {
+        WorldPartition.checkOwner();
         if (!checkIfCanPickup(player)) {
             return false;
         }
@@ -243,6 +282,7 @@ public class FortSiegeManager {
     }
 
     public boolean checkIfCanPickup(Player player) {
+        WorldPartition.checkOwner();
         if (player.isCombatFlagEquipped()) {
             return false;
         }
@@ -269,6 +309,7 @@ public class FortSiegeManager {
     }
 
     public void dropCombatFlag(Player player, int fortId) {
+        WorldPartition.checkOwner();
         final Fort fort = FortManager.getInstance().getFortById(fortId);
         for (CombatFlag cf : flagList.get(fort.getResidenceId())) {
             if (cf.getPlayerObjectId() == player.getObjectId()) {
@@ -281,6 +322,7 @@ public class FortSiegeManager {
     }
 
     public List<Integer> findSiegeClanIds(int fortId) {
+        WorldPartition.checkOwner();
         try {
             return siegeClanRepository.findClanIdsByFort(fortId);
         } catch (DataAccessException e) {
@@ -290,6 +332,7 @@ public class FortSiegeManager {
     }
 
     public boolean saveSiegeClan(int fortId, int clanId) {
+        WorldPartition.checkOwner();
         try {
             siegeClanRepository.insert(fortId, clanId);
             return true;
@@ -300,6 +343,7 @@ public class FortSiegeManager {
     }
 
     public void deleteSiegeClan(int fortId, int clanId) {
+        WorldPartition.checkOwner();
         try {
             siegeClanRepository.delete(fortId, clanId);
         } catch (DataAccessException e) {
@@ -308,6 +352,7 @@ public class FortSiegeManager {
     }
 
     public void deleteSiegeClans(int fortId, int clanId) {
+        WorldPartition.checkOwner();
         try {
             siegeClanRepository.deleteByFort(fortId);
             if (clanId > 0) {
@@ -320,6 +365,7 @@ public class FortSiegeManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static FortSiegeManager getInstance() {
+        WorldPartition.checkOwner();
         final FortSiegeManager current = instance;
         if (current == null) {
             throw new IllegalStateException("FortSiegeManager is used before the Spring context created it.");

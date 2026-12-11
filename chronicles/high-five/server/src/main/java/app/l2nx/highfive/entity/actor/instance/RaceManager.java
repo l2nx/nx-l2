@@ -38,7 +38,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.List;
 import java.util.Locale;
 
 @SingleWriter
@@ -264,8 +263,7 @@ public class RaceManager extends Npc {
 
             final int raceId = ticket.getEnchantLevel();
 
-            final HistoryInfo info =
-                    MonsterRaceManager.getInstance().getHistory().get(raceId - 1);
+            final HistoryInfo info = MonsterRaceManager.getInstance().getHistoryInfo(raceId);
             if (info == null) {
                 super.onBypassFeedback(player, "Chat 0");
                 return;
@@ -303,8 +301,7 @@ public class RaceManager extends Npc {
 
             final int raceId = ticket.getEnchantLevel();
 
-            final HistoryInfo info =
-                    MonsterRaceManager.getInstance().getHistory().get(raceId - 1);
+            final HistoryInfo info = MonsterRaceManager.getInstance().getHistoryInfo(raceId);
             if (info == null) {
                 super.onBypassFeedback(player, "Chat 0");
                 return;
@@ -330,9 +327,7 @@ public class RaceManager extends Npc {
 
             final StringBuilder sb = new StringBuilder();
 
-            final List<HistoryInfo> history = MonsterRaceManager.getInstance().getHistory();
-            for (int i = history.size() - 1; i >= Math.max(0, history.size() - 7); i--) {
-                final HistoryInfo info = history.get(i);
+            for (HistoryInfo info : MonsterRaceManager.getInstance().getRecentHistory(7)) {
                 sb.append("<tr><td><font color=\"LEVEL\">")
                         .append(info.getRaceId())
                         .append("</font> th</td><td><font color=\"LEVEL\">")

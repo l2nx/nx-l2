@@ -51,7 +51,7 @@ class CastleManagerTest {
         void findState_shouldReturnInitialState_whenNoStateIsStored() {
             when(states.findById(CASTLE_ID)).thenReturn(Optional.empty());
 
-            final CastleState actual = manager.findState(CASTLE_ID);
+            final CastleState actual = WorldLoopExtension.callInPass(() -> manager.findState(CASTLE_ID));
 
             assertThat(actual).isEqualTo(expected);
         }
@@ -60,7 +60,7 @@ class CastleManagerTest {
         void findState_shouldReturnInitialState_whenTheReadFails() {
             when(states.findById(CASTLE_ID)).thenThrow(new DataAccessResourceFailureException("down"));
 
-            final CastleState actual = manager.findState(CASTLE_ID);
+            final CastleState actual = WorldLoopExtension.callInPass(() -> manager.findState(CASTLE_ID));
 
             assertThat(actual).isEqualTo(expected);
         }

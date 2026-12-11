@@ -9,10 +9,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class RebirthManagerTest {
     private final RebirthManager manager = new RebirthManager();
 
@@ -23,7 +31,7 @@ class RebirthManagerTest {
             final Player player = mock(Player.class);
             when(player.getRebirthSkillIds()).thenReturn(List.of());
 
-            final List<Integer> actual = manager.getSelectedSkills(player);
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> manager.getSelectedSkills(player));
             actual.add(1204);
 
             assertThat(actual).containsExactly(1204);

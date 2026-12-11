@@ -63,11 +63,11 @@ public class Disconnection {
         this.client = client != null ? client : player != null ? player.getClient() : null;
         this.player = player != null ? player : client != null ? client.getPlayer() : null;
 
-        if (this.player != null) {
+        // A session closes off the loop before it authed and once the loop has stopped; then no world task runs.
+        if ((this.player != null) && WorldPartition.loop().inLoop()) {
             this.player.stopAllTasks();
+            AntiFeedManager.getInstance().onDisconnect(this.client);
         }
-
-        AntiFeedManager.getInstance().onDisconnect(this.client);
 
         if (this.client != null) {
             this.client.setPlayer(null);
@@ -91,10 +91,9 @@ public class Disconnection {
     }
 
     /**
-     * A save repeats until a commit leaves nothing unsaved, since a value transaction may apply while a write is in
-     * flight. Players leave the world before the wait, so a save of memory cannot undo a committed move.
-     * A failed save is retried with the character still loaded: mail writes an offline character by delta, which a
-     * save of stale memory would overwrite.
+     * Repeats until a commit leaves nothing unsaved: a value transaction may apply while a write is in flight.
+     * Players leave the world first, so a save of memory cannot undo a committed move.
+     * Failed saves retry with the character loaded: mail delta-writes offline characters that stale memory would overwrite.
      */
     public void storeAndDelete() {
         if (player == null) {
@@ -156,8 +155,8 @@ public class Disconnection {
     }
 
     /**
-     * For the shutdown, once every aggregate committed. A save after a party member left would write the dissolved
-     * offline play group over the one the shutdown saved.
+     * For the shutdown, once every aggregate committed: a save after a party member left would overwrite the
+     * dissolved offline play group the shutdown saved.
      */
     public void deleteSavedWith(ServerPacket packet) {
         IdManager.getInstance().findId(player.getObjectId()).ifPresentOrElse(this::unregisterAndRelease, this::logOut);

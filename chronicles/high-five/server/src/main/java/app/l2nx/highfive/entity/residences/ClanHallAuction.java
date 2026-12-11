@@ -313,7 +313,7 @@ public class ClanHallAuction {
         }
     }
 
-    /** Refunds Adena to the clan warehouse; {@code penalty} withholds 10%. */
+    /** {@code penalty} withholds 10%. */
     private void returnItem(Clan clan, long quantity, boolean penalty) {
         long amount = quantity;
         if (penalty) {
@@ -405,7 +405,7 @@ public class ClanHallAuction {
 
     public void deleteAuctionFromDB() {
         WorldPartition.checkOwner();
-        ClanHallAuctionManager.getInstance().getAuctions().remove(this);
+        ClanHallAuctionManager.getInstance().removeAuction(this);
         ClanHallAuctionManager.getInstance().deleteAuction(id);
     }
 
@@ -496,7 +496,7 @@ public class ClanHallAuction {
 
     public void confirmAuction() {
         WorldPartition.checkOwner();
-        ClanHallAuctionManager.getInstance().getAuctions().add(this);
+        ClanHallAuctionManager.getInstance().addAuction(this);
         ClanHallAuctionManager.getInstance()
                 .saveAuction(ClanHallAuctionRow.builder()
                         .clanHallId(id)

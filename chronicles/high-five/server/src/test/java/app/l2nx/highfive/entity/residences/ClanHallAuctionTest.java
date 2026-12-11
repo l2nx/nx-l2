@@ -278,7 +278,12 @@ class ClanHallAuctionTest {
             bind(ClanTable.class, ClanTable::getInstance, clans);
             bind(ClanHallData.class, ClanHallData::getInstance, mock(ClanHallData.class));
 
-            when(manager.getAuctions()).thenReturn(auctions);
+            doAnswer(invocation -> auctions.add(invocation.getArgument(0)))
+                    .when(manager)
+                    .addAuction(any());
+            doAnswer(invocation -> auctions.remove(invocation.<ClanHallAuction>getArgument(0)))
+                    .when(manager)
+                    .removeAuction(any());
             when(manager.findAuction(HALL))
                     .thenReturn(Optional.of(ClanHallAuctionRow.builder()
                             .clanHallId(HALL)

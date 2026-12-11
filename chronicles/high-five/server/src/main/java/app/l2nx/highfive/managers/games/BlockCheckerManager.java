@@ -19,9 +19,12 @@
  */
 package app.l2nx.highfive.managers.games;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
@@ -43,74 +46,55 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedC
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Collection;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author BiggBoss
  */
 @Slf4j
+@SingleWriter
 public class BlockCheckerManager {
 
-    // The object which holds all basic members info.
-    @Getter
     protected ArenaParticipantsHolder holder;
 
-    // Maps to hold player of each team and his points.
-    protected Map<Player, Integer> redTeamPoints = new ConcurrentHashMap<>();
-    protected Map<Player, Integer> blueTeamPoints = new ConcurrentHashMap<>();
+    protected Object2IntMap<Player> redTeamPoints = new Object2IntLinkedOpenHashMap<>();
+    protected Object2IntMap<Player> blueTeamPoints = new Object2IntLinkedOpenHashMap<>();
 
-    // The initial points of the event.
     protected int redPoints = 15;
     protected int bluePoints = 15;
 
-    // Current used arena
-    @Getter
     protected int arena = -1;
 
-    // All blocks
-    protected Collection<Spawn> spawns = ConcurrentHashMap.newKeySet();
+    protected List<Spawn> spawns = new ArrayList<>();
 
-    // Sets if the red team won the event at the end of this (used for packets).
     protected boolean redWinner;
 
-    // Time when the event starts. Used on packet sending.
-    @Getter
     protected long starterTime;
 
-    // The needed arena coordinates
-    // Arena X: team1X, team1Y, team2X, team2Y, ArenaCenterX, ArenaCenterY
+    // Per arena: team1 X,Y, team2 X,Y, center X,Y.
     protected static final int[][] arenaCoordinates = {
-        // Arena 0 - Team 1 XY, Team 2 XY - CENTER XY
         {-58368, -62745, -57751, -62131, -58053, -62417},
-        // Arena 1 - Team 1 XY, Team 2 XY - CENTER XY
         {-58350, -63853, -57756, -63266, -58053, -63551},
-        // Arena 2 - Team 1 XY, Team 2 XY - CENTER XY
         {-57194, -63861, -56580, -63249, -56886, -63551},
-        // Arena 3 - Team 1 XY, Team 2 XY - CENTER XY
         {-57200, -62727, -56584, -62115, -56850, -62391}
     };
 
-    // Common z coordinate
     private static final int Z_COORD = -2405;
 
-    // List of dropped items in event (for later deletion).
-    protected Collection<Item> drops = ConcurrentHashMap.newKeySet();
+    protected Set<Item> drops = new ObjectLinkedOpenHashSet<>();
 
-    // Default arena
     private static final byte DEFAULT_ARENA = -1;
 
-    // Event is started
-    @Getter
     protected boolean started = false;
 
-    // Event end
     protected ScheduledFuture<?> task;
 
     // Preserve from exploit reward by logging out.
@@ -131,141 +115,112 @@ public class BlockCheckerManager {
         }
     }
 
-    /**
-     * Updates the player holder before the event starts to synchronize all info
-     * @param holder
-     */
     public void updatePlayersOnStart(ArenaParticipantsHolder holder) {
+        WorldPartition.checkOwner();
         this.holder = holder;
     }
 
-    /**
-     * Returns the current red team points
-     * @return int
-     */
+    public ArenaParticipantsHolder getHolder() {
+        WorldPartition.checkOwner();
+        return holder;
+    }
+
+    public long getStarterTime() {
+        WorldPartition.checkOwner();
+        return starterTime;
+    }
+
+    public boolean isStarted() {
+        WorldPartition.checkOwner();
+        return started;
+    }
+
     public int getRedPoints() {
-        synchronized (this) {
-            return redPoints;
-        }
+        WorldPartition.checkOwner();
+        return redPoints;
     }
 
-    /**
-     * Returns the current blue team points
-     * @return int
-     */
     public int getBluePoints() {
-        synchronized (this) {
-            return bluePoints;
-        }
+        WorldPartition.checkOwner();
+        return bluePoints;
     }
 
-    /**
-     * Returns the player points
-     * @param player
-     * @param isRed
-     * @return int
-     */
     public int getPlayerPoints(Player player, boolean isRed) {
+        WorldPartition.checkOwner();
         if (!redTeamPoints.containsKey(player) && !blueTeamPoints.containsKey(player)) {
             return 0;
         }
 
         if (isRed) {
-            return redTeamPoints.get(player);
+            return redTeamPoints.getInt(player);
         }
 
-        return blueTeamPoints.get(player);
+        return blueTeamPoints.getInt(player);
     }
 
-    /**
-     * Increases player points for his teams
-     * @param player
-     * @param team
-     */
-    public synchronized void increasePlayerPoints(Player player, int team) {
+    public void increasePlayerPoints(Player player, int team) {
+        WorldPartition.checkOwner();
         if (player == null) {
             return;
         }
 
         if (team == 0) {
-            final int points = redTeamPoints.get(player) + 1;
+            final int points = redTeamPoints.getInt(player) + 1;
             redTeamPoints.put(player, points);
             redPoints++;
             bluePoints--;
         } else {
-            final int points = blueTeamPoints.get(player) + 1;
+            final int points = blueTeamPoints.getInt(player) + 1;
             blueTeamPoints.put(player, points);
             bluePoints++;
             redPoints--;
         }
     }
 
-    /**
-     * Will add a new drop into the list of dropped items
-     * @param item
-     */
     public void addNewDrop(Item item) {
+        WorldPartition.checkOwner();
         if (item != null) {
             drops.add(item);
         }
     }
 
-    /**
-     * Will send all packets for the event members with the relation info
-     * @param plr
-     */
     protected void broadcastRelationChanged(Player plr) {
         for (Player p : holder.getAllPlayers()) {
             p.sendPacket(new RelationChanged(plr, plr.getRelation(p), plr.isAutoAttackable(p)));
         }
     }
 
-    /**
-     * Called when a there is an empty team. The event will end.
-     */
     public void endEventAbnormally() {
+        WorldPartition.checkOwner();
         try {
-            synchronized (this) {
-                started = false;
-                if (task != null) {
-                    task.cancel(true);
-                }
-
-                abnormalEnd = true;
-                WorldPartition.loop().execute(new EndEvent());
+            started = false;
+            if (task != null) {
+                task.cancel(true);
             }
+
+            abnormalEnd = true;
+            WorldPartition.loop().execute(new EndEvent());
         } catch (Exception e) {
             log.error("Could not end Block Checker event at {}", arena, e);
         }
     }
 
-    /**
-     * This inner class set ups all player and arena parameters to start the event
-     */
     public class StartEvent implements Runnable {
-        // In event used skills
         private final Skill freeze;
         private final Skill transformationRed;
         private final Skill transformationBlue;
 
-        // Common and unparametizer packet
         private final ExCubeGameCloseUI closeUserInterface = new ExCubeGameCloseUI();
 
         public StartEvent() {
-            // Initialize all used skills.
             freeze = SkillData.getInstance().getSkill(6034, 1);
             transformationRed = SkillData.getInstance().getSkill(6035, 1);
             transformationBlue = SkillData.getInstance().getSkill(6036, 1);
         }
 
-        /**
-         * Will set up all player parameters and port them to their respective location based on their teams
-         */
         private void setUpPlayers() {
-            // Set current arena as being used.
             HandysBlockCheckerManager.getInstance().setArenaBeingUsed(arena);
 
-            // Initialize packets avoiding create a new one per player.
             redPoints = spawns.size() / 2;
             bluePoints = spawns.size() / 2;
             final ExCubeGameChangePoints initialPoints = new ExCubeGameChangePoints(300, bluePoints, redPoints);
@@ -275,24 +230,19 @@ public class BlockCheckerManager {
                     continue;
                 }
 
-                // Send the secret client packet set up.
                 final boolean isRed = holder.getRedPlayers().contains(player);
                 clientSetUp = new ExCubeGameExtendedChangePoints(300, bluePoints, redPoints, isRed, player, 0);
                 player.sendPacket(clientSetUp);
 
                 player.sendPacket(ActionFailed.STATIC_PACKET);
 
-                // Teleport Player - Array access.
-                // Team 0 * 2 = 0; 0 = 0, 0 + 1 = 1.
-                // Team 1 * 2 = 2; 2 = 2, 2 + 1 = 3
+                // Row offset of the team's X,Y pair: team 0 -> 0, team 1 -> 2.
                 final int tc = holder.getPlayerTeam(player) * 2;
 
-                // Get x and y coordinates.
                 final int x = arenaCoordinates[arena][tc];
                 final int y = arenaCoordinates[arena][tc + 1];
                 player.teleToLocation(x, y, Z_COORD);
 
-                // Set the player team.
                 if (isRed) {
                     redTeamPoints.put(player, 0);
                     player.setTeam(Team.RED);
@@ -307,26 +257,20 @@ public class BlockCheckerManager {
                     player.getSummon().unSummon(player);
                 }
 
-                // Give the player start up effects.
-                // Freeze
                 freeze.applyEffects(player, player);
 
-                // Transformation
                 if (holder.getPlayerTeam(player) == 0) {
                     transformationRed.applyEffects(player, player);
                 } else {
                     transformationBlue.applyEffects(player, player);
                 }
 
-                // Set the current player arena.
                 player.setBlockCheckerArena((byte) arena);
                 player.setInsideZone(ZoneId.PVP, true);
 
-                // Send needed packets
                 player.sendPacket(initialPoints);
                 player.sendPacket(closeUserInterface);
 
-                // ExBasicActionList
                 player.sendPacket(ExBasicActionList.STATIC_PACKET);
                 broadcastRelationChanged(player);
             }
@@ -334,7 +278,6 @@ public class BlockCheckerManager {
 
         @Override
         public void run() {
-            // Wrong arena passed, stop event.
             if (arena == -1) {
                 log.error("Could not set up the arena Id for the Block Checker event, cancelling event...");
                 return;
@@ -342,20 +285,14 @@ public class BlockCheckerManager {
 
             started = true;
 
-            // Spawn the blocks
             WorldPartition.loop().execute(new SpawnRound(16, 1));
 
-            // Start up player parameters.
             setUpPlayers();
 
-            // Set the started time.
             starterTime = ClockBridge.gameMillis() + 300000;
         }
     }
 
-    /**
-     * This class spawns the second round of boxes and schedules the event end
-     */
     private class SpawnRound implements Runnable {
         int numOfBoxes;
         int round;
@@ -372,30 +309,24 @@ public class BlockCheckerManager {
             }
 
             switch (round) {
-                case 1: // Schedule second spawn round
-                {
+                case 1: {
                     task = WorldPartition.loop().schedule(new SpawnRound(20, 2), 60000, TimeUnit.MILLISECONDS);
                     break;
                 }
-                case 2: // Schedule third spawn round
-                {
+                case 2: {
                     task = WorldPartition.loop().schedule(new SpawnRound(14, 3), 60000, TimeUnit.MILLISECONDS);
                     break;
                 }
-                case 3: // Schedule Event End Count Down
-                {
+                case 3: {
                     task = WorldPartition.loop().schedule(new EndEvent(), 180000, TimeUnit.MILLISECONDS);
                     break;
                 }
             }
 
-            // random % 2, if == 0 will spawn a red block
-            // if != 0, will spawn a blue block
+            // Even counter spawns a red block, odd a blue one.
             byte random = 2;
 
-            // Spawn blocks
             try {
-                // Creates 50 new blocks
                 for (int i = 0; i < numOfBoxes; i++) {
                     final Spawn spawn = new Spawn(18672);
                     spawn.setXYZ(
@@ -409,7 +340,6 @@ public class BlockCheckerManager {
                     spawn.init();
                     final Block block = (Block) spawn.getLastSpawn();
 
-                    // switch color
                     block.setRed((random % 2) == 0);
                     block.disableCoreAI(true);
                     spawns.add(spawn);
@@ -419,7 +349,6 @@ public class BlockCheckerManager {
                 log.warn("{}", e.getMessage());
             }
 
-            // Spawn the block carrying girl.
             if ((round == 1) || (round == 2)) {
                 try {
                     final Spawn girlSpawn = new Spawn(18676);
@@ -433,7 +362,6 @@ public class BlockCheckerManager {
                     SpawnTable.getInstance().addSpawn(girlSpawn);
                     girlSpawn.init();
 
-                    // Schedule his deletion after 9 secs of spawn.
                     WorldPartition.loop().schedule(new CarryingGirlUnspawn(girlSpawn), 9000, TimeUnit.MILLISECONDS);
                 } catch (Exception e) {
                     log.warn("Could not Spawn Block Checker NPCs! Wrong instance type at npc table?");
@@ -468,16 +396,7 @@ public class BlockCheckerManager {
         }
     }
 
-    /*
-     * private class CountDown implements Runnable {
-     * @Override public void run() { holder.broadCastPacketToTeam(new SystemMessage(SystemMessageId.BLOCK_CHECKER_ENDS_5)); ThreadPoolManager.schedule(new EndEvent(), 5000); } }
-     */
-
-    /**
-     * This class erase all event parameters on player and port them back near Handy. Also, unspawn blocks, runs a garbage collector and set as free the used arena
-     */
     protected class EndEvent implements Runnable {
-        // Garbage collector and arena free setter.
         private void clearMe() {
             HandysBlockCheckerManager.getInstance().clearPaticipantQueueByArenaId(arena);
             holder.clearPlayers();
@@ -494,7 +413,6 @@ public class BlockCheckerManager {
             spawns.clear();
 
             for (Item item : drops) {
-                // npe
                 if (item == null) {
                     continue;
                 }
@@ -505,15 +423,11 @@ public class BlockCheckerManager {
                 }
 
                 item.decayMe();
-                // World.removeObject(item); // redundant - decayMe() already calls World.removeObject
             }
 
             drops.clear();
         }
 
-        /**
-         * Reward players after event. Tie - No Reward
-         */
         private void rewardPlayers() {
             if (redPoints == bluePoints) {
                 return;
@@ -538,23 +452,17 @@ public class BlockCheckerManager {
             }
         }
 
-        /**
-         * Reward the specified team as a winner team 1) Higher score - 8 extra 2) Higher score - 5 extra
-         * @param isRed
-         */
+        /** Players with 10+ points get 2 coins; the top scorer gets 8 more and the runner-up 5. */
         private void rewardAsWinner(boolean isRed) {
-            final Map<Player, Integer> tempPoints = isRed ? redTeamPoints : blueTeamPoints;
+            final Object2IntMap<Player> tempPoints = isRed ? redTeamPoints : blueTeamPoints;
 
-            // Main give
-            for (Entry<Player, Integer> points : tempPoints.entrySet()) {
-                if (points.getKey() == null) {
-                    continue;
-                }
-
-                if (points.getValue() >= 10) {
-                    points.getKey().addItem(ItemProcessType.QUEST, 13067, 2, points.getKey(), true);
-                } else {
-                    tempPoints.remove(points.getKey());
+            try (Snapshot<Player> players = ScratchBuffers.snapshot(tempPoints.keySet())) {
+                for (Player player : players) {
+                    if (tempPoints.getInt(player) >= 10) {
+                        player.addItem(ItemProcessType.QUEST, 13067, 2, player, true);
+                    } else {
+                        tempPoints.removeInt(player);
+                    }
                 }
             }
 
@@ -562,15 +470,13 @@ public class BlockCheckerManager {
             int second = 0;
             Player winner1 = null;
             Player winner2 = null;
-            for (Entry<Player, Integer> entry : tempPoints.entrySet()) {
+            for (Object2IntMap.Entry<Player> entry : tempPoints.object2IntEntrySet()) {
                 final Player pc = entry.getKey();
-                final int pcPoints = entry.getValue();
+                final int pcPoints = entry.getIntValue();
                 if (pcPoints > first) {
-                    // Move old data
                     second = first;
                     winner2 = winner1;
 
-                    // Set new data
                     first = pcPoints;
                     winner1 = pc;
                 } else if (pcPoints > second) {
@@ -588,22 +494,18 @@ public class BlockCheckerManager {
             }
         }
 
-        /**
-         * Will reward the looser team with the predefined rewards Player got >= 10 points: 2 coins Player got < 10 points: 0 coins
-         * @param isRed
-         */
         private void rewardAsLooser(boolean isRed) {
-            for (Entry<Player, Integer> entry : (isRed ? redTeamPoints : blueTeamPoints).entrySet()) {
-                final Player player = entry.getKey();
-                if ((player != null) && (entry.getValue() >= 10)) {
-                    player.addItem(ItemProcessType.QUEST, 13067, 2, player, true);
+            final Object2IntMap<Player> tempPoints = isRed ? redTeamPoints : blueTeamPoints;
+
+            try (Snapshot<Player> players = ScratchBuffers.snapshot(tempPoints.keySet())) {
+                for (Player player : players) {
+                    if (tempPoints.getInt(player) >= 10) {
+                        player.addItem(ItemProcessType.QUEST, 13067, 2, player, true);
+                    }
                 }
             }
         }
 
-        /**
-         * Teleport players back, give status back and send final packet
-         */
         private void setPlayersBack() {
             final ExCubeGameEnd end = new ExCubeGameEnd(redWinner);
             for (Player player : holder.getAllPlayers()) {
@@ -613,16 +515,12 @@ public class BlockCheckerManager {
 
                 player.stopAllEffects();
 
-                // Remove team aura
                 player.setTeam(Team.NONE);
 
-                // Set default arena
                 player.setBlockCheckerArena(DEFAULT_ARENA);
 
-                // Untransform.
                 player.untransform();
 
-                // Remove the event items.
                 final PlayerInventory inv = player.getInventory();
                 if (inv.getItemByItemId(13787) != null) {
                     inv.destroyItemByItemId(
@@ -636,11 +534,9 @@ public class BlockCheckerManager {
 
                 broadcastRelationChanged(player);
 
-                // Teleport Back
                 player.teleToLocation(-57478, -60367, -2370);
                 player.setInsideZone(ZoneId.PVP, false);
 
-                // Send end packet
                 player.sendPacket(end);
                 player.broadcastUserInfo();
             }

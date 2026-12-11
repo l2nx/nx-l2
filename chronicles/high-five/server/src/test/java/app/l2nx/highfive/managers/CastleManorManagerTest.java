@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
+import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -32,11 +33,9 @@ import app.l2nx.highfive.repository.residence.CastleManorRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.File;
 import java.io.StringReader;
-import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +50,7 @@ import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
+import org.w3c.dom.Document;
 import org.xml.sax.InputSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -104,22 +104,20 @@ class CastleManorManagerTest {
         GeneralConfig.ALT_MANOR_APPROVE_MIN = 30;
         GeneralConfig.ALT_MANOR_SAVE_PERIOD_RATE = 2;
         manor = new CastleManorManager(repository);
-        manor.parseDocument(
-                DocumentBuilderFactory.newInstance()
-                        .newDocumentBuilder()
-                        .parse(new InputSource(new StringReader("<list><castle id=\"" + CASTLE_ID + "\"><crop id=\""
-                                + CROP_ID + "\" seedId=\"" + SEED_ID + "\" mature_Id=\"" + MATURE_ID
-                                + "\" level=\"1\" reward1=\"1\" reward2=\"2\" alternative=\"false\" limit_crops=\"10\""
-                                + " limit_seed=\"10\"/></castle></list>"))),
-                new File("test.xml"));
-        WorldLoopExtension.runInPass(manor::init);
+        final Document seeds = DocumentBuilderFactory.newInstance()
+                .newDocumentBuilder()
+                .parse(new InputSource(new StringReader("<list><castle id=\"" + CASTLE_ID + "\"><crop id=\""
+                        + CROP_ID + "\" seedId=\"" + SEED_ID + "\" mature_Id=\"" + MATURE_ID
+                        + "\" level=\"1\" reward1=\"1\" reward2=\"2\" alternative=\"false\" limit_crops=\"10\""
+                        + " limit_seed=\"10\"/></castle></list>")));
+        WorldLoopExtension.runInPass(() -> {
+            manor.parseDocument(seeds, new File("test.xml"));
+            manor.init();
+        });
     }
 
     @AfterEach
-    void tearDown() throws ReflectiveOperationException {
-        final Field seeds = CastleManorManager.class.getDeclaredField("seeds");
-        seeds.setAccessible(true);
-        ((Map<?, ?>) seeds.get(null)).remove(SEED_ID);
+    void tearDown() {
         GeneralConfig.ALLOW_MANOR = allowManor;
         GeneralConfig.ALT_MANOR_REFRESH_TIME = manorTimes[0];
         GeneralConfig.ALT_MANOR_REFRESH_MIN = manorTimes[1];
@@ -176,6 +174,41 @@ class CastleManorManagerTest {
             WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(actual).containsExactly("begin", "crops", "manor", "commit");
+        }
+    }
+
+    @Nested
+    class GetSeedsForCastle {
+        @Test
+        void getSeedsForCastle_shouldKeepTheFileOrder() throws Exception {
+            final int castleId = 99;
+            final StringBuilder xml = new StringBuilder("<list><castle id=\"" + castleId + "\">");
+            final List<Integer> expected = new ArrayList<>();
+            for (int i = 0; i < 16; i++) {
+                final int seedId = 20_000_200 + (i * 3);
+                expected.add(seedId);
+                xml.append("<crop id=\"")
+                        .append(seedId + 1)
+                        .append("\" seedId=\"")
+                        .append(seedId)
+                        .append("\" mature_Id=\"")
+                        .append(seedId + 2)
+                        .append("\" level=\"1\" reward1=\"1\" reward2=\"2\" alternative=\"false\" limit_crops=\"10\"")
+                        .append(" limit_seed=\"10\"/>");
+            }
+            final Document seeds = DocumentBuilderFactory.newInstance()
+                    .newDocumentBuilder()
+                    .parse(new InputSource(
+                            new StringReader(xml.append("</castle></list>").toString())));
+
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                manor.parseDocument(seeds, new File("test.xml"));
+                return manor.getSeedsForCastle(castleId).stream()
+                        .map(Seed::getSeedId)
+                        .toList();
+            });
+
+            assertThat(actual).isEqualTo(expected);
         }
     }
 

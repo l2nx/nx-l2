@@ -498,4 +498,21 @@ class DisconnectionTest {
             assertThat(written).isEmpty();
         }
     }
+
+    @Nested
+    class Of {
+        @Test
+        void of_shouldStopThePlayersTasks_onTheWorldLoop() {
+            WorldLoopExtension.runInPass(() -> Disconnection.of(player));
+
+            verify(player).stopAllTasks();
+        }
+
+        @Test
+        void of_shouldTouchNoWorldState_offTheWorldLoop() {
+            Disconnection.of(player);
+
+            verify(player, never()).stopAllTasks();
+        }
+    }
 }

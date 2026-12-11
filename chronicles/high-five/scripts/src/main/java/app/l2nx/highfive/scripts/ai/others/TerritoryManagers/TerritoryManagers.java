@@ -36,7 +36,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 /**
- * Retail AI for Territory Managers.
  * @author Zoey76
  * @version 1.1
  */
@@ -56,7 +55,6 @@ public class TerritoryManagers extends Script {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         if ((player.getPlayerClass().level() < 2) || (player.getLevel() < 40)) {
-            // If the player does not have the second class transfer or is under level 40, it cannot continue.
             return "36490-08.html";
         }
 
@@ -71,40 +69,39 @@ public class TerritoryManagers extends Script {
         final int territoryId = 81 + (npcId - 36490);
         switch (event) {
             case "36490-04.html": {
-                // L2J Custom for minimum badges required.
                 final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
                 html.setFile(player, "data/scripts/ai/others/TerritoryManagers/36490-04.html");
-                html.replace("%badge%", String.valueOf(TerritoryWarManager.MINTWBADGEFORNOBLESS));
+                html.replace(
+                        "%badge%",
+                        String.valueOf(TerritoryWarManager.getInstance().getMinTwBadgeForNobless()));
                 player.sendPacket(html);
                 break;
             }
             case "BuyProducts": {
                 if (player.getInventory().getItemByItemId(itemId) != null) {
-                    // If the player has at least one Territory Badges then show the multisell.
                     final int multiSellId = 364900001 + ((npcId - 36490) * 10000);
                     MultisellData.getInstance().separateAndSend(multiSellId, player, npc, false);
                 } else {
-                    // If the player does not have Territory Badges, it cannot continue.
                     htmltext = "36490-02.html";
                 }
                 break;
             }
             case "MakeMeNoble": {
                 if (player.getInventory().getInventoryItemCount(itemId, -1)
-                        < TerritoryWarManager.MINTWBADGEFORNOBLESS) {
-                    // If the player does not have enough Territory Badges, it cannot continue.
+                        < TerritoryWarManager.getInstance().getMinTwBadgeForNobless()) {
                     htmltext = "36490-02.html";
                 } else if (player.isNoble()) {
-                    // If the player is already Noblesse, it cannot continue.
                     htmltext = "36490-05.html";
                 } else if (player.getLevel() < 75) {
-                    // If the player is not level 75 or greater, it cannot continue.
                     htmltext = "36490-06.html";
                 } else if (!player.destroyItemByItemId(
-                        ItemProcessType.FEE, itemId, TerritoryWarManager.MINTWBADGEFORNOBLESS, npc, true)) {
+                        ItemProcessType.FEE,
+                        itemId,
+                        TerritoryWarManager.getInstance().getMinTwBadgeForNobless(),
+                        npc,
+                        true)) {
                     htmltext = "36490-02.html";
                 } else {
-                    // Complete the Noblesse related quests.
                     // Possessor of a Precious Soul - 1 (241)
                     processNoblesseQuest(player, 241, preciousSoul1ItemIds);
 
@@ -117,16 +114,12 @@ public class TerritoryManagers extends Script {
                     // Possessor of a Precious Soul - 4 (247)
                     processNoblesseQuest(player, 247, null);
 
-                    // Give Noblesse Tiara to the player.
                     player.addItem(ItemProcessType.REWARD, 7694, 1, npc, true);
 
-                    // Set Noblesse status to the player.
                     player.setNoble(true);
                     player.updateUserInfo();
 
-                    // Complete the sub-class related quest.
-                    // Complete quest Seeds of Chaos (236) for Kamael characters.
-                    // Complete quest Mimir's Elixir (235) for other races characters.
+                    // Seeds of Chaos (236) for Kamael, Mimir's Elixir (235) otherwise.
                     final Quest q = ScriptManager.getInstance().getQuest((player.getRace() == Race.KAMAEL) ? 236 : 235);
                     if (q != null) {
                         QuestState qs = player.getQuestState(q.getName());
@@ -135,11 +128,9 @@ public class TerritoryManagers extends Script {
                             qs.setState(State.STARTED);
                         }
 
-                        // Completes the quest.
                         qs.exitQuest(false);
                     }
 
-                    // Remove the following items
                     // Caradine's Letter
                     deleteIfExist(player, 7678, npc);
 
@@ -226,12 +217,7 @@ public class TerritoryManagers extends Script {
         return htmltext;
     }
 
-    /**
-     * Complete the following quests and delete its quest specific items.
-     * @param player the active player that will be processed
-     * @param questId the quest Id of the quest that will be processed
-     * @param itemIds the item Ids should be deleted
-     */
+    /** Completes the quest unless done, taking {@code itemIds} first; {@code null} takes none. */
     private void processNoblesseQuest(Player player, int questId, int[] itemIds) {
         final Quest q = ScriptManager.getInstance().getQuest(questId);
         if (q == null) {
@@ -245,24 +231,16 @@ public class TerritoryManagers extends Script {
         }
 
         if (!qs.isCompleted()) {
-            // Take the quest specific items.
             if (itemIds != null) {
                 for (int itemId : itemIds) {
                     takeItems(player, itemId, -1);
                 }
             }
 
-            // Completes the quest.
             qs.exitQuest(false);
         }
     }
 
-    /**
-     * Deletes the item if exists.
-     * @param player the player owner of the item that must be deleted
-     * @param itemId the item Id of the item that must be deleted
-     * @param npc the npc referencing this deletion
-     */
     private void deleteIfExist(Player player, int itemId, Npc npc) {
         final Item item = player.getInventory().getItemByItemId(itemId);
         if (item != null) {

@@ -36,12 +36,10 @@ import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Mercenary Captain AI.
  * @author malyelfik
  */
 @Slf4j
 public class MercenaryCaptain extends Script {
-    // NPCs
     private static final Map<Integer, Integer> NPCS = new HashMap<>();
 
     static {
@@ -56,7 +54,6 @@ public class MercenaryCaptain extends Script {
         NPCS.put(36489, 13765); // Mercenary Captain (Schuttgart)
     }
 
-    // Items
     private static final int STRIDER_WIND = 4422;
     private static final int STRIDER_STAR = 4423;
     private static final int STRIDER_TWILIGHT = 4424;
@@ -64,7 +61,6 @@ public class MercenaryCaptain extends Script {
     private static final int ELITE_MERCENARY_CERTIFICATE = 13767;
     private static final int TOP_ELITE_MERCENARY_CERTIFICATE = 13768;
 
-    // Misc
     private static final int DELAY = 3600000; // 1 hour
     private static final int MIN_LEVEL = 40;
     private static final int CLASS_LEVEL = 2;
@@ -98,8 +94,12 @@ public class MercenaryCaptain extends Script {
                 case "36481-03.html": {
                     final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
                     html.setHtml(getHtm(player, "36481-03.html"));
-                    html.replace("%strider%", String.valueOf(TerritoryWarManager.MINTWBADGEFORSTRIDERS));
-                    html.replace("%gstrider%", String.valueOf(TerritoryWarManager.MINTWBADGEFORBIGSTRIDER));
+                    html.replace(
+                            "%strider%",
+                            String.valueOf(TerritoryWarManager.getInstance().getMinTwBadgeForStriders()));
+                    html.replace(
+                            "%gstrider%",
+                            String.valueOf(TerritoryWarManager.getInstance().getMinTwBadgeForBigStrider()));
                     player.sendPacket(html);
                     break;
                 }
@@ -110,8 +110,8 @@ public class MercenaryCaptain extends Script {
                 case "strider": {
                     final String type = st.nextToken();
                     final int price = (type.equals("3"))
-                            ? TerritoryWarManager.MINTWBADGEFORBIGSTRIDER
-                            : TerritoryWarManager.MINTWBADGEFORSTRIDERS;
+                            ? TerritoryWarManager.getInstance().getMinTwBadgeForBigStrider()
+                            : TerritoryWarManager.getInstance().getMinTwBadgeForStriders();
                     final int badgeId = NPCS.get(npc.getId());
                     if (getQuestItemsCount(player, badgeId) < price) {
                         return "36481-07.html";

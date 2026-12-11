@@ -4164,7 +4164,7 @@ public abstract class Creature extends WorldObject {
             return false;
         }
 
-        if (TerritoryWarManager.PLAYER_WITH_WARD_CAN_BE_KILLED_IN_PEACEZONE
+        if (TerritoryWarManager.getInstance().canPlayerWithWardBeKilledInPeaceZone()
                 && TerritoryWarManager.getInstance().isTWInProgress()
                 && target.isPlayer()
                 && target.asPlayer().isCombatFlagEquipped()) {

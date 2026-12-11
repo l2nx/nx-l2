@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers.games;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -44,12 +45,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
 import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
+import it.unimi.dsi.fastutil.ints.Int2LongAVLTreeMap;
+import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.Setter;
@@ -59,10 +60,12 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@SingleWriter
 public class MonsterRaceManager {
     private static final int LANES = 8;
 
-    private static volatile MonsterRaceManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static MonsterRaceManager instance;
 
     private final MonsterRaceRepository monsterRaceRepository;
 
@@ -82,59 +85,81 @@ public class MonsterRaceManager {
         {13765, -1}
     };
 
-    protected final List<Integer> npcTemplates =
-            new ArrayList<>(); // List holding npc templates, shuffled on a new race.
+    protected final List<Integer> npcTemplates = new ArrayList<>();
 
-    @Getter
-    protected final List<HistoryInfo> history = new ArrayList<>(); // List holding old race records.
+    protected final List<HistoryInfo> history = new ArrayList<>();
 
-    protected final Map<Integer, Long> betsPerLane =
-            new ConcurrentHashMap<>(); // Map holding all bets for each lane ; values setted to 0 after every race.
+    protected final Int2LongMap betsPerLane = new Int2LongLinkedOpenHashMap(); // Reset to 0 after every race.
 
-    @Getter
-    protected final List<Double> odds =
-            new ArrayList<>(); // List holding sorted odds per lane ; cleared at new odds calculation.
+    protected final List<Double> odds = new ArrayList<>();
 
-    @Getter
     protected int raceNumber = 1;
 
     protected int finalCountdown = 0;
 
-    @Getter
     protected RaceState currentRaceState = RaceState.RACE_END;
 
-    @Getter
     protected MonRaceInfo racePacket;
 
-    @Getter
     private final Npc[] monsters = new Npc[8];
 
-    @Getter
     private int[][] speeds = new int[8][20];
 
-    @Getter
-    private int firstPlace; // Index going from 0-7.
+    private int firstPlace;
 
-    @Getter
-    private int secondPlace; // Index going from 0-7.
+    private int secondPlace;
 
     public MonsterRaceManager(MonsterRaceRepository monsterRaceRepository) {
         this.monsterRaceRepository = monsterRaceRepository;
         instance = this;
     }
 
+    /** Null when no race of that id was run. */
+    public HistoryInfo getHistoryInfo(int raceId) {
+        WorldPartition.checkOwner();
+        return (raceId >= 1) && (raceId <= history.size()) ? history.get(raceId - 1) : null;
+    }
+
+    /** The last {@code count} races, newest first. */
+    public List<HistoryInfo> getRecentHistory(int count) {
+        WorldPartition.checkOwner();
+        final List<HistoryInfo> recent = new ArrayList<>(Math.min(count, history.size()));
+        for (int i = history.size() - 1; i >= Math.max(0, history.size() - count); i--) {
+            recent.add(history.get(i));
+        }
+        return recent;
+    }
+
+    public List<Double> getOdds() {
+        WorldPartition.checkOwner();
+        return List.copyOf(odds);
+    }
+
+    public int getRaceNumber() {
+        WorldPartition.checkOwner();
+        return raceNumber;
+    }
+
+    public RaceState getCurrentRaceState() {
+        WorldPartition.checkOwner();
+        return currentRaceState;
+    }
+
+    public Npc[] getMonsters() {
+        WorldPartition.checkOwner();
+        return monsters.clone();
+    }
+
     public void load() {
+        WorldPartition.checkOwner();
         if (!GeneralConfig.ALLOW_RACE) {
             return;
         }
 
-        // Feed history with previous race results.
         loadHistory();
 
-        // Feed betsPerLane with stored informations on bets.
         loadBets();
 
-        // Feed npcTemplates, we will only have to shuffle it when needed.
         for (int i = 31003; i < 31027; i++) {
             npcTemplates.add(i);
         }
@@ -181,7 +206,7 @@ public class MonsterRaceManager {
                     newSpeeds();
 
                     currentRaceState = RaceState.ACCEPTING_BETS;
-                    racePacket = new MonRaceInfo(CODES[0][0], CODES[0][1], getMonsters(), getSpeeds());
+                    racePacket = new MonRaceInfo(CODES[0][0], CODES[0][1], monsters, speeds);
 
                     final SystemMessage msg =
                             new SystemMessage(SystemMessageId.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
@@ -189,41 +214,39 @@ public class MonsterRaceManager {
                     broadcastToAllPlayersInDerbyZone(racePacket, msg);
                     break;
                 }
-                case 30: // 30 sec
-                case 60: // 1 min
-                case 90: // 1 min 30 sec
-                case 120: // 2 min
-                case 150: // 2 min 30
-                case 180: // 3 min
-                case 210: // 3 min 30
-                case 240: // 4 min
-                case 270: // 4 min 30 sec
-                case 330: // 5 min 30 sec
-                case 360: // 6 min
-                case 390: // 6 min 30 sec
-                case 420: // 7 min
-                case 450: // 7 min 30
-                case 480: // 8 min
-                case 510: // 8 min 30
-                case 540: // 9 min
-                case 570: // 9 min 30 sec
-                case 630: // 10 min 30 sec
-                case 660: // 11 min
-                case 690: // 11 min 30 sec
-                case 720: // 12 min
-                case 750: // 12 min 30
-                case 780: // 13 min
-                case 810: // 13 min 30
-                case 870: // 14 min 30 sec
-                {
+                case 30:
+                case 60:
+                case 90:
+                case 120:
+                case 150:
+                case 180:
+                case 210:
+                case 240:
+                case 270:
+                case 330:
+                case 360:
+                case 390:
+                case 420:
+                case 450:
+                case 480:
+                case 510:
+                case 540:
+                case 570:
+                case 630:
+                case 660:
+                case 690:
+                case 720:
+                case 750:
+                case 780:
+                case 810:
+                case 870: {
                     final SystemMessage msg =
                             new SystemMessage(SystemMessageId.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
                     msg.addInt(raceNumber);
                     broadcastToAllPlayersInDerbyZone(msg);
                     break;
                 }
-                case 300: // 5 min
-                {
+                case 300: {
                     final SystemMessage msg =
                             new SystemMessage(SystemMessageId.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
                     msg.addInt(raceNumber);
@@ -233,8 +256,7 @@ public class MonsterRaceManager {
                     broadcastToAllPlayersInDerbyZone(msg, msg2);
                     break;
                 }
-                case 600: // 10 min
-                {
+                case 600: {
                     final SystemMessage msg =
                             new SystemMessage(SystemMessageId.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
                     msg.addInt(raceNumber);
@@ -244,8 +266,7 @@ public class MonsterRaceManager {
                     broadcastToAllPlayersInDerbyZone(msg, msg2);
                     break;
                 }
-                case 840: // 14 min
-                {
+                case 840: {
                     final SystemMessage msg =
                             new SystemMessage(SystemMessageId.NOW_SELLING_TICKETS_FOR_MONSTER_RACE_S1);
                     msg.addInt(raceNumber);
@@ -255,8 +276,7 @@ public class MonsterRaceManager {
                     broadcastToAllPlayersInDerbyZone(msg, msg2);
                     break;
                 }
-                case 900: // 15 min
-                {
+                case 900: {
                     currentRaceState = RaceState.WAITING;
 
                     calculateOdds();
@@ -270,9 +290,8 @@ public class MonsterRaceManager {
                     broadcastToAllPlayersInDerbyZone(msg, msg2);
                     break;
                 }
-                case 960: // 16 min
-                case 1020: // 17 min
-                {
+                case 960:
+                case 1020: {
                     final int minutes = (finalCountdown == 960) ? 2 : 1;
                     final SystemMessage msg =
                             new SystemMessage(SystemMessageId.MONSTER_RACE_S2_WILL_BEGIN_IN_S1_MINUTE_S);
@@ -281,58 +300,51 @@ public class MonsterRaceManager {
                     broadcastToAllPlayersInDerbyZone(msg);
                     break;
                 }
-                case 1050: // 17 min 30 sec
-                {
+                case 1050: {
                     final SystemMessage msg =
                             new SystemMessage(SystemMessageId.MONSTER_RACE_S1_WILL_BEGIN_IN_30_SECONDS);
                     msg.addInt(raceNumber);
                     broadcastToAllPlayersInDerbyZone(msg);
                     break;
                 }
-                case 1070: // 17 min 50 sec
-                {
+                case 1070: {
                     final SystemMessage msg = new SystemMessage(
                             SystemMessageId.MONSTER_RACE_S1_IS_ABOUT_TO_BEGIN_COUNTDOWN_IN_FIVE_SECONDS);
                     msg.addInt(raceNumber);
                     broadcastToAllPlayersInDerbyZone(msg);
                     break;
                 }
-                case 1075: // 17 min 55 sec
-                case 1076: // 17 min 56 sec
-                case 1077: // 17 min 57 sec
-                case 1078: // 17 min 58 sec
-                case 1079: // 17 min 59 sec
-                {
+                case 1075:
+                case 1076:
+                case 1077:
+                case 1078:
+                case 1079: {
                     final int seconds = 1080 - finalCountdown;
                     final SystemMessage msg = new SystemMessage(SystemMessageId.THE_RACE_WILL_BEGIN_IN_S1_SECOND_S);
                     msg.addInt(seconds);
                     broadcastToAllPlayersInDerbyZone(msg);
                     break;
                 }
-                case 1080: // 18 min
-                {
+                case 1080: {
                     currentRaceState = RaceState.STARTING_RACE;
-                    racePacket = new MonRaceInfo(CODES[1][0], CODES[1][1], getMonsters(), getSpeeds());
+                    racePacket = new MonRaceInfo(CODES[1][0], CODES[1][1], monsters, speeds);
                     broadcastToAllPlayersInDerbyZone(
                             new SystemMessage(SystemMessageId.THEY_RE_OFF), SOUND_1, SOUND_2, racePacket);
                     break;
                 }
-                case 1085: // 18 min 5 sec
-                {
-                    racePacket = new MonRaceInfo(CODES[2][0], CODES[2][1], getMonsters(), getSpeeds());
+                case 1085: {
+                    racePacket = new MonRaceInfo(CODES[2][0], CODES[2][1], monsters, speeds);
 
                     broadcastToAllPlayersInDerbyZone(racePacket);
                     break;
                 }
-                case 1115: // 18 min 35 sec
-                {
+                case 1115: {
                     currentRaceState = RaceState.RACE_END;
 
-                    // Populate history info with data, stores it in database.
                     final HistoryInfo info = history.get(history.size() - 1);
-                    info.setFirst(getFirstPlace());
-                    info.setSecond(getSecondPlace());
-                    info.setOddRate(odds.get(getFirstPlace()));
+                    info.setFirst(firstPlace);
+                    info.setSecond(secondPlace);
+                    info.setOddRate(odds.get(firstPlace));
 
                     saveHistory(info);
                     clearBets();
@@ -340,25 +352,24 @@ public class MonsterRaceManager {
                     final SystemMessage msg = new SystemMessage(
                             SystemMessageId
                                     .FIRST_PRIZE_GOES_TO_THE_PLAYER_IN_LANE_S1_SECOND_PRIZE_GOES_TO_THE_PLAYER_IN_LANE_S2);
-                    msg.addInt(getFirstPlace() + 1);
-                    msg.addInt(getSecondPlace() + 1);
+                    msg.addInt(firstPlace + 1);
+                    msg.addInt(secondPlace + 1);
                     final SystemMessage msg2 = new SystemMessage(SystemMessageId.MONSTER_RACE_S1_IS_FINISHED);
                     msg2.addInt(raceNumber);
                     broadcastToAllPlayersInDerbyZone(msg, msg2);
                     raceNumber++;
                     break;
                 }
-                case 1140: // 19 min
-                {
+                case 1140: {
                     broadcastToAllPlayersInDerbyZone(
-                            new DeleteObject(getMonsters()[0]),
-                            new DeleteObject(getMonsters()[1]),
-                            new DeleteObject(getMonsters()[2]),
-                            new DeleteObject(getMonsters()[3]),
-                            new DeleteObject(getMonsters()[4]),
-                            new DeleteObject(getMonsters()[5]),
-                            new DeleteObject(getMonsters()[6]),
-                            new DeleteObject(getMonsters()[7]));
+                            new DeleteObject(monsters[0]),
+                            new DeleteObject(monsters[1]),
+                            new DeleteObject(monsters[2]),
+                            new DeleteObject(monsters[3]),
+                            new DeleteObject(monsters[4]),
+                            new DeleteObject(monsters[5]),
+                            new DeleteObject(monsters[6]),
+                            new DeleteObject(monsters[7]));
                     break;
                 }
             }
@@ -368,13 +379,11 @@ public class MonsterRaceManager {
     }
 
     public void newRace() {
-        // Edit history.
+        WorldPartition.checkOwner();
         history.add(new HistoryInfo(raceNumber, 0, 0, 0));
 
-        // Randomize npcTemplates.
         Collections.shuffle(npcTemplates, ClockBridge.random());
 
-        // Setup 8 new creatures ; pickup the first 8 from npcTemplates.
         for (int i = 0; i < 8; i++) {
             try {
                 final NpcTemplate template = NpcData.getInstance().getTemplate(npcTemplates.get(i));
@@ -388,18 +397,16 @@ public class MonsterRaceManager {
     }
 
     public void newSpeeds() {
+        WorldPartition.checkOwner();
         speeds = new int[8][20];
 
         int total = 0;
         int winnerDistance = 0;
         int secondDistance = 0;
 
-        // For each lane.
         for (int i = 0; i < 8; i++) {
-            // Reset value upon new lane.
             total = 0;
 
-            // Test the 20 segments.
             for (int j = 0; j < 20; j++) {
                 if (j == 19) {
                     speeds[i][j] = 100;
@@ -407,40 +414,26 @@ public class MonsterRaceManager {
                     speeds[i][j] = ClockBridge.random().nextInt(60) + 65;
                 }
 
-                // Feed actual total to current lane total.
                 total += speeds[i][j];
             }
 
-            // The current total for this line is superior or equals to previous winner, it means we got a new winner
-            // and the old winner becomes second.
             if (total >= winnerDistance) {
-                // Old winner becomes second.
                 secondPlace = firstPlace;
 
-                // Old winner distance is the second.
                 secondDistance = winnerDistance;
 
-                // Find the good index.
                 firstPlace = i;
 
-                // Set the new limit to bypass winner position.
                 winnerDistance = total;
-            }
-            // The total wasn't enough to.
-            else if (total >= secondDistance) {
-                // Find the good index.
+            } else if (total >= secondDistance) {
                 secondPlace = i;
 
-                // Set the new limit to bypass second position.
                 secondDistance = total;
             }
         }
     }
 
-    /**
-     * Load past races informations, feeding history arrayList.<br>
-     * Also sets raceNumber, based on latest HistoryInfo loaded.
-     */
+    /** Also sets raceNumber from the latest loaded record. */
     protected void loadHistory() {
         try {
             for (MonsterRaceResult row : monsterRaceRepository.findResults()) {
@@ -454,10 +447,6 @@ public class MonsterRaceManager {
         log.info("MonsterRace: loaded {} records, currently on race #{}", history.size(), raceNumber);
     }
 
-    /**
-     * Save an history record into database.
-     * @param history The infos to store.
-     */
     protected void saveHistory(HistoryInfo history) {
         try {
             monsterRaceRepository.saveResult(MonsterRaceResult.builder()
@@ -471,9 +460,6 @@ public class MonsterRaceManager {
         }
     }
 
-    /**
-     * Load current bets per lane ; initialize the map keys.
-     */
     protected void loadBets() {
         // Every lane needs a key for the odds, also one nobody has bet on yet.
         for (int lane = 1; lane <= LANES; lane++) {
@@ -487,11 +473,6 @@ public class MonsterRaceManager {
         }
     }
 
-    /**
-     * Save the current lane bet into database.
-     * @param lane : The lane to affect.
-     * @param sum : The sum to set.
-     */
     protected void saveBet(int lane, long sum) {
         try {
             monsterRaceRepository.saveBet(lane, sum);
@@ -500,12 +481,9 @@ public class MonsterRaceManager {
         }
     }
 
-    /**
-     * Clear all lanes bets, either on database or Map.
-     */
     protected void clearBets() {
-        for (int key : betsPerLane.keySet()) {
-            betsPerLane.put(key, 0L);
+        for (Int2LongMap.Entry entry : betsPerLane.int2LongEntrySet()) {
+            entry.setValue(0L);
         }
 
         try {
@@ -515,14 +493,9 @@ public class MonsterRaceManager {
         }
     }
 
-    /**
-     * Setup lane bet, based on previous value (if any).
-     * @param lane : The lane to edit.
-     * @param amount : The amount to add.
-     * @param saveOnDb : Should it be saved on db or not.
-     */
     public void setBetOnLane(int lane, long amount, boolean saveOnDb) {
-        final long sum = (betsPerLane.containsKey(lane)) ? betsPerLane.get(lane) + amount : amount;
+        WorldPartition.checkOwner();
+        final long sum = betsPerLane.get(lane) + amount;
 
         betsPerLane.put(lane, sum);
 
@@ -531,24 +504,18 @@ public class MonsterRaceManager {
         }
     }
 
-    /**
-     * Calculate odds for every lane, based on others lanes.
-     */
     protected void calculateOdds() {
-        // Clear previous List holding old odds.
         odds.clear();
 
-        // Sort bets lanes per lane.
-        final Map<Integer, Long> sortedLanes = new TreeMap<>(betsPerLane);
+        final Int2LongMap sortedLanes = new Int2LongAVLTreeMap(betsPerLane);
 
-        // Pass a first loop in order to calculate total sum of all lanes.
         long sumOfAllLanes = 0;
-        for (long amount : sortedLanes.values()) {
-            sumOfAllLanes += amount;
+        for (Int2LongMap.Entry lane : sortedLanes.int2LongEntrySet()) {
+            sumOfAllLanes += lane.getLongValue();
         }
 
-        // As we get the sum, we can now calculate the odd rate of each lane.
-        for (long amount : sortedLanes.values()) {
+        for (Int2LongMap.Entry lane : sortedLanes.int2LongEntrySet()) {
+            final long amount = lane.getLongValue();
             odds.add((amount == 0) ? 0D : Math.max(1.25, (sumOfAllLanes * 0.7) / amount));
         }
     }
@@ -579,6 +546,7 @@ public class MonsterRaceManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static MonsterRaceManager getInstance() {
+        WorldPartition.checkOwner();
         final MonsterRaceManager current = instance;
         if (current == null) {
             throw new IllegalStateException("MonsterRaceManager is used before the Spring context created it.");
