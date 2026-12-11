@@ -17,6 +17,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -39,6 +40,8 @@ import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
+import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
+import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
@@ -81,6 +84,7 @@ class ItemManagerTest {
     @BeforeEach
     void createManager() {
         new IdManager(registry);
+        new CharSummonTable(mock(PetRepository.class), mock(CharacterSummonRepository.class));
         manager = new ItemManager(
                 items,
                 mock(ItemAugmentationRepository.class),
