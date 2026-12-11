@@ -167,18 +167,12 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -203,18 +197,14 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             "<html><body>This quest has already been completed.</body></html>";
     static final String STATE_VARIABLE = "<state>";
 
-    private final Map<ListenerRegisterType, Set<Integer>> registeredIds = new ConcurrentHashMap<>();
-
-    @Getter
-    private final Queue<AbstractEventListener> listeners = new ConcurrentLinkedQueue<>();
+    private final QuestListeners listeners = new QuestListeners();
 
     @Getter(AccessLevel.PRIVATE)
     private final Map<Predicate<Player>, String> startConditions = new LinkedHashMap<>(1);
 
-    @Getter
-    private final Map<String, List<QuestTimer>> questTimers = new HashMap<>();
+    private final QuestTimers questTimers = new QuestTimers(this);
 
-    private TimerExecutor<String> timerExecutor;
+    private final TimerExecutor<String> timerExecutor = new TimerExecutor<>(this, this);
 
     @Getter
     private final int id;
@@ -226,7 +216,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     private boolean customQuest = false;
 
     @Getter
-    public int[] registeredItemIds = null;
+    private int[] registeredItemIds = null;
 
     /**
      * The Quest object constructor.<br>
@@ -272,19 +262,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return the {@link TimerExecutor} object that manages timers
      */
     public TimerExecutor<String> getTimers() {
-        if (timerExecutor == null) {
-            synchronized (this) {
-                if (timerExecutor == null) {
-                    timerExecutor = new TimerExecutor<>(this, this);
-                }
-            }
-        }
-
         return timerExecutor;
-    }
-
-    public boolean hasTimers() {
-        return timerExecutor != null;
     }
 
     /**
@@ -359,25 +337,14 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         // Cancel all pending timers before reloading.
         // If timers ought to be restarted, the quest can take care of it with its code (example: save global data
         // indicating what timer must be restarted).
-        for (List<QuestTimer> timers : questTimers.values()) {
-            for (QuestTimer timer : timers) {
-                timer.cancel();
-            }
-
-            timers.clear();
-        }
-
-        questTimers.clear();
+        questTimers.cancelAll();
 
         if (removeFromList) {
             ScriptManager.getInstance().removeScript(this);
         }
 
-        listeners.forEach(AbstractEventListener::unregisterMe);
-        listeners.clear();
-        if (timerExecutor != null) {
-            timerExecutor.cancelAllTimers();
-        }
+        listeners.unregisterAll();
+        timerExecutor.cancelAllTimers();
     }
 
     /**
@@ -448,15 +415,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             return;
         }
 
-        synchronized (questTimers) {
-            questTimers.computeIfAbsent(name, k -> new CopyOnWriteArrayList<>());
-
-            // If there exists a timer with this name, allow the timer only if the [npc, player] set is unique nulls act
-            // as wildcards.
-            if (getQuestTimer(name, npc, player) == null) {
-                questTimers.get(name).add(new QuestTimer(this, name, time, npc, player, repeating));
-            }
-        }
+        questTimers.start(name, time, npc, player, repeating);
     }
 
     /**
@@ -471,18 +430,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             return null;
         }
 
-        final List<QuestTimer> timers = questTimers.get(name);
-        if ((timers == null) || timers.isEmpty()) {
-            return null;
-        }
-
-        for (QuestTimer timer : timers) {
-            if ((timer != null) && timer.equals(this, name, npc, player)) {
-                return timer;
-            }
-        }
-
-        return null;
+        return questTimers.get(name, npc, player);
     }
 
     /**
@@ -494,18 +442,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             return;
         }
 
-        final List<QuestTimer> timers = questTimers.get(name);
-        if ((timers == null) || timers.isEmpty()) {
-            return;
-        }
-
-        for (QuestTimer timer : timers) {
-            if (timer != null) {
-                timer.cancel();
-            }
-        }
-
-        timers.clear();
+        questTimers.cancel(name);
     }
 
     /**
@@ -519,32 +456,15 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             return;
         }
 
-        final List<QuestTimer> timers = questTimers.get(name);
-        if ((timers == null) || timers.isEmpty()) {
-            return;
-        }
-
-        for (QuestTimer timer : timers) {
-            if ((timer != null) && timer.equals(this, name, npc, player)) {
-                timer.cancel();
-            }
-        }
+        questTimers.cancel(name, npc, player);
     }
 
-    /**
-     * Remove a quest timer from the list of all timers.<br>
-     * Note: does not stop the timer itself!
-     * @param timer the {@link QuestState} object to remove
-     */
-    public void removeQuestTimer(QuestTimer timer) {
-        if (timer == null) {
-            return;
-        }
+    public void cancelAllQuestTimers() {
+        questTimers.cancelAll();
+    }
 
-        final List<QuestTimer> timers = questTimers.get(timer.toString());
-        if (timers != null) {
-            timers.remove(timer);
-        }
+    public List<QuestTimer> getQuestTimers() {
+        return questTimers.getAll();
     }
 
     // These are methods to call within the core to call the quest events.
@@ -2268,9 +2188,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                 }
 
                 if (!ids.isEmpty()) {
-                    registeredIds
-                            .computeIfAbsent(type, _ -> ConcurrentHashMap.newKeySet())
-                            .addAll(ids);
+                    listeners.addIds(type, ids);
                 }
 
                 registerAnnotation(method, eventType, type, priority, ids);
@@ -3398,9 +3316,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                     }
                 }
 
-                registeredIds
-                        .computeIfAbsent(registerType, _ -> ConcurrentHashMap.newKeySet())
-                        .add(id);
+                this.listeners.addIds(registerType, List.of(id));
             }
         } else {
             switch (registerType) {
@@ -3496,9 +3412,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                 }
             }
 
-            registeredIds
-                    .computeIfAbsent(registerType, _ -> ConcurrentHashMap.newKeySet())
-                    .addAll(ids);
+            this.listeners.addIds(registerType, ids);
         } else {
             switch (registerType) {
                 case OLYMPIAD: {
@@ -3538,7 +3452,11 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     public Set<Integer> getRegisteredIds(ListenerRegisterType type) {
-        return registeredIds.getOrDefault(type, Collections.emptySet());
+        return listeners.getIds(type);
+    }
+
+    public List<AbstractEventListener> getListeners() {
+        return listeners.getListeners();
     }
 
     /**

@@ -177,14 +177,14 @@ public class SiegableHall extends ClanHall {
     public void addAttacker(Clan clan) {
         WorldPartition.checkOwner();
         if (siege != null) {
-            siege.getAttackers().put(clan.getId(), new SiegeClan(clan.getId(), SiegeClanType.ATTACKER));
+            siege.addAttacker(new SiegeClan(clan.getId(), SiegeClanType.ATTACKER));
         }
     }
 
     public void removeAttacker(Clan clan) {
         WorldPartition.checkOwner();
         if (siege != null) {
-            siege.getAttackers().remove(clan.getId());
+            siege.removeAttacker(clan.getId());
         }
     }
 

@@ -66,7 +66,7 @@ public final class Q00504_CompetitionForTheBanditStronghold extends Quest {
 
         switch (st.getState()) {
             case State.CREATED: {
-                if (BANDIT_STRONGHOLD.getSiege().getAttackers().size() >= 5) {
+                if (BANDIT_STRONGHOLD.getSiege().getAttackerCount() >= 5) {
                     htmltext = "35437-00.htm";
                 } else {
                     htmltext = "35437-01.htm";

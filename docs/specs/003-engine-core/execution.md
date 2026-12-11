@@ -673,8 +673,13 @@ since they are written on the network thread; a buy list packet now announces th
 sold out product made it announce one more. A creature is channelized when a channelizer holds it, where the check was
 inverted, so a death, a removal, a class change, a logout or a party leave of the target now ends the channeling on it;
 a channel tick releases the targets that left its area, so a later death of such a target no longer aborts the caster.
-The event listeners and the clan hall siege engine, which already drops its concurrent map, become single writers with
-the scripts of D5.
+The quest part follows. A quest is not a single writer itself: its live state, the quest timers and the listeners it
+registered, sits in single-writer holders it owns, so the hundreds of scripts that extend it carry no mark and no check.
+The npc timer executor, the quest timer and the event listeners are single writers; a listener checks its owner when it
+runs, about 0.6 ns per listener of a dispatch (JMH `EventDispatchBenchmark`, 1 listener 29 ns both before and after, 4
+listeners 34 and 37 ns). The clan hall siege engine and its six conquerable hall scripts are single writers, and the
+admin command and the quests that changed its attackers through a getter add, remove and count through the engine. Quest
+sounds are an immutable table.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

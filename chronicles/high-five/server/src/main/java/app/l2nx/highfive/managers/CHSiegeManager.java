@@ -183,7 +183,7 @@ public class CHSiegeManager {
             player.sendPacket(
                     SystemMessageId
                             .YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_CASTLE_SIEGE);
-        } else if (hall.getSiege().getAttackers().size() >= ConquerableHallSiegeConfig.CHS_MAX_ATTACKERS) {
+        } else if (hall.getSiege().getAttackerCount() >= ConquerableHallSiegeConfig.CHS_MAX_ATTACKERS) {
             player.sendPacket(SystemMessageId.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_ATTACKER_SIDE);
         } else {
             hall.addAttacker(clan);

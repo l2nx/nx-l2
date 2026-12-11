@@ -49,7 +49,6 @@ import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.Event;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
@@ -704,11 +703,7 @@ public class Deathmatch extends Event {
         EVENT_ACTIVE = true;
 
         // Cancel timers. (In case event started immediately after another event was canceled.).
-        for (List<QuestTimer> timers : getQuestTimers().values()) {
-            for (QuestTimer timer : timers) {
-                timer.cancel();
-            }
-        }
+        cancelAllQuestTimers();
 
         // Register the event at AntiFeedManager and clean it for just in case if the event is already registered.
         if (DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP > 0) {
@@ -756,11 +751,7 @@ public class Deathmatch extends Event {
         MANAGER_NPC_INSTANCE.deleteMe();
 
         // Cancel timers.
-        for (List<QuestTimer> timers : getQuestTimers().values()) {
-            for (QuestTimer timer : timers) {
-                timer.cancel();
-            }
-        }
+        cancelAllQuestTimers();
 
         // Remove participants.
         for (Player participant : PLAYER_LIST) {

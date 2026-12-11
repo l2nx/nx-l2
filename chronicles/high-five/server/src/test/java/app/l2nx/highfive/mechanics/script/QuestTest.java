@@ -19,6 +19,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -32,6 +33,10 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.events.Containers;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
@@ -44,9 +49,11 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -248,6 +255,95 @@ class QuestTest {
                             .build())
                     .content(content)
                     .build();
+        }
+    }
+
+    @Nested
+    class CancelQuestTimers {
+        @Test
+        void cancelQuestTimers_shouldCancelEveryTimerOfTheName() {
+            final Npc first = mock(Npc.class);
+            final Npc second = mock(Npc.class);
+
+            final List<Boolean> actual = callOnQuest(quest -> {
+                quest.startQuestTimer("a", 60_000, first, null);
+                quest.startQuestTimer("a", 60_000, second, null);
+                quest.startQuestTimer("b", 60_000, null, null);
+                quest.cancelQuestTimers("a");
+                return List.of(
+                        quest.getQuestTimer("a", first, null) == null,
+                        quest.getQuestTimer("a", second, null) == null,
+                        quest.getQuestTimer("b", null, null) == null);
+            });
+
+            assertThat(actual).containsExactly(true, true, false);
+        }
+    }
+
+    @Nested
+    class CancelAllQuestTimers {
+        @Test
+        void cancelAllQuestTimers_shouldCancelEveryTimer() {
+            final List<Boolean> actual = callOnQuest(quest -> {
+                quest.startQuestTimer("a", 60_000, null, null);
+                quest.startQuestTimer("b", 60_000, null, null, true);
+                final List<QuestTimer> started = quest.getQuestTimers();
+                quest.cancelAllQuestTimers();
+                return List.of(
+                        started.get(0).isActive(),
+                        started.get(1).isActive(),
+                        quest.getQuestTimers().isEmpty());
+            });
+
+            assertThat(actual).containsExactly(false, false, true);
+        }
+    }
+
+    @Nested
+    class Unload {
+        @Test
+        void unload_shouldUnregisterEveryListenerOfTheQuest() {
+            final List<AbstractEventListener> actual = callOnQuest(quest -> {
+                quest.registerRunnable(() -> {}, EventType.ON_DAILY_RESET, ListenerRegisterType.GLOBAL);
+                final List<AbstractEventListener> registered = quest.getListeners();
+                quest.unload();
+                final List<AbstractEventListener> left =
+                        new ArrayList<>(Containers.Global().getListeners(EventType.ON_DAILY_RESET));
+                left.retainAll(registered);
+                return left;
+            });
+
+            assertThat(actual).isEmpty();
+        }
+    }
+
+    @Nested
+    class GetListeners {
+        @Test
+        void getListeners_shouldReturnACopy_whenTheQuestUnloadsAfterwards() {
+            final List<AbstractEventListener> actual = callOnQuest(quest -> {
+                quest.registerRunnable(() -> {}, EventType.ON_DAILY_RESET, ListenerRegisterType.GLOBAL);
+                final List<AbstractEventListener> listeners = quest.getListeners();
+                quest.unload();
+                return listeners;
+            });
+
+            assertThat(actual).hasSize(1);
+        }
+    }
+
+    // A quest registers itself with the script manager on construction, so the manager is a mock here.
+    private static <T> T callOnQuest(Function<Quest, T> body) {
+        try (MockedStatic<ScriptManager> scriptManager = mockStatic(ScriptManager.class)) {
+            scriptManager.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            return WorldLoopExtension.callInPass(() -> {
+                final Quest quest = new Quest(-1);
+                try {
+                    return body.apply(quest);
+                } finally {
+                    quest.unload();
+                }
+            });
         }
     }
 

@@ -19,10 +19,12 @@
  */
 package app.l2nx.highfive.mechanics.events.listeners;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.lang.reflect.Method;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
  * @author UnAfraid
  */
 @Slf4j
+@SingleWriter
 public class AnnotationEventListener extends AbstractEventListener {
     private final Method callback;
 
@@ -42,6 +45,7 @@ public class AnnotationEventListener extends AbstractEventListener {
 
     @Override
     public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
+        WorldPartition.checkOwner();
         try {
             final Object result = callback.invoke(getOwner(), event);
             if (callback.getReturnType() == returnBackClass) {

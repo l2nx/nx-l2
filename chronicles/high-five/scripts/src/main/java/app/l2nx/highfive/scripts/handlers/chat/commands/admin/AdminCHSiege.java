@@ -219,7 +219,7 @@ public class AdminCHSiege implements IAdminCommandHandler {
             if (hall.isInSiege()) {
                 activeChar.sendSysMessage("The requested hall is in siege right now, cannot clear attacker list!");
             } else {
-                hall.getSiege().getAttackers().clear();
+                hall.getSiege().clearAttackers();
             }
         } else if (split[0].equals(COMMANDS[7])) {
             activeChar.sendPacket(new SiegeInfo(hall, activeChar));

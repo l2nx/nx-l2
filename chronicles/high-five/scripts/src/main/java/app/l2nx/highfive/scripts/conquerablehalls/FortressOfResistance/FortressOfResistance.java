@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls.FortressOfResistance;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.Location;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -39,6 +41,7 @@ import org.apache.commons.lang3.time.DateFormatUtils;
  * @author BiggBoss
  */
 @Slf4j
+@SingleWriter
 public class FortressOfResistance extends ClanHallSiegeEngine {
     private static final int MESSENGER = 35382;
     private static final int BLOODY_LORD_NURKA = 35375;
@@ -99,12 +102,14 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
+        WorldPartition.checkOwner();
         player.sendPacket(messengerMsg);
         return null;
     }
 
     @Override
     public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
+        WorldPartition.checkOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -118,22 +123,22 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
+        WorldPartition.checkOwner();
         if (!hall.isInSiege()) {
             return;
         }
 
         missionAccomplished = true;
 
-        synchronized (this) {
-            npc.getSpawn().stopRespawn();
-            npc.deleteMe();
-            cancelSiegeTask();
-            endSiege();
-        }
+        npc.getSpawn().stopRespawn();
+        npc.deleteMe();
+        cancelSiegeTask();
+        endSiege();
     }
 
     @Override
     public Clan getWinner() {
+        WorldPartition.checkOwner();
         int winnerId = 0;
         long counter = 0;
         for (Entry<Integer, Long> e : damageToNurka.entrySet()) {
@@ -148,16 +153,17 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
     }
 
     @Override
-    public void onSiegeStarts() {
+    protected void onSiegeStarts() {
         nurka.init();
     }
 
     @Override
-    public void onSiegeEnds() {
+    protected void onSiegeEnds() {
         buildMessengerMessage();
     }
 
     public static void main(String[] args) {
+        WorldPartition.checkOwner();
         new FortressOfResistance();
     }
 }

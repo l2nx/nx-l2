@@ -1,0 +1,96 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.mechanics.script;
+
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@SingleWriter
+public class QuestTimers {
+    private final Quest quest;
+    private final Map<String, List<QuestTimer>> timers = new LinkedHashMap<>();
+
+    QuestTimers(Quest quest) {
+        this.quest = quest;
+    }
+
+    public void start(String name, long time, Npc npc, Player player, boolean repeating) {
+        WorldPartition.checkOwner();
+        if (find(name, npc, player) == null) {
+            timers.computeIfAbsent(name, _ -> new ArrayList<>())
+                    .add(new QuestTimer(quest, this, name, time, npc, player, repeating));
+        }
+    }
+
+    public QuestTimer get(String name, Npc npc, Player player) {
+        WorldPartition.checkOwner();
+        return find(name, npc, player);
+    }
+
+    public void cancel(String name) {
+        WorldPartition.checkOwner();
+        final List<QuestTimer> named = timers.remove(name);
+        if (named != null) {
+            named.forEach(QuestTimer::cancel);
+        }
+    }
+
+    public void cancel(String name, Npc npc, Player player) {
+        WorldPartition.checkOwner();
+        final QuestTimer timer = find(name, npc, player);
+        if (timer != null) {
+            timer.cancel();
+        }
+    }
+
+    public void cancelAll() {
+        WorldPartition.checkOwner();
+        try (Snapshot<QuestTimer> running = ScratchBuffers.empty()) {
+            timers.values().forEach(running::addAll);
+            timers.clear();
+            running.forEach(QuestTimer::cancel);
+        }
+    }
+
+    public List<QuestTimer> getAll() {
+        WorldPartition.checkOwner();
+        final List<QuestTimer> all = new ArrayList<>();
+        timers.values().forEach(all::addAll);
+        return List.copyOf(all);
+    }
+
+    void remove(QuestTimer timer) {
+        final List<QuestTimer> named = timers.get(timer.toString());
+        if (named != null) {
+            named.remove(timer);
+            if (named.isEmpty()) {
+                timers.remove(timer.toString());
+            }
+        }
+    }
+
+    private QuestTimer find(String name, Npc npc, Player player) {
+        final List<QuestTimer> named = timers.get(name);
+        if (named == null) {
+            return null;
+        }
+
+        for (QuestTimer timer : named) {
+            if (timer.matches(name, npc, player)) {
+                return timer;
+            }
+        }
+
+        return null;
+    }
+}

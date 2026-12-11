@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.schedule.RecurrenceSchedule;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
-import java.util.concurrent.atomic.AtomicInteger;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 import org.w3c.dom.Document;
@@ -51,6 +50,8 @@ public abstract class Event extends Script {
 
     protected void loadSchedules(String configFile) {
         new IXmlReader() {
+            private int schedules;
+
             @Override
             public void load() {
                 parseDatapackFile(configFile);
@@ -58,7 +59,6 @@ public abstract class Event extends Script {
 
             @Override
             public void parseDocument(Document document, File file) {
-                final AtomicInteger count = new AtomicInteger(0);
                 forEach(document, "event", eventNode -> {
                     final StatSet att = new StatSet(parseAttributes(eventNode));
                     final String name = att.getString("name");
@@ -71,7 +71,7 @@ public abstract class Event extends Script {
                                 final StatSet params = new StatSet();
                                 params.set("Name", name);
                                 params.set("Schedule", new RecurrenceSchedule(attributes.getString("rrule")));
-                                scheduleStart(SCHEDULE_TIMER + count.incrementAndGet(), params);
+                                scheduleStart(SCHEDULE_TIMER + ++schedules, params);
                                 break;
                             }
                         }

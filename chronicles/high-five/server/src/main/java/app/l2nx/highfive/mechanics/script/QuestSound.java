@@ -20,8 +20,8 @@
 package app.l2nx.highfive.mechanics.script;
 
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 
 /**
@@ -135,32 +135,29 @@ public enum QuestSound {
     @Getter
     private final PlaySound packet;
 
-    private static final Map<String, PlaySound> SOUND_PACKETS = new ConcurrentHashMap<>();
-
     private QuestSound(PlaySound playSound) {
         packet = playSound;
+    }
+
+    private static final Map<String, PlaySound> SOUND_PACKETS = soundPackets();
+
+    private static Map<String, PlaySound> soundPackets() {
+        final Map<String, PlaySound> packets = new HashMap<>();
+        for (QuestSound sound : values()) {
+            packets.putIfAbsent(sound.packet.getSoundName(), sound.packet);
+        }
+
+        return Map.copyOf(packets);
     }
 
     /**
      * Get a {@link PlaySound} packet by its name.
      * @param soundName the name of the sound to look for
-     * @return the {@link PlaySound} packet with the specified sound or {@code null} if one was not found
+     * @return the {@link PlaySound} packet of the listed sound, or a new one for a sound this enum does not list
      */
     public static PlaySound getSound(String soundName) {
-        final PlaySound cached = SOUND_PACKETS.get(soundName);
-        if (cached != null) {
-            return cached;
-        }
-
-        for (QuestSound qs : QuestSound.values()) {
-            if (qs.packet.getSoundName().equals(soundName)) {
-                SOUND_PACKETS.put(soundName, qs.packet); // Cache in map to avoid looping repeatedly.
-                return qs.packet;
-            }
-        }
-
-        SOUND_PACKETS.put(soundName, new PlaySound(soundName));
-        return SOUND_PACKETS.get(soundName);
+        final PlaySound listed = SOUND_PACKETS.get(soundName);
+        return listed != null ? listed : new PlaySound(soundName);
     }
 
     /**

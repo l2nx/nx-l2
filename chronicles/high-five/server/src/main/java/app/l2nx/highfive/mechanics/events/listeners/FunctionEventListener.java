@@ -19,10 +19,12 @@
  */
 package app.l2nx.highfive.mechanics.events.listeners;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
  * @author UnAfraid
  */
 @Slf4j
+@SingleWriter
 public class FunctionEventListener extends AbstractEventListener {
     private final Function<IBaseEvent, ? extends AbstractEventReturn> callback;
 
@@ -46,6 +49,7 @@ public class FunctionEventListener extends AbstractEventListener {
 
     @Override
     public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
+        WorldPartition.checkOwner();
         try {
             return returnBackClass.cast(callback.apply(event));
         } catch (Exception e) {

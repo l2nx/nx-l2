@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls.FortressOfTheDead;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -31,12 +32,12 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Fortress of the Dead clan hall siege script.
  * @author BiggBoss
  */
+@SingleWriter
 public class FortressOfTheDead extends ClanHallSiegeEngine {
     private static final int LIDIA = 35629;
     private static final int ALFRED = 35630;
@@ -59,6 +60,7 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
 
     @Override
     public void onSpawn(Npc npc) {
+        WorldPartition.checkOwner();
         if (npc.getId() == LIDIA) {
             npc.broadcastSay(
                     ChatType.NPC_SHOUT,
@@ -79,27 +81,27 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
+        WorldPartition.checkOwner();
         if (!hall.isInSiege()) {
             return;
         }
 
-        synchronized (this) {
-            final Clan clan = attacker.getClan();
-            if ((clan != null) && checkIsAttacker(clan)) {
-                final int id = clan.getId();
-                if ((id > 0) && damageToLidia.containsKey(id)) {
-                    int newDamage = damageToLidia.get(id);
-                    newDamage += damage;
-                    damageToLidia.put(id, newDamage);
-                } else {
-                    damageToLidia.put(id, damage);
-                }
+        final Clan clan = attacker.getClan();
+        if ((clan != null) && checkIsAttacker(clan)) {
+            final int id = clan.getId();
+            if ((id > 0) && damageToLidia.containsKey(id)) {
+                int newDamage = damageToLidia.get(id);
+                newDamage += damage;
+                damageToLidia.put(id, newDamage);
+            } else {
+                damageToLidia.put(id, damage);
             }
         }
     }
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
+        WorldPartition.checkOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -115,15 +117,14 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
                     NpcStringId
                             .GRARR_FOR_THE_NEXT_2_MINUTES_OR_SO_THE_GAME_ARENA_ARE_WILL_BE_CLEANED_THROW_ANY_ITEMS_YOU_DON_T_NEED_TO_THE_FLOOR_NOW);
             missionAccomplished = true;
-            synchronized (this) {
-                cancelSiegeTask();
-                endSiege();
-            }
+            cancelSiegeTask();
+            endSiege();
         }
     }
 
     @Override
     public Clan getWinner() {
+        WorldPartition.checkOwner();
         int counter = 0;
         int damagest = 0;
         for (Entry<Integer, Integer> e : damageToLidia.entrySet()) {
@@ -139,18 +140,20 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
 
     @Override
     public void startSiege() {
+        WorldPartition.checkOwner();
         // Siege must start at night
         final int hoursLeft = (GameTime.minutesOfDay() / 60) % 24;
         if ((hoursLeft < 0) || (hoursLeft > 6)) {
             cancelSiegeTask();
             final long scheduleTime = (24 - hoursLeft) * 10 * 60000;
-            siegeTask = WorldPartition.loop().schedule(new SiegeStarts(), scheduleTime, TimeUnit.MILLISECONDS);
+            scheduleSiegeStart(scheduleTime);
         } else {
             super.startSiege();
         }
     }
 
     public static void main(String[] args) {
+        WorldPartition.checkOwner();
         new FortressOfTheDead();
     }
 }

@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls.WildBeastReserve;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.SpecialSiegeGuardAI;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -60,13 +61,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author LordWinter
  */
 @Slf4j
+@SingleWriter
 public class WildBeastReserve extends ClanHallSiegeEngine {
 
     private static final int ROYAL_FLAG = 35606;
@@ -110,7 +111,6 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     protected static final Map<Integer, ClanData> data = new HashMap<>();
 
-    @Getter
     private Clan winner;
 
     private boolean firstPhase;
@@ -143,6 +143,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
+        WorldPartition.checkOwner();
         String htmltext = event;
         final Clan clan = player.getClan();
 
@@ -156,7 +157,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
                 }
             } else if ((clan == null) || !player.isClanLeader()) {
                 htmltext = "35627-03.htm";
-            } else if (getAttackers().size() >= 5) {
+            } else if (getAttackerCount() >= 5) {
                 htmltext = "35627-04.htm";
             } else if (checkIsAttacker(clan)) {
                 htmltext = "35627-05.htm";
@@ -295,6 +296,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
+        WorldPartition.checkOwner();
         if (npc.getId() == MESSENGER) {
             if (!checkIsAttacker(player.getClan())) {
                 final Clan clan = ClanTable.getInstance().getClan(hall.getOwnerId());
@@ -320,67 +322,79 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
+        WorldPartition.checkOwner();
         if (hall.isInSiege()) {
             final int npcId = npc.getId();
-            for (int keys : WildBeastReserve.data.keySet()) {
-                if (WildBeastReserve.data.get(keys).npc == npcId) {
-                    removeParticipant(keys, true);
+            try (Snapshot<Integer> clanIds = ScratchBuffers.snapshot(WildBeastReserve.data.keySet())) {
+                for (int clanId : clanIds) {
+                    final ClanData clan = WildBeastReserve.data.get(clanId);
+                    if ((clan != null) && (clan.npc == npcId)) {
+                        removeParticipant(clanId, true);
+                    }
                 }
             }
 
-            synchronized (this) {
-                final List<Integer> clanIds = new ArrayList<>(WildBeastReserve.data.keySet());
-                if (firstPhase) {
-                    if (((clanIds.size() == 1) && (hall.getOwnerId() <= 0))
-                            || (WildBeastReserve.data.get(clanIds.get(0)).npc == 0)) {
-                        missionAccomplished = true;
-                        cancelSiegeTask();
-                        endSiege();
-                    } else if ((WildBeastReserve.data.size() == 2) && (hall.getOwnerId() > 0)) {
-                        cancelSiegeTask();
-                        firstPhase = false;
-                        hall.getSiegeZone().setActive(false);
-                        for (int doorId : INNER_DOORS_TO_OPEN) {
-                            hall.openCloseDoor(doorId, true);
-                        }
+            final List<Integer> clanIds = new ArrayList<>(WildBeastReserve.data.keySet());
+            if (firstPhase) {
+                if (((clanIds.size() == 1) && (hall.getOwnerId() <= 0))
+                        || (WildBeastReserve.data.get(clanIds.get(0)).npc == 0)) {
+                    missionAccomplished = true;
+                    cancelSiegeTask();
+                    endSiege();
+                } else if ((WildBeastReserve.data.size() == 2) && (hall.getOwnerId() > 0)) {
+                    cancelSiegeTask();
+                    firstPhase = false;
+                    hall.getSiegeZone().setActive(false);
+                    for (int doorId : INNER_DOORS_TO_OPEN) {
+                        hall.openCloseDoor(doorId, true);
+                    }
 
-                        for (ClanData data : WildBeastReserve.data.values()) {
+                    try (Snapshot<ClanData> clans = ScratchBuffers.snapshot(WildBeastReserve.data.values())) {
+                        for (ClanData data : clans) {
                             doUnSpawns(data);
                         }
-
-                        WorldPartition.loop()
-                                .schedule(
-                                        () -> {
-                                            for (int doorId : INNER_DOORS_TO_OPEN) {
-                                                hall.openCloseDoor(doorId, false);
-                                            }
-
-                                            for (Entry<Integer, ClanData> e : WildBeastReserve.data.entrySet()) {
-                                                doSpawns(e.getKey(), e.getValue());
-                                            }
-
-                                            hall.getSiegeZone().setActive(true);
-                                        },
-                                        300000,
-                                        TimeUnit.MILLISECONDS);
                     }
-                } else {
-                    missionAccomplished = true;
-                    winner = ClanTable.getInstance().getClan(clanIds.get(0));
-                    removeParticipant(clanIds.get(0), false);
-                    endSiege();
+
+                    WorldPartition.loop()
+                            .schedule(
+                                    () -> {
+                                        for (int doorId : INNER_DOORS_TO_OPEN) {
+                                            hall.openCloseDoor(doorId, false);
+                                        }
+
+                                        try (Snapshot<Integer> clanIdsToSpawn =
+                                                ScratchBuffers.snapshot(WildBeastReserve.data.keySet())) {
+                                            for (int clanId : clanIdsToSpawn) {
+                                                final ClanData clanData = WildBeastReserve.data.get(clanId);
+                                                if (clanData != null) {
+                                                    doSpawns(clanId, clanData);
+                                                }
+                                            }
+                                        }
+
+                                        hall.getSiegeZone().setActive(true);
+                                    },
+                                    300000,
+                                    TimeUnit.MILLISECONDS);
                 }
+            } else {
+                missionAccomplished = true;
+                winner = ClanTable.getInstance().getClan(clanIds.get(0));
+                removeParticipant(clanIds.get(0), false);
+                endSiege();
             }
         }
     }
 
     @Override
     public void onSpawn(Npc npc) {
+        WorldPartition.checkOwner();
         npc.getAI().setIntentionMoveTo(CENTER);
     }
 
     @Override
     public void prepareOwner() {
+        WorldPartition.checkOwner();
         if (hall.getOwnerId() > 0) {
             registerClan(ClanTable.getInstance().getClan(hall.getOwnerId()));
         }
@@ -391,14 +405,15 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
         World.broadcastToAllOnlinePlayers(msg);
         hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
 
-        siegeTask = WorldPartition.loop().schedule(new SiegeStarts(), 3600000, TimeUnit.MILLISECONDS);
+        scheduleSiegeStart(3600000);
     }
 
     @Override
     public void startSiege() {
-        if (getAttackers().size() < 2) {
+        WorldPartition.checkOwner();
+        if (getAttackerCount() < 2) {
             onSiegeEnds();
-            getAttackers().clear();
+            clearAttackers();
             hall.updateNextSiege();
             final SystemMessage sm =
                     new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
@@ -444,21 +459,26 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     }
 
     @Override
-    public void onSiegeStarts() {
-        for (Entry<Integer, ClanData> clan : WildBeastReserve.data.entrySet()) {
-            try {
-                final ClanData data = clan.getValue();
-                doSpawns(clan.getKey(), data);
-                fillPlayerList(data);
-            } catch (Exception e) {
-                endSiege();
-                log.warn("Problems in siege initialization! {}", e.getMessage());
+    protected void onSiegeStarts() {
+        try (Snapshot<Integer> clanIds = ScratchBuffers.snapshot(WildBeastReserve.data.keySet())) {
+            for (int clanId : clanIds) {
+                try {
+                    final ClanData clanData = WildBeastReserve.data.get(clanId);
+                    if (clanData != null) {
+                        doSpawns(clanId, clanData);
+                        fillPlayerList(clanData);
+                    }
+                } catch (Exception e) {
+                    endSiege();
+                    log.warn("Problems in siege initialization! {}", e.getMessage());
+                }
             }
         }
     }
 
     @Override
     public void endSiege() {
+        WorldPartition.checkOwner();
         if (hall.getOwnerId() > 0) {
             final Clan clan = ClanTable.getInstance().getClan(hall.getOwnerId());
             clan.setHideoutId(0);
@@ -469,13 +489,11 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     }
 
     @Override
-    public void onSiegeEnds() {
+    protected void onSiegeEnds() {
         if (!data.isEmpty()) {
-            for (int clanId : data.keySet()) {
-                if (hall.getOwnerId() == clanId) {
-                    removeParticipant(clanId, false);
-                } else {
-                    removeParticipant(clanId, true);
+            try (Snapshot<Integer> clanIds = ScratchBuffers.snapshot(data.keySet())) {
+                for (int clanId : clanIds) {
+                    removeParticipant(clanId, hall.getOwnerId() != clanId);
                 }
             }
         }
@@ -485,6 +503,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public Location getInnerSpawnLoc(Player player) {
+        WorldPartition.checkOwner();
         Location loc = null;
         if (player.getId() == hall.getOwnerId()) {
             loc = hall.getZone().getSpawns().get(0);
@@ -505,11 +524,13 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public boolean canPlantFlag() {
+        WorldPartition.checkOwner();
         return false;
     }
 
     @Override
     public boolean doorIsAutoAttackable() {
+        WorldPartition.checkOwner();
         return false;
     }
 
@@ -562,7 +583,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     private void registerClan(Clan clan) {
         final int clanId = clan.getId();
         final SiegeClan sc = new SiegeClan(clanId, SiegeClanType.ATTACKER);
-        getAttackers().put(clanId, sc);
+        addAttacker(sc);
 
         final ClanData data = new ClanData();
         data.flag = ROYAL_FLAG + WildBeastReserve.data.size();
@@ -617,6 +638,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     }
 
     public boolean canPayRegistration() {
+        WorldPartition.checkOwner();
         return true;
     }
 
@@ -628,6 +650,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     }
 
     public String getFlagHtml(int flag) {
+        WorldPartition.checkOwner();
         String result = "35627-15a.htm";
         switch (flag) {
             case 35607: {
@@ -656,6 +679,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     }
 
     public String getAllyHtml(int ally) {
+        WorldPartition.checkOwner();
         String result = null;
         switch (ally) {
             case 35618: {
@@ -685,6 +709,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public void loadAttackers() {
+        WorldPartition.checkOwner();
         for (FlagWarAttacker attacker : CHSiegeManager.getInstance().findFlagWarAttackers(hall.getId())) {
             final int clanId = attacker.clanId();
             if (ClanTable.getInstance().getClan(clanId) == null) {
@@ -693,7 +718,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
             }
 
             final SiegeClan sc = new SiegeClan(clanId, SiegeClanType.ATTACKER);
-            getAttackers().put(clanId, sc);
+            addAttacker(sc);
 
             final ClanData data = new ClanData();
             data.flag = attacker.flagNpcId();
@@ -729,7 +754,14 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
         Npc flagInstance = null;
     }
 
+    @Override
+    public Clan getWinner() {
+        WorldPartition.checkOwner();
+        return winner;
+    }
+
     public static void main(String[] args) {
+        WorldPartition.checkOwner();
         new WildBeastReserve();
     }
 }

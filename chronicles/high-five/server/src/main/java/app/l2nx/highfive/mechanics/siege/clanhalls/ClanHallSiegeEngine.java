@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.mechanics.siege.clanhalls;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
@@ -64,6 +65,7 @@ import org.slf4j.LoggerFactory;
  * @author BiggBoss
  */
 @Slf4j
+@SingleWriter
 public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     public static final int FORTRESS_RESSISTANCE = 21;
     public static final int DEVASTATED_CASTLE = 34;
@@ -76,9 +78,9 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     private Collection<Spawn> guards;
 
-    public SiegableHall hall;
-    public ScheduledFuture<?> siegeTask;
-    public boolean missionAccomplished = false;
+    protected final SiegableHall hall;
+    private ScheduledFuture<?> siegeTask;
+    protected boolean missionAccomplished = false;
 
     public ClanHallSiegeEngine(int hallId) {
         hall = CHSiegeManager.getInstance().getSiegableHall(hallId);
@@ -96,18 +98,36 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         loadAttackers();
     }
 
-    // TODO: hand out a copy once the clan hall sieges and their scripts are single writers; callers edit it live.
-    public Map<Integer, SiegeClan> getAttackers() {
-        return attackers;
+    public int getAttackerCount() {
+        WorldPartition.checkOwner();
+        return attackers.size();
+    }
+
+    /** Registers the clan as an attacker, replacing its earlier registration. */
+    public void addAttacker(SiegeClan clan) {
+        WorldPartition.checkOwner();
+        attackers.put(clan.getClanId(), clan);
+    }
+
+    public void removeAttacker(int clanId) {
+        WorldPartition.checkOwner();
+        attackers.remove(clanId);
+    }
+
+    public void clearAttackers() {
+        WorldPartition.checkOwner();
+        attackers.clear();
     }
 
     public void loadAttackers() {
+        WorldPartition.checkOwner();
         for (int id : CHSiegeManager.getInstance().findSiegeAttackers(hall.getId())) {
             attackers.put(id, new SiegeClan(id, SiegeClanType.ATTACKER));
         }
     }
 
     public void saveAttackers() {
+        WorldPartition.checkOwner();
         final List<Integer> clanIds = new ArrayList<>(attackers.size());
         for (SiegeClan clan : attackers.values()) {
             clanIds.add(clan.getClanId());
@@ -117,6 +137,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     }
 
     public void loadGuards() {
+        WorldPartition.checkOwner();
         if (guards != null) {
             guards.forEach(Spawn::startRespawn);
             return;
@@ -163,6 +184,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public Set<Npc> getFlag(Clan clan) {
+        WorldPartition.checkOwner();
         Set<Npc> result = null;
         final SiegeClan sClan = getAttackerClan(clan);
         if (sClan != null) {
@@ -174,6 +196,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public boolean checkIsAttacker(Clan clan) {
+        WorldPartition.checkOwner();
         if (clan == null) {
             return false;
         }
@@ -183,26 +206,31 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public boolean checkIsDefender(Clan clan) {
+        WorldPartition.checkOwner();
         return false;
     }
 
     @Override
     public SiegeClan getAttackerClan(int clanId) {
+        WorldPartition.checkOwner();
         return attackers.get(clanId);
     }
 
     @Override
     public SiegeClan getAttackerClan(Clan clan) {
+        WorldPartition.checkOwner();
         return getAttackerClan(clan.getId());
     }
 
     @Override
     public Collection<SiegeClan> getAttackerClans() {
+        WorldPartition.checkOwner();
         return List.copyOf(attackers.values());
     }
 
     @Override
     public List<Player> getAttackersInZone() {
+        WorldPartition.checkOwner();
         final List<Player> attackers = new ArrayList<>();
         for (Player pc : hall.getSiegeZone().getPlayersInside()) {
             final Clan clan = pc.getClan();
@@ -216,20 +244,24 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public SiegeClan getDefenderClan(int clanId) {
+        WorldPartition.checkOwner();
         return null;
     }
 
     @Override
     public SiegeClan getDefenderClan(Clan clan) {
+        WorldPartition.checkOwner();
         return null;
     }
 
     @Override
     public List<SiegeClan> getDefenderClans() {
+        WorldPartition.checkOwner();
         return null;
     }
 
     public void prepareOwner() {
+        WorldPartition.checkOwner();
         if (hall.getOwnerId() > 0) {
             final SiegeClan clan = new SiegeClan(hall.getOwnerId(), SiegeClanType.ATTACKER);
             attackers.put(clan.getClanId(), new SiegeClan(clan.getClanId(), SiegeClanType.ATTACKER));
@@ -247,6 +279,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public void startSiege() {
+        WorldPartition.checkOwner();
         if ((attackers.isEmpty()) && (hall.getId() != 21)) // Fortress of resistance don't have attacker list.
         {
             onSiegeEnds();
@@ -290,6 +323,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public void endSiege() {
+        WorldPartition.checkOwner();
         final SystemMessage end = new SystemMessage(SystemMessageId.THE_S1_SIEGE_HAS_FINISHED);
         end.addString(hall.getName());
         World.broadcastToAllOnlinePlayers(end);
@@ -355,6 +389,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public void updateSiege() {
+        WorldPartition.checkOwner();
         cancelSiegeTask();
         siegeTask = WorldPartition.loop()
                 .schedule(new PrepareOwner(), hall.getNextSiegeTime() - 3600000, TimeUnit.MILLISECONDS);
@@ -364,7 +399,12 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
                 hall.getSiegeDate().getTime());
     }
 
+    protected void scheduleSiegeStart(long delay) {
+        siegeTask = WorldPartition.loop().schedule(new SiegeStarts(), delay, TimeUnit.MILLISECONDS);
+    }
+
     public void cancelSiegeTask() {
+        WorldPartition.checkOwner();
         if (siegeTask != null) {
             siegeTask.cancel(false);
         }
@@ -372,25 +412,30 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public Calendar getSiegeDate() {
+        WorldPartition.checkOwner();
         return hall.getSiegeDate();
     }
 
     @Override
     public boolean giveFame() {
+        WorldPartition.checkOwner();
         return ConquerableHallSiegeConfig.CHS_ENABLE_FAME;
     }
 
     @Override
     public int getFameAmount() {
+        WorldPartition.checkOwner();
         return ConquerableHallSiegeConfig.CHS_FAME_AMOUNT;
     }
 
     @Override
     public int getFameFrequency() {
+        WorldPartition.checkOwner();
         return ConquerableHallSiegeConfig.CHS_FAME_FREQUENCY;
     }
 
     public void broadcastNpcSay(Npc npc, ChatType type, NpcStringId messageId) {
+        WorldPartition.checkOwner();
         final NpcSay npcSay = new NpcSay(npc.getObjectId(), type, npc.getId(), messageId);
         final int sourceRegion = MapRegionData.getInstance().getMapRegionLocId(npc);
         for (Player pc : World.getPlayers()) {
@@ -401,38 +446,41 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     }
 
     public Location getInnerSpawnLoc(Player player) {
+        WorldPartition.checkOwner();
         return null;
     }
 
     public boolean canPlantFlag() {
+        WorldPartition.checkOwner();
         return true;
     }
 
     public boolean doorIsAutoAttackable() {
+        WorldPartition.checkOwner();
         return true;
     }
 
-    public void onSiegeStarts() {}
+    protected void onSiegeStarts() {}
 
-    public void onSiegeEnds() {}
+    protected void onSiegeEnds() {}
 
     public abstract Clan getWinner();
 
-    public class PrepareOwner implements Runnable {
+    private class PrepareOwner implements Runnable {
         @Override
         public void run() {
             prepareOwner();
         }
     }
 
-    public class SiegeStarts implements Runnable {
+    private class SiegeStarts implements Runnable {
         @Override
         public void run() {
             startSiege();
         }
     }
 
-    public class SiegeEnds implements Runnable {
+    private class SiegeEnds implements Runnable {
         @Override
         public void run() {
             endSiege();

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls.DevastatedCastle;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -27,20 +28,22 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.network.NpcStringId;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Devastated Castle clan hall siege script.
  * @author BiggBoss
  */
+@SingleWriter
 public class DevastatedCastle extends ClanHallSiegeEngine {
     private static final int GUSTAV = 35410;
     private static final int MIKHAIL = 35409;
     private static final int DIETRICH = 35408;
 
-    private final Map<Integer, Integer> damageToGustav = new ConcurrentHashMap<>();
+    private final Map<Integer, Integer> damageToGustav = new HashMap<>();
 
     private DevastatedCastle() {
         super(DEVASTATED_CASTLE);
@@ -50,13 +53,14 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
     }
 
     @Override
-    public void onSiegeStarts() {
+    protected void onSiegeStarts() {
         damageToGustav.clear();
         super.onSiegeStarts();
     }
 
     @Override
     public void onSpawn(Npc npc) {
+        WorldPartition.checkOwner();
         if (npc.getId() == MIKHAIL) {
             npc.broadcastSay(
                     ChatType.NPC_SHOUT,
@@ -68,6 +72,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
+        WorldPartition.checkOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -77,18 +82,17 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
             damageToGustav.merge(clan.getId(), damage, Integer::sum);
         }
 
-        synchronized (this) {
-            if (!npc.isCastingNow() && (npc.getCurrentHp() < (npc.getMaxHp() / 12))) {
-                npc.broadcastSay(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId.THIS_IS_UNBELIEVABLE_HAVE_I_REALLY_BEEN_DEFEATED_I_SHALL_RETURN_AND_TAKE_YOUR_HEAD);
-                npc.getAI().setIntentionCast(SkillData.getInstance().getSkill(4235, 1), npc);
-            }
+        if (!npc.isCastingNow() && (npc.getCurrentHp() < (npc.getMaxHp() / 12))) {
+            npc.broadcastSay(
+                    ChatType.NPC_GENERAL,
+                    NpcStringId.THIS_IS_UNBELIEVABLE_HAVE_I_REALLY_BEEN_DEFEATED_I_SHALL_RETURN_AND_TAKE_YOUR_HEAD);
+            npc.getAI().setIntentionCast(SkillData.getInstance().getSkill(4235, 1), npc);
         }
     }
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
+        WorldPartition.checkOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -100,6 +104,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
 
     @Override
     public Clan getWinner() {
+        WorldPartition.checkOwner();
         if (damageToGustav.isEmpty()) {
             return null;
         }
@@ -110,6 +115,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
     }
 
     public static void main(String[] args) {
+        WorldPartition.checkOwner();
         new DevastatedCastle();
     }
 }

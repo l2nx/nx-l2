@@ -63,7 +63,7 @@ public class Q00708_PathToBecomingALordGludio extends Quest {
         addStartNpc(SAYRES);
         addKillId(MOBS);
         addTalkId(SAYRES, PINTER, BATHIS);
-        registeredItemIds = new int[] {HEADLESS_KNIGHT_ARMOR};
+        registerQuestItems(HEADLESS_KNIGHT_ARMOR);
     }
 
     @Override

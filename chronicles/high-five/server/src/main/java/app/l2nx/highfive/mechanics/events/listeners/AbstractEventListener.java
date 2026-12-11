@@ -19,28 +19,25 @@
  */
 package app.l2nx.highfive.mechanics.events.listeners;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
-import lombok.Getter;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
  * @author UnAfraid
  */
+@SingleWriter
 public abstract class AbstractEventListener {
     // Fixed at construction: the container orders a listener by priority when it is added.
-    @Getter
     private final int priority;
 
     // Changes only when the container is replaced by its successor (a reloaded zone), so unregisterMe still finds it.
-    @Getter
     private ListenersContainer container;
 
-    @Getter
     private final EventType type;
-
-    @Getter
     private final Object owner;
 
     public AbstractEventListener(ListenersContainer container, EventType type, Object owner) {
@@ -54,14 +51,36 @@ public abstract class AbstractEventListener {
         this.owner = owner;
     }
 
+    public int getPriority() {
+        WorldPartition.checkOwner();
+        return priority;
+    }
+
+    public ListenersContainer getContainer() {
+        WorldPartition.checkOwner();
+        return container;
+    }
+
+    public EventType getType() {
+        WorldPartition.checkOwner();
+        return type;
+    }
+
+    public Object getOwner() {
+        WorldPartition.checkOwner();
+        return owner;
+    }
+
     public abstract <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass);
 
     public AbstractEventListener rebind(ListenersContainer successor) {
+        WorldPartition.checkOwner();
         container = successor;
         return this;
     }
 
     public void unregisterMe() {
+        WorldPartition.checkOwner();
         container.removeListener(this);
     }
 }

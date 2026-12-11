@@ -22,32 +22,26 @@
  */
 package app.l2nx.highfive.mechanics.script;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 
+@SingleWriter
 public class QuestTimer {
-    protected final String name;
+    private final String name;
+    private final Quest quest;
+    private final QuestTimers timers;
+    private final Npc npc;
+    private final Player player;
+    private final boolean repeating;
+    private ScheduledFuture<?> scheduler;
 
-    @Getter
-    protected final Quest quest;
-
-    @Getter
-    protected final Npc npc;
-
-    @Getter
-    protected final Player player;
-
-    @Getter
-    protected final boolean repeating;
-
-    protected ScheduledFuture<?> scheduler;
-
-    public QuestTimer(Quest quest, String name, long time, Npc npc, Player player, boolean repeating) {
+    QuestTimer(Quest quest, QuestTimers timers, String name, long time, Npc npc, Player player, boolean repeating) {
         this.quest = quest;
+        this.timers = timers;
         this.name = name;
         this.npc = npc;
         this.player = player;
@@ -55,11 +49,9 @@ public class QuestTimer {
 
         if (repeating) {
             scheduler = WorldPartition.loop()
-                    .scheduleAtFixedRate(
-                            new ScheduleTimerTask(), time, time, TimeUnit.MILLISECONDS); // Prepare auto end task.
+                    .scheduleAtFixedRate(new ScheduleTimerTask(), time, time, TimeUnit.MILLISECONDS);
         } else {
-            scheduler = WorldPartition.loop()
-                    .schedule(new ScheduleTimerTask(), time, TimeUnit.MILLISECONDS); // Prepare auto end task.
+            scheduler = WorldPartition.loop().schedule(new ScheduleTimerTask(), time, TimeUnit.MILLISECONDS);
         }
 
         if (npc != null) {
@@ -71,7 +63,23 @@ public class QuestTimer {
         }
     }
 
+    public Npc getNpc() {
+        WorldPartition.checkOwner();
+        return npc;
+    }
+
+    public Player getPlayer() {
+        WorldPartition.checkOwner();
+        return player;
+    }
+
+    public boolean isRepeating() {
+        WorldPartition.checkOwner();
+        return repeating;
+    }
+
     public void cancel() {
+        WorldPartition.checkOwner();
         cancelTask();
 
         if (npc != null) {
@@ -84,35 +92,22 @@ public class QuestTimer {
     }
 
     public void cancelTask() {
+        WorldPartition.checkOwner();
         if ((scheduler != null) && !scheduler.isDone() && !scheduler.isCancelled()) {
             scheduler.cancel(false);
             scheduler = null;
         }
 
-        quest.removeQuestTimer(this);
+        timers.remove(this);
     }
 
-    /**
-     * public method to compare if this timer matches with the key attributes passed.
-     * @param quest : Quest instance to which the timer is attached
-     * @param name : Name of the timer
-     * @param npc : Npc instance attached to the desired timer (null if no npc attached)
-     * @param player : Player instance attached to the desired timer (null if no player attached)
-     * @return boolean
-     */
-    public boolean equals(Quest quest, String name, Npc npc, Player player) {
-        if ((quest == null) || (quest != this.quest)) {
-            return false;
-        }
-
-        if ((name == null) || !name.equals(this.name)) {
-            return false;
-        }
-
-        return (npc == this.npc) && (player == this.player);
+    // No owner check: QuestTimers calls this under its own.
+    boolean matches(String name, Npc npc, Player player) {
+        return this.name.equals(name) && (this.npc == npc) && (this.player == player);
     }
 
     public boolean isActive() {
+        WorldPartition.checkOwner();
         return (scheduler != null) && !scheduler.isCancelled() && !scheduler.isDone();
     }
 
@@ -121,7 +116,7 @@ public class QuestTimer {
         return name;
     }
 
-    public class ScheduleTimerTask implements Runnable {
+    private class ScheduleTimerTask implements Runnable {
         @Override
         public void run() {
             if (scheduler == null) {

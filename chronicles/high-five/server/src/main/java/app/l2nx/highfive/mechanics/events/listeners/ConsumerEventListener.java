@@ -19,16 +19,19 @@
  */
 package app.l2nx.highfive.mechanics.events.listeners;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.function.Consumer;
 
 /**
  * Consumer event listener provides callback operation without any return object.
  * @author UnAfraid
  */
+@SingleWriter
 public class ConsumerEventListener extends AbstractEventListener {
     private final Consumer<IBaseEvent> callback;
 
@@ -41,6 +44,7 @@ public class ConsumerEventListener extends AbstractEventListener {
 
     @Override
     public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
+        WorldPartition.checkOwner();
         callback.accept(event);
         return null;
     }

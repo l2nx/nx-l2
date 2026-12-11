@@ -206,7 +206,7 @@ script extending a monster) carries the mark too, and a test pins the short list
 templates), which only shrinks. A second ArchUnit gate covers the whole game package, marked or not: no concurrent
 collection, lock, atomic, `volatile` or `synchronized` outside a short allowlist of types that run off the loop by
 design (the loop bridges, the network and login side of a connection, the static data parse pool). The allowlist only
-shrinks, and the violations still left in managers, data tables and scripts are frozen, so the build
+shrinks, and the violations still left in data tables, handlers and scripts are frozen, so the build
 fails on any new one.
 
 - **What is covered.** The open world and its regions, every world object and creature down to monsters, pets,
@@ -215,7 +215,11 @@ fails on any new one.
   functions, clan hall and item auctions: 252 types. Static data (templates, zone geometry) is built once and only
   read, and plain locations are value types handed out as copies. The skill and stat part is covered too: a stat
   calculator is an immutable value (adding or removing a function returns a new one), and the buff finish timer, the
-  channelized state, the channelizer and the limited products of a buy list are single writers.
+  channelized state, the channelizer and the limited products of a buy list are single writers. Quests are covered
+  too: a quest keeps its timers and registered event listeners in single-writer holders it owns, so the hundreds of
+  quest scripts that extend it need no mark and no check of their own. The quest timers, the npc timer executor and the
+  event listeners are single writers (a listener checks its owner when it runs, about 0.6 ns per listener of a
+  dispatch), and so are the clan hall siege engine and its conquerable hall scripts.
 - **What it removed.** In those classes: 119 `synchronized` methods and blocks, 155 concurrent collections, 43
   atomics, 28 `volatile` fields and 6 explicit locks, down to none. Their place is taken by plain fastutil and JDK
   collections with a fixed iteration order, so the same inputs pick the same targets, owners and drops.
@@ -230,18 +234,18 @@ fails on any new one.
   the zone up on use, so a reload never leaves them on a stale zone, and zones without a datapack id keep their
   generated id over it); the clan war list packet could announce more records than it sent.
 
-| Path (JMH, ns per operation)                  | Before | Single writer |
-| --------------------------------------------- | -----: | ------------: |
-| Stat calculation of a creature                |     19 |            15 |
-| Item lookup by object id in a container       |    224 |           2.8 |
-| Zone revalidation on a move (enter and leave) |    340 |           186 |
-| Walk over 100 clan members                    |    315 |           258 |
-| Stat read of a calculator                     |   11.7 |          11.6 |
-| Function add and remove on a calculator       |    396 |           269 |
+| Path (JMH, ns per operation)                   | Before | Single writer |
+| ---------------------------------------------- | -----: | ------------: |
+| Stat calculation of a creature                 |     19 |            15 |
+| Item lookup by object id in a container        |    224 |           2.8 |
+| Zone revalidation on a move (enter and leave)  |    340 |           186 |
+| Walk over 100 clan members                     |    315 |           258 |
+| Stat read of a calculator                      |   11.7 |          11.6 |
+| Function add and remove on a calculator        |    396 |           269 |
 | Buff finish pass, 100 creatures, 20 buffs each | 21 362 |        20 210 |
-| Effect add and remove                         |  5 107 |         4 696 |
-| Online count of a 100-member clan             |    317 |           190 |
-| Region switch, 500 objects per region         | 23 000 |        54 000 |
+| Effect add and remove                          |  5 107 |         4 696 |
+| Online count of a 100-member clan              |    317 |           190 |
+| Region switch, 500 objects per region          | 23 000 |        54 000 |
 
 Medians of three interleaved JMH rounds against the build before each step, on an AMD Ryzen 5 5600X with JDK 25
 on Windows 11. Most paths got faster because a plain collection is cheaper than a concurrent one. The check itself
@@ -353,8 +357,8 @@ replays a session.
   run on the world loop except the punishment manager, whose IP ban check runs off the loop when a connection is
   accepted ([#241](https://github.com/l2nx/nx-l2/issues/241)), and the account variables facade, which holds no state.
   The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas
-  are single writers too. Data tables, quests, handlers and scripts outside the entity model still keep
-  concurrent collections of their own and are the next step ([#161](https://github.com/l2nx/nx-l2/issues/161)).
+  are single writers too, and so are quests with their timers and event listeners. Data tables, handlers and scripts
+  outside quests still keep concurrent collections of their own and are the next step ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
   - input ordered against due timers by arrival time ([#45](https://github.com/l2nx/nx-l2/issues/45));
   - replay recording in production ([#44](https://github.com/l2nx/nx-l2/issues/44)).

@@ -33,7 +33,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.scripting.ScriptEngine;
-import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.TreeSet;
@@ -199,17 +198,15 @@ public class AdminQuest implements IAdminCommandHandler {
                 items = quest.getRegisteredItemIds().length + ":" + items.substring(2);
             }
 
-            for (List<QuestTimer> list : quest.getQuestTimers().values()) {
-                for (QuestTimer timer : list) {
-                    timers +=
-                            "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">"
-                                    + timer.toString() + ":</font> <font color=00FF00>Active: " + timer.isActive()
-                                    + " Repeatable: " + timer.isRepeating() + " Player: " + timer.getPlayer() + " Npc: "
-                                    + timer.getNpc() + "</font></td></tr></table></td></tr>";
-                    counter++;
-                    if (counter > 10) {
-                        break;
-                    }
+            for (QuestTimer timer : quest.getQuestTimers()) {
+                timers +=
+                        "<tr><td colspan=\"4\"><table width=270 border=0 bgcolor=131210><tr><td width=270><font color=\"LEVEL\">"
+                                + timer.toString() + ":</font> <font color=00FF00>Active: " + timer.isActive()
+                                + " Repeatable: " + timer.isRepeating() + " Player: " + timer.getPlayer() + " Npc: "
+                                + timer.getNpc() + "</font></td></tr></table></td></tr>";
+                counter++;
+                if (counter > 10) {
+                    break;
                 }
             }
 

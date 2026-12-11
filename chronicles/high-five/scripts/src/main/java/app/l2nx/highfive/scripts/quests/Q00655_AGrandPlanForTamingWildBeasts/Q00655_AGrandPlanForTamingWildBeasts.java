@@ -59,7 +59,7 @@ public class Q00655_AGrandPlanForTamingWildBeasts extends Quest {
 
         switch (st.getState()) {
             case State.CREATED: {
-                if (BEAST_STRONGHOLD.getSiege().getAttackers().size() >= 5) {
+                if (BEAST_STRONGHOLD.getSiege().getAttackerCount() >= 5) {
                     htmltext = "35627-00.htm";
                 } else {
                     htmltext = "35627-01.htm";

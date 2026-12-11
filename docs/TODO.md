@@ -139,3 +139,6 @@ lists what is open.
 - [#244](https://github.com/l2nx/nx-l2/issues/244) Admin Mammon commands use the Seven Signs period of server start
 - [#245](https://github.com/l2nx/nx-l2/issues/245) Skill holders keep the old skill after a skill data reload
 - [#246](https://github.com/l2nx/nx-l2/issues/246) Buy list reload loses the stock and restock time of limited products
+- [#247](https://github.com/l2nx/nx-l2/issues/247) Script timers of a removed npc or player stay registered in the timer executor
+- [#248](https://github.com/l2nx/nx-l2/issues/248) Clan hall sieges lose their next date after a cancelled siege or an admin update
+- [#249](https://github.com/l2nx/nx-l2/issues/249) Unloading a quest stops at a listener that is already removed
