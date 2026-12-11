@@ -26,6 +26,7 @@ package app.l2nx.highfive.managers;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -36,27 +37,27 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.GroundItemRepository;
 import app.l2nx.highfive.repository.item.model.GroundItem;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 /**
- * This class manage all items on ground.
  * @author Enforcer
  */
 @Slf4j
 @Component
+@SingleWriter
 public class ItemsOnGroundManager implements Runnable {
     private static final long PROTECTED = -1;
 
-    private static volatile ItemsOnGroundManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static ItemsOnGroundManager instance;
 
-    private final Collection<Item> items = ConcurrentHashMap.newKeySet();
+    private final ObjectLinkedOpenHashSet<Item> items = new ObjectLinkedOpenHashSet<>();
 
     private final GroundItemRepository groundItemRepository;
 
@@ -66,8 +67,8 @@ public class ItemsOnGroundManager implements Runnable {
     }
 
     public void load() {
-        // If SaveDroppedItem is false, may want to delete all items previously stored to avoid add old items on
-        // reactivate.
+        WorldPartition.checkOwner();
+        // Stale rows would reappear if saving is re-enabled later.
         if (!GeneralConfig.SAVE_DROPPED_ITEM && GeneralConfig.CLEAR_DROPPED_ITEM_TABLE) {
             emptyTable();
         }
@@ -85,7 +86,6 @@ public class ItemsOnGroundManager implements Runnable {
                             TimeUnit.MILLISECONDS);
         }
 
-        // Add items to world.
         try {
             int count = 0;
             for (GroundItem row : groundItemRepository.findAll()) {
@@ -101,12 +101,10 @@ public class ItemsOnGroundManager implements Runnable {
                 final Item item = new Item(row.objectId(), template);
                 World.addObject(item);
 
-                // this check and..
                 if (item.isStackable() && (row.count() > 1)) {
                     item.setCount(row.count());
                 }
 
-                // This, are really necessary?
                 if (row.enchantLevel() > 0) {
                     item.setEnchantLevel(row.enchantLevel());
                 }
@@ -121,7 +119,6 @@ public class ItemsOnGroundManager implements Runnable {
                 items.add(item);
                 count++;
 
-                // Add to ItemsAutoDestroy only items not protected.
                 if (!GeneralConfig.LIST_PROTECTED_ITEMS.contains(item.getId())
                         && (dropTime > PROTECTED)
                         && (((GeneralConfig.AUTODESTROY_ITEM_AFTER > 0) && !template.hasExImmediateEffect())
@@ -151,6 +148,7 @@ public class ItemsOnGroundManager implements Runnable {
     }
 
     public void save(Item item) {
+        WorldPartition.checkOwner();
         if (!GeneralConfig.SAVE_DROPPED_ITEM) {
             return;
         }
@@ -159,20 +157,24 @@ public class ItemsOnGroundManager implements Runnable {
     }
 
     public void removeObject(Item item) {
+        WorldPartition.checkOwner();
         if (GeneralConfig.SAVE_DROPPED_ITEM) {
             items.remove(item);
         }
     }
 
     public void saveInDb() {
+        WorldPartition.checkOwner();
         run();
     }
 
     public void cleanUp() {
+        WorldPartition.checkOwner();
         items.clear();
     }
 
     public void emptyTable() {
+        WorldPartition.checkOwner();
         try {
             groundItemRepository.deleteAll();
         } catch (DataAccessException e) {
@@ -181,15 +183,16 @@ public class ItemsOnGroundManager implements Runnable {
     }
 
     @Override
-    public synchronized void run() {
+    public void run() {
+        WorldPartition.checkOwner();
         if (!GeneralConfig.SAVE_DROPPED_ITEM) {
             return;
         }
 
         final List<GroundItem> rows = new ArrayList<>();
         for (Item item : items) {
-            if ((item == null) || CursedWeaponsManager.getInstance().isCursed(item.getId())) {
-                continue; // Cursed Items not saved to ground, prevent double save.
+            if (CursedWeaponsManager.getInstance().isCursed(item.getId())) {
+                continue; // Cursed weapons are saved elsewhere; saving here would duplicate them.
             }
 
             rows.add(GroundItem.builder()
@@ -214,6 +217,7 @@ public class ItemsOnGroundManager implements Runnable {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static ItemsOnGroundManager getInstance() {
+        WorldPartition.checkOwner();
         final ItemsOnGroundManager current = instance;
         if (current == null) {
             throw new IllegalStateException("ItemsOnGroundManager is used before the Spring context created it.");

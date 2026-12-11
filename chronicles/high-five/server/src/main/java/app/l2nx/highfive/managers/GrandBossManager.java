@@ -26,6 +26,7 @@ package app.l2nx.highfive.managers;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.holders.SpawnPoint;
 import app.l2nx.highfive.data.xml.GrandBossData;
@@ -42,38 +43,36 @@ import app.l2nx.highfive.repository.boss.GrandBossStateRepository;
 import app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository;
 import app.l2nx.highfive.repository.boss.model.GrandBossState;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.IntIterator;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 /**
- * Grand Boss manager.
  * @author DaRkRaGe, Emperorc
  */
 @Slf4j
 @Component
+@SingleWriter
 public class GrandBossManager {
-    private static volatile GrandBossManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static GrandBossManager instance;
 
-    protected static final Map<Integer, GrandBoss> BOSSES = new ConcurrentHashMap<>();
-
-    protected static Map<Integer, StatSet> storedInfo = new HashMap<>();
-
-    private final Map<Integer, Integer> bossStatus = new ConcurrentHashMap<>();
-
-    @Getter
-    private final Map<Integer, BossZone> zones = new ConcurrentHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<GrandBoss> bosses = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<StatSet> storedInfo = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2IntLinkedOpenHashMap bossStatus = new Int2IntLinkedOpenHashMap();
+    private final Int2ObjectLinkedOpenHashMap<BossZone> zones = new Int2ObjectLinkedOpenHashMap<>();
 
     private final GrandBossStateRepository stateRepository;
     private final GrandBossZoneCharacterRepository zoneCharacterRepository;
@@ -86,6 +85,7 @@ public class GrandBossManager {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         try {
             final Map<Integer, GrandBossState> states = stateRepository.findAll().stream()
                     .collect(Collectors.toMap(GrandBossState::npcId, Function.identity()));
@@ -132,10 +132,8 @@ public class GrandBossManager {
         return info;
     }
 
-    /**
-     * Zone Functions
-     */
     public void initZones() {
+        WorldPartition.checkOwner();
         final Map<Integer, List<Integer>> allowedByZone;
         try {
             allowedByZone = zoneCharacterRepository.findAll();
@@ -148,22 +146,35 @@ public class GrandBossManager {
                 .filter(zoneId -> !zones.containsKey(zoneId))
                 .forEach(zoneId ->
                         log.warn("Grand boss zone {} is not in the datapack, its entrants are dropped.", zoneId));
-        for (Entry<Integer, BossZone> e : zones.entrySet()) {
-            e.getValue().setAllowedPlayers(allowedByZone.getOrDefault(e.getKey(), new ArrayList<>()));
+        for (Int2ObjectMap.Entry<BossZone> e : zones.int2ObjectEntrySet()) {
+            e.getValue().setAllowedPlayers(allowedByZone.getOrDefault(e.getIntKey(), new ArrayList<>()));
         }
 
         log.info("Initialized {} Grand Boss Zones", zones.size());
     }
 
     public void addZone(BossZone zone) {
+        WorldPartition.checkOwner();
         zones.put(zone.getId(), zone);
     }
 
+    public List<BossZone> getZones() {
+        WorldPartition.checkOwner();
+        return List.copyOf(zones.values());
+    }
+
+    public void clearZones() {
+        WorldPartition.checkOwner();
+        zones.clear();
+    }
+
     public BossZone getZone(int zoneId) {
+        WorldPartition.checkOwner();
         return zones.get(zoneId);
     }
 
     public BossZone getZone(Creature creature) {
+        WorldPartition.checkOwner();
         for (BossZone zone : zones.values()) {
             if (zone.isCharacterInZone(creature)) {
                 return zone;
@@ -174,10 +185,12 @@ public class GrandBossManager {
     }
 
     public BossZone getZone(Location loc) {
+        WorldPartition.checkOwner();
         return getZone(loc.getX(), loc.getY(), loc.getZ());
     }
 
     public BossZone getZone(int x, int y, int z) {
+        WorldPartition.checkOwner();
         for (BossZone zone : zones.values()) {
             if (zone.isInsideZone(x, y, z)) {
                 return zone;
@@ -188,24 +201,27 @@ public class GrandBossManager {
     }
 
     public boolean checkIfInZone(String zoneType, WorldObject obj) {
+        WorldPartition.checkOwner();
         final BossZone temp = getZone(obj.getX(), obj.getY(), obj.getZ());
         return (temp != null) && temp.getName().equalsIgnoreCase(zoneType);
     }
 
     public boolean checkIfInZone(Player player) {
+        WorldPartition.checkOwner();
         return (player != null) && (getZone(player.getX(), player.getY(), player.getZ()) != null);
     }
 
     public int getStatus(int bossId) {
-        final Integer status = bossStatus.get(bossId);
-        if (status == null) {
+        WorldPartition.checkOwner();
+        if (!bossStatus.containsKey(bossId)) {
             throw new IllegalArgumentException("Grand boss " + bossId + " is not in GrandBosses.xml");
         }
 
-        return status;
+        return bossStatus.get(bossId);
     }
 
     public void setStatus(int bossId, int status) {
+        WorldPartition.checkOwner();
         bossStatus.put(bossId, status);
         log.info(
                 "Updated {}({}) status to {}",
@@ -215,42 +231,43 @@ public class GrandBossManager {
         updateDb(bossId, true);
     }
 
-    /**
-     * Adds a GrandBoss to the list of bosses.
-     * @param boss
-     */
     public void addBoss(GrandBoss boss) {
+        WorldPartition.checkOwner();
         if (boss != null) {
-            BOSSES.put(boss.getId(), boss);
+            bosses.put(boss.getId(), boss);
         }
     }
 
     public GrandBoss getBoss(int bossId) {
-        return BOSSES.get(bossId);
+        WorldPartition.checkOwner();
+        return bosses.get(bossId);
     }
 
     public StatSet getStatSet(int bossId) {
+        WorldPartition.checkOwner();
         return storedInfo.get(bossId);
     }
 
     public void setStatSet(int bossId, StatSet info) {
+        WorldPartition.checkOwner();
         storedInfo.put(bossId, info);
         updateDb(bossId, false);
     }
 
     public boolean storeMe() {
+        WorldPartition.checkOwner();
         try {
-            final Map<Integer, List<Integer>> allowedByZone = new HashMap<>();
-            for (Entry<Integer, BossZone> e : zones.entrySet()) {
+            final Map<Integer, List<Integer>> allowedByZone = new LinkedHashMap<>();
+            for (Int2ObjectMap.Entry<BossZone> e : zones.int2ObjectEntrySet()) {
                 final List<Integer> list = e.getValue().getAllowedPlayers();
-                if ((list != null) && !list.isEmpty()) {
-                    allowedByZone.put(e.getKey(), list);
+                if (!list.isEmpty()) {
+                    allowedByZone.put(e.getIntKey(), list);
                 }
             }
 
             zoneCharacterRepository.replaceAll(allowedByZone);
-            for (Integer bossId : storedInfo.keySet()) {
-                saveState(bossId, false);
+            for (IntIterator bossIds = storedInfo.keySet().iterator(); bossIds.hasNext(); ) {
+                saveState(bossIds.nextInt(), false);
             }
         } catch (DataAccessException e) {
             log.warn("Couldn't store grandbosses to database:{}", e.getMessage(), e);
@@ -269,7 +286,7 @@ public class GrandBossManager {
     }
 
     private void saveState(int bossId, boolean statusOnly) {
-        final GrandBoss boss = BOSSES.get(bossId);
+        final GrandBoss boss = bosses.get(bossId);
         final StatSet info = storedInfo.get(bossId);
         if (statusOnly || (boss == null) || (info == null)) {
             stateRepository.saveStatus(bossId, bossStatus.get(bossId));
@@ -296,13 +313,11 @@ public class GrandBossManager {
                 .build());
     }
 
-    /**
-     * Saves all Grand Boss info and then clears all info from memory, including all schedules.
-     */
     public void cleanUp() {
+        WorldPartition.checkOwner();
         storeMe();
 
-        BOSSES.clear();
+        bosses.clear();
         storedInfo.clear();
         bossStatus.clear();
         zones.clear();
@@ -310,6 +325,7 @@ public class GrandBossManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static GrandBossManager getInstance() {
+        WorldPartition.checkOwner();
         final GrandBossManager current = instance;
         if (current == null) {
             throw new IllegalStateException("GrandBossManager is used before the Spring context created it.");

@@ -19,99 +19,83 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author godson
  */
 @Slf4j
+@SingleWriter
 public class DayNightSpawnManager {
 
-    private final List<Spawn> dayCreatures = new ArrayList<>();
-    private final List<Spawn> nightCreatures = new ArrayList<>();
-    private final Map<Spawn, RaidBoss> bosses = new ConcurrentHashMap<>();
+    private final ArrayList<Spawn> dayCreatures = new ArrayList<>();
+    private final ArrayList<Spawn> nightCreatures = new ArrayList<>();
 
-    protected DayNightSpawnManager() {
-        // Prevent external initialization.
-    }
+    protected DayNightSpawnManager() {}
 
     public void addDayCreature(Spawn spawnDat) {
+        WorldPartition.checkOwner();
         dayCreatures.add(spawnDat);
     }
 
     public void addNightCreature(Spawn spawnDat) {
+        WorldPartition.checkOwner();
         nightCreatures.add(spawnDat);
     }
 
-    /**
-     * Spawn Day Creatures, and Unspawn Night Creatures
-     */
     public void spawnDayCreatures() {
+        WorldPartition.checkOwner();
         spawnCreatures(nightCreatures, dayCreatures, "night", "day");
     }
 
-    /**
-     * Spawn Night Creatures, and Unspawn Day Creatures
-     */
     public void spawnNightCreatures() {
+        WorldPartition.checkOwner();
         spawnCreatures(dayCreatures, nightCreatures, "day", "night");
     }
 
-    /**
-     * Manage Spawn/Respawn
-     * @param unSpawnCreatures List with spawns must be unspawned
-     * @param spawnCreatures List with spawns must be spawned
-     * @param unspawnLogInfo String for log info for unspawned Npc
-     * @param spawnLogInfo String for log info for spawned Npc
-     */
     private void spawnCreatures(
             List<Spawn> unSpawnCreatures, List<Spawn> spawnCreatures, String unspawnLogInfo, String spawnLogInfo) {
+        // The walks go over copies: a spawn or a deletion runs game code that may add day or night creatures.
         try {
             if (!unSpawnCreatures.isEmpty()) {
                 int i = 0;
-                for (Spawn spawn : unSpawnCreatures) {
-                    if (spawn == null) {
-                        continue;
-                    }
-
-                    spawn.stopRespawn();
-                    final Npc last = spawn.getLastSpawn();
-                    if (last != null) {
-                        last.deleteMe();
-                        i++;
+                try (ScratchBuffers.Snapshot<Spawn> spawns = ScratchBuffers.snapshot(unSpawnCreatures)) {
+                    for (Spawn spawn : spawns) {
+                        spawn.stopRespawn();
+                        final Npc last = spawn.getLastSpawn();
+                        if (last != null) {
+                            last.deleteMe();
+                            i++;
+                        }
                     }
                 }
 
                 log.info("Removed {} {} creatures", i, unspawnLogInfo);
             }
 
-            int i = 0;
-            for (Spawn spawnDat : spawnCreatures) {
-                if (spawnDat == null) {
-                    continue;
+            try (ScratchBuffers.Snapshot<Spawn> spawns = ScratchBuffers.snapshot(spawnCreatures)) {
+                for (Spawn spawnDat : spawns) {
+                    spawnDat.startRespawn();
+                    spawnDat.doSpawn();
                 }
 
-                spawnDat.startRespawn();
-                spawnDat.doSpawn();
-                i++;
+                log.info("Spawned {} {} creatures", spawns.size(), spawnLogInfo);
             }
-
-            log.info("Spawned {} {} creatures", i, spawnLogInfo);
         } catch (Exception e) {
             log.warn("Error while spawning creatures: {}", e.getMessage(), e);
         }
     }
 
     private void changeMode(int mode) {
-        if (nightCreatures.isEmpty() && dayCreatures.isEmpty() && bosses.isEmpty()) {
+        if (nightCreatures.isEmpty() && dayCreatures.isEmpty()) {
             return;
         }
 
@@ -132,12 +116,14 @@ public class DayNightSpawnManager {
     }
 
     public DayNightSpawnManager trim() {
-        ((ArrayList<?>) nightCreatures).trimToSize();
-        ((ArrayList<?>) dayCreatures).trimToSize();
+        WorldPartition.checkOwner();
+        nightCreatures.trimToSize();
+        dayCreatures.trimToSize();
         return this;
     }
 
     public void notifyChangeMode() {
+        WorldPartition.checkOwner();
         try {
             changeMode(GameTimeTaskManager.getInstance().isNight() ? 1 : 0);
         } catch (Exception e) {
@@ -146,12 +132,13 @@ public class DayNightSpawnManager {
     }
 
     public void cleanUp() {
+        WorldPartition.checkOwner();
         nightCreatures.clear();
         dayCreatures.clear();
-        bosses.clear();
     }
 
     public static DayNightSpawnManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

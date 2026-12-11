@@ -26,12 +26,14 @@ package app.l2nx.highfive.managers;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.RaidBossSpawn;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.RaidBossSpawnData;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -40,12 +42,12 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.boss.RaidBossStateRepository;
 import app.l2nx.highfive.repository.boss.model.RaidBossState;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -55,18 +57,19 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 /**
- * Raid Boss spawn manager.
  * @author godson
  */
 @Slf4j
 @Component
+@SingleWriter
 public class RaidBossSpawnManager {
-    private static volatile RaidBossSpawnManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static RaidBossSpawnManager instance;
 
-    protected static final Map<Integer, RaidBoss> bosses = new ConcurrentHashMap<>();
-    protected static final Map<Integer, Spawn> spawns = new ConcurrentHashMap<>();
-    protected static final Map<Integer, StatSet> storedInfo = new ConcurrentHashMap<>();
-    protected static final Map<Integer, ScheduledFuture<?>> schedules = new ConcurrentHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<RaidBoss> bosses = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<Spawn> spawns = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<StatSet> storedInfo = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<ScheduledFuture<?>> schedules = new Int2ObjectLinkedOpenHashMap<>();
 
     private final RaidBossStateRepository stateRepository;
 
@@ -80,8 +83,10 @@ public class RaidBossSpawnManager {
      * spawns now at full HP/MP.
      */
     public void load() {
-        if (!spawns.isEmpty()) {
-            for (Spawn spawn : spawns.values()) {
+        WorldPartition.checkOwner();
+        // A deletion takes the spawn out of the map the walk would otherwise iterate.
+        try (ScratchBuffers.Snapshot<Spawn> previous = ScratchBuffers.snapshot(spawns.values())) {
+            for (Spawn spawn : previous) {
                 deleteSpawn(spawn);
             }
         }
@@ -126,45 +131,26 @@ public class RaidBossSpawnManager {
         log.info("Scheduled {} Instances", schedules.size());
     }
 
-    @Slf4j
-    private static class SpawnSchedule implements Runnable {
+    private void spawnScheduled(int bossId) {
+        final RaidBoss raidboss = (RaidBoss) spawns.get(bossId).doSpawn();
+        if (raidboss != null) {
+            raidboss.setRaidStatus(RaidBossStatus.ALIVE);
 
-        private final int bossId;
+            final StatSet info = new StatSet();
+            info.set("currentHP", raidboss.getCurrentHp());
+            info.set("currentMP", raidboss.getCurrentMp());
+            info.set("respawnTime", 0);
+            storedInfo.put(bossId, info);
 
-        /**
-         * Instantiates a new spawn schedule.
-         * @param npcId the npc id
-         */
-        public SpawnSchedule(int npcId) {
-            bossId = npcId;
+            log.info("Spawning Raid Boss {}", raidboss.getName());
+            bosses.put(bossId, raidboss);
         }
 
-        @Override
-        public void run() {
-            final RaidBoss raidboss = (RaidBoss) spawns.get(bossId).doSpawn();
-            if (raidboss != null) {
-                raidboss.setRaidStatus(RaidBossStatus.ALIVE);
-
-                final StatSet info = new StatSet();
-                info.set("currentHP", raidboss.getCurrentHp());
-                info.set("currentMP", raidboss.getCurrentMp());
-                info.set("respawnTime", 0);
-                storedInfo.put(bossId, info);
-
-                log.info("Spawning Raid Boss {}", raidboss.getName());
-                bosses.put(bossId, raidboss);
-            }
-
-            schedules.remove(bossId);
-        }
+        schedules.remove(bossId);
     }
 
-    /**
-     * Update status.
-     * @param boss the boss
-     * @param isBossDead the is boss dead
-     */
     public void updateStatus(RaidBoss boss, boolean isBossDead) {
+        WorldPartition.checkOwner();
         final StatSet info = storedInfo.get(boss.getId());
         if (info == null) {
             return;
@@ -188,31 +174,28 @@ public class RaidBossSpawnManager {
                 final Calendar time = ClockBridge.calendar();
                 time.setTimeInMillis(respawnTime);
                 log.info("Updated {} respawn time to {}", boss.getName(), time.getTime());
-                schedules.put(
-                        boss.getId(),
-                        WorldPartition.loop()
-                                .schedule(new SpawnSchedule(boss.getId()), respawnDelay, TimeUnit.MILLISECONDS));
+                schedule(boss.getId(), respawnDelay);
                 updateDb();
             }
         } else {
-            boss.setRaidStatus(RaidBossStatus.ALIVE);
-
-            info.set("currentHP", boss.getCurrentHp());
-            info.set("currentMP", boss.getCurrentMp());
-            info.set("respawnTime", 0);
+            storeAlive(boss, info);
         }
-
-        storedInfo.put(boss.getId(), info);
     }
 
-    /**
-     * Adds the new spawn.
-     * @param spawnDat the spawn dat
-     * @param respawnTime the respawn time
-     * @param currentHP the current hp
-     * @param currentMP the current mp
-     */
+    private void storeAlive(RaidBoss boss, StatSet info) {
+        boss.setRaidStatus(RaidBossStatus.ALIVE);
+        info.set("currentHP", boss.getCurrentHp());
+        info.set("currentMP", boss.getCurrentMp());
+        info.set("respawnTime", 0);
+    }
+
+    private void schedule(int bossId, long delay) {
+        schedules.put(
+                bossId, WorldPartition.loop().schedule(() -> spawnScheduled(bossId), delay, TimeUnit.MILLISECONDS));
+    }
+
     public void addNewSpawn(Spawn spawnDat, long respawnTime, double currentHP, double currentMP) {
+        WorldPartition.checkOwner();
         if ((spawnDat == null) || spawns.containsKey(spawnDat.getId())) {
             return;
         }
@@ -236,20 +219,13 @@ public class RaidBossSpawnManager {
                 storedInfo.put(bossId, info);
             }
         } else {
-            schedules.put(
-                    bossId,
-                    WorldPartition.loop()
-                            .schedule(new SpawnSchedule(bossId), respawnTime - currentTime, TimeUnit.MILLISECONDS));
+            schedule(bossId, respawnTime - currentTime);
         }
 
         spawns.put(bossId, spawnDat);
     }
 
     private void deleteSpawn(Spawn spawnDat) {
-        if (spawnDat == null) {
-            return;
-        }
-
         final int bossId = spawnDat.getId();
         if (!spawns.containsKey(bossId)) {
             return;
@@ -257,18 +233,13 @@ public class RaidBossSpawnManager {
 
         SpawnTable.getInstance().removeSpawn(spawnDat);
         spawns.remove(bossId);
-
-        if (bosses.containsKey(bossId)) {
-            bosses.remove(bossId);
+        bosses.remove(bossId);
+        final ScheduledFuture<?> schedule = schedules.remove(bossId);
+        if (schedule != null) {
+            schedule.cancel(true);
         }
 
-        if (schedules.containsKey(bossId)) {
-            schedules.remove(bossId).cancel(true);
-        }
-
-        if (storedInfo.containsKey(bossId)) {
-            storedInfo.remove(bossId);
-        }
+        storedInfo.remove(bossId);
     }
 
     /**
@@ -276,9 +247,9 @@ public class RaidBossSpawnManager {
      */
     private void updateDb() {
         final List<RaidBossState> states = new ArrayList<>();
-        for (Entry<Integer, StatSet> entry : storedInfo.entrySet()) {
-            final Integer bossId = entry.getKey();
-            if ((bossId == null) || (RaidBossSpawnData.getInstance().getSpawn(bossId) == null)) {
+        for (Int2ObjectMap.Entry<StatSet> entry : storedInfo.int2ObjectEntrySet()) {
+            final int bossId = entry.getIntKey();
+            if (RaidBossSpawnData.getInstance().getSpawn(bossId) == null) {
                 continue;
             }
 
@@ -287,13 +258,9 @@ public class RaidBossSpawnManager {
                 continue;
             }
 
-            if (boss.getRaidStatus() == RaidBossStatus.ALIVE) {
-                updateStatus(boss, false);
-            }
-
             final StatSet info = entry.getValue();
-            if (info == null) {
-                continue;
+            if (boss.getRaidStatus() == RaidBossStatus.ALIVE) {
+                storeAlive(boss, info);
             }
 
             states.add(RaidBossState.builder()
@@ -311,11 +278,8 @@ public class RaidBossSpawnManager {
         }
     }
 
-    /**
-     * Gets the all raid boss status.
-     * @return the all raid boss status
-     */
     public String[] getAllRaidBossStatus() {
+        WorldPartition.checkOwner();
         final String[] msg = new String[bosses.size()];
         int index = 0;
         for (RaidBoss boss : bosses.values()) {
@@ -325,12 +289,8 @@ public class RaidBossSpawnManager {
         return msg;
     }
 
-    /**
-     * Gets the raid boss status.
-     * @param bossId the boss id
-     * @return the raid boss status
-     */
     public String getRaidBossStatus(int bossId) {
+        WorldPartition.checkOwner();
         String msg = "RaidBoss Status..." + System.lineSeparator();
         final RaidBoss boss = bosses.get(bossId);
         if (boss != null) {
@@ -340,12 +300,8 @@ public class RaidBossSpawnManager {
         return msg;
     }
 
-    /**
-     * Gets the raid boss status id.
-     * @param bossId the boss id
-     * @return the raid boss status id
-     */
     public RaidBossStatus getRaidBossStatusId(int bossId) {
+        WorldPartition.checkOwner();
         final RaidBoss boss = bosses.get(bossId);
         if (boss != null) {
             return boss.getRaidStatus();
@@ -356,11 +312,8 @@ public class RaidBossSpawnManager {
         }
     }
 
-    /**
-     * Notify spawn night boss.
-     * @param raidboss the raidboss
-     */
     public void notifySpawnNightBoss(RaidBoss raidboss) {
+        WorldPartition.checkOwner();
         final StatSet info = new StatSet();
         info.set("currentHP", raidboss.getCurrentHp());
         info.set("currentMP", raidboss.getCurrentMp());
@@ -373,43 +326,19 @@ public class RaidBossSpawnManager {
         bosses.put(raidboss.getId(), raidboss);
     }
 
-    /**
-     * Checks if the boss is defined.
-     * @param bossId the boss id
-     * @return {@code true} if is defined
-     */
     public boolean isDefined(int bossId) {
+        WorldPartition.checkOwner();
         return spawns.containsKey(bossId);
     }
 
-    /**
-     * Gets the bosses.
-     * @return the bosses
-     */
-    public Map<Integer, RaidBoss> getBosses() {
-        return bosses;
+    /** @return the spawned boss, {@code null} when it is not alive in the world */
+    public RaidBoss getBoss(int bossId) {
+        WorldPartition.checkOwner();
+        return bosses.get(bossId);
     }
 
-    /**
-     * Gets the spawns.
-     * @return the spawns
-     */
-    public Map<Integer, Spawn> getSpawns() {
-        return spawns;
-    }
-
-    /**
-     * Gets the stored info.
-     * @return the stored info
-     */
-    public Map<Integer, StatSet> getStoredInfo() {
-        return storedInfo;
-    }
-
-    /**
-     * Saves and clears the raid bosses status, including all schedules.
-     */
     public void cleanUp() {
+        WorldPartition.checkOwner();
         updateDb();
 
         bosses.clear();
@@ -426,6 +355,7 @@ public class RaidBossSpawnManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static RaidBossSpawnManager getInstance() {
+        WorldPartition.checkOwner();
         final RaidBossSpawnManager current = instance;
         if (current == null) {
             throw new IllegalStateException("RaidBossSpawnManager is used before the Spring context created it.");

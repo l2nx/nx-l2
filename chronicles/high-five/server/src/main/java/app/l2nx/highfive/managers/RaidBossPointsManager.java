@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -30,16 +31,19 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRaidPointRepository;
+import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMaps;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -47,14 +51,15 @@ import org.springframework.stereotype.Component;
 
 /**
  * @author Kerberos, JIV
- * @version 8/24/10
  */
 @Slf4j
 @Component
+@SingleWriter
 public class RaidBossPointsManager {
-    private static volatile RaidBossPointsManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static RaidBossPointsManager instance;
 
-    private final Map<Integer, Map<Integer, Integer>> list = new ConcurrentHashMap<>();
+    private final Int2ObjectLinkedOpenHashMap<Int2IntLinkedOpenHashMap> list = new Int2ObjectLinkedOpenHashMap<>();
 
     private final CharacterRaidPointRepository raidPointRepository;
 
@@ -64,9 +69,9 @@ public class RaidBossPointsManager {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         init();
 
-        // Start reset task at 00:10 and repeat every 24 hours.
         final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
         final ZonedDateTime todayResetTime = now.with(LocalTime.of(0, 10));
         final ZonedDateTime nextResetTime = todayResetTime.isBefore(now) ? todayResetTime.plusDays(1) : todayResetTime;
@@ -80,7 +85,9 @@ public class RaidBossPointsManager {
 
     private void init() {
         try {
-            list.putAll(raidPointRepository.findAll());
+            raidPointRepository
+                    .findAll()
+                    .forEach((ownerId, points) -> list.put((int) ownerId, new Int2IntLinkedOpenHashMap(points)));
             log.info("Loaded {} Characters Raid Points.", list.size());
         } catch (DataAccessException e) {
             log.warn("Could not load raid points ", e);
@@ -93,7 +100,6 @@ public class RaidBossPointsManager {
             return;
         }
 
-        // Reward clan reputation points.
         final Map<Integer, Integer> rankList =
                 RaidBossPointsManager.getInstance().getRankList();
         for (Clan clan : ClanTable.getInstance().getClans()) {
@@ -161,6 +167,7 @@ public class RaidBossPointsManager {
     }
 
     public void updatePointsInDB(Player player, int raidId, int points) {
+        WorldPartition.checkOwner();
         try {
             raidPointRepository.save(player.getObjectId(), raidId, points);
         } catch (DataAccessException e) {
@@ -169,17 +176,20 @@ public class RaidBossPointsManager {
     }
 
     public void addPoints(Player player, int bossId, int points) {
-        final Map<Integer, Integer> tmpPoint = list.computeIfAbsent(player.getObjectId(), _ -> new HashMap<>());
-        updatePointsInDB(player, bossId, tmpPoint.merge(bossId, points, Integer::sum));
+        WorldPartition.checkOwner();
+        final Int2IntLinkedOpenHashMap tmpPoint =
+                list.computeIfAbsent(player.getObjectId(), _ -> new Int2IntLinkedOpenHashMap());
+        updatePointsInDB(player, bossId, tmpPoint.addTo(bossId, points) + points);
     }
 
     public int getPointsByOwnerId(int ownerId) {
-        final Map<Integer, Integer> tmpPoint = list.get(ownerId);
-        int totalPoints = 0;
-        if ((tmpPoint == null) || tmpPoint.isEmpty()) {
+        WorldPartition.checkOwner();
+        final Int2IntLinkedOpenHashMap tmpPoint = list.get(ownerId);
+        if (tmpPoint == null) {
             return 0;
         }
 
+        int totalPoints = 0;
         for (int points : tmpPoint.values()) {
             totalPoints += points;
         }
@@ -187,11 +197,18 @@ public class RaidBossPointsManager {
         return totalPoints;
     }
 
+    /**
+     * @return a read-only copy of the points by raid boss id, {@code null} when the player has none; a packet encodes
+     *     it off the loop
+     */
     public Map<Integer, Integer> getList(Player player) {
-        return list.get(player.getObjectId());
+        WorldPartition.checkOwner();
+        final Int2IntLinkedOpenHashMap points = list.get(player.getObjectId());
+        return points == null ? null : Int2IntMaps.unmodifiable(new Int2IntLinkedOpenHashMap(points));
     }
 
     public void cleanUp() {
+        WorldPartition.checkOwner();
         try {
             raidPointRepository.deleteAll();
             list.clear();
@@ -201,22 +218,24 @@ public class RaidBossPointsManager {
     }
 
     public int calculateRanking(int playerObjId) {
+        WorldPartition.checkOwner();
         return getRankList().getOrDefault(playerObjId, 0);
     }
 
     public Map<Integer, Integer> getRankList() {
-        final Map<Integer, Integer> tmpPoints = new HashMap<>();
-        for (int ownerId : this.list.keySet()) {
-            final int totalPoints = getPointsByOwnerId(ownerId);
+        WorldPartition.checkOwner();
+        final Map<Integer, Integer> tmpPoints = new LinkedHashMap<>();
+        for (Int2ObjectMap.Entry<Int2IntLinkedOpenHashMap> entry : this.list.int2ObjectEntrySet()) {
+            final int totalPoints = getPointsByOwnerId(entry.getIntKey());
             if (totalPoints != 0) {
-                tmpPoints.put(ownerId, totalPoints);
+                tmpPoints.put(entry.getIntKey(), totalPoints);
             }
         }
 
         final List<Entry<Integer, Integer>> list = new ArrayList<>(tmpPoints.entrySet());
         list.sort(Comparator.comparingInt(Entry<Integer, Integer>::getValue).reversed());
         int ranking = 1;
-        final Map<Integer, Integer> tmpRanking = new HashMap<>();
+        final Map<Integer, Integer> tmpRanking = new LinkedHashMap<>();
         for (Entry<Integer, Integer> entry : list) {
             tmpRanking.put(entry.getKey(), ranking++);
         }
@@ -226,6 +245,7 @@ public class RaidBossPointsManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static RaidBossPointsManager getInstance() {
+        WorldPartition.checkOwner();
         final RaidBossPointsManager current = instance;
         if (current == null) {
             throw new IllegalStateException("RaidBossPointsManager is used before the Spring context created it.");

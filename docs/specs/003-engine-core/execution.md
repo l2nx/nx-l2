@@ -533,7 +533,7 @@ silently, fails the build, and a change that annotates or deletes a class update
 synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
 the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
 51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
-partition code. Status: D1 and D2 delivered, D3 to D9 open.
+partition code. Status: D1 to D3 delivered, D4 to D9 open.
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
@@ -594,6 +594,22 @@ the loop. `GameTimeTaskManager` keeps only day and night, a single writer like t
 (`AttackStanceBenchmark`, 1000 creatures in combat): the per-hit refresh and check fell from 27.8 to 10.8 ns (no
 boxing in a fastutil long map), the once-a-second walk that finds nothing expired rose from 4.9 to 7.3 µs (the
 snapshot copy), both inside wide error bars on a shared machine.
+
+**Managers (D3).** The instance, raid boss, raid point, grand boss, day and night spawn, walking, duel and ground item
+managers are single writers. Their saves to the database already ran on the loop (a loop timer, a game event, the
+shutdown hook), so no save hands manager state to `BackgroundTasks`. The instance names and templates and the walking
+routes are static data inside a live manager: a load fills loading maps from `parseDocument` and publishes read-only
+copies at its end, so a reload replaces them whole (the instance template names are derived from the names and are no
+longer appended twice, [#159](https://github.com/l2nx/nx-l2/issues/159)), and a walk whose route a reload removed, or
+shortened past the walk's node, ends at once, since a walk resolves its route by name on every step. A walker's scheduled walk tasks leave the manager when
+the walk ends, is cancelled (the npc dies or decays) or its route goes on a reload, a pending one cancelled, and a
+one-shot task leaves when it runs ([#237](https://github.com/l2nx/nx-l2/issues/237)). Outward the managers return
+read-only copies (the instances, a player's instance times, the boss zones, a player's raid points, which a packet
+encodes on an IO thread) and lookups (`RaidBossSpawnManager.getBoss`, `GrandBossManager.clearZones` for the zone
+reload). A walk that spawns or deletes npcs (raid boss reload, day and night change) goes over a scratch snapshot. The
+hot path is the instance lookup of every zone check (`Creature.isInsideZone`): JMH A/B
+(`CreatureBenchmark.zoneEnterLeave`) 6.3 to 9.3 ns, inside overlapping error bars, the ownership check of the lookup
+and of `getInstance` that §7.2 prices.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

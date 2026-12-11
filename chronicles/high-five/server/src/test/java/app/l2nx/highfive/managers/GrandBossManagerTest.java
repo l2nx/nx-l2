@@ -14,6 +14,7 @@ import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.xml.GrandBossData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.boss.GrandBossStateRepository;
 import app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository;
@@ -55,7 +56,7 @@ class GrandBossManagerTest {
 
         manager = new GrandBossManager(
                 mock(GrandBossStateRepository.class), mock(GrandBossZoneCharacterRepository.class));
-        manager.load();
+        WorldLoopExtension.runInPass(manager::load);
     }
 
     @AfterEach
@@ -68,15 +69,43 @@ class GrandBossManagerTest {
     class GetStatus {
         @Test
         void getStatus_shouldReturnZero_whenListedBossHasNoSavedState() {
-            assertThat(manager.getStatus(LISTED_BOSS_ID)).isZero();
+            assertThat(WorldLoopExtension.callInPass(() -> manager.getStatus(LISTED_BOSS_ID)))
+                    .isZero();
         }
 
         @Test
         void getStatus_shouldThrowNamingBossId_whenBossIsNotInGrandBosses() {
-            assertThatThrownBy(() -> manager.getStatus(UNLISTED_BOSS_ID))
+            assertThatThrownBy(() -> WorldLoopExtension.callInPass(() -> manager.getStatus(UNLISTED_BOSS_ID)))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining(String.valueOf(UNLISTED_BOSS_ID))
                     .hasMessageContaining("GrandBosses.xml");
         }
+    }
+
+    @Nested
+    class GetZones {
+        @Test
+        void getZones_shouldReturnACopy_whenAZoneIsAddedAfterwards() {
+            final List<BossZone> actual = WorldLoopExtension.callInPass(() -> {
+                final List<BossZone> zones = manager.getZones();
+                manager.addZone(zone(12_007));
+                return zones;
+            });
+
+            assertThat(actual).isEmpty();
+        }
+
+        @Test
+        void getZones_shouldBeReadOnly() {
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(
+                            () -> manager.getZones().add(zone(12_007))))
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    private static BossZone zone(int id) {
+        final BossZone zone = mock(BossZone.class);
+        when(zone.getId()).thenReturn(id);
+        return zone;
     }
 }

@@ -142,6 +142,11 @@ public class WalkInfo {
         stateFlags = flags;
     }
 
+    public String getRouteName() {
+        WorldPartition.checkOwner();
+        return routeName;
+    }
+
     public WalkRoute getRoute() {
         WorldPartition.checkOwner();
         final WalkingManager manager = WalkingManager.getInstance();

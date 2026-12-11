@@ -68,17 +68,8 @@ Constructor <app.l2nx.highfive.managers.AntiFeedManager.<init>()> calls construc
 Constructor <app.l2nx.highfive.managers.AntiFeedManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AntiFeedManager.java:50)
 Constructor <app.l2nx.highfive.managers.BoatManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BoatManager.java:37)
 Constructor <app.l2nx.highfive.managers.CoupleManager.<init>(app.l2nx.highfive.repository.world.CoupleRepository)> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (CoupleManager.java:48)
-Constructor <app.l2nx.highfive.managers.DayNightSpawnManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (DayNightSpawnManager.java:40)
-Constructor <app.l2nx.highfive.managers.DuelManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (DuelManager.java:35)
-Constructor <app.l2nx.highfive.managers.DuelManager.<init>()> calls constructor <java.util.concurrent.atomic.AtomicInteger.<init>()> in (DuelManager.java:36)
-Constructor <app.l2nx.highfive.managers.GrandBossManager.<init>(app.l2nx.highfive.repository.boss.GrandBossStateRepository, app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (GrandBossManager.java:73)
-Constructor <app.l2nx.highfive.managers.GrandBossManager.<init>(app.l2nx.highfive.repository.boss.GrandBossStateRepository, app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (GrandBossManager.java:75)
-Constructor <app.l2nx.highfive.managers.InstanceManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (InstanceManager.java:58)
-Constructor <app.l2nx.highfive.managers.InstanceManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (InstanceManager.java:64)
-Constructor <app.l2nx.highfive.managers.ItemsOnGroundManager.<init>(app.l2nx.highfive.repository.item.GroundItemRepository)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (ItemsOnGroundManager.java:59)
 Constructor <app.l2nx.highfive.managers.PremiumManager.<init>(app.l2nx.highfive.repository.account.AccountPremiumRepository, app.l2nx.highfive.repository.character.CharacterPremiumRepository, app.l2nx.highfive.repository.character.CharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PremiumManager.java:75)
 Constructor <app.l2nx.highfive.managers.PunishmentManager.<init>(app.l2nx.highfive.repository.world.PunishmentRepository, app.l2nx.highfive.repository.character.CharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PunishmentManager.java:67)
-Constructor <app.l2nx.highfive.managers.RaidBossPointsManager.<init>(app.l2nx.highfive.repository.character.CharacterRaidPointRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RaidBossPointsManager.java:57)
 Constructor <app.l2nx.highfive.managers.ScriptManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ScriptManager.java:37)
 Constructor <app.l2nx.highfive.managers.ScriptManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ScriptManager.java:40)
 Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TerritoryWarManager.java:117)
@@ -88,9 +79,6 @@ Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.high
 Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (TerritoryWarManager.java:126)
 Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TerritoryWarManager.java:120)
 Constructor <app.l2nx.highfive.managers.TerritoryWarManager.<init>(app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository, app.l2nx.highfive.repository.territory.TerritoryStateRepository)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TerritoryWarManager.java:123)
-Constructor <app.l2nx.highfive.managers.WalkingManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (WalkingManager.java:79)
-Constructor <app.l2nx.highfive.managers.WalkingManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (WalkingManager.java:80)
-Constructor <app.l2nx.highfive.managers.WalkingManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (WalkingManager.java:81)
 Constructor <app.l2nx.highfive.managers.games.BlockCheckerManager.<init>(app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder, int)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BlockCheckerManager.java:66)
 Constructor <app.l2nx.highfive.managers.games.BlockCheckerManager.<init>(app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder, int)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BlockCheckerManager.java:67)
 Constructor <app.l2nx.highfive.managers.games.BlockCheckerManager.<init>(app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder, int)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (BlockCheckerManager.java:104)
@@ -196,24 +184,18 @@ Field <app.l2nx.highfive.managers.ClanHallAuctionManager.instance> has modifier 
 Field <app.l2nx.highfive.managers.CoupleManager.instance> has modifier VOLATILE in (CoupleManager.java:0)
 Field <app.l2nx.highfive.managers.CursedWeaponsManager.instance> has modifier VOLATILE in (CursedWeaponsManager.java:0)
 Field <app.l2nx.highfive.managers.DailyResetManager.instance> has modifier VOLATILE in (DailyResetManager.java:0)
-Field <app.l2nx.highfive.managers.DuelManager.currentDuelId> has raw type a concurrent collection, atomic, lock, synchronizer or executor type in (DuelManager.java:0)
 Field <app.l2nx.highfive.managers.FishingChampionshipManager.instance> has modifier VOLATILE in (FishingChampionshipManager.java:0)
 Field <app.l2nx.highfive.managers.FortManager.instance> has modifier VOLATILE in (FortManager.java:0)
 Field <app.l2nx.highfive.managers.FortSiegeManager.instance> has modifier VOLATILE in (FortSiegeManager.java:0)
-Field <app.l2nx.highfive.managers.GrandBossManager.instance> has modifier VOLATILE in (GrandBossManager.java:0)
 Field <app.l2nx.highfive.managers.IdManager.instance> has modifier VOLATILE in (IdManager.java:0)
-Field <app.l2nx.highfive.managers.InstanceManager.instance> has modifier VOLATILE in (InstanceManager.java:0)
 Field <app.l2nx.highfive.managers.ItemAuctionManager.instance> has modifier VOLATILE in (ItemAuctionManager.java:0)
 Field <app.l2nx.highfive.managers.ItemManager.instance> has modifier VOLATILE in (ItemManager.java:0)
-Field <app.l2nx.highfive.managers.ItemsOnGroundManager.instance> has modifier VOLATILE in (ItemsOnGroundManager.java:0)
 Field <app.l2nx.highfive.managers.MercTicketManager.instance> has modifier VOLATILE in (MercTicketManager.java:0)
 Field <app.l2nx.highfive.managers.PetitionFeedbackManager.instance> has modifier VOLATILE in (PetitionFeedbackManager.java:0)
 Field <app.l2nx.highfive.managers.PlayerPersistenceManager.instance> has modifier VOLATILE in (PlayerPersistenceManager.java:0)
 Field <app.l2nx.highfive.managers.PremiumManager.instance> has modifier VOLATILE in (PremiumManager.java:0)
 Field <app.l2nx.highfive.managers.PrimeShopManager.instance> has modifier VOLATILE in (PrimeShopManager.java:0)
 Field <app.l2nx.highfive.managers.PunishmentManager.instance> has modifier VOLATILE in (PunishmentManager.java:0)
-Field <app.l2nx.highfive.managers.RaidBossPointsManager.instance> has modifier VOLATILE in (RaidBossPointsManager.java:0)
-Field <app.l2nx.highfive.managers.RaidBossSpawnManager.instance> has modifier VOLATILE in (RaidBossSpawnManager.java:0)
 Field <app.l2nx.highfive.managers.RebirthManager.ROOT_CLASS_IDS_LOADED> has modifier VOLATILE in (RebirthManager.java:0)
 Field <app.l2nx.highfive.managers.RebirthManager.instance> has modifier VOLATILE in (RebirthManager.java:0)
 Field <app.l2nx.highfive.managers.SiegeManager.instance> has modifier VOLATILE in (SiegeManager.java:0)
@@ -317,14 +299,8 @@ Static Initializer <app.l2nx.highfive.managers.CastleManager.<clinit>()> calls c
 Static Initializer <app.l2nx.highfive.managers.CastleManager.<clinit>()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (CastleManager.java:66)
 Static Initializer <app.l2nx.highfive.managers.EventDropManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>(int)> in (EventDropManager.java:42)
 Static Initializer <app.l2nx.highfive.managers.FortManager.<clinit>()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (FortManager.java:53)
-Static Initializer <app.l2nx.highfive.managers.GrandBossManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (GrandBossManager.java:69)
 Static Initializer <app.l2nx.highfive.managers.HandysBlockCheckerManager.<clinit>()> calls method <java.util.Collections.synchronizedSet(java.util.Set)> in (HandysBlockCheckerManager.java:59)
-Static Initializer <app.l2nx.highfive.managers.InstanceManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (InstanceManager.java:57)
 Static Initializer <app.l2nx.highfive.managers.MercTicketManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (MercTicketManager.java:55)
-Static Initializer <app.l2nx.highfive.managers.RaidBossSpawnManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RaidBossSpawnManager.java:66)
-Static Initializer <app.l2nx.highfive.managers.RaidBossSpawnManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RaidBossSpawnManager.java:67)
-Static Initializer <app.l2nx.highfive.managers.RaidBossSpawnManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RaidBossSpawnManager.java:68)
-Static Initializer <app.l2nx.highfive.managers.RaidBossSpawnManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RaidBossSpawnManager.java:69)
 Static Initializer <app.l2nx.highfive.managers.RebirthManager.<clinit>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (RebirthManager.java:82)
 Static Initializer <app.l2nx.highfive.managers.RebirthManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (RebirthManager.java:86)
 Static Initializer <app.l2nx.highfive.managers.RebirthManager.<clinit>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (RebirthManager.java:87)
@@ -449,10 +425,7 @@ app.l2nx.highfive.managers.HandysBlockCheckerManager.clearPaticipantQueueByArena
 app.l2nx.highfive.managers.HandysBlockCheckerManager.getArenaVotes is synchronized
 app.l2nx.highfive.managers.HandysBlockCheckerManager.increaseArenaVotes is synchronized
 app.l2nx.highfive.managers.HandysBlockCheckerManager.removePlayer has a synchronized block
-app.l2nx.highfive.managers.InstanceManager.createDynamicInstance is synchronized
-app.l2nx.highfive.managers.ItemsOnGroundManager.run is synchronized
 app.l2nx.highfive.managers.RebirthManager.ensureRootClassIdsLoaded has a synchronized block
-app.l2nx.highfive.managers.WalkingManager.cancelMoving is synchronized
 app.l2nx.highfive.managers.games.BlockCheckerManager.endEventAbnormally has a synchronized block
 app.l2nx.highfive.managers.games.BlockCheckerManager.getBluePoints has a synchronized block
 app.l2nx.highfive.managers.games.BlockCheckerManager.getRedPoints has a synchronized block

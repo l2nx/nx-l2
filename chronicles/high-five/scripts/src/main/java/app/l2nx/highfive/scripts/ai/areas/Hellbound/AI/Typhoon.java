@@ -27,21 +27,18 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 
 /**
- * Typhoon's AI.
  * @author GKR
  */
 public class Typhoon extends Script {
-    // NPCs
     private static final int TYPHOON = 25539;
 
-    // Skills
     private static final SkillHolder STORM = new SkillHolder(5434, 1); // Gust
 
     public Typhoon() {
         addAggroRangeEnterId(TYPHOON);
         addSpawnId(TYPHOON);
 
-        final RaidBoss boss = RaidBossSpawnManager.getInstance().getBosses().get(TYPHOON);
+        final RaidBoss boss = RaidBossSpawnManager.getInstance().getBoss(TYPHOON);
         if (boss != null) {
             onSpawn(boss);
         }

@@ -345,7 +345,8 @@ java -cp engine/core/build/libs/engine-core-jmh.jar app.l2nx.engine.core.loop.La
   который делает тысячи проверок и почти ничего больше, за них платит: смена региона при 500 объектах на регион идёт
   примерно вдвое дольше, 23 мкс против 54 мкс ([#146](https://github.com/l2nx/nx-l2/issues/146), в эпике
   производительности [#151](https://github.com/l2nx/nx-l2/issues/151)).
-- **Каждая сущность мира — single writer; глобальные сервисы пока нет.** Task managers — single writer; менеджеры и таблицы
+- **Каждая сущность мира — single writer; глобальные сервисы пока нет.** Task managers и менеджеры zones, instances,
+  spawns, raid и grand bosses, walking routes, duels и предметов на земле — single writer; остальные менеджеры и таблицы
   данных вне модели сущностей всё ещё держат свои concurrent-коллекции и идут следующим шагом
   ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Открытая работа:**

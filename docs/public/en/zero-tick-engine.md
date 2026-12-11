@@ -343,9 +343,10 @@ replays a session.
   makes thousands of checks and little else pays for them: a region switch over 500 objects per region runs about
   twice as long, 23 µs to 54 µs ([#146](https://github.com/l2nx/nx-l2/issues/146), under the performance epic
   [#151](https://github.com/l2nx/nx-l2/issues/151)).
-- **Every world entity is a single writer; the global services are not yet.** The task managers are single writers; managers and data
-  tables outside the entity model still keep concurrent collections of their own and are the next step
-  ([#161](https://github.com/l2nx/nx-l2/issues/161)).
+- **Every world entity is a single writer; the global services are not yet.** The task managers and the managers of
+  zones, instances, spawns, raid and grand bosses, walking routes, duels and items on the ground are single writers; the
+  other managers and data tables outside the entity model still keep concurrent collections of their own and are the
+  next step ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
   - input ordered against due timers by arrival time ([#45](https://github.com/l2nx/nx-l2/issues/45));
   - replay recording in production ([#44](https://github.com/l2nx/nx-l2/issues/44)).

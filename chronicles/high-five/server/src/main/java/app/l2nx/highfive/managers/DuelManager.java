@@ -22,31 +22,33 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 
+@SingleWriter
 public class DuelManager {
-    private final Map<Integer, Duel> duels = new ConcurrentHashMap<>();
-    private final AtomicInteger currentDuelId = new AtomicInteger();
+    private final Int2ObjectLinkedOpenHashMap<Duel> duels = new Int2ObjectLinkedOpenHashMap<>();
+    private int currentDuelId;
 
     protected DuelManager() {}
 
     public Duel getDuel(int duelId) {
+        WorldPartition.checkOwner();
         return duels.get(duelId);
     }
 
     public void addDuel(Player playerA, Player playerB, int partyDuel) {
+        WorldPartition.checkOwner();
         if ((playerA == null) || (playerB == null)) {
             return;
         }
 
-        // Return if a player has PvPFlag.
         final String engagedInPvP = "The duel was canceled because a duelist engaged in PvP combat.";
         if (partyDuel == 1) {
             boolean playerInPvP = false;
@@ -72,7 +74,6 @@ public class DuelManager {
                 }
             }
 
-            // A player has PvP flag.
             if (playerInPvP) {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     playerA.getParty().collectMembers(members);
@@ -97,15 +98,17 @@ public class DuelManager {
             }
         }
 
-        final int duelId = currentDuelId.incrementAndGet();
+        final int duelId = ++currentDuelId;
         duels.put(duelId, new Duel(playerA, playerB, partyDuel, duelId));
     }
 
     public void removeDuel(Duel duel) {
+        WorldPartition.checkOwner();
         duels.remove(duel.getId());
     }
 
     public void doSurrender(Player player) {
+        WorldPartition.checkOwner();
         if ((player == null) || !player.isInDuel()) {
             return;
         }
@@ -114,11 +117,8 @@ public class DuelManager {
         duel.doSurrender(player);
     }
 
-    /**
-     * Updates player states.
-     * @param player - the dying player
-     */
     public void onPlayerDefeat(Player player) {
+        WorldPartition.checkOwner();
         if ((player == null) || !player.isInDuel()) {
             return;
         }
@@ -129,12 +129,9 @@ public class DuelManager {
         }
     }
 
-    /**
-     * Registers a buff which will be removed if the duel ends
-     * @param player
-     * @param buff
-     */
+    /** Registers a buff that is removed when the duel ends. */
     public void onBuff(Player player, Skill buff) {
+        WorldPartition.checkOwner();
         if ((player == null) || !player.isInDuel() || (buff == null)) {
             return;
         }
@@ -145,11 +142,8 @@ public class DuelManager {
         }
     }
 
-    /**
-     * Removes player from duel.
-     * @param player - the removed player
-     */
     public void onRemoveFromParty(Player player) {
+        WorldPartition.checkOwner();
         if ((player == null) || !player.isInDuel()) {
             return;
         }
@@ -160,12 +154,8 @@ public class DuelManager {
         }
     }
 
-    /**
-     * Broadcasts a packet to the team opposing the given player.
-     * @param player
-     * @param packet
-     */
     public void broadcastToOppositTeam(Player player, ServerPacket packet) {
+        WorldPartition.checkOwner();
         if ((player == null) || !player.isInDuel()) {
             return;
         }
@@ -195,6 +185,7 @@ public class DuelManager {
     }
 
     public static DuelManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

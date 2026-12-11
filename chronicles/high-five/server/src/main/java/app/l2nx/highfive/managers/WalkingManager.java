@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.data.holders.NpcRoutesHolder;
@@ -36,14 +37,19 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveNodeArrived;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.ints.IntSets;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -52,33 +58,28 @@ import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 /**
- * This class manages walking monsters.
  * @author GKR
  */
 @Slf4j
+@SingleWriter
 public class WalkingManager implements IXmlReader {
 
-    // Repeat style:
-    // -1 - no repeat
-    // 0 - go back
-    // 1 - go to first point (circle style).
-    // 2 - teleport to first point (conveyor style).
-    // 3 - random walking between points.
     public static final byte NO_REPEAT = -1;
     public static final byte REPEAT_GO_BACK = 0;
     public static final byte REPEAT_GO_FIRST = 1;
     public static final byte REPEAT_TELE_FIRST = 2;
     public static final byte REPEAT_RANDOM = 3;
 
-    private final Set<Integer> targetedNpcIds = new HashSet<>();
-    private final Map<String, WalkRoute> routes = new HashMap<>(); // all available routes
-    private final Map<Integer, WalkInfo> activeRoutes =
-            new HashMap<>(); // each record represents NPC, moving by predefined route from _routes, and moving progress
-    private final Map<Integer, NpcRoutesHolder> routesToAttach =
-            new HashMap<>(); // each record represents NPC and all available routes for it
-    private final Map<Npc, ScheduledFuture<?>> startMoveTasks = new ConcurrentHashMap<>();
-    private final Map<Npc, ScheduledFuture<?>> repeatMoveTasks = new ConcurrentHashMap<>();
-    private final Map<Npc, ScheduledFuture<?>> arriveTasks = new ConcurrentHashMap<>();
+    private IntSet targetedNpcIds;
+    private Map<String, WalkRoute> routes;
+    private Int2ObjectMap<NpcRoutesHolder> routesToAttach;
+    private IntOpenHashSet loadingTargetedNpcIds;
+    private Map<String, WalkRoute> loadingRoutes;
+    private Int2ObjectOpenHashMap<NpcRoutesHolder> loadingRoutesToAttach;
+
+    private final Int2ObjectLinkedOpenHashMap<WalkInfo> activeRoutes = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectOpenHashMap<ScheduledFuture<?>> startMoveTasks = new Int2ObjectOpenHashMap<>();
+    private final Int2ObjectOpenHashMap<ScheduledFuture<?>> arriveTasks = new Int2ObjectOpenHashMap<>();
 
     protected WalkingManager() {
         load();
@@ -86,12 +87,41 @@ public class WalkingManager implements IXmlReader {
 
     @Override
     public void load() {
+        WorldPartition.checkOwner();
+        loadingTargetedNpcIds = new IntOpenHashSet();
+        loadingRoutes = new HashMap<>();
+        loadingRoutesToAttach = new Int2ObjectOpenHashMap<>();
         parseDatapackFile("data/Routes.xml");
+        targetedNpcIds = IntSets.unmodifiable(loadingTargetedNpcIds);
+        routes = Map.copyOf(loadingRoutes);
+        routesToAttach = Int2ObjectMaps.unmodifiable(loadingRoutesToAttach);
+        loadingTargetedNpcIds = null;
+        loadingRoutes = null;
+        loadingRoutesToAttach = null;
+        endWalksOfRemovedRoutes();
         log.info("Loaded {} walking routes.", routes.size());
+    }
+
+    // A walk resolves its route by name on every step, so a walk whose route a reload removed would fail on its next.
+    private void endWalksOfRemovedRoutes() {
+        for (ObjectIterator<Int2ObjectMap.Entry<WalkInfo>> walks =
+                        activeRoutes.int2ObjectEntrySet().fastIterator();
+                walks.hasNext(); ) {
+            final Int2ObjectMap.Entry<WalkInfo> entry = walks.next();
+            final int objectId = entry.getIntKey();
+            final WalkInfo walk = entry.getValue();
+            final WalkRoute route = walk.getRoute();
+            // A route that kept its name but lost the walk's node would hold the walker at its last node for good.
+            if ((route == null) || (walk.getCurrentNodeId() >= route.getNodesCount())) {
+                walks.remove();
+                cancelTasks(objectId, walk);
+            }
+        }
     }
 
     @Override
     public void parseDocument(Document document, File file) {
+        WorldPartition.checkOwner();
         for (Node d = document.getFirstChild().getFirstChild(); d != null; d = d.getNextSibling()) {
             if (d.getNodeName().equals("route")) {
                 final String routeName = parseString(d.getAttributes(), "name");
@@ -174,38 +204,24 @@ public class WalkingManager implements IXmlReader {
                             final int z = Integer.parseInt(
                                     attrs.getNamedItem("spawnZ").getNodeValue());
                             if (NpcData.getInstance().getTemplate(npcId) != null) {
-                                final NpcRoutesHolder holder = routesToAttach.containsKey(npcId)
-                                        ? routesToAttach.get(npcId)
-                                        : new NpcRoutesHolder();
-                                holder.addRoute(routeName, new Location(x, y, z));
-                                routesToAttach.put(npcId, holder);
-
-                                if (!targetedNpcIds.contains(npcId)) {
-                                    targetedNpcIds.add(npcId);
-                                }
+                                loadingRoutesToAttach
+                                        .computeIfAbsent(npcId, _ -> new NpcRoutesHolder())
+                                        .addRoute(routeName, new Location(x, y, z));
+                                loadingTargetedNpcIds.add(npcId);
                             }
-                            // else
-                            // {
-                            // LOGGER.warning(getClass().getSimpleName() + ": NPC with id " + npcId + " for route '" +
-                            // routeName + "' does not exist.");
-                            // }
                         } catch (Exception e) {
                             log.warn("Error in target definition for route '{}'", routeName);
                         }
                     }
                 }
 
-                routes.put(routeName, new WalkRoute(routeName, list, repeat, repeatType));
+                loadingRoutes.put(routeName, new WalkRoute(routeName, list, repeat, repeatType));
             }
         }
     }
 
-    /**
-     * Checks if the given NPC or its leader is controlled by the Walking Manager and is currently moving.
-     * @param npc the {@link Npc} to check
-     * @return {@code true} if the NPC or its leader is on a registered route and actively moving, {@code false} otherwise
-     */
     public boolean isOnWalk(Npc npc) {
+        WorldPartition.checkOwner();
         final Monster monster = npc.isMonster()
                 ? npc.asMonster().getLeader() == null
                         ? npc.asMonster()
@@ -220,61 +236,35 @@ public class WalkingManager implements IXmlReader {
         return !walk.isStoppedByAttack() && !walk.isSuspended();
     }
 
-    /**
-     * Retrieves a walk route by its name.
-     * @param route the name of the route
-     * @return the {@link WalkRoute} associated with the specified name, or {@code null} if not found
-     */
     public WalkRoute getRoute(String route) {
+        WorldPartition.checkOwner();
         return routes.get(route);
     }
 
-    /**
-     * Checks if the specified NPC is a target in any registered route.
-     * @param npc the {@link Npc} to check
-     * @return {@code true} if the NPC is targeted in a route, {@code false} otherwise
-     */
     public boolean isTargeted(Npc npc) {
+        WorldPartition.checkOwner();
         return targetedNpcIds.contains(npc.getId());
     }
 
-    /**
-     * Checks if the specified NPC is registered with the Walking Manager.
-     * @param npc the {@link Npc} to check
-     * @return {@code true} if the NPC is registered, {@code false} otherwise
-     */
     private boolean isRegistered(Npc npc) {
         return activeRoutes.containsKey(npc.getObjectId());
     }
 
-    /**
-     * Retrieves the name of the route assigned to the specified NPC.
-     * @param npc the {@link Npc} whose route name is requested
-     * @return the name of the route, or an empty string if the NPC is not on a route
-     */
     public String getRouteName(Npc npc) {
-        return activeRoutes.containsKey(npc.getObjectId())
-                ? activeRoutes.get(npc.getObjectId()).getRoute().getName()
-                : "";
+        WorldPartition.checkOwner();
+        final WalkInfo walk = activeRoutes.get(npc.getObjectId());
+        return walk == null ? null : walk.getRouteName();
     }
 
-    /**
-     * Starts moving the specified NPC along a given route.
-     * @param npc the {@link Npc} to move
-     * @param routeName the name of the route to follow
-     */
     public void startMoving(Npc npc, String routeName) {
-        if (routes.containsKey(routeName) && (npc != null) && !npc.isDead()) // Check, if these route and NPC present.
-        {
-            if (!activeRoutes.containsKey(npc.getObjectId())) // New walk task.
-            {
-                // Only if not already moved / not engaged in battle... should not happens if called on spawn.
+        WorldPartition.checkOwner();
+        if (routes.containsKey(routeName) && (npc != null) && !npc.isDead()) {
+            if (!activeRoutes.containsKey(npc.getObjectId())) {
                 if ((npc.getAI().getIntention() == Intention.ACTIVE)
                         || (npc.getAI().getIntention() == Intention.IDLE)) {
                     final WalkInfo walk = new WalkInfo(routeName);
                     WalkNode node = walk.getCurrentNode();
 
-                    // Adjust next waypoint, if NPC spawns at first waypoint.
                     if ((npc.getX() == node.getX()) && (npc.getY() == node.getY())) {
                         walk.calculateNextNode(npc);
                         node = walk.getCurrentNode();
@@ -282,7 +272,8 @@ public class WalkingManager implements IXmlReader {
 
                     if (!npc.isInsideRadius3D(node, 3000)) {
                         log.warn(
-                                "Route '{}': NPC (id={}, x={}, y={}, z={}) is too far from starting point (node x={}, y={}, z={}, range={}). Teleporting to proper location.",
+                                "Route '{}': NPC (id={}, x={}, y={}, z={}) is too far from starting point (node x={},"
+                                        + " y={}, z={}, range={}). Teleporting to proper location.",
                                 routeName,
                                 npc.getId(),
                                 npc.getX(),
@@ -303,29 +294,26 @@ public class WalkingManager implements IXmlReader {
 
                     npc.getAI().setIntentionMoveTo(node);
 
-                    final ScheduledFuture<?> task = repeatMoveTasks.get(npc);
-                    if ((task == null) || task.isCancelled() || task.isDone()) {
-                        final ScheduledFuture<?> newTask = WorldPartition.loop()
-                                .scheduleAtFixedRate(
-                                        () -> startMoving(npc, routeName), 10000, 10000, TimeUnit.MILLISECONDS);
-                        repeatMoveTasks.put(npc, newTask);
-                        walk.setWalkCheckTask(newTask); // Start walk check task, for resuming walk after fight.
-                    }
+                    walk.setWalkCheckTask(WorldPartition.loop()
+                            .scheduleAtFixedRate(
+                                    () -> startMoving(npc, routeName), 10000, 10000, TimeUnit.MILLISECONDS));
 
                     npc.setWalker();
-                    activeRoutes.put(npc.getObjectId(), walk); // register route
-                } else {
-                    final ScheduledFuture<?> task = startMoveTasks.get(npc);
-                    if ((task == null) || task.isCancelled() || task.isDone()) {
-                        startMoveTasks.put(
-                                npc,
-                                WorldPartition.loop()
-                                        .schedule(() -> startMoving(npc, routeName), 10000, TimeUnit.MILLISECONDS));
-                    }
+                    activeRoutes.put(npc.getObjectId(), walk);
+                } else if (!startMoveTasks.containsKey(npc.getObjectId())) {
+                    final int objectId = npc.getObjectId();
+                    startMoveTasks.put(
+                            objectId,
+                            WorldPartition.loop()
+                                    .schedule(
+                                            () -> {
+                                                startMoveTasks.remove(objectId);
+                                                startMoving(npc, routeName);
+                                            },
+                                            10000,
+                                            TimeUnit.MILLISECONDS));
                 }
-            } else // Walk was stopped due to some reason (arrived to node, script action, fight or something else),
-            // resume it.
-            {
+            } else {
                 if (activeRoutes.containsKey(npc.getObjectId())
                         && ((npc.getAI().getIntention() == Intention.ACTIVE)
                                 || (npc.getAI().getIntention() == Intention.IDLE))) {
@@ -334,8 +322,6 @@ public class WalkingManager implements IXmlReader {
                         return;
                     }
 
-                    // Prevent call simultaneously from scheduled task and onArrived() or temporarily stop walking for
-                    // resuming in future.
                     if (walk.isBlocked() || walk.isSuspended()) {
                         return;
                     }
@@ -356,25 +342,32 @@ public class WalkingManager implements IXmlReader {
         }
     }
 
-    /**
-     * Permanently cancels any active movement for the specified NPC.
-     * @param npc the {@link Npc} whose movement is to be canceled
-     */
-    public synchronized void cancelMoving(Npc npc) {
-        final WalkInfo walk = activeRoutes.remove(npc.getObjectId());
+    public void cancelMoving(Npc npc) {
+        WorldPartition.checkOwner();
+        cancelTasks(npc.getObjectId(), activeRoutes.remove(npc.getObjectId()));
+    }
+
+    boolean hasScheduledTasks(Npc npc) {
+        WorldPartition.checkOwner();
+        return startMoveTasks.containsKey(npc.getObjectId()) || arriveTasks.containsKey(npc.getObjectId());
+    }
+
+    private void cancelTasks(int objectId, WalkInfo walk) {
+        cancel(startMoveTasks.remove(objectId));
+        cancel(arriveTasks.remove(objectId));
         if (walk != null) {
-            final ScheduledFuture<?> task = walk.getWalkCheckTask();
-            if (task != null) {
-                task.cancel(true);
-            }
+            cancel(walk.getWalkCheckTask());
         }
     }
 
-    /**
-     * Resumes movement for an NPC that was previously stopped.
-     * @param npc the {@link Npc} to resume moving
-     */
+    private static void cancel(ScheduledFuture<?> task) {
+        if (task != null) {
+            task.cancel(true);
+        }
+    }
+
     public void resumeMoving(Npc npc) {
+        WorldPartition.checkOwner();
         final WalkInfo walk = activeRoutes.get(npc.getObjectId());
         if (walk != null) {
             walk.setSuspended(false);
@@ -383,13 +376,9 @@ public class WalkingManager implements IXmlReader {
         }
     }
 
-    /**
-     * Temporarily stops the movement of the specified NPC until resumed.
-     * @param npc the {@link Npc} to pause
-     * @param suspend {@code true} if the stop is temporary and movement will be resumed later
-     * @param stoppedByAttack {@code true} if the stop was due to the NPC being attacked or attacking
-     */
+    /** A suspended walk restarts only through {@link #resumeMoving}. */
     public void stopMoving(Npc npc, boolean suspend, boolean stoppedByAttack) {
+        WorldPartition.checkOwner();
         final Monster monster = npc.isMonster()
                 ? npc.asMonster().getLeader() == null
                         ? npc.asMonster()
@@ -413,26 +402,18 @@ public class WalkingManager implements IXmlReader {
         }
     }
 
-    /**
-     * Manages tasks related to an NPC arriving at a designated node in its route.
-     * <p>
-     * This method schedules the next move, handles events, and optionally triggers scripted actions upon arrival.
-     * </p>
-     * @param npc the {@link Npc} that has arrived at a node
-     */
     public void onArrived(Npc npc) {
+        WorldPartition.checkOwner();
         if (!activeRoutes.containsKey(npc.getObjectId())) {
             return;
         }
 
-        // Notify quest.
         if (EventDispatcher.getInstance().hasListener(EventType.ON_NPC_MOVE_NODE_ARRIVED, npc)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnNpcMoveNodeArrived(npc), npc);
         }
 
         final WalkInfo walk = activeRoutes.get(npc.getObjectId());
 
-        // Opposite should not happen... but happens sometime.
         if ((walk.getCurrentNodeId() < 0)
                 || (walk.getCurrentNodeId() >= walk.getRoute().getNodesCount())) {
             return;
@@ -445,36 +426,36 @@ public class WalkingManager implements IXmlReader {
         }
 
         walk.calculateNextNode(npc);
-        walk.setBlocked(true); // Prevents to be ran from walk check task, if there is delay in this node.
+        walk.setBlocked(true); // Cleared by ArrivedTask; keeps the walk check task off during the node delay.
         if (node.getNpcString() != null) {
             npc.broadcastSay(ChatType.NPC_GENERAL, node.getNpcString());
         } else if (!node.getChatText().isEmpty()) {
             npc.broadcastSay(ChatType.NPC_GENERAL, node.getChatText());
         }
 
-        final ScheduledFuture<?> task = arriveTasks.get(npc);
-        if ((task == null) || task.isCancelled() || task.isDone()) {
+        final int objectId = npc.getObjectId();
+        if (!arriveTasks.containsKey(objectId)) {
+            final ArrivedTask arrival = new ArrivedTask(npc, walk);
             arriveTasks.put(
-                    npc,
+                    objectId,
                     WorldPartition.loop()
                             .schedule(
-                                    new ArrivedTask(npc, walk), 100 + (node.getDelay() * 1000), TimeUnit.MILLISECONDS));
+                                    () -> {
+                                        arriveTasks.remove(objectId);
+                                        arrival.run();
+                                    },
+                                    100 + (node.getDelay() * 1000),
+                                    TimeUnit.MILLISECONDS));
         }
     }
 
-    /**
-     * Handles tasks related to an NPC's death, including permanently canceling any movement.
-     * @param npc the {@link Npc} that has died
-     */
     public void onDeath(Npc npc) {
+        WorldPartition.checkOwner();
         cancelMoving(npc);
     }
 
-    /**
-     * Handles tasks related to an NPC's spawn, such as starting its movement if a route is attached to its spawn point.
-     * @param npc the {@link Npc} that has spawned
-     */
     public void onSpawn(Npc npc) {
+        WorldPartition.checkOwner();
         if (routesToAttach.containsKey(npc.getId())) {
             final String routeName = routesToAttach.get(npc.getId()).getRouteName(npc);
             if (!routeName.isEmpty()) {
@@ -484,6 +465,7 @@ public class WalkingManager implements IXmlReader {
     }
 
     public static WalkingManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

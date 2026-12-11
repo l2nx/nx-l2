@@ -38,24 +38,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class NpcShiftClick implements IActionShiftHandler {
-    /**
-     * Manage and Display the GM console to modify the Npc (GM only).<br>
-     * <br>
-     * <b><u>Actions (If the Player is a GM only)</u>:</b><br>
-     * <li>Set the Npc as target of the Player player (if necessary)</li>
-     * <li>Send a Server->Client packet MyTargetSelected to the Player player (display the select window)</li>
-     * <li>If Npc is autoAttackable, send a Server->Client packet StatusUpdate to the Player in order to update Npc HP bar</li>
-     * <li>Send a Server->Client NpcHtmlMessage() containing the GM console about this Npc</li><br>
-     * <font color=#FF0000><b><u>Caution</u>: Each group of Server->Client packet must be terminated by a ActionFailed packet in order to avoid that client wait an other packet</b></font><br>
-     * <br>
-     * <b><u>Example of use</u>:</b><br>
-     * <li>Client packet : Action</li>
-     */
     @Override
     public boolean onAction(Player player, WorldObject target, boolean interact) {
-        // Check if the Player is a GM.
         if (player.isGM()) {
-            // Set the target of the Player player.
             player.setTarget(target);
 
             final NpcHtmlMessage html = new NpcHtmlMessage();
@@ -202,7 +187,7 @@ public class NpcShiftClick implements IActionShiftHandler {
             }
 
             final String routeName = WalkingManager.getInstance().getRouteName(target.asNpc());
-            if (!routeName.isEmpty()) {
+            if (routeName != null) {
                 html.replace(
                         "%route%",
                         "<tr><td><table width=270 border=0><tr><td width=100><font color=LEVEL>Route:</font></td><td align=right width=170>"
@@ -219,7 +204,6 @@ public class NpcShiftClick implements IActionShiftHandler {
 
             player.setTarget(target);
 
-            // Only show view if NPC is alive.
             final Npc npc = target.asNpc();
             if ((npc != null) && !npc.isDead()) {
                 NpcViewMod.sendNpcView(player, npc);

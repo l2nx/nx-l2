@@ -11964,7 +11964,7 @@ public class Player extends Playable {
     public void removeFromBossZone() {
         WorldPartition.checkOwner();
         try {
-            for (BossZone zone : GrandBossManager.getInstance().getZones().values()) {
+            for (BossZone zone : GrandBossManager.getInstance().getZones()) {
                 zone.removePlayer(this);
             }
         } catch (Exception e) {

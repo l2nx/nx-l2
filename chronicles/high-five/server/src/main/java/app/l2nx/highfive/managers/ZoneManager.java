@@ -148,7 +148,7 @@ public class ZoneManager implements IXmlReader {
                 }
             }
 
-            GrandBossManager.getInstance().getZones().clear();
+            GrandBossManager.getInstance().clearZones();
             log.info("Removed zones in {} regions.", count);
 
             load();
