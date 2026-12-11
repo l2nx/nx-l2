@@ -23,6 +23,8 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -35,50 +37,170 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import lombok.Getter;
 
 /**
  * @author DS
  */
+@SingleWriter
 public class OlympiadManager {
-    @Getter
-    private final List<Integer> registeredNonClassBased;
+    private final List<Integer> registeredNonClassBased = new ArrayList<>();
+    private final Int2ObjectMap<List<Integer>> registeredClassBased = new Int2ObjectLinkedOpenHashMap<>();
+    private final List<List<Integer>> registeredTeamsBased = new ArrayList<>();
 
-    @Getter
-    private final Map<Integer, List<Integer>> registeredClassBased;
-
-    @Getter
-    private final List<List<Integer>> registeredTeamsBased;
-
-    protected OlympiadManager() {
-        registeredNonClassBased = new CopyOnWriteArrayList<>();
-        registeredClassBased = new ConcurrentHashMap<>();
-        registeredTeamsBased = new CopyOnWriteArrayList<>();
-    }
+    protected OlympiadManager() {}
 
     public static OlympiadManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 
-    protected List<List<Integer>> hasEnoughRegisteredClassed() {
-        List<List<Integer>> result = null;
-        for (Entry<Integer, List<Integer>> classList : registeredClassBased.entrySet()) {
-            if ((classList.getValue() != null) && (classList.getValue().size() >= OlympiadConfig.OLYMPIAD_CLASSED)) {
-                if (result == null) {
-                    result = new CopyOnWriteArrayList<>();
-                }
+    public int getRegisteredNonClassedCount() {
+        WorldPartition.checkOwner();
+        return registeredNonClassBased.size();
+    }
 
-                result.add(classList.getValue());
+    public int getRegisteredClassedCount() {
+        WorldPartition.checkOwner();
+        int count = 0;
+        for (List<Integer> classed : registeredClassBased.values()) {
+            count += classed.size();
+        }
+
+        return count;
+    }
+
+    public int getRegisteredTeamCount() {
+        WorldPartition.checkOwner();
+        return registeredTeamsBased.size();
+    }
+
+    IntList getReadyClassIds() {
+        WorldPartition.checkOwner();
+        final IntList result = new IntArrayList();
+        for (Int2ObjectMap.Entry<List<Integer>> classed : registeredClassBased.int2ObjectEntrySet()) {
+            if (classed.getValue().size() >= OlympiadConfig.OLYMPIAD_CLASSED) {
+                result.add(classed.getIntKey());
             }
         }
 
         return result;
+    }
+
+    Participant[] takeClassedOpponents(int classId) {
+        WorldPartition.checkOwner();
+        final List<Integer> classed = registeredClassBased.get(classId);
+        return classed == null ? null : takeOpponents(classed);
+    }
+
+    Participant[] takeNonClassedOpponents() {
+        WorldPartition.checkOwner();
+        return takeOpponents(registeredNonClassBased);
+    }
+
+    private static Participant[] takeOpponents(List<Integer> list) {
+        int playerOneObjectId = 0;
+        Player playerOne = null;
+        Player playerTwo = null;
+
+        while (list.size() > 1) {
+            playerOneObjectId = list.remove(ClockBridge.random().nextInt(list.size()));
+            playerOne = World.getPlayer(playerOneObjectId);
+            if ((playerOne == null) || !playerOne.isOnline()) {
+                continue;
+            }
+
+            playerTwo = World.getPlayer(list.remove(ClockBridge.random().nextInt(list.size())));
+            if ((playerTwo == null) || !playerTwo.isOnline()) {
+                list.add(playerOneObjectId);
+                continue;
+            }
+
+            final Participant[] result = new Participant[2];
+            result[0] = new Participant(playerOne, 1);
+            result[1] = new Participant(playerTwo, 2);
+
+            return result;
+        }
+
+        return null;
+    }
+
+    Participant[][] takeTeamOpponents() {
+        WorldPartition.checkOwner();
+        List<Integer> teamOne = null;
+        List<Integer> teamTwo = null;
+        Player player;
+        final List<Player> teamOnePlayers = new ArrayList<>(OlympiadGameTeams.MAX_TEAM_SIZE);
+        final List<Player> teamTwoPlayers = new ArrayList<>(OlympiadGameTeams.MAX_TEAM_SIZE);
+
+        while (registeredTeamsBased.size() > 1) {
+            teamOne = registeredTeamsBased.remove(ClockBridge.random().nextInt(registeredTeamsBased.size()));
+
+            if ((teamOne == null) || teamOne.isEmpty()) {
+                continue;
+            }
+
+            for (int objectId : teamOne) {
+                player = World.getPlayer(objectId);
+                if ((player == null) || !player.isOnline()) {
+                    teamOnePlayers.clear();
+                    break;
+                }
+
+                teamOnePlayers.add(player);
+            }
+
+            if (teamOnePlayers.isEmpty()) {
+                continue;
+            }
+
+            teamTwo = registeredTeamsBased.remove(ClockBridge.random().nextInt(registeredTeamsBased.size()));
+            if ((teamTwo == null) || teamTwo.isEmpty()) {
+                registeredTeamsBased.add(teamOne);
+                teamOnePlayers.clear();
+                continue;
+            }
+
+            for (int objectId : teamTwo) {
+                player = World.getPlayer(objectId);
+                if ((player == null) || !player.isOnline()) {
+                    teamTwoPlayers.clear();
+                    break;
+                }
+
+                teamTwoPlayers.add(player);
+            }
+
+            if (teamTwoPlayers.isEmpty()) {
+                registeredTeamsBased.add(teamOne);
+                teamOnePlayers.clear();
+                continue;
+            }
+
+            final Participant[] t1 = new Participant[teamOnePlayers.size()];
+            final Participant[] t2 = new Participant[teamTwoPlayers.size()];
+            final Participant[][] result = new Participant[2][];
+
+            for (int i = 0; i < t1.length; i++) {
+                t1[i] = new Participant(teamOnePlayers.get(i), 1);
+            }
+
+            for (int i = 0; i < t2.length; i++) {
+                t2[i] = new Participant(teamTwoPlayers.get(i), 2);
+            }
+
+            result[0] = t1;
+            result[1] = t2;
+            return result;
+        }
+
+        return null;
     }
 
     protected boolean hasEnoughRegisteredNonClassed() {
@@ -97,6 +219,7 @@ public class OlympiadManager {
     }
 
     public boolean isRegistered(Player noble) {
+        WorldPartition.checkOwner();
         return isRegistered(noble, noble, false);
     }
 
@@ -146,11 +269,12 @@ public class OlympiadManager {
     }
 
     public boolean isRegisteredInComp(Player noble) {
+        WorldPartition.checkOwner();
         return isRegistered(noble, noble, false) || isInCompetition(noble, noble, false);
     }
 
     private boolean isInCompetition(Player noble, Player player, boolean showMessage) {
-        if (!Olympiad.inCompPeriod) {
+        if (!Olympiad.getInstance().inCompPeriod()) {
             return false;
         }
 
@@ -200,7 +324,8 @@ public class OlympiadManager {
     }
 
     public boolean registerNoble(Player player, CompetitionType type) {
-        if (!Olympiad.inCompPeriod) {
+        WorldPartition.checkOwner();
+        if (!Olympiad.getInstance().inCompPeriod()) {
             player.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
         }
@@ -233,7 +358,7 @@ public class OlympiadManager {
                 if (classed != null) {
                     classed.add(charId);
                 } else {
-                    classed = new CopyOnWriteArrayList<>();
+                    classed = new ArrayList<>();
                     classed.add(charId);
                     registeredClassBased.put(player.getBaseClass(), classed);
                 }
@@ -336,7 +461,8 @@ public class OlympiadManager {
     }
 
     public boolean unRegisterNoble(Player noble) {
-        if (!Olympiad.inCompPeriod) {
+        WorldPartition.checkOwner();
+        if (!Olympiad.getInstance().inCompPeriod()) {
             noble.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
         }
@@ -393,6 +519,7 @@ public class OlympiadManager {
     }
 
     public void removeDisconnectedCompetitor(Player player) {
+        WorldPartition.checkOwner();
         final OlympiadGameTask task = OlympiadGameManager.getInstance().getOlympiadTask(player.getOlympiadGameId());
         if ((task != null) && task.isGameStarted()) {
             task.getGame().handleDisconnect(player);
@@ -472,7 +599,7 @@ public class OlympiadManager {
         }
 
         final int charId = noble.getObjectId();
-        StatSet statDat = Olympiad.getNobleStats(charId);
+        StatSet statDat = Olympiad.getInstance().getNobleStats(charId);
         if (statDat == null) {
             statDat = new StatSet();
             statDat.set(Olympiad.CLASS_ID, noble.getBaseClass());
@@ -486,7 +613,7 @@ public class OlympiadManager {
             statDat.set(Olympiad.COMP_DONE_WEEK_CLASSED, 0);
             statDat.set(Olympiad.COMP_DONE_WEEK_NON_CLASSED, 0);
             statDat.set(Olympiad.COMP_DONE_WEEK_TEAM, 0);
-            Olympiad.addNobleStats(charId, statDat);
+            Olympiad.getInstance().addNobleStats(charId, statDat);
         }
 
         final int points = Olympiad.getInstance().getNoblePoints(charId);
@@ -541,7 +668,8 @@ public class OlympiadManager {
     }
 
     public int getCountOpponents() {
-        return registeredNonClassBased.size() + registeredClassBased.size() + registeredTeamsBased.size();
+        WorldPartition.checkOwner();
+        return registeredNonClassBased.size() + getRegisteredClassedCount() + registeredTeamsBased.size();
     }
 
     private static class SingletonHolder {

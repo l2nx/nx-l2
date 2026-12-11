@@ -31,6 +31,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.SiegableHallData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -50,14 +51,12 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
-import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
@@ -73,8 +72,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     public static final int BEAST_FARM = 63;
     public static final int FORTRESS_OF_DEAD = 64;
 
-    @Getter
-    private final Map<Integer, SiegeClan> attackers = new ConcurrentHashMap<>();
+    private final Map<Integer, SiegeClan> attackers = new LinkedHashMap<>();
 
     private Collection<Spawn> guards;
 
@@ -96,6 +94,11 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
                 hall.getName(),
                 hall.getSiegeDate().getTime());
         loadAttackers();
+    }
+
+    // TODO: hand out a copy once the clan hall sieges and their scripts are single writers; callers edit it live.
+    public Map<Integer, SiegeClan> getAttackers() {
+        return attackers;
     }
 
     public void loadAttackers() {
@@ -195,7 +198,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     @Override
     public Collection<SiegeClan> getAttackerClans() {
-        return Collections.unmodifiableCollection(attackers.values());
+        return List.copyOf(attackers.values());
     }
 
     @Override
@@ -265,16 +268,18 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.updateSiegeZone(true);
 
         final byte state = 1;
-        for (SiegeClan sClan : attackers.values()) {
-            final Clan clan = ClanTable.getInstance().getClan(sClan.getClanId());
-            if (clan == null) {
-                continue;
-            }
+        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
+            for (SiegeClan sClan : registered) {
+                final Clan clan = ClanTable.getInstance().getClan(sClan.getClanId());
+                if (clan == null) {
+                    continue;
+                }
 
-            for (Player pc : clan.getOnlineMembers(0)) {
-                pc.setSiegeState(state);
-                pc.broadcastUserInfo();
-                pc.setInHideoutSiege(true);
+                for (Player pc : clan.getOnlineMembers(0)) {
+                    pc.setSiegeState(state);
+                    pc.broadcastUserInfo();
+                    pc.setInHideoutSiege(true);
+                }
             }
         }
 
@@ -309,16 +314,18 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.banishForeigners();
 
         final byte state = 0;
-        for (SiegeClan sClan : attackers.values()) {
-            final Clan clan = ClanTable.getInstance().getClan(sClan.getClanId());
-            if (clan == null) {
-                continue;
-            }
+        try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers.values())) {
+            for (SiegeClan sClan : registered) {
+                final Clan clan = ClanTable.getInstance().getClan(sClan.getClanId());
+                if (clan == null) {
+                    continue;
+                }
 
-            for (Player player : clan.getOnlineMembers(0)) {
-                player.setSiegeState(state);
-                player.broadcastUserInfo();
-                player.setInHideoutSiege(false);
+                for (Player player : clan.getOnlineMembers(0)) {
+                    player.setSiegeState(state);
+                    player.broadcastUserInfo();
+                    player.setInHideoutSiege(false);
+                }
             }
         }
 

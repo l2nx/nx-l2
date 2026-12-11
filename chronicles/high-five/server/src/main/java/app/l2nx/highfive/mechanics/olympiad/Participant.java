@@ -19,48 +19,27 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * @author DS, Zoey76
  */
+@SingleWriter
 public class Participant {
-    @Getter
     private final int objectId;
-
-    @Getter
-    @Setter
     private Player player;
-
-    @Getter
     private final String name;
-
-    @Getter
     private final int side;
-
-    @Getter
     private final int baseClass;
-
-    @Getter
-    @Setter
     private boolean disconnected = false;
-
-    @Getter
-    @Setter
     private boolean defaulted = false;
-
-    @Getter
     private final StatSet stats;
-
-    @Getter
-    public String clanName;
-
-    @Getter
-    public int clanId;
+    private final String clanName;
+    private final int clanId;
 
     public Participant(Player plr, int olympiadSide) {
         objectId = plr.getObjectId();
@@ -68,8 +47,8 @@ public class Participant {
         name = plr.getName();
         side = olympiadSide;
         baseClass = plr.getBaseClass();
-        stats = Olympiad.getNobleStats(objectId);
-        clanName = plr.getClan() != null ? plr.getClan().getName() : "";
+        stats = Olympiad.getInstance().getNobleStats(objectId);
+        clanName = plr.getClan() != null ? plr.getClan().getName() : null;
         clanId = plr.getClanId();
     }
 
@@ -80,8 +59,74 @@ public class Participant {
         side = olympiadSide;
         baseClass = 0;
         stats = null;
-        clanName = "";
+        clanName = null;
         clanId = 0;
+    }
+
+    public int getObjectId() {
+        WorldPartition.checkOwner();
+        return objectId;
+    }
+
+    public Player getPlayer() {
+        WorldPartition.checkOwner();
+        return player;
+    }
+
+    public void setPlayer(Player player) {
+        WorldPartition.checkOwner();
+        this.player = player;
+    }
+
+    public String getName() {
+        WorldPartition.checkOwner();
+        return name;
+    }
+
+    public int getSide() {
+        WorldPartition.checkOwner();
+        return side;
+    }
+
+    public int getBaseClass() {
+        WorldPartition.checkOwner();
+        return baseClass;
+    }
+
+    public boolean isDisconnected() {
+        WorldPartition.checkOwner();
+        return disconnected;
+    }
+
+    public void setDisconnected(boolean disconnected) {
+        WorldPartition.checkOwner();
+        this.disconnected = disconnected;
+    }
+
+    public boolean isDefaulted() {
+        WorldPartition.checkOwner();
+        return defaulted;
+    }
+
+    public void setDefaulted(boolean defaulted) {
+        WorldPartition.checkOwner();
+        this.defaulted = defaulted;
+    }
+
+    public StatSet getStats() {
+        WorldPartition.checkOwner();
+        return stats;
+    }
+
+    /** {@code null} when the player had no clan. */
+    public String getClanName() {
+        WorldPartition.checkOwner();
+        return clanName;
+    }
+
+    public int getClanId() {
+        WorldPartition.checkOwner();
+        return clanId;
     }
 
     /**
@@ -89,8 +134,9 @@ public class Participant {
      * @return {@code true} if after the update the player isn't null, {@code false} otherwise.
      */
     public boolean updatePlayer() {
+        WorldPartition.checkOwner();
         if ((player == null) || !player.isOnline()) {
-            player = World.getPlayer(getObjectId());
+            player = World.getPlayer(objectId);
         }
 
         return player != null;
@@ -101,6 +147,7 @@ public class Participant {
      * @param increment
      */
     public void updateStat(String statName, int increment) {
+        WorldPartition.checkOwner();
         stats.set(statName, Math.max(stats.getInt(statName) + increment, 0));
     }
 }

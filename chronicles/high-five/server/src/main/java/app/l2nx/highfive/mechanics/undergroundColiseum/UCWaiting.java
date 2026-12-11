@@ -22,17 +22,15 @@
  */
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.groups.Party;
-import lombok.Getter;
+import app.l2nx.highfive.partition.WorldPartition;
 
+@SingleWriter
 public class UCWaiting {
     private final Party party;
-
-    @Getter
     private long registerMillis;
-
-    @Getter
     private final UCArena baseArena;
 
     public UCWaiting(Party party, UCArena baseArena) {
@@ -40,11 +38,23 @@ public class UCWaiting {
         this.baseArena = baseArena;
     }
 
+    public long getRegisterMillis() {
+        WorldPartition.checkOwner();
+        return registerMillis;
+    }
+
+    public UCArena getBaseArena() {
+        WorldPartition.checkOwner();
+        return baseArena;
+    }
+
     public void clean() {
+        WorldPartition.checkOwner();
         registerMillis = 0L;
     }
 
     public Party getParty() {
+        WorldPartition.checkOwner();
         if ((party != null) && (party.getLeader() == null)) {
             setParty(false);
         }
@@ -53,6 +63,7 @@ public class UCWaiting {
     }
 
     public void setParty(boolean isActive) {
+        WorldPartition.checkOwner();
         if (isActive) {
             party.setUCState(this);
         } else {
@@ -61,6 +72,7 @@ public class UCWaiting {
     }
 
     public void hasRegisterdNow() {
+        WorldPartition.checkOwner();
         registerMillis = ClockBridge.gameMillis();
     }
 }

@@ -19,12 +19,14 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.OlympiadConfig;
-import java.util.List;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
  * @author DS
  */
+@SingleWriter
 public class OlympiadGameNonClassed extends OlympiadGameNormal {
     private OlympiadGameNonClassed(int id, Participant[] opponents) {
         super(id, opponents);
@@ -32,6 +34,7 @@ public class OlympiadGameNonClassed extends OlympiadGameNormal {
 
     @Override
     public CompetitionType getType() {
+        WorldPartition.checkOwner();
         return CompetitionType.NON_CLASSED;
     }
 
@@ -50,8 +53,8 @@ public class OlympiadGameNonClassed extends OlympiadGameNormal {
         return COMP_DONE_WEEK_NON_CLASSED;
     }
 
-    protected static OlympiadGameNonClassed createGame(int id, List<Integer> list) {
-        final Participant[] opponents = OlympiadGameNormal.createListOfParticipants(list);
+    protected static OlympiadGameNonClassed createGame(int id) {
+        final Participant[] opponents = OlympiadManager.getInstance().takeNonClassedOpponents();
         return opponents == null ? null : new OlympiadGameNonClassed(id, opponents);
     }
 }

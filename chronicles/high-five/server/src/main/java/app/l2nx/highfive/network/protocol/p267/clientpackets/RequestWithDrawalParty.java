@@ -50,7 +50,7 @@ public class RequestWithDrawalParty extends ClientPacket {
             if (player.getUCState() != Player.UC_STATE_NONE) {
                 player.sendMessage("You can't dismiss party member when you are in Underground Coliseum.");
             } else if (party.isInDimensionalRift()
-                    && !party.getDimensionalRift().getRevivedAtWaitingRoom().contains(player)) {
+                    && !party.getDimensionalRift().isRevivedAtWaitingRoom(player)) {
                 player.sendMessage("You can't exit party when you are in Dimensional Rift.");
             } else {
                 party.removePartyMember(player, PartyMessageType.LEFT);

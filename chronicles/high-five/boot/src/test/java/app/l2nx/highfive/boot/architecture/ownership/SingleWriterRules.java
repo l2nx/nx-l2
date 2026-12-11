@@ -23,7 +23,6 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.system.OnlineAccounts;
 import app.l2nx.highfive.login.system.ServerListing;
-import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
@@ -70,8 +69,7 @@ final class SingleWriterRules {
 
     /**
      * Subclasses of a {@code @SingleWriter} type that stay unannotated; may only shrink, size pinned by
-     * {@code SingleWriterArchitectureTest}. Templates are static after load. TODO: annotate {@code Olympiad} with
-     * the managers.
+     * {@code SingleWriterArchitectureTest}. Templates are static after load.
      */
     static final Set<Class<?>> UNANNOTATED_SUBCLASSES = Set.of(
             CreatureTemplate.class,
@@ -82,8 +80,7 @@ final class SingleWriterRules {
             ItemTemplate.class,
             Armor.class,
             EtcItem.class,
-            Weapon.class,
-            Olympiad.class);
+            Weapon.class);
 
     /**
      * Types that threads other than the world loop touch by design, the only game code that may keep concurrent

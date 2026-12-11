@@ -25,6 +25,7 @@ package app.l2nx.highfive.mechanics.olympiad;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -65,13 +67,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataAccessException;
@@ -83,8 +85,9 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class Hero {
-    private static volatile Hero instance;
+    private static Hero instance;
 
     private static final DateTimeFormatter DIARY_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH");
     private static final DateTimeFormatter FIGHT_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -92,12 +95,12 @@ public class Hero {
     private static final List<Integer> HERO_ITEM_IDS =
             List.of(6842, 6611, 6612, 6613, 6614, 6615, 6616, 6617, 6618, 6619, 6620, 6621, 9388, 9389, 9390);
 
-    private static final Map<Integer, StatSet> HEROES = new ConcurrentHashMap<>();
-    private static final Map<Integer, StatSet> COMPLETE_HEROS = new ConcurrentHashMap<>();
-    private static final Map<Integer, StatSet> HERO_COUNTS = new ConcurrentHashMap<>();
-    private static final Map<Integer, List<StatSet>> HERO_FIGHTS = new ConcurrentHashMap<>();
-    private static final Map<Integer, List<StatSet>> HERO_DIARY = new ConcurrentHashMap<>();
-    private static final Map<Integer, String> HERO_MESSAGE = new ConcurrentHashMap<>();
+    private final Map<Integer, StatSet> heroes = new LinkedHashMap<>();
+    private final Map<Integer, StatSet> completeHeroes = new LinkedHashMap<>();
+    private final Map<Integer, StatSet> heroCounts = new LinkedHashMap<>();
+    private final Map<Integer, List<StatSet>> fightHistory = new LinkedHashMap<>();
+    private final Map<Integer, List<StatSet>> heroDiary = new LinkedHashMap<>();
+    private final Map<Integer, String> heroMessages = new LinkedHashMap<>();
 
     public static final String COUNT = "count";
     public static final String PLAYED = "played";
@@ -135,18 +138,19 @@ public class Hero {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         if (OlympiadConfig.OLYMPIAD_ENABLED) {
             init();
         }
     }
 
     private void init() {
-        HEROES.clear();
-        COMPLETE_HEROS.clear();
-        HERO_COUNTS.clear();
-        HERO_FIGHTS.clear();
-        HERO_DIARY.clear();
-        HERO_MESSAGE.clear();
+        heroes.clear();
+        completeHeroes.clear();
+        heroCounts.clear();
+        fightHistory.clear();
+        heroDiary.clear();
+        heroMessages.clear();
 
         try {
             for (HeroRow row : heroRepository.findPlayed()) {
@@ -156,20 +160,20 @@ public class Hero {
                 loadDiary(charId);
                 loadMessage(charId);
                 processHeros(charId, hero);
-                HEROES.put(charId, hero);
+                heroes.put(charId, hero);
             }
 
             for (HeroRow row : heroRepository.findAll()) {
                 final StatSet hero = toStatSet(row);
                 processHeros(row.objectId(), hero);
-                COMPLETE_HEROS.put(row.objectId(), hero);
+                completeHeroes.put(row.objectId(), hero);
             }
         } catch (DataAccessException e) {
             log.warn("Hero System: Could not load Heroes: {}", e.getMessage());
         }
 
-        log.info("Hero System: Loaded {} Heroes.", HEROES.size());
-        log.info("Hero System: Loaded {} all time Heroes.", COMPLETE_HEROS.size());
+        log.info("Hero System: Loaded {} Heroes.", heroes.size());
+        log.info("Hero System: Loaded {} all time Heroes.", completeHeroes.size());
     }
 
     private static StatSet toStatSet(HeroRow row) {
@@ -223,14 +227,16 @@ public class Hero {
     }
 
     public void loadMessage(int charId) {
+        WorldPartition.checkOwner();
         try {
-            heroRepository.findMessage(charId).ifPresent(message -> HERO_MESSAGE.put(charId, message));
+            heroRepository.findMessage(charId).ifPresent(message -> heroMessages.put(charId, message));
         } catch (DataAccessException e) {
             log.warn("Hero System: Could not load Hero Message for CharId: {}: {}", charId, e.getMessage());
         }
     }
 
     public void loadDiary(int charId) {
+        WorldPartition.checkOwner();
         final List<StatSet> diary = new ArrayList<>();
         int diaryentries = 0;
         try {
@@ -260,7 +266,7 @@ public class Hero {
                 diaryentries++;
             }
 
-            HERO_DIARY.put(charId, diary);
+            heroDiary.put(charId, diary);
 
             log.info(
                     "Hero System: Loaded {} diary entries for Hero: {}",
@@ -272,6 +278,7 @@ public class Hero {
     }
 
     public void loadFights(int charId) {
+        WorldPartition.checkOwner();
         final List<StatSet> fights = new ArrayList<>();
         final StatSet heroCountData = new StatSet();
         final Calendar data = ClockBridge.calendar();
@@ -356,8 +363,8 @@ public class Hero {
             heroCountData.set("victory", victories);
             heroCountData.set("draw", draws);
             heroCountData.set("loss", losses);
-            HERO_COUNTS.put(charId, heroCountData);
-            HERO_FIGHTS.put(charId, fights);
+            heroCounts.put(charId, heroCountData);
+            fightHistory.put(charId, fights);
 
             log.info(
                     "Hero System: Loaded {} fights for Hero: {}",
@@ -369,11 +376,13 @@ public class Hero {
     }
 
     public Map<Integer, StatSet> getHeroes() {
-        return HEROES;
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableMap(new LinkedHashMap<>(heroes));
     }
 
     public int getHeroByClass(int classid) {
-        for (Entry<Integer, StatSet> e : HEROES.entrySet()) {
+        WorldPartition.checkOwner();
+        for (Entry<Integer, StatSet> e : heroes.entrySet()) {
             if (e.getValue().getInt(Olympiad.CLASS_ID) == classid) {
                 return e.getKey();
             }
@@ -383,19 +392,21 @@ public class Hero {
     }
 
     public void resetData() {
-        HERO_DIARY.clear();
-        HERO_FIGHTS.clear();
-        HERO_COUNTS.clear();
-        HERO_MESSAGE.clear();
+        WorldPartition.checkOwner();
+        heroDiary.clear();
+        fightHistory.clear();
+        heroCounts.clear();
+        heroMessages.clear();
     }
 
     public void showHeroDiary(Player player, int heroclass, int charid, int page) {
+        WorldPartition.checkOwner();
         final int perpage = 10;
-        final List<StatSet> mainList = HERO_DIARY.get(charid);
+        final List<StatSet> mainList = heroDiary.get(charid);
         if (mainList != null) {
             final NpcHtmlMessage diaryReply = new NpcHtmlMessage();
             final String htmContent = HtmCache.getInstance().getHtm(player, "data/html/olympiad/herodiary.htm");
-            final String heroMessage = HERO_MESSAGE.get(charid);
+            final String heroMessage = heroMessages.get(charid);
             if (htmContent != null) {
                 diaryReply.setHtml(htmContent);
                 diaryReply.replace("%heroname%", CharInfoTable.getInstance().getNameById(charid));
@@ -466,12 +477,13 @@ public class Hero {
     }
 
     public void showHeroFights(Player player, int heroclass, int charid, int page) {
+        WorldPartition.checkOwner();
         final int perpage = 20;
         int win = 0;
         int loss = 0;
         int draw = 0;
 
-        final List<StatSet> heroFights = HERO_FIGHTS.get(charid);
+        final List<StatSet> heroFights = fightHistory.get(charid);
         if (heroFights != null) {
             final NpcHtmlMessage fightReply = new NpcHtmlMessage();
             final String htmContent = HtmCache.getInstance().getHtm(player, "data/html/olympiad/herohistory.htm");
@@ -479,7 +491,7 @@ public class Hero {
                 fightReply.setHtml(htmContent);
                 fightReply.replace("%heroname%", CharInfoTable.getInstance().getNameById(charid));
                 if (!heroFights.isEmpty()) {
-                    final StatSet heroCount = HERO_COUNTS.get(charid);
+                    final StatSet heroCount = heroCounts.get(charid);
                     if (heroCount != null) {
                         win = heroCount.getInt("victory");
                         loss = heroCount.getInt("loss");
@@ -554,22 +566,25 @@ public class Hero {
         }
     }
 
-    public synchronized void computeNewHeroes(List<StatSet> newHeroes) {
+    public void computeNewHeroes(List<StatSet> newHeroes) {
+        WorldPartition.checkOwner();
         updateHeroes(true);
 
-        for (Integer objectId : HEROES.keySet()) {
-            final Player player = World.getPlayer(objectId);
-            if (player == null) {
-                continue;
+        try (ScratchBuffers.Snapshot<Integer> formerHeroes = ScratchBuffers.snapshot(heroes.keySet())) {
+            for (Integer objectId : formerHeroes) {
+                final Player player = World.getPlayer(objectId);
+                if (player == null) {
+                    continue;
+                }
+
+                player.setHero(false);
+
+                destroyHeroItems(player);
             }
-
-            player.setHero(false);
-
-            destroyHeroItems(player);
         }
 
         deleteItemsInDb();
-        HEROES.clear();
+        heroes.clear();
 
         if (newHeroes.isEmpty()) {
             return;
@@ -577,13 +592,13 @@ public class Hero {
 
         for (StatSet hero : newHeroes) {
             final int charId = hero.getInt(Olympiad.CHAR_ID);
-            final StatSet oldHero = COMPLETE_HEROS.get(charId);
+            final StatSet oldHero = completeHeroes.get(charId);
             if (oldHero != null) {
                 final int count = oldHero.getInt(COUNT);
                 oldHero.set(COUNT, count + 1);
                 oldHero.set(PLAYED, 1);
                 oldHero.set(CLAIMED, false);
-                HEROES.put(charId, oldHero);
+                heroes.put(charId, oldHero);
             } else {
                 final StatSet newHero = new StatSet();
                 newHero.set(Olympiad.CHAR_NAME, hero.getString(Olympiad.CHAR_NAME));
@@ -591,7 +606,7 @@ public class Hero {
                 newHero.set(COUNT, 1);
                 newHero.set(PLAYED, 1);
                 newHero.set(CLAIMED, false);
-                HEROES.put(charId, newHero);
+                heroes.put(charId, newHero);
             }
         }
 
@@ -599,6 +614,7 @@ public class Hero {
     }
 
     public void updateHeroes(boolean setDefault) {
+        WorldPartition.checkOwner();
         try {
             if (setDefault) {
                 heroRepository.resetPlayed();
@@ -606,17 +622,17 @@ public class Hero {
             }
 
             final List<HeroRow> rows = new ArrayList<>();
-            for (Entry<Integer, StatSet> entry : HEROES.entrySet()) {
+            for (Entry<Integer, StatSet> entry : heroes.entrySet()) {
                 rows.add(toRow(entry.getKey(), entry.getValue()));
             }
 
             heroRepository.saveAll(rows);
-            for (Entry<Integer, StatSet> entry : HEROES.entrySet()) {
+            for (Entry<Integer, StatSet> entry : heroes.entrySet()) {
                 final int heroId = entry.getKey();
-                if (!COMPLETE_HEROS.containsKey(heroId)) {
+                if (!completeHeroes.containsKey(heroId)) {
                     final StatSet hero = entry.getValue();
                     processHeros(heroId, hero);
-                    COMPLETE_HEROS.put(heroId, hero);
+                    completeHeroes.put(heroId, hero);
                 }
             }
         } catch (DataAccessException e) {
@@ -625,14 +641,16 @@ public class Hero {
     }
 
     public void setHeroGained(int charId) {
+        WorldPartition.checkOwner();
         setDiaryData(charId, ACTION_HERO_GAINED, 0);
     }
 
     public void setRBkilled(int charId, int npcId) {
+        WorldPartition.checkOwner();
         setDiaryData(charId, ACTION_RAID_KILLED, npcId);
 
         final NpcTemplate template = NpcData.getInstance().getTemplate(npcId);
-        final List<StatSet> list = HERO_DIARY.get(charId);
+        final List<StatSet> list = heroDiary.get(charId);
         if ((list == null) || (template == null)) {
             return;
         }
@@ -647,10 +665,11 @@ public class Hero {
     }
 
     public void setCastleTaken(int charId, int castleId) {
+        WorldPartition.checkOwner();
         setDiaryData(charId, ACTION_CASTLE_TAKEN, castleId);
 
         final Castle castle = CastleManager.getInstance().getCastleById(castleId);
-        final List<StatSet> list = HERO_DIARY.get(charId);
+        final List<StatSet> list = heroDiary.get(charId);
         if ((list == null) || (castle == null)) {
             return;
         }
@@ -665,6 +684,7 @@ public class Hero {
     }
 
     public void setDiaryData(int charId, int action, int param) {
+        WorldPartition.checkOwner();
         try {
             diaryRepository.insert(charId, ClockBridge.wallClock().instant(), action, param);
         } catch (DataAccessException e) {
@@ -673,15 +693,16 @@ public class Hero {
     }
 
     public void setHeroMessage(Player player, String message) {
+        WorldPartition.checkOwner();
         if (StringUtils.isBlank(message)) {
             clearHeroMessage(player.getObjectId());
         } else {
-            HERO_MESSAGE.put(player.getObjectId(), message);
+            heroMessages.put(player.getObjectId(), message);
         }
     }
 
     private void clearHeroMessage(int charId) {
-        HERO_MESSAGE.remove(charId);
+        heroMessages.remove(charId);
         try {
             heroRepository.updateMessage(charId, null);
         } catch (DataAccessException e) {
@@ -690,12 +711,13 @@ public class Hero {
     }
 
     public void saveHeroMessage(int charId) {
-        if (!HERO_MESSAGE.containsKey(charId)) {
+        WorldPartition.checkOwner();
+        if (!heroMessages.containsKey(charId)) {
             return;
         }
 
         try {
-            heroRepository.updateMessage(charId, HERO_MESSAGE.get(charId));
+            heroRepository.updateMessage(charId, heroMessages.get(charId));
         } catch (DataAccessException e) {
             log.error("SQL exception while saving HeroMessage:{}", e.getMessage());
         }
@@ -755,22 +777,26 @@ public class Hero {
     }
 
     public void shutdown() {
-        HERO_MESSAGE.keySet().forEach(this::saveHeroMessage);
+        WorldPartition.checkOwner();
+        heroMessages.keySet().forEach(this::saveHeroMessage);
     }
 
     public boolean isHero(int objectId) {
-        return HEROES.containsKey(objectId) && HEROES.get(objectId).getBoolean(CLAIMED);
+        WorldPartition.checkOwner();
+        return heroes.containsKey(objectId) && heroes.get(objectId).getBoolean(CLAIMED);
     }
 
     public boolean isUnclaimedHero(int objectId) {
-        return HEROES.containsKey(objectId) && !HEROES.get(objectId).getBoolean(CLAIMED);
+        WorldPartition.checkOwner();
+        return heroes.containsKey(objectId) && !heroes.get(objectId).getBoolean(CLAIMED);
     }
 
     public void claimHero(Player player) {
-        StatSet hero = HEROES.get(player.getObjectId());
+        WorldPartition.checkOwner();
+        StatSet hero = heroes.get(player.getObjectId());
         if (hero == null) {
             hero = new StatSet();
-            HEROES.put(player.getObjectId(), hero);
+            heroes.put(player.getObjectId(), hero);
         }
 
         hero.set(CLAIMED, true);
@@ -799,6 +825,7 @@ public class Hero {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static Hero getInstance() {
+        WorldPartition.checkOwner();
         final Hero current = instance;
         if (current == null) {
             throw new IllegalStateException("Hero is used before the Spring context created it.");

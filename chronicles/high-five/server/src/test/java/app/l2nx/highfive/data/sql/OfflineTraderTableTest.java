@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +17,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -63,7 +66,11 @@ class OfflineTraderTableTest {
                     .setDetached(anyBoolean());
             when(trader.getClient()).thenReturn(client);
 
-            final boolean actual = WorldLoopExtension.callInPass(() -> table.enteredOfflineMode(trader));
+            final boolean actual;
+            try (MockedStatic<OlympiadManager> olympiad = mockStatic(OlympiadManager.class)) {
+                olympiad.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
+                actual = WorldLoopExtension.callInPass(() -> table.enteredOfflineMode(trader));
+            }
 
             assertThat(actual).isTrue();
             verifyNoInteractions(trades);

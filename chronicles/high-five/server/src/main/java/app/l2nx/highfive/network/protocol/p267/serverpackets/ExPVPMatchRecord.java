@@ -47,9 +47,9 @@ public class ExPVPMatchRecord extends ServerPacket {
         this.type = type;
         this.winnerTeam = winnerTeam;
 
-        final UCTeam blueTeam = arena.getTeams()[0];
+        final UCTeam blueTeam = arena.getTeam(0);
         blueKills = blueTeam.getKillCount();
-        final UCTeam redTeam = arena.getTeams()[1];
+        final UCTeam redTeam = arena.getTeam(1);
         redKills = redTeam.getKillCount();
 
         blueList = new ArrayList<>(9);

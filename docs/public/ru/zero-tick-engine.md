@@ -348,8 +348,9 @@ java -cp engine/core/build/libs/engine-core-jmh.jar app.l2nx.engine.core.loop.La
 - **Каждая сущность мира и каждый manager — single writer, с двумя исключениями; остальное пока нет.** Все managers
   работают в цикле мира, кроме punishment manager, чья проверка IP-бана при приёме соединения идёт вне цикла
   ([#241](https://github.com/l2nx/nx-l2/issues/241)), и фасада переменных аккаунта, который не хранит состояния.
-  Таблицы данных, механики, handlers и скрипты вне модели сущностей всё ещё держат свои concurrent-коллекции и идут
-  следующим шагом ([#161](https://github.com/l2nx/nx-l2/issues/161)).
+  Олимпиада, осады, Seven Signs, dimensional rift, рыбалка, petitions, Kratei's Cube и арены coliseum — тоже single
+  writers. Таблицы данных, skills, quests, handlers и скрипты вне модели сущностей всё ещё держат свои
+  concurrent-коллекции и идут следующим шагом ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Открытая работа:**
   - упорядочивание ввода относительно наступивших таймеров по времени прихода ([#45](https://github.com/l2nx/nx-l2/issues/45));
   - запись для replay в продакшене ([#44](https://github.com/l2nx/nx-l2/issues/44)).

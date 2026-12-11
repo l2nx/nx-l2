@@ -26,6 +26,7 @@ package app.l2nx.highfive.mechanics.sevensigns;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -60,13 +61,12 @@ import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -82,8 +82,9 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class SevenSignsFestival {
-    private static volatile SevenSignsFestival instance;
+    private static SevenSignsFestival instance;
 
     /**
      * These length settings are important! :)<br>
@@ -97,6 +98,7 @@ public class SevenSignsFestival {
      */
     // Read from the config on use: a constant would freeze whatever the config held when the class first loaded.
     public static long festivalSignupTime() {
+        WorldPartition.checkOwner();
         return FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH - FeatureConfig.ALT_FESTIVAL_LENGTH - 60000;
     }
 
@@ -676,18 +678,15 @@ public class SevenSignsFestival {
     private FestivalManager managerInstance;
     protected ScheduledFuture<?> managerScheduledTask;
 
-    protected int signsCycle = SevenSigns.getInstance().getCurrentCycle();
+    protected int signsCycle;
 
-    @Getter
     protected int currentFestivalCycle;
 
     protected long nextFestivalCycleStart;
     protected long nextFestivalStart;
 
-    @Getter
     protected boolean festivalInitialized;
 
-    @Getter
     protected boolean festivalInProgress;
 
     protected List<Integer> accumulatedBonuses = new ArrayList<>(); // The total bonus available (in Ancient Adena)
@@ -724,6 +723,7 @@ public class SevenSignsFestival {
      * Starts the festival manager; {@link SevenSigns#load()} restored the festival data before.
      */
     public void load() {
+        WorldPartition.checkOwner();
         if (SevenSigns.getInstance().isSealValidationPeriod()) {
             log.info("Initialization bypassed due to Seal Validation in effect.");
             return;
@@ -733,8 +733,24 @@ public class SevenSignsFestival {
         startFestivalManager();
     }
 
+    public int getCurrentFestivalCycle() {
+        WorldPartition.checkOwner();
+        return currentFestivalCycle;
+    }
+
+    public boolean isFestivalInitialized() {
+        WorldPartition.checkOwner();
+        return festivalInitialized;
+    }
+
+    public boolean isFestivalInProgress() {
+        WorldPartition.checkOwner();
+        return festivalInProgress;
+    }
+
     // TODO: callers receive the bean through their constructor (#41).
     public static SevenSignsFestival getInstance() {
+        WorldPartition.checkOwner();
         final SevenSignsFestival current = instance;
         if (current == null) {
             throw new IllegalStateException("SevenSignsFestival is used before the Spring context created it.");
@@ -748,6 +764,7 @@ public class SevenSignsFestival {
      * @return String festivalName
      */
     public static String getFestivalName(int festivalID) {
+        WorldPartition.checkOwner();
         String festivalName;
 
         switch (festivalID) {
@@ -782,6 +799,7 @@ public class SevenSignsFestival {
      * @return int maxLevel
      */
     public static int getMaxLevelForFestival(int festivalId) {
+        WorldPartition.checkOwner();
         int maxLevel = (ExperienceData.getInstance().getMaxLevel() - 1);
 
         switch (festivalId) {
@@ -866,6 +884,7 @@ public class SevenSignsFestival {
      * Restores saved festival data, basic settings from the properties file and past high score data from the database.
      */
     protected void restoreFestivalData() {
+        signsCycle = SevenSigns.getInstance().getCurrentCycle();
         festivalData.clear();
         accumulatedBonuses.clear();
         try {
@@ -920,6 +939,7 @@ public class SevenSignsFestival {
      * @param updateSettings
      */
     public void saveFestivalData(boolean updateSettings) {
+        WorldPartition.checkOwner();
         final List<SevenSignsFestivalScore> scores = new ArrayList<>();
         for (Map<Integer, StatSet> currCycleData : festivalData.values()) {
             for (StatSet festivalDat : currCycleData.values()) {
@@ -1056,14 +1076,17 @@ public class SevenSignsFestival {
     }
 
     public void setNextCycleStart() {
+        WorldPartition.checkOwner();
         nextFestivalCycleStart = ClockBridge.gameMillis() + FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH;
     }
 
     public void setNextFestivalStart(long milliFromNow) {
+        WorldPartition.checkOwner();
         nextFestivalStart = ClockBridge.gameMillis() + milliFromNow;
     }
 
     public long getMinsToNextCycle() {
+        WorldPartition.checkOwner();
         if (SevenSigns.getInstance().isSealValidationPeriod()) {
             return -1;
         }
@@ -1072,6 +1095,7 @@ public class SevenSignsFestival {
     }
 
     public int getMinsToNextFestival() {
+        WorldPartition.checkOwner();
         if (SevenSigns.getInstance().isSealValidationPeriod()) {
             return -1;
         }
@@ -1080,6 +1104,7 @@ public class SevenSignsFestival {
     }
 
     public String getTimeToNextFestivalStr() {
+        WorldPartition.checkOwner();
         if (SevenSigns.getInstance().isSealValidationPeriod()) {
             return "<font color=\"FF0000\">This is the Seal Validation period. Festivals will resume next week.</font>";
         }
@@ -1094,6 +1119,7 @@ public class SevenSignsFestival {
      * @return int[] playerFestivalInfo
      */
     public int[] getFestivalForPlayer(Player player) {
+        WorldPartition.checkOwner();
         final int[] playerFestivalInfo = {-1, -1};
         int festivalId = 0;
 
@@ -1122,6 +1148,7 @@ public class SevenSignsFestival {
     }
 
     public boolean isParticipant(Player player) {
+        WorldPartition.checkOwner();
         if (SevenSigns.getInstance().isSealValidationPeriod()) {
             return false;
         }
@@ -1146,22 +1173,23 @@ public class SevenSignsFestival {
     }
 
     public List<Integer> getParticipants(int oracle, int festivalId) {
-        if (oracle == SevenSigns.CABAL_DAWN) {
-            return dawnFestivalParticipants.get(festivalId);
-        }
-
-        return duskFestivalParticipants.get(festivalId);
+        WorldPartition.checkOwner();
+        final List<Integer> participants = oracle == SevenSigns.CABAL_DAWN
+                ? dawnFestivalParticipants.get(festivalId)
+                : duskFestivalParticipants.get(festivalId);
+        return participants == null ? null : List.copyOf(participants);
     }
 
     public List<Integer> getPreviousParticipants(int oracle, int festivalId) {
-        if (oracle == SevenSigns.CABAL_DAWN) {
-            return dawnPreviousParticipants.get(festivalId);
-        }
-
-        return duskPreviousParticipants.get(festivalId);
+        WorldPartition.checkOwner();
+        final List<Integer> participants = oracle == SevenSigns.CABAL_DAWN
+                ? dawnPreviousParticipants.get(festivalId)
+                : duskPreviousParticipants.get(festivalId);
+        return participants == null ? null : List.copyOf(participants);
     }
 
     public void setParticipants(int oracle, int festivalId, Party festivalParty) {
+        WorldPartition.checkOwner();
         List<Integer> participants = null;
         if (festivalParty != null) {
             participants = new ArrayList<>(festivalParty.getMemberCount());
@@ -1185,6 +1213,7 @@ public class SevenSignsFestival {
     }
 
     public void updateParticipants(Player player, Party festivalParty) {
+        WorldPartition.checkOwner();
         if (!isParticipant(player)) {
             return;
         }
@@ -1220,6 +1249,7 @@ public class SevenSignsFestival {
     }
 
     public long getFinalScore(int oracle, int festivalId) {
+        WorldPartition.checkOwner();
         if (oracle == SevenSigns.CABAL_DAWN) {
             return dawnFestivalScores.get(festivalId);
         }
@@ -1228,6 +1258,7 @@ public class SevenSignsFestival {
     }
 
     public int getHighestScore(int oracle, int festivalId) {
+        WorldPartition.checkOwner();
         return getHighestScoreData(oracle, festivalId).getInt("score");
     }
 
@@ -1238,6 +1269,7 @@ public class SevenSignsFestival {
      * @return StatSet festivalDat
      */
     public StatSet getHighestScoreData(int oracle, int festivalId) {
+        WorldPartition.checkOwner();
         int offsetId = festivalId;
         if (oracle == SevenSigns.CABAL_DAWN) {
             offsetId += 5;
@@ -1264,6 +1296,7 @@ public class SevenSignsFestival {
      * @return StatSet result
      */
     public StatSet getOverallHighestScoreData(int festivalId) {
+        WorldPartition.checkOwner();
         StatSet result = null;
         int highestScore = 0;
         for (Map<Integer, StatSet> currCycleData : festivalData.values()) {
@@ -1293,6 +1326,7 @@ public class SevenSignsFestival {
      * @return boolean isHighestScore
      */
     public boolean setFinalScore(Player player, int oracle, int festivalId, long offeringScore) {
+        WorldPartition.checkOwner();
         final int currDawnHighScore = getHighestScore(SevenSigns.CABAL_DAWN, festivalId);
         final int currDuskHighScore = getHighestScore(SevenSigns.CABAL_DUSK, festivalId);
         int thisCabalHighScore = 0;
@@ -1341,10 +1375,12 @@ public class SevenSignsFestival {
     }
 
     public int getAccumulatedBonus(int festivalId) {
+        WorldPartition.checkOwner();
         return accumulatedBonuses.get(festivalId);
     }
 
     public int getTotalAccumulatedBonus() {
+        WorldPartition.checkOwner();
         int totalAccumBonus = 0;
         for (int accumBonus : accumulatedBonuses) {
             totalAccumBonus += accumBonus;
@@ -1354,6 +1390,7 @@ public class SevenSignsFestival {
     }
 
     public void addAccumulatedBonus(int festivalId, int stoneType, int stoneAmount) {
+        WorldPartition.checkOwner();
         int eachStoneBonus = 0;
 
         switch (stoneType) {
@@ -1381,6 +1418,7 @@ public class SevenSignsFestival {
      * @return playerBonus (the share of the bonus for the party)
      */
     public int distribAccumulatedBonus(Player player) {
+        WorldPartition.checkOwner();
         final int playerCabal = SevenSigns.getInstance().getPlayerCabal(player.getObjectId());
         if (playerCabal != SevenSigns.getInstance().getCabalHighestScore()) {
             return 0;
@@ -1412,6 +1450,7 @@ public class SevenSignsFestival {
      * @param npcString
      */
     public void sendMessageToAll(NpcStringId npcString) {
+        WorldPartition.checkOwner();
         if ((dawnChatGuide == null) || (duskChatGuide == null)) {
             return;
         }
@@ -1425,6 +1464,7 @@ public class SevenSignsFestival {
      * @param npc
      */
     public void sendMessageToAll(NpcStringId npcString, Npc npc) {
+        WorldPartition.checkOwner();
         final CreatureSay cs = new CreatureSay(npc, ChatType.NPC_SHOUT, npcString);
         if (npcString.getParamCount() == 1) {
             cs.addStringParameter(String.valueOf(getMinsToNextFestival()));
@@ -1440,6 +1480,7 @@ public class SevenSignsFestival {
      * @return boolean isChalIncreased
      */
     public boolean increaseChallenge(int oracle, int festivalId) {
+        WorldPartition.checkOwner();
         final DarknessFestival festivalInst = managerInstance.getFestivalInstance(oracle, festivalId);
         return festivalInst.increaseChallenge();
     }
@@ -1449,6 +1490,7 @@ public class SevenSignsFestival {
      * @param npc
      */
     public void npcSpawned(Npc npc) {
+        WorldPartition.checkOwner();
         if (npc == null) {
             return;
         }
@@ -1468,6 +1510,7 @@ public class SevenSignsFestival {
     /**
      * The FestivalManager class is the main runner of all the festivals. It is used for easier integration and management of all running festivals.
      */
+    @SingleWriter
     private class FestivalManager implements Runnable {
         protected Map<Integer, DarknessFestival> festivalInstances;
 
@@ -1491,6 +1534,7 @@ public class SevenSignsFestival {
 
         @Override
         public void run() {
+            WorldPartition.checkOwner();
             if (cycleRunning) {
                 lateTicks++;
                 return;
@@ -1717,6 +1761,7 @@ public class SevenSignsFestival {
          * @return DarknessFestival festivalInst
          */
         public DarknessFestival getFestivalInstance(int oracle, int festivalIdValue) {
+            WorldPartition.checkOwner();
             if (!festivalInitialized) {
                 return null;
             }
@@ -1734,6 +1779,7 @@ public class SevenSignsFestival {
     /**
      * Each running festival is represented by an DarknessFestival class. It contains all the spawn information and data for the running festival. All festivals are managed by the FestivalManager class, which must be initialized first.
      */
+    @SingleWriter
     private class DarknessFestival {
         protected final int cabal;
         protected final int levelRange;
@@ -1746,7 +1792,7 @@ public class SevenSignsFestival {
         List<FestivalMonster> npcInsts = new ArrayList<>();
 
         private List<Integer> participants;
-        private final Map<Integer, FestivalSpawn> originalLocations = new ConcurrentHashMap<>();
+        private final Map<Integer, FestivalSpawn> originalLocations = new LinkedHashMap<>();
 
         protected DarknessFestival(int cabal, int levelRange) {
             this.cabal = cabal;
@@ -1970,12 +2016,14 @@ public class SevenSignsFestival {
         }
 
         public void sendMessageToParticipants(NpcStringId npcStringId) {
+            WorldPartition.checkOwner();
             if ((participants != null) && !participants.isEmpty()) {
                 witchInst.broadcastPacket(new CreatureSay(witchInst, ChatType.NPC_GENERAL, npcStringId));
             }
         }
 
         public void sendMessageToParticipants(String npcString) {
+            WorldPartition.checkOwner();
             if ((participants != null) && !participants.isEmpty()) {
                 witchInst.broadcastPacket(
                         new CreatureSay(witchInst, ChatType.NPC_GENERAL, "Festival Witch", npcString));
@@ -2029,6 +2077,7 @@ public class SevenSignsFestival {
         }
 
         public void relocatePlayer(Player participant, boolean isRemoving) {
+            WorldPartition.checkOwner();
             try {
                 final FestivalSpawn origPosition = originalLocations.get(participant.getObjectId());
                 if (isRemoving) {

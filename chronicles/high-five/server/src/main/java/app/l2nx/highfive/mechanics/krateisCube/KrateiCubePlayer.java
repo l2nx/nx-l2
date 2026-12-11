@@ -22,38 +22,56 @@
  */
 package app.l2nx.highfive.mechanics.krateisCube;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
-import lombok.Getter;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
  * @author LordWinter
  */
+@SingleWriter
 public class KrateiCubePlayer {
-    @Getter
     private final Player player;
-
-    @Getter
     private boolean inside = false;
-
-    @Getter
     private boolean register = false;
-
-    @Getter
     private int points = 0;
 
     public KrateiCubePlayer(Player player) {
         this.player = player;
     }
 
+    public Player getPlayer() {
+        WorldPartition.checkOwner();
+        return player;
+    }
+
+    public boolean isInside() {
+        WorldPartition.checkOwner();
+        return inside;
+    }
+
+    public boolean isRegister() {
+        WorldPartition.checkOwner();
+        return register;
+    }
+
+    public int getPoints() {
+        WorldPartition.checkOwner();
+        return points;
+    }
+
     public void setIsRegister(boolean value) {
+        WorldPartition.checkOwner();
         register = value;
     }
 
     public void setIsInside(boolean value) {
+        WorldPartition.checkOwner();
         inside = value;
     }
 
     public void addPoints(int points) {
+        WorldPartition.checkOwner();
         this.points = points;
     }
 }

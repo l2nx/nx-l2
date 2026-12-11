@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.petition;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
@@ -28,38 +29,23 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import java.util.Collection;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
-import lombok.Setter;
+import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Petition
  * @author xban1x
  */
+@SingleWriter
 public class Petition {
-    @Getter
     private final long submitTime = ClockBridge.wallMillis();
-
-    @Getter
     private final int id;
-
     private final PetitionType type;
-
-    @Getter
-    @Setter
     private PetitionState state = PetitionState.PENDING;
-
-    @Getter
     private final String content;
-
-    @Getter
-    private final Collection<CreatureSay> logMessages = ConcurrentHashMap.newKeySet();
-
-    @Getter
+    private final List<CreatureSay> logMessages = new ArrayList<>();
     private final Player petitioner;
-
-    @Getter
     private Player responder;
 
     public Petition(Player petitioner, String petitionText, int petitionType) {
@@ -69,11 +55,53 @@ public class Petition {
         this.petitioner = petitioner;
     }
 
-    public boolean addLogMessage(CreatureSay cs) {
-        return logMessages.add(cs);
+    public long getSubmitTime() {
+        WorldPartition.checkOwner();
+        return submitTime;
+    }
+
+    public int getId() {
+        WorldPartition.checkOwner();
+        return id;
+    }
+
+    public PetitionState getState() {
+        WorldPartition.checkOwner();
+        return state;
+    }
+
+    public void setState(PetitionState state) {
+        WorldPartition.checkOwner();
+        this.state = state;
+    }
+
+    public String getContent() {
+        WorldPartition.checkOwner();
+        return content;
+    }
+
+    public List<CreatureSay> getLogMessages() {
+        WorldPartition.checkOwner();
+        return List.copyOf(logMessages);
+    }
+
+    public Player getPetitioner() {
+        WorldPartition.checkOwner();
+        return petitioner;
+    }
+
+    public Player getResponder() {
+        WorldPartition.checkOwner();
+        return responder;
+    }
+
+    public void addLogMessage(CreatureSay cs) {
+        WorldPartition.checkOwner();
+        logMessages.add(cs);
     }
 
     public boolean endPetitionConsultation(PetitionState endState) {
+        WorldPartition.checkOwner();
         setState(endState);
 
         if ((responder != null) && responder.isOnline()) {
@@ -103,10 +131,12 @@ public class Petition {
     }
 
     public String getTypeAsString() {
+        WorldPartition.checkOwner();
         return type.toString().replace('_', ' ');
     }
 
     public void sendPetitionerPacket(ServerPacket responsePacket) {
+        WorldPartition.checkOwner();
         if ((petitioner == null) || !petitioner.isOnline()) {
             return;
         }
@@ -115,6 +145,7 @@ public class Petition {
     }
 
     public void sendResponderPacket(ServerPacket responsePacket) {
+        WorldPartition.checkOwner();
         if ((responder == null) || !responder.isOnline()) {
             endPetitionConsultation(PetitionState.RESPONDER_MISSING);
             return;
@@ -124,6 +155,7 @@ public class Petition {
     }
 
     public void setResponder(Player respondingAdmin) {
+        WorldPartition.checkOwner();
         if (responder != null) {
             return;
         }

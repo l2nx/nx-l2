@@ -229,7 +229,7 @@ public class RequestRestartPoint extends ClientPacket {
                     siegeClan = hall.getSiege().getAttackerClan(clan);
                 }
 
-                if (((siegeClan == null) || siegeClan.getFlag().isEmpty()) && (flag == null)) {
+                if (((siegeClan == null) || (siegeClan.getFirstFlag() == null)) && (flag == null)) {
                     // Check if clan hall has inner spawns loc.
                     if (hall != null) {
                         loc = hall.getSiege().getInnerSpawnLoc(player);

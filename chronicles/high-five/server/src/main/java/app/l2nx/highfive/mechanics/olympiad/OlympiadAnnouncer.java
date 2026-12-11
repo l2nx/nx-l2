@@ -19,15 +19,18 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.network.NpcStringId;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
  * @author DS
  */
+@SingleWriter
 public class OlympiadAnnouncer implements Runnable {
     private static final int OLY_MANAGER = 31688;
 
@@ -35,6 +38,7 @@ public class OlympiadAnnouncer implements Runnable {
 
     @Override
     public void run() {
+        WorldPartition.checkOwner();
         OlympiadGameTask task;
         for (int i = OlympiadGameManager.getInstance().getNumberOfStadiums(); --i >= 0; currentStadium++) {
             if (currentStadium >= OlympiadGameManager.getInstance().getNumberOfStadiums()) {

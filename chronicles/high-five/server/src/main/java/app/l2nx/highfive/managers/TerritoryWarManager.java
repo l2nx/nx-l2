@@ -540,7 +540,7 @@ public class TerritoryWarManager implements Siegable {
     public TerritoryWard getTerritoryWard(Player player) {
         WorldPartition.checkOwner();
         for (TerritoryWard twWard : allTerritoryWards) {
-            if (twWard.playerId == player.getObjectId()) {
+            if (twWard.getPlayerId() == player.getObjectId()) {
                 return twWard;
             }
         }
@@ -552,7 +552,7 @@ public class TerritoryWarManager implements Siegable {
         WorldPartition.checkOwner();
         try (Snapshot<TerritoryWard> wards = ScratchBuffers.snapshot(allTerritoryWards)) {
             for (TerritoryWard twWard : wards) {
-                if (!allTerritoryWards.contains(twWard) || (twWard.playerId != player.getObjectId())) {
+                if (!allTerritoryWards.contains(twWard) || (twWard.getPlayerId() != player.getObjectId())) {
                     continue;
                 }
 

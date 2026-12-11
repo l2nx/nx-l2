@@ -34,8 +34,10 @@ import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.security.SecureRandom;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
@@ -50,14 +52,6 @@ public class Captcha {
 
     // The answer and the id are secrets: a seeded, recorded game RNG would make them predictable.
     private static final SecureRandom SECRET_RANDOM = new SecureRandom();
-
-    // Noise of the image list, which is built off the world loop where ClockBridge.random() throws; createImageList
-    // holds the monitor, so the generator has one user at a time.
-    private final RandomGenerator noiseRandom =
-            RandomGeneratorFactory.of("L64X128MixRandom").create(SECRET_RANDOM.nextLong());
-
-    char[] captchaText;
-    int captchaId;
 
     protected Captcha() {}
 
@@ -75,25 +69,34 @@ public class Captcha {
         data.captchaText = String.valueOf(cText);
     }
 
-    public synchronized Map<Integer, ImageData> createImageList() {
-        final Map<Integer, ImageData> imageMap = new ConcurrentHashMap<>();
+    /**
+     * Runs off the world loop where {@link ClockBridge#random()} throws, so noise comes from a generator local to the
+     * call.
+     */
+    public Map<Integer, ImageData> createImageList() {
+        final RandomGenerator noise =
+                RandomGeneratorFactory.of("L64X128MixRandom").create(SECRET_RANDOM.nextLong());
+        final Set<String> texts = new HashSet<>();
+        final Set<Integer> ids = new HashSet<>();
+        final Map<Integer, ImageData> images = new HashMap<>();
         for (int i = 0; i < 1000; i++) {
+            char[] text;
+            int id;
             do {
-                captchaId = generateRandomCaptchaId();
-                captchaText = generateCaptchaText();
-            } while ((!imageMap.isEmpty()
-                            && imageMap.values().stream()
-                                    .anyMatch(txt -> txt.captchaText.equals(String.valueOf(captchaText))))
-                    || imageMap.values().stream().anyMatch(s -> s.captchaID == captchaId));
+                text = generateCaptchaText();
+                id = generateRandomCaptchaId();
+            } while (texts.contains(String.valueOf(text)) || ids.contains(id));
 
-            final ImageData dt = new ImageData();
-            dt.captchaID = captchaId;
-            dt.captchaText = String.valueOf(captchaText);
-            dt.image = generateCaptcha(captchaText, noiseRandom);
-            imageMap.put(i, dt);
+            texts.add(String.valueOf(text));
+            ids.add(id);
+            final ImageData image = new ImageData();
+            image.captchaID = id;
+            image.captchaText = String.valueOf(text);
+            image.image = generateCaptcha(text, noise);
+            images.put(i, image);
         }
 
-        return imageMap;
+        return Map.copyOf(images);
     }
 
     private static char[] generateCaptchaText() {

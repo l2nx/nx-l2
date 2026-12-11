@@ -48,16 +48,16 @@ public class UCRunningTask implements Runnable {
 
         for (UCPoint point : arena.getPoints()) {
             point.actionDoors(false);
-            point.getPlayers().clear();
+            point.clearPlayers();
         }
 
         if (winnerTeam != null) {
-            if (!arena.getWaitingList().isEmpty()) {
+            if (arena.getWaitingCount() > 0) {
                 final UCTeam other = winnerTeam.getOtherTeam();
                 final UCWaiting otherWaiting = arena.getWaitingList().get(0);
                 other.setParty(otherWaiting.getParty());
                 other.setRegisterTime(otherWaiting.getRegisterMillis());
-                arena.getWaitingList().remove(0);
+                arena.removeWaiting(otherWaiting);
                 arena.prepareStart();
                 return;
             }
@@ -65,12 +65,13 @@ public class UCRunningTask implements Runnable {
             winnerTeam.cleanUp();
         }
 
-        if (arena.getWaitingList().size() >= 2) {
+        if (arena.getWaitingCount() >= 2) {
             int i = 0;
             UCWaiting teamWaiting = null;
+            final List<UCWaiting> waiting = arena.getWaitingList();
             final List<UCWaiting> removeList = new ArrayList<>();
             for (UCTeam team : arena.getTeams()) {
-                teamWaiting = arena.getWaitingList().get(i);
+                teamWaiting = waiting.get(i);
                 removeList.add(teamWaiting);
                 team.setParty(teamWaiting.getParty());
                 team.setRegisterTime(teamWaiting.getRegisterMillis());
@@ -81,7 +82,7 @@ public class UCRunningTask implements Runnable {
             }
 
             for (UCWaiting tm : removeList) {
-                arena.getWaitingList().remove(tm);
+                arena.removeWaiting(tm);
             }
 
             removeList.clear();

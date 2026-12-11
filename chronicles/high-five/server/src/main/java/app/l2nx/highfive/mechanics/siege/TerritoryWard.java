@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.mechanics.siege;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -33,30 +34,18 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import lombok.Getter;
-import lombok.Setter;
+import app.l2nx.highfive.partition.WorldPartition;
 
+@SingleWriter
 public class TerritoryWard {
-    @Getter
-    protected Player player = null;
-
-    public int playerId = 0;
+    private Player player = null;
+    private int playerId = 0;
     private Item item = null;
-
-    @Getter
-    @Setter
     private Npc npc = null;
-
     private Location location;
     private Location oldLocation;
-
     private final int itemId;
-
-    @Getter
-    @Setter
     private int ownerCastleId;
-
-    @Getter
     private final int territoryId;
 
     public TerritoryWard(int territoryId, int x, int y, int z, int heading, int itemId, int castleId, Npc npc) {
@@ -67,7 +56,43 @@ public class TerritoryWard {
         this.npc = npc;
     }
 
-    public synchronized void spawnBack() {
+    public Player getPlayer() {
+        WorldPartition.checkOwner();
+        return player;
+    }
+
+    public int getPlayerId() {
+        WorldPartition.checkOwner();
+        return playerId;
+    }
+
+    public Npc getNpc() {
+        WorldPartition.checkOwner();
+        return npc;
+    }
+
+    public void setNpc(Npc npc) {
+        WorldPartition.checkOwner();
+        this.npc = npc;
+    }
+
+    public int getOwnerCastleId() {
+        WorldPartition.checkOwner();
+        return ownerCastleId;
+    }
+
+    public void setOwnerCastleId(int ownerCastleId) {
+        WorldPartition.checkOwner();
+        this.ownerCastleId = ownerCastleId;
+    }
+
+    public int getTerritoryId() {
+        WorldPartition.checkOwner();
+        return territoryId;
+    }
+
+    public void spawnBack() {
+        WorldPartition.checkOwner();
         if (player != null) {
             dropIt();
         }
@@ -77,7 +102,8 @@ public class TerritoryWard {
         npc = TerritoryWarManager.getInstance().spawnNPC(36491 + territoryId, oldLocation);
     }
 
-    public synchronized void spawnMe() {
+    public void spawnMe() {
+        WorldPartition.checkOwner();
         if (player != null) {
             dropIt();
         }
@@ -86,7 +112,8 @@ public class TerritoryWard {
         npc = TerritoryWarManager.getInstance().spawnNPC(36491 + territoryId, location);
     }
 
-    public synchronized void unSpawnMe() {
+    public void unSpawnMe() {
+        WorldPartition.checkOwner();
         if (player != null) {
             dropIt();
         }
@@ -97,6 +124,7 @@ public class TerritoryWard {
     }
 
     public boolean activate(Player player, Item item) {
+        WorldPartition.checkOwner();
         if (player.isMounted()) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
             player.destroyItem(ItemProcessType.DESTROY, item, null, true);
@@ -141,6 +169,7 @@ public class TerritoryWard {
     }
 
     public void dropIt() {
+        WorldPartition.checkOwner();
         // Reset player stats
         player.setCombatFlagEquipped(false);
         final BodyPart bodyPart = BodyPart.fromItem(item);

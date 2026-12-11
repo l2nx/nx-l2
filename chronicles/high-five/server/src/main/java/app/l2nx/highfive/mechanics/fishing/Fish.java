@@ -24,7 +24,6 @@ package app.l2nx.highfive.mechanics.fishing;
 
 import app.l2nx.highfive.util.StatSet;
 import lombok.Getter;
-import lombok.Setter;
 
 /**
  * Class for the Fish object.
@@ -41,7 +40,6 @@ public class Fish implements Cloneable {
     private final String itemName;
 
     @Getter
-    @Setter
     private int fishGroup;
 
     @Getter
@@ -103,12 +101,14 @@ public class Fish implements Cloneable {
         fishGrade = getGradeId(set.getString("fishGrade"));
     }
 
-    @Override
-    public Fish clone() {
+    /** The fish data is shared static data, so a different group comes as a copy. */
+    public Fish withFishGroup(int group) {
         try {
-            return (Fish) super.clone();
+            final Fish copy = (Fish) super.clone();
+            copy.fishGroup = group;
+            return copy;
         } catch (CloneNotSupportedException e) {
-            return null;
+            throw new AssertionError(e);
         }
     }
 

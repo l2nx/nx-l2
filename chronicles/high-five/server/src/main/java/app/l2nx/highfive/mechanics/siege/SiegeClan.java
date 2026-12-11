@@ -22,21 +22,18 @@
  */
 package app.l2nx.highfive.mechanics.siege;
 
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.partition.WorldPartition;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
-import lombok.Setter;
 
+@SingleWriter
 public class SiegeClan {
-    @Getter
-    private int clanId = 0;
-
-    @Getter
-    private final Set<Npc> flag = ConcurrentHashMap.newKeySet();
-
-    @Getter
-    @Setter
+    private final int clanId;
+    private final Set<Npc> flag = new LinkedHashSet<>();
     private SiegeClanType type;
 
     public SiegeClan(int clanId, SiegeClanType type) {
@@ -44,22 +41,56 @@ public class SiegeClan {
         this.type = type;
     }
 
+    public int getClanId() {
+        WorldPartition.checkOwner();
+        return clanId;
+    }
+
+    /** The first flag placed, null when none stands. */
+    public Npc getFirstFlag() {
+        WorldPartition.checkOwner();
+        return flag.isEmpty() ? null : flag.iterator().next();
+    }
+
+    public Set<Npc> getFlag() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableSet(new LinkedHashSet<>(flag));
+    }
+
+    public SiegeClanType getType() {
+        WorldPartition.checkOwner();
+        return type;
+    }
+
+    public void setType(SiegeClanType type) {
+        WorldPartition.checkOwner();
+        this.type = type;
+    }
+
     public int getNumFlags() {
+        WorldPartition.checkOwner();
         return flag.size();
     }
 
     public void addFlag(Npc flag) {
+        WorldPartition.checkOwner();
         this.flag.add(flag);
     }
 
     public boolean removeFlag(Npc flag) {
+        WorldPartition.checkOwner();
         final boolean ret = this.flag.remove(flag);
         flag.deleteMe();
         return ret;
     }
 
     public void removeFlags() {
-        flag.forEach(Npc::decayMe);
-        flag.clear();
+        WorldPartition.checkOwner();
+        try (ScratchBuffers.Snapshot<Npc> planted = ScratchBuffers.snapshot(flag)) {
+            flag.clear();
+            for (Npc npc : planted) {
+                npc.decayMe();
+            }
+        }
     }
 }

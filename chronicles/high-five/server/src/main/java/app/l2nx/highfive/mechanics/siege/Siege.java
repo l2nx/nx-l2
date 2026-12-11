@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.mechanics.siege;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -63,15 +64,15 @@ import java.util.Calendar;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@SingleWriter
 public class Siege implements Siegable {
 
     // typeId's
@@ -80,27 +81,21 @@ public class Siege implements Siegable {
     public static final byte ATTACKER = 1;
     public static final byte DEFENDER_NOT_APPROVED = 2;
 
-    @Getter
     private int controlTowerCount;
 
-    // must support Concurrent Modifications
-    private final Collection<SiegeClan> attackerClans = ConcurrentHashMap.newKeySet();
-    private final Collection<SiegeClan> defenderClans = ConcurrentHashMap.newKeySet();
-
-    @Getter
-    private final Collection<SiegeClan> defenderWaitingClans = ConcurrentHashMap.newKeySet();
+    private final Set<SiegeClan> attackerClans = new LinkedHashSet<>();
+    private final Set<SiegeClan> defenderClans = new LinkedHashSet<>();
+    private final Set<SiegeClan> defenderWaitingClans = new LinkedHashSet<>();
 
     // Castle setting
     private final List<ControlTower> controlTowers = new ArrayList<>();
     private final List<FlameTower> flameTowers = new ArrayList<>();
     private final Castle castle;
 
-    @Getter
     boolean inProgress = false;
 
     private boolean normalSide = true; // true = Atk is Atk, false = Atk is Def
 
-    @Getter
     protected boolean registrationOver = false;
 
     protected Calendar siegeEndDate;
@@ -275,6 +270,7 @@ public class Siege implements Siegable {
 
     @Override
     public void endSiege() {
+        WorldPartition.checkOwner();
         if (inProgress) {
             SystemMessage sm = new SystemMessage(SystemMessageId.THE_S1_SIEGE_HAS_FINISHED);
             sm.addCastleId(castle.getResidenceId());
@@ -309,7 +305,7 @@ public class Siege implements Siegable {
                 World.broadcastToAllOnlinePlayers(sm);
             }
 
-            for (SiegeClan attackerClan : getAttackerClans()) {
+            for (SiegeClan attackerClan : attackers()) {
                 final Clan clan = ClanTable.getInstance().getClan(attackerClan.getClanId());
                 if (clan == null) {
                     continue;
@@ -319,7 +315,7 @@ public class Siege implements Siegable {
                 clan.clearSiegeDeaths();
             }
 
-            for (SiegeClan defenderClan : getDefenderClans()) {
+            for (SiegeClan defenderClan : defenders()) {
                 final Clan clan = ClanTable.getInstance().getClan(defenderClan.getClanId());
                 if (clan == null) {
                     continue;
@@ -358,13 +354,13 @@ public class Siege implements Siegable {
 
     private void removeDefender(SiegeClan sc) {
         if (sc != null) {
-            getDefenderClans().remove(sc);
+            defenders().remove(sc);
         }
     }
 
     private void removeAttacker(SiegeClan sc) {
         if (sc != null) {
-            getAttackerClans().remove(sc);
+            attackers().remove(sc);
         }
     }
 
@@ -374,7 +370,7 @@ public class Siege implements Siegable {
         }
 
         sc.setType(type);
-        getDefenderClans().add(sc);
+        defenders().add(sc);
     }
 
     private void addAttacker(SiegeClan sc) {
@@ -383,23 +379,23 @@ public class Siege implements Siegable {
         }
 
         sc.setType(SiegeClanType.ATTACKER);
-        getAttackerClans().add(sc);
+        attackers().add(sc);
     }
 
     /**
      * When control of castle changed during siege.
      */
     public void midVictory() {
+        WorldPartition.checkOwner();
         if (inProgress) // Siege still in progress.
         {
             if (castle.getOwnerId() > 0) {
                 siegeGuardManager.removeMercs(); // Remove all merc entry from db.
             }
 
-            if (getDefenderClans().isEmpty()
+            if (defenders().isEmpty()
                     && // If defender doesn't exist (Pc vs Npc).
-                    (getAttackerClans().size() == 1)) // Only 1 attacker
-            {
+                    (attackers().size() == 1)) {
                 final SiegeClan scNewOwner = getAttackerClan(castle.getOwnerId());
                 removeAttacker(scNewOwner);
                 addDefender(scNewOwner, SiegeClanType.OWNER);
@@ -413,9 +409,9 @@ public class Siege implements Siegable {
 
                 // If defender doesn't exist (Pc vs Npc) and only an alliance attacks and the player's clan is in an
                 // alliance.
-                if (getDefenderClans().isEmpty() && (allyId != 0)) {
+                if (defenders().isEmpty() && (allyId != 0)) {
                     boolean allinsamealliance = true;
-                    for (SiegeClan sc : getAttackerClans()) {
+                    for (SiegeClan sc : attackers()) {
                         if ((sc != null)
                                 && (ClanTable.getInstance()
                                                 .getClan(sc.getClanId())
@@ -434,10 +430,12 @@ public class Siege implements Siegable {
                     }
                 }
 
-                for (SiegeClan sc : getDefenderClans()) {
-                    if (sc != null) {
-                        removeDefender(sc);
-                        addAttacker(sc);
+                try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(defenders())) {
+                    for (SiegeClan sc : registered) {
+                        if (sc != null) {
+                            removeDefender(sc);
+                            addAttacker(sc);
+                        }
                     }
                 }
 
@@ -482,9 +480,10 @@ public class Siege implements Siegable {
      */
     @Override
     public void startSiege() {
+        WorldPartition.checkOwner();
         if (!inProgress) {
             firstOwnerClanId = castle.getOwnerId();
-            if (getAttackerClans().isEmpty()) {
+            if (attackers().isEmpty()) {
                 SystemMessage sm;
                 if (firstOwnerClanId <= 0) {
                     sm = new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
@@ -540,19 +539,25 @@ public class Siege implements Siegable {
      * @param bothSides True - broadcast to both attackers and defenders. False - only to defenders.
      */
     public void announceToPlayer(SystemMessage message, boolean bothSides) {
-        for (SiegeClan siegeClans : getDefenderClans()) {
-            for (Player member :
-                    ClanTable.getInstance().getClan(siegeClans.getClanId()).getOnlineMembers(0)) {
-                member.sendPacket(message);
+        WorldPartition.checkOwner();
+        try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(defenders())) {
+            for (SiegeClan siegeClans : registered) {
+                for (Player member :
+                        ClanTable.getInstance().getClan(siegeClans.getClanId()).getOnlineMembers(0)) {
+                    member.sendPacket(message);
+                }
             }
         }
 
         if (bothSides) {
-            for (SiegeClan siegeClans : getAttackerClans()) {
-                for (Player member :
-                        ClanTable.getInstance().getClan(siegeClans.getClanId()).getOnlineMembers(0)) {
-                    if (member != null) {
-                        member.sendPacket(message);
+            try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers())) {
+                for (SiegeClan siegeClans : registered) {
+                    for (Player member : ClanTable.getInstance()
+                            .getClan(siegeClans.getClanId())
+                            .getOnlineMembers(0)) {
+                        if (member != null) {
+                            member.sendPacket(message);
+                        }
                     }
                 }
             }
@@ -560,86 +565,91 @@ public class Siege implements Siegable {
     }
 
     public void updatePlayerSiegeStateFlags(boolean clear) {
+        WorldPartition.checkOwner();
         Clan clan;
-        for (SiegeClan siegeclan : getAttackerClans()) {
-            if (siegeclan == null) {
-                continue;
-            }
-
-            clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-            for (Player member : clan.getOnlineMembers(0)) {
-                if (clear) {
-                    member.setSiegeState((byte) 0);
-                    member.setSiegeSide(0);
-                    member.setInSiege(false);
-                    member.stopFameTask();
-                } else {
-                    member.setSiegeState((byte) 1);
-                    member.setSiegeSide(getCastle().getResidenceId());
-                    if (checkIfInZone(member)) {
-                        member.setInSiege(true);
-                        member.startFameTask(
-                                PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY * 1000,
-                                PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS);
-                    }
-                }
-
-                member.updateUserInfo();
-                World.forEachVisibleObject(member, Player.class, player -> {
-                    if (!member.isVisibleFor(player)) {
-                        return;
-                    }
-
-                    player.sendPacket(
-                            new RelationChanged(member, member.getRelation(player), member.isAutoAttackable(player)));
-                    if (member.hasSummon()) {
-                        player.sendPacket(new RelationChanged(
-                                member.getSummon(), member.getRelation(player), member.isAutoAttackable(player)));
-                    }
-                });
-            }
-        }
-
-        for (SiegeClan siegeclan : getDefenderClans()) {
-            if (siegeclan == null) {
-                continue;
-            }
-
-            clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-            for (Player member : clan.getOnlineMembers(0)) {
-                if (member == null) {
+        try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers())) {
+            for (SiegeClan siegeclan : registered) {
+                if (siegeclan == null) {
                     continue;
                 }
 
-                if (clear) {
-                    member.setSiegeState((byte) 0);
-                    member.setSiegeSide(0);
-                    member.setInSiege(false);
-                    member.stopFameTask();
-                } else {
-                    member.setSiegeState((byte) 2);
-                    member.setSiegeSide(getCastle().getResidenceId());
-                    if (checkIfInZone(member)) {
-                        member.setInSiege(true);
-                        member.startFameTask(
-                                PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY * 1000,
-                                PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS);
+                clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
+                for (Player member : clan.getOnlineMembers(0)) {
+                    if (clear) {
+                        member.setSiegeState((byte) 0);
+                        member.setSiegeSide(0);
+                        member.setInSiege(false);
+                        member.stopFameTask();
+                    } else {
+                        member.setSiegeState((byte) 1);
+                        member.setSiegeSide(getCastle().getResidenceId());
+                        if (checkIfInZone(member)) {
+                            member.setInSiege(true);
+                            member.startFameTask(
+                                    PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY * 1000,
+                                    PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS);
+                        }
                     }
+
+                    member.updateUserInfo();
+                    World.forEachVisibleObject(member, Player.class, player -> {
+                        if (!member.isVisibleFor(player)) {
+                            return;
+                        }
+
+                        player.sendPacket(new RelationChanged(
+                                member, member.getRelation(player), member.isAutoAttackable(player)));
+                        if (member.hasSummon()) {
+                            player.sendPacket(new RelationChanged(
+                                    member.getSummon(), member.getRelation(player), member.isAutoAttackable(player)));
+                        }
+                    });
+                }
+            }
+        }
+
+        try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(defenders())) {
+            for (SiegeClan siegeclan : registered) {
+                if (siegeclan == null) {
+                    continue;
                 }
 
-                member.updateUserInfo();
-                World.forEachVisibleObject(member, Player.class, player -> {
-                    if (!member.isVisibleFor(player)) {
-                        return;
+                clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
+                for (Player member : clan.getOnlineMembers(0)) {
+                    if (member == null) {
+                        continue;
                     }
 
-                    player.sendPacket(
-                            new RelationChanged(member, member.getRelation(player), member.isAutoAttackable(player)));
-                    if (member.hasSummon()) {
-                        player.sendPacket(new RelationChanged(
-                                member.getSummon(), member.getRelation(player), member.isAutoAttackable(player)));
+                    if (clear) {
+                        member.setSiegeState((byte) 0);
+                        member.setSiegeSide(0);
+                        member.setInSiege(false);
+                        member.stopFameTask();
+                    } else {
+                        member.setSiegeState((byte) 2);
+                        member.setSiegeSide(getCastle().getResidenceId());
+                        if (checkIfInZone(member)) {
+                            member.setInSiege(true);
+                            member.startFameTask(
+                                    PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY * 1000,
+                                    PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS);
+                        }
                     }
-                });
+
+                    member.updateUserInfo();
+                    World.forEachVisibleObject(member, Player.class, player -> {
+                        if (!member.isVisibleFor(player)) {
+                            return;
+                        }
+
+                        player.sendPacket(new RelationChanged(
+                                member, member.getRelation(player), member.isAutoAttackable(player)));
+                        if (member.hasSummon()) {
+                            player.sendPacket(new RelationChanged(
+                                    member.getSummon(), member.getRelation(player), member.isAutoAttackable(player)));
+                        }
+                    });
+                }
             }
         }
     }
@@ -649,6 +659,7 @@ public class Siege implements Siegable {
      * @param clanId The int of player's clan id
      */
     public void approveSiegeDefenderClan(int clanId) {
+        WorldPartition.checkOwner();
         if (clanId <= 0) {
             return;
         }
@@ -662,6 +673,7 @@ public class Siege implements Siegable {
      * @return true if object is inside the zone
      */
     public boolean checkIfInZone(WorldObject object) {
+        WorldPartition.checkOwner();
         return checkIfInZone(object.getX(), object.getY(), object.getZ());
     }
 
@@ -672,6 +684,7 @@ public class Siege implements Siegable {
      * @return true if object is inside the zone
      */
     public boolean checkIfInZone(int x, int y, int z) {
+        WorldPartition.checkOwner();
         return inProgress && getCastle().checkIfInZone(x, y, z); // Castle zone during siege.
     }
 
@@ -681,6 +694,7 @@ public class Siege implements Siegable {
      */
     @Override
     public boolean checkIsAttacker(Clan clan) {
+        WorldPartition.checkOwner();
         return getAttackerClan(clan) != null;
     }
 
@@ -690,6 +704,7 @@ public class Siege implements Siegable {
      */
     @Override
     public boolean checkIsDefender(Clan clan) {
+        WorldPartition.checkOwner();
         return getDefenderClan(clan) != null;
     }
 
@@ -698,20 +713,23 @@ public class Siege implements Siegable {
      * @return true if clan is defender waiting approval
      */
     public boolean checkIsDefenderWaiting(Clan clan) {
+        WorldPartition.checkOwner();
         return getDefenderWaitingClan(clan) != null;
     }
 
     /** Clear all registered siege clans from database for castle */
     public void clearSiegeClan() {
+        WorldPartition.checkOwner();
         SiegeManager.getInstance()
                 .deleteSiegeClans(getCastle().getResidenceId(), getCastle().getOwnerId());
-        getAttackerClans().clear();
-        getDefenderClans().clear();
+        attackers().clear();
+        defenders().clear();
         defenderWaitingClans.clear();
     }
 
     /** Clear all siege clans waiting for approval from database for castle */
     public void clearSiegeWaitingClan() {
+        WorldPartition.checkOwner();
         SiegeManager.getInstance().deleteSiegeClans(getCastle().getResidenceId(), SiegeClanType.DEFENDER_PENDING);
         defenderWaitingClans.clear();
     }
@@ -719,9 +737,10 @@ public class Siege implements Siegable {
     /** Return list of Player registered as attacker in the zone. */
     @Override
     public List<Player> getAttackersInZone() {
+        WorldPartition.checkOwner();
         final List<Player> players = new ArrayList<>();
         Clan clan;
-        for (SiegeClan siegeclan : getAttackerClans()) {
+        for (SiegeClan siegeclan : attackers()) {
             clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
             for (Player player : clan.getOnlineMembers(0)) {
                 if (player.isInSiege()) {
@@ -737,6 +756,7 @@ public class Siege implements Siegable {
      * @return list of Player in the zone.
      */
     public List<Player> getPlayersInZone() {
+        WorldPartition.checkOwner();
         return getCastle().getZone().getPlayersInside();
     }
 
@@ -744,9 +764,10 @@ public class Siege implements Siegable {
      * @return list of Player owning the castle in the zone.
      */
     public List<Player> getOwnersInZone() {
+        WorldPartition.checkOwner();
         final List<Player> players = new ArrayList<>();
         Clan clan;
-        for (SiegeClan siegeclan : getDefenderClans()) {
+        for (SiegeClan siegeclan : defenders()) {
             clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
             if (clan.getId() != getCastle().getOwnerId()) {
                 continue;
@@ -766,6 +787,7 @@ public class Siege implements Siegable {
      * @return list of Player not registered as attacker or defender in the zone.
      */
     public List<Player> getSpectatorsInZone() {
+        WorldPartition.checkOwner();
         final List<Player> players = new ArrayList<>();
         for (Player player : getCastle().getZone().getPlayersInside()) {
             if (player == null) {
@@ -784,6 +806,7 @@ public class Siege implements Siegable {
      * Control Tower was killed
      */
     public void killedCT() {
+        WorldPartition.checkOwner();
         controlTowerCount--;
         if (controlTowerCount < 0) {
             controlTowerCount = 0;
@@ -795,13 +818,16 @@ public class Siege implements Siegable {
      * @param flag
      */
     public void killedFlag(Npc flag) {
+        WorldPartition.checkOwner();
         if (flag == null) {
             return;
         }
 
-        for (SiegeClan clan : getAttackerClans()) {
-            if (clan.removeFlag(flag)) {
-                return;
+        try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers())) {
+            for (SiegeClan clan : registered) {
+                if (clan.removeFlag(flag)) {
+                    return;
+                }
             }
         }
     }
@@ -811,6 +837,7 @@ public class Siege implements Siegable {
      * @param player
      */
     public void listRegisterClan(Player player) {
+        WorldPartition.checkOwner();
         player.sendPacket(new SiegeInfo(getCastle(), player));
     }
 
@@ -819,10 +846,12 @@ public class Siege implements Siegable {
      * @param player The Player of the player trying to register
      */
     public void registerAttacker(Player player) {
+        WorldPartition.checkOwner();
         registerAttacker(player, false);
     }
 
     public void registerAttacker(Player player, boolean force) {
+        WorldPartition.checkOwner();
         final Clan clan = player.getClan();
         if (clan == null) {
             return;
@@ -857,10 +886,12 @@ public class Siege implements Siegable {
      * @param player the player to register
      */
     public void registerDefender(Player player) {
+        WorldPartition.checkOwner();
         registerDefender(player, false);
     }
 
     public void registerDefender(Player player, boolean force) {
+        WorldPartition.checkOwner();
         if (getCastle().getOwnerId() <= 0) {
             player.sendMessage(
                     "You cannot register as a defender because " + getCastle().getName() + " is owned by NPC.");
@@ -887,6 +918,7 @@ public class Siege implements Siegable {
      * @param clanId The int of player's clan id
      */
     public void removeSiegeClan(int clanId) {
+        WorldPartition.checkOwner();
         if (clanId <= 0) {
             return;
         }
@@ -900,6 +932,7 @@ public class Siege implements Siegable {
      * {@link #removeSiegeClan(int)} it does not reload the sides, so a mid-victory's rearrangement survives.
      */
     public void removeDissolvedClan(int clanId) {
+        WorldPartition.checkOwner();
         removeAttacker(getAttackerClan(clanId));
         removeDefender(getDefenderClan(clanId));
         final SiegeClan waiting = getDefenderWaitingClan(clanId);
@@ -913,6 +946,7 @@ public class Siege implements Siegable {
      * @param clan clan being removed
      */
     public void removeSiegeClan(Clan clan) {
+        WorldPartition.checkOwner();
         if ((clan == null)
                 || (clan.getCastleId() == getCastle().getResidenceId())
                 || !SiegeManager.getInstance()
@@ -928,6 +962,7 @@ public class Siege implements Siegable {
      * @param player The Player of player/clan being removed
      */
     public void removeSiegeClan(Player player) {
+        WorldPartition.checkOwner();
         removeSiegeClan(player.getClan());
     }
 
@@ -935,6 +970,7 @@ public class Siege implements Siegable {
      * Start the auto tasks.
      */
     public void startAutoTask() {
+        WorldPartition.checkOwner();
         correctSiegeDateTime();
 
         log.info(
@@ -958,6 +994,7 @@ public class Siege implements Siegable {
      * @param teleportWhere
      */
     public void teleportPlayer(SiegeTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
+        WorldPartition.checkOwner();
         final List<Player> players;
         switch (teleportWho) {
             case Owner: {
@@ -1005,8 +1042,7 @@ public class Siege implements Siegable {
      * @param clanId The int of clan's id
      */
     private void addAttacker(int clanId) {
-        getAttackerClans()
-                .add(new SiegeClan(clanId, SiegeClanType.ATTACKER)); // Add registered attacker to attacker list.
+        attackers().add(new SiegeClan(clanId, SiegeClanType.ATTACKER));
     }
 
     /**
@@ -1014,8 +1050,7 @@ public class Siege implements Siegable {
      * @param clanId The int of clan's id
      */
     private void addDefender(int clanId) {
-        getDefenderClans()
-                .add(new SiegeClan(clanId, SiegeClanType.DEFENDER)); // Add registered defender to defender list.
+        defenders().add(new SiegeClan(clanId, SiegeClanType.DEFENDER));
     }
 
     /**
@@ -1026,7 +1061,7 @@ public class Siege implements Siegable {
      * @param type the type of the clan
      */
     private void addDefender(int clanId, SiegeClanType type) {
-        getDefenderClans().add(new SiegeClan(clanId, type));
+        defenders().add(new SiegeClan(clanId, type));
     }
 
     /**
@@ -1034,8 +1069,7 @@ public class Siege implements Siegable {
      * @param clanId The int of clan's id
      */
     private void addDefenderWaiting(int clanId) {
-        defenderWaitingClans.add(
-                new SiegeClan(clanId, SiegeClanType.DEFENDER_PENDING)); // Add registered defender to defender list.
+        defenderWaitingClans.add(new SiegeClan(clanId, SiegeClanType.DEFENDER_PENDING));
     }
 
     /**
@@ -1069,10 +1103,10 @@ public class Siege implements Siegable {
                     SystemMessageId
                             .YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_CASTLE_SIEGE);
         } else if ((typeId == ATTACKER)
-                && (getAttackerClans().size() >= SiegeManager.getInstance().getAttackerMaxClans())) {
+                && (attackers().size() >= SiegeManager.getInstance().getAttackerMaxClans())) {
             player.sendPacket(SystemMessageId.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_ATTACKER_SIDE);
         } else if (((typeId == DEFENDER) || (typeId == DEFENDER_NOT_APPROVED) || (typeId == OWNER))
-                && ((getDefenderClans().size() + getDefenderWaitingClans().size())
+                && ((defenders().size() + defenderWaitingClans.size())
                         >= SiegeManager.getInstance().getDefenderMaxClans())) {
             player.sendPacket(SystemMessageId.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_DEFENDER_SIDE);
         } else {
@@ -1087,6 +1121,7 @@ public class Siege implements Siegable {
      * @return true if the clan has already registered to a siege for the same day.
      */
     public boolean checkIfAlreadyRegisteredForSameDay(Clan clan) {
+        WorldPartition.checkOwner();
         for (Siege siege : SiegeManager.getInstance().getSieges()) {
             if (siege == this) {
                 continue;
@@ -1114,6 +1149,7 @@ public class Siege implements Siegable {
      * Return the correct siege date as Calendar.
      */
     public void correctSiegeDateTime() {
+        WorldPartition.checkOwner();
         boolean corrected = false;
         if (getCastle().getSiegeDate().getTimeInMillis() < ClockBridge.wallMillis()) {
             // Since siege has past reschedule it to the next one.
@@ -1129,8 +1165,8 @@ public class Siege implements Siegable {
 
     /** Load siege clans. */
     private void loadSiegeClan() {
-        getAttackerClans().clear();
-        getDefenderClans().clear();
+        attackers().clear();
+        defenders().clear();
         defenderWaitingClans.clear();
 
         // Add castle owner as defender (add owner first so that they are on the top of the defender list).
@@ -1167,24 +1203,24 @@ public class Siege implements Siegable {
 
     /** Remove all flags. */
     private void removeFlags() {
-        for (SiegeClan sc : getAttackerClans()) {
-            if (sc != null) {
-                sc.removeFlags();
+        try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers())) {
+            for (SiegeClan sc : registered) {
+                if (sc != null) {
+                    sc.removeFlags();
+                }
             }
         }
 
-        for (SiegeClan sc : getDefenderClans()) {
-            if (sc != null) {
-                sc.removeFlags();
-            }
-        }
+        removeDefenderFlags();
     }
 
     /** Remove flags from defenders. */
     private void removeDefenderFlags() {
-        for (SiegeClan sc : getDefenderClans()) {
-            if (sc != null) {
-                sc.removeFlags();
+        try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(defenders())) {
+            for (SiegeClan sc : registered) {
+                if (sc != null) {
+                    sc.removeFlags();
+                }
             }
         }
     }
@@ -1205,6 +1241,7 @@ public class Siege implements Siegable {
 
     /** Save siege date to database. */
     public void saveSiegeDate() {
+        WorldPartition.checkOwner();
         if (scheduledStartSiegeTask != null) {
             scheduledStartSiegeTask.cancel(true);
             scheduledStartSiegeTask = WorldPartition.loop()
@@ -1231,11 +1268,11 @@ public class Siege implements Siegable {
         }
 
         if ((typeId == DEFENDER) || (typeId == DEFENDER_NOT_APPROVED) || (typeId == OWNER)) {
-            if ((getDefenderClans().size() + getDefenderWaitingClans().size())
+            if ((defenders().size() + defenderWaitingClans.size())
                     >= SiegeManager.getInstance().getDefenderMaxClans()) {
                 return;
             }
-        } else if (getAttackerClans().size() >= SiegeManager.getInstance().getAttackerMaxClans()) {
+        } else if (attackers().size() >= SiegeManager.getInstance().getAttackerMaxClans()) {
             return;
         }
 
@@ -1377,12 +1414,14 @@ public class Siege implements Siegable {
 
     @Override
     public SiegeClan getAttackerClan(Clan clan) {
+        WorldPartition.checkOwner();
         return clan == null ? null : getAttackerClan(clan.getId());
     }
 
     @Override
     public SiegeClan getAttackerClan(int clanId) {
-        for (SiegeClan sc : getAttackerClans()) {
+        WorldPartition.checkOwner();
+        for (SiegeClan sc : attackers()) {
             if ((sc != null) && (sc.getClanId() == clanId)) {
                 return sc;
             }
@@ -1393,25 +1432,34 @@ public class Siege implements Siegable {
 
     @Override
     public Collection<SiegeClan> getAttackerClans() {
+        WorldPartition.checkOwner();
+        return List.copyOf(attackers());
+    }
+
+    private Set<SiegeClan> attackers() {
         return normalSide ? attackerClans : defenderClans;
     }
 
     public int getAttackerRespawnDelay() {
+        WorldPartition.checkOwner();
         return SiegeManager.getInstance().getAttackerRespawnDelay();
     }
 
     public Castle getCastle() {
+        WorldPartition.checkOwner();
         return castle == null ? null : castle;
     }
 
     @Override
     public SiegeClan getDefenderClan(Clan clan) {
+        WorldPartition.checkOwner();
         return clan == null ? null : getDefenderClan(clan.getId());
     }
 
     @Override
     public SiegeClan getDefenderClan(int clanId) {
-        for (SiegeClan sc : getDefenderClans()) {
+        WorldPartition.checkOwner();
+        for (SiegeClan sc : defenders()) {
             if ((sc != null) && (sc.getClanId() == clanId)) {
                 return sc;
             }
@@ -1422,14 +1470,41 @@ public class Siege implements Siegable {
 
     @Override
     public Collection<SiegeClan> getDefenderClans() {
+        WorldPartition.checkOwner();
+        return List.copyOf(defenders());
+    }
+
+    private Set<SiegeClan> defenders() {
         return normalSide ? defenderClans : attackerClans;
     }
 
+    public Collection<SiegeClan> getDefenderWaitingClans() {
+        WorldPartition.checkOwner();
+        return List.copyOf(defenderWaitingClans);
+    }
+
+    public int getControlTowerCount() {
+        WorldPartition.checkOwner();
+        return controlTowerCount;
+    }
+
+    public boolean isInProgress() {
+        WorldPartition.checkOwner();
+        return inProgress;
+    }
+
+    public boolean isRegistrationOver() {
+        WorldPartition.checkOwner();
+        return registrationOver;
+    }
+
     public SiegeClan getDefenderWaitingClan(Clan clan) {
+        WorldPartition.checkOwner();
         return clan == null ? null : getDefenderWaitingClan(clan.getId());
     }
 
     public SiegeClan getDefenderWaitingClan(int clanId) {
+        WorldPartition.checkOwner();
         for (SiegeClan sc : defenderWaitingClans) {
             if ((sc != null) && (sc.getClanId() == clanId)) {
                 return sc;
@@ -1440,19 +1515,23 @@ public class Siege implements Siegable {
     }
 
     public boolean isTimeRegistrationOver() {
+        WorldPartition.checkOwner();
         return getCastle().isTimeRegistrationOver();
     }
 
     @Override
     public Calendar getSiegeDate() {
+        WorldPartition.checkOwner();
         return getCastle().getSiegeDate();
     }
 
     public Calendar getTimeRegistrationOverDate() {
+        WorldPartition.checkOwner();
         return getCastle().getTimeRegistrationOverDate();
     }
 
     public void endTimeRegistration(boolean automatic) {
+        WorldPartition.checkOwner();
         getCastle().setTimeRegistrationOver(true);
         if (!automatic) {
             saveSiegeDate();
@@ -1461,6 +1540,7 @@ public class Siege implements Siegable {
 
     @Override
     public Set<Npc> getFlag(Clan clan) {
+        WorldPartition.checkOwner();
         if (clan != null) {
             final SiegeClan sc = getAttackerClan(clan);
             if (sc != null) {
@@ -1472,6 +1552,7 @@ public class Siege implements Siegable {
     }
 
     public SiegeGuardManager getSiegeGuardManager() {
+        WorldPartition.checkOwner();
         if (siegeGuardManager == null) {
             siegeGuardManager = new SiegeGuardManager(getCastle());
         }
@@ -1481,19 +1562,24 @@ public class Siege implements Siegable {
 
     @Override
     public boolean giveFame() {
+        WorldPartition.checkOwner();
         return true;
     }
 
     @Override
     public int getFameFrequency() {
+        WorldPartition.checkOwner();
         return PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY;
     }
 
     @Override
     public int getFameAmount() {
+        WorldPartition.checkOwner();
         return PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS;
     }
 
     @Override
-    public void updateSiege() {}
+    public void updateSiege() {
+        WorldPartition.checkOwner();
+    }
 }

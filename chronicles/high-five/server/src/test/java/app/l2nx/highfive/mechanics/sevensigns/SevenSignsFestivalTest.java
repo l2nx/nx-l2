@@ -5,6 +5,7 @@
 package app.l2nx.highfive.mechanics.sevensigns;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -20,8 +21,12 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsStatusRepository;
+import app.l2nx.highfive.repository.sevensigns.model.SevenSignsFestivalScore;
+import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,8 +55,13 @@ class SevenSignsFestivalTest {
     private static final long SECOND_SWARM = 720_000;
     private static final long CHEST_SPAWN = 900_000;
     private static final long STEP = 1000;
+    private static final int RESTORED_CYCLE = 7;
+    private static final int PARTICIPANT = 0x10000001;
 
     private final long[] savedConfig = new long[8];
+    private final SevenSignsFestivalScoreRepository scores = mock(SevenSignsFestivalScoreRepository.class);
+    private final SevenSignsStatusRepository statuses = mock(SevenSignsStatusRepository.class);
+    private final SevenSigns signs = mock(SevenSigns.class);
     private MockedStatic<SevenSigns> sevenSigns;
     private MockedStatic<SpawnTable> spawnTables;
     private MockedConstruction<Spawn> spawns;
@@ -63,7 +73,6 @@ class SevenSignsFestivalTest {
     void startFestival() {
         saveConfig();
         configure();
-        final SevenSigns signs = mock(SevenSigns.class);
         when(signs.getMilliToPeriodChange()).thenReturn(Long.MAX_VALUE);
         sevenSigns = mockStatic(SevenSigns.class);
         sevenSigns.when(SevenSigns::getInstance).thenReturn(signs);
@@ -73,8 +82,7 @@ class SevenSignsFestivalTest {
         spawns = mockConstruction(
                 Spawn.class, (spawn, context) -> when(spawn.doSpawn()).thenReturn(monster));
         signupDelay = signupDelay();
-        festival = new SevenSignsFestival(
-                mock(SevenSignsFestivalScoreRepository.class), mock(SevenSignsStatusRepository.class));
+        festival = new SevenSignsFestival(scores, statuses);
     }
 
     @AfterEach
@@ -93,6 +101,41 @@ class SevenSignsFestivalTest {
     }
 
     @Nested
+    class GetHighestScore {
+        @Test
+        void getHighestScore_shouldReadTheRestoredCycle_whenTheCycleLoadedAfterConstruction() {
+            when(signs.getCurrentCycle()).thenReturn(RESTORED_CYCLE);
+            when(scores.findAll())
+                    .thenReturn(List.of(
+                            new SevenSignsFestivalScore(RESTORED_CYCLE, 0, "dusk", Instant.EPOCH, 42, List.of())));
+            when(statuses.find())
+                    .thenReturn(SevenSignsStatus.builder()
+                            .accumulatedBonuses(List.of())
+                            .build());
+
+            final int score = WorldLoopExtension.callInPass(() -> {
+                festival.restoreFestivalData();
+                return festival.getHighestScore(SevenSigns.CABAL_DUSK, 0);
+            });
+
+            assertThat(score).isEqualTo(42);
+        }
+    }
+
+    @Nested
+    class GetParticipants {
+        @Test
+        void getParticipants_shouldRejectChanges_whenTheCallerEditsTheList() {
+            final List<Integer> participants = WorldLoopExtension.callInPass(() -> {
+                festival.duskFestivalParticipants.put(0, new ArrayList<>(List.of(PARTICIPANT)));
+                return festival.getParticipants(SevenSigns.CABAL_DUSK, 0);
+            });
+
+            assertThatThrownBy(() -> participants.add(PARTICIPANT)).isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
     class Cycle {
         @Test
         void cycle_shouldRunEveryStageOnItsTimer_whenParticipantsSignedUp() {
@@ -100,16 +143,16 @@ class SevenSignsFestivalTest {
             signUp();
 
             at(closeSignup - 1);
-            assertThat(festival.isFestivalInitialized()).isFalse();
+            assertThat(initialized()).isFalse();
             at(closeSignup);
-            assertThat(festival.isFestivalInitialized()).isTrue();
+            assertThat(initialized()).isTrue();
             final int witch = spawns.constructed().size();
 
             at(closeSignup + FIRST_SPAWN - 1);
-            assertThat(festival.isFestivalInProgress()).isFalse();
+            assertThat(inProgress()).isFalse();
             assertThat(spawns.constructed()).hasSize(witch);
             at(closeSignup + FIRST_SPAWN);
-            assertThat(festival.isFestivalInProgress()).isTrue();
+            assertThat(inProgress()).isTrue();
             final int primary = spawns.constructed().size();
             assertThat(primary).isGreaterThan(witch);
 
@@ -125,25 +168,25 @@ class SevenSignsFestivalTest {
             assertThat(spawns.constructed().size()).isGreaterThan(archers);
 
             at(closeSignup + LENGTH - 1);
-            assertThat(festival.isFestivalInProgress()).isTrue();
+            assertThat(inProgress()).isTrue();
             at(closeSignup + LENGTH);
-            assertThat(festival.isFestivalInProgress()).isFalse();
-            assertThat(festival.isFestivalInitialized()).isFalse();
+            assertThat(inProgress()).isFalse();
+            assertThat(initialized()).isFalse();
             assertThat(festival.duskFestivalParticipants).isEmpty();
         }
 
         @Test
         void cycle_shouldWaitAnotherSignup_whenNobodySignedUp() {
             final long closeSignup = start() + MANAGER_START + signupDelay;
-            final long retry = closeSignup + Math.max(0, CYCLE - SevenSignsFestival.festivalSignupTime());
+            final long retry = closeSignup + Math.max(0, CYCLE - signupTime());
 
             at(closeSignup + 1);
             signUp();
             at(retry - 1);
-            assertThat(festival.isFestivalInitialized()).isFalse();
+            assertThat(initialized()).isFalse();
 
             at(retry);
-            assertThat(festival.isFestivalInitialized()).isTrue();
+            assertThat(initialized()).isTrue();
         }
     }
 
@@ -155,9 +198,9 @@ class SevenSignsFestivalTest {
             signUp();
 
             at(end + signupDelay - 1);
-            assertThat(festival.isFestivalInitialized()).isFalse();
+            assertThat(initialized()).isFalse();
             at(end + signupDelay);
-            assertThat(festival.isFestivalInitialized()).isTrue();
+            assertThat(initialized()).isTrue();
         }
 
         @Test
@@ -168,7 +211,7 @@ class SevenSignsFestivalTest {
 
             at(end + signupDelay);
 
-            assertThat(festival.isFestivalInitialized()).isFalse();
+            assertThat(initialized()).isFalse();
         }
 
         private long festivalOverlappingTheNextTick() {
@@ -179,22 +222,34 @@ class SevenSignsFestivalTest {
         // comes while the cycle runs. Returns when that festival ends.
         private long festivalOverlappingTheNextTick(Runnable whileRunning) {
             final long closeSignup = start() + MANAGER_START + signupDelay;
-            final long retry = closeSignup + CYCLE - SevenSignsFestival.festivalSignupTime();
+            final long retry = closeSignup + CYCLE - signupTime();
             final long end = retry + LENGTH;
             at(closeSignup + 1);
             signUp();
             at(retry);
-            assertThat(festival.isFestivalInitialized()).isTrue();
+            assertThat(initialized()).isTrue();
             WorldLoopExtension.runInPass(whileRunning);
             at(end);
-            assertThat(festival.isFestivalInitialized()).isFalse();
+            assertThat(initialized()).isFalse();
             return end;
         }
     }
 
+    private boolean initialized() {
+        return WorldLoopExtension.callInPass(festival::isFestivalInitialized);
+    }
+
+    private boolean inProgress() {
+        return WorldLoopExtension.callInPass(festival::isFestivalInProgress);
+    }
+
+    private static long signupTime() {
+        return WorldLoopExtension.callInPass(SevenSignsFestival::festivalSignupTime);
+    }
+
     // A negative signup time runs the close at once.
     private static long signupDelay() {
-        return Math.max(0, SevenSignsFestival.festivalSignupTime());
+        return Math.max(0, signupTime());
     }
 
     private long start() {

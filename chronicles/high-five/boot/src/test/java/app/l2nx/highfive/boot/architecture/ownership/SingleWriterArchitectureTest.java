@@ -21,8 +21,8 @@ import java.util.List;
 
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class SingleWriterArchitectureTest {
-    private static final int SINGLE_WRITER_TYPES = 333;
-    private static final int UNANNOTATED_SUBCLASSES = 10;
+    private static final int SINGLE_WRITER_TYPES = 371;
+    private static final int UNANNOTATED_SUBCLASSES = 9;
     private static final int OFF_LOOP_TYPES = 16;
 
     @ArchTest

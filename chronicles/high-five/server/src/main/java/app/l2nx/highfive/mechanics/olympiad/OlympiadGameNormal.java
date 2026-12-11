@@ -25,10 +25,10 @@ package app.l2nx.highfive.mechanics.olympiad;
 
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
@@ -40,6 +40,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResu
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +52,7 @@ import org.slf4j.LoggerFactory;
  * @author GodKratos, Pere, DS
  */
 @Slf4j
+@SingleWriter
 public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
     private static final Logger OLYMPIAD_LOG = LoggerFactory.getLogger("olympiad");
     protected int damageP1 = 0;
@@ -69,52 +71,23 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
         playerTwo.getPlayer().setOlympiadGameId(id);
     }
 
-    protected static Participant[] createListOfParticipants(List<Integer> list) {
-        if ((list == null) || list.isEmpty() || (list.size() < 2)) {
-            return null;
-        }
-
-        int playerOneObjectId = 0;
-        Player playerOne = null;
-        Player playerTwo = null;
-
-        while (list.size() > 1) {
-            playerOneObjectId = list.remove(ClockBridge.random().nextInt(list.size()));
-            playerOne = World.getPlayer(playerOneObjectId);
-            if ((playerOne == null) || !playerOne.isOnline()) {
-                continue;
-            }
-
-            playerTwo = World.getPlayer(list.remove(ClockBridge.random().nextInt(list.size())));
-            if ((playerTwo == null) || !playerTwo.isOnline()) {
-                list.add(playerOneObjectId);
-                continue;
-            }
-
-            final Participant[] result = new Participant[2];
-            result[0] = new Participant(playerOne, 1);
-            result[1] = new Participant(playerTwo, 2);
-
-            return result;
-        }
-
-        return null;
-    }
-
     @Override
     public boolean containsParticipant(int playerId) {
+        WorldPartition.checkOwner();
         return ((playerOne != null) && (playerOne.getObjectId() == playerId))
                 || ((playerTwo != null) && (playerTwo.getObjectId() == playerId));
     }
 
     @Override
     public void sendOlympiadInfo(Creature creature) {
+        WorldPartition.checkOwner();
         creature.sendPacket(new ExOlympiadUserInfo(playerOne));
         creature.sendPacket(new ExOlympiadUserInfo(playerTwo));
     }
 
     @Override
     public void broadcastOlympiadInfo(OlympiadStadiumZone stadium) {
+        WorldPartition.checkOwner();
         stadium.broadcastPacket(new ExOlympiadUserInfo(playerOne));
         stadium.broadcastPacket(new ExOlympiadUserInfo(playerTwo));
     }
@@ -813,11 +786,13 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public String[] getPlayerNames() {
+        WorldPartition.checkOwner();
         return new String[] {playerOne.getName(), playerTwo.getName()};
     }
 
     @Override
     public boolean checkDefaulted() {
+        WorldPartition.checkOwner();
         SystemMessage reason;
         playerOne.updatePlayer();
         playerTwo.updatePlayer();
@@ -843,6 +818,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public void resetDamage() {
+        WorldPartition.checkOwner();
         damageP1 = 0;
         damageP2 = 0;
     }
@@ -864,6 +840,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public void makePlayersInvul() {
+        WorldPartition.checkOwner();
         if (playerOne.getPlayer() != null) {
             playerOne.getPlayer().setInvul(true);
         }
@@ -875,6 +852,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public void removePlayersInvul() {
+        WorldPartition.checkOwner();
         if (playerOne.getPlayer() != null) {
             playerOne.getPlayer().setInvul(false);
         }

@@ -22,10 +22,12 @@
  */
 package app.l2nx.highfive.mechanics.krateisCube;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -44,68 +46,37 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
-import lombok.Getter;
 
 /**
  * @author LordWinter
  */
+@SingleWriter
 public class KrateiArena {
-    @Getter
+    private static final Comparator<KrateiCubePlayer> BY_POINTS_DESCENDING =
+            Comparator.comparingInt(KrateiCubePlayer::getPoints).reversed();
+
     private final int id;
-
-    @Getter
     private final int minLevel;
-
-    @Getter
     private final int maxLevel;
-
-    @Getter
     private final int minPlayers;
-
-    @Getter
     private final int maxPlayers;
-
-    @Getter
     private KrateisMatchManager manager = null;
-
-    @Getter
-    private final Map<Player, KrateiCubePlayer> players = new ConcurrentHashMap<>();
-
-    @Getter
+    private final Map<Player, KrateiCubePlayer> players = new LinkedHashMap<>();
     private final List<Skill> buffList = new ArrayList<>();
-
-    @Getter
     private final List<Door> doorListA = new ArrayList<>();
-
-    @Getter
     private final List<Door> doorListB = new ArrayList<>();
-
-    @Getter
     private final List<Location> waitLoc = new ArrayList<>();
-
-    @Getter
     private final List<Location> battleLoc = new ArrayList<>();
-
-    @Getter
     private final List<Location> watcherLoc = new ArrayList<>();
-
-    @Getter
     private final List<KrateisReward> rewards = new ArrayList<>();
-
     private final List<Npc> watchers = new ArrayList<>();
-
-    @Getter
     private StatSet params;
 
     private ScheduledFuture<?> eventTask = null;
@@ -115,11 +86,7 @@ public class KrateiArena {
 
     private boolean doorsRotation = false;
     private boolean watcherRotation = false;
-
-    @Getter
     private boolean battleNow = false;
-
-    @Getter
     private boolean activeNow = false;
 
     public KrateiArena(int id, int manager, int minLevel, int maxLevel, int minPlayers, int maxPlayers) {
@@ -137,43 +104,138 @@ public class KrateiArena {
         }
     }
 
+    public int getId() {
+        WorldPartition.checkOwner();
+        return id;
+    }
+
+    public int getMinLevel() {
+        WorldPartition.checkOwner();
+        return minLevel;
+    }
+
+    public int getMaxLevel() {
+        WorldPartition.checkOwner();
+        return maxLevel;
+    }
+
+    public int getMinPlayers() {
+        WorldPartition.checkOwner();
+        return minPlayers;
+    }
+
+    public int getMaxPlayers() {
+        WorldPartition.checkOwner();
+        return maxPlayers;
+    }
+
+    public KrateisMatchManager getManager() {
+        WorldPartition.checkOwner();
+        return manager;
+    }
+
+    public Map<Player, KrateiCubePlayer> getPlayers() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableMap(new LinkedHashMap<>(players));
+    }
+
+    public List<Skill> getBuffList() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableList(buffList);
+    }
+
+    public List<Door> getDoorListA() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableList(doorListA);
+    }
+
+    public List<Door> getDoorListB() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableList(doorListB);
+    }
+
+    public List<Location> getWaitLoc() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableList(waitLoc);
+    }
+
+    public List<Location> getBattleLoc() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableList(battleLoc);
+    }
+
+    public List<Location> getWatcherLoc() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableList(watcherLoc);
+    }
+
+    public List<KrateisReward> getRewards() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableList(rewards);
+    }
+
+    public StatSet getParams() {
+        WorldPartition.checkOwner();
+        return params;
+    }
+
+    public boolean isBattleNow() {
+        WorldPartition.checkOwner();
+        return battleNow;
+    }
+
+    public boolean isActiveNow() {
+        WorldPartition.checkOwner();
+        return activeNow;
+    }
+
     public void setIsBattleNow(boolean value) {
+        WorldPartition.checkOwner();
         battleNow = value;
     }
 
     public void setReward(KrateisReward ucReward) {
+        WorldPartition.checkOwner();
         rewards.add(ucReward);
     }
 
     public void addBuff(Skill skill) {
+        WorldPartition.checkOwner();
         buffList.add(skill);
     }
 
     public void addDoorA(Door door) {
+        WorldPartition.checkOwner();
         doorListA.add(door);
     }
 
     public void addDoorB(Door door) {
+        WorldPartition.checkOwner();
         doorListB.add(door);
     }
 
     public void addWaitLoc(Location loc) {
+        WorldPartition.checkOwner();
         waitLoc.add(loc);
     }
 
     public void addBattleLoc(Location loc) {
+        WorldPartition.checkOwner();
         battleLoc.add(loc);
     }
 
     public void addWatcherLoc(Location loc) {
+        WorldPartition.checkOwner();
         watcherLoc.add(loc);
     }
 
     public void addParam(StatSet params) {
+        WorldPartition.checkOwner();
         this.params = params;
     }
 
     public boolean addRegisterPlayer(Player player) {
+        WorldPartition.checkOwner();
         if (!players.containsKey(player)) {
             final KrateiCubePlayer pl = players.computeIfAbsent(player, _ -> new KrateiCubePlayer(player));
             players.put(player, pl);
@@ -187,6 +249,7 @@ public class KrateiArena {
     }
 
     public boolean removePlayer(Player player) {
+        WorldPartition.checkOwner();
         if (players.containsKey(player)) {
             players.remove(player);
             player.setKrateiArena(null);
@@ -198,10 +261,12 @@ public class KrateiArena {
     }
 
     public boolean isRegisterPlayer(Player player) {
+        WorldPartition.checkOwner();
         return players.containsKey(player);
     }
 
     public void startEvent() {
+        WorldPartition.checkOwner();
         if (eventTask != null) {
             eventTask.cancel(false);
         }
@@ -245,6 +310,7 @@ public class KrateiArena {
     }
 
     public void endEvent() {
+        WorldPartition.checkOwner();
         if (eventTask != null) {
             eventTask.cancel(true);
             eventTask = null;
@@ -273,10 +339,9 @@ public class KrateiArena {
             watchers.clear();
         }
 
-        final Set<Player> participants = getPlayers().keySet();
-        if ((participants != null) && !participants.isEmpty()) {
-            for (Player player : participants) {
-                if (player != null) {
+        if (!players.isEmpty()) {
+            try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
+                for (Player player : participants) {
                     removeAllEffects(player);
                     player.teleToLocation(-70381, -70937, -1428, 0, true);
                     player.setKrateiArena(null);
@@ -286,7 +351,7 @@ public class KrateiArena {
                 }
             }
 
-            checkRewardPlayers(getPlayers());
+            checkRewardPlayers();
         }
 
         players.clear();
@@ -333,36 +398,24 @@ public class KrateiArena {
                         this::changeWatchers, getParams().getInt("watcherRotationTime") * 1000, TimeUnit.MILLISECONDS);
     }
 
+    // The record packet keeps its map, so the ranking is a new map; ties keep the order of registration.
     private Map<Player, Integer> getParticipants() {
-        final Map<Player, Integer> participants = new HashMap<>();
-        if (!getPlayers().isEmpty()) {
-            for (Player player : getPlayers().keySet()) {
-                if ((player != null) && !participants.containsKey(player)) {
-                    participants.put(player, getPoints(player));
-                }
-            }
-
-            if (participants.isEmpty()) {
-                return null;
+        final Map<Player, Integer> participants = new LinkedHashMap<>();
+        try (ScratchBuffers.Snapshot<KrateiCubePlayer> ranked = ScratchBuffers.snapshot(players.values())) {
+            ranked.sort(BY_POINTS_DESCENDING);
+            for (KrateiCubePlayer ranking : ranked) {
+                participants.put(ranking.getPlayer(), ranking.getPoints());
             }
         }
 
-        final Map<Player, Integer> sortedMap = participants.entrySet().stream()
-                .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
-                .collect(Collectors.toMap(Entry::getKey, Entry::getValue, (e1, _) -> e1, LinkedHashMap::new));
-        return sortedMap;
+        return participants;
     }
 
     private void teleportAllPlayers() {
-        if (!getPlayers().isEmpty()) {
-            final Map<Player, Integer> participants = getParticipants();
-            if (participants == null) {
-                return;
-            }
-
-            final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, participants);
-            for (Player player : getPlayers().keySet()) {
-                if (player != null) {
+        if (!players.isEmpty()) {
+            final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, getParticipants());
+            try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
+                for (Player player : participants) {
                     player.teleToLocation(
                             getBattleLoc()
                                     .get(ClockBridge.random()
@@ -378,26 +431,26 @@ public class KrateiArena {
     }
 
     public void teleportToBattle(Player player) {
+        WorldPartition.checkOwner();
         if (player != null) {
-            if (getPlayers().containsKey(player)) {
+            if (players.containsKey(player)) {
                 player.teleToLocation(
                         getBattleLoc()
                                 .get(ClockBridge.random().nextInt(getBattleLoc().size())),
                         true);
             }
         } else {
-            if (!getPlayers().isEmpty()) {
-                for (Player pl : getPlayers().keySet()) {
-                    if (pl != null) {
-                        teleportToWaitingRoom(pl, false);
-                    }
+            try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
+                for (Player pl : participants) {
+                    teleportToWaitingRoom(pl, false);
                 }
             }
         }
     }
 
     public void teleportToWaitingRoom(Player player, boolean restoreEffects) {
-        if (getPlayers().containsKey(player)) {
+        WorldPartition.checkOwner();
+        if (players.containsKey(player)) {
             if (restoreEffects) {
                 respawnEffects(player);
             }
@@ -450,6 +503,7 @@ public class KrateiArena {
     }
 
     public void addEffects(Player player) {
+        WorldPartition.checkOwner();
         player.setCurrentHp(player.getMaxHp());
         player.setCurrentCp(player.getMaxCp());
         player.setCurrentMp(player.getMaxMp());
@@ -503,34 +557,20 @@ public class KrateiArena {
         player.broadcastUserInfo();
     }
 
-    private void checkRewardPlayers(Map<Player, KrateiCubePlayer> players) {
-        final List<KrateiCubePlayer> playerList = new ArrayList<>();
-        for (KrateiCubePlayer info : players.values()) {
-            if (info != null) {
-                playerList.add(info);
-            }
-        }
-
-        final Comparator<KrateiCubePlayer> statsComparator = new SortPointInfo();
-        playerList.sort(statsComparator);
-
-        ExPVPMatchCCRecord p = null;
-        final Map<Player, Integer> participants = getParticipants();
-        if (participants != null) {
-            p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.INITIALIZE, participants);
-        }
-
+    private void checkRewardPlayers() {
+        final int participantCount = players.size();
+        final Map<Player, Integer> ranking = getParticipants();
+        final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.INITIALIZE, ranking);
         double dif = 0.05;
         int pos = 0;
-        for (KrateiCubePlayer pl : playerList) {
-            if ((pl != null) && (pl.getPlayer() != null)) {
+        for (Player ranked : ranking.keySet()) {
+            final KrateiCubePlayer pl = players.get(ranked);
+            if (pl.getPlayer() != null) {
                 pos++;
-                if (p != null) {
-                    pl.getPlayer().sendPacket(p);
-                }
+                pl.getPlayer().sendPacket(p);
 
                 if (pl.getPoints() >= getParams().getInt("minPoints")) {
-                    final int count = (int) (pl.getPoints() * dif * (1.0 + ((players.size() / pos) * 0.04)));
+                    final int count = (int) (pl.getPoints() * dif * (1.0 + ((participantCount / pos) * 0.04)));
                     dif -= 0.0016;
                     if (count > 0) {
                         final int exp = count * getParams().getInt("expModifier");
@@ -584,19 +624,11 @@ public class KrateiArena {
                 }
             }
         }
-
-        playerList.clear();
-    }
-
-    private class SortPointInfo implements Comparator<KrateiCubePlayer> {
-        @Override
-        public int compare(KrateiCubePlayer o1, KrateiCubePlayer o2) {
-            return Integer.compare(o2.getPoints(), o1.getPoints());
-        }
     }
 
     public void addPoints(Player player, boolean isPlayer) {
-        final KrateiCubePlayer krateiPlayer = getPlayers().get(player);
+        WorldPartition.checkOwner();
+        final KrateiCubePlayer krateiPlayer = players.get(player);
         if (krateiPlayer != null) {
             krateiPlayer.addPoints(krateiPlayer.getPoints()
                     + (isPlayer
@@ -604,23 +636,19 @@ public class KrateiArena {
                             : getParams().getInt("pointPerMob")));
             krateiPlayer.getPlayer().sendPacket(new ExPVPMatchCCMyRecord(krateiPlayer.getPoints()));
 
-            final Map<Player, Integer> participants = getParticipants();
-            if (participants != null) {
-                final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, participants);
-                if (!getPlayers().isEmpty()) {
-                    for (Player pl : getPlayers().keySet()) {
-                        if (pl != null) {
-                            pl.sendPacket(p);
-                        }
-                    }
+            final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, getParticipants());
+            try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
+                for (Player pl : participants) {
+                    pl.sendPacket(p);
                 }
             }
         }
     }
 
     public int getPoints(Player player) {
+        WorldPartition.checkOwner();
         int kills = 0;
-        final KrateiCubePlayer pl = getPlayers().get(player);
+        final KrateiCubePlayer pl = players.get(player);
         if (pl != null) {
             kills = pl.getPoints();
         }
@@ -634,31 +662,32 @@ public class KrateiArena {
             timeTask = null;
         }
 
-        if (!getPlayers().isEmpty()) {
-            WorldPartition.loop().schedule(new MessageTask(getPlayers(), 10, 1), 0, TimeUnit.MILLISECONDS);
+        if (!players.isEmpty()) {
+            WorldPartition.loop().schedule(new MessageTask(10, 1), 0, TimeUnit.MILLISECONDS);
         }
     }
 
     public void waitTimeInfo() {
-        if (!getPlayers().isEmpty()) {
-            WorldPartition.loop().schedule(new MessageTask(getPlayers(), 10, 0), 0, TimeUnit.MILLISECONDS);
+        WorldPartition.checkOwner();
+        if (!players.isEmpty()) {
+            WorldPartition.loop().schedule(new MessageTask(10, 0), 0, TimeUnit.MILLISECONDS);
         }
     }
 
-    public class MessageTask implements Runnable {
-        private final Map<Player, KrateiCubePlayer> players;
+    @SingleWriter
+    private class MessageTask implements Runnable {
         private int time;
         private final int type;
 
-        public MessageTask(Map<Player, KrateiCubePlayer> players, int time, int type) {
-            this.players = players;
+        private MessageTask(int time, int type) {
             this.time = time;
             this.type = type;
         }
 
         @Override
         public void run() {
-            if (((players != null) && !players.isEmpty()) && (time > 0)) {
+            WorldPartition.checkOwner();
+            if (!players.isEmpty() && (time > 0)) {
                 SystemMessage msg = null;
                 switch (type) {
                     case 0: {
@@ -671,27 +700,31 @@ public class KrateiArena {
                     }
                 }
 
-                for (Player player : players.keySet()) {
-                    if ((player != null) && (msg != null)) {
-                        player.sendPacket(msg);
+                if (msg != null) {
+                    try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
+                        for (Player player : participants) {
+                            player.sendPacket(msg);
+                        }
                     }
                 }
 
                 time--;
                 if (time > 0) {
-                    WorldPartition.loop().schedule(new MessageTask(players, time, type), 1000, TimeUnit.MILLISECONDS);
+                    WorldPartition.loop().schedule(new MessageTask(time, type), 1000, TimeUnit.MILLISECONDS);
                 }
             }
         }
     }
 
     public void setRespawnTask(Player player) {
+        WorldPartition.checkOwner();
         if (player != null) {
             WorldPartition.loop()
                     .schedule(new RespawnTask(player, getParams().getInt("respawnTime")), 0, TimeUnit.MILLISECONDS);
         }
     }
 
+    @SingleWriter
     private class RespawnTask implements Runnable {
         private final Player player;
         private int time;
@@ -703,6 +736,7 @@ public class KrateiArena {
 
         @Override
         public void run() {
+            WorldPartition.checkOwner();
             if ((player != null) && (time > 0)) {
                 player.sendPacket(new SystemMessage(
                                 SystemMessageId.RESURRECTION_WILL_TAKE_PLACE_IN_THE_WAITING_ROOM_AFTER_S1_SECONDS)

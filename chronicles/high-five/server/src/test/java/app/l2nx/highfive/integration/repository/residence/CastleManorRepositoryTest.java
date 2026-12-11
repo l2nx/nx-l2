@@ -8,9 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
-import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.repository.residence.CastleManorRepository;
+import app.l2nx.highfive.repository.residence.model.ManorProcurement;
+import app.l2nx.highfive.repository.residence.model.ManorProduction;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.ListAssert;
@@ -53,15 +53,15 @@ class CastleManorRepositoryTest extends RepositoryTest {
                 .update();
     }
 
-    private static ListAssert<Tuple> assertProductions(List<SeedProduction> actual) {
+    private static ListAssert<Tuple> assertProductions(List<ManorProduction> actual) {
         return assertThat(actual.stream()
-                .map(p -> tuple(p.getId(), p.getAmount(), p.getStartAmount(), p.getPrice()))
+                .map(p -> tuple(p.seedId(), p.amount(), p.startAmount(), p.price()))
                 .toList());
     }
 
-    private static ListAssert<Tuple> assertProcurements(List<CropProcure> actual) {
+    private static ListAssert<Tuple> assertProcurements(List<ManorProcurement> actual) {
         return assertThat(actual.stream()
-                .map(p -> tuple(p.getId(), p.getAmount(), p.getStartAmount(), p.getPrice(), p.getReward()))
+                .map(p -> tuple(p.cropId(), p.amount(), p.startAmount(), p.price(), p.rewardType()))
                 .toList());
     }
 
@@ -103,9 +103,9 @@ class CastleManorRepositoryTest extends RepositoryTest {
 
             repository.replaceCastle(
                     castleId,
-                    List.of(new SeedProduction(5016, 1, 2, 3)),
-                    List.of(new SeedProduction(5017, 4, 5, 6)),
-                    List.of(new CropProcure(5073, 7, 1, 8, 9)),
+                    List.of(new ManorProduction(5016, 1, 3, 2)),
+                    List.of(new ManorProduction(5017, 4, 6, 5)),
+                    List.of(new ManorProcurement(5073, 7, 8, 9, 1)),
                     List.of());
 
             assertProductions(repository.findProductions(castleId, false)).containsExactly(tuple(5016, 1L, 3L, 2L));

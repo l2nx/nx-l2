@@ -5,12 +5,14 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.managers.SiegeManager;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeClan;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -19,13 +21,18 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class SiegeTest {
     private static final int CASTLE_ID = 3;
     private static final int OWNER = 268_435_456;
@@ -51,8 +58,11 @@ class SiegeTest {
                         new CastleSiegeClan(ATTACKER, SiegeClanType.ATTACKER),
                         new CastleSiegeClan(DEFENDER, SiegeClanType.DEFENDER),
                         new CastleSiegeClan(PENDING, SiegeClanType.DEFENDER_PENDING)));
-        siege = new Siege(castle);
-        siege.removeSiegeClan(UNREGISTERED);
+        siege = WorldLoopExtension.callInPass(() -> {
+            final Siege loaded = new Siege(castle);
+            loaded.removeSiegeClan(UNREGISTERED);
+            return loaded;
+        });
     }
 
     @AfterEach
@@ -67,10 +77,11 @@ class SiegeTest {
     }
 
     private List<Integer> sideClanIds() {
-        return Stream.of(siege.getAttackerClans(), siege.getDefenderClans(), siege.getDefenderWaitingClans())
-                .flatMap(Collection::stream)
-                .map(SiegeClan::getClanId)
-                .toList();
+        return WorldLoopExtension.callInPass(
+                () -> Stream.of(siege.getAttackerClans(), siege.getDefenderClans(), siege.getDefenderWaitingClans())
+                        .flatMap(Collection::stream)
+                        .map(SiegeClan::getClanId)
+                        .toList());
     }
 
     @Nested
@@ -82,9 +93,49 @@ class SiegeTest {
             expected.remove(Integer.valueOf(clanId));
             assertThat(sideClanIds()).containsExactlyInAnyOrder(OWNER, ATTACKER, DEFENDER, PENDING);
 
-            siege.removeDissolvedClan(clanId);
+            WorldLoopExtension.runInPass(() -> siege.removeDissolvedClan(clanId));
 
             assertThat(sideClanIds()).containsExactlyInAnyOrderElementsOf(expected);
+        }
+    }
+
+    @Nested
+    class GetAttackerClans {
+        @Test
+        void getAttackerClans_shouldKeepTheLoadOrder() {
+            final List<Integer> clanIds = List.of(268_435_470, 268_435_461, 268_435_490, 268_435_465, 268_435_480);
+            when(sieges.findSiegeClans(CASTLE_ID))
+                    .thenReturn(clanIds.stream()
+                            .map(clanId -> new CastleSiegeClan(clanId, SiegeClanType.ATTACKER))
+                            .toList());
+
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                final Siege loaded = new Siege(castle);
+                loaded.removeSiegeClan(UNREGISTERED);
+                return loaded.getAttackerClans().stream()
+                        .map(SiegeClan::getClanId)
+                        .toList();
+            });
+
+            assertThat(actual).isEqualTo(clanIds);
+        }
+
+        @Test
+        void getAttackerClans_shouldReturnACopy_whenTheClanIsRemovedAfterwards() {
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                final Collection<SiegeClan> attackers = siege.getAttackerClans();
+                siege.removeDissolvedClan(ATTACKER);
+                return attackers.stream().map(SiegeClan::getClanId).toList();
+            });
+
+            assertThat(actual).containsExactly(ATTACKER);
+        }
+
+        @Test
+        void getAttackerClans_shouldBeReadOnly() {
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(
+                            () -> siege.getAttackerClans().clear()))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 }

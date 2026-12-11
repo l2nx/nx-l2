@@ -19,36 +19,54 @@
  */
 package app.l2nx.highfive.mechanics.siege;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * @author malyelfik
  */
+@SingleWriter
 public class TowerSpawn {
-    @Getter
     private final int id;
-
-    @Getter
     private final Location location;
-
-    @Getter
-    private List<Integer> zoneList = null;
-
-    @Getter
-    @Setter
+    private final List<Integer> zoneList;
     private int upgradeLevel = 0;
 
     public TowerSpawn(int npcId, Location location) {
-        this.location = location;
-        id = npcId;
+        this(npcId, location, null);
     }
 
     public TowerSpawn(int npcId, Location location, List<Integer> zoneList) {
         this.location = location;
         id = npcId;
-        this.zoneList = zoneList;
+        this.zoneList = zoneList == null ? null : List.copyOf(zoneList);
+    }
+
+    public int getId() {
+        WorldPartition.checkOwner();
+        return id;
+    }
+
+    public Location getLocation() {
+        WorldPartition.checkOwner();
+        return location;
+    }
+
+    /** {@code null} for a control tower, read-only for a flame tower. */
+    public List<Integer> getZoneList() {
+        WorldPartition.checkOwner();
+        return zoneList;
+    }
+
+    public int getUpgradeLevel() {
+        WorldPartition.checkOwner();
+        return upgradeLevel;
+    }
+
+    public void setUpgradeLevel(int upgradeLevel) {
+        WorldPartition.checkOwner();
+        this.upgradeLevel = upgradeLevel;
     }
 }

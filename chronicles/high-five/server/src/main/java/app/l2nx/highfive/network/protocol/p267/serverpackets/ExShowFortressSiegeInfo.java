@@ -43,7 +43,7 @@ public class ExShowFortressSiegeInfo extends ServerPacket {
         size = fort.getFortSize();
         final List<FortSpawnHolder> commanders = FortSiegeManager.getInstance().getCommanderSpawnList(fortId);
         csize = ((commanders == null) ? 0 : commanders.size());
-        csize2 = fort.getSiege().getCommanders().size();
+        csize2 = fort.getSiege().getCommanderCount();
     }
 
     @Override

@@ -19,17 +19,23 @@
  */
 package app.l2nx.highfive.mechanics.siege.manor;
 
-import lombok.Getter;
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
  * @author malyelfik
  */
+@SingleWriter
 public class CropProcure extends SeedProduction {
-    @Getter
     private final int reward;
 
     public CropProcure(int id, long amount, int type, long startAmount, long price) {
         super(id, amount, price, startAmount);
         reward = type;
+    }
+
+    public int getReward() {
+        WorldPartition.checkOwner();
+        return reward;
     }
 }

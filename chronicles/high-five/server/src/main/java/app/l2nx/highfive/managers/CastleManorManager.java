@@ -43,6 +43,8 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleManorRepository;
+import app.l2nx.highfive.repository.residence.model.ManorProcurement;
+import app.l2nx.highfive.repository.residence.model.ManorProduction;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -193,26 +195,27 @@ public class CastleManorManager implements IXmlReader {
         }
     }
 
-    private List<SeedProduction> knownProductions(List<SeedProduction> stored) {
+    private List<SeedProduction> knownProductions(List<ManorProduction> stored) {
         final List<SeedProduction> known = new ArrayList<>(stored.size());
-        for (SeedProduction seedProduction : stored) {
-            if (seeds.containsKey(seedProduction.getId())) {
-                known.add(seedProduction);
+        for (ManorProduction row : stored) {
+            if (seeds.containsKey(row.seedId())) {
+                known.add(new SeedProduction(row.seedId(), row.amount(), row.price(), row.startAmount()));
             } else {
-                log.warn("Unknown seed ID: {}", seedProduction.getId());
+                log.warn("Unknown seed ID: {}", row.seedId());
             }
         }
 
         return known;
     }
 
-    private static List<CropProcure> knownProcurements(List<CropProcure> stored, Set<Integer> knownCropIds) {
+    private static List<CropProcure> knownProcurements(List<ManorProcurement> stored, Set<Integer> knownCropIds) {
         final List<CropProcure> known = new ArrayList<>(stored.size());
-        for (CropProcure cropProcure : stored) {
-            if (knownCropIds.contains(cropProcure.getId())) {
-                known.add(cropProcure);
+        for (ManorProcurement row : stored) {
+            if (knownCropIds.contains(row.cropId())) {
+                known.add(
+                        new CropProcure(row.cropId(), row.amount(), row.rewardType(), row.startAmount(), row.price()));
             } else {
-                log.warn("Unknown crop ID: {}", cropProcure.getId());
+                log.warn("Unknown crop ID: {}", row.cropId());
             }
         }
 
@@ -504,10 +507,10 @@ public class CastleManorManager implements IXmlReader {
      */
     public void saveManor(int castleId) {
         WorldPartition.checkOwner();
-        final List<SeedProduction> currentProduction = copyProductions(production.get(castleId));
-        final List<SeedProduction> nextProduction = copyProductions(productionNext.get(castleId));
-        final List<CropProcure> currentProcure = copyProcurements(procure.get(castleId));
-        final List<CropProcure> nextProcure = copyProcurements(procureNext.get(castleId));
+        final List<ManorProduction> currentProduction = productionRows(production.get(castleId));
+        final List<ManorProduction> nextProduction = productionRows(productionNext.get(castleId));
+        final List<ManorProcurement> currentProcure = procurementRows(procure.get(castleId));
+        final List<ManorProcurement> nextProcure = procurementRows(procureNext.get(castleId));
         LinkedRecord.write(
                 "castle manor",
                 castleId,
@@ -515,28 +518,28 @@ public class CastleManorManager implements IXmlReader {
                         castleId, currentProduction, nextProduction, currentProcure, nextProcure));
     }
 
-    private static List<SeedProduction> copyProductions(List<SeedProduction> productions) {
-        final List<SeedProduction> copies = new ArrayList<>(productions.size());
+    private static List<ManorProduction> productionRows(List<SeedProduction> productions) {
+        final List<ManorProduction> rows = new ArrayList<>(productions.size());
         for (SeedProduction production : productions) {
-            copies.add(new SeedProduction(
-                    production.getId(), production.getAmount(), production.getPrice(), production.getStartAmount()));
+            rows.add(new ManorProduction(
+                    production.getId(), production.getAmount(), production.getStartAmount(), production.getPrice()));
         }
 
-        return copies;
+        return rows;
     }
 
-    private static List<CropProcure> copyProcurements(List<CropProcure> procurements) {
-        final List<CropProcure> copies = new ArrayList<>(procurements.size());
+    private static List<ManorProcurement> procurementRows(List<CropProcure> procurements) {
+        final List<ManorProcurement> rows = new ArrayList<>(procurements.size());
         for (CropProcure procurement : procurements) {
-            copies.add(new CropProcure(
+            rows.add(new ManorProcurement(
                     procurement.getId(),
                     procurement.getAmount(),
-                    procurement.getReward(),
                     procurement.getStartAmount(),
-                    procurement.getPrice()));
+                    procurement.getPrice(),
+                    procurement.getReward()));
         }
 
-        return copies;
+        return rows;
     }
 
     public void resetManorData(int castleId) {

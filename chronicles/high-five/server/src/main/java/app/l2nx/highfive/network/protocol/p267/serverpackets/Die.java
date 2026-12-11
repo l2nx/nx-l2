@@ -111,7 +111,7 @@ public class Die extends ServerPacket {
                             || ((siegeClan != null)
                                     && !isInCastleDefense
                                     && !isInFortDefense
-                                    && !siegeClan.getFlag().isEmpty())
+                                    && (siegeClan.getFirstFlag() != null))
                             || ((hall != null)
                                     && (hall.getSiege() != null)
                                     && hall.getSiege().checkIsAttacker(clan)))

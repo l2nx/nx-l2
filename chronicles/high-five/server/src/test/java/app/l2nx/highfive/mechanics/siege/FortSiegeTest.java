@@ -5,6 +5,7 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collection;
 import java.util.List;
 import java.util.TimeZone;
 import org.junit.jupiter.api.AfterEach;
@@ -97,7 +99,8 @@ class FortSiegeTest {
 
             assertThat(actual).isEqualTo(3);
             verify(player).addAdena(ItemProcessType.REFUND, FEE, null, true);
-            assertThat(siege.getAttackerClan(CLAN_ID)).isNull();
+            assertThat(WorldLoopExtension.callInPass(() -> siege.getAttackerClan(CLAN_ID)))
+                    .isNull();
         }
 
         @Test
@@ -120,7 +123,32 @@ class FortSiegeTest {
             assertThat(actual).isEqualTo(4);
             verify(player).reduceAdena(ItemProcessType.FEE, FEE, null, true);
             verify(player, never()).addAdena(any(), anyLong(), any(), anyBoolean());
-            assertThat(siege.getAttackerClan(CLAN_ID)).isNotNull();
+            assertThat(WorldLoopExtension.callInPass(() -> siege.getAttackerClan(CLAN_ID)))
+                    .isNotNull();
+        }
+    }
+
+    @Nested
+    class GetAttackerClans {
+        @Test
+        void getAttackerClans_shouldReturnACopy_whenTheClanIsRemovedAfterwards() {
+            when(fortSieges.saveSiegeClan(FORT_ID, CLAN_ID)).thenReturn(true);
+
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                siege.addAttacker(player, false);
+                final Collection<SiegeClan> attackers = siege.getAttackerClans();
+                siege.clearSiegeClan();
+                return attackers.stream().map(SiegeClan::getClanId).toList();
+            });
+
+            assertThat(actual).containsExactly(CLAN_ID);
+        }
+
+        @Test
+        void getAttackerClans_shouldBeReadOnly() {
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(
+                            () -> siege.getAttackerClans().clear()))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 }

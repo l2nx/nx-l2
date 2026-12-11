@@ -19,49 +19,58 @@
  */
 package app.l2nx.highfive.mechanics.siege.manor;
 
-import java.util.concurrent.atomic.AtomicLong;
-import lombok.Getter;
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.partition.WorldPartition;
 
 /**
  * @author xban1x
  */
+@SingleWriter
 public class SeedProduction {
-    @Getter
     private final int id;
-
-    @Getter
     private final long price;
-
-    @Getter
     private final long startAmount;
-
-    private final AtomicLong amount;
+    private long amount;
 
     public SeedProduction(int id, long amount, long price, long startAmount) {
         this.id = id;
-        this.amount = new AtomicLong(amount);
+        this.amount = amount;
         this.price = price;
         this.startAmount = startAmount;
     }
 
+    public int getId() {
+        WorldPartition.checkOwner();
+        return id;
+    }
+
+    public long getPrice() {
+        WorldPartition.checkOwner();
+        return price;
+    }
+
+    public long getStartAmount() {
+        WorldPartition.checkOwner();
+        return startAmount;
+    }
+
     public long getAmount() {
-        return amount.get();
+        WorldPartition.checkOwner();
+        return amount;
     }
 
     public void setAmount(long amount) {
-        this.amount.set(amount);
+        WorldPartition.checkOwner();
+        this.amount = amount;
     }
 
     public boolean decreaseAmount(long value) {
-        long current;
-        long next;
-        do {
-            current = amount.get();
-            next = current - value;
-            if (next < 0) {
-                return false;
-            }
-        } while (!amount.compareAndSet(current, next));
+        WorldPartition.checkOwner();
+        if ((amount - value) < 0) {
+            return false;
+        }
+
+        amount -= value;
         return true;
     }
 }

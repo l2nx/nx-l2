@@ -346,8 +346,9 @@ replays a session.
 - **Every world entity and every manager are single writers, with two exceptions; the rest is not yet.** All managers
   run on the world loop except the punishment manager, whose IP ban check runs off the loop when a connection is
   accepted ([#241](https://github.com/l2nx/nx-l2/issues/241)), and the account variables facade, which holds no state.
-  Data tables, mechanics, handlers and scripts outside the entity model still keep concurrent collections of their own
-  and are the next step ([#161](https://github.com/l2nx/nx-l2/issues/161)).
+  The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas
+  are single writers too. Data tables, skills, quests, handlers and scripts outside the entity model still keep
+  concurrent collections of their own and are the next step ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
   - input ordered against due timers by arrival time ([#45](https://github.com/l2nx/nx-l2/issues/45));
   - replay recording in production ([#44](https://github.com/l2nx/nx-l2/issues/44)).

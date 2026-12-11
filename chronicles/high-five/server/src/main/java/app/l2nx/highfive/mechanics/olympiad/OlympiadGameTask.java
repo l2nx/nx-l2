@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -26,13 +27,13 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author DS
  */
 @Slf4j
+@SingleWriter
 public class OlympiadGameTask implements Runnable {
     protected static final long BATTLE_PERIOD = OlympiadConfig.OLYMPIAD_BATTLE; // 6 mins
 
@@ -44,7 +45,6 @@ public class OlympiadGameTask implements Runnable {
     // An id, not the zone: a zone reload replaces the zone object.
     private final int zoneId;
 
-    @Getter
     private AbstractOlympiadGame game;
 
     private OlympiadGameState state = OlympiadGameState.IDLE;
@@ -57,28 +57,39 @@ public class OlympiadGameTask implements Runnable {
         zone.registerTask(this);
     }
 
+    public AbstractOlympiadGame getGame() {
+        WorldPartition.checkOwner();
+        return game;
+    }
+
     public OlympiadStadiumZone getZone() {
+        WorldPartition.checkOwner();
         return ZoneManager.getInstance().getZoneById(zoneId, OlympiadStadiumZone.class);
     }
 
     public boolean isRunning() {
+        WorldPartition.checkOwner();
         return state != OlympiadGameState.IDLE;
     }
 
     public boolean isGameStarted() {
+        WorldPartition.checkOwner();
         return (state.ordinal() >= OlympiadGameState.GAME_STARTED.ordinal())
                 && (state.ordinal() <= OlympiadGameState.CLEANUP.ordinal());
     }
 
     public boolean isBattleStarted() {
+        WorldPartition.checkOwner();
         return state == OlympiadGameState.BATTLE_IN_PROGRESS;
     }
 
     public boolean isBattleFinished() {
+        WorldPartition.checkOwner();
         return state == OlympiadGameState.TELEPORT_TO_TOWN;
     }
 
     public boolean needAnnounce() {
+        WorldPartition.checkOwner();
         if (needAnnounce) {
             needAnnounce = false;
             return true;
@@ -88,6 +99,7 @@ public class OlympiadGameTask implements Runnable {
     }
 
     public void attachGame(AbstractOlympiadGame game) {
+        WorldPartition.checkOwner();
         if ((game != null) && (state != OlympiadGameState.IDLE)) {
             log.warn("Attempt to overwrite non-finished game in state {}", state);
             return;
@@ -101,6 +113,7 @@ public class OlympiadGameTask implements Runnable {
 
     @Override
     public void run() {
+        WorldPartition.checkOwner();
         try {
             int delay = 1; // Schedule next call after 1s.
             switch (state) {

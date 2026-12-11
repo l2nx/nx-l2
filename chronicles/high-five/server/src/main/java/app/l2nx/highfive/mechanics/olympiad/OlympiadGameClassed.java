@@ -19,13 +19,16 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
-import java.util.List;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.IntList;
 
 /**
  * @author DS
  */
+@SingleWriter
 public class OlympiadGameClassed extends OlympiadGameNormal {
     private OlympiadGameClassed(int id, Participant[] opponents) {
         super(id, opponents);
@@ -33,6 +36,7 @@ public class OlympiadGameClassed extends OlympiadGameNormal {
 
     @Override
     public CompetitionType getType() {
+        WorldPartition.checkOwner();
         return CompetitionType.CLASSED;
     }
 
@@ -51,23 +55,13 @@ public class OlympiadGameClassed extends OlympiadGameNormal {
         return COMP_DONE_WEEK_CLASSED;
     }
 
-    protected static OlympiadGameClassed createGame(int id, List<List<Integer>> classList) {
-        if ((classList == null) || classList.isEmpty()) {
-            return null;
-        }
-
-        List<Integer> list;
-        Participant[] opponents;
-        while (!classList.isEmpty()) {
-            list = classList.get(ClockBridge.random().nextInt(classList.size()));
-            if ((list == null) || (list.size() < 2)) {
-                classList.remove(list);
-                continue;
-            }
-
-            opponents = OlympiadGameNormal.createListOfParticipants(list);
+    protected static OlympiadGameClassed createGame(int id, IntList readyClassIds) {
+        while (!readyClassIds.isEmpty()) {
+            final int index = ClockBridge.random().nextInt(readyClassIds.size());
+            final Participant[] opponents =
+                    OlympiadManager.getInstance().takeClassedOpponents(readyClassIds.getInt(index));
             if (opponents == null) {
-                classList.remove(list);
+                readyClassIds.removeInt(index);
                 continue;
             }
 

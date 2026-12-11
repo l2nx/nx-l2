@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.mechanics.fishing;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.FishingMonstersData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -35,9 +36,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingStartComba
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+@SingleWriter
 public class Fishing implements Runnable {
     private Player fisher;
     private int time;
@@ -46,8 +48,7 @@ public class Fishing implements Runnable {
     private int anim = 0;
     private int mode = 0;
     private int deceptiveMode = 0;
-    private Future<?> fishAiTask;
-    private boolean thinking;
+    private ScheduledFuture<?> fishAiTask;
 
     // Fish datas
     private final int fishId;
@@ -59,6 +60,7 @@ public class Fishing implements Runnable {
 
     @Override
     public void run() {
+        WorldPartition.checkOwner();
         if (fisher == null) {
             return;
         }
@@ -108,6 +110,7 @@ public class Fishing implements Runnable {
     }
 
     public void changeHp(int hp, int pen) {
+        WorldPartition.checkOwner();
         fishCurHp -= hp;
         if (fishCurHp < 0) {
             fishCurHp = 0;
@@ -123,7 +126,8 @@ public class Fishing implements Runnable {
         }
     }
 
-    public synchronized void doDie(boolean win) {
+    public void doDie(boolean win) {
+        WorldPartition.checkOwner();
         if (fishAiTask != null) {
             fishAiTask.cancel(false);
             fishAiTask = null;
@@ -155,11 +159,6 @@ public class Fishing implements Runnable {
     }
 
     protected void aiTask() {
-        if (thinking) {
-            return;
-        }
-
-        thinking = true;
         time--;
 
         try {
@@ -186,7 +185,6 @@ public class Fishing implements Runnable {
                 stop--;
             }
         } finally {
-            thinking = false;
             final ExFishingHpRegen efhr =
                     new ExFishingHpRegen(fisher, time, fishCurHp, mode, 0, anim, 0, deceptiveMode);
             if (anim != 0) {
@@ -198,15 +196,16 @@ public class Fishing implements Runnable {
     }
 
     public void useReeling(int dmg, int pen) {
+        WorldPartition.checkOwner();
+        if (fisher == null) {
+            return;
+        }
+
         anim = 2;
         if (ClockBridge.random().nextInt(100) > 90) {
             fisher.sendPacket(SystemMessageId.THE_FISH_HAS_RESISTED_YOUR_ATTEMPT_TO_BRING_IT_IN);
             goodUse = 0;
             changeHp(0, pen);
-            return;
-        }
-
-        if (fisher == null) {
             return;
         }
 
@@ -258,15 +257,16 @@ public class Fishing implements Runnable {
     }
 
     public void usePumping(int dmg, int pen) {
+        WorldPartition.checkOwner();
+        if (fisher == null) {
+            return;
+        }
+
         anim = 1;
         if (ClockBridge.random().nextInt(100) > 90) {
             fisher.sendPacket(SystemMessageId.THE_FISH_HAS_RESISTED_YOUR_ATTEMPT_TO_BRING_IT_IN);
             goodUse = 0;
             changeHp(0, pen);
-            return;
-        }
-
-        if (fisher == null) {
             return;
         }
 

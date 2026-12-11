@@ -74,7 +74,7 @@ class FortUpdaterTest {
                 return true;
             });
 
-            WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, 0, FortUpdaterType.PERIODIC_UPDATE).run());
+            WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, FortUpdaterType.PERIODIC_UPDATE).run());
 
             assertThat(actual).containsExactly("fee taken, moving true", "fee paid, moving true");
         }

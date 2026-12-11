@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -47,43 +48,25 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
-import lombok.Getter;
-import lombok.Setter;
 
+@SingleWriter
 public class UCTeam {
     public static final byte NOT_DECIDED = 0;
     public static final byte WIN = 1;
     public static final byte FAIL = 2;
 
-    @Getter
     private final int index;
-
-    @Getter
     private final UCArena baseArena;
-
     protected final int x;
     protected final int y;
     protected final int z;
     private final int npcId;
     private UCTower tower = null;
-
-    @Getter
     private Party party;
-
-    @Getter
     private int killCount;
-
-    @Getter
     private byte status;
-
-    @Setter
     private Party lastParty;
-
-    @Getter
     private int consecutiveWins;
-
-    @Getter
-    @Setter
     private long registerTime;
 
     public UCTeam(int index, UCArena baseArena, int x, int y, int z, int npcId) {
@@ -97,7 +80,43 @@ public class UCTeam {
         setStatus(NOT_DECIDED);
     }
 
+    public int getIndex() {
+        WorldPartition.checkOwner();
+        return index;
+    }
+
+    public Party getParty() {
+        WorldPartition.checkOwner();
+        return party;
+    }
+
+    public int getKillCount() {
+        WorldPartition.checkOwner();
+        return killCount;
+    }
+
+    public byte getStatus() {
+        WorldPartition.checkOwner();
+        return status;
+    }
+
+    public void setLastParty(Party lastParty) {
+        WorldPartition.checkOwner();
+        this.lastParty = lastParty;
+    }
+
+    public long getRegisterTime() {
+        WorldPartition.checkOwner();
+        return registerTime;
+    }
+
+    public void setRegisterTime(long registerTime) {
+        WorldPartition.checkOwner();
+        this.registerTime = registerTime;
+    }
+
     public void increaseConsecutiveWins() {
+        WorldPartition.checkOwner();
         consecutiveWins++;
         if ((consecutiveWins > 1) && (party != null) && (party.getLeader() != null)) {
             UndergroundColiseumManager.getInstance()
@@ -106,6 +125,7 @@ public class UCTeam {
     }
 
     public void spawnTower() {
+        WorldPartition.checkOwner();
         if (tower != null) {
             return;
         }
@@ -120,6 +140,7 @@ public class UCTeam {
     }
 
     public void deleteTower() {
+        WorldPartition.checkOwner();
         if (tower != null) {
             tower.deleteMe();
             tower = null;
@@ -127,6 +148,7 @@ public class UCTeam {
     }
 
     public void onKill(Player player, Player killer) {
+        WorldPartition.checkOwner();
         if ((player == null) || (killer == null) || (getParty() == null)) {
             return;
         }
@@ -143,11 +165,7 @@ public class UCTeam {
         baseArena.broadcastToAll(new ExPVPMatchUserDie(baseArena));
 
         if (player.getUCState() == Player.UC_STATE_POINT) {
-            for (UCPoint point : baseArena.getPoints()) {
-                if (point.checkPlayer(player)) {
-                    break;
-                }
-            }
+            baseArena.leavePoint(player);
         }
 
         if (tower == null) {
@@ -198,10 +216,12 @@ public class UCTeam {
     }
 
     public void increaseKillCount() {
+        WorldPartition.checkOwner();
         killCount++;
     }
 
     public static void resPlayer(Player player) {
+        WorldPartition.checkOwner();
         if (player == null) {
             return;
         }
@@ -213,6 +233,7 @@ public class UCTeam {
     }
 
     public void cleanUp() {
+        WorldPartition.checkOwner();
         if (getParty() != null) {
             getParty().setUCState(null);
             party = null;
@@ -226,6 +247,7 @@ public class UCTeam {
     }
 
     public void computeReward() {
+        WorldPartition.checkOwner();
         if ((lastParty == null) || (lastParty != getOtherTeam().getParty())) {
             final List<UCReward> rewards = baseArena.getRewards();
             double modifier = 1;
@@ -329,6 +351,7 @@ public class UCTeam {
     }
 
     public void setStatus(byte status) {
+        WorldPartition.checkOwner();
         this.status = status;
 
         if (this.status == WIN) {
@@ -357,6 +380,7 @@ public class UCTeam {
     }
 
     public void broadcastToTeam(ServerPacket packet) {
+        WorldPartition.checkOwner();
         final Party party = this.party;
         if (party != null) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -371,14 +395,17 @@ public class UCTeam {
     }
 
     public UCTeam getOtherTeam() {
-        return baseArena.getTeams()[getOtherTeamIndex()];
+        WorldPartition.checkOwner();
+        return baseArena.getTeam(getOtherTeamIndex());
     }
 
     public int getOtherTeamIndex() {
+        WorldPartition.checkOwner();
         return index == 0 ? 1 : 0;
     }
 
     public void setParty(Party party) {
+        WorldPartition.checkOwner();
         final Party oldParty = this.party;
         this.party = party;
         if (oldParty != null) {

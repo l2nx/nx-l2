@@ -19,24 +19,24 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.Collection;
-import java.util.List;
-import lombok.AccessLevel;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author GodKratos, DS
  */
 @Slf4j
+@SingleWriter
 public class OlympiadGameManager implements Runnable {
 
-    @Getter(AccessLevel.PROTECTED)
-    private volatile boolean battleStarted = false;
+    private boolean battleStarted = false;
 
     private final OlympiadGameTask[] tasks;
 
@@ -87,8 +87,14 @@ public class OlympiadGameManager implements Runnable {
         battleStarted = true;
     }
 
+    protected boolean isBattleStarted() {
+        WorldPartition.checkOwner();
+        return battleStarted;
+    }
+
     @Override
     public void run() {
+        WorldPartition.checkOwner();
         if (Olympiad.getInstance().isOlympiadEnd()) {
             return;
         }
@@ -96,59 +102,53 @@ public class OlympiadGameManager implements Runnable {
         if (Olympiad.getInstance().inCompPeriod()) {
             OlympiadGameTask task;
             AbstractOlympiadGame newGame;
-            List<List<Integer>> readyClassed = OlympiadManager.getInstance().hasEnoughRegisteredClassed();
+            final IntList readyClassed = OlympiadManager.getInstance().getReadyClassIds();
             boolean readyNonClassed = OlympiadManager.getInstance().hasEnoughRegisteredNonClassed();
             boolean readyTeams = OlympiadManager.getInstance().hasEnoughRegisteredTeams();
-            if ((readyClassed != null) || readyNonClassed || readyTeams) {
+            if (!readyClassed.isEmpty() || readyNonClassed || readyTeams) {
                 // set up the games queue
                 for (int i = 0; i < tasks.length; i++) {
                     task = tasks[i];
-                    synchronized (task) {
-                        if (!task.isRunning()) {
-                            // Fair arena distribution
-                            // 0,2,4,6,8.. arenas checked for classed or teams first.
-                            if (((readyClassed != null) || readyTeams) && ((i % 2) == 0)) {
-                                // 0,4,8.. arenas checked for teams first
-                                if (readyTeams && ((i % 4) == 0)) {
-                                    newGame = OlympiadGameTeams.createGame(
-                                            i, OlympiadManager.getInstance().getRegisteredTeamsBased());
-                                    if (newGame != null) {
-                                        task.attachGame(newGame);
-                                        continue;
-                                    }
-
-                                    readyTeams = false;
-                                }
-
-                                // if no ready teams found check for classed
-                                if (readyClassed != null) {
-                                    newGame = OlympiadGameClassed.createGame(i, readyClassed);
-                                    if (newGame != null) {
-                                        task.attachGame(newGame);
-                                        continue;
-                                    }
-
-                                    readyClassed = null;
-                                }
-                            }
-
-                            // 1,3,5,7,9.. arenas used for non-classed.
-                            // Also other arenas will be used for non-classed if no classed or teams available.
-                            if (readyNonClassed) {
-                                newGame = OlympiadGameNonClassed.createGame(
-                                        i, OlympiadManager.getInstance().getRegisteredNonClassBased());
+                    if (!task.isRunning()) {
+                        // Fair arena distribution
+                        // 0,2,4,6,8.. arenas checked for classed or teams first.
+                        if ((!readyClassed.isEmpty() || readyTeams) && ((i % 2) == 0)) {
+                            // 0,4,8.. arenas checked for teams first
+                            if (readyTeams && ((i % 4) == 0)) {
+                                newGame = OlympiadGameTeams.createGame(i);
                                 if (newGame != null) {
                                     task.attachGame(newGame);
                                     continue;
                                 }
 
-                                readyNonClassed = false;
+                                readyTeams = false;
                             }
+
+                            // if no ready teams found check for classed
+                            if (!readyClassed.isEmpty()) {
+                                newGame = OlympiadGameClassed.createGame(i, readyClassed);
+                                if (newGame != null) {
+                                    task.attachGame(newGame);
+                                    continue;
+                                }
+                            }
+                        }
+
+                        // 1,3,5,7,9.. arenas used for non-classed.
+                        // Also other arenas will be used for non-classed if no classed or teams available.
+                        if (readyNonClassed) {
+                            newGame = OlympiadGameNonClassed.createGame(i);
+                            if (newGame != null) {
+                                task.attachGame(newGame);
+                                continue;
+                            }
+
+                            readyNonClassed = false;
                         }
                     }
 
                     // Stop generating games if no more participants.
-                    if ((readyClassed == null) && !readyNonClassed && !readyTeams) {
+                    if (readyClassed.isEmpty() && !readyNonClassed && !readyTeams) {
                         break;
                     }
                 }
@@ -163,6 +163,7 @@ public class OlympiadGameManager implements Runnable {
     }
 
     public boolean isAllTasksFinished() {
+        WorldPartition.checkOwner();
         for (OlympiadGameTask task : tasks) {
             if (task.isRunning()) {
                 return false;
@@ -173,14 +174,17 @@ public class OlympiadGameManager implements Runnable {
     }
 
     public OlympiadGameTask getOlympiadTask(int id) {
+        WorldPartition.checkOwner();
         return (id < 0) || (id >= tasks.length) ? null : tasks[id];
     }
 
     public int getNumberOfStadiums() {
+        WorldPartition.checkOwner();
         return tasks.length;
     }
 
     public void notifyCompetitorDamage(Player player, int damage) {
+        WorldPartition.checkOwner();
         if (player == null) {
             return;
         }
@@ -197,6 +201,7 @@ public class OlympiadGameManager implements Runnable {
     }
 
     public static OlympiadGameManager getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

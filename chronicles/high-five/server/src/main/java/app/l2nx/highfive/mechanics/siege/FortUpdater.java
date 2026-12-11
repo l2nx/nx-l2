@@ -19,12 +19,12 @@
  */
 package app.l2nx.highfive.mechanics.siege;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.partition.WorldPartition;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -32,29 +32,26 @@ import lombok.extern.slf4j.Slf4j;
  * @author Vice
  */
 @Slf4j
+@SingleWriter
 public class FortUpdater implements Runnable {
 
     private final Clan clan;
     private final Fort fort;
 
-    @Getter
-    private int runCount;
-
     private final FortUpdaterType updaterType;
 
-    public FortUpdater(Fort fort, Clan clan, int runCount, FortUpdaterType ut) {
+    public FortUpdater(Fort fort, Clan clan, FortUpdaterType ut) {
         this.fort = fort;
         this.clan = clan;
-        this.runCount = runCount;
         updaterType = ut;
     }
 
     @Override
     public void run() {
+        WorldPartition.checkOwner();
         try {
             switch (updaterType) {
                 case PERIODIC_UPDATE: {
-                    runCount++;
                     if ((fort.getOwnerClan() == null) || (fort.getOwnerClan() != clan)) {
                         return;
                     }

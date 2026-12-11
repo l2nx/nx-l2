@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCWaiting;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.List;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -104,8 +105,9 @@ public class UCManager extends Folk {
                     return;
                 }
 
-                if ((arena.getTeams()[0].getParty() != null) || (arena.getTeams()[1].getParty() != null)) {
-                    if ((arena.getTeams()[0].getParty() == party) || (arena.getTeams()[1].getParty() == party)) {
+                if ((arena.getTeam(0).getParty() != null) || (arena.getTeam(1).getParty() != null)) {
+                    if ((arena.getTeam(0).getParty() == party)
+                            || (arena.getTeam(1).getParty() == party)) {
                         html.setFile(player, "data/html/undergroundColiseum/alreadyRegistered.htm");
                         player.sendPacket(html);
                         return;
@@ -148,7 +150,7 @@ public class UCManager extends Folk {
                     return;
                 }
 
-                if (arena.getWaitingList().size() >= 5) {
+                if (arena.getWaitingCount() >= 5) {
                     final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
                     packet.setFile(player, "data/html/undergroundColiseum/arenaFull.htm");
                     player.sendPacket(packet);
@@ -156,12 +158,12 @@ public class UCManager extends Folk {
                 }
 
                 final UCWaiting waiting = new UCWaiting(party, arena);
-                arena.getWaitingList().add(waiting);
+                arena.addWaiting(waiting);
                 waiting.setParty(true);
                 waiting.hasRegisterdNow();
                 html.setFile(player, "data/html/undergroundColiseum/registered.htm");
                 player.sendPacket(html);
-                if ((arena.getWaitingList().size() >= 2) && !arena.isBattleNow()) {
+                if ((arena.getWaitingCount() >= 2) && !arena.isBattleNow()) {
                     arena.runTaskNow();
                 }
             } catch (Exception e) {
@@ -179,7 +181,7 @@ public class UCManager extends Folk {
 
                 waiting.setParty(false);
                 waiting.clean();
-                waiting.getBaseArena().getWaitingList().remove(waiting);
+                waiting.getBaseArena().removeWaiting(waiting);
                 packet.setFile(player, "data/html/undergroundColiseum/registrantionCanceled.htm");
                 player.sendPacket(packet);
             }
@@ -211,12 +213,13 @@ public class UCManager extends Folk {
 
             String list = "";
             int i = 0;
-            final int currentReg = arena.getWaitingList().size();
+            final List<UCWaiting> registered = arena.getWaitingList();
+            final int currentReg = registered.size();
             for (i = 1; i <= 5; i++) {
                 if (i > currentReg) {
                     list += i + ". (Participating Team: Team)<br>";
                 } else {
-                    final Party party = arena.getWaitingList().get(i - 1).getParty();
+                    final Party party = registered.get(i - 1).getParty();
                     if (party == null) {
                         list += i + ". (Participating Team: Team)<br>";
                     } else {

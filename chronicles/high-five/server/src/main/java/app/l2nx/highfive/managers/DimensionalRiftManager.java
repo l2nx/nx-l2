@@ -100,7 +100,7 @@ public class DimensionalRiftManager {
                         spawnDat.setHeading(-1);
                         spawnDat.setRespawnDelay(riftSpawn.delay());
                         SpawnTable.getInstance().addSpawn(spawnDat);
-                        room.getSpawns().add(spawnDat);
+                        room.addSpawn(spawnDat);
                         spawnCount++;
                     } catch (Exception e) {
                         log.warn(

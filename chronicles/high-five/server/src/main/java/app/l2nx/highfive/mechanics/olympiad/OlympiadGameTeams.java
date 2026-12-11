@@ -19,10 +19,9 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
-import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
@@ -32,6 +31,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResu
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +40,7 @@ import lombok.extern.slf4j.Slf4j;
  * @author Pere, DS
  */
 @Slf4j
+@SingleWriter
 public class OlympiadGameTeams extends AbstractOlympiadGame {
     public static final int MAX_TEAM_SIZE = 3;
 
@@ -86,88 +87,14 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
         }
     }
 
-    protected static Participant[][] createListOfParticipants(List<List<Integer>> list) {
-        if ((list == null) || list.isEmpty() || (list.size() < 2)) {
-            return null;
-        }
-
-        List<Integer> teamOne = null;
-        List<Integer> teamTwo = null;
-        Player player;
-        final List<Player> teamOnePlayers = new ArrayList<>(MAX_TEAM_SIZE);
-        final List<Player> teamTwoPlayers = new ArrayList<>(MAX_TEAM_SIZE);
-
-        while (list.size() > 1) {
-            teamOne = list.remove(ClockBridge.random().nextInt(list.size()));
-
-            if ((teamOne == null) || teamOne.isEmpty()) {
-                continue;
-            }
-
-            for (int objectId : teamOne) {
-                player = World.getPlayer(objectId);
-                if ((player == null) || !player.isOnline()) {
-                    teamOnePlayers.clear();
-                    break;
-                }
-
-                teamOnePlayers.add(player);
-            }
-
-            if (teamOnePlayers.isEmpty()) {
-                continue;
-            }
-
-            teamTwo = list.remove(ClockBridge.random().nextInt(list.size()));
-            if ((teamTwo == null) || teamTwo.isEmpty()) {
-                list.add(teamOne);
-                teamOnePlayers.clear();
-                continue;
-            }
-
-            for (int objectId : teamTwo) {
-                player = World.getPlayer(objectId);
-                if ((player == null) || !player.isOnline()) {
-                    teamTwoPlayers.clear();
-                    break;
-                }
-
-                teamTwoPlayers.add(player);
-            }
-
-            if (teamTwoPlayers.isEmpty()) {
-                list.add(teamOne);
-                teamOnePlayers.clear();
-                continue;
-            }
-
-            final Participant[] t1 = new Participant[teamOnePlayers.size()];
-            final Participant[] t2 = new Participant[teamTwoPlayers.size()];
-            final Participant[][] result = new Participant[2][];
-
-            for (int i = 0; i < t1.length; i++) {
-                t1[i] = new Participant(teamOnePlayers.get(i), 1);
-            }
-
-            for (int i = 0; i < t2.length; i++) {
-                t2[i] = new Participant(teamTwoPlayers.get(i), 2);
-            }
-
-            result[0] = t1;
-            result[1] = t2;
-            return result;
-        }
-
-        return null;
-    }
-
-    protected static OlympiadGameTeams createGame(int id, List<List<Integer>> list) {
-        final Participant[][] teams = createListOfParticipants(list);
+    protected static OlympiadGameTeams createGame(int id) {
+        final Participant[][] teams = OlympiadManager.getInstance().takeTeamOpponents();
         return teams == null ? null : new OlympiadGameTeams(id, teams[0], teams[1]);
     }
 
     @Override
     public CompetitionType getType() {
+        WorldPartition.checkOwner();
         return CompetitionType.TEAMS;
     }
 
@@ -188,6 +115,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public boolean containsParticipant(int playerId) {
+        WorldPartition.checkOwner();
         for (int i = teamOneSize; --i >= 0; ) {
             if (teamOne[i].getObjectId() == playerId) {
                 return true;
@@ -205,6 +133,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public void sendOlympiadInfo(Creature creature) {
+        WorldPartition.checkOwner();
         for (int i = 0; i < MAX_TEAM_SIZE; i++) {
             creature.sendPacket(new ExOlympiadUserInfo(teamOne[i]));
         }
@@ -216,6 +145,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public void broadcastOlympiadInfo(OlympiadStadiumZone stadium) {
+        WorldPartition.checkOwner();
         for (int i = 0; i < MAX_TEAM_SIZE; i++) {
             stadium.broadcastPacket(new ExOlympiadUserInfo(teamOne[i]));
         }
@@ -968,11 +898,13 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public String[] getPlayerNames() {
+        WorldPartition.checkOwner();
         return new String[] {teamOne[0].getName(), teamTwo[0].getName()};
     }
 
     @Override
     public boolean checkDefaulted() {
+        WorldPartition.checkOwner();
         try {
             SystemMessage reason = null;
             Participant par;
@@ -1019,6 +951,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public void resetDamage() {
+        WorldPartition.checkOwner();
         damageT1 = 0;
         damageT2 = 0;
     }

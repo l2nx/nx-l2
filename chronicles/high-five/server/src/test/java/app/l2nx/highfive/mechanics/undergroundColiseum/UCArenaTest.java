@@ -5,6 +5,7 @@
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -75,16 +76,19 @@ class UCArenaTest {
                 .when(member)
                 .sendPacket(any(ServerPacket.class));
 
-        arena = new UCArena(1, CURATOR, 1, 85);
         final List<Player> leaders = List.of(member, player());
-        for (int i = 0; i < 2; i++) {
-            final UCTeam team = new UCTeam(i, arena, 0, 0, 0, TOWER);
-            team.setParty(party(leaders.get(i)));
-            arena.setUCTeam(i, team);
-        }
-        for (int i = 0; i < 4; i++) {
-            arena.setUCPoint(i, new UCPoint(List.of(), new Location(0, 0, 0)));
-        }
+        arena = WorldLoopExtension.callInPass(() -> {
+            final UCArena created = new UCArena(1, CURATOR, 1, 85);
+            for (int i = 0; i < 2; i++) {
+                final UCTeam team = new UCTeam(i, created, 0, 0, 0, TOWER);
+                team.setParty(party(leaders.get(i)));
+                created.setUCTeam(i, team);
+            }
+            for (int i = 0; i < 4; i++) {
+                created.setUCPoint(i, new UCPoint(List.of(), new Location(0, 0, 0)));
+            }
+            return created;
+        });
     }
 
     @AfterEach
@@ -128,7 +132,7 @@ class UCArenaTest {
                                             .getId(),
                                     5000,
                                     List.of()));
-            assertThat(arena.isBattleNow()).isFalse();
+            assertThat(WorldLoopExtension.callInPass(arena::isBattleNow)).isFalse();
         }
 
         @Test
@@ -144,7 +148,7 @@ class UCArenaTest {
 
             assertThat(shownAt).containsExactly(0L, 30_000L);
             assertThat(world.timers(TimeBase.GAME).size()).isEqualTo(idleTimers);
-            assertThat(arena.isBattleNow()).isFalse();
+            assertThat(WorldLoopExtension.callInPass(arena::isBattleNow)).isFalse();
         }
     }
 
@@ -167,6 +171,16 @@ class UCArenaTest {
 
             verify(member).teleToLocation(TeleportWhereType.TOWN);
             verify(member.getVariables(), never()).remove(PlayerVariables.RESTORE_LOCATION);
+        }
+    }
+
+    @Nested
+    class GetWaitingList {
+        @Test
+        void getWaitingList_shouldBeReadOnly() {
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(
+                            () -> arena.getWaitingList().add(mock(UCWaiting.class))))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 

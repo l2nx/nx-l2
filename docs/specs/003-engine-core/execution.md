@@ -520,9 +520,8 @@ both, so `synchronized` has one tool. The annotation is not `@Inherited` and eve
 itself, so one more ArchUnit rule requires it on every class that extends or implements an annotated type; otherwise
 the overrides of an unannotated subclass (a script `extends Monster`) would write the state of their parent
 unchecked. The subclasses that stay unannotated by design are an explicit list in the rules, pinned by size, that
-only shrinks: the templates (`CreatureTemplate`, `ItemTemplate` and their subclasses), static data whose inherited
-listener API keeps the check of `ListenersContainer`, and `Olympiad`, a global manager of
-[#161](https://github.com/l2nx/nx-l2/issues/161). Every rule selects by the annotation and passes an empty selection,
+only shrinks: the templates (`CreatureTemplate`, `ItemTemplate` and their subclasses), and static data whose
+inherited listener API keeps the check of `ListenersContainer`. Every rule selects by the annotation and passes an empty selection,
 so a test pins the number of annotated types: a removed annotation, which would take a class out of both checks
 silently, fails the build, and a change that annotates or deletes a class updates the pin with it.
 
@@ -643,6 +642,24 @@ are static data tables, and the Seed of Infinity, town, PC café and server rest
 checks this part adds sit on per-action paths, not per tick (an item and its id per created item, the event drops per
 kill, a quest lookup per quest event, the script walk per login), one owner compare each next to an allocation and a
 registry insert, so this part has no JMH A/B either.
+
+**Mechanics (D5).** The olympiad (olympiad, its manager, game manager, game tasks, games and participants, heroes, the
+announcer), the sieges (castle and fort sieges, siege clans, combat flags, territory wards, tower spawns, the fort
+updater, manor seed production and crop procure), Seven Signs and its festival, the dimensional rift and its rooms,
+fishing, petitions, Kratei's Cube and the coliseum arenas, teams and points are single writers, the types the frozen
+gate could not see included. Records, immutable values (fish, rods, spawn holders) and timer tasks that only call their
+outer class stay unannotated. Their saves already ran on the loop; only the manor save hands rows to the write-behind,
+so it takes value records built on the loop instead of the live seed and crop objects. Collections leave as read-only
+copies; callers that changed them through a getter count, add or remove through the type, and olympiad pairing takes its
+opponents from the manager instead of editing its waiting lists. Walks that call outside code go over a scratch
+snapshot. The captcha image generator holds no state and runs on `BackgroundTasks` as a pure function. The festival
+cycle is restored with the Seven Signs data instead of read in the constructor, where it was 0 until the next period
+change. The olympiad registration window counts the waiting players of the class games, where it counted their classes.
+Hot paths pay owner compares, no allocation: every regeneration reads the festival state and, in a siege zone, the
+clan's first flag instead of a copy of its flags; an olympiad hit and a coliseum kill pay a few compares; a Kratei's
+Cube kill builds one ranking map for its packet instead of two copies and a stream. A compare against the current thread
+costs nanoseconds next to the regeneration period of seconds, so this part has no JMH A/B. The clan hall siege engine
+already drops its concurrent map; it and its conquerable hall scripts become single writers with the scripts of D5.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

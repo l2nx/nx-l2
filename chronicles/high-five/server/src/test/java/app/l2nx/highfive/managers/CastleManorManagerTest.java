@@ -24,12 +24,12 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleManorRepository;
+import app.l2nx.highfive.repository.residence.model.ManorProcurement;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.File;
 import java.io.StringReader;
@@ -86,7 +86,7 @@ class CastleManorManagerTest {
         when(repository.findProcurements(anyInt(), anyBoolean())).thenReturn(List.of());
         // Six of the ten crops the castle procures were sold: the clan gets them, the treasury the price of four.
         when(repository.findProcurements(CASTLE_ID, false))
-                .thenReturn(List.of(new CropProcure(CROP_ID, 4, 1, 10, 100)));
+                .thenReturn(List.of(new ManorProcurement(CROP_ID, 4, 10, 100, 1)));
 
         allowManor = GeneralConfig.ALLOW_MANOR;
         GeneralConfig.ALLOW_MANOR = true;
@@ -225,9 +225,9 @@ class CastleManorManagerTest {
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
-            final ArgumentCaptor<List<CropProcure>> procure = ArgumentCaptor.captor();
+            final ArgumentCaptor<List<ManorProcurement>> procure = ArgumentCaptor.captor();
             verify(repository).replaceCastle(eq(CASTLE_ID), any(), any(), procure.capture(), any());
-            assertThat(procure.getValue()).extracting(CropProcure::getAmount).containsExactly(4L);
+            assertThat(procure.getValue()).extracting(ManorProcurement::amount).containsExactly(4L);
         }
     }
 

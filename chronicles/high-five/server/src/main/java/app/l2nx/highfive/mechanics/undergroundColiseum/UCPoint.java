@@ -22,21 +22,19 @@
  */
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.Getter;
 
+@SingleWriter
 public class UCPoint {
-    @Getter
     private final Location location;
-
     private final List<Door> doors;
-
-    @Getter
     private final List<Player> players = new ArrayList<>();
 
     public UCPoint(List<Door> doors, Location loc) {
@@ -44,7 +42,13 @@ public class UCPoint {
         location = loc;
     }
 
+    public void clearPlayers() {
+        WorldPartition.checkOwner();
+        players.clear();
+    }
+
     public void teleportPlayer(Player player) {
+        WorldPartition.checkOwner();
         if (player == null) {
             return;
         }
@@ -64,6 +68,7 @@ public class UCPoint {
     }
 
     public void actionDoors(boolean open) {
+        WorldPartition.checkOwner();
         if (doors.isEmpty()) {
             return;
         }
@@ -78,6 +83,7 @@ public class UCPoint {
     }
 
     public boolean checkPlayer(Player player) {
+        WorldPartition.checkOwner();
         if (players.contains(player)) {
             actionDoors(true);
             for (Player pl : players) {

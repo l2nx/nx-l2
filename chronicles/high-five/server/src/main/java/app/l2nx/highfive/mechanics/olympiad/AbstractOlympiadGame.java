@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
@@ -44,8 +45,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +55,7 @@ import org.slf4j.LoggerFactory;
  * @author godson, GodKratos, Pere, DS
  */
 @Slf4j
+@SingleWriter
 public abstract class AbstractOlympiadGame {
 
     private static final Logger OLYMPIAD_LOG = LoggerFactory.getLogger("olympiad");
@@ -70,14 +72,17 @@ public abstract class AbstractOlympiadGame {
 
     protected long startTime = 0;
 
-    @Getter
     protected boolean aborted = false;
 
-    @Getter
     protected final int stadiumId;
 
     protected AbstractOlympiadGame(int id) {
         stadiumId = id;
+    }
+
+    public int getStadiumId() {
+        WorldPartition.checkOwner();
+        return stadiumId;
     }
 
     protected boolean makeCompetitionStart() {
@@ -408,6 +413,7 @@ public abstract class AbstractOlympiadGame {
     }
 
     public static void rewardParticipant(Player player, int[][] reward) {
+        WorldPartition.checkOwner();
         if ((player == null) || !player.isOnline() || (reward == null)) {
             return;
         }

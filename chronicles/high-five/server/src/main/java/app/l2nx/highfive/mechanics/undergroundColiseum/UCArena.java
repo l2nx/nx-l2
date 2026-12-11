@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.data.SpawnTable;
@@ -40,43 +41,25 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 
+@SingleWriter
 public class UCArena {
     private static final long MINUTES_IN_MILISECONDS = 10 * 60000;
     private static final int[] COUNTDOWN_SECONDS = {60, 30, 10, 5, 4, 3, 2, 1};
 
-    @Getter
     private final int id;
-
-    @Getter
     private final int minLevel;
-
-    @Getter
     private final int maxLevel;
-
-    @Getter
     private final UCPoint[] points = new UCPoint[4];
-
-    @Getter
     private final UCTeam[] teams = new UCTeam[2];
-
-    @Getter
     private Npc manager = null;
-
     private ScheduledFuture<?> taskFuture = null;
-
-    @Getter
-    private final List<UCWaiting> waitingList = new CopyOnWriteArrayList<>();
-
-    @Getter
+    private final List<UCWaiting> waitingList = new ArrayList<>();
     private final List<UCReward> rewards = new ArrayList<>();
-
-    @Getter
     private boolean battleNow = false;
 
     public UCArena(int id, int curator, int minLevel, int maxLevel) {
@@ -91,7 +74,82 @@ public class UCArena {
         rewards.clear();
     }
 
+    public int getId() {
+        WorldPartition.checkOwner();
+        return id;
+    }
+
+    public int getMinLevel() {
+        WorldPartition.checkOwner();
+        return minLevel;
+    }
+
+    public int getMaxLevel() {
+        WorldPartition.checkOwner();
+        return maxLevel;
+    }
+
+    public UCPoint[] getPoints() {
+        WorldPartition.checkOwner();
+        return points.clone();
+    }
+
+    public UCTeam[] getTeams() {
+        WorldPartition.checkOwner();
+        return teams.clone();
+    }
+
+    public void leavePoint(Player player) {
+        WorldPartition.checkOwner();
+        for (UCPoint point : points) {
+            if (point.checkPlayer(player)) {
+                return;
+            }
+        }
+    }
+
+    public UCTeam getTeam(int index) {
+        WorldPartition.checkOwner();
+        return teams[index];
+    }
+
+    public Npc getManager() {
+        WorldPartition.checkOwner();
+        return manager;
+    }
+
+    public List<UCWaiting> getWaitingList() {
+        WorldPartition.checkOwner();
+        return List.copyOf(waitingList);
+    }
+
+    public int getWaitingCount() {
+        WorldPartition.checkOwner();
+        return waitingList.size();
+    }
+
+    public void addWaiting(UCWaiting waiting) {
+        WorldPartition.checkOwner();
+        waitingList.add(waiting);
+    }
+
+    public void removeWaiting(UCWaiting waiting) {
+        WorldPartition.checkOwner();
+        waitingList.remove(waiting);
+    }
+
+    public List<UCReward> getRewards() {
+        WorldPartition.checkOwner();
+        return Collections.unmodifiableList(rewards);
+    }
+
+    public boolean isBattleNow() {
+        WorldPartition.checkOwner();
+        return battleNow;
+    }
+
     public void setUCPoint(int index, UCPoint point) {
+        WorldPartition.checkOwner();
         if (index > 4) {
             return;
         }
@@ -100,6 +158,7 @@ public class UCArena {
     }
 
     public void setUCTeam(int index, UCTeam team) {
+        WorldPartition.checkOwner();
         if (index > 2) {
             return;
         }
@@ -108,6 +167,7 @@ public class UCArena {
     }
 
     public void switchStatus(boolean start) {
+        WorldPartition.checkOwner();
         if ((taskFuture == null) && start) {
             runNewTask(false);
         } else {
@@ -118,13 +178,13 @@ public class UCArena {
 
             generateWinner();
             removeTeams();
-            for (UCTeam team : getTeams()) {
+            for (UCTeam team : teams) {
                 team.cleanUp();
             }
 
-            for (UCPoint point : getPoints()) {
+            for (UCPoint point : points) {
                 point.actionDoors(false);
-                point.getPlayers().clear();
+                point.clearPlayers();
             }
 
             battleNow = false;
@@ -132,11 +192,13 @@ public class UCArena {
     }
 
     public void runNewTask(boolean isFullTime) {
+        WorldPartition.checkOwner();
         final long time = isFullTime ? MINUTES_IN_MILISECONDS : MINUTES_IN_MILISECONDS - 60000L;
         taskFuture = WorldPartition.loop().schedule(new UCRunningTask(this), time, TimeUnit.MILLISECONDS);
     }
 
     public void runTaskNow() {
+        WorldPartition.checkOwner();
         if (taskFuture != null) {
             taskFuture.cancel(true);
             taskFuture = null;
@@ -146,6 +208,7 @@ public class UCArena {
     }
 
     public void generateWinner() {
+        WorldPartition.checkOwner();
         final UCTeam blueTeam = teams[0];
         final UCTeam redTeam = teams[1];
         UCTeam winnerTeam = null;
@@ -193,7 +256,8 @@ public class UCArena {
     }
 
     public void broadcastToAll(ServerPacket packet) {
-        for (UCTeam team : getTeams()) {
+        WorldPartition.checkOwner();
+        for (UCTeam team : teams) {
             final Party party = team.getParty();
             if (party != null) {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -209,6 +273,7 @@ public class UCArena {
     }
 
     public void prepareStart() {
+        WorldPartition.checkOwner();
         battleNow = true;
         countdown(0);
     }
@@ -278,14 +343,15 @@ public class UCArena {
     }
 
     public void splitMembersAndTeleport() {
-        final UCPoint[] positions = getPoints();
+        WorldPartition.checkOwner();
+        final UCPoint[] positions = points;
         for (UCPoint point : positions) {
-            point.getPlayers().clear();
+            point.clearPlayers();
         }
 
         broadcastRecord(ExPVPMatchRecord.START, 0);
 
-        for (UCTeam team : getTeams()) {
+        for (UCTeam team : teams) {
             final Party party = team.getParty();
             if (party != null) {
                 int i = 0;
@@ -309,9 +375,10 @@ public class UCArena {
     }
 
     public void broadcastRecord(int type, int teamType) {
+        WorldPartition.checkOwner();
         final ExPVPMatchRecord packet = new ExPVPMatchRecord(type, teamType, this);
         final ExPVPMatchUserDie packet2 = type == ExPVPMatchRecord.UPDATE ? new ExPVPMatchUserDie(this) : null;
-        for (UCTeam team : getTeams()) {
+        for (UCTeam team : teams) {
             final Party party = team.getParty();
             if (party != null) {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -330,6 +397,7 @@ public class UCArena {
     }
 
     public void startFight() {
+        WorldPartition.checkOwner();
         for (UCTeam team : teams) {
             team.spawnTower();
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -344,6 +412,7 @@ public class UCArena {
     }
 
     public void removeTeams() {
+        WorldPartition.checkOwner();
         for (UCTeam team : teams) {
             if (team.getParty() != null) {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -381,10 +450,12 @@ public class UCArena {
     }
 
     public void setIsBattleNow(boolean value) {
+        WorldPartition.checkOwner();
         battleNow = value;
     }
 
     public void setReward(UCReward ucReward) {
+        WorldPartition.checkOwner();
         rewards.add(ucReward);
     }
 }

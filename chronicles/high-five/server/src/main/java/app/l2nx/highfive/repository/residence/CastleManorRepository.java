@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.repository.residence;
 
-import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
-import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
+import app.l2nx.highfive.repository.residence.model.ManorProcurement;
+import app.l2nx.highfive.repository.residence.model.ManorProduction;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -48,40 +48,40 @@ public class CastleManorRepository {
     private final JdbcClient jdbcClient;
     private final JdbcTemplate jdbcTemplate;
 
-    public List<SeedProduction> findProductions(int castleId, boolean nextPeriod) {
+    public List<ManorProduction> findProductions(int castleId, boolean nextPeriod) {
         return jdbcClient
                 .sql(SELECT_PRODUCTIONS)
                 .param(castleId)
                 .param(nextPeriod)
-                .query((rs, rowNum) -> new SeedProduction(
+                .query((rs, rowNum) -> new ManorProduction(
                         rs.getInt("seed_item_template_id"),
                         rs.getLong("amount"),
-                        rs.getLong("price"),
-                        rs.getLong("start_amount")))
+                        rs.getLong("start_amount"),
+                        rs.getLong("price")))
                 .list();
     }
 
-    public List<CropProcure> findProcurements(int castleId, boolean nextPeriod) {
+    public List<ManorProcurement> findProcurements(int castleId, boolean nextPeriod) {
         return jdbcClient
                 .sql(SELECT_PROCUREMENTS)
                 .param(castleId)
                 .param(nextPeriod)
-                .query((rs, rowNum) -> new CropProcure(
+                .query((rs, rowNum) -> new ManorProcurement(
                         rs.getInt("crop_item_template_id"),
                         rs.getLong("amount"),
-                        rs.getInt("reward_type"),
                         rs.getLong("start_amount"),
-                        rs.getLong("price")))
+                        rs.getLong("price"),
+                        rs.getInt("reward_type")))
                 .list();
     }
 
     @Transactional
     public void replaceCastle(
             int castleId,
-            Collection<SeedProduction> production,
-            Collection<SeedProduction> productionNext,
-            Collection<CropProcure> procure,
-            Collection<CropProcure> procureNext) {
+            Collection<ManorProduction> production,
+            Collection<ManorProduction> productionNext,
+            Collection<ManorProcurement> procure,
+            Collection<ManorProcurement> procureNext) {
         jdbcClient.sql(DELETE_PRODUCTIONS_BY_CASTLE).param(castleId).update();
         jdbcClient.sql(DELETE_PROCUREMENTS_BY_CASTLE).param(castleId).update();
         insertProductions(castleId, false, production);
@@ -90,33 +90,33 @@ public class CastleManorRepository {
         insertProcurements(castleId, true, procureNext);
     }
 
-    private void insertProductions(int castleId, boolean nextPeriod, Collection<SeedProduction> productions) {
+    private void insertProductions(int castleId, boolean nextPeriod, Collection<ManorProduction> productions) {
         final List<Object[]> rows = new ArrayList<>(productions.size());
-        for (SeedProduction production : productions) {
+        for (ManorProduction production : productions) {
             rows.add(new Object[] {
                 castleId,
-                production.getId(),
+                production.seedId(),
                 nextPeriod,
-                production.getAmount(),
-                production.getStartAmount(),
-                production.getPrice()
+                production.amount(),
+                production.startAmount(),
+                production.price()
             });
         }
 
         jdbcTemplate.batchUpdate(INSERT_PRODUCTION, rows);
     }
 
-    private void insertProcurements(int castleId, boolean nextPeriod, Collection<CropProcure> procurements) {
+    private void insertProcurements(int castleId, boolean nextPeriod, Collection<ManorProcurement> procurements) {
         final List<Object[]> rows = new ArrayList<>(procurements.size());
-        for (CropProcure procurement : procurements) {
+        for (ManorProcurement procurement : procurements) {
             rows.add(new Object[] {
                 castleId,
-                procurement.getId(),
+                procurement.cropId(),
                 nextPeriod,
-                procurement.getAmount(),
-                procurement.getStartAmount(),
-                procurement.getPrice(),
-                procurement.getReward()
+                procurement.amount(),
+                procurement.startAmount(),
+                procurement.price(),
+                procurement.rewardType()
             });
         }
 

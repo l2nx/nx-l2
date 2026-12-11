@@ -5,6 +5,7 @@
 package app.l2nx.highfive.mechanics.olympiad;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -114,6 +115,16 @@ class HeroTest {
             final ArgumentCaptor<List<Integer>> templates = ArgumentCaptor.captor();
             verify(worldMail).purgeItemTemplates(templates.capture());
             assertThat(templates.getValue()).contains(6842, 6611, 9390);
+        }
+    }
+
+    @Nested
+    class GetHeroes {
+        @Test
+        void getHeroes_shouldBeReadOnly() {
+            assertThatThrownBy(() ->
+                            WorldLoopExtension.runInPass(() -> hero.getHeroes().put(CHARACTER_ID, new StatSet())))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 }

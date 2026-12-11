@@ -109,11 +109,11 @@ class DimensionalRiftTest {
         @Test
         void killRift_shouldEmptyTheRoom_whenRiftIsInARoom() {
             final DimensionalRift rift = enter();
-            assertThat(room.isPartyInside()).isTrue();
+            assertThat(WorldLoopExtension.callInPass(room::isPartyInside)).isTrue();
 
             WorldLoopExtension.runInPass(rift::killRift);
 
-            assertThat(room.isPartyInside()).isFalse();
+            assertThat(WorldLoopExtension.callInPass(room::isPartyInside)).isFalse();
         }
     }
 
@@ -137,7 +137,7 @@ class DimensionalRiftTest {
 
             WorldLoopExtension.passAfter(Duration.ofSeconds(JUMP_MAX_SECONDS - JUMP_MIN_SECONDS + 1));
             assertThat(endedInLoop).containsExactly(true);
-            assertThat(room.isPartyInside()).isFalse();
+            assertThat(WorldLoopExtension.callInPass(room::isPartyInside)).isFalse();
         }
     }
 

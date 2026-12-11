@@ -19,47 +19,34 @@
  */
 package app.l2nx.highfive.mechanics.sevensigns;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.awt.Polygon;
 import java.awt.Shape;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * Dimensional Rift Room.
  * @author xban1x
  */
+@SingleWriter
 public class DimensionalRiftRoom {
-    @Getter
     private final byte type;
-
-    @Getter
     private final byte room;
-
     private final int xMin;
     private final int xMax;
     private final int yMin;
     private final int yMax;
     private final int zMin;
     private final int zMax;
-
-    @Getter
     private final Location teleportCoorinates;
-
     private final Shape s;
-
-    @Getter
     private final boolean bossRoom;
-
-    @Getter
     private final List<Spawn> spawns = new ArrayList<>();
-
-    @Getter
-    @Setter
     private boolean partyInside = false;
 
     public DimensionalRiftRoom(
@@ -88,19 +75,58 @@ public class DimensionalRiftRoom {
         s = new Polygon(new int[] {xMin, xMax, xMax, xMin}, new int[] {yMin, yMin, yMax, yMax}, 4);
     }
 
+    public byte getType() {
+        WorldPartition.checkOwner();
+        return type;
+    }
+
+    public byte getRoom() {
+        WorldPartition.checkOwner();
+        return room;
+    }
+
+    public Location getTeleportCoorinates() {
+        WorldPartition.checkOwner();
+        return teleportCoorinates;
+    }
+
+    public boolean isBossRoom() {
+        WorldPartition.checkOwner();
+        return bossRoom;
+    }
+
+    public boolean isPartyInside() {
+        WorldPartition.checkOwner();
+        return partyInside;
+    }
+
+    public void setPartyInside(boolean partyInside) {
+        WorldPartition.checkOwner();
+        this.partyInside = partyInside;
+    }
+
+    public void addSpawn(Spawn spawn) {
+        WorldPartition.checkOwner();
+        spawns.add(spawn);
+    }
+
     public int getRandomX() {
+        WorldPartition.checkOwner();
         return xMin < xMax ? ClockBridge.random().nextInt(xMin, xMax + 1) : xMin;
     }
 
     public int getRandomY() {
+        WorldPartition.checkOwner();
         return yMin < yMax ? ClockBridge.random().nextInt(yMin, yMax + 1) : yMin;
     }
 
     public boolean checkIfInZone(int x, int y, int z) {
+        WorldPartition.checkOwner();
         return s.contains(x, y) && (z >= zMin) && (z <= zMax);
     }
 
     public void spawn() {
+        WorldPartition.checkOwner();
         for (Spawn spawn : spawns) {
             spawn.doSpawn(false);
             spawn.startRespawn();
@@ -108,6 +134,7 @@ public class DimensionalRiftRoom {
     }
 
     public DimensionalRiftRoom unspawn() {
+        WorldPartition.checkOwner();
         for (Spawn spawn : spawns) {
             spawn.stopRespawn();
             if (spawn.getLastSpawn() != null) {

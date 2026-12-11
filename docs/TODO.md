@@ -136,3 +136,4 @@ lists what is open.
 - [#241](https://github.com/l2nx/nx-l2/issues/241) IP ban check on connection accept reads PunishmentManager off the world loop
 - [#242](https://github.com/l2nx/nx-l2/issues/242) PC cafe points reward task is scheduled again on every call and never cancelled
 - [#243](https://github.com/l2nx/nx-l2/issues/243) Siege guards spawn twice when the castle guards are spawned again before an unspawn
+- [#244](https://github.com/l2nx/nx-l2/issues/244) Admin Mammon commands use the Seven Signs period of server start

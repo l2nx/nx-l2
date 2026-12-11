@@ -35,6 +35,7 @@ import app.l2nx.highfive.data.xml.KarmaLossData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
@@ -453,10 +454,8 @@ public class Formulas {
         }
 
         final SiegeClan siegeClan = siege.getAttackerClan(clan.getId());
-        if ((siegeClan == null)
-                || siegeClan.getFlag().isEmpty()
-                || !LocationUtil.checkIfInRange(
-                        200, player, siegeClan.getFlag().stream().findFirst().get(), true)) {
+        final Npc flag = siegeClan == null ? null : siegeClan.getFirstFlag();
+        if ((flag == null) || !LocationUtil.checkIfInRange(200, player, flag, true)) {
             return 0;
         }
 

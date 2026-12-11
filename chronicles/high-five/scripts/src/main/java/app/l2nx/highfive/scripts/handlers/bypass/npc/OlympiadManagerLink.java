@@ -36,7 +36,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
-import java.util.Collection;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -132,24 +131,11 @@ public class OlympiadManagerLink implements IBypassHandler {
                     }
                     case 2: // show waiting list | TODO: cleanup (not used anymore)
                     {
-                        final int nonClassed = app.l2nx.highfive.mechanics.olympiad.OlympiadManager.getInstance()
-                                .getRegisteredNonClassBased()
-                                .size();
-                        final int teams = app.l2nx.highfive.mechanics.olympiad.OlympiadManager.getInstance()
-                                .getRegisteredTeamsBased()
-                                .size();
-                        final Collection<List<Integer>> allClassed =
-                                app.l2nx.highfive.mechanics.olympiad.OlympiadManager.getInstance()
-                                        .getRegisteredClassBased()
-                                        .values();
-                        int classed = 0;
-                        if (!allClassed.isEmpty()) {
-                            for (List<Integer> cls : allClassed) {
-                                if (cls != null) {
-                                    classed += cls.size();
-                                }
-                            }
-                        }
+                        final app.l2nx.highfive.mechanics.olympiad.OlympiadManager registrations =
+                                app.l2nx.highfive.mechanics.olympiad.OlympiadManager.getInstance();
+                        final int nonClassed = registrations.getRegisteredNonClassedCount();
+                        final int teams = registrations.getRegisteredTeamCount();
+                        final int classed = registrations.getRegisteredClassedCount();
 
                         html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_registered.htm");
                         if (OlympiadConfig.OLYMPIAD_REG_DISPLAY > 0) {

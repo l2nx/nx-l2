@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.mechanics.sevensigns;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.Location;
@@ -36,18 +37,17 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Future;
+import java.util.Set;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 
 /**
  * @author kombat, BazookaRpm
  */
+@SingleWriter
 public class DimensionalRift {
-    @Getter
     protected byte type;
 
     protected Party party;
@@ -55,18 +55,14 @@ public class DimensionalRift {
     private static final long FIVE_SECONDS = 5000;
     protected byte currentJump = 1; // Initialize to 1 to count the initial room.
 
-    private Future<?> teleporterTask;
-    private Future<?> spawnTask;
-    private Future<?> earthQuakeTask;
+    private ScheduledFuture<?> teleporterTask;
+    private ScheduledFuture<?> spawnTask;
+    private ScheduledFuture<?> earthQuakeTask;
 
-    @Getter
     protected byte currentRoom = -1;
 
-    @Getter
-    protected Collection<Player> deadMemberList = ConcurrentHashMap.newKeySet();
-
-    @Getter
-    protected Collection<Player> revivedAtWaitingRoom = ConcurrentHashMap.newKeySet();
+    private final Set<Player> deadMemberList = new LinkedHashSet<>();
+    private final Set<Player> revivedAtWaitingRoom = new LinkedHashSet<>();
 
     private boolean bossRoom = false;
 
@@ -100,6 +96,21 @@ public class DimensionalRift {
 
         createSpawnTimer(currentRoom);
         createTeleporterTimer(true);
+    }
+
+    public byte getType() {
+        WorldPartition.checkOwner();
+        return type;
+    }
+
+    public byte getCurrentRoom() {
+        WorldPartition.checkOwner();
+        return currentRoom;
+    }
+
+    public boolean isRevivedAtWaitingRoom(Player player) {
+        WorldPartition.checkOwner();
+        return revivedAtWaitingRoom.contains(player);
     }
 
     protected void createTeleporterTimer(boolean reasonTP) {
@@ -176,6 +187,7 @@ public class DimensionalRift {
     }
 
     public void createSpawnTimer(byte room) {
+        WorldPartition.checkOwner();
         cancel(spawnTask);
         spawnTask = WorldPartition.loop()
                 .schedule(
@@ -198,17 +210,19 @@ public class DimensionalRift {
         cancel(earthQuakeTask);
     }
 
-    private static void cancel(Future<?> task) {
+    private static void cancel(ScheduledFuture<?> task) {
         if (task != null) {
             task.cancel(false);
         }
     }
 
     public void partyMemberInvited() {
+        WorldPartition.checkOwner();
         createTeleporterTimer(false);
     }
 
     public void partyMemberExited(Player player) {
+        WorldPartition.checkOwner();
         deadMemberList.remove(player);
 
         revivedAtWaitingRoom.remove(player);
@@ -226,6 +240,7 @@ public class DimensionalRift {
     }
 
     public void manualTeleport(Player player, Npc npc) {
+        WorldPartition.checkOwner();
         final Party party = player.getParty();
         if ((party == null) || !party.isInDimensionalRift()) {
             return;
@@ -268,6 +283,7 @@ public class DimensionalRift {
     }
 
     public void manualExitRift(Player player, Npc npc) {
+        WorldPartition.checkOwner();
         final Party party = player.getParty();
         if ((party == null) || !party.isInDimensionalRift()) {
             return;
@@ -326,6 +342,7 @@ public class DimensionalRift {
     }
 
     public void killRift() {
+        WorldPartition.checkOwner();
         completedRooms.clear();
 
         if (party != null) {
@@ -333,8 +350,8 @@ public class DimensionalRift {
         }
 
         party = null;
-        revivedAtWaitingRoom = null;
-        deadMemberList = null;
+        revivedAtWaitingRoom.clear();
+        deadMemberList.clear();
 
         cancelScheduledWork();
 
@@ -358,16 +375,19 @@ public class DimensionalRift {
     }
 
     public void memberDead(Player player) {
+        WorldPartition.checkOwner();
         if (!deadMemberList.contains(player)) {
             deadMemberList.add(player);
         }
     }
 
     public void memberRessurected(Player player) {
+        WorldPartition.checkOwner();
         deadMemberList.remove(player);
     }
 
     public void usedTeleport(Player player) {
+        WorldPartition.checkOwner();
         if (!revivedAtWaitingRoom.contains(player)) {
             revivedAtWaitingRoom.add(player);
         }
@@ -395,14 +415,17 @@ public class DimensionalRift {
     }
 
     public void checkBossRoom(byte room) {
+        WorldPartition.checkOwner();
         bossRoom = DimensionalRiftManager.getInstance().getRoom(type, room).isBossRoom();
     }
 
     public Location getRoomCoord(byte room) {
+        WorldPartition.checkOwner();
         return DimensionalRiftManager.getInstance().getRoom(type, room).getTeleportCoorinates();
     }
 
     public byte getMaxJumps() {
+        WorldPartition.checkOwner();
         if ((GeneralConfig.RIFT_MAX_JUMPS <= 8) && (GeneralConfig.RIFT_MAX_JUMPS >= 1)) {
             return (byte) GeneralConfig.RIFT_MAX_JUMPS;
         }

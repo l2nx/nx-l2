@@ -26,21 +26,14 @@
  */
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
-import lombok.Getter;
-import lombok.Setter;
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.partition.WorldPartition;
 
+@SingleWriter
 public class UCBestTeam {
-    @Getter
     private final int arenaId;
-
-    @Getter
     private int leaderId;
-
-    @Getter
     private String leaderName;
-
-    @Getter
-    @Setter
     private int wins;
 
     public UCBestTeam(int arenaId, int leaderId, String leaderName, int wins) {
@@ -50,7 +43,33 @@ public class UCBestTeam {
         this.wins = wins;
     }
 
+    public int getArenaId() {
+        WorldPartition.checkOwner();
+        return arenaId;
+    }
+
+    public int getLeaderId() {
+        WorldPartition.checkOwner();
+        return leaderId;
+    }
+
+    public String getLeaderName() {
+        WorldPartition.checkOwner();
+        return leaderName;
+    }
+
+    public int getWins() {
+        WorldPartition.checkOwner();
+        return wins;
+    }
+
+    public void setWins(int wins) {
+        WorldPartition.checkOwner();
+        this.wins = wins;
+    }
+
     public void setLeader(int leaderId, String leaderName) {
+        WorldPartition.checkOwner();
         this.leaderId = leaderId;
         this.leaderName = leaderName;
     }

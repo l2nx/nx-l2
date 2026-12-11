@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.mechanics.siege;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -31,18 +32,14 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import lombok.Getter;
+import app.l2nx.highfive.partition.WorldPartition;
 
+@SingleWriter
 public class CombatFlag {
 
     private Player player = null;
-
-    @Getter
     private int playerObjectId = 0;
-
     private Item item = null;
-
-    @Getter
     private Item combatFlagInstance;
 
     private final Location location;
@@ -57,13 +54,25 @@ public class CombatFlag {
         this.itemId = itemId;
     }
 
-    public synchronized void spawnMe() {
+    public int getPlayerObjectId() {
+        WorldPartition.checkOwner();
+        return playerObjectId;
+    }
+
+    public Item getCombatFlagInstance() {
+        WorldPartition.checkOwner();
+        return combatFlagInstance;
+    }
+
+    public void spawnMe() {
+        WorldPartition.checkOwner();
         // Init the dropped ItemInstance and add it in the world as a visible object at the position where mob was last.
         combatFlagInstance = ItemManager.createItem(ItemProcessType.QUEST, itemId, 1, null, null);
         combatFlagInstance.dropMe(null, location.getX(), location.getY(), location.getZ());
     }
 
-    public synchronized void unSpawnMe() {
+    public void unSpawnMe() {
+        WorldPartition.checkOwner();
         if (player != null) {
             dropIt();
         }
@@ -74,6 +83,7 @@ public class CombatFlag {
     }
 
     public boolean activate(Player player, Item item) {
+        WorldPartition.checkOwner();
         if (player.isMounted()) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
             return false;
@@ -103,6 +113,7 @@ public class CombatFlag {
     }
 
     public void dropIt() {
+        WorldPartition.checkOwner();
         // Reset player stats
         player.setCombatFlagEquipped(false);
         final BodyPart bodyPart = BodyPart.fromItem(item);

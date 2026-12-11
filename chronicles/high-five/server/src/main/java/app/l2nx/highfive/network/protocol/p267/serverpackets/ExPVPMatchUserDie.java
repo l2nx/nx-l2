@@ -31,8 +31,8 @@ public class ExPVPMatchUserDie extends ServerPacket {
     private final int redKills;
 
     public ExPVPMatchUserDie(UCArena arena) {
-        redKills = arena.getTeams()[0].getKillCount();
-        blueKills = arena.getTeams()[1].getKillCount();
+        redKills = arena.getTeam(0).getKillCount();
+        blueKills = arena.getTeam(1).getKillCount();
     }
 
     @Override

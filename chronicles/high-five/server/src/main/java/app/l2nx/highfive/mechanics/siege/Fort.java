@@ -461,7 +461,6 @@ public class Fort extends AbstractResidence {
         if (clan != null) {
             clan.setFortId(getResidenceId());
             setOwnerClan(clan);
-            final int runCount = getOwnedTime() / (FeatureConfig.FS_UPDATE_FRQ * 60);
             long initial = ClockBridge.wallMillis() - lastOwnedTime.getTimeInMillis();
             while (initial > TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ)) {
                 initial -= TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ);
@@ -471,14 +470,14 @@ public class Fort extends AbstractResidence {
             if ((FeatureConfig.FS_MAX_OWN_TIME <= 0) || (getOwnedTime() < (FeatureConfig.FS_MAX_OWN_TIME * 3600))) {
                 periodicUpdate = WorldPartition.loop()
                         .scheduleAtFixedRate(
-                                new FortUpdater(this, clan, runCount, FortUpdaterType.PERIODIC_UPDATE),
+                                new FortUpdater(this, clan, FortUpdaterType.PERIODIC_UPDATE),
                                 initial,
                                 TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
                                 TimeUnit.MILLISECONDS);
                 if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
                     maxOwnTimeUpdate = WorldPartition.loop()
                             .scheduleAtFixedRate(
-                                    new FortUpdater(this, clan, runCount, FortUpdaterType.MAX_OWN_TIME),
+                                    new FortUpdater(this, clan, FortUpdaterType.MAX_OWN_TIME),
                                     3600000,
                                     3600000,
                                     TimeUnit.MILLISECONDS);
@@ -486,7 +485,7 @@ public class Fort extends AbstractResidence {
             } else {
                 maxOwnTimeUpdate = WorldPartition.loop()
                         .schedule(
-                                new FortUpdater(this, clan, 0, FortUpdaterType.MAX_OWN_TIME),
+                                new FortUpdater(this, clan, FortUpdaterType.MAX_OWN_TIME),
                                 60000,
                                 TimeUnit.MILLISECONDS);
             }
@@ -631,14 +630,14 @@ public class Fort extends AbstractResidence {
             cancelUpdates();
             periodicUpdate = WorldPartition.loop()
                     .scheduleAtFixedRate(
-                            new FortUpdater(this, clan, 0, FortUpdaterType.PERIODIC_UPDATE),
+                            new FortUpdater(this, clan, FortUpdaterType.PERIODIC_UPDATE),
                             TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
                             TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
                             TimeUnit.MILLISECONDS);
             if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
                 maxOwnTimeUpdate = WorldPartition.loop()
                         .scheduleAtFixedRate(
-                                new FortUpdater(this, clan, 0, FortUpdaterType.MAX_OWN_TIME),
+                                new FortUpdater(this, clan, FortUpdaterType.MAX_OWN_TIME),
                                 3600000,
                                 3600000,
                                 TimeUnit.MILLISECONDS);

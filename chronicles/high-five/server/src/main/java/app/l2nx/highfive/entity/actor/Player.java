@@ -5393,7 +5393,7 @@ public class Player extends Playable {
         }
 
         if (isInParty() && party.isInDimensionalRift()) {
-            party.getDimensionalRift().getDeadMemberList().add(this);
+            party.getDimensionalRift().memberDead(this);
         }
 
         if (agathionId != 0) {
@@ -10458,13 +10458,12 @@ public class Player extends Playable {
             return;
         }
 
-        // Use a copy constructor else the fish data may be over-written below
-        this.fish = fish.get(ClockBridge.random().nextInt(fish.size())).clone();
+        this.fish = fish.get(ClockBridge.random().nextInt(fish.size()));
         fish.clear();
         sendPacket(SystemMessageId.YOU_CAST_YOUR_LINE_AND_START_TO_FISH);
         // Night lures only catch at night, ordinary lures only during the day.
         if (GameTimeTaskManager.getInstance().isNight() != lure.isNightLure()) {
-            this.fish.setFishGroup(-1);
+            this.fish = this.fish.withFishGroup(-1);
         }
 
         broadcastPacket(new ExFishingStart(this, this.fish.getFishGroup(), x, y, z, lure.isNightLure()));

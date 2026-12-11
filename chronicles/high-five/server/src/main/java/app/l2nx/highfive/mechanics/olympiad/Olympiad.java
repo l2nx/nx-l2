@@ -26,6 +26,7 @@ package app.l2nx.highfive.mechanics.olympiad;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.World;
@@ -51,13 +52,12 @@ import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,14 +69,15 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class Olympiad extends ListenersContainer {
-    private static volatile Olympiad instance;
+    private static Olympiad instance;
 
     private static final Logger OLYMPIAD_LOG = LoggerFactory.getLogger("olympiad");
 
-    private static final Map<Integer, StatSet> NOBLES = new ConcurrentHashMap<>();
-    private static final List<StatSet> HEROS_TO_BE = new ArrayList<>();
-    private static final Map<Integer, Integer> NOBLES_RANK = new HashMap<>();
+    private final Map<Integer, StatSet> nobleStats = new LinkedHashMap<>();
+    private final List<StatSet> heroesToBe = new ArrayList<>();
+    private final Map<Integer, Integer> nobleRanks = new LinkedHashMap<>();
 
     public static final String OLYMPIAD_HTML_PATH = "data/html/olympiad/";
     public static final String UNCLAIMED_OLYMPIAD_PASSES_VAR = "UNCLAIMED_OLYMPIAD_POINTS";
@@ -105,18 +106,15 @@ public class Olympiad extends ListenersContainer {
     protected long validationEnd;
 
     /** 0 = competition period, 1 = validation period. */
-    @Getter
     protected int period;
 
     protected long nextWeeklyChange;
 
-    @Getter
     protected int currentCycle;
 
     private long compEnd;
     private Calendar compStart;
-    protected static boolean inCompPeriod;
-    protected static boolean compStarted = false;
+    protected boolean inCompPeriod;
     protected ScheduledFuture<?> scheduledCompStart;
     protected ScheduledFuture<?> scheduledCompEnd;
     protected ScheduledFuture<?> scheduledOlympiadEnd;
@@ -143,6 +141,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         if (OlympiadConfig.OLYMPIAD_ENABLED) {
             loadData();
             AntiFeedManager.getInstance().registerEvent(AntiFeedManager.OLYMPIAD_ID);
@@ -156,7 +155,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     private void loadData() {
-        NOBLES.clear();
+        nobleStats.clear();
         boolean loaded = false;
         try {
             final OlympiadStatus status = statusRepository.find().orElse(null);
@@ -276,11 +275,12 @@ public class Olympiad extends ListenersContainer {
                     numMins2);
         }
 
-        log.info("Olympiad System: Loaded {} Nobles", NOBLES.size());
+        log.info("Olympiad System: Loaded {} Nobles", nobleStats.size());
     }
 
     public void loadNoblesRank() {
-        NOBLES_RANK.clear();
+        WorldPartition.checkOwner();
+        nobleRanks.clear();
         final Map<Integer, Integer> tmpPlace = new HashMap<>();
         try {
             int place = 1;
@@ -304,19 +304,19 @@ public class Olympiad extends ListenersContainer {
 
         for (Entry<Integer, Integer> chr : tmpPlace.entrySet()) {
             if (chr.getValue() <= rank1) {
-                NOBLES_RANK.put(chr.getKey(), 1);
+                nobleRanks.put(chr.getKey(), 1);
             } else if (tmpPlace.get(chr.getKey()) <= rank2) {
-                NOBLES_RANK.put(chr.getKey(), 2);
+                nobleRanks.put(chr.getKey(), 2);
             } else if (tmpPlace.get(chr.getKey()) <= rank3) {
-                NOBLES_RANK.put(chr.getKey(), 3);
+                nobleRanks.put(chr.getKey(), 3);
             } else if (tmpPlace.get(chr.getKey()) <= rank4) {
-                NOBLES_RANK.put(chr.getKey(), 4);
+                nobleRanks.put(chr.getKey(), 4);
             } else {
-                NOBLES_RANK.put(chr.getKey(), 5);
+                nobleRanks.put(chr.getKey(), 5);
             }
         }
 
-        for (int noblesId : NOBLES.keySet()) {
+        for (int noblesId : nobleStats.keySet()) {
             final int points = getNoblessePasses(noblesId);
             if (points > 0) {
                 OfflineRows.whenSettled(noblesId, () -> storePasses(noblesId, points));
@@ -384,7 +384,7 @@ public class Olympiad extends ListenersContainer {
         }
 
         scheduledOlympiadEnd = WorldPartition.loop()
-                .schedule(new OlympiadEndTask(HEROS_TO_BE), getMillisToOlympiadEnd(), TimeUnit.MILLISECONDS);
+                .schedule(new OlympiadEndTask(heroesToBe), getMillisToOlympiadEnd(), TimeUnit.MILLISECONDS);
 
         updateCompStatus();
     }
@@ -439,12 +439,8 @@ public class Olympiad extends ListenersContainer {
         }
     }
 
-    protected static int getNobleCount() {
-        return NOBLES.size();
-    }
-
-    protected static StatSet getNobleStats(int playerId) {
-        return NOBLES.get(playerId);
+    StatSet getNobleStats(int playerId) {
+        return nobleStats.get(playerId);
     }
 
     private void updateCompStatus() {
@@ -544,16 +540,18 @@ public class Olympiad extends ListenersContainer {
     }
 
     public long getMillisToOlympiadEnd() {
+        WorldPartition.checkOwner();
         return olympiadEnd - ClockBridge.wallMillis();
     }
 
     public void manualSelectHeroes() {
+        WorldPartition.checkOwner();
         if (scheduledOlympiadEnd != null) {
             scheduledOlympiadEnd.cancel(true);
         }
 
         scheduledOlympiadEnd =
-                WorldPartition.loop().schedule(new OlympiadEndTask(HEROS_TO_BE), 0, TimeUnit.MILLISECONDS);
+                WorldPartition.loop().schedule(new OlympiadEndTask(heroesToBe), 0, TimeUnit.MILLISECONDS);
     }
 
     protected long getMillisToValidationEnd() {
@@ -566,6 +564,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public boolean isOlympiadEnd() {
+        WorldPartition.checkOwner();
         return period != 0;
     }
 
@@ -636,7 +635,18 @@ public class Olympiad extends ListenersContainer {
     }
 
     public boolean inCompPeriod() {
+        WorldPartition.checkOwner();
         return inCompPeriod;
+    }
+
+    public int getPeriod() {
+        WorldPartition.checkOwner();
+        return period;
+    }
+
+    public int getCurrentCycle() {
+        WorldPartition.checkOwner();
+        return currentCycle;
     }
 
     private long getMillisToCompBegin() {
@@ -707,6 +717,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public long getMillisToWeekChange() {
+        WorldPartition.checkOwner();
         final long currentTime = ClockBridge.wallMillis();
         if (nextWeeklyChange > currentTime) {
             return nextWeeklyChange - currentTime;
@@ -736,7 +747,7 @@ public class Olympiad extends ListenersContainer {
             return;
         }
 
-        for (StatSet nobleInfo : NOBLES.values()) {
+        for (StatSet nobleInfo : nobleStats.values()) {
             nobleInfo.set(
                     POINTS,
                     Math.clamp(
@@ -752,7 +763,7 @@ public class Olympiad extends ListenersContainer {
             return;
         }
 
-        for (StatSet nobleInfo : NOBLES.values()) {
+        for (StatSet nobleInfo : nobleStats.values()) {
             nobleInfo.set(COMP_DONE_WEEK, 0);
             nobleInfo.set(COMP_DONE_WEEK_CLASSED, 0);
             nobleInfo.set(COMP_DONE_WEEK_NON_CLASSED, 0);
@@ -761,16 +772,17 @@ public class Olympiad extends ListenersContainer {
     }
 
     public boolean playerInStadia(Player player) {
+        WorldPartition.checkOwner();
         return ZoneManager.getInstance().getOlympiadStadium(player) != null;
     }
 
-    protected synchronized void saveNobleData() {
-        if (NOBLES.isEmpty()) {
+    protected void saveNobleData() {
+        if (nobleStats.isEmpty()) {
             return;
         }
 
         final List<OlympiadNoble> nobles = new ArrayList<>();
-        for (Entry<Integer, StatSet> entry : NOBLES.entrySet()) {
+        for (Entry<Integer, StatSet> entry : nobleStats.entrySet()) {
             final StatSet nobleInfo = entry.getValue();
             if (nobleInfo == null) {
                 continue;
@@ -799,6 +811,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public void saveOlympiadStatus() {
+        WorldPartition.checkOwner();
         saveNobleData();
 
         try {
@@ -815,6 +828,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public void saveFight(OlympiadFight fight) {
+        WorldPartition.checkOwner();
         try {
             fightRepository.insert(fight);
         } catch (DataAccessException e) {
@@ -835,23 +849,21 @@ public class Olympiad extends ListenersContainer {
             return;
         }
 
-        if (NOBLES != null) {
-            OLYMPIAD_LOG.info("Noble,charid,classid,compDone,points");
-            StatSet nobleInfo;
-            for (Entry<Integer, StatSet> entry : NOBLES.entrySet()) {
-                nobleInfo = entry.getValue();
-                if (nobleInfo == null) {
-                    continue;
-                }
-
-                final int charId = entry.getKey();
-                final int classId = nobleInfo.getInt(CLASS_ID);
-                final String charName = nobleInfo.getString(CHAR_NAME);
-                final int points = nobleInfo.getInt(POINTS);
-                final int compDone = nobleInfo.getInt(COMP_DONE);
-
-                OLYMPIAD_LOG.info("{},{},{},{},{}", charName, charId, classId, compDone, points);
+        OLYMPIAD_LOG.info("Noble,charid,classid,compDone,points");
+        StatSet nobleInfo;
+        for (Entry<Integer, StatSet> entry : nobleStats.entrySet()) {
+            nobleInfo = entry.getValue();
+            if (nobleInfo == null) {
+                continue;
             }
+
+            final int charId = entry.getKey();
+            final int classId = nobleInfo.getInt(CLASS_ID);
+            final String charName = nobleInfo.getString(CHAR_NAME);
+            final int points = nobleInfo.getInt(POINTS);
+            final int compDone = nobleInfo.getInt(COMP_DONE);
+
+            OLYMPIAD_LOG.info("{},{},{},{},{}", charName, charId, classId, compDone, points);
         }
 
         try {
@@ -871,11 +883,11 @@ public class Olympiad extends ListenersContainer {
                             "Hero {},{},{}", hero.getString(CHAR_NAME), hero.getInt(CHAR_ID), hero.getInt(CLASS_ID));
                     if ((element == 132) || (element == 133)) // Male & Female Soulhounds rank as one hero class
                     {
-                        hero = NOBLES.get(hero.getInt(CHAR_ID));
+                        hero = nobleStats.get(hero.getInt(CHAR_ID));
                         hero.set(CHAR_ID, candidate.objectId());
                         soulHounds.add(hero);
                     } else {
-                        HEROS_TO_BE.add(hero);
+                        heroesToBe.add(hero);
                     }
                 }
             }
@@ -891,7 +903,7 @@ public class Olympiad extends ListenersContainer {
                     hero.set(CHAR_ID, winner.getInt(CHAR_ID));
                     hero.set(CHAR_NAME, winner.getString(CHAR_NAME));
 
-                    HEROS_TO_BE.add(hero);
+                    heroesToBe.add(hero);
                     break;
                 }
                 case 2: {
@@ -924,7 +936,7 @@ public class Olympiad extends ListenersContainer {
                     hero.set(CHAR_ID, winner.getInt(CHAR_ID));
                     hero.set(CHAR_NAME, winner.getString(CHAR_NAME));
 
-                    HEROS_TO_BE.add(hero);
+                    heroesToBe.add(hero);
                     break;
                 }
             }
@@ -934,6 +946,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public List<String> getClassLeaderBoard(int classId) {
+        WorldPartition.checkOwner();
         final List<Integer> classIds = classId == PlayerClass.MALE_SOUL_HOUND.getId()
                 ? List.of(classId, PlayerClass.FEMALE_SOUL_HOUND.getId())
                 : List.of(classId);
@@ -948,15 +961,15 @@ public class Olympiad extends ListenersContainer {
     }
 
     private int getNoblessePasses(int objectId) {
-        if ((period != 1) || NOBLES_RANK.isEmpty()) {
+        if ((period != 1) || nobleRanks.isEmpty()) {
             return 0;
         }
 
-        if (!NOBLES_RANK.containsKey(objectId)) {
+        if (!nobleRanks.containsKey(objectId)) {
             return 0;
         }
 
-        final StatSet noble = NOBLES.get(objectId);
+        final StatSet noble = nobleStats.get(objectId);
         if ((noble == null) || (noble.getInt(POINTS) == 0)) {
             return 0;
         }
@@ -965,7 +978,7 @@ public class Olympiad extends ListenersContainer {
                 ? OlympiadConfig.OLYMPIAD_HERO_POINTS
                 : 0;
 
-        switch (NOBLES_RANK.get(objectId)) {
+        switch (nobleRanks.get(objectId)) {
             case 1: {
                 points += OlympiadConfig.OLYMPIAD_RANK1_POINTS;
                 break;
@@ -996,10 +1009,12 @@ public class Olympiad extends ListenersContainer {
     }
 
     public int getNoblePoints(int objId) {
-        return !NOBLES.containsKey(objId) ? 0 : NOBLES.get(objId).getInt(POINTS);
+        WorldPartition.checkOwner();
+        return !nobleStats.containsKey(objId) ? 0 : nobleStats.get(objId).getInt(POINTS);
     }
 
     public int getLastNobleOlympiadPoints(int objId) {
+        WorldPartition.checkOwner();
         try {
             return nobleRepository.findSnapshotPoints(objId).orElse(0);
         } catch (DataAccessException e) {
@@ -1009,47 +1024,58 @@ public class Olympiad extends ListenersContainer {
     }
 
     public int getCompetitionDone(int objId) {
-        return NOBLES.containsKey(objId) ? NOBLES.get(objId).getInt(COMP_DONE) : 0;
+        WorldPartition.checkOwner();
+        return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE) : 0;
     }
 
     public int getCompetitionWon(int objId) {
-        return NOBLES.containsKey(objId) ? NOBLES.get(objId).getInt(COMP_WON) : 0;
+        WorldPartition.checkOwner();
+        return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_WON) : 0;
     }
 
     public int getCompetitionLost(int objId) {
-        return NOBLES.containsKey(objId) ? NOBLES.get(objId).getInt(COMP_LOST) : 0;
+        WorldPartition.checkOwner();
+        return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_LOST) : 0;
     }
 
     public int getCompetitionDoneWeek(int objId) {
-        return NOBLES.containsKey(objId) ? NOBLES.get(objId).getInt(COMP_DONE_WEEK) : 0;
+        WorldPartition.checkOwner();
+        return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE_WEEK) : 0;
     }
 
     public int getCompetitionDoneWeekClassed(int objId) {
-        return NOBLES.containsKey(objId) ? NOBLES.get(objId).getInt(COMP_DONE_WEEK_CLASSED) : 0;
+        WorldPartition.checkOwner();
+        return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE_WEEK_CLASSED) : 0;
     }
 
     public int getCompetitionDoneWeekNonClassed(int objId) {
-        return NOBLES.containsKey(objId) ? NOBLES.get(objId).getInt(COMP_DONE_WEEK_NON_CLASSED) : 0;
+        WorldPartition.checkOwner();
+        return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE_WEEK_NON_CLASSED) : 0;
     }
 
     public int getCompetitionDoneWeekTeam(int objId) {
-        return NOBLES.containsKey(objId) ? NOBLES.get(objId).getInt(COMP_DONE_WEEK_TEAM) : 0;
+        WorldPartition.checkOwner();
+        return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE_WEEK_TEAM) : 0;
     }
 
     public int getRemainingWeeklyMatches(int objId) {
+        WorldPartition.checkOwner();
         return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES - getCompetitionDoneWeek(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesClassed(int objId) {
+        WorldPartition.checkOwner();
         return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_CLASSED - getCompetitionDoneWeekClassed(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesNonClassed(int objId) {
+        WorldPartition.checkOwner();
         return Math.max(
                 OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_NON_CLASSED - getCompetitionDoneWeekNonClassed(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesTeam(int objId) {
+        WorldPartition.checkOwner();
         return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_TEAM - getCompetitionDoneWeekTeam(objId), 0);
     }
 
@@ -1060,16 +1086,17 @@ public class Olympiad extends ListenersContainer {
             log.warn("Olympiad System: Couldn't delete nobles from DB!");
         }
 
-        NOBLES.clear();
+        nobleStats.clear();
     }
 
     /** @return the previous stats, or null if the noble was absent. */
-    protected static StatSet addNobleStats(int charId, StatSet data) {
-        return NOBLES.put(charId, data);
+    StatSet addNobleStats(int charId, StatSet data) {
+        return nobleStats.put(charId, data);
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static Olympiad getInstance() {
+        WorldPartition.checkOwner();
         final Olympiad current = instance;
         if (current == null) {
             throw new IllegalStateException("Olympiad is used before the Spring context created it.");
