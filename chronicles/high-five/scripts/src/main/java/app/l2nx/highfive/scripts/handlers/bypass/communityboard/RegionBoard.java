@@ -170,8 +170,7 @@ public class RegionBoard implements IWriteBoardHandler {
 
     private static List<AuctionableHall> getClanHallsByLocation(String location) {
         final List<AuctionableHall> clanHalls = new ArrayList<>();
-        for (AuctionableHall hall :
-                ClanHallTable.getInstance().getAllAuctionableClanHalls().values()) {
+        for (AuctionableHall hall : ClanHallTable.getInstance().getAllAuctionableClanHalls()) {
             if (hall.getLocation().equalsIgnoreCase(location)) {
                 clanHalls.add(hall);
             }

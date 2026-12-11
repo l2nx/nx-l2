@@ -37,7 +37,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class PetNameTable {
-    private static volatile PetNameTable instance;
+    private static PetNameTable instance;
 
     private final PetRepository petRepository;
 

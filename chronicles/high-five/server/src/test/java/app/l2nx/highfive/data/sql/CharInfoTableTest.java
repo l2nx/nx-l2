@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -29,6 +30,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 // The constructor replaces the static instance that CharacterLoopJdbcTest reads under the same lock.
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CharInfoTableTest {
@@ -43,14 +45,14 @@ class CharInfoTableTest {
         @BeforeEach
         void load() {
             when(characters.findAllAccess()).thenReturn(List.of(new CharacterAccess(OBJECT_ID, "Stored", 0)));
-            table.load();
+            WorldLoopExtension.runInPass(table::load);
         }
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("misses")
         void lookup_shouldAnswerNoCharacterWithoutAReadOfItsOwn_whenTheTableDoesNotKnowIt(
                 String lookup, Function<CharInfoTable, Object> call, Object expected) {
-            final Object actual = call.apply(table);
+            final Object actual = WorldLoopExtension.callInPass(() -> call.apply(table));
 
             assertThat(actual).isEqualTo(expected);
             verify(characters).findAllAccess();
@@ -69,7 +71,7 @@ class CharInfoTableTest {
 
         @Test
         void doesCharNameExist_shouldFindTheNameInAnotherCase_whenTheTableKnowsIt() {
-            final boolean actual = table.doesCharNameExist("STORED");
+            final boolean actual = WorldLoopExtension.callInPass(() -> table.doesCharNameExist("STORED"));
 
             assertThat(actual).isTrue();
         }
@@ -81,7 +83,8 @@ class CharInfoTableTest {
         void load_shouldFail_whenTheCharactersCannotBeRead() {
             when(characters.findAllAccess()).thenThrow(new DataAccessResourceFailureException("characters"));
 
-            assertThatThrownBy(table::load).isInstanceOf(DataAccessResourceFailureException.class);
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(table::load))
+                    .isInstanceOf(DataAccessResourceFailureException.class);
         }
     }
 }

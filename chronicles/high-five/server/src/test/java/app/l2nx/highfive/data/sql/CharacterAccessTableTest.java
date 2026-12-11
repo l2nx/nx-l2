@@ -14,10 +14,12 @@ import app.l2nx.highfive.repository.character.model.CharacterAccess;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CharacterAccessTableTest {
@@ -32,13 +34,15 @@ class CharacterAccessTableTest {
         @Test
         void setAccessLevel_shouldKeepTheCharacterKnownWithTheNewLevel_whenTheRowIsUpdated() {
             when(characters.findAllAccess()).thenReturn(List.of(new CharacterAccess(OBJECT_ID, "Stored", 0)));
-            names.load();
+            WorldLoopExtension.runInPass(names::load);
             when(characters.updateAccessLevelByName("stored", 5)).thenReturn(true);
 
-            table.setAccessLevel("stored", 5);
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                table.setAccessLevel("stored", 5);
+                return List.of(names.getIdByName("Stored"), names.getAccessLevelById(OBJECT_ID));
+            });
 
-            assertThat(List.of(names.getIdByName("Stored"), names.getAccessLevelById(OBJECT_ID)))
-                    .containsExactly(OBJECT_ID, 5);
+            assertThat(actual).containsExactly(OBJECT_ID, 5);
         }
     }
 }

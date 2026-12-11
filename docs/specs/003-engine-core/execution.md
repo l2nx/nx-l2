@@ -546,7 +546,7 @@ than the loop touching it, not by its package, so a game-state holder under `net
 request) is migrated like any other.
 
 **Live state** (managers, task managers, mechanics with state, the tables that change while the world runs such as
-`CharInfoTable`, `CharSummonTable`, `SummonEffectTable`, `OfflineTraderTable`, `BotReportTable`, and the state of
+`CharInfoTable`, `CharSummonTable`, `SummonEffectTable`, `BotReportTable`, and the state of
 scripts) follows §7.2 as is: `@SingleWriter`, the ownership check first in every public method, plain collections,
 read-only snapshots out and scratch-buffer walks in, a deterministic order. `Olympiad` leaves the unannotated list.
 The managers stay singletons reached through `getInstance()`: beans and slice services are E10
@@ -695,6 +695,14 @@ staged script that spawns, schedules on the loop, adds a listener directly, writ
 handler fails the load even when it swallows the error, since the loop refuses its timers and tasks and every handler
 registry and the global variables check the staging state. Rejected: staging one script at a time, which keeps a partial
 set after a failure in the middle of the list.
+
+**Live tables (D6).** The tables that change while the world runs are single writers: characters' names and access,
+summons and their stored effects, clans, clan halls, crests, announcements, bot reports, buffer schemes, spawns and
+spawn groups. Their getters hand out copies (scheme names keep their case-insensitive order), and a walk that calls
+outside code goes over a scratch snapshot. The stored summon effects of a character are dropped when it leaves memory
+([#227](https://github.com/l2nx/nx-l2/issues/227)); the saved rows bring them back on the next load. A table that holds
+only repositories and calls (pet names, access levels, offline play and offline trade) has no state of its own and stays
+unannotated, as the stateless managers of D4 do.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

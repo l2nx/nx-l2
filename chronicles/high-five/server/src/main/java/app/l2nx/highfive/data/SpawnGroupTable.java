@@ -22,26 +22,34 @@
  */
 package app.l2nx.highfive.data;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.spawns.SpawnGroup;
-import java.util.Collection;
-import java.util.concurrent.CopyOnWriteArrayList;
-import lombok.Getter;
+import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Registry of the spawn groups declared by the datapack.
  * @author Altur
  */
+@SingleWriter
 public class SpawnGroupTable {
-    @Getter
-    private final Collection<SpawnGroup> groups = new CopyOnWriteArrayList<>();
+    private final List<SpawnGroup> groups = new ArrayList<>();
 
     protected SpawnGroupTable() {}
 
+    public List<SpawnGroup> getGroups() {
+        WorldPartition.checkOwner();
+        return List.copyOf(groups);
+    }
+
     public void addGroup(SpawnGroup group) {
+        WorldPartition.checkOwner();
         groups.add(group);
     }
 
     public void clear() {
+        WorldPartition.checkOwner();
         groups.clear();
     }
 
@@ -49,12 +57,14 @@ public class SpawnGroupTable {
      * Stops the unit replacement of every group, used by the unspawn admin commands.
      */
     public void deactivateAll() {
+        WorldPartition.checkOwner();
         for (SpawnGroup group : groups) {
             group.setActive(false);
         }
     }
 
     public static SpawnGroupTable getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

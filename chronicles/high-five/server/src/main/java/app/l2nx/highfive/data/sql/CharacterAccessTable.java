@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class CharacterAccessTable {
-    private static volatile CharacterAccessTable instance;
+    private static CharacterAccessTable instance;
 
     private final CharacterRepository characters;
     private final CharInfoTable characterInfo;

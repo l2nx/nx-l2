@@ -22,29 +22,29 @@
  */
 package app.l2nx.highfive.data;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import java.util.Collections;
-import java.util.Map;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
 
 /**
  * @author Mobius
  */
+@SingleWriter
 public class SpawnTable {
-    @Getter
-    private final Map<Integer, Set<Spawn>> spawnTable = new ConcurrentHashMap<>();
+    // A set is removed when its last spawn goes, so every set held is non-empty.
+    private final Int2ObjectMap<Set<Spawn>> spawnTable = new Int2ObjectOpenHashMap<>();
 
     protected SpawnTable() {}
 
-    /**
-     * Retrieves the set of spawns for the specified NPC ID.
-     * @param npcId the ID of the NPC to get spawns for.
-     * @return a set of spawns for the given NPC ID, or an empty set if no spawns are present.
-     */
-    public Set<Spawn> getSpawns(int npcId) {
-        return spawnTable.getOrDefault(npcId, Collections.emptySet());
+    public List<Spawn> getSpawns(int npcId) {
+        WorldPartition.checkOwner();
+        final Set<Spawn> spawns = spawnTable.get(npcId);
+        return spawns == null ? List.of() : List.copyOf(spawns);
     }
 
     /**
@@ -53,7 +53,9 @@ public class SpawnTable {
      * @return the number of spawns associated with the given NPC ID.
      */
     public int getSpawnCount(int npcId) {
-        return getSpawns(npcId).size();
+        WorldPartition.checkOwner();
+        final Set<Spawn> spawns = spawnTable.get(npcId);
+        return spawns == null ? 0 : spawns.size();
     }
 
     /**
@@ -62,7 +64,9 @@ public class SpawnTable {
      * @return a spawn associated with the given NPC ID, or {@code null} if none are present.
      */
     public Spawn getAnySpawn(int npcId) {
-        return getSpawns(npcId).stream().findFirst().orElse(null);
+        WorldPartition.checkOwner();
+        final Set<Spawn> spawns = spawnTable.get(npcId);
+        return spawns == null ? null : spawns.iterator().next();
     }
 
     /**
@@ -71,9 +75,8 @@ public class SpawnTable {
      * @param spawn the NPC spawn to add.
      */
     public void addSpawn(Spawn spawn) {
-        spawnTable
-                .computeIfAbsent(spawn.getId(), _ -> ConcurrentHashMap.newKeySet(1))
-                .add(spawn);
+        WorldPartition.checkOwner();
+        spawnTable.computeIfAbsent(spawn.getId(), _ -> new LinkedHashSet<>(1)).add(spawn);
     }
 
     /**
@@ -82,6 +85,7 @@ public class SpawnTable {
      * @param spawn the NPC spawn to remove.
      */
     public void removeSpawn(Spawn spawn) {
+        WorldPartition.checkOwner();
         final Set<Spawn> set = spawnTable.get(spawn.getId());
         if (set != null) {
             set.remove(spawn);
@@ -91,7 +95,16 @@ public class SpawnTable {
         }
     }
 
+    public void removeGroupSpawns() {
+        WorldPartition.checkOwner();
+        for (Set<Spawn> spawns : spawnTable.values()) {
+            spawns.removeIf(spawn -> spawn.getGroup() != null);
+        }
+        spawnTable.values().removeIf(Set::isEmpty);
+    }
+
     public static SpawnTable getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

@@ -144,3 +144,7 @@ lists what is open.
 - [#249](https://github.com/l2nx/nx-l2/issues/249) Unloading a quest stops at a listener that is already removed
 - [#250](https://github.com/l2nx/nx-l2/issues/250) Script reload leaves the tasks the old script scheduled on the world loop
 - [#251](https://github.com/l2nx/nx-l2/issues/251) Saving Santa event does nothing when its period begins after the server start
+- [#252](https://github.com/l2nx/nx-l2/issues/252) Pet effects stay cached after the pet control item is gone
+- [#253](https://github.com/l2nx/nx-l2/issues/253) Bot report from an IPv6 client fails in BotReportTable.hashIp
+- [#254](https://github.com/l2nx/nx-l2/issues/254) DeleteCharacterHandlerTest touches world state off the world loop
+- [#255](https://github.com/l2nx/nx-l2/issues/255) Announcement reload keeps the old auto announcement timers running

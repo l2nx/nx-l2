@@ -56,7 +56,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class OfflinePlayTable {
-    private static volatile OfflinePlayTable instance;
+    private static OfflinePlayTable instance;
 
     private final OfflinePlayRepository offlinePlayRepository;
     private final CharacterLoader characterLoader;

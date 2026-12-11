@@ -58,7 +58,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class OfflineTraderTable {
-    private static volatile OfflineTraderTable instance;
+    private static OfflineTraderTable instance;
 
     private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
 
@@ -279,7 +279,7 @@ public class OfflineTraderTable {
         return true;
     }
 
-    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
+    // TODO: callers receive the bean through their constructor (#41).
     public static OfflineTraderTable getInstance() {
         final OfflineTraderTable current = instance;
         if (current == null) {

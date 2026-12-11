@@ -353,7 +353,8 @@ class PlayerPersistenceManagerTest {
 
             WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
 
-            assertThat(names.getIdByName("Newbie")).isEqualTo(OBJECT_ID);
+            assertThat(WorldLoopExtension.callInPass(() -> names.getIdByName("Newbie")))
+                    .isEqualTo(OBJECT_ID);
         }
 
         @Test
@@ -364,7 +365,8 @@ class PlayerPersistenceManagerTest {
 
             WorldLoopExtension.runInPass(() -> manager.insertCharacter(ROW, MAX_PER_ACCOUNT, refusals::add));
 
-            assertThat(names.doesCharNameExist("Newbie")).isFalse();
+            assertThat(WorldLoopExtension.callInPass(() -> names.doesCharNameExist("Newbie")))
+                    .isFalse();
         }
 
         @Test

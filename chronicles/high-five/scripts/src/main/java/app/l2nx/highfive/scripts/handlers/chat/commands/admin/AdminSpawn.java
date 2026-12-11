@@ -57,12 +57,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.taskmanagers.SpawnGroupTaskManager;
 import app.l2nx.highfive.util.MapUtil;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NoSuchElementException;
-import java.util.Set;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -225,15 +223,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                 }
             }
 
-            // Group slots are swept by iterator, their mutated coordinates make hash based removal unreliable.
-            for (Set<Spawn> spawns : SpawnTable.getInstance().getSpawnTable().values()) {
-                final Iterator<Spawn> spawnIterator = spawns.iterator();
-                while (spawnIterator.hasNext()) {
-                    if (spawnIterator.next().getGroup() != null) {
-                        spawnIterator.remove();
-                    }
-                }
-            }
+            SpawnTable.getInstance().removeGroupSpawns();
 
             // Reload.
             ScriptManager.getInstance().reloadAllScripts();

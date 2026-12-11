@@ -9814,13 +9814,13 @@ public class Player extends Playable {
 
             if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT
                     && !hasSummon()
-                    && CharSummonTable.getInstance().getServitors().containsKey(getObjectId())) {
+                    && CharSummonTable.getInstance().hasServitor(getObjectId())) {
                 CharSummonTable.getInstance().restoreServitor(this);
             }
 
             if (PlayerConfig.RESTORE_PET_ON_RECONNECT
                     && !hasSummon()
-                    && CharSummonTable.getInstance().getPets().containsKey(getObjectId())) {
+                    && CharSummonTable.getInstance().hasPet(getObjectId())) {
                 CharSummonTable.getInstance().restorePet(this);
             }
         }
@@ -10408,6 +10408,7 @@ public class Player extends Playable {
         }
 
         getEffectList().stopAllToggles();
+        SummonEffectTable.getInstance().release(this);
 
         try {
             inventory.deleteMe();

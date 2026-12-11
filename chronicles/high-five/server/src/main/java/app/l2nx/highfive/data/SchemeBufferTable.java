@@ -26,10 +26,14 @@
  */
 package app.l2nx.highfive.data;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.custom.SchemeBufferConfig;
 import app.l2nx.highfive.entity.actor.holders.npc.BuffSkillHolder;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.BufferSchemeRepository;
 import app.l2nx.highfive.repository.character.model.BufferScheme;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,9 +41,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.SortedMap;
 import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentSkipListMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -60,8 +63,9 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class SchemeBufferTable {
-    private static volatile SchemeBufferTable instance;
+    private static SchemeBufferTable instance;
 
     // Constants.
     private static final String SKILLS_XML_PATH = "./data/SchemeBufferSkills.xml";
@@ -69,7 +73,7 @@ public class SchemeBufferTable {
     private static final String TYPE_FIGHTER_GROUP = "FIGHTER_GROUP";
 
     // Player schemes storage.
-    private final Map<Integer, Map<String, List<Integer>>> schemesTable = new ConcurrentHashMap<>();
+    private final Int2ObjectMap<SortedMap<String, List<Integer>>> schemesTable = new Int2ObjectOpenHashMap<>();
 
     // Skills registry.
     private final Map<Integer, BuffSkillHolder> availableBuffs = new LinkedHashMap<>();
@@ -89,6 +93,7 @@ public class SchemeBufferTable {
      * Initializes skills registry and loads player schemes.
      */
     public void load() {
+        WorldPartition.checkOwner();
         loadAvailableBuffs();
         loadPlayerSchemes();
         log.info("Loaded {} players and {} available skills.", schemesTable.size(), availableBuffs.size());
@@ -98,12 +103,13 @@ public class SchemeBufferTable {
      * Saves all loaded schemes to database, replacing the stored ones.
      */
     public void saveSchemes() {
+        WorldPartition.checkOwner();
         final List<BufferScheme> schemes = new ArrayList<>();
-        for (Entry<Integer, Map<String, List<Integer>>> playerEntry : schemesTable.entrySet()) {
+        for (Int2ObjectMap.Entry<SortedMap<String, List<Integer>>> playerEntry : schemesTable.int2ObjectEntrySet()) {
             for (Entry<String, List<Integer>> schemeEntry :
                     playerEntry.getValue().entrySet()) {
                 schemes.add(BufferScheme.builder()
-                        .characterId(playerEntry.getKey())
+                        .characterId(playerEntry.getIntKey())
                         .name(schemeEntry.getKey())
                         .skillIds(schemeEntry.getValue())
                         .build());
@@ -124,12 +130,13 @@ public class SchemeBufferTable {
      * @param skillIds
      */
     public void setScheme(int playerId, String schemeName, List<Integer> skillIds) {
+        WorldPartition.checkOwner();
         if (StringUtils.isBlank(schemeName)) {
             return;
         }
 
-        final Map<String, List<Integer>> schemes = schemesTable.computeIfAbsent(
-                playerId, key -> new ConcurrentSkipListMap<>(String.CASE_INSENSITIVE_ORDER));
+        final Map<String, List<Integer>> schemes =
+                schemesTable.computeIfAbsent(playerId, _ -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
         if ((schemes.size() >= SchemeBufferConfig.BUFFER_MAX_SCHEMES) && !schemes.containsKey(schemeName)) {
             return;
         }
@@ -145,6 +152,7 @@ public class SchemeBufferTable {
      * @return true if removed.
      */
     public boolean deleteScheme(int playerId, String schemeName) {
+        WorldPartition.checkOwner();
         final Map<String, List<Integer>> schemes = schemesTable.get(playerId);
         if (schemes == null) {
             return false;
@@ -165,6 +173,7 @@ public class SchemeBufferTable {
      * @return true if added.
      */
     public boolean addSkillToScheme(int playerId, String schemeName, int skillId) {
+        WorldPartition.checkOwner();
         final Map<String, List<Integer>> schemes = schemesTable.get(playerId);
         if (schemes == null) {
             return false;
@@ -193,6 +202,7 @@ public class SchemeBufferTable {
      * @return true if removed.
      */
     public boolean removeSkillFromScheme(int playerId, String schemeName, int skillId) {
+        WorldPartition.checkOwner();
         final Map<String, List<Integer>> schemes = schemesTable.get(playerId);
         if (schemes == null) {
             return false;
@@ -214,13 +224,14 @@ public class SchemeBufferTable {
     }
 
     /**
-     * Returns the scheme map for a player (read-only view).
+     * Returns a read-only copy of the scheme map for a player.
      * @param playerId
      * @return the schemes map or null.
      */
     public Map<String, List<Integer>> getPlayerSchemes(int playerId) {
-        final Map<String, List<Integer>> schemes = schemesTable.get(playerId);
-        return (schemes != null) ? Collections.unmodifiableMap(schemes) : null;
+        WorldPartition.checkOwner();
+        final SortedMap<String, List<Integer>> schemes = schemesTable.get(playerId);
+        return (schemes != null) ? Collections.unmodifiableMap(new TreeMap<>(schemes)) : null;
     }
 
     /**
@@ -230,6 +241,7 @@ public class SchemeBufferTable {
      * @return the scheme skill list or an empty list.
      */
     public List<Integer> getScheme(int playerId, String schemeName) {
+        WorldPartition.checkOwner();
         final Map<String, List<Integer>> schemes = schemesTable.get(playerId);
         if ((schemes == null) || (schemes.get(schemeName) == null)) {
             return Collections.emptyList();
@@ -244,6 +256,7 @@ public class SchemeBufferTable {
      * @return the category skill IDs.
      */
     public List<Integer> getSkillsIdsByType(String groupType) {
+        WorldPartition.checkOwner();
         return skillIdsByType.getOrDefault(groupType, Collections.emptyList());
     }
 
@@ -253,6 +266,7 @@ public class SchemeBufferTable {
      * @return the list of visible category names.
      */
     public List<String> getSkillTypes() {
+        WorldPartition.checkOwner();
         final List<String> skillTypes = new ArrayList<>(skillTypesOrder.size());
         for (String type : skillTypesOrder) {
             if (type.equalsIgnoreCase(TYPE_MAGE_GROUP) || type.equalsIgnoreCase(TYPE_FIGHTER_GROUP)) {
@@ -269,6 +283,7 @@ public class SchemeBufferTable {
      * @return the global holder or null.
      */
     public BuffSkillHolder getAvailableBuff(int skillId) {
+        WorldPartition.checkOwner();
         return availableBuffs.get(skillId);
     }
 
@@ -279,6 +294,7 @@ public class SchemeBufferTable {
      * @return the resolved holder or null.
      */
     public BuffSkillHolder getAvailableBuff(String groupType, int skillId) {
+        WorldPartition.checkOwner();
         final Map<Integer, BuffSkillHolder> holdersByType = availableBuffsByType.get(groupType);
         return (holdersByType != null)
                 ? holdersByType.getOrDefault(skillId, availableBuffs.get(skillId))
@@ -287,6 +303,7 @@ public class SchemeBufferTable {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static SchemeBufferTable getInstance() {
+        WorldPartition.checkOwner();
         final SchemeBufferTable current = instance;
         if (current == null) {
             throw new IllegalStateException("SchemeBufferTable is used before the Spring context created it.");
@@ -351,7 +368,8 @@ public class SchemeBufferTable {
                     final int level = Integer.parseInt(levelNode.getNodeValue());
                     final int price = Integer.parseInt(priceNode.getNodeValue());
                     final Node descNode = attributes.getNamedItem("desc");
-                    final String description = (descNode != null) ? descNode.getNodeValue() : "";
+                    final String description =
+                            (descNode != null) ? StringUtils.trimToNull(descNode.getNodeValue()) : null;
 
                     final List<Integer> skillIds = skillIdsByType.get(category);
                     if (!skillIds.contains(skillId)) {

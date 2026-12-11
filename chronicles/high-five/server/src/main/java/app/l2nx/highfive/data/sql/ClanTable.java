@@ -28,9 +28,12 @@ package app.l2nx.highfive.data.sql;
 
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
@@ -80,12 +83,11 @@ import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.repository.clan.model.WarOpponent;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -94,10 +96,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Slf4j
 @Component
+@SingleWriter
 public class ClanTable {
-    private static volatile ClanTable instance;
+    private static ClanTable instance;
 
-    private final Map<Integer, Clan> clans = new ConcurrentHashMap<>();
+    private final Int2ObjectMap<Clan> clans = new Int2ObjectLinkedOpenHashMap<>();
 
     private final ClanRepository clanRepository;
     private final ClanNoticeRepository noticeRepository;
@@ -132,6 +135,7 @@ public class ClanTable {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         // Forums load first: the last forum id used must include the memo.
         if (GeneralConfig.ENABLE_COMMUNITY_BOARD) {
             ForumsBBSManager.getInstance().initRoot();
@@ -155,19 +159,23 @@ public class ClanTable {
                 .scheduleAtFixedRate(this::updateClanRanks, 1000, 1200000, TimeUnit.MILLISECONDS); // 20 minutes.
     }
 
-    public Collection<Clan> getClans() {
-        return clans.values();
+    public List<Clan> getClans() {
+        WorldPartition.checkOwner();
+        return List.copyOf(clans.values());
     }
 
     public int getClanCount() {
+        WorldPartition.checkOwner();
         return clans.size();
     }
 
     public Clan getClan(int clanId) {
+        WorldPartition.checkOwner();
         return clans.get(clanId);
     }
 
     public Clan getClanByName(String clanName) {
+        WorldPartition.checkOwner();
         for (Clan clan : clans.values()) {
             if (clan.getName().equalsIgnoreCase(clanName)) {
                 return clan;
@@ -179,6 +187,7 @@ public class ClanTable {
 
     /** @return {@code null} when the clan is not created */
     public Clan createClan(Player player, String clanName) {
+        WorldPartition.checkOwner();
         if (player == null) {
             return null;
         }
@@ -242,7 +251,8 @@ public class ClanTable {
         return clan;
     }
 
-    public synchronized void destroyClan(int clanId) {
+    public void destroyClan(int clanId) {
+        WorldPartition.checkOwner();
         final Clan clan = getClan(clanId);
         if (clan == null) {
             return;
@@ -332,6 +342,7 @@ public class ClanTable {
     }
 
     public void scheduleRemoveClan(int clanId) {
+        WorldPartition.checkOwner();
         WorldPartition.loop()
                 .schedule(
                         () -> {
@@ -348,6 +359,7 @@ public class ClanTable {
     }
 
     public boolean isAllyExists(String allyName) {
+        WorldPartition.checkOwner();
         for (Clan clan : clans.values()) {
             if ((clan.getAllyName() != null) && clan.getAllyName().equalsIgnoreCase(allyName)) {
                 return true;
@@ -358,6 +370,7 @@ public class ClanTable {
     }
 
     public void storeClanWars(int clanId1, int clanId2) {
+        WorldPartition.checkOwner();
         final Clan clan1 = getClan(clanId1);
         final Clan clan2 = getClan(clanId2);
 
@@ -385,6 +398,7 @@ public class ClanTable {
     }
 
     public void deleteClanWars(int clanId1, int clanId2) {
+        WorldPartition.checkOwner();
         final Clan clan1 = getClan(clanId1);
         final Clan clan2 = getClan(clanId2);
 
@@ -428,19 +442,22 @@ public class ClanTable {
     }
 
     private void allianceCheck() {
-        for (Clan clan : clans.values()) {
-            final int allyId = clan.getAllyId();
-            if ((allyId != 0) && (clan.getId() != allyId) && !clans.containsKey(allyId)) {
-                clan.setAllyId(0);
-                clan.setAllyName(null);
-                clan.changeAllyCrest(0, true);
-                clan.updateClanInDB();
-                log.info("Removed alliance from clan: {}", clan);
+        try (Snapshot<Clan> snapshot = ScratchBuffers.snapshot(clans.values())) {
+            for (Clan clan : snapshot) {
+                final int allyId = clan.getAllyId();
+                if ((allyId != 0) && (clan.getId() != allyId) && !clans.containsKey(allyId)) {
+                    clan.setAllyId(0);
+                    clan.setAllyName(null);
+                    clan.changeAllyCrest(0, true);
+                    clan.updateClanInDB();
+                    log.info("Removed alliance from clan: {}", clan);
+                }
             }
         }
     }
 
     public List<Clan> getClanAllies(int allianceId) {
+        WorldPartition.checkOwner();
         final List<Clan> clanAllies = new ArrayList<>();
         if (allianceId != 0) {
             for (Clan clan : clans.values()) {
@@ -454,6 +471,7 @@ public class ClanTable {
     }
 
     public void shutdown() {
+        WorldPartition.checkOwner();
         for (Clan clan : clans.values()) {
             clan.updateClanInDB();
         }
@@ -466,6 +484,7 @@ public class ClanTable {
     }
 
     public int getClanRank(Clan clan) {
+        WorldPartition.checkOwner();
         if (clan.getLevel() < 3) {
             return 0;
         }
@@ -484,46 +503,57 @@ public class ClanTable {
     }
 
     public Optional<ClanRow> findClan(int clanId) {
+        WorldPartition.checkOwner();
         return clanRepository.find(clanId);
     }
 
     public int findCastleIdOfOwner(int clanId) {
+        WorldPartition.checkOwner();
         return castleStateRepository.findCastleIdByOwner(clanId).orElse(0);
     }
 
     public List<CharacterClanMember> findMembers(int clanId) {
+        WorldPartition.checkOwner();
         return characterRepository.findClanMembers(clanId);
     }
 
     public Optional<ClanNotice> findNotice(int clanId) {
+        WorldPartition.checkOwner();
         return noticeRepository.find(clanId);
     }
 
     public List<ClanSkill> findSkills(int clanId) {
+        WorldPartition.checkOwner();
         return skillRepository.findAll(clanId);
     }
 
     public List<SubPledgeRow> findSubPledges(int clanId) {
+        WorldPartition.checkOwner();
         return subPledgeRepository.findAll(clanId);
     }
 
     public List<RankPrivilege> findRankPrivileges(int clanId) {
+        WorldPartition.checkOwner();
         return rankPrivilegeRepository.findAll(clanId);
     }
 
     public List<WarOpponent> findDeclaredWarsOnly(int clanId) {
+        WorldPartition.checkOwner();
         return warRepository.findDeclaredOnly(clanId);
     }
 
     public List<WarOpponent> findAttackersOnly(int clanId) {
+        WorldPartition.checkOwner();
         return warRepository.findAttackersOnly(clanId);
     }
 
     public List<WarOpponent> findMutualWars(int clanId) {
+        WorldPartition.checkOwner();
         return warRepository.findMutual(clanId);
     }
 
     public void insertClan(Clan clan) {
+        WorldPartition.checkOwner();
         clanRepository.insert(ClanRow.builder()
                 .clanId(clan.getId())
                 .name(clan.getName())
@@ -548,6 +578,7 @@ public class ClanTable {
 
     /** Holds the reputation score a purchase spends or buys: inside a move it commits with the side that paid. */
     public void updateClan(Clan clan) {
+        WorldPartition.checkOwner();
         final ClanUpdate row = ClanUpdate.builder()
                 .clanId(clan.getId())
                 .leaderId(clan.getLeaderId())
@@ -564,15 +595,18 @@ public class ClanTable {
     }
 
     public void updateBloodAllianceCount(int clanId, int count) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(
                 "clan blood alliance count", clanId, () -> clanRepository.updateBloodAllianceCount(clanId, count));
     }
 
     public void updateBloodOathCount(int clanId, int count) {
+        WorldPartition.checkOwner();
         LinkedRecord.write("clan blood oath count", clanId, () -> clanRepository.updateBloodOathCount(clanId, count));
     }
 
     public void updateLevel(int clanId, int level) {
+        WorldPartition.checkOwner();
         LinkedRecord.write("clan level", clanId, () -> clanRepository.updateLevel(clanId, level));
     }
 
@@ -582,22 +616,27 @@ public class ClanTable {
      * @param clanHallId 0 when the clan bids nowhere; else its bid must be stored first
      */
     public void updateBidClanHall(int clanId, int clanHallId) {
+        WorldPartition.checkOwner();
         LinkedRecord.write("clan bid", clanId, () -> clanRepository.updateBidClanHall(clanId, clanHallId));
     }
 
     public void updateCrest(int clanId, int crestId) {
+        WorldPartition.checkOwner();
         clanRepository.updateCrest(clanId, crestId);
     }
 
     public void updateLargeCrest(int clanId, int crestId) {
+        WorldPartition.checkOwner();
         clanRepository.updateLargeCrest(clanId, crestId);
     }
 
     public void updateAllyCrest(int clanId, int crestId) {
+        WorldPartition.checkOwner();
         clanRepository.updateAllyCrest(clanId, crestId);
     }
 
     public void updateAllyCrestOfAlliance(int allyId, int crestId) {
+        WorldPartition.checkOwner();
         clanRepository.updateAllyCrestOfAlliance(allyId, crestId);
     }
 
@@ -605,10 +644,12 @@ public class ClanTable {
      * @param notice {@code null} for none
      */
     public void storeNotice(int clanId, String notice, boolean enabled) {
+        WorldPartition.checkOwner();
         noticeRepository.upsert(clanId, notice, enabled);
     }
 
     public void storeSkill(int clanId, int skillId, int skillLevel, int pledgeType) {
+        WorldPartition.checkOwner();
         LinkedRecord.write(
                 "clan skill",
                 List.of(clanId, skillId, pledgeType),
@@ -616,10 +657,12 @@ public class ClanTable {
     }
 
     public void insertSubPledge(int clanId, int pledgeType, String name, int leaderId) {
+        WorldPartition.checkOwner();
         subPledgeRepository.insert(clanId, pledgeType, name, leaderId);
     }
 
     public void updateSubPledge(int clanId, int pledgeType, String name, int leaderId) {
+        WorldPartition.checkOwner();
         subPledgeRepository.update(clanId, pledgeType, name, leaderId);
     }
 
@@ -627,10 +670,12 @@ public class ClanTable {
      * @param powerGrade 1 to 9
      */
     public void storeRankPrivileges(int clanId, int powerGrade, int privilegeMask) {
+        WorldPartition.checkOwner();
         rankPrivilegeRepository.upsert(clanId, powerGrade, privilegeMask);
     }
 
     public void updateMemberPrivileges(int objectId, int privileges) {
+        WorldPartition.checkOwner();
         characterRepository.updateClanPrivileges(objectId, privileges);
     }
 
@@ -639,24 +684,29 @@ public class ClanTable {
      * @param createPenaltyEndsAt epoch milliseconds, 0 for no penalty
      */
     public void removeMember(int objectId, long joinPenaltyEndsAt, long createPenaltyEndsAt) {
+        WorldPartition.checkOwner();
         characterRepository.removeFromClan(
                 objectId, instantOrNull(joinPenaltyEndsAt), instantOrNull(createPenaltyEndsAt));
     }
 
     public void updateMemberPledgeType(int objectId, int pledgeType) {
+        WorldPartition.checkOwner();
         characterRepository.updatePledgeType(objectId, pledgeType);
     }
 
     public void updateMemberPowerGrade(int objectId, int powerGrade) {
+        WorldPartition.checkOwner();
         characterRepository.updatePowerGrade(objectId, powerGrade);
     }
 
     public void updateMemberApprenticeAndSponsor(int objectId, int apprenticeId, int sponsorId) {
+        WorldPartition.checkOwner();
         characterRepository.updateApprenticeAndSponsor(objectId, apprenticeId, sponsorId);
     }
 
-    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
+    // TODO: callers receive the bean through their constructor (#41).
     public static ClanTable getInstance() {
+        WorldPartition.checkOwner();
         final ClanTable current = instance;
         if (current == null) {
             throw new IllegalStateException("ClanTable is used before the Spring context created it.");

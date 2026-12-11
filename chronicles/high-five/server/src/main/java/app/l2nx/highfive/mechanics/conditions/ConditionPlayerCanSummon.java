@@ -47,11 +47,11 @@ public class ConditionPlayerCanSummon extends Condition {
 
         boolean canSummon = true;
         if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT
-                && CharSummonTable.getInstance().getServitors().containsKey(player.getObjectId())) {
+                && CharSummonTable.getInstance().hasServitor(player.getObjectId())) {
             player.sendPacket(SystemMessageId.YOU_MAY_NOT_USE_MULTIPLE_PETS_OR_SERVITORS_AT_THE_SAME_TIME);
             canSummon = false;
         } else if (PlayerConfig.RESTORE_PET_ON_RECONNECT
-                && CharSummonTable.getInstance().getPets().containsKey(player.getObjectId())) {
+                && CharSummonTable.getInstance().hasPet(player.getObjectId())) {
             player.sendPacket(SystemMessageId.YOU_MAY_NOT_USE_MULTIPLE_PETS_OR_SERVITORS_AT_THE_SAME_TIME);
             canSummon = false;
         } else if (player.hasSummon()) {

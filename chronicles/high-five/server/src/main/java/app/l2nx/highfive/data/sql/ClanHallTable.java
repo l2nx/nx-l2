@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.WorldObject;
@@ -34,18 +35,18 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.LinkedRecord;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.LegacyValues;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
 import app.l2nx.highfive.repository.residence.model.ClanHallState;
 import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -55,25 +56,35 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class ClanHallTable {
-    private static volatile ClanHallTable instance;
+    private static ClanHallTable instance;
 
-    @Getter
-    private final Map<Integer, AuctionableHall> clanHalls = new ConcurrentHashMap<>();
-
-    @Getter
-    private final Map<Integer, AuctionableHall> freeClanHalls = new ConcurrentHashMap<>();
-
-    @Getter
-    private final Map<Integer, AuctionableHall> allAuctionableClanHalls = new HashMap<>();
-
-    @Getter
-    private static Map<Integer, ClanHall> allClanHalls = new HashMap<>();
+    private final Int2ObjectMap<AuctionableHall> clanHalls = new Int2ObjectRBTreeMap<>();
+    private final Int2ObjectMap<AuctionableHall> freeClanHalls = new Int2ObjectRBTreeMap<>();
+    private final Int2ObjectMap<AuctionableHall> allAuctionableClanHalls = new Int2ObjectRBTreeMap<>();
+    private final Int2ObjectMap<ClanHall> allClanHalls = new Int2ObjectRBTreeMap<>();
 
     private boolean loaded = false;
 
     public boolean loaded() {
+        WorldPartition.checkOwner();
         return loaded;
+    }
+
+    public List<AuctionableHall> getClanHalls() {
+        WorldPartition.checkOwner();
+        return List.copyOf(clanHalls.values());
+    }
+
+    public List<AuctionableHall> getFreeClanHalls() {
+        WorldPartition.checkOwner();
+        return List.copyOf(freeClanHalls.values());
+    }
+
+    public List<AuctionableHall> getAllAuctionableClanHalls() {
+        WorldPartition.checkOwner();
+        return List.copyOf(allAuctionableClanHalls.values());
     }
 
     private final ClanHallStateRepository stateRepository;
@@ -90,6 +101,7 @@ public class ClanHallTable {
      * the siegable halls (they load their functions).
      */
     public void load() {
+        WorldPartition.checkOwner();
         final Map<Integer, ClanHallState> states = new HashMap<>();
         try {
             // A hall left without an owner outside the game keeps no functions for the next owner.
@@ -140,10 +152,12 @@ public class ClanHallTable {
 
     /** The paid lease is part of the state: inside a move it commits with the clan warehouse that paid it. */
     public void saveState(ClanHallState state) {
+        WorldPartition.checkOwner();
         LinkedRecord.write("clan hall", state.clanHallId(), () -> stateRepository.save(state));
     }
 
     public List<ResidenceFunction> findFunctions(int clanHallId) {
+        WorldPartition.checkOwner();
         try {
             return functionRepository.findByClanHall(clanHallId);
         } catch (DataAccessException e) {
@@ -153,6 +167,7 @@ public class ClanHallTable {
     }
 
     public void saveFunction(int clanHallId, ResidenceFunction function) {
+        WorldPartition.checkOwner();
         try {
             functionRepository.save(clanHallId, function);
         } catch (DataAccessException e) {
@@ -161,6 +176,7 @@ public class ClanHallTable {
     }
 
     public void deleteFunction(int clanHallId, int functionType) {
+        WorldPartition.checkOwner();
         try {
             functionRepository.delete(clanHallId, functionType);
         } catch (DataAccessException e) {
@@ -168,22 +184,26 @@ public class ClanHallTable {
         }
     }
 
-    public static void addClanHall(ClanHall hall) {
+    public void addClanHall(ClanHall hall) {
+        WorldPartition.checkOwner();
         allClanHalls.put(hall.getId(), hall);
     }
 
     public boolean isFree(int chId) {
+        WorldPartition.checkOwner();
         return freeClanHalls.containsKey(chId);
     }
 
-    public synchronized void setFree(int chId) {
+    public void setFree(int chId) {
+        WorldPartition.checkOwner();
         freeClanHalls.put(chId, clanHalls.get(chId));
         ClanTable.getInstance().getClan(freeClanHalls.get(chId).getOwnerId()).setHideoutId(0);
         freeClanHalls.get(chId).free();
         clanHalls.remove(chId);
     }
 
-    public synchronized void setOwner(int chId, Clan clan) {
+    public void setOwner(int chId, Clan clan) {
+        WorldPartition.checkOwner();
         if (!clanHalls.containsKey(chId)) {
             clanHalls.put(chId, freeClanHalls.get(chId));
             freeClanHalls.remove(chId);
@@ -196,14 +216,17 @@ public class ClanHallTable {
     }
 
     public ClanHall getClanHallById(int clanHallId) {
+        WorldPartition.checkOwner();
         return allClanHalls.get(clanHallId);
     }
 
     public AuctionableHall getAuctionableHallById(int clanHallId) {
+        WorldPartition.checkOwner();
         return allAuctionableClanHalls.get(clanHallId);
     }
 
     public ClanHall getClanHall(int x, int y, int z) {
+        WorldPartition.checkOwner();
         for (ClanHall temp : allClanHalls.values()) {
             if (temp.checkIfInZone(x, y, z)) {
                 return temp;
@@ -214,22 +237,24 @@ public class ClanHallTable {
     }
 
     public ClanHall getClanHall(WorldObject activeObject) {
+        WorldPartition.checkOwner();
         return getClanHall(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public AuctionableHall getNearbyClanHall(int x, int y, int maxDist) {
+        WorldPartition.checkOwner();
         ClanHallZone zone = null;
-        for (Entry<Integer, AuctionableHall> ch : clanHalls.entrySet()) {
-            zone = ch.getValue().getZone();
+        for (AuctionableHall ch : clanHalls.values()) {
+            zone = ch.getZone();
             if ((zone != null) && (zone.getDistanceToZone(x, y) < maxDist)) {
-                return ch.getValue();
+                return ch;
             }
         }
 
-        for (Entry<Integer, AuctionableHall> ch : freeClanHalls.entrySet()) {
-            zone = ch.getValue().getZone();
+        for (AuctionableHall ch : freeClanHalls.values()) {
+            zone = ch.getZone();
             if ((zone != null) && (zone.getDistanceToZone(x, y) < maxDist)) {
-                return ch.getValue();
+                return ch;
             }
         }
 
@@ -237,11 +262,12 @@ public class ClanHallTable {
     }
 
     public ClanHall getNearbyAbstractHall(int x, int y, int maxDist) {
+        WorldPartition.checkOwner();
         ClanHallZone zone = null;
-        for (Entry<Integer, ClanHall> ch : allClanHalls.entrySet()) {
-            zone = ch.getValue().getZone();
+        for (ClanHall ch : allClanHalls.values()) {
+            zone = ch.getZone();
             if ((zone != null) && (zone.getDistanceToZone(x, y) < maxDist)) {
-                return ch.getValue();
+                return ch;
             }
         }
 
@@ -249,9 +275,10 @@ public class ClanHallTable {
     }
 
     public AuctionableHall getClanHallByOwner(Clan clan) {
-        for (Entry<Integer, AuctionableHall> ch : clanHalls.entrySet()) {
-            if (clan.getId() == ch.getValue().getOwnerId()) {
-                return ch.getValue();
+        WorldPartition.checkOwner();
+        for (AuctionableHall ch : clanHalls.values()) {
+            if (clan.getId() == ch.getOwnerId()) {
+                return ch;
             }
         }
 
@@ -259,25 +286,27 @@ public class ClanHallTable {
     }
 
     public ClanHall getAbstractHallByOwner(Clan clan) {
+        WorldPartition.checkOwner();
         // Separate loops to avoid iterating over free clan halls.
-        for (Entry<Integer, AuctionableHall> ch : clanHalls.entrySet()) {
-            if (clan.getId() == ch.getValue().getOwnerId()) {
-                return ch.getValue();
+        for (AuctionableHall ch : clanHalls.values()) {
+            if (clan.getId() == ch.getOwnerId()) {
+                return ch;
             }
         }
 
-        for (Entry<Integer, SiegableHall> ch :
-                CHSiegeManager.getInstance().getConquerableHalls().entrySet()) {
-            if (clan.getId() == ch.getValue().getOwnerId()) {
-                return ch.getValue();
+        for (SiegableHall ch :
+                CHSiegeManager.getInstance().getConquerableHalls().values()) {
+            if (clan.getId() == ch.getOwnerId()) {
+                return ch;
             }
         }
 
         return null;
     }
 
-    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
+    // TODO: callers receive the bean through their constructor (#41).
     public static ClanHallTable getInstance() {
+        WorldPartition.checkOwner();
         final ClanHallTable current = instance;
         if (current == null) {
             throw new IllegalStateException("ClanHallTable is used before the Spring context created it.");

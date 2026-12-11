@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.announce.Announcement;
@@ -30,11 +31,12 @@ import app.l2nx.highfive.mechanics.announce.AnnouncementType;
 import app.l2nx.highfive.mechanics.announce.AutoAnnouncement;
 import app.l2nx.highfive.mechanics.announce.IAnnouncement;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.AnnouncementRepository;
 import app.l2nx.highfive.repository.world.model.AnnouncementRow;
-import java.util.Collection;
-import java.util.Map;
-import java.util.concurrent.ConcurrentSkipListMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -45,10 +47,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class AnnouncementsTable {
-    private static volatile AnnouncementsTable instance;
+    private static AnnouncementsTable instance;
 
-    private final Map<Integer, IAnnouncement> announcements = new ConcurrentSkipListMap<>();
+    private final Int2ObjectMap<IAnnouncement> announcements = new Int2ObjectRBTreeMap<>();
 
     private final AnnouncementRepository announcementRepository;
 
@@ -58,6 +61,7 @@ public class AnnouncementsTable {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         announcements.clear();
         try {
             for (AnnouncementRow row : announcementRepository.findAll()) {
@@ -86,14 +90,17 @@ public class AnnouncementsTable {
     }
 
     public int insert(AnnouncementRow announcement) {
+        WorldPartition.checkOwner();
         return announcementRepository.insert(announcement);
     }
 
     public void update(AnnouncementRow announcement) {
+        WorldPartition.checkOwner();
         announcementRepository.update(announcement);
     }
 
     public void delete(int id) {
+        WorldPartition.checkOwner();
         announcementRepository.delete(id);
     }
 
@@ -102,6 +109,7 @@ public class AnnouncementsTable {
      * @param player
      */
     public void showAnnouncements(Player player) {
+        WorldPartition.checkOwner();
         sendAnnouncements(player, AnnouncementType.NORMAL);
         sendAnnouncements(player, AnnouncementType.CRITICAL);
         sendAnnouncements(player, AnnouncementType.EVENT);
@@ -129,6 +137,7 @@ public class AnnouncementsTable {
      * @param announce
      */
     public void addAnnouncement(IAnnouncement announce) {
+        WorldPartition.checkOwner();
         if (announce.storeMe()) {
             announcements.put(announce.getId(), announce);
         }
@@ -140,6 +149,7 @@ public class AnnouncementsTable {
      * @return {@code true} if announcement exists and was deleted successfully, {@code false} otherwise.
      */
     public boolean deleteAnnouncement(int id) {
+        WorldPartition.checkOwner();
         final IAnnouncement announce = announcements.remove(id);
         return (announce != null) && announce.deleteMe();
     }
@@ -149,18 +159,18 @@ public class AnnouncementsTable {
      * @return {@link IAnnouncement} by id
      */
     public IAnnouncement getAnnounce(int id) {
+        WorldPartition.checkOwner();
         return announcements.get(id);
     }
 
-    /**
-     * @return {@link Collection} containing all announcements
-     */
-    public Collection<IAnnouncement> getAllAnnouncements() {
-        return announcements.values();
+    public List<IAnnouncement> getAllAnnouncements() {
+        WorldPartition.checkOwner();
+        return List.copyOf(announcements.values());
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static AnnouncementsTable getInstance() {
+        WorldPartition.checkOwner();
         final AnnouncementsTable current = instance;
         if (current == null) {
             throw new IllegalStateException("AnnouncementsTable is used before the Spring context created it.");

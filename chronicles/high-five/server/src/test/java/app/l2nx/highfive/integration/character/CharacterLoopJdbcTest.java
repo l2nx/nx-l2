@@ -240,6 +240,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     void setUp() {
         final IdManager ids = new IdManager(registry);
         final WorldMail worldMail = mock(WorldMail.class);
+        final CharInfoTable characterInfo = new CharInfoTable(characterRows);
         new ItemManager(
                 itemRows,
                 new ItemAugmentationRepository(jdbc, registry),
@@ -258,7 +259,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 registry,
                 new TransactionTemplate(transactions),
                 queries,
-                new CharInfoTable(characterRows));
+                characterInfo);
         new CharacterRelationsManager(data.repository(CharacterRelationRepository.class), characterRows, queries);
         new RebirthManager();
         new PremiumManager(
@@ -283,7 +284,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 StoredCharacterRepositories.of(jdbc, jdbcTemplate, registry),
                 parts(),
                 registry,
-                CharInfoTable.getInstance(),
+                characterInfo,
                 queries,
                 transactions,
                 new ManualGameClock(WorldLoopExtension.WALL_START, ZoneOffset.UTC));

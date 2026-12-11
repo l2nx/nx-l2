@@ -26,6 +26,7 @@ package app.l2nx.highfive.data;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -48,7 +49,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
@@ -65,8 +65,9 @@ import org.xml.sax.helpers.DefaultHandler;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class BotReportTable {
-    private static volatile BotReportTable instance;
+    private static BotReportTable instance;
 
     public static final int ATTACK_ACTION_BLOCK_ID = -1;
     public static final int TRADE_ACTION_BLOCK_ID = -2;
@@ -87,11 +88,12 @@ public class BotReportTable {
     }
 
     public void load() {
+        WorldPartition.checkOwner();
         if (GeneralConfig.BOTREPORT_ENABLE) {
             ipRegistry = new HashMap<>();
-            charRegistry = new ConcurrentHashMap<>();
-            reports = new ConcurrentHashMap<>();
-            this.punishments = new ConcurrentHashMap<>();
+            charRegistry = new HashMap<>();
+            reports = new HashMap<>();
+            this.punishments = new HashMap<>();
 
             try {
                 final File punishments = new File("./config/BotReportPunishments.xml");
@@ -169,6 +171,7 @@ public class BotReportTable {
      * Warning: Heavy method, used only at server shutdown
      */
     public void saveReportedCharData() {
+        WorldPartition.checkOwner();
         final List<BotReport> rows = new ArrayList<>();
         for (Entry<Integer, ReportedCharData> entrySet : reports.entrySet()) {
             for (Entry<Integer, Long> reporter : entrySet.getValue().reporters.entrySet()) {
@@ -193,6 +196,7 @@ public class BotReportTable {
      * @return True, if the report was registered, False otherwise
      */
     public boolean reportBot(Player reporter) {
+        WorldPartition.checkOwner();
         final WorldObject target = reporter.getTarget();
         if (target == null) {
             return false;
@@ -236,71 +240,68 @@ public class BotReportTable {
         ReporterCharData rcdRep = charRegistry.get(reporter.getObjectId());
         final int reporterId = reporter.getObjectId();
 
-        synchronized (this) {
-            if (reports.containsKey(reporterId)) {
-                reporter.sendPacket(
-                        SystemMessageId
-                                .YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_REPORT_OTHER_USERS);
+        if (reports.containsKey(reporterId)) {
+            reporter.sendPacket(
+                    SystemMessageId.YOU_HAVE_BEEN_REPORTED_AS_AN_ILLEGAL_PROGRAM_USER_AND_CANNOT_REPORT_OTHER_USERS);
+            return false;
+        }
+
+        final int ip = hashIp(reporter);
+        if (!timeHasPassed(ipRegistry, ip)) {
+            reporter.sendPacket(
+                    SystemMessageId
+                            .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_THE_TARGET_HAS_ALREADY_BEEN_REPORTED_BY_EITHER_YOUR_CLAN_OR_ALLIANCE_OR_HAS_ALREADY_BEEN_REPORTED_FROM_YOUR_CURRENT_IP);
+            return false;
+        }
+
+        if (rcd != null) {
+            if (rcd.alredyReportedBy(reporterId)) {
+                reporter.sendPacket(SystemMessageId.C1_PURCHASED_S3_S2_S);
                 return false;
             }
 
-            final int ip = hashIp(reporter);
-            if (!timeHasPassed(ipRegistry, ip)) {
+            if (!GeneralConfig.BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS
+                    && rcd.reportedBySameClan(reporter.getClan())) {
                 reporter.sendPacket(
                         SystemMessageId
                                 .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_THE_TARGET_HAS_ALREADY_BEEN_REPORTED_BY_EITHER_YOUR_CLAN_OR_ALLIANCE_OR_HAS_ALREADY_BEEN_REPORTED_FROM_YOUR_CURRENT_IP);
                 return false;
             }
-
-            if (rcd != null) {
-                if (rcd.alredyReportedBy(reporterId)) {
-                    reporter.sendPacket(SystemMessageId.C1_PURCHASED_S3_S2_S);
-                    return false;
-                }
-
-                if (!GeneralConfig.BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS
-                        && rcd.reportedBySameClan(reporter.getClan())) {
-                    reporter.sendPacket(
-                            SystemMessageId
-                                    .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_THE_TARGET_HAS_ALREADY_BEEN_REPORTED_BY_EITHER_YOUR_CLAN_OR_ALLIANCE_OR_HAS_ALREADY_BEEN_REPORTED_FROM_YOUR_CURRENT_IP);
-                    return false;
-                }
-            }
-
-            if (rcdRep != null) {
-                if (rcdRep.getPointsLeft() == 0) {
-                    reporter.sendPacket(
-                            SystemMessageId.YOU_HAVE_USED_ALL_AVAILABLE_POINTS_POINTS_ARE_RESET_EVERYDAY_AT_NOON);
-                    return false;
-                }
-
-                final long reuse = (ClockBridge.wallMillis() - rcdRep.getLastReporTime());
-                if (reuse < GeneralConfig.BOTREPORT_REPORT_DELAY) {
-                    final SystemMessage sm =
-                            new SystemMessage(SystemMessageId.FIVE_YEARS_HAVE_PASSED_SINCE_THIS_CHARACTER_S_CREATION);
-                    sm.addInt((int) (reuse / 60000));
-                    sm.addInt(rcdRep.getPointsLeft());
-                    reporter.sendPacket(sm);
-                    return false;
-                }
-            }
-
-            final long curTime = ClockBridge.wallMillis();
-            if (rcd == null) {
-                rcd = new ReportedCharData();
-                reports.put(bot.getObjectId(), rcd);
-            }
-
-            rcd.addReporter(reporterId, curTime);
-            if (rcdRep == null) {
-                rcdRep = new ReporterCharData();
-            }
-
-            rcdRep.registerReport(curTime);
-
-            ipRegistry.put(ip, curTime);
-            charRegistry.put(reporterId, rcdRep);
         }
+
+        if (rcdRep != null) {
+            if (rcdRep.getPointsLeft() == 0) {
+                reporter.sendPacket(
+                        SystemMessageId.YOU_HAVE_USED_ALL_AVAILABLE_POINTS_POINTS_ARE_RESET_EVERYDAY_AT_NOON);
+                return false;
+            }
+
+            final long reuse = (ClockBridge.wallMillis() - rcdRep.getLastReporTime());
+            if (reuse < GeneralConfig.BOTREPORT_REPORT_DELAY) {
+                final SystemMessage sm =
+                        new SystemMessage(SystemMessageId.FIVE_YEARS_HAVE_PASSED_SINCE_THIS_CHARACTER_S_CREATION);
+                sm.addInt((int) (reuse / 60000));
+                sm.addInt(rcdRep.getPointsLeft());
+                reporter.sendPacket(sm);
+                return false;
+            }
+        }
+
+        final long curTime = ClockBridge.wallMillis();
+        if (rcd == null) {
+            rcd = new ReportedCharData();
+            reports.put(bot.getObjectId(), rcd);
+        }
+
+        rcd.addReporter(reporterId, curTime);
+        if (rcdRep == null) {
+            rcdRep = new ReporterCharData();
+        }
+
+        rcdRep.registerReport(curTime);
+
+        ipRegistry.put(ip, curTime);
+        charRegistry.put(reporterId, rcdRep);
 
         SystemMessage sm = new SystemMessage(SystemMessageId.C1_WAS_REPORTED_AS_A_BOT);
         sm.addString(bot.getName());
@@ -375,10 +376,8 @@ public class BotReportTable {
     }
 
     void resetPointsAndSchedule() {
-        synchronized (charRegistry) {
-            for (ReporterCharData rcd : charRegistry.values()) {
-                rcd.setPoints(7);
-            }
+        for (ReporterCharData rcd : charRegistry.values()) {
+            rcd.setPoints(7);
         }
 
         scheduleResetPointTask();
@@ -406,6 +405,7 @@ public class BotReportTable {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static BotReportTable getInstance() {
+        WorldPartition.checkOwner();
         final BotReportTable current = instance;
         if (current == null) {
             throw new IllegalStateException("BotReportTable is used before the Spring context created it.");

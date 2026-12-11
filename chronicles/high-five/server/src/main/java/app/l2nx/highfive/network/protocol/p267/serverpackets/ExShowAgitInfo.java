@@ -24,7 +24,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Map;
+import java.util.List;
 
 /**
  * @author KenM
@@ -33,10 +33,9 @@ public class ExShowAgitInfo extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_AGIT_INFO.writeId(this, buffer);
-        final Map<Integer, AuctionableHall> clannhalls =
-                ClanHallTable.getInstance().getAllAuctionableClanHalls();
+        final List<AuctionableHall> clannhalls = ClanHallTable.getInstance().getAllAuctionableClanHalls();
         buffer.writeInt(clannhalls.size());
-        for (AuctionableHall ch : clannhalls.values()) {
+        for (AuctionableHall ch : clannhalls) {
             buffer.writeInt(ch.getId());
             buffer.writeString(
                     ch.getOwnerId() <= 0

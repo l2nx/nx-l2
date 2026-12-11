@@ -226,6 +226,11 @@ fails on any new one.
   writes now live. A failure while the set is built keeps the old set live; at the start it stops the start. A script
   that spawns, schedules, adds a listener, writes a global variable or registers a handler from its constructor fails
   the load. The boats and the buff-selling handlers are scripts too, and a reload is refused during a clan hall siege.
+  The tables that change while the world runs are single writers as well: character names and access, summons and
+  their stored effects, clans, clan halls, crests, announcements, bot reports, buffer schemes, spawns and spawn
+  groups. Their getters hand out copies, and buffer scheme names keep their case-insensitive lookup. The stored
+  summon effects of a character are dropped when it leaves memory ([#227](https://github.com/l2nx/nx-l2/issues/227));
+  the saved rows bring them back on the next load.
 - **What it removed.** In those classes: 119 `synchronized` methods and blocks, 155 concurrent collections, 43
   atomics, 28 `volatile` fields and 6 explicit locks, down to none. Their place is taken by plain fastutil and JDK
   collections with a fixed iteration order, so the same inputs pick the same targets, owners and drops.

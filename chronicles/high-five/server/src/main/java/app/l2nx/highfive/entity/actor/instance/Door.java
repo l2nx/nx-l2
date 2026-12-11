@@ -103,7 +103,7 @@ public class Door extends Creature {
 
         final int clanhallId = template.getClanHallId();
         if (clanhallId > 0) {
-            final ClanHall hall = ClanHallTable.getAllClanHalls().get(clanhallId);
+            final ClanHall hall = ClanHallTable.getInstance().getClanHallById(clanhallId);
             if (hall != null) {
                 setClanHall(hall);
                 hall.addDoor(this);

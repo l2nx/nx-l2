@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -37,15 +38,17 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -54,11 +57,14 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class CharSummonTable {
-    private static volatile CharSummonTable instance;
+    private static CharSummonTable instance;
 
-    private final Map<Integer, Integer> pets = new ConcurrentHashMap<>();
-    private final Map<Integer, Integer> servitors = new ConcurrentHashMap<>();
+    // owner objectId -> pet control item objectId
+    private final Int2IntMap pets = new Int2IntOpenHashMap();
+    // owner objectId -> servitor summon skill id
+    private final Int2IntMap servitors = new Int2IntOpenHashMap();
 
     private final PetRepository petRepository;
     private final CharacterSummonRepository summonRepository;
@@ -69,15 +75,27 @@ public class CharSummonTable {
         instance = this;
     }
 
-    public Map<Integer, Integer> getPets() {
-        return pets;
+    public boolean hasPet(int ownerId) {
+        WorldPartition.checkOwner();
+        return pets.containsKey(ownerId);
     }
 
-    public Map<Integer, Integer> getServitors() {
-        return servitors;
+    public boolean hasServitor(int ownerId) {
+        WorldPartition.checkOwner();
+        return servitors.containsKey(ownerId);
+    }
+
+    public void setPetRestored(int ownerId, int controlObjectId, boolean restore) {
+        WorldPartition.checkOwner();
+        if (restore) {
+            pets.put(ownerId, controlObjectId);
+        } else {
+            pets.remove(ownerId);
+        }
     }
 
     public void init() {
+        WorldPartition.checkOwner();
         if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT) {
             summonRepository
                     .findAll()
@@ -92,11 +110,13 @@ public class CharSummonTable {
     }
 
     public void removeServitor(Player player) {
+        WorldPartition.checkOwner();
         servitors.remove(player.getObjectId());
         player.forgetStoredServitors();
     }
 
     public void restorePet(Player player) {
+        WorldPartition.checkOwner();
         final Item item = player.getInventory().getItemByObjectId(pets.get(player.getObjectId()));
         if (item == null) {
             log.warn("Null pet summoning item for: {}", player);
@@ -147,6 +167,7 @@ public class CharSummonTable {
     }
 
     public void restoreServitor(Player player) {
+        WorldPartition.checkOwner();
         final int skillId = servitors.get(player.getObjectId());
         final CharacterSummon stored = player.getStoredServitor(skillId);
         if (stored == null) {
@@ -170,6 +191,7 @@ public class CharSummonTable {
     }
 
     public void saveSummon(Servitor summon) {
+        WorldPartition.checkOwner();
         if ((summon == null) || (summon.getLifeTimeRemaining() <= 0)) {
             return;
         }
@@ -185,6 +207,7 @@ public class CharSummonTable {
     }
 
     public Map<Integer, PetEntity> findPets(int ownerId) {
+        WorldPartition.checkOwner();
         final IdManager ids = IdManager.getInstance();
         final Map<Integer, PetEntity> found = new HashMap<>();
         ids.findId(ownerId)
@@ -195,12 +218,14 @@ public class CharSummonTable {
 
     /** @param savedAt the pet's {@code effectsSavedAtGameMs} */
     public static Optional<StoredEffect> toStoredEffect(PetSkillSave save, Long savedAt, int ownerId) {
+        WorldPartition.checkOwner();
         return StoredEffectRows.readAnchors(
                 save.endsAtGameMs(), save.tickOriginGameMs(), savedAt, ownerId, save.skillId());
     }
 
-    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
+    // TODO: callers receive the bean through their constructor (#41).
     public static CharSummonTable getInstance() {
+        WorldPartition.checkOwner();
         final CharSummonTable current = instance;
         if (current == null) {
             throw new IllegalStateException("CharSummonTable is used before the Spring context created it.");

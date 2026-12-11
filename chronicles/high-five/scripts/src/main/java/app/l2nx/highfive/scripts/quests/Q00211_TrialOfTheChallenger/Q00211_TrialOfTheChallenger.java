@@ -328,7 +328,7 @@ public class Q00211_TrialOfTheChallenger extends Quest {
         switch (npc.getId()) {
             case SHYSLASSYS: {
                 if (qs.isCond(1)) {
-                    if (SpawnTable.getInstance().getSpawns(npc.getId()).size() < 10) {
+                    if (SpawnTable.getInstance().getSpawnCount(npc.getId()) < 10) {
                         addSpawn(CHEST_OF_SHYSLASSYS, npc, false, 200000);
                     }
 
@@ -347,7 +347,7 @@ public class Q00211_TrialOfTheChallenger extends Quest {
             }
             case BARAHAM: {
                 if (qs.isCond(6)) {
-                    if (SpawnTable.getInstance().getSpawns(npc.getId()).size() < 10) {
+                    if (SpawnTable.getInstance().getSpawnCount(npc.getId()) < 10) {
                         addSpawn(RALDO, npc, false, 100000);
                     }
 
@@ -358,7 +358,7 @@ public class Q00211_TrialOfTheChallenger extends Quest {
             }
             case QUEEN_OF_SUCCUBUS: {
                 if (qs.isCond(9)) {
-                    if (SpawnTable.getInstance().getSpawns(npc.getId()).size() < 10) {
+                    if (SpawnTable.getInstance().getSpawnCount(npc.getId()) < 10) {
                         addSpawn(RALDO, npc, false, 100000);
                     }
 

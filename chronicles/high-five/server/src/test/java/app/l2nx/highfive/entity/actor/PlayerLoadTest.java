@@ -35,6 +35,7 @@ import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
+import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
@@ -1084,7 +1085,11 @@ class PlayerLoadTest {
                         .summons(List.of(summonRow(1129)))
                         .build());
                 when(skills.getSkill(1129, player.getSkillLevel(1129))).thenReturn(summon);
-                table.getServitors().put(player.getObjectId(), 1129);
+                final Servitor servitor = mock(Servitor.class);
+                when(servitor.getOwner()).thenReturn(player);
+                when(servitor.getReferenceSkill()).thenReturn(1129);
+                when(servitor.getLifeTimeRemaining()).thenReturn(60_000);
+                table.saveSummon(servitor);
                 table.restoreServitor(player);
                 return null;
             });
@@ -1145,6 +1150,37 @@ class PlayerLoadTest {
                     .summonSkillSaveRows());
 
             assertThat(actual).containsExactly(save);
+        }
+
+        @Test
+        void deleteMe_shouldDropTheSummonEffectsOfTheCharacter() {
+            final Skill buff = skill(1068, 1);
+            when(buff.hasEffects(EffectScope.GENERAL)).thenReturn(true);
+            when(skills.getSkill(1068, 1)).thenReturn(buff);
+            final CharacterSummonSkillSave save = CharacterSummonSkillSave.builder()
+                    .id(CharacterSummonSkillSave.Key.builder()
+                            .characterId(characterId)
+                            .classIndex(0)
+                            .summonSkillId(1129)
+                            .skillId(1068)
+                            .skillLevel(1)
+                            .build())
+                    .remainingMs(30_000L)
+                    .buffIndex(1)
+                    .build();
+
+            final List<Object> actual = inWorld(() -> {
+                final Player player = Player.load(
+                        stored(null).toBuilder().summonSkillSaves(List.of(save)).build());
+                final int controlItem = player.getInventory().getAdenaInstance().getObjectId();
+                SummonEffectTable.getInstance().addPetEffect(controlItem, buff, new StoredEffect(30_000L, 0));
+                player.deleteMe();
+                return List.of(
+                        Player.load(stored(null)).summonSkillSaveRows(),
+                        SummonEffectTable.getInstance().containsPetId(controlItem));
+            });
+
+            assertThat(actual).containsExactly(List.of(), false);
         }
     }
 

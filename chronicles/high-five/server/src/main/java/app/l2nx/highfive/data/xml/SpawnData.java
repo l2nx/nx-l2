@@ -78,9 +78,7 @@ public class SpawnData implements IXmlReader {
             // Reloading must not accumulate: groups respawn from scratch and pending replacements die with them.
             spawnCount = 0;
             parsedFiles.clear();
-            for (Set<Spawn> spawns : SpawnTable.getInstance().getSpawnTable().values()) {
-                spawns.removeIf(spawn -> spawn.getGroup() != null);
-            }
+            SpawnTable.getInstance().removeGroupSpawns();
 
             SpawnGroupTable.getInstance().clear();
             SpawnGroupTaskManager.getInstance().clear();

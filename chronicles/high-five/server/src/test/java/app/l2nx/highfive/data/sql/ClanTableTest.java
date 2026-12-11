@@ -13,6 +13,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
+import app.l2nx.highfive.data.holders.ClanHallTemplate;
+import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
@@ -40,7 +42,8 @@ import app.l2nx.highfive.repository.clan.ClanWarRepository;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.repository.residence.model.ClanHallState;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -74,8 +77,8 @@ class ClanTableTest {
     private final ClanHallAuctionManager auctions = mock(ClanHallAuctionManager.class);
     private final SiegeManager castleSieges = mock(SiegeManager.class);
     private final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
-    private final ClanHallTable halls =
-            new ClanHallTable(mock(ClanHallStateRepository.class), mock(ClanHallFunctionRepository.class));
+    private final ClanHallStateRepository hallStates = mock(ClanHallStateRepository.class);
+    private final ClanHallTable halls = new ClanHallTable(hallStates, mock(ClanHallFunctionRepository.class));
     private final ClanTable table = new ClanTable(
             clanRepository,
             mock(ClanNoticeRepository.class),
@@ -124,19 +127,24 @@ class ClanTableTest {
     }
 
     private AuctionableHall hallOwnedByClan() {
-        final StatSet set = new StatSet();
-        set.set("id", HALL);
-        set.set("name", "Moonstone Hall");
-        set.set("ownerId", CLAN_ID);
-        set.set("lease", 100_000);
-        set.set("desc", "Auctionable hall");
-        set.set("location", "Gludio");
-        set.set("paidUntil", ClockBridgeExtension.WALL_START.toEpochMilli() + 86_400_000L);
-        set.set("grade", 1);
-        set.set("paid", true);
-        final AuctionableHall hall = WorldLoopExtension.callInPass(() -> new AuctionableHall(set));
-        halls.getClanHalls().put(HALL, hall);
-        return hall;
+        final ClanHallData hallData = mock(ClanHallData.class);
+        when(hallData.getClanHalls())
+                .thenReturn(List.of(ClanHallTemplate.builder()
+                        .id(HALL)
+                        .name("Moonstone Hall")
+                        .description("Auctionable hall")
+                        .location("Gludio")
+                        .lease(100_000)
+                        .grade(1)
+                        .build()));
+        bind(ClanHallData.class, ClanHallData::getInstance, hallData);
+        when(hallStates.findAll())
+                .thenReturn(List.of(new ClanHallState(
+                        HALL, CLAN_ID, ClockBridgeExtension.WALL_START.plus(Duration.ofDays(1)), true)));
+        return WorldLoopExtension.callInPass(() -> {
+            halls.load();
+            return halls.getAuctionableHallById(HALL);
+        });
     }
 
     @Nested
@@ -182,8 +190,8 @@ class ClanTableTest {
             });
 
             assertThat(actual).containsExactly(0, true);
-            assertThat(halls.isFree(HALL)).isTrue();
-            assertThat(halls.getClanHalls()).doesNotContainKey(HALL);
+            assertThat(WorldLoopExtension.callInPass(() -> List.of(halls.isFree(HALL), halls.getClanHalls())))
+                    .containsExactly(true, List.of());
             verify(auctions).initNPC(HALL);
         }
 

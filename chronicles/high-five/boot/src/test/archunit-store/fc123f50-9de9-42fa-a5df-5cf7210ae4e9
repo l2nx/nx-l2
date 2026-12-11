@@ -5,21 +5,7 @@ Constructor <app.l2nx.highfive.communitybbs.BB.Forum.<init>(int, app.l2nx.highfi
 Constructor <app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager.<init>(app.l2nx.highfive.repository.forum.ForumRepository, app.l2nx.highfive.repository.forum.TopicRepository, app.l2nx.highfive.repository.forum.PostRepository)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (ForumsBBSManager.java:51)
 Constructor <app.l2nx.highfive.communitybbs.Manager.PostBBSManager.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PostBBSManager.java:38)
 Constructor <app.l2nx.highfive.communitybbs.Manager.TopicBBSManager.<init>()> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (TopicBBSManager.java:46)
-Constructor <app.l2nx.highfive.data.SchemeBufferTable.<init>(app.l2nx.highfive.repository.character.BufferSchemeRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SchemeBufferTable.java:72)
-Constructor <app.l2nx.highfive.data.SpawnGroupTable.<init>()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (SpawnGroupTable.java:35)
-Constructor <app.l2nx.highfive.data.SpawnTable.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SpawnTable.java:36)
 Constructor <app.l2nx.highfive.data.holders.PunishmentHolder.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PunishmentHolder.java:32)
-Constructor <app.l2nx.highfive.data.sql.AnnouncementsTable.<init>(app.l2nx.highfive.repository.world.AnnouncementRepository)> calls constructor <java.util.concurrent.ConcurrentSkipListMap.<init>()> in (AnnouncementsTable.java:51)
-Constructor <app.l2nx.highfive.data.sql.CharInfoTable.<init>(app.l2nx.highfive.repository.character.CharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CharInfoTable.java:43)
-Constructor <app.l2nx.highfive.data.sql.CharInfoTable.<init>(app.l2nx.highfive.repository.character.CharacterRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CharInfoTable.java:44)
-Constructor <app.l2nx.highfive.data.sql.CharSummonTable.<init>(app.l2nx.highfive.repository.pet.PetRepository, app.l2nx.highfive.repository.pet.CharacterSummonRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CharSummonTable.java:60)
-Constructor <app.l2nx.highfive.data.sql.CharSummonTable.<init>(app.l2nx.highfive.repository.pet.PetRepository, app.l2nx.highfive.repository.pet.CharacterSummonRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CharSummonTable.java:61)
-Constructor <app.l2nx.highfive.data.sql.ClanHallTable.<init>(app.l2nx.highfive.repository.residence.ClanHallStateRepository, app.l2nx.highfive.repository.residence.ClanHallFunctionRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ClanHallTable.java:61)
-Constructor <app.l2nx.highfive.data.sql.ClanHallTable.<init>(app.l2nx.highfive.repository.residence.ClanHallStateRepository, app.l2nx.highfive.repository.residence.ClanHallFunctionRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ClanHallTable.java:64)
-Constructor <app.l2nx.highfive.data.sql.ClanTable.<init>(app.l2nx.highfive.repository.clan.ClanRepository, app.l2nx.highfive.repository.clan.ClanNoticeRepository, app.l2nx.highfive.repository.clan.ClanRankPrivilegeRepository, app.l2nx.highfive.repository.clan.ClanSkillRepository, app.l2nx.highfive.repository.clan.ClanSubPledgeRepository, app.l2nx.highfive.repository.clan.ClanWarRepository, app.l2nx.highfive.repository.residence.CastleStateRepository, app.l2nx.highfive.repository.character.CharacterRepository, org.springframework.transaction.support.TransactionTemplate)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ClanTable.java:100)
-Constructor <app.l2nx.highfive.data.sql.CrestTable.<init>(app.l2nx.highfive.repository.crest.CrestRepository)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CrestTable.java:47)
-Constructor <app.l2nx.highfive.data.sql.SummonEffectTable.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SummonEffectTable.java:184)
-Constructor <app.l2nx.highfive.data.sql.SummonEffectTable.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SummonEffectTable.java:47)
 Constructor <app.l2nx.highfive.data.xml.AdminData.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (AdminData.java:57)
 Constructor <app.l2nx.highfive.data.xml.ArmorSetData.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (ArmorSetData.java:41)
 Constructor <app.l2nx.highfive.data.xml.AutoSpawnData.<init>()> calls constructor <java.util.concurrent.CopyOnWriteArrayList.<init>()> in (AutoSpawnData.java:21)
@@ -105,18 +91,6 @@ Field <app.l2nx.highfive.ai.SummonAI.thinking> has modifier VOLATILE in (SummonA
 Field <app.l2nx.highfive.character.CharacterService.instance> has modifier VOLATILE in (CharacterService.java:0)
 Field <app.l2nx.highfive.chat.ChatService.instance> has modifier VOLATILE in (ChatService.java:0)
 Field <app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager.instance> has modifier VOLATILE in (ForumsBBSManager.java:0)
-Field <app.l2nx.highfive.data.BotReportTable.instance> has modifier VOLATILE in (BotReportTable.java:0)
-Field <app.l2nx.highfive.data.SchemeBufferTable.instance> has modifier VOLATILE in (SchemeBufferTable.java:0)
-Field <app.l2nx.highfive.data.sql.AnnouncementsTable.instance> has modifier VOLATILE in (AnnouncementsTable.java:0)
-Field <app.l2nx.highfive.data.sql.CharInfoTable.instance> has modifier VOLATILE in (CharInfoTable.java:0)
-Field <app.l2nx.highfive.data.sql.CharSummonTable.instance> has modifier VOLATILE in (CharSummonTable.java:0)
-Field <app.l2nx.highfive.data.sql.CharacterAccessTable.instance> has modifier VOLATILE in (CharacterAccessTable.java:0)
-Field <app.l2nx.highfive.data.sql.ClanHallTable.instance> has modifier VOLATILE in (ClanHallTable.java:0)
-Field <app.l2nx.highfive.data.sql.ClanTable.instance> has modifier VOLATILE in (ClanTable.java:0)
-Field <app.l2nx.highfive.data.sql.CrestTable.instance> has modifier VOLATILE in (CrestTable.java:0)
-Field <app.l2nx.highfive.data.sql.OfflinePlayTable.instance> has modifier VOLATILE in (OfflinePlayTable.java:0)
-Field <app.l2nx.highfive.data.sql.OfflineTraderTable.instance> has modifier VOLATILE in (OfflineTraderTable.java:0)
-Field <app.l2nx.highfive.data.sql.PetNameTable.instance> has modifier VOLATILE in (PetNameTable.java:0)
 Field <app.l2nx.highfive.data.xml.AdminData.accessLevels> has modifier VOLATILE in (AdminData.java:0)
 Field <app.l2nx.highfive.data.xml.BuyListData.instance> has modifier VOLATILE in (BuyListData.java:0)
 Field <app.l2nx.highfive.data.xml.CubicData.cubics> has modifier VOLATILE in (CubicData.java:0)
@@ -148,15 +122,7 @@ Method <app.l2nx.highfive.character.command.SelectCharacterHandler.selectOnce(ap
 Method <app.l2nx.highfive.character.command.SelectCharacterHandler.selectOnce(app.l2nx.highfive.network.GameClient, int, java.util.UUID)> calls method <app.l2nx.highfive.network.GameClient.getPlayerLock()> in (SelectCharacterHandler.java:144)
 Method <app.l2nx.highfive.character.command.SelectCharacterHandler.selectOnce(app.l2nx.highfive.network.GameClient, int, java.util.UUID)> calls method <java.util.concurrent.locks.ReentrantLock.tryLock()> in (SelectCharacterHandler.java:137)
 Method <app.l2nx.highfive.character.command.SelectCharacterHandler.selectOnce(app.l2nx.highfive.network.GameClient, int, java.util.UUID)> calls method <java.util.concurrent.locks.ReentrantLock.unlock()> in (SelectCharacterHandler.java:144)
-Method <app.l2nx.highfive.data.BotReportTable.load()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BotReportTable.java:92)
-Method <app.l2nx.highfive.data.BotReportTable.load()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BotReportTable.java:93)
-Method <app.l2nx.highfive.data.BotReportTable.load()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (BotReportTable.java:94)
-Method <app.l2nx.highfive.data.SchemeBufferTable.setScheme(int, java.lang.String, java.util.List)> calls constructor <java.util.concurrent.ConcurrentSkipListMap.<init>(java.util.Comparator)> in (SchemeBufferTable.java:132)
-Method <app.l2nx.highfive.data.SpawnTable.addSpawn(app.l2nx.highfive.entity.spawns.Spawn)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet(int)> in (SpawnTable.java:75)
 Method <app.l2nx.highfive.data.holders.PunishmentHolder.addPunishment(app.l2nx.highfive.mechanics.punishment.PunishmentTask)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PunishmentHolder.java:40)
-Method <app.l2nx.highfive.data.sql.SummonEffectTable.addPetEffect(int, app.l2nx.highfive.mechanics.skill.Skill, app.l2nx.highfive.mechanics.skill.StoredEffect)> calls method <java.util.concurrent.ConcurrentHashMap.newKeySet()> in (SummonEffectTable.java:188)
-Method <app.l2nx.highfive.data.sql.SummonEffectTable.addServitorEffect(app.l2nx.highfive.entity.actor.Player, int, int, app.l2nx.highfive.mechanics.skill.Skill, app.l2nx.highfive.mechanics.skill.StoredEffect)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SummonEffectTable.java:107)
-Method <app.l2nx.highfive.data.sql.SummonEffectTable.addServitorEffect(app.l2nx.highfive.entity.actor.Player, int, int, app.l2nx.highfive.mechanics.skill.Skill, app.l2nx.highfive.mechanics.skill.StoredEffect)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (SummonEffectTable.java:108)
 Method <app.l2nx.highfive.data.xml.CubicData.load()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CubicData.java:60)
 Method <app.l2nx.highfive.data.xml.CubicData.parseTemplate(org.w3c.dom.Node, app.l2nx.highfive.entity.actor.templates.CubicTemplate)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (CubicData.java:127)
 Method <app.l2nx.highfive.data.xml.NpcNameLocalisationData.load()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (NpcNameLocalisationData.java:57)
@@ -245,12 +211,6 @@ app.l2nx.highfive.ai.SiegeGuardAI.setIntentionInteract is synchronized
 app.l2nx.highfive.ai.SiegeGuardAI.setIntentionMoveTo is synchronized
 app.l2nx.highfive.ai.SiegeGuardAI.setIntentionPickUp is synchronized
 app.l2nx.highfive.ai.SiegeGuardAI.setIntentionRest is synchronized
-app.l2nx.highfive.data.BotReportTable.reportBot has a synchronized block
-app.l2nx.highfive.data.BotReportTable.resetPointsAndSchedule has a synchronized block
-app.l2nx.highfive.data.sql.ClanHallTable.setFree is synchronized
-app.l2nx.highfive.data.sql.ClanHallTable.setOwner is synchronized
-app.l2nx.highfive.data.sql.ClanTable.destroyClan is synchronized
-app.l2nx.highfive.data.sql.CrestTable.load is synchronized
 app.l2nx.highfive.data.xml.AdminData.load is synchronized
 app.l2nx.highfive.data.xml.BuyListData.load is synchronized
 app.l2nx.highfive.data.xml.CubicData.load is synchronized

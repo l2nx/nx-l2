@@ -503,16 +503,14 @@ public class SchemeBuffer extends Npc {
                     .append(" align=center><img src=\"")
                     .append(skill.getIcon())
                     .append("\" width=32 height=32></td>");
-            htmlBuilder
-                    .append("<td width=")
-                    .append(NAME_COL_WIDTH)
-                    .append('>')
-                    .append(skill.getName())
-                    .append("<br1>");
-            htmlBuilder
-                    .append("<font color=\"B09878\">")
-                    .append(holder.description())
-                    .append("</font></td>");
+            htmlBuilder.append("<td width=").append(NAME_COL_WIDTH).append('>').append(skill.getName());
+            if (holder.description() != null) {
+                htmlBuilder
+                        .append("<br1><font color=\"B09878\">")
+                        .append(holder.description())
+                        .append("</font>");
+            }
+            htmlBuilder.append("</td>");
             htmlBuilder
                     .append("<td width=")
                     .append(BTN_COL_WIDTH)
@@ -690,14 +688,14 @@ public class SchemeBuffer extends Npc {
                     .append(" align=center><img src=\"")
                     .append(skill.getIcon())
                     .append("\" width=32 height=32></td>");
-            htmlBuilder
-                    .append("<td width=")
-                    .append(NAME_COL_WIDTH)
-                    .append('>')
-                    .append(skill.getName())
-                    .append("<br1><font color=\"B09878\">")
-                    .append(holder.description())
-                    .append("</font></td>");
+            htmlBuilder.append("<td width=").append(NAME_COL_WIDTH).append('>').append(skill.getName());
+            if (holder.description() != null) {
+                htmlBuilder
+                        .append("<br1><font color=\"B09878\">")
+                        .append(holder.description())
+                        .append("</font>");
+            }
+            htmlBuilder.append("</td>");
 
             if (schemeSkills.contains(skillId)) {
                 htmlBuilder

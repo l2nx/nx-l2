@@ -19,93 +19,95 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
+import java.util.function.Predicate;
 
 /**
  * @author Nyaran
  */
+@SingleWriter
 public class SummonEffectTable {
     // charObjectId -> classIndex -> servitorSkillId -> effects, in the order they are applied in
-    private final Map<Integer, Map<Integer, Map<Integer, Collection<SummonEffect>>>> servitorEffects =
-            new ConcurrentHashMap<>();
+    private final Int2ObjectMap<Int2ObjectMap<Int2ObjectMap<List<SummonEffect>>>> servitorEffects =
+            new Int2ObjectOpenHashMap<>();
 
-    private Map<Integer, Collection<SummonEffect>> getServitorEffects(Player owner) {
-        final Map<Integer, Map<Integer, Collection<SummonEffect>>> servitorMap =
-                servitorEffects.get(owner.getObjectId());
-        if (servitorMap == null) {
-            return null;
-        }
+    private final Int2ObjectMap<List<SummonEffect>> petEffects = new Int2ObjectOpenHashMap<>();
 
-        return servitorMap.get(owner.getClassIndex());
-    }
-
-    private Collection<SummonEffect> getServitorEffects(Player owner, int referenceSkill) {
-        return containsOwner(owner) ? getServitorEffects(owner).get(referenceSkill) : null;
-    }
-
-    private boolean containsOwner(Player owner) {
+    private Int2ObjectMap<List<SummonEffect>> getServitorEffects(Player owner) {
         return servitorEffects
-                .getOrDefault(owner.getObjectId(), Collections.emptyMap())
-                .containsKey(owner.getClassIndex());
+                .getOrDefault(owner.getObjectId(), Int2ObjectMaps.emptyMap())
+                .get(owner.getClassIndex());
     }
 
-    private void removeEffects(Collection<SummonEffect> effects, int skillId) {
+    private List<SummonEffect> getServitorEffects(Player owner, int referenceSkill) {
+        final Int2ObjectMap<List<SummonEffect>> bySkill = getServitorEffects(owner);
+        return bySkill == null ? null : bySkill.get(referenceSkill);
+    }
+
+    private void removeEffects(List<SummonEffect> effects, int skillId) {
         if (effects != null) {
             effects.removeIf(
-                    effect -> (effect.getSkill() != null) && (effect.getSkill().getId() == skillId));
+                    effect -> (effect.skill() != null) && (effect.skill().getId() == skillId));
         }
     }
 
-    private void applyEffects(Summon summon, Collection<SummonEffect> summonEffects) {
+    private void applyEffects(Summon summon, List<SummonEffect> summonEffects) {
         if (summonEffects == null) {
             return;
         }
 
-        for (SummonEffect se : summonEffects) {
-            if (se != null) {
-                se.getSkill().applyStoredEffects(summon, se.getStored());
+        try (Snapshot<SummonEffect> snapshot = ScratchBuffers.snapshot(summonEffects)) {
+            for (SummonEffect se : snapshot) {
+                se.skill().applyStoredEffects(summon, se.stored());
             }
         }
     }
 
     public boolean containsSkill(Player owner, int referenceSkill) {
-        return containsOwner(owner) && getServitorEffects(owner).containsKey(referenceSkill);
+        WorldPartition.checkOwner();
+        final Int2ObjectMap<List<SummonEffect>> bySkill = getServitorEffects(owner);
+        return (bySkill != null) && bySkill.containsKey(referenceSkill);
     }
 
     public void clearServitorEffects(Player owner, int referenceSkill) {
-        if (containsOwner(owner)) {
-            getServitorEffects(owner)
-                    .getOrDefault(referenceSkill, Collections.emptyList())
-                    .clear();
+        WorldPartition.checkOwner();
+        final List<SummonEffect> effects = getServitorEffects(owner, referenceSkill);
+        if (effects != null) {
+            effects.clear();
         }
     }
 
     public void addServitorEffect(Player owner, int referenceSkill, Skill skill, StoredEffect stored) {
+        WorldPartition.checkOwner();
         addServitorEffect(owner, owner.getClassIndex(), referenceSkill, skill, stored);
     }
 
     private void addServitorEffect(Player owner, int classIndex, int referenceSkill, Skill skill, StoredEffect stored) {
         servitorEffects
-                .computeIfAbsent(owner.getObjectId(), _ -> new ConcurrentHashMap<>())
-                .computeIfAbsent(classIndex, _ -> new ConcurrentHashMap<>())
+                .computeIfAbsent(owner.getObjectId(), _ -> new Int2ObjectOpenHashMap<>())
+                .computeIfAbsent(classIndex, _ -> new Int2ObjectOpenHashMap<>())
                 .computeIfAbsent(referenceSkill, _ -> new ArrayList<>())
                 .add(new SummonEffect(skill, stored));
     }
@@ -117,6 +119,7 @@ public class SummonEffectTable {
      * @param saves the stored effects, in the order they are applied in within a class index and summon skill
      */
     public void restoreServitorEffects(Player owner, List<CharacterSummonSkillSave> saves) {
+        WorldPartition.checkOwner();
         final Map<Integer, Map<Integer, List<CharacterSummonSkillSave>>> byServitor = new HashMap<>();
         for (CharacterSummonSkillSave save : saves) {
             byServitor
@@ -124,11 +127,10 @@ public class SummonEffectTable {
                     .computeIfAbsent(save.id().summonSkillId(), _ -> new ArrayList<>())
                     .add(save);
         }
+        final Int2ObjectMap<Int2ObjectMap<List<SummonEffect>>> held =
+                servitorEffects.getOrDefault(owner.getObjectId(), Int2ObjectMaps.emptyMap());
         byServitor.forEach((classIndex, bySkill) -> bySkill.forEach((referenceSkill, rows) -> {
-            if (servitorEffects
-                    .getOrDefault(owner.getObjectId(), Map.of())
-                    .getOrDefault(classIndex, Map.of())
-                    .containsKey(referenceSkill)) {
+            if (held.getOrDefault((int) classIndex, Int2ObjectMaps.emptyMap()).containsKey((int) referenceSkill)) {
                 return;
             }
             rows.sort(Comparator.comparingInt(CharacterSummonSkillSave::buffIndex));
@@ -149,13 +151,14 @@ public class SummonEffectTable {
 
     /** @return rows numbered in the order the effects are applied in */
     public List<CharacterSummonSkillSave> rows(Player owner, UUID characterId) {
+        WorldPartition.checkOwner();
         final List<CharacterSummonSkillSave> rows = new ArrayList<>();
         servitorEffects
-                .getOrDefault(owner.getObjectId(), Map.of())
+                .getOrDefault(owner.getObjectId(), Int2ObjectMaps.emptyMap())
                 .forEach((classIndex, bySkill) -> bySkill.forEach((summonSkillId, effects) -> {
                     int buffIndex = 0;
                     for (SummonEffect effect : effects) {
-                        final Skill skill = effect.getSkill();
+                        final Skill skill = effect.skill();
                         rows.add(CharacterSummonSkillSave.builder()
                                 .id(CharacterSummonSkillSave.Key.builder()
                                         .characterId(characterId)
@@ -164,8 +167,8 @@ public class SummonEffectTable {
                                         .skillId(skill.getId())
                                         .skillLevel(skill.getLevel())
                                         .build())
-                                .remainingMs(effect.getStored().remainingMillis())
-                                .tickPhaseMs(effect.getStored().tickPhaseMillis())
+                                .remainingMs(effect.stored().remainingMillis())
+                                .tickPhaseMs(effect.stored().tickPhaseMillis())
                                 .buffIndex(++buffIndex)
                                 .build());
                     }
@@ -174,51 +177,68 @@ public class SummonEffectTable {
     }
 
     public void removeServitorEffects(Player owner, int referenceSkill, int skillId) {
+        WorldPartition.checkOwner();
         removeEffects(getServitorEffects(owner, referenceSkill), skillId);
     }
 
     public void applyServitorEffects(Servitor servitor, Player owner, int referenceSkill) {
+        WorldPartition.checkOwner();
         applyEffects(servitor, getServitorEffects(owner, referenceSkill));
     }
 
-    private final Map<Integer, Collection<SummonEffect>> petEffects = new ConcurrentHashMap<>();
-
     public void addPetEffect(int controlObjectId, Skill skill, StoredEffect stored) {
-        petEffects
-                .computeIfAbsent(controlObjectId, _ -> ConcurrentHashMap.newKeySet())
-                .add(new SummonEffect(skill, stored));
+        WorldPartition.checkOwner();
+        petEffects.computeIfAbsent(controlObjectId, _ -> new ArrayList<>()).add(new SummonEffect(skill, stored));
     }
 
     public boolean containsPetId(int controlObjectId) {
+        WorldPartition.checkOwner();
         return petEffects.containsKey(controlObjectId);
     }
 
     public void applyPetEffects(Pet pet, int controlObjectId) {
+        WorldPartition.checkOwner();
         applyEffects(pet, petEffects.get(controlObjectId));
     }
 
     public void clearPetEffects(int controlObjectId) {
-        petEffects.getOrDefault(controlObjectId, Collections.emptyList()).clear();
-    }
-
-    public void removePetEffects(int controlObjectId, int skillId) {
-        removeEffects(petEffects.get(controlObjectId), skillId);
-    }
-
-    private static final class SummonEffect {
-        @Getter
-        private final Skill skill;
-
-        @Getter
-        private final StoredEffect stored;
-
-        SummonEffect(Skill skill, StoredEffect stored) {
-            this.skill = skill;
-            this.stored = stored;
+        WorldPartition.checkOwner();
+        final List<SummonEffect> effects = petEffects.get(controlObjectId);
+        if (effects != null) {
+            effects.clear();
         }
     }
 
+    public void removePetEffects(int controlObjectId, int skillId) {
+        WorldPartition.checkOwner();
+        removeEffects(petEffects.get(controlObjectId), skillId);
+    }
+
+    /**
+     * Pet effects are keyed by control item, so they are found through the owner's inventory, warehouse and freight.
+     * The saved rows restore the dropped effects on the next load.
+     */
+    public void release(Player owner) {
+        WorldPartition.checkOwner();
+        servitorEffects.remove(owner.getObjectId());
+        if (petEffects.isEmpty()) {
+            return;
+        }
+
+        final List<Item> controlItems = new ArrayList<>();
+        final Predicate<Item> withEffects = item -> petEffects.containsKey(item.getObjectId());
+        owner.getInventory().collectItemsIncludingPending(controlItems, withEffects);
+        owner.getWarehouse().collectItemsIncludingPending(controlItems, withEffects);
+        owner.getFreight().collectItemsIncludingPending(controlItems, withEffects);
+        for (Item item : controlItems) {
+            petEffects.remove(item.getObjectId());
+        }
+    }
+
+    private record SummonEffect(Skill skill, StoredEffect stored) {}
+
     public static SummonEffectTable getInstance() {
+        WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 

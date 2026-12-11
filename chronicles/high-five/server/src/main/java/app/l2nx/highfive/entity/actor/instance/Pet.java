@@ -547,7 +547,7 @@ public class Pet extends Summon {
         inventory.transferItemsToOwner();
         super.deleteMe(owner);
         destroyControlItem(owner, false);
-        CharSummonTable.getInstance().getPets().remove(getOwner().getObjectId());
+        CharSummonTable.getInstance().setPetRestored(getOwner().getObjectId(), getControlObjectId(), false);
     }
 
     @Override
@@ -770,11 +770,7 @@ public class Pet extends Summon {
         }
 
         respawned = true;
-        if (restoreSummon) {
-            CharSummonTable.getInstance().getPets().put(getOwner().getObjectId(), getControlObjectId());
-        } else {
-            CharSummonTable.getInstance().getPets().remove(getOwner().getObjectId());
-        }
+        CharSummonTable.getInstance().setPetRestored(getOwner().getObjectId(), getControlObjectId(), restoreSummon);
 
         if ((itemInst != null) && (itemInst.getEnchantLevel() != getStat().getLevel())) {
             itemInst.setEnchantLevel(getStat().getLevel());

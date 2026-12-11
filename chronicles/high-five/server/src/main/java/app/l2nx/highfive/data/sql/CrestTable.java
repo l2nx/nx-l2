@@ -23,14 +23,16 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.crest.CrestRepository;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -41,10 +43,11 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@SingleWriter
 public class CrestTable {
-    private static volatile CrestTable instance;
+    private static CrestTable instance;
 
-    private final Map<Integer, Crest> crests = new ConcurrentHashMap<>();
+    private final Int2ObjectMap<Crest> crests = new Int2ObjectOpenHashMap<>();
 
     private final CrestRepository crestRepository;
 
@@ -53,7 +56,8 @@ public class CrestTable {
         instance = this;
     }
 
-    public synchronized void load() {
+    public void load() {
+        WorldPartition.checkOwner();
         crests.clear();
         final Set<Integer> crestsInUse = new HashSet<>();
         for (Clan clan : ClanTable.getInstance().getClans()) {
@@ -118,6 +122,7 @@ public class CrestTable {
      * @return {@code Crest} if crest is found, {@code null} if crest was not found.
      */
     public Crest getCrest(int crestId) {
+        WorldPartition.checkOwner();
         return crests.get(crestId);
     }
 
@@ -128,6 +133,7 @@ public class CrestTable {
      * @return {@code Crest} on success, {@code null} on failure.
      */
     public Crest createCrest(byte[] data, CrestType crestType) {
+        WorldPartition.checkOwner();
         try {
             final Crest crest = crestRepository.create(data, crestType);
             crests.put(crest.getId(), crest);
@@ -144,6 +150,7 @@ public class CrestTable {
      * @param crestId the id of crest to be removed.
      */
     public void removeCrest(int crestId) {
+        WorldPartition.checkOwner();
         crests.remove(crestId);
         try {
             crestRepository.delete(crestId);
@@ -154,6 +161,7 @@ public class CrestTable {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static CrestTable getInstance() {
+        WorldPartition.checkOwner();
         final CrestTable current = instance;
         if (current == null) {
             throw new IllegalStateException("CrestTable is used before the Spring context created it.");

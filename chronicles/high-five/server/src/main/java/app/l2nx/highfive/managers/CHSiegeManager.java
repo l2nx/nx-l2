@@ -117,7 +117,7 @@ public class CHSiegeManager {
             final SiegableHall hall = new SiegableHall(set);
             hall.releaseUnloadedOwner();
             loaded.put(id, hall);
-            ClanHallTable.addClanHall(hall);
+            ClanHallTable.getInstance().addClanHall(hall);
         }
 
         conquerableHalls = Int2ObjectMaps.unmodifiable(loaded);

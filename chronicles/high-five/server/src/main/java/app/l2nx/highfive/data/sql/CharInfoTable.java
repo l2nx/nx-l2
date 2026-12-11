@@ -26,22 +26,26 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@SingleWriter
 public class CharInfoTable {
-    private static volatile CharInfoTable instance;
+    private static CharInfoTable instance;
 
-    private final Map<Integer, String> names = new ConcurrentHashMap<>();
-    private final Map<Integer, Integer> accessLevels = new ConcurrentHashMap<>();
+    private final Int2ObjectMap<String> names = new Int2ObjectOpenHashMap<>();
+    private final Int2IntMap accessLevels = new Int2IntOpenHashMap();
 
     private final CharacterRepository characterRepository;
 
@@ -52,6 +56,7 @@ public class CharInfoTable {
 
     /** Must run before any lookup: a character missing from the table does not exist. */
     public void load() {
+        WorldPartition.checkOwner();
         for (CharacterAccess character : characterRepository.findAllAccess()) {
             add(character);
         }
@@ -60,11 +65,13 @@ public class CharInfoTable {
     }
 
     public void add(CharacterAccess character) {
+        WorldPartition.checkOwner();
         names.put(character.objectId(), character.name());
         accessLevels.put(character.objectId(), character.accessLevel());
     }
 
     public void addName(Player player) {
+        WorldPartition.checkOwner();
         if (player != null) {
             addName(player.getObjectId(), player.getName());
             accessLevels.put(player.getObjectId(), player.getAccessLevel().getLevel());
@@ -78,41 +85,48 @@ public class CharInfoTable {
     }
 
     public void removeName(int objId) {
+        WorldPartition.checkOwner();
         names.remove(objId);
         accessLevels.remove(objId);
     }
 
     public void setAccessLevel(int objectId, int accessLevel) {
+        WorldPartition.checkOwner();
         accessLevels.replace(objectId, accessLevel);
     }
 
     public int getIdByName(String name) {
+        WorldPartition.checkOwner();
         if ((name == null) || name.isEmpty()) {
             return -1;
         }
 
-        for (Entry<Integer, String> entry : names.entrySet()) {
+        for (Int2ObjectMap.Entry<String> entry : names.int2ObjectEntrySet()) {
             if (entry.getValue().equalsIgnoreCase(name)) {
-                return entry.getKey();
+                return entry.getIntKey();
             }
         }
         return -1;
     }
 
     public String getNameById(int id) {
+        WorldPartition.checkOwner();
         return names.get(id);
     }
 
     public int getAccessLevelById(int objectId) {
-        return getNameById(objectId) != null ? accessLevels.get(objectId) : 0;
+        WorldPartition.checkOwner();
+        return names.containsKey(objectId) ? accessLevels.get(objectId) : 0;
     }
 
     public boolean doesCharNameExist(String name) {
+        WorldPartition.checkOwner();
         return getIdByName(name) > 0;
     }
 
-    // TODO: remove the static accessor when callers receive the bean through their constructor (#41).
+    // TODO: callers receive the bean through their constructor (#41).
     public static CharInfoTable getInstance() {
+        WorldPartition.checkOwner();
         final CharInfoTable current = instance;
         if (current == null) {
             throw new IllegalStateException("CharInfoTable is used before the Spring context created it.");

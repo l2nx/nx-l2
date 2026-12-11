@@ -34,7 +34,7 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
-import java.util.Set;
+import java.util.List;
 
 /**
  * Lost and Found (457)
@@ -55,7 +55,7 @@ public class Q00457_LostAndFound extends Quest {
     private static final int PACKAGED_BOOK = 15716;
     private static final int CHANCE_SPAWN = 1; // 1%
     private static final int MIN_LV = 82;
-    private static Set<Spawn> escortCheckers;
+    private static List<Spawn> escortCheckers;
 
     public Q00457_LostAndFound() {
         super(457);

@@ -352,7 +352,7 @@ public class AdminSiege implements IAdminCommandHandler {
         adminReply.replace("%siegableHalls%", cList.toString());
         cList.setLength(0);
         i = 0;
-        for (ClanHall clanhall : ClanHallTable.getInstance().getClanHalls().values()) {
+        for (ClanHall clanhall : ClanHallTable.getInstance().getClanHalls()) {
             if (clanhall != null) {
                 cList.append("<td fixwidth=134><a action=\"bypass -h admin_clanhall " + clanhall.getId() + "\">"
                         + clanhall.getName() + "</a></td>");
@@ -368,7 +368,7 @@ public class AdminSiege implements IAdminCommandHandler {
         adminReply.replace("%clanhalls%", cList.toString());
         cList.setLength(0);
         i = 0;
-        for (ClanHall clanhall : ClanHallTable.getInstance().getFreeClanHalls().values()) {
+        for (ClanHall clanhall : ClanHallTable.getInstance().getFreeClanHalls()) {
             if (clanhall != null) {
                 cList.append("<td fixwidth=134><a action=\"bypass -h admin_clanhall " + clanhall.getId() + "\">"
                         + clanhall.getName() + "</a></td>");
