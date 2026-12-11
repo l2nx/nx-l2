@@ -32,6 +32,7 @@ import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Collections;
@@ -42,7 +43,7 @@ import org.apache.commons.lang3.StringUtils;
  * Sell Buffs bypass commands.
  * @author St3eT
  */
-public class SellBuffBypassHandler implements IBypassHandler {
+public class SellBuffBypassHandler extends Script implements IBypassHandler {
     private static final String[] COMMANDS = {
         "sellbuffadd",
         "sellbuffaddskill",
@@ -58,7 +59,7 @@ public class SellBuffBypassHandler implements IBypassHandler {
 
     private SellBuffBypassHandler() {
         if (SellBuffsConfig.SELLBUFF_ENABLED) {
-            BypassHandler.getInstance().registerHandler(this);
+            addHandler(BypassHandler.getInstance(), this);
         }
     }
 

@@ -19,11 +19,6 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
-import app.l2nx.highfive.config.custom.HellboundStatusConfig;
-import app.l2nx.highfive.handler.AdminCommandHandler;
-import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.handler.IVoicedCommandHandler;
-import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Amaskari;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Chimeras;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.DemonPrince;
@@ -56,8 +51,6 @@ import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.Tully
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.DemonPrinceFloor.DemonPrinceFloor;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.RankuFloor.RankuFloor;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea;
-import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHellbound;
-import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Hellbound;
 import app.l2nx.highfive.scripts.quests.Q00130_PathToHellbound.Q00130_PathToHellbound;
 import app.l2nx.highfive.scripts.quests.Q00133_ThatsBloodyHot.Q00133_ThatsBloodyHot;
 import lombok.extern.slf4j.Slf4j;
@@ -70,10 +63,6 @@ import lombok.extern.slf4j.Slf4j;
 public class HellboundLoader {
 
     private static final Class<?>[] SCRIPTS = {
-        // Commands
-        AdminHellbound.class,
-        Hellbound.class,
-
         // AIs
         Amaskari.class,
         Chimeras.class,
@@ -119,7 +108,7 @@ public class HellboundLoader {
         Q00133_ThatsBloodyHot.class,
     };
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws ReflectiveOperationException {
         log.info("Loading Hellbound related scripts:");
 
         // Data
@@ -127,18 +116,9 @@ public class HellboundLoader {
         HellboundSpawns.getInstance();
 
         // Engine
-        HellboundEngine.getInstance();
+        new HellboundEngine();
         for (Class<?> script : SCRIPTS) {
-            try {
-                final Object instance = script.getDeclaredConstructor().newInstance();
-                if (instance instanceof IAdminCommandHandler) {
-                    AdminCommandHandler.getInstance().registerHandler((IAdminCommandHandler) instance);
-                } else if (HellboundStatusConfig.HELLBOUND_STATUS && (instance instanceof IVoicedCommandHandler)) {
-                    VoicedCommandHandler.getInstance().registerHandler((IVoicedCommandHandler) instance);
-                }
-            } catch (Exception e) {
-                log.error("Failed loading {}:{}", script.getSimpleName(), e.getMessage());
-            }
+            script.getDeclaredConstructor().newInstance();
         }
     }
 }

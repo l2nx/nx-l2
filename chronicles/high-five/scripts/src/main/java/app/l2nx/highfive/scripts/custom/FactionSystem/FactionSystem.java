@@ -50,9 +50,12 @@ public class FactionSystem extends Script {
         addStartNpc(MANAGER);
         addTalkId(MANAGER);
         addFirstTalkId(MANAGER);
+    }
 
+    @Override
+    public void onActivate() {
         if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
-            addSpawn(MANAGER, FactionSystemConfig.FACTION_MANAGER_LOCATION, false, 0);
+            despawnOnUnload(addSpawn(MANAGER, FactionSystemConfig.FACTION_MANAGER_LOCATION, false, 0));
         }
     }
 

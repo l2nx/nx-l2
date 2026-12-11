@@ -98,7 +98,20 @@ public class DrChaos extends Script {
         addSpawnId(DOCTOR_CHAOS_NPC_ID);
         addKillId(CHAOS_GOLEM_NPC_ID);
         addAttackId(CHAOS_GOLEM_NPC_ID);
+    }
 
+    @Override
+    public void unload(boolean removeFromList) {
+        // Not in onSave: the shutdown save runs after GrandBossManager.cleanUp, when the stored status is gone.
+        if (isActivated()) {
+            GrandBossManager.getInstance().updateDb(CHAOS_GOLEM_NPC_ID, false);
+        }
+
+        super.unload(removeFromList);
+    }
+
+    @Override
+    public void onActivate() {
         final GrandBossManager bossManager = GrandBossManager.getInstance();
         final StatSet info = bossManager.getStatSet(CHAOS_GOLEM_NPC_ID);
         final int status = bossManager.getStatus(CHAOS_GOLEM_NPC_ID);
@@ -109,12 +122,12 @@ public class DrChaos extends Script {
                 if (remaining > 0) {
                     startQuestTimer("reset_drchaos", remaining, null, null, false);
                 } else {
-                    addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
+                    despawnOnUnload(addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false));
                     bossManager.setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
                 }
             } else {
                 // Missing StatSet for DEAD status, fallback to NORMAL spawn.
-                addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
+                despawnOnUnload(addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false));
                 bossManager.setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
             }
         } else if (status == STATUS_CRAZY) {
@@ -126,8 +139,8 @@ public class DrChaos extends Script {
                 final int currentHp = info.getInt("currentHP");
                 final int currentMp = info.getInt("currentMP");
 
-                final GrandBoss golem = (GrandBoss)
-                        addSpawn(CHAOS_GOLEM_NPC_ID, new Location(locX, locY, locZ, heading), false, 0, false);
+                final GrandBoss golem = (GrandBoss) despawnOnUnload(
+                        addSpawn(CHAOS_GOLEM_NPC_ID, new Location(locX, locY, locZ, heading), false, 0, false));
                 bossManager.addBoss(golem);
 
                 golem.setCurrentHpMp(currentHp, currentMp);
@@ -137,11 +150,11 @@ public class DrChaos extends Script {
                 startQuestTimer("golem_despawn", GOLEM_DESPAWN_CHECK_DELAY_MS, golem, null, true);
             } else {
                 // Missing StatSet for CRAZY status, fallback to NORMAL spawn.
-                addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
+                despawnOnUnload(addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false));
                 bossManager.setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
             }
         } else {
-            addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
+            despawnOnUnload(addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false));
         }
     }
 
@@ -157,7 +170,7 @@ public class DrChaos extends Script {
         switch (event) {
             case "reset_drchaos": {
                 GrandBossManager.getInstance().setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
-                addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
+                despawnOnUnload(addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false));
                 break;
             }
             case "golem_despawn": {
@@ -165,7 +178,8 @@ public class DrChaos extends Script {
                 if ((npc != null)
                         && (npc.getId() == CHAOS_GOLEM_NPC_ID)
                         && ((lastGolemAttackTime + GOLEM_INACTIVITY_LIMIT_MS) < ClockBridge.gameMillis())) {
-                    final Npc chaos = addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
+                    final Npc chaos =
+                            despawnOnUnload(addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false));
                     GrandBossManager.getInstance().setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
 
                     // Cancel the despawn timer associated with the golem.
@@ -195,8 +209,8 @@ public class DrChaos extends Script {
                 break;
             }
             case "5": {
-                final GrandBoss golem =
-                        (GrandBoss) addSpawn(CHAOS_GOLEM_NPC_ID, CHAOS_GOLEM_SPAWN_LOCATION, false, 0, false);
+                final GrandBoss golem = (GrandBoss)
+                        despawnOnUnload(addSpawn(CHAOS_GOLEM_NPC_ID, CHAOS_GOLEM_SPAWN_LOCATION, false, 0, false));
                 GrandBossManager.getInstance().addBoss(golem);
                 startQuestTimer("DISTANCE_CHECK", DISTANCE_CHECK_DELAY_MS, golem, null, true);
                 golem.broadcastPacket(new SpecialCamera(npc, 30, 200, 20, 6000, 700, 8000, 0, 0, 0, 0, 0));
@@ -267,15 +281,19 @@ public class DrChaos extends Script {
 
             if ((paranoiaCountdown > PARANOIA_SECOND_MESSAGE_UPPER_BOUND)
                     && (paranoiaCountdown <= PARANOIA_INITIAL_TIME_SECONDS)) {
-                htmlText =
-                        "<html><body>Doctor Chaos:<br>What?! Who are you? How did you come here?<br>You really look suspicious... Aren't those filthy members of Black Anvil guild send you? No? Mhhhhh... I don't trust you!</body></html>";
+                htmlText = "<html><body>Doctor Chaos:<br>What?! Who are you? How did you come here?<br>You really look"
+                        + " suspicious... Aren't those filthy members of Black Anvil guild send you? No? Mhhhhh..."
+                        + " I don't trust you!</body></html>";
             } else if ((paranoiaCountdown > PARANOIA_THIRD_MESSAGE_UPPER_BOUND)
                     && (paranoiaCountdown <= PARANOIA_SECOND_MESSAGE_UPPER_BOUND)) {
-                htmlText =
-                        "<html><body>Doctor Chaos:<br>Why are you standing here? Don't you see it's a private propertie? Don't look at him with those eyes... Did you smile?! Don't make fun of me! He will ... destroy ... you ... if you continue!</body></html>";
+                htmlText = "<html><body>Doctor Chaos:<br>Why are you standing here? Don't you see it's a private"
+                        + " propertie? Don't look at him with those eyes... Did you smile?! Don't make fun of me!"
+                        + " He will ... destroy ... you ... if you continue!</body></html>";
             } else if ((paranoiaCountdown > 0) && (paranoiaCountdown <= PARANOIA_THIRD_MESSAGE_UPPER_BOUND)) {
                 htmlText =
-                        "<html><body>Doctor Chaos:<br>I know why you are here, traitor! He discovered your plans! You are assassin ... sent by the Black Anvil guild! But you won't kill the Emperor of Evil!</body></html>";
+                        "<html><body>Doctor Chaos:<br>I know why you are here, traitor! He discovered your plans! You"
+                                + " are assassin ... sent by the Black Anvil guild! But you won't kill the Emperor of"
+                                + " Evil!</body></html>";
             } else if (paranoiaCountdown <= 0) {
                 crazyMidgetBecomesAngry(npc);
             }

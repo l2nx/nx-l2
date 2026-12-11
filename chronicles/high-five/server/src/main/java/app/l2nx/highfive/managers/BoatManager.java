@@ -32,28 +32,28 @@ import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 
 @SingleWriter
 public class BoatManager {
     private final Int2ObjectMap<Boat> boats = new Int2ObjectLinkedOpenHashMap<>();
-    private final boolean[] docksBusy = new boolean[3];
 
     public static final int TALKING_ISLAND = 1;
     public static final int GLUDIN_HARBOR = 2;
     public static final int RUNE_HARBOR = 3;
+
+    // Boat object id to the harbor it holds, so a deleted boat frees its dock.
+    private final Int2IntMap heldDocks = new Int2IntOpenHashMap();
 
     public static BoatManager getInstance() {
         WorldPartition.checkOwner();
         return SingletonHolder.INSTANCE;
     }
 
-    protected BoatManager() {
-        for (int i = 0; i < docksBusy.length; i++) {
-            docksBusy[i] = false;
-        }
-    }
+    protected BoatManager() {}
 
     public Boat getNewBoat(int boatId, int x, int y, int z, int heading) {
         WorldPartition.checkOwner();
@@ -105,27 +105,31 @@ public class BoatManager {
         return boat;
     }
 
+    public void deleteBoat(Boat boat) {
+        WorldPartition.checkOwner();
+        releaseDock(boat);
+        boats.remove(boat.getObjectId());
+        boat.deleteMe();
+    }
+
     public Boat getBoat(int boatId) {
         WorldPartition.checkOwner();
         return boats.get(boatId);
     }
 
-    public void dockShip(int h, boolean value) {
+    public void holdDock(Boat boat, int harbor) {
         WorldPartition.checkOwner();
-        try {
-            docksBusy[h] = value;
-        } catch (ArrayIndexOutOfBoundsException e) {
-            // Out-of-range dock ids are ignored.
-        }
+        heldDocks.put(boat.getObjectId(), harbor);
+    }
+
+    public void releaseDock(Boat boat) {
+        WorldPartition.checkOwner();
+        heldDocks.remove(boat.getObjectId());
     }
 
     public boolean dockBusy(int h) {
         WorldPartition.checkOwner();
-        try {
-            return docksBusy[h];
-        } catch (ArrayIndexOutOfBoundsException e) {
-            return false;
-        }
+        return heldDocks.containsValue(h);
     }
 
     public void broadcastPacket(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket packet) {

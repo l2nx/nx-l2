@@ -142,3 +142,5 @@ lists what is open.
 - [#247](https://github.com/l2nx/nx-l2/issues/247) Script timers of a removed npc or player stay registered in the timer executor
 - [#248](https://github.com/l2nx/nx-l2/issues/248) Clan hall sieges lose their next date after a cancelled siege or an admin update
 - [#249](https://github.com/l2nx/nx-l2/issues/249) Unloading a quest stops at a listener that is already removed
+- [#250](https://github.com/l2nx/nx-l2/issues/250) Script reload leaves the tasks the old script scheduled on the world loop
+- [#251](https://github.com/l2nx/nx-l2/issues/251) Saving Santa event does nothing when its period begins after the server start

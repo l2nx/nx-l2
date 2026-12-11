@@ -20,6 +20,7 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.managers.ScriptManager;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -45,6 +46,7 @@ public class ItemHandler implements IHandler<IItemHandler, EtcItem> {
      */
     @Override
     public void registerHandler(IItemHandler handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         datatable.put(handler.getClass().getSimpleName(), handler);
     }
 

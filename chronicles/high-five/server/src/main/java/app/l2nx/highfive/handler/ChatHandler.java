@@ -20,6 +20,7 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.managers.ScriptManager;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -41,6 +42,7 @@ public class ChatHandler implements IHandler<IChatHandler, ChatType> {
      */
     @Override
     public void registerHandler(IChatHandler handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (ChatType type : handler.getChatTypeList()) {
             datatable.put(type, handler);
         }

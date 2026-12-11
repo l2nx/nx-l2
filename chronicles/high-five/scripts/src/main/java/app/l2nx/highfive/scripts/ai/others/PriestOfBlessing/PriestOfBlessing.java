@@ -37,9 +37,6 @@ public class PriestOfBlessing extends Script {
     // NPC
     private static final int PRIEST = 32783;
 
-    // Spawn state
-    private static boolean SPAWNED = false;
-
     // Items
     private static final int NEVIT_VOICE = 17094;
     // @formatter:off
@@ -83,13 +80,12 @@ public class PriestOfBlessing extends Script {
         addStartNpc(PRIEST);
         addFirstTalkId(PRIEST);
         addTalkId(PRIEST);
+    }
 
-        if (!SPAWNED) {
-            for (Location spawn : SPAWNS) {
-                addSpawn(PRIEST, spawn, false, 0);
-            }
-
-            SPAWNED = true;
+    @Override
+    public void onActivate() {
+        for (Location spawn : SPAWNS) {
+            despawnOnUnload(addSpawn(PRIEST, spawn, false, 0));
         }
     }
 

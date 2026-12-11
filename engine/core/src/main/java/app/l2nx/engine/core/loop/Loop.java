@@ -85,6 +85,8 @@ public class Loop {
     private boolean liveClock;
     private boolean startupPass;
     private boolean stopped;
+    private String timersRefused;
+    private int refusedTimers;
     // Volatile only for the ownership assertion, which runs on whichever thread calls in.
     private volatile Thread owner;
     // Volatile: the watchdog thread reads it.
@@ -135,6 +137,7 @@ public class Loop {
 
     /** Any thread. {@code false} once the loop has stopped. */
     public boolean offer(Message message) {
+        checkTimersAccepted();
         return inbox.offer(message);
     }
 
@@ -145,6 +148,7 @@ public class Loop {
 
     /** Startup work runs for minutes: it reads the clock live and is not held to the pass budget. */
     public boolean offerStartup(Message work) {
+        checkTimersAccepted();
         return inbox.offer(new StartupWork(Objects.requireNonNull(work, "work")));
     }
 
@@ -193,6 +197,23 @@ public class Loop {
         }
         return arm(new ScheduledTask(
                 this, Objects.requireNonNull(task, "task"), delayMillis(initialDelay, unit), periodMillis));
+    }
+
+    /**
+     * Until {@link #acceptTimers()}, scheduling or offering work from the loop thread throws with {@code reason}: work
+     * that must leave no task behind (a staged script load) fails at the call. Other threads schedule as usual.
+     */
+    public void refuseTimers(String reason) {
+        assertOwner();
+        timersRefused = Objects.requireNonNull(reason, "reason");
+        refusedTimers = 0;
+    }
+
+    /** @return how many tasks were refused, counting those whose exception the caller's code swallowed */
+    public int acceptTimers() {
+        assertOwner();
+        timersRefused = null;
+        return refusedTimers;
     }
 
     /** Runs in the next pass, never the current one, so chains of such tasks do not count against the trigger depth. */
@@ -359,12 +380,20 @@ public class Loop {
     }
 
     private ScheduledTask arm(ScheduledTask scheduled) {
+        checkTimersAccepted();
         if (inLoop() && !stopped) {
             scheduled.arm();
         } else if (!offer(new ArmTask(scheduled))) {
             throw new RejectedExecutionException("Loop " + name + " has stopped");
         }
         return scheduled;
+    }
+
+    private void checkTimersAccepted() {
+        if (inLoop() && (timersRefused != null)) {
+            refusedTimers++;
+            throw new IllegalStateException("No task may be scheduled now: " + timersRefused);
+        }
     }
 
     private boolean hasQueuedWork() {

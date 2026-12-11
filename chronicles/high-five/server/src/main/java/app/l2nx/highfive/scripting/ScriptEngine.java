@@ -29,11 +29,14 @@ import app.l2nx.highfive.scripting.annotations.Disabled;
 import java.io.File;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.w3c.dom.Document;
 
 /**
@@ -116,17 +119,28 @@ public class ScriptEngine implements IXmlReader {
         }
     }
 
+    /** A class whose static initializer fails counts as a failed script. */
     public void executeScriptList() {
         if (DevelopmentConfig.NO_QUESTS) {
             return;
         }
 
+        final List<String> failed = new ArrayList<>();
+        final List<Throwable> failures = new ArrayList<>();
         for (String script : catalog.scripts()) {
             try {
                 executeScript(script);
-            } catch (Exception e) {
-                log.warn("{} failed execution!", script, e);
+            } catch (Exception | LinkageError e) {
+                failed.add(script + " (" + ExceptionUtils.getRootCauseMessage(e) + ")");
+                failures.add(e);
             }
+        }
+
+        if (!failed.isEmpty()) {
+            final IllegalStateException failure =
+                    new IllegalStateException("Scripts failed to load: " + String.join(", ", failed));
+            failures.forEach(failure::addSuppressed);
+            throw failure;
         }
     }
 

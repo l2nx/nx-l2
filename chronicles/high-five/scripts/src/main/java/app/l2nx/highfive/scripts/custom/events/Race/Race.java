@@ -118,7 +118,10 @@ public class Race extends Event {
         addStartNpc(STOP_NPC);
         addFirstTalkId(STOP_NPC);
         addTalkId(STOP_NPC);
+    }
 
+    @Override
+    public void onActivate() {
         loadSchedules("data/scripts/custom/events/Race/config.xml");
     }
 

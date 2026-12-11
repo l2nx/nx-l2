@@ -324,12 +324,12 @@ public class WorldLoader {
         TerritoryWarManager.getInstance().load();
 
         try {
-            log.info("Loading server scripts...");
             ScriptEngine.getInstance().executeScript(ScriptEngine.MASTER_HANDLER);
-            ScriptEngine.getInstance().executeScriptList();
         } catch (Exception e) {
-            log.warn("Failed to execute script list!", e);
+            throw new IllegalStateException("Failed to load the handlers", e);
         }
+
+        ScriptManager.getInstance().reloadAllScripts();
 
         SpawnData.getInstance();
         DayNightSpawnManager.getInstance().trim().notifyChangeMode();
@@ -346,7 +346,6 @@ public class WorldLoader {
         MerchantPriceConfigTable.getInstance().updateReferences();
         CastleManorManager.getInstance().init();
         MercTicketManager.getInstance().load();
-        ScriptManager.getInstance().report();
 
         ItemsOnGroundManager.getInstance().load();
 

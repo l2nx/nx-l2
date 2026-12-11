@@ -84,7 +84,10 @@ public class Rabbits extends Event {
         addStartNpc(NPC_MANAGER);
         addSkillSeeId(CHEST);
         addAttackId(CHEST);
+    }
 
+    @Override
+    public void onActivate() {
         loadSchedules("data/scripts/custom/events/Rabbits/config.xml");
     }
 

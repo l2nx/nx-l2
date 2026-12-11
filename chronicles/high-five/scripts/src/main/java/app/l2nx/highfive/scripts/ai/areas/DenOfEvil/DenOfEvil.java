@@ -97,6 +97,10 @@ public class DenOfEvil extends Script {
     private DenOfEvil() {
         addKillId(EYE_IDS);
         addSpawnId(EYE_IDS);
+    }
+
+    @Override
+    public void onActivate() {
         for (Location loc : EYE_SPAWNS) {
             addSpawn(getRandomEntry(EYE_IDS), loc, false, 0);
         }

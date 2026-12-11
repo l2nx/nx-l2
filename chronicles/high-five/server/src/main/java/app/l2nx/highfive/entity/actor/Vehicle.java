@@ -114,8 +114,23 @@ public abstract class Vehicle extends Creature {
     public void runEngine(int delay) {
         WorldPartition.checkOwner();
         if (engine != null) {
-            WorldPartition.loop().schedule(engine, delay, TimeUnit.MILLISECONDS);
+            final Runnable scheduled = engine;
+            // A run fires only while its engine is still set, so stopEngine silences every pending run.
+            WorldPartition.loop()
+                    .schedule(
+                            () -> {
+                                if (engine == scheduled) {
+                                    scheduled.run();
+                                }
+                            },
+                            delay,
+                            TimeUnit.MILLISECONDS);
         }
+    }
+
+    public void stopEngine() {
+        WorldPartition.checkOwner();
+        engine = null;
     }
 
     public void executePath(VehiclePathPoint[] path) {
@@ -386,7 +401,7 @@ public abstract class Vehicle extends Creature {
     @Override
     public boolean deleteMe() {
         WorldPartition.checkOwner();
-        engine = null;
+        stopEngine();
 
         try {
             if (isMoving()) {

@@ -23,18 +23,17 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
+import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author DS
  */
 @Slf4j
-public class BoatRunePrimeval implements Runnable {
+public class BoatRunePrimeval extends Script implements Runnable {
 
     // Time: 239s
     private static final VehiclePathPoint[] RUNE_TO_PRIMEVAL = {
@@ -68,7 +67,7 @@ public class BoatRunePrimeval implements Runnable {
 
     private static final VehiclePathPoint PRIMEVAL_DOCK = RUNE_TO_PRIMEVAL[RUNE_TO_PRIMEVAL.length - 1];
 
-    private final Boat boat;
+    private Boat boat;
     private int cycle = 0;
     private int shoutCount = 0;
 
@@ -80,11 +79,10 @@ public class BoatRunePrimeval implements Runnable {
     private final CreatureSay LEAVING_PRIMEVAL;
     private final CreatureSay BUSY_RUNE;
 
-    private final PlaySound RUNE_SOUND;
-    private final PlaySound PRIMEVAL_SOUND;
+    private PlaySound runeSound;
+    private PlaySound primevalSound;
 
-    public BoatRunePrimeval(Boat boat) {
-        this.boat = boat;
+    public BoatRunePrimeval() {
 
         ARRIVED_AT_RUNE = new CreatureSay(ChatType.BOAT, 801, SystemMessageId.WELCOME_TO_RUNE_HARBOR);
         ARRIVED_AT_RUNE_2 = new CreatureSay(
@@ -103,23 +101,42 @@ public class BoatRunePrimeval implements Runnable {
                 ChatType.BOAT, 801, SystemMessageId.THE_FERRY_IS_NOW_DEPARTING_PRIMEVAL_ISLE_FOR_RUNE_HARBOR);
         BUSY_RUNE = new CreatureSay(
                 ChatType.BOAT, 801, SystemMessageId.THE_FERRY_FROM_PRIMEVAL_ISLE_TO_RUNE_HARBOR_HAS_BEEN_DELAYED);
+    }
 
-        RUNE_SOUND = new PlaySound(
-                0,
-                "itemsound.ship_arrival_departure",
-                1,
-                this.boat.getObjectId(),
-                RUNE_DOCK[0].getX(),
-                RUNE_DOCK[0].getY(),
-                RUNE_DOCK[0].getZ());
-        PRIMEVAL_SOUND = new PlaySound(
-                0,
-                "itemsound.ship_arrival_departure",
-                1,
-                this.boat.getObjectId(),
-                PRIMEVAL_DOCK.getX(),
-                PRIMEVAL_DOCK.getY(),
-                PRIMEVAL_DOCK.getZ());
+    @Override
+    public void onActivate() {
+        boat = BoatManager.getInstance().getNewBoat(5, 34381, -37680, -3610, 40785);
+        if (boat != null) {
+            runeSound = new PlaySound(
+                    0,
+                    "itemsound.ship_arrival_departure",
+                    1,
+                    boat.getObjectId(),
+                    RUNE_DOCK[0].getX(),
+                    RUNE_DOCK[0].getY(),
+                    RUNE_DOCK[0].getZ());
+            primevalSound = new PlaySound(
+                    0,
+                    "itemsound.ship_arrival_departure",
+                    1,
+                    boat.getObjectId(),
+                    PRIMEVAL_DOCK.getX(),
+                    PRIMEVAL_DOCK.getY(),
+                    PRIMEVAL_DOCK.getZ());
+            boat.registerEngine(this);
+            boat.runEngine(180000);
+            BoatManager.getInstance().holdDock(boat, BoatManager.RUNE_HARBOR);
+        }
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
+        if (boat != null) {
+            BoatManager.getInstance().deleteBoat(boat);
+            boat = null;
+        }
+
+        super.unload(removeFromList);
     }
 
     @Override
@@ -127,8 +144,8 @@ public class BoatRunePrimeval implements Runnable {
         try {
             switch (cycle) {
                 case 0: {
-                    BoatManager.getInstance().dockShip(BoatManager.RUNE_HARBOR, false);
-                    BoatManager.getInstance().broadcastPackets(RUNE_DOCK[0], PRIMEVAL_DOCK, LEAVING_RUNE, RUNE_SOUND);
+                    BoatManager.getInstance().releaseDock(boat);
+                    BoatManager.getInstance().broadcastPackets(RUNE_DOCK[0], PRIMEVAL_DOCK, LEAVING_RUNE, runeSound);
                     boat.payForRide(8925, 1, 34513, -38009, -3640);
                     boat.executePath(RUNE_TO_PRIMEVAL);
                     break;
@@ -140,13 +157,13 @@ public class BoatRunePrimeval implements Runnable {
                                     RUNE_DOCK[0],
                                     ARRIVED_AT_PRIMEVAL,
                                     ARRIVED_AT_PRIMEVAL_2,
-                                    PRIMEVAL_SOUND);
-                    WorldPartition.loop().schedule(this, 180000, TimeUnit.MILLISECONDS);
+                                    primevalSound);
+                    boat.runEngine(180000);
                     break;
                 }
                 case 2: {
                     BoatManager.getInstance()
-                            .broadcastPackets(PRIMEVAL_DOCK, RUNE_DOCK[0], LEAVING_PRIMEVAL, PRIMEVAL_SOUND);
+                            .broadcastPackets(PRIMEVAL_DOCK, RUNE_DOCK[0], LEAVING_PRIMEVAL, primevalSound);
                     boat.payForRide(8924, 1, 10447, -24982, -3664);
                     boat.executePath(PRIMEVAL_TO_RUNE);
                     break;
@@ -162,7 +179,7 @@ public class BoatRunePrimeval implements Runnable {
                             shoutCount = 0;
                         }
 
-                        WorldPartition.loop().schedule(this, 5000, TimeUnit.MILLISECONDS);
+                        boat.runEngine(5000);
                         return;
                     }
 
@@ -170,11 +187,11 @@ public class BoatRunePrimeval implements Runnable {
                     break;
                 }
                 case 4: {
-                    BoatManager.getInstance().dockShip(BoatManager.RUNE_HARBOR, true);
+                    BoatManager.getInstance().holdDock(boat, BoatManager.RUNE_HARBOR);
                     BoatManager.getInstance()
                             .broadcastPackets(
-                                    RUNE_DOCK[0], PRIMEVAL_DOCK, ARRIVED_AT_RUNE, ARRIVED_AT_RUNE_2, RUNE_SOUND);
-                    WorldPartition.loop().schedule(this, 180000, TimeUnit.MILLISECONDS);
+                                    RUNE_DOCK[0], PRIMEVAL_DOCK, ARRIVED_AT_RUNE, ARRIVED_AT_RUNE_2, runeSound);
+                    boat.runEngine(180000);
                     break;
                 }
             }
@@ -190,11 +207,6 @@ public class BoatRunePrimeval implements Runnable {
     }
 
     public static void main(String[] args) {
-        final Boat boat = BoatManager.getInstance().getNewBoat(5, 34381, -37680, -3610, 40785);
-        if (boat != null) {
-            boat.registerEngine(new BoatRunePrimeval(boat));
-            boat.runEngine(180000);
-            BoatManager.getInstance().dockShip(BoatManager.RUNE_HARBOR, true);
-        }
+        new BoatRunePrimeval();
     }
 }

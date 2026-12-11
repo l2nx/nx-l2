@@ -58,13 +58,16 @@ public class Q00610_MagicalPowerOfWaterPart2 extends Quest {
         addTalkId(ASEFA, VARKA_TOTEM);
         addKillId(ASHUTAR);
         registerQuestItems(GREEN_TOTEM, ASHUTAR_HEART);
+    }
 
+    @Override
+    public void onActivate() {
         final long test = GlobalVariablesManager.getInstance().getLong("Q00610_respawn", 0);
         final long remain = test != 0 ? test - ClockBridge.wallMillis() : 0;
         if (remain > 0) {
             startQuestTimer("spawn_npc", remain, null, null);
         } else {
-            addSpawn(VARKA_TOTEM, 105452, -36775, -1050, 34000, false, 0, true);
+            despawnOnUnload(addSpawn(VARKA_TOTEM, 105452, -36775, -1050, 34000, false, 0, true));
         }
     }
 
@@ -129,9 +132,9 @@ public class Q00610_MagicalPowerOfWaterPart2 extends Quest {
                         ChatType.NPC_GENERAL,
                         NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED));
                 npc.deleteMe();
-                addSpawn(VARKA_TOTEM, 105452, -36775, -1050, 34000, false, 0, true);
+                despawnOnUnload(addSpawn(VARKA_TOTEM, 105452, -36775, -1050, 34000, false, 0, true));
             } else if (event.equals("spawn_npc")) {
-                addSpawn(VARKA_TOTEM, 105452, -36775, -1050, 34000, false, 0, true);
+                despawnOnUnload(addSpawn(VARKA_TOTEM, 105452, -36775, -1050, 34000, false, 0, true));
             }
         }
 
@@ -207,7 +210,7 @@ public class Q00610_MagicalPowerOfWaterPart2 extends Quest {
         }
 
         npc.deleteMe();
-        final Npc ashutar = addSpawn(ASHUTAR, 104825, -36926, -1136, 0, false, 0);
+        final Npc ashutar = despawnOnUnload(addSpawn(ASHUTAR, 104825, -36926, -1136, 0, false, 0));
         ashutar.broadcastPacket(
                 new NpcSay(
                         ashutar,

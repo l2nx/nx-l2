@@ -212,7 +212,10 @@ public class Antharas extends Script {
         addSpellFinishedId(ANTHARAS_NPC_ID);
         addAttackId(ANTHARAS_NPC_ID, ANTHARAS_BOMBER_ID, ANTHARAS_BEHEMOTH_ID, ANTHARAS_TERASQUE_ID);
         addKillId(ANTHARAS_NPC_ID, ANTHARAS_BEHEMOTH_ID, ANTHARAS_TERASQUE_ID);
+    }
 
+    @Override
+    public void onActivate() {
         final StatSet antharasInfo = GrandBossManager.getInstance().getStatSet(ANTHARAS_NPC_ID);
         final double currentHp = antharasInfo.getDouble("currentHP");
         final double currentMp = antharasInfo.getDouble("currentMP");
@@ -225,21 +228,22 @@ public class Antharas extends Script {
         switch (getStatus()) {
             case STATUS_ALIVE: {
                 resetFightState();
-                antharasBoss = (GrandBoss) addSpawn(ANTHARAS_NPC_ID, ANTHARAS_IDLE_LOCATION, false, 0);
+                antharasBoss = (GrandBoss) despawnOnUnload(addSpawn(ANTHARAS_NPC_ID, ANTHARAS_IDLE_LOCATION, false, 0));
                 antharasBoss.setCurrentHpMp(currentHp, currentMp);
                 addBoss(antharasBoss);
                 break;
             }
             case STATUS_WAITING: {
                 resetFightState();
-                antharasBoss = (GrandBoss) addSpawn(ANTHARAS_NPC_ID, ANTHARAS_IDLE_LOCATION, false, 0);
+                antharasBoss = (GrandBoss) despawnOnUnload(addSpawn(ANTHARAS_NPC_ID, ANTHARAS_IDLE_LOCATION, false, 0));
                 antharasBoss.setCurrentHpMp(currentHp, currentMp);
                 addBoss(antharasBoss);
                 startQuestTimer(EVENT_SPAWN_ANTHARAS, GrandBossConfig.ANTHARAS_WAIT_TIME * 60000L, null, null);
                 break;
             }
             case STATUS_IN_FIGHT: {
-                antharasBoss = (GrandBoss) addSpawn(ANTHARAS_NPC_ID, savedX, savedY, savedZ, savedHeading, false, 0);
+                antharasBoss = (GrandBoss)
+                        despawnOnUnload(addSpawn(ANTHARAS_NPC_ID, savedX, savedY, savedZ, savedHeading, false, 0));
                 antharasBoss.setCurrentHpMp(currentHp, currentMp);
                 addBoss(antharasBoss);
                 lastAttackTime = ClockBridge.gameMillis();
@@ -254,7 +258,8 @@ public class Antharas extends Script {
                 } else {
                     setStatus(STATUS_ALIVE);
                     resetFightState();
-                    antharasBoss = (GrandBoss) addSpawn(ANTHARAS_NPC_ID, ANTHARAS_IDLE_LOCATION, false, 0);
+                    antharasBoss =
+                            (GrandBoss) despawnOnUnload(addSpawn(ANTHARAS_NPC_ID, ANTHARAS_IDLE_LOCATION, false, 0));
                     addBoss(antharasBoss);
                 }
                 break;
@@ -501,17 +506,18 @@ public class Antharas extends Script {
 
                 if ((minionMultiplier > 1) && (minionCount < (100 - (minionMultiplier * 2)))) {
                     for (int i = 0; i < minionMultiplier; i++) {
-                        addSpawn(ANTHARAS_BEHEMOTH_ID, npc, true);
-                        addSpawn(ANTHARAS_TERASQUE_ID, npc, true);
+                        despawnOnUnload(addSpawn(ANTHARAS_BEHEMOTH_ID, npc, true));
+                        despawnOnUnload(addSpawn(ANTHARAS_TERASQUE_ID, npc, true));
                     }
 
                     minionCount += minionMultiplier * 2;
                 } else if (minionCount < 98) {
-                    addSpawn(ANTHARAS_BEHEMOTH_ID, npc, true);
-                    addSpawn(ANTHARAS_TERASQUE_ID, npc, true);
+                    despawnOnUnload(addSpawn(ANTHARAS_BEHEMOTH_ID, npc, true));
+                    despawnOnUnload(addSpawn(ANTHARAS_TERASQUE_ID, npc, true));
                     minionCount += 2;
                 } else if (minionCount < 99) {
-                    addSpawn(getRandomBoolean() ? ANTHARAS_BEHEMOTH_ID : ANTHARAS_TERASQUE_ID, npc, true);
+                    despawnOnUnload(
+                            addSpawn(getRandomBoolean() ? ANTHARAS_BEHEMOTH_ID : ANTHARAS_TERASQUE_ID, npc, true));
                     minionCount++;
                 }
 
@@ -568,7 +574,7 @@ public class Antharas extends Script {
                     npc.disableCoreAI(false);
                     INVISIBLE_NPC_SPAWN_LOCATIONS
                             .entrySet()
-                            .forEach(entry -> addSpawn(entry.getKey(), entry.getValue()));
+                            .forEach(entry -> despawnOnUnload(addSpawn(entry.getKey(), entry.getValue())));
                 } else if (sandStormState == 1) {
                     if (moveRetryCount <= MAX_MOVE_RETRY_COUNT) {
                         moveRetryCount++;
@@ -585,7 +591,7 @@ public class Antharas extends Script {
                 break;
             }
             case EVENT_CLEAR_STATUS: {
-                antharasBoss = (GrandBoss) addSpawn(ANTHARAS_NPC_ID, ANTHARAS_IDLE_LOCATION, false, 0);
+                antharasBoss = (GrandBoss) despawnOnUnload(addSpawn(ANTHARAS_NPC_ID, ANTHARAS_IDLE_LOCATION, false, 0));
                 addBoss(antharasBoss);
                 World.broadcastToAllOnlinePlayers(new Earthquake(
                         ANTHARAS_IDLE_LOCATION.getX(),
@@ -764,7 +770,8 @@ public class Antharas extends Script {
             notifyEvent(EVENT_DESPAWN_MINIONS, null, null);
             nestZone().broadcastPacket(new SpecialCamera(npc, 1200, 20, -10, 0, 10000, 13000, 0, 0, 0, 0, 0));
             nestZone().broadcastPacket(new PlaySound("BS01_D"));
-            addSpawn(ANTHARAS_TELEPORT_CUBE_ID, 177615, 114941, -7709, 0, false, TELEPORT_CUBE_DURATION);
+            despawnOnUnload(
+                    addSpawn(ANTHARAS_TELEPORT_CUBE_ID, 177615, 114941, -7709, 0, false, TELEPORT_CUBE_DURATION));
 
             final long baseIntervalMillis = GrandBossConfig.ANTHARAS_SPAWN_INTERVAL * 3600000L;
             final long randomRangeMillis = GrandBossConfig.ANTHARAS_SPAWN_RANDOM * 3600000L;
@@ -815,8 +822,8 @@ public class Antharas extends Script {
             for (int i = 1; i <= 6; i++) {
                 final int suicideX = npc.getTemplate().getParameters().getInt("suicide" + i + "_x");
                 final int suicideY = npc.getTemplate().getParameters().getInt("suicide" + i + "_y");
-                final Attackable bomber = addSpawn(
-                                ANTHARAS_BOMBER_ID, npc.getX(), npc.getY(), npc.getZ(), 0, true, 15000, true)
+                final Attackable bomber = despawnOnUnload(
+                                addSpawn(ANTHARAS_BOMBER_ID, npc.getX(), npc.getY(), npc.getZ(), 0, true, 15000, true))
                         .asAttackable();
                 bomber.getAI().setIntentionMoveTo(new Location(suicideX, suicideY, npc.getZ()));
             }
@@ -845,6 +852,10 @@ public class Antharas extends Script {
      */
     @Override
     public void unload(boolean removeFromList) {
+        // Before the boss is deleted below; not in onSave, which runs after GrandBossManager.cleanUp drops the status.
+        if (isActivated()) {
+            GrandBossManager.getInstance().updateDb(ANTHARAS_NPC_ID, false);
+        }
         if (antharasBoss != null) {
             antharasBoss.deleteMe();
             antharasBoss = null;

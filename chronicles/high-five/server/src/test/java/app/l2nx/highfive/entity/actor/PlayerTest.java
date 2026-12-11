@@ -177,7 +177,7 @@ class PlayerTest {
             when(inventory.getItemByItemId(2509)).thenReturn(spiritshot);
             when(inventory.getItemByItemId(6645)).thenReturn(summonSoulshot);
             final RecordingShotHandler handler = new RecordingShotHandler();
-            ItemHandler.getInstance().registerHandler(handler);
+            WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
 
             try {
                 WorldLoopExtension.runInPass(() -> {
@@ -187,7 +187,7 @@ class PlayerTest {
                     player.chargeAutoShots(ActionType.SOULSHOT, null);
                 });
             } finally {
-                ItemHandler.getInstance().removeHandler(handler);
+                WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
             }
 
             assertThat(handler.used).containsExactly(soulshot);
@@ -202,7 +202,7 @@ class PlayerTest {
             final Item withoutAction = shot(null);
             when(inventory.getItemByItemId(1835)).thenReturn(withoutAction);
             final RecordingShotHandler handler = new RecordingShotHandler();
-            ItemHandler.getInstance().registerHandler(handler);
+            WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
 
             try {
                 WorldLoopExtension.runInPass(() -> {
@@ -210,7 +210,7 @@ class PlayerTest {
                     player.chargeAutoShots(null, null);
                 });
             } finally {
-                ItemHandler.getInstance().removeHandler(handler);
+                WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
             }
 
             assertThat(handler.used).isEmpty();
@@ -238,7 +238,7 @@ class PlayerTest {
             final Item soulshot = shot(ActionType.SOULSHOT);
             when(inventory.getItemByItemIdIncludingPending(1835)).thenReturn(soulshot);
             final RecordingShotHandler handler = new RecordingShotHandler();
-            ItemHandler.getInstance().registerHandler(handler);
+            WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
 
             final Set<Integer> actual;
             try {
@@ -248,7 +248,7 @@ class PlayerTest {
                     return player.getAutoSoulShot();
                 });
             } finally {
-                ItemHandler.getInstance().removeHandler(handler);
+                WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
             }
 
             assertThat(actual).containsExactly(1835);

@@ -73,12 +73,12 @@ class UseItemTest {
         when(floodProtectors.canUseItem()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(client.getPlayer()).thenReturn(player);
-        ItemHandler.getInstance().registerHandler(handler);
+        WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
     }
 
     @AfterEach
     void tearDown() {
-        ItemHandler.getInstance().removeHandler(handler);
+        WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
     }
 
     @Nested

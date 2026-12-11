@@ -17,14 +17,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/** Until the quest registers, a listener is only kept: a staged load that fails leaves none in a container. */
 @SingleWriter
 public class QuestListeners {
     private final List<AbstractEventListener> listeners = new ArrayList<>();
     private final Map<ListenerRegisterType, Set<Integer>> registeredIds = new EnumMap<>(ListenerRegisterType.class);
+    private boolean registered;
 
-    public void addAll(Collection<AbstractEventListener> registered) {
+    public AbstractEventListener add(AbstractEventListener listener) {
         WorldPartition.checkOwner();
-        listeners.addAll(registered);
+        listeners.add(listener);
+        if (registered) {
+            listener.getContainer().addListener(listener);
+        }
+        return listener;
+    }
+
+    public void register() {
+        WorldPartition.checkOwner();
+        registered = true;
+        listeners.forEach(listener -> listener.getContainer().addListener(listener));
     }
 
     public void addIds(ListenerRegisterType type, Collection<Integer> ids) {

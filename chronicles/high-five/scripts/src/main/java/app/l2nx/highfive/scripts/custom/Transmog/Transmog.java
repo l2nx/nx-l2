@@ -39,12 +39,11 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.TransmogManager;
-import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
-import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
@@ -73,24 +72,18 @@ public class Transmog extends Script {
         addFirstTalkId(NPC);
 
         if (TransmogConfig.ENABLE_TRANSMOG) {
-            Containers.Players()
-                    .addListener(new ConsumerEventListener(
-                            Containers.Players(),
-                            EventType.ON_PLAYER_ITEM_ADD,
-                            (OnPlayerItemAdd event) -> onPlayerItemAdd(event),
-                            this));
-            Containers.Players()
-                    .addListener(new ConsumerEventListener(
-                            Containers.Players(),
-                            EventType.ON_PLAYER_LOGIN,
-                            (OnPlayerLogin event) -> onPlayerLogin(event),
-                            this));
-            Containers.Players()
-                    .addListener(new ConsumerEventListener(
-                            Containers.Players(),
-                            EventType.ON_PLAYER_LOGOUT,
-                            (OnPlayerLogout event) -> onPlayerLogout(event),
-                            this));
+            registerConsumer(
+                    (OnPlayerItemAdd event) -> onPlayerItemAdd(event),
+                    EventType.ON_PLAYER_ITEM_ADD,
+                    ListenerRegisterType.GLOBAL_PLAYERS);
+            registerConsumer(
+                    (OnPlayerLogin event) -> onPlayerLogin(event),
+                    EventType.ON_PLAYER_LOGIN,
+                    ListenerRegisterType.GLOBAL_PLAYERS);
+            registerConsumer(
+                    (OnPlayerLogout event) -> onPlayerLogout(event),
+                    EventType.ON_PLAYER_LOGOUT,
+                    ListenerRegisterType.GLOBAL_PLAYERS);
         }
     }
 

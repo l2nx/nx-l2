@@ -119,7 +119,10 @@ public class Beleth extends Script {
         addStartNpc(STONE_COFFIN);
         addTalkId(STONE_COFFIN);
         addFirstTalkId(ELF);
+    }
 
+    @Override
+    public void onActivate() {
         final StatSet info = GrandBossManager.getInstance().getStatSet(REAL_BELETH);
         final int status = GrandBossManager.getInstance().getStatus(REAL_BELETH);
         if (status == DEAD) {
@@ -158,10 +161,10 @@ public class Beleth extends Script {
                     c.setImmobilized(true);
                 });
 
-                camera1 = addSpawn(29120, new Location(16323, 213142, -9357));
-                camera2 = addSpawn(29121, new Location(16323, 210741, -9357));
-                camera3 = addSpawn(29122, new Location(16323, 213170, -9357));
-                camera4 = addSpawn(29123, new Location(16323, 214917, -9356));
+                camera1 = despawnOnUnload(addSpawn(29120, new Location(16323, 213142, -9357)));
+                camera2 = despawnOnUnload(addSpawn(29121, new Location(16323, 210741, -9357)));
+                camera3 = despawnOnUnload(addSpawn(29122, new Location(16323, 213170, -9357)));
+                camera4 = despawnOnUnload(addSpawn(29123, new Location(16323, 214917, -9356)));
                 zone().broadcastPacket(new PlaySound(
                         1, "BS07_A", 1, camera1.getObjectId(), camera1.getX(), camera1.getY(), camera1.getZ()));
                 zone().broadcastPacket(new SpecialCamera(camera1, 400, 75, -25, 0, 2500, 0, 0, 1, 0, 0));
@@ -205,7 +208,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN8": {
-                whirpool = addSpawn(WHIRPOOL, new Location(16323, 214917, -9356));
+                whirpool = despawnOnUnload(addSpawn(WHIRPOOL, new Location(16323, 214917, -9356)));
                 zone().broadcastPacket(new SpecialCamera(camera4, 900, 255, 0, 0, 1500, 0, 10, 1, 0, 0));
                 startQuestTimer("SPAWN9", 1000, null, null);
                 break;
@@ -216,7 +219,7 @@ public class Beleth extends Script {
                 break;
             }
             case "SPAWN10": {
-                beleth = addSpawn(REAL_BELETH, new Location(16321, 214211, -9352, 49369));
+                beleth = despawnOnUnload(addSpawn(REAL_BELETH, new Location(16321, 214211, -9352, 49369)));
                 beleth.disableAllSkills();
                 beleth.setInvul(true);
                 beleth.setImmobilized(true);
@@ -229,7 +232,7 @@ public class Beleth extends Script {
                 for (int i = 0; i < 6; i++) {
                     final int x = (int) ((150 * Math.cos(i * 1.046666667)) + 16323);
                     final int y = (int) ((150 * Math.sin(i * 1.046666667)) + 213059);
-                    final Npc minion = addSpawn(FAKE_BELETH, new Location(x, y, -9357, 49152));
+                    final Npc minion = despawnOnUnload(addSpawn(FAKE_BELETH, new Location(x, y, -9357, 49152)));
                     minion.setShowSummonAnimation(true);
                     minion.decayMe();
 
@@ -343,7 +346,7 @@ public class Beleth extends Script {
 
                     final int x = (int) ((650 * Math.cos(i * 0.39)) + 16323);
                     final int y = (int) ((650 * Math.sin(i * 0.39)) + 213170);
-                    spawn = addSpawn(FAKE_BELETH, new Location(x, y, -9357, 49152));
+                    spawn = despawnOnUnload(addSpawn(FAKE_BELETH, new Location(x, y, -9357, 49152)));
                     minions.add(spawn);
 
                     if (a >= 2) {
@@ -357,67 +360,67 @@ public class Beleth extends Script {
                 for (int i = 0; i < 4; i++) {
                     xm[i] = (int) ((1700 * Math.cos((i * 1.57) + 0.78)) + 16323);
                     ym[i] = (int) ((1700 * Math.sin((i * 1.57) + 0.78)) + 213170);
-                    spawn = addSpawn(FAKE_BELETH, new Location(xm[i], ym[i], -9357, 49152));
+                    spawn = despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[i], ym[i], -9357, 49152)));
                     spawn.setImmobilized(true);
                     minions.add(spawn);
                 }
 
                 xm[4] = (xm[0] + xm[1]) / 2;
                 ym[4] = (ym[0] + ym[1]) / 2;
-                spawn = addSpawn(FAKE_BELETH, new Location(xm[4], ym[4], -9357, 49152));
+                spawn = despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[4], ym[4], -9357, 49152)));
                 spawn.setImmobilized(true);
                 minions.add(spawn);
                 xm[5] = (xm[1] + xm[2]) / 2;
                 ym[5] = (ym[1] + ym[2]) / 2;
-                spawn = addSpawn(FAKE_BELETH, new Location(xm[5], ym[5], -9357, 49152));
+                spawn = despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[5], ym[5], -9357, 49152)));
                 spawn.setImmobilized(true);
                 minions.add(spawn);
                 xm[6] = (xm[2] + xm[3]) / 2;
                 ym[6] = (ym[2] + ym[3]) / 2;
-                spawn = addSpawn(FAKE_BELETH, new Location(xm[6], ym[6], -9357, 49152));
+                spawn = despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[6], ym[6], -9357, 49152)));
                 spawn.setImmobilized(true);
                 minions.add(spawn);
                 xm[7] = (xm[3] + xm[0]) / 2;
                 ym[7] = (ym[3] + ym[0]) / 2;
-                spawn = addSpawn(FAKE_BELETH, new Location(xm[7], ym[7], -9357, 49152));
+                spawn = despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[7], ym[7], -9357, 49152)));
                 spawn.setImmobilized(true);
                 minions.add(spawn);
                 xm[8] = (xm[0] + xm[4]) / 2;
                 ym[8] = (ym[0] + ym[4]) / 2;
-                minions.add(addSpawn(FAKE_BELETH, new Location(xm[8], ym[8], -9357, 49152)));
+                minions.add(despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[8], ym[8], -9357, 49152))));
                 xm[9] = (xm[4] + xm[1]) / 2;
                 ym[9] = (ym[4] + ym[1]) / 2;
-                minions.add(addSpawn(FAKE_BELETH, new Location(xm[9], ym[9], -9357, 49152)));
+                minions.add(despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[9], ym[9], -9357, 49152))));
                 xm[10] = (xm[1] + xm[5]) / 2;
                 ym[10] = (ym[1] + ym[5]) / 2;
-                minions.add(addSpawn(FAKE_BELETH, new Location(xm[10], ym[10], -9357, 49152)));
+                minions.add(despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[10], ym[10], -9357, 49152))));
                 xm[11] = (xm[5] + xm[2]) / 2;
                 ym[11] = (ym[5] + ym[2]) / 2;
-                minions.add(addSpawn(FAKE_BELETH, new Location(xm[11], ym[11], -9357, 49152)));
+                minions.add(despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[11], ym[11], -9357, 49152))));
                 xm[12] = (xm[2] + xm[6]) / 2;
                 ym[12] = (ym[2] + ym[6]) / 2;
-                minions.add(addSpawn(FAKE_BELETH, new Location(xm[12], ym[12], -9357, 49152)));
+                minions.add(despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[12], ym[12], -9357, 49152))));
                 xm[13] = (xm[6] + xm[3]) / 2;
                 ym[13] = (ym[6] + ym[3]) / 2;
-                minions.add(addSpawn(FAKE_BELETH, new Location(xm[13], ym[13], -9357, 49152)));
+                minions.add(despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[13], ym[13], -9357, 49152))));
                 xm[14] = (xm[3] + xm[7]) / 2;
                 ym[14] = (ym[3] + ym[7]) / 2;
-                minions.add(addSpawn(FAKE_BELETH, new Location(xm[14], ym[14], -9357, 49152)));
+                minions.add(despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[14], ym[14], -9357, 49152))));
                 xm[15] = (xm[7] + xm[0]) / 2;
                 ym[15] = (ym[7] + ym[0]) / 2;
-                minions.add(addSpawn(FAKE_BELETH, new Location(xm[15], ym[15], -9357, 49152)));
+                minions.add(despawnOnUnload(addSpawn(FAKE_BELETH, new Location(xm[15], ym[15], -9357, 49152))));
                 allowedObjId = getRandomEntry(minions).getObjectId();
                 break;
             }
             case "SPAWN_REAL": {
-                beleth = addSpawn(REAL_BELETH, new Location(16323, 213170, -9357, 49152));
+                beleth = despawnOnUnload(addSpawn(REAL_BELETH, new Location(16323, 213170, -9357, 49152)));
                 GrandBossManager.getInstance().addBoss((GrandBoss) beleth);
                 break;
             }
             case "SPAWN26": {
                 beleth.doDie(null);
 
-                camera1 = addSpawn(29122, new Location(16323, 213170, -9357));
+                camera1 = despawnOnUnload(addSpawn(29122, new Location(16323, 213170, -9357)));
                 camera1.broadcastPacket(new PlaySound(
                         1, "BS07_D", 1, camera1.getObjectId(), camera1.getX(), camera1.getY(), camera1.getZ()));
                 zone().broadcastPacket(new SpecialCamera(camera1, 400, 290, 25, 0, 10000, 0, 0, 1, 0, 0));
@@ -447,7 +450,7 @@ public class Beleth extends Script {
                 priest.spawnMe();
                 beleth.deleteMe();
 
-                camera2 = addSpawn(29121, new Location(14056, 213170, -9357));
+                camera2 = despawnOnUnload(addSpawn(29121, new Location(14056, 213170, -9357)));
                 startQuestTimer("SPAWN31", 3500, null, null);
                 break;
             }
@@ -668,16 +671,16 @@ public class Beleth extends Script {
                 c.setImmobilized(true);
             }
 
-            beleth = addSpawn(REAL_BELETH, new Location(16323, 213170, -9357, 49152));
+            beleth = despawnOnUnload(addSpawn(REAL_BELETH, new Location(16323, 213170, -9357, 49152)));
             beleth.disableAllSkills();
             beleth.setInvul(true);
             beleth.setImmobilized(true);
 
-            priest = addSpawn(ELF, new Location(beleth));
+            priest = despawnOnUnload(addSpawn(ELF, new Location(beleth)));
             priest.setShowSummonAnimation(true);
             priest.decayMe();
 
-            stone = addSpawn(STONE_COFFIN, new Location(12470, 215607, -9381, 49152));
+            stone = despawnOnUnload(addSpawn(STONE_COFFIN, new Location(12470, 215607, -9381, 49152)));
 
             killedCount = 0;
 

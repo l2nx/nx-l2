@@ -220,6 +220,12 @@ fails on any new one.
   quest scripts that extend it need no mark and no check of their own. The quest timers, the npc timer executor and the
   event listeners are single writers (a listener checks its owner when it runs, about 0.6 ns per listener of a
   dispatch), and so are the clan hall siege engine and its conquerable hall scripts.
+  Scripts load staged ([#86](https://github.com/l2nx/nx-l2/issues/86)): the start and a reload build the new script
+  instances while a construction only records what it registers (listeners, quest timers, handlers), and one loop task
+  then swaps the whole set and runs each script's activation hook, where spawns, own schedules and global variable
+  writes now live. A failure while the set is built keeps the old set live; at the start it stops the start. A script
+  that spawns, schedules, adds a listener, writes a global variable or registers a handler from its constructor fails
+  the load. The boats and the buff-selling handlers are scripts too, and a reload is refused during a clan hall siege.
 - **What it removed.** In those classes: 119 `synchronized` methods and blocks, 155 concurrent collections, 43
   atomics, 28 `volatile` fields and 6 explicit locks, down to none. Their place is taken by plain fastutil and JDK
   collections with a fixed iteration order, so the same inputs pick the same targets, owners and drops.

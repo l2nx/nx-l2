@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.highfive.managers.ScriptManager;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,6 +35,7 @@ public class VoicedCommandHandler implements IHandler<IVoicedCommandHandler, Str
 
     @Override
     public void registerHandler(IVoicedCommandHandler handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String id : handler.getCommandList()) {
             datatable.put(id, handler);
         }

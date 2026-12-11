@@ -43,7 +43,7 @@ public class TarBeetle extends Script {
         new SkillHolder(TAR_SPITE, 1), new SkillHolder(TAR_SPITE, 2), new SkillHolder(TAR_SPITE, 3)
     };
 
-    private static final TarBeetleSpawn spawn = new TarBeetleSpawn();
+    private final TarBeetleSpawn spawn = new TarBeetleSpawn();
 
     private TarBeetle() {
         addAggroRangeEnterId(TAR_BEETLE);
@@ -78,9 +78,14 @@ public class TarBeetle extends Script {
     }
 
     @Override
-    public void unload() {
+    public void onActivate() {
+        spawn.start();
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
         spawn.unload();
-        super.unload();
+        super.unload(removeFromList);
     }
 
     public static void main(String[] args) {

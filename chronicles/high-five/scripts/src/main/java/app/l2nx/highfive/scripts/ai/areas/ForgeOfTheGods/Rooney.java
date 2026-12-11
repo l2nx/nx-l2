@@ -80,7 +80,11 @@ public class Rooney extends Script {
 
     private Rooney() {
         addCreatureSeeId(ROONEY);
-        addSpawn(ROONEY, getRandomEntry(LOCATIONS), false, 0);
+    }
+
+    @Override
+    public void onActivate() {
+        despawnOnUnload(addSpawn(ROONEY, getRandomEntry(LOCATIONS), false, 0));
     }
 
     @Override

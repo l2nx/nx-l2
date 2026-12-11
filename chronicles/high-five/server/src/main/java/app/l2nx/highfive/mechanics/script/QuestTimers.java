@@ -15,10 +15,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/** Until the quest registers, a timer is only kept, not scheduled: a staged load that fails leaves none running. */
 @SingleWriter
 public class QuestTimers {
     private final Quest quest;
     private final Map<String, List<QuestTimer>> timers = new LinkedHashMap<>();
+    private boolean registered;
 
     QuestTimers(Quest quest) {
         this.quest = quest;
@@ -27,9 +29,18 @@ public class QuestTimers {
     public void start(String name, long time, Npc npc, Player player, boolean repeating) {
         WorldPartition.checkOwner();
         if (find(name, npc, player) == null) {
-            timers.computeIfAbsent(name, _ -> new ArrayList<>())
-                    .add(new QuestTimer(quest, this, name, time, npc, player, repeating));
+            final QuestTimer timer = new QuestTimer(quest, this, name, time, npc, player, repeating);
+            timers.computeIfAbsent(name, _ -> new ArrayList<>()).add(timer);
+            if (registered) {
+                timer.schedule();
+            }
         }
+    }
+
+    public void register() {
+        WorldPartition.checkOwner();
+        registered = true;
+        timers.values().forEach(named -> named.forEach(QuestTimer::schedule));
     }
 
     public QuestTimer get(String name, Npc npc, Player player) {

@@ -395,6 +395,106 @@ class LoopSchedulingTest {
     }
 
     @Nested
+    class RefuseTimers {
+        @Test
+        void schedule_shouldThrowTheReason_whenTimersAreRefused() {
+            final List<Throwable> thrown = new ArrayList<>();
+            loop.execute(() -> {
+                loop.refuseTimers("staged load");
+                try {
+                    loop.schedule(() -> ran.add("a"), 1, TimeUnit.MILLISECONDS);
+                } catch (IllegalStateException e) {
+                    thrown.add(e);
+                } finally {
+                    loop.acceptTimers();
+                }
+            });
+            passAfter(Duration.ofMillis(1));
+            passAfter(Duration.ofMillis(5));
+
+            assertThat(thrown)
+                    .singleElement()
+                    .extracting(Throwable::getMessage)
+                    .asString()
+                    .contains("staged load");
+            assertThat(ran).isEmpty();
+        }
+
+        @Test
+        void acceptTimers_shouldCountTheRefusedTasks_whenTheirExceptionsWereSwallowed() {
+            final AtomicInteger actual = new AtomicInteger();
+            loop.execute(() -> {
+                loop.refuseTimers("staged load");
+                for (int i = 0; i < 2; i++) {
+                    try {
+                        loop.scheduleAtFixedRate(() -> {}, 1, 1, TimeUnit.MILLISECONDS);
+                    } catch (IllegalStateException e) {
+                    }
+                }
+                actual.set(loop.acceptTimers());
+            });
+            passAfter(Duration.ofMillis(1));
+
+            assertThat(actual).hasValue(2);
+        }
+
+        @Test
+        void schedule_shouldArm_afterTimersAreAcceptedAgain() {
+            loop.execute(() -> {
+                loop.refuseTimers("staged load");
+                loop.acceptTimers();
+                loop.scheduleAtFixedRate(() -> ran.add("a"), 1, 10, TimeUnit.MILLISECONDS);
+            });
+            passAfter(Duration.ofMillis(1));
+            passAfter(Duration.ofMillis(5));
+
+            assertThat(ran).containsExactly("a");
+        }
+
+        @Test
+        void execute_shouldThrowTheReason_whenTimersAreRefused() {
+            final List<Throwable> thrown = new ArrayList<>();
+            loop.execute(() -> {
+                loop.refuseTimers("staged load");
+                try {
+                    loop.execute(() -> ran.add("a"));
+                } catch (IllegalStateException e) {
+                    thrown.add(e);
+                }
+                ran.add("refused " + loop.acceptTimers());
+            });
+            passAfter(Duration.ofMillis(1));
+            passAfter(Duration.ofMillis(5));
+
+            assertThat(thrown)
+                    .singleElement()
+                    .extracting(Throwable::getMessage)
+                    .asString()
+                    .contains("staged load");
+            assertThat(ran).containsExactly("refused 1");
+        }
+
+        @Test
+        void schedule_shouldArm_whenCalledOffLoopWhileRefused() throws Exception {
+            loop.execute(() -> {
+                loop.refuseTimers("staged load");
+                try {
+                    scheduleOffLoop(() -> ran.add("a"), 1);
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                } finally {
+                    loop.acceptTimers();
+                }
+            });
+            passAfter(Duration.ofMillis(1));
+            passAfter(Duration.ofMillis(5));
+            passAfter(Duration.ofMillis(5));
+
+            assertThat(ran).containsExactly("a");
+        }
+    }
+
+    @Nested
     class PassTime {
         @Test
         void gameNowAndWallNow_shouldStayAtPassStart_whenClockMovesDuringPass() {

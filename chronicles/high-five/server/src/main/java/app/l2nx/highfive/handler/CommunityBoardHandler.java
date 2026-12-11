@@ -21,6 +21,7 @@ package app.l2nx.highfive.handler;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.HashMap;
@@ -45,6 +46,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
 
     @Override
     public void registerHandler(IParseBoardHandler handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String cmd : handler.getCommandList()) {
             datatable.put(cmd.toLowerCase(), handler);
         }

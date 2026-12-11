@@ -99,7 +99,7 @@ class SendChatHandlerTest {
             try {
                 handler.handle(player, whisper("a".repeat(CharacterService.MAX_NAME_LENGTH + 1)));
             } finally {
-                ChatHandler.getInstance().removeHandler(whispers);
+                WorldLoopExtension.runInPass(() -> ChatHandler.getInstance().removeHandler(whispers));
             }
 
             verify(port).emit(MessageShown.of(MessageKey.PLAYER_NOT_ONLINE));
@@ -114,7 +114,7 @@ class SendChatHandlerTest {
             try {
                 WorldLoopExtension.runInPass(() -> handler.handle(player, whisper(target)));
             } finally {
-                ChatHandler.getInstance().removeHandler(whispers);
+                WorldLoopExtension.runInPass(() -> ChatHandler.getInstance().removeHandler(whispers));
             }
 
             verify(whispers).onChat(ChatType.WHISPER, player, target, "hi");
@@ -170,7 +170,7 @@ class SendChatHandlerTest {
     private static IChatHandler whispers() {
         final IChatHandler whispers = mock(IChatHandler.class);
         when(whispers.getChatTypeList()).thenReturn(new ChatType[] {ChatType.WHISPER});
-        ChatHandler.getInstance().registerHandler(whispers);
+        WorldLoopExtension.runInPass(() -> ChatHandler.getInstance().registerHandler(whispers));
         return whispers;
     }
 }

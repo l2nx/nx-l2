@@ -68,6 +68,7 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.handler.IHandler;
 import app.l2nx.highfive.interfaces.IPositionable;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CastleManager;
@@ -204,6 +205,12 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
     private final QuestTimers questTimers = new QuestTimers(this);
 
+    private final QuestNpcs despawnedOnUnload = new QuestNpcs();
+
+    private final List<HandlerRegistration<?>> handlers = new ArrayList<>();
+    private boolean registered;
+    private boolean activated;
+
     private final TimerExecutor<String> timerExecutor = new TimerExecutor<>(this, this);
 
     @Getter
@@ -296,11 +303,12 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * Without a public no-argument constructor the quest is recreated by re-running its script. Static fields keep their values.
-     * @return {@code true} if a new instance replaced this one
+     * Swaps in a new instance; when it fails, this one stays live. Without a public no-argument constructor the quest is recreated by re-running
+     * its script. Static fields keep their values.
+     * @return {@code false} if the quest has neither a public no-argument constructor nor a script
      */
     public boolean reload() {
-        Constructor<? extends Quest> constructor = null;
+        final Constructor<? extends Quest> constructor;
         try {
             constructor = getClass().getConstructor();
         } catch (NoSuchMethodException e) {
@@ -310,21 +318,13 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                                 + " a script.");
                 return false;
             }
-        }
 
-        unload();
-
-        try {
-            if (constructor != null) {
-                constructor.newInstance();
-            } else {
-                ScriptEngine.getInstance().executeScript(scriptName);
-            }
+            ScriptManager.getInstance().load(() -> ScriptEngine.getInstance().executeScript(scriptName));
             return true;
-        } catch (Exception e) {
-            log.warn("Failed to reload {}!", getName(), e);
-            return false;
         }
+
+        ScriptManager.getInstance().load(constructor::newInstance);
+        return true;
     }
 
     public void unload() {
@@ -332,7 +332,10 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     public void unload(boolean removeFromList) {
-        onSave();
+        // A failed activation left the saved state unread, so saving would overwrite it with defaults.
+        if (activated) {
+            onSave();
+        }
 
         // Cancel all pending timers before reloading.
         // If timers ought to be restarted, the quest can take care of it with its code (example: save global data
@@ -345,6 +348,65 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
         listeners.unregisterAll();
         timerExecutor.cancelAllTimers();
+        despawnedOnUnload.deleteAll();
+        handlers.forEach(HandlerRegistration::remove);
+    }
+
+    /**
+     * Deletes the npc when the quest unloads.
+     * @return the npc; {@code null} passes through
+     */
+    protected Npc despawnOnUnload(Npc npc) {
+        if (npc != null) {
+            despawnedOnUnload.add(npc);
+        }
+        return npc;
+    }
+
+    /**
+     * Records a handler added to its registry on register and removed on unload.
+     */
+    protected <H> void addHandler(IHandler<H, ?> registry, H handler) {
+        final HandlerRegistration<H> registration = new HandlerRegistration<>(registry, handler);
+        handlers.add(registration);
+        if (registered) {
+            registration.add();
+        }
+    }
+
+    /**
+     * Applies what construction only recorded: listeners, quest timers, handlers.
+     */
+    public void register() {
+        registered = true;
+        listeners.register();
+        questTimers.register();
+        handlers.forEach(HandlerRegistration::add);
+    }
+
+    private record HandlerRegistration<H>(IHandler<H, ?> registry, H handler) {
+        void add() {
+            registry.registerHandler(handler);
+        }
+
+        void remove() {
+            registry.removeHandler(handler);
+        }
+    }
+
+    /**
+     * Runs once every script of a load is registered, so spawns meet all listeners. Spawns, own scheduled tasks and
+     * boss/event state belong here, not in construction; {@link #unload(boolean)} must remove what this creates.
+     */
+    public void onActivate() {}
+
+    public final void activate() {
+        onActivate();
+        activated = true;
+    }
+
+    protected boolean isActivated() {
+        return activated;
     }
 
     /**
@@ -3279,35 +3341,35 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                     case NPC: {
                         final NpcTemplate template = NpcData.getInstance().getTemplate(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
                     case ZONE: {
                         final ZoneType template = ZoneManager.getInstance().getZoneById(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
                     case ITEM: {
                         final ItemTemplate template = ItemData.getInstance().getTemplate(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
                     case CASTLE: {
                         final Castle template = CastleManager.getInstance().getCastleById(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
                     case FORTRESS: {
                         final Fort template = FortManager.getInstance().getFortById(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
@@ -3322,37 +3384,36 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             switch (registerType) {
                 case OLYMPIAD: {
                     final Olympiad template = Olympiad.getInstance();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
                 case GLOBAL: // Global Listener
                 {
                     final ListenersContainer template = Containers.Global();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
                 case GLOBAL_NPCS: // Global Npcs Listener
                 {
                     final ListenersContainer template = Containers.Npcs();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
                 case GLOBAL_MONSTERS: // Global Monsters Listener
                 {
                     final ListenersContainer template = Containers.Monsters();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
                 case GLOBAL_PLAYERS: // Global Players Listener
                 {
                     final ListenersContainer template = Containers.Players();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
             }
         }
 
-        this.listeners.addAll(listeners);
         return listeners;
     }
 
@@ -3374,35 +3435,35 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
                     case NPC: {
                         final NpcTemplate template = NpcData.getInstance().getTemplate(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
                     case ZONE: {
                         final ZoneType template = ZoneManager.getInstance().getZoneById(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
                     case ITEM: {
                         final ItemTemplate template = ItemData.getInstance().getTemplate(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
                     case CASTLE: {
                         final Castle template = CastleManager.getInstance().getCastleById(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
                     case FORTRESS: {
                         final Fort template = FortManager.getInstance().getFortById(id);
                         if (template != null) {
-                            listeners.add(template.addListener(action.apply(template)));
+                            listeners.add(this.listeners.add(action.apply(template)));
                         }
                         break;
                     }
@@ -3417,37 +3478,36 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             switch (registerType) {
                 case OLYMPIAD: {
                     final Olympiad template = Olympiad.getInstance();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
                 case GLOBAL: // Global Listener
                 {
                     final ListenersContainer template = Containers.Global();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
                 case GLOBAL_NPCS: // Global Npcs Listener
                 {
                     final ListenersContainer template = Containers.Npcs();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
                 case GLOBAL_MONSTERS: // Global Monsters Listener
                 {
                     final ListenersContainer template = Containers.Monsters();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
                 case GLOBAL_PLAYERS: // Global Players Listener
                 {
                     final ListenersContainer template = Containers.Players();
-                    listeners.add(template.addListener(action.apply(template)));
+                    listeners.add(this.listeners.add(action.apply(template)));
                     break;
                 }
             }
         }
 
-        this.listeners.addAll(listeners);
         return listeners;
     }
 

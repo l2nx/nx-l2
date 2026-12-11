@@ -23,18 +23,17 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
+import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author DS
  */
 @Slf4j
-public class BoatGiranTalking implements Runnable {
+public class BoatGiranTalking extends Script implements Runnable {
 
     // Time: 868s
     private static final VehiclePathPoint[] GIRAN_TO_TALKING = {
@@ -85,7 +84,7 @@ public class BoatGiranTalking implements Runnable {
 
     private static final VehiclePathPoint GIRAN_DOCK = TALKING_TO_GIRAN[TALKING_TO_GIRAN.length - 1];
 
-    private final Boat boat;
+    private Boat boat;
     private int cycle = 0;
     private int shoutCount = 0;
 
@@ -113,11 +112,10 @@ public class BoatGiranTalking implements Runnable {
     private final CreatureSay ARRIVAL_GIRAN5;
     private final CreatureSay ARRIVAL_GIRAN1;
 
-    private final PlaySound GIRAN_SOUND;
-    private final PlaySound TALKING_SOUND;
+    private PlaySound giranSound;
+    private PlaySound talkingSound;
 
-    public BoatGiranTalking(Boat boat) {
-        this.boat = boat;
+    public BoatGiranTalking() {
 
         ARRIVED_AT_GIRAN = new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_FERRY_HAS_ARRIVED_AT_GIRAN_HARBOR);
         ARRIVED_AT_GIRAN_2 = new CreatureSay(
@@ -193,23 +191,41 @@ public class BoatGiranTalking implements Runnable {
                 801,
                 SystemMessageId
                         .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_1_MINUTE);
+    }
 
-        GIRAN_SOUND = new PlaySound(
-                0,
-                "itemsound.ship_arrival_departure",
-                1,
-                this.boat.getObjectId(),
-                GIRAN_DOCK.getX(),
-                GIRAN_DOCK.getY(),
-                GIRAN_DOCK.getZ());
-        TALKING_SOUND = new PlaySound(
-                0,
-                "itemsound.ship_arrival_departure",
-                1,
-                this.boat.getObjectId(),
-                TALKING_DOCK[0].getX(),
-                TALKING_DOCK[0].getY(),
-                TALKING_DOCK[0].getZ());
+    @Override
+    public void onActivate() {
+        boat = BoatManager.getInstance().getNewBoat(2, 48950, 190613, -3610, 60800);
+        if (boat != null) {
+            giranSound = new PlaySound(
+                    0,
+                    "itemsound.ship_arrival_departure",
+                    1,
+                    boat.getObjectId(),
+                    GIRAN_DOCK.getX(),
+                    GIRAN_DOCK.getY(),
+                    GIRAN_DOCK.getZ());
+            talkingSound = new PlaySound(
+                    0,
+                    "itemsound.ship_arrival_departure",
+                    1,
+                    boat.getObjectId(),
+                    TALKING_DOCK[0].getX(),
+                    TALKING_DOCK[0].getY(),
+                    TALKING_DOCK[0].getZ());
+            boat.registerEngine(this);
+            boat.runEngine(180000);
+        }
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
+        if (boat != null) {
+            BoatManager.getInstance().deleteBoat(boat);
+            boat = null;
+        }
+
+        super.unload(removeFromList);
     }
 
     @Override
@@ -218,36 +234,36 @@ public class BoatGiranTalking implements Runnable {
             switch (cycle) {
                 case 0: {
                     BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], LEAVE_GIRAN5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 1: {
                     BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], LEAVE_GIRAN1);
-                    WorldPartition.loop().schedule(this, 40000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(40000);
                     break;
                 }
                 case 2: {
                     BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], LEAVE_GIRAN0);
-                    WorldPartition.loop().schedule(this, 20000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(20000);
                     break;
                 }
                 case 3: {
                     BoatManager.getInstance()
                             .broadcastPackets(GIRAN_DOCK, TALKING_DOCK[0], LEAVING_GIRAN, ARRIVAL_TALKING15);
-                    boat.broadcastPacket(GIRAN_SOUND);
+                    boat.broadcastPacket(giranSound);
                     boat.payForRide(3946, 1, 46763, 187041, -3451);
                     boat.executePath(GIRAN_TO_TALKING);
-                    WorldPartition.loop().schedule(this, 250000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(250000);
                     break;
                 }
                 case 4: {
                     BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, ARRIVAL_TALKING10);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 5: {
                     BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, ARRIVAL_TALKING5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 6: {
@@ -265,7 +281,7 @@ public class BoatGiranTalking implements Runnable {
                             shoutCount = 0;
                         }
 
-                        WorldPartition.loop().schedule(this, 5000, TimeUnit.MILLISECONDS);
+                        boat.runEngine(5000);
                         return;
                     }
 
@@ -273,55 +289,55 @@ public class BoatGiranTalking implements Runnable {
                     break;
                 }
                 case 8: {
-                    BoatManager.getInstance().dockShip(BoatManager.TALKING_ISLAND, true);
+                    BoatManager.getInstance().holdDock(boat, BoatManager.TALKING_ISLAND);
                     BoatManager.getInstance()
                             .broadcastPackets(TALKING_DOCK[0], GIRAN_DOCK, ARRIVED_AT_TALKING, ARRIVED_AT_TALKING_2);
-                    boat.broadcastPacket(TALKING_SOUND);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.broadcastPacket(talkingSound);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 9: {
                     BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, LEAVE_TALKING5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 10: {
                     BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, LEAVE_TALKING1);
-                    WorldPartition.loop().schedule(this, 40000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(40000);
                     break;
                 }
                 case 11: {
                     BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, LEAVE_TALKING0);
-                    WorldPartition.loop().schedule(this, 20000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(20000);
                     break;
                 }
                 case 12: {
-                    BoatManager.getInstance().dockShip(BoatManager.TALKING_ISLAND, false);
+                    BoatManager.getInstance().releaseDock(boat);
                     BoatManager.getInstance().broadcastPackets(TALKING_DOCK[0], GIRAN_DOCK, LEAVING_TALKING);
-                    boat.broadcastPacket(TALKING_SOUND);
+                    boat.broadcastPacket(talkingSound);
                     boat.payForRide(3945, 1, -96777, 258970, -3623);
                     boat.executePath(TALKING_TO_GIRAN);
-                    WorldPartition.loop().schedule(this, 200000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(200000);
                     break;
                 }
                 case 13: {
                     BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN20);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 14: {
                     BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN15);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 15: {
                     BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN10);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 16: {
                     BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 17: {
@@ -331,8 +347,8 @@ public class BoatGiranTalking implements Runnable {
                 case 18: {
                     BoatManager.getInstance()
                             .broadcastPackets(GIRAN_DOCK, TALKING_DOCK[0], ARRIVED_AT_GIRAN, ARRIVED_AT_GIRAN_2);
-                    boat.broadcastPacket(GIRAN_SOUND);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.broadcastPacket(giranSound);
+                    boat.runEngine(300000);
                     break;
                 }
             }
@@ -348,10 +364,6 @@ public class BoatGiranTalking implements Runnable {
     }
 
     public static void main(String[] args) {
-        final Boat boat = BoatManager.getInstance().getNewBoat(2, 48950, 190613, -3610, 60800);
-        if (boat != null) {
-            boat.registerEngine(new BoatGiranTalking(boat));
-            boat.runEngine(180000);
-        }
+        new BoatGiranTalking();
     }
 }

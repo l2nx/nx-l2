@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import java.util.EnumMap;
 import java.util.Map;
@@ -34,6 +35,7 @@ public class PunishmentHandler implements IHandler<IPunishmentHandler, Punishmen
 
     @Override
     public void registerHandler(IPunishmentHandler handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         handlers.put(handler.getType(), handler);
     }
 

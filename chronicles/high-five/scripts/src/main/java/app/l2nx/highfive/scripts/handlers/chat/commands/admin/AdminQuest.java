@@ -87,10 +87,11 @@ public class AdminQuest implements IAdminCommandHandler {
 
             final String script = st.nextToken();
             try {
-                ScriptEngine.getInstance().executeScript(script);
+                ScriptManager.getInstance()
+                        .load(() -> ScriptEngine.getInstance().executeScript(script));
                 activeChar.sendSysMessage("Script loaded successfully!");
             } catch (Exception e) {
-                activeChar.sendSysMessage("Failed to load script!");
+                activeChar.sendSysMessage("Failed to load script: " + e.getMessage());
                 log.warn("Failed to load script {}!", script, e);
             }
         } else if (command.startsWith("admin_script_unload")) {

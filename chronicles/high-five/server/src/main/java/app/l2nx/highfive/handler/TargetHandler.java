@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,6 +36,7 @@ public class TargetHandler implements IHandler<ITargetTypeHandler, Enum<TargetTy
 
     @Override
     public void registerHandler(ITargetTypeHandler handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         datatable.put(handler.getTargetType(), handler);
     }
 

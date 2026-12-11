@@ -31,8 +31,6 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -95,7 +93,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         new VehiclePathPoint(-149378, 252552, 198)
     };
 
-    private final AirShip ship;
+    private AirShip ship;
     private int cycle = 0;
 
     private boolean foundAtcGludio = false;
@@ -107,6 +105,10 @@ public class AirShipGludioGracia extends Script implements Runnable {
         addStartNpc(CONTROLLERS);
         addFirstTalkId(CONTROLLERS);
         addTalkId(CONTROLLERS);
+    }
+
+    @Override
+    public void onActivate() {
         ship = AirShipManager.getInstance().getNewAirShip(-149378, 252552, 198, 33837);
         ship.setOustLoc(OUST_GLUDIO);
         ship.setInDock(GLUDIO_DOCK_ID);
@@ -212,7 +214,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                 case 1: {
                     // _ship.teleToLocation(-167874, 256731, -509, 41035, false);
                     ship.setOustLoc(OUST_GRACIA);
-                    WorldPartition.loop().schedule(this, 5000, TimeUnit.MILLISECONDS);
+                    ship.runEngine(5000);
                     break;
                 }
                 case 2: {
@@ -225,7 +227,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                                     .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_ADEN_CONTINENT_IN_1_MINUTE);
                     ship.setInDock(GRACIA_DOCK_ID);
                     ship.oustPlayers();
-                    WorldPartition.loop().schedule(this, 60000, TimeUnit.MILLISECONDS);
+                    ship.runEngine(60000);
                     break;
                 }
                 case 4: {
@@ -238,7 +240,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                 case 5: {
                     // _ship.teleToLocation(-157261, 255664, 221, 64781, false);
                     ship.setOustLoc(OUST_GLUDIO);
-                    WorldPartition.loop().schedule(this, 5000, TimeUnit.MILLISECONDS);
+                    ship.runEngine(5000);
                     break;
                 }
                 case 6: {
@@ -251,7 +253,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                                     .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_GRACIA_CONTINENT_IN_1_MINUTE);
                     ship.setInDock(GLUDIO_DOCK_ID);
                     ship.oustPlayers();
-                    WorldPartition.loop().schedule(this, 60000, TimeUnit.MILLISECONDS);
+                    ship.runEngine(60000);
                     break;
                 }
             }
@@ -268,8 +270,8 @@ public class AirShipGludioGracia extends Script implements Runnable {
     @Override
     public void unload(boolean removeFromList) {
         if (ship != null) {
-            ship.oustPlayers();
             ship.deleteMe();
+            ship = null;
         }
 
         super.unload(removeFromList);

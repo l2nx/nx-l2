@@ -109,14 +109,10 @@ public class GraciaLoader {
         SoDController.class,
     };
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws ReflectiveOperationException {
         log.info("Loading Gracia related scripts.");
         for (Class<?> script : SCRIPTS) {
-            try {
-                script.getDeclaredConstructor().newInstance();
-            } catch (Exception e) {
-                log.error("Failed loading {}:", script.getSimpleName(), e);
-            }
+            script.getDeclaredConstructor().newInstance();
         }
     }
 }

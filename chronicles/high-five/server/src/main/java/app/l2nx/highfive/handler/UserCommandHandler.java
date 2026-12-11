@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.highfive.managers.ScriptManager;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,6 +35,7 @@ public class UserCommandHandler implements IHandler<IUserCommandHandler, Integer
 
     @Override
     public void registerHandler(IUserCommandHandler handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (int id : handler.getCommandList()) {
             datatable.put(id, handler);
         }

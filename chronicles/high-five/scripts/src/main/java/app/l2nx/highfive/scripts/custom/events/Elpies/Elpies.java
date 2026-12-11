@@ -78,7 +78,10 @@ public class Elpies extends Event {
     private Elpies() {
         addSpawnId(ELPY);
         addKillId(ELPY);
+    }
 
+    @Override
+    public void onActivate() {
         loadSchedules("data/scripts/custom/events/Elpies/config.xml");
     }
 

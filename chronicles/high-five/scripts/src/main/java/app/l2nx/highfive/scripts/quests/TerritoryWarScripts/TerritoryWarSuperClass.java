@@ -72,7 +72,12 @@ public class TerritoryWarSuperClass extends Quest {
         if (questId < 0) {
             // Outpost and Ward handled by the Super Class script.
             addSkillSeeId(36590);
+        }
+    }
 
+    @Override
+    public void onActivate() {
+        if (getId() < 0) {
             // Calculate next TW date.
             TerritoryWarManager.getInstance().setNextTWDate();
             LoggerFactory.getLogger(getClass())

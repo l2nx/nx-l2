@@ -7,7 +7,9 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -142,6 +144,43 @@ class VehicleTest {
             assertThat(actual).isTrue();
             verify(first).setVehicle(null);
             verify(second).setVehicle(null);
+        }
+    }
+
+    @Nested
+    class RunEngine {
+        @Test
+        void runEngine_shouldFireEveryPendingRun_whileTheEngineIsSet() {
+            final Runnable engine = mock(Runnable.class);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Vehicle boat = newBoat();
+                boat.registerEngine(engine);
+                boat.runEngine(1000);
+                boat.runEngine(5000);
+            });
+            WorldLoopExtension.passAfter(Duration.ofSeconds(6));
+
+            verify(engine, times(2)).run();
+        }
+    }
+
+    @Nested
+    class StopEngine {
+        @Test
+        void stopEngine_shouldTurnEveryPendingRunIntoANoOp() {
+            final Runnable engine = mock(Runnable.class);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Vehicle boat = newBoat();
+                boat.registerEngine(engine);
+                boat.runEngine(1000);
+                boat.runEngine(5000);
+                boat.stopEngine();
+            });
+            WorldLoopExtension.passAfter(Duration.ofSeconds(6));
+
+            verifyNoInteractions(engine);
         }
     }
 

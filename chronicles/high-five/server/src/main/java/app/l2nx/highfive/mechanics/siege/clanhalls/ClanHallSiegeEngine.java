@@ -84,6 +84,14 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     public ClanHallSiegeEngine(int hallId) {
         hall = CHSiegeManager.getInstance().getSiegableHall(hallId);
+        if (hall.getSiegeStatus() != SiegeStatus.REGISTERING) {
+            throw new IllegalStateException(hall.getName() + ": clan hall siege in progress, reload after it ends");
+        }
+    }
+
+    @Override
+    public void onActivate() {
+        WorldPartition.checkOwner();
         hall.setSiege(this);
 
         siegeTask = WorldPartition.loop()
@@ -96,6 +104,13 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
                 hall.getName(),
                 hall.getSiegeDate().getTime());
         loadAttackers();
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
+        WorldPartition.checkOwner();
+        cancelSiegeTask();
+        super.unload(removeFromList);
     }
 
     public int getAttackerCount() {

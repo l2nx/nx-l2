@@ -277,7 +277,8 @@ public class GrandBossManager {
         return true;
     }
 
-    private void updateDb(int bossId, boolean statusOnly) {
+    public void updateDb(int bossId, boolean statusOnly) {
+        WorldPartition.checkOwner();
         try {
             saveState(bossId, statusOnly);
         } catch (DataAccessException e) {
@@ -300,6 +301,13 @@ public class GrandBossManager {
             mp = boss.getMaxMp();
         }
 
+        // The next spawn of the boss, a reloaded script's included, reads the stat set, not the row.
+        info.set("currentHP", hp);
+        info.set("currentMP", mp);
+        info.set("loc_x", boss.getX());
+        info.set("loc_y", boss.getY());
+        info.set("loc_z", boss.getZ());
+        info.set("heading", boss.getHeading());
         stateRepository.save(GrandBossState.builder()
                 .npcId(bossId)
                 .status(bossStatus.get(bossId))

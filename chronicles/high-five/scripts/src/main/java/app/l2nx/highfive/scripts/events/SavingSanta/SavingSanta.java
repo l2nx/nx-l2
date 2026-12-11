@@ -139,10 +139,6 @@ public class SavingSanta extends LongTimeEvent {
     };
 
     public SavingSanta() {
-        if (!isEventPeriod()) {
-            return;
-        }
-
         addStartNpc(SANTA_TRAINEE_ID);
         addFirstTalkId(SANTA_TRAINEE_ID);
         addTalkId(SANTA_TRAINEE_ID);
@@ -152,6 +148,15 @@ public class SavingSanta extends LongTimeEvent {
         addSkillSeeId(THOMAS_D_TURKEY_ID);
         addSpellFinishedId(THOMAS_D_TURKEY_ID);
         addSpawnId(SPECIAL_CHRISTMAS_TREE_ID);
+    }
+
+    /** The event period is known only once the base activation started the event. */
+    @Override
+    public void onActivate() {
+        super.onActivate();
+        if (!isEventPeriod()) {
+            return;
+        }
 
         startQuestTimer("SpecialTreeHeal", 5000, null, null);
         if (SAVING_SANTA) {
@@ -691,7 +696,7 @@ public class SavingSanta extends LongTimeEvent {
     }
 
     @Override
-    public void unload() {
+    public void unload(boolean removeFromList) {
         for (Npc santaHelper : santaHelpers) {
             santaHelper.deleteMe();
         }
@@ -700,7 +705,7 @@ public class SavingSanta extends LongTimeEvent {
             specialTree.deleteMe();
         }
 
-        super.unload();
+        super.unload(removeFromList);
     }
 
     @Override

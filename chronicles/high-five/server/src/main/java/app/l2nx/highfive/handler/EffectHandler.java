@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import java.util.HashMap;
@@ -36,6 +37,7 @@ public class EffectHandler implements IHandler<Class<? extends AbstractEffect>, 
 
     @Override
     public void registerHandler(Class<? extends AbstractEffect> handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         handlers.put(handler.getSimpleName(), handler);
     }
 

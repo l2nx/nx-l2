@@ -46,6 +46,7 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.interfaces.IPositionable;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -191,6 +192,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     public boolean spawnMe() {
         WorldPartition.checkOwner();
+        ScriptManager.getInstance().checkNotStaging("A spawn");
         spawned = true;
         setWorldRegion(World.getRegion(this));
 

@@ -58,13 +58,16 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
         addTalkId(UDAN, KETRA_TOTEM);
         addKillId(NASTRON);
         registerQuestItems(RED_TOTEM, NASTRON_HEART);
+    }
 
+    @Override
+    public void onActivate() {
         final long test = GlobalVariablesManager.getInstance().getLong("Q00616_respawn", 0);
         final long remain = test != 0 ? test - ClockBridge.wallMillis() : 0;
         if (remain > 0) {
             startQuestTimer("spawn_npc", remain, null, null);
         } else {
-            addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
+            despawnOnUnload(addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true));
         }
     }
 
@@ -129,9 +132,9 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
                         ChatType.NPC_GENERAL,
                         NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED));
                 npc.deleteMe();
-                addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
+                despawnOnUnload(addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true));
             } else if (event.equals("spawn_npc")) {
-                addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
+                despawnOnUnload(addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true));
             }
         }
 
@@ -207,7 +210,7 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
         }
 
         npc.deleteMe();
-        final Npc nastron = addSpawn(NASTRON, 142528, -82528, -6496, 0, false, 0);
+        final Npc nastron = despawnOnUnload(addSpawn(NASTRON, 142528, -82528, -6496, 0, false, 0));
         nastron.broadcastPacket(
                 new NpcSay(
                         nastron,

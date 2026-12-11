@@ -37,22 +37,17 @@ public class QuestTimer {
     private final Npc npc;
     private final Player player;
     private final boolean repeating;
+    private final long time;
     private ScheduledFuture<?> scheduler;
 
     QuestTimer(Quest quest, QuestTimers timers, String name, long time, Npc npc, Player player, boolean repeating) {
         this.quest = quest;
         this.timers = timers;
         this.name = name;
+        this.time = time;
         this.npc = npc;
         this.player = player;
         this.repeating = repeating;
-
-        if (repeating) {
-            scheduler = WorldPartition.loop()
-                    .scheduleAtFixedRate(new ScheduleTimerTask(), time, time, TimeUnit.MILLISECONDS);
-        } else {
-            scheduler = WorldPartition.loop().schedule(new ScheduleTimerTask(), time, TimeUnit.MILLISECONDS);
-        }
 
         if (npc != null) {
             npc.addQuestTimer(this);
@@ -60,6 +55,15 @@ public class QuestTimer {
 
         if (player != null) {
             player.addQuestTimer(this);
+        }
+    }
+
+    void schedule() {
+        if (repeating) {
+            scheduler = WorldPartition.loop()
+                    .scheduleAtFixedRate(new ScheduleTimerTask(), time, time, TimeUnit.MILLISECONDS);
+        } else {
+            scheduler = WorldPartition.loop().schedule(new ScheduleTimerTask(), time, TimeUnit.MILLISECONDS);
         }
     }
 

@@ -39,10 +39,6 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.EventDropManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.announce.EventAnnouncement;
-import app.l2nx.highfive.mechanics.events.Containers;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.OnServerStart;
-import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.File;
 import java.time.LocalDate;
@@ -54,8 +50,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
@@ -80,7 +76,6 @@ public class LongTimeEvent extends Script {
 
     protected Date dropStartDate = null;
     protected Date dropEndDate = null;
-    protected boolean initialized = false;
 
     @Getter
     protected boolean eventPeriod = false;
@@ -94,6 +89,11 @@ public class LongTimeEvent extends Script {
     protected final List<EventDropHolder> dropList = new ArrayList<>();
 
     protected final List<Integer> destroyItemsOnEnd = new ArrayList<>();
+
+    private ScheduledFuture<?> startTask;
+    private ScheduledFuture<?> endTask;
+    private final List<Npc> spawned = new ArrayList<>();
+    private final List<ScheduledFuture<?>> respawnStops = new ArrayList<>();
 
     protected class NpcSpawn {
         protected final int npcId;
@@ -109,7 +109,10 @@ public class LongTimeEvent extends Script {
 
     public LongTimeEvent() {
         loadConfig();
+    }
 
+    @Override
+    public void onActivate() {
         if ((startDate != null) && (endDate != null)) {
             final Date now = new Date(ClockBridge.wallMillis());
             if (isWithinRange(now)) {
@@ -117,15 +120,44 @@ public class LongTimeEvent extends Script {
                 log.info("Event {} active till {}", eventName, endDate);
             } else if (startDate.after(now)) {
                 final long delay = startDate.getTime() - ClockBridge.wallMillis();
-                WorldPartition.loop().schedule(new ScheduleStart(), delay, TimeUnit.MILLISECONDS);
+                startTask = WorldPartition.loop().schedule(new ScheduleStart(), delay, TimeUnit.MILLISECONDS);
                 log.info("Event {} will be started at {}", eventName, startDate);
             } else {
                 destroyItemsOnEnd();
                 log.info("Event {} has passed... Ignored ", eventName);
             }
         }
+    }
 
-        initialized = true;
+    /** Takes back what {@link #onActivate()} started. */
+    @Override
+    public void unload(boolean removeFromList) {
+        cancel(startTask);
+        cancel(endTask);
+        respawnStops.forEach(LongTimeEvent::cancel);
+        respawnStops.clear();
+        EventDropManager.getInstance().removeDrops(this);
+        for (Npc npc : spawned) {
+            final Spawn spawn = npc.getSpawn();
+            if (spawn != null) {
+                spawn.stopRespawn();
+                spawn.getSpawnedNpcs().forEach(Npc::deleteMe);
+            }
+            npc.deleteMe();
+        }
+        spawned.clear();
+        if (enterAnnounceId != -1) {
+            AnnouncementsTable.getInstance().deleteAnnouncement(enterAnnounceId);
+            enterAnnounceId = -1;
+        }
+
+        super.unload(removeFromList);
+    }
+
+    private static void cancel(ScheduledFuture<?> task) {
+        if (task != null) {
+            task.cancel(false);
+        }
     }
 
     private boolean isWithinRange(Date date) {
@@ -433,13 +465,7 @@ public class LongTimeEvent extends Script {
         }
 
         if (!spawnList.isEmpty()) {
-            if (initialized) {
-                spawnNpcs();
-            } else {
-                Containers.Global()
-                        .addListener(new ConsumerEventListener(
-                                Containers.Global(), EventType.ON_SERVER_START, spawnNpcs, this));
-            }
+            spawnNpcs();
         }
 
         if (!onEnterMsg.isEmpty()) {
@@ -451,14 +477,8 @@ public class LongTimeEvent extends Script {
         }
 
         final Long millisToEventEnd = endDate.getTime() - ClockBridge.wallMillis();
-        WorldPartition.loop().schedule(new ScheduleEnd(), millisToEventEnd, TimeUnit.MILLISECONDS);
+        endTask = WorldPartition.loop().schedule(new ScheduleEnd(), millisToEventEnd, TimeUnit.MILLISECONDS);
     }
-
-    /** Scripts are not loaded yet at construction, so the first spawn waits for the server start. */
-    private final Consumer<OnServerStart> spawnNpcs = _ -> {
-        spawnNpcs();
-        Containers.Global().removeListenerIf(EventType.ON_SERVER_START, listener -> listener.getOwner() == this);
-    };
 
     protected void spawnNpcs() {
         final Long millisToEventEnd = endDate.getTime() - ClockBridge.wallMillis();
@@ -472,12 +492,13 @@ public class LongTimeEvent extends Script {
                     false,
                     millisToEventEnd,
                     false);
+            spawned.add(npc);
             if (npcSpawn.respawnTime > 0) {
                 final Spawn spawn = npc.getSpawn();
                 spawn.setRespawnDelay(npcSpawn.respawnTime);
                 spawn.startRespawn();
-                WorldPartition.loop()
-                        .schedule(spawn::stopRespawn, millisToEventEnd - npcSpawn.respawnTime, TimeUnit.MILLISECONDS);
+                respawnStops.add(WorldPartition.loop()
+                        .schedule(spawn::stopRespawn, millisToEventEnd - npcSpawn.respawnTime, TimeUnit.MILLISECONDS));
             }
         }
     }

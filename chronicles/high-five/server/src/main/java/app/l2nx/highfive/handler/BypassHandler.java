@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.highfive.managers.ScriptManager;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,6 +35,7 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
 
     @Override
     public void registerHandler(IBypassHandler handler) {
+        ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String element : handler.getCommandList()) {
             datatable.put(element.toLowerCase(), handler);
         }

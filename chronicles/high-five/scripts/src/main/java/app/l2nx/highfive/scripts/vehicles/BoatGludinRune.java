@@ -23,18 +23,17 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
+import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author DS
  */
 @Slf4j
-public class BoatGludinRune implements Runnable {
+public class BoatGludinRune extends Script implements Runnable {
 
     // Time: 1151s
     private static final VehiclePathPoint[] GLUDIN_TO_RUNE = {
@@ -97,7 +96,7 @@ public class BoatGludinRune implements Runnable {
 
     private static final VehiclePathPoint[] GLUDIN_DOCK = {new VehiclePathPoint(-95686, 150514, -3610, 150, 800)};
 
-    private final Boat boat;
+    private Boat boat;
     private int cycle = 0;
     private int shoutCount = 0;
 
@@ -125,11 +124,10 @@ public class BoatGludinRune implements Runnable {
     private final CreatureSay ARRIVAL_GLUDIN5;
     private final CreatureSay ARRIVAL_GLUDIN1;
 
-    private final PlaySound GLUDIN_SOUND;
-    private final PlaySound RUNE_SOUND;
+    private PlaySound gludinSound;
+    private PlaySound runeSound;
 
-    public BoatGludinRune(Boat boat) {
-        this.boat = boat;
+    public BoatGludinRune() {
 
         ARRIVED_AT_GLUDIN = new CreatureSay(ChatType.BOAT, 801, SystemMessageId.THE_FERRY_HAS_ARRIVED_AT_GLUDIN_HARBOR);
         ARRIVED_AT_GLUDIN_2 = new CreatureSay(
@@ -200,23 +198,42 @@ public class BoatGludinRune implements Runnable {
                 ChatType.BOAT,
                 801,
                 SystemMessageId.THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_1_MINUTE);
+    }
 
-        GLUDIN_SOUND = new PlaySound(
-                0,
-                "itemsound.ship_arrival_departure",
-                1,
-                this.boat.getObjectId(),
-                GLUDIN_DOCK[0].getX(),
-                GLUDIN_DOCK[0].getY(),
-                GLUDIN_DOCK[0].getZ());
-        RUNE_SOUND = new PlaySound(
-                0,
-                "itemsound.ship_arrival_departure",
-                1,
-                this.boat.getObjectId(),
-                RUNE_DOCK[0].getX(),
-                RUNE_DOCK[0].getY(),
-                RUNE_DOCK[0].getZ());
+    @Override
+    public void onActivate() {
+        boat = BoatManager.getInstance().getNewBoat(3, -95686, 150514, -3610, 16723);
+        if (boat != null) {
+            gludinSound = new PlaySound(
+                    0,
+                    "itemsound.ship_arrival_departure",
+                    1,
+                    boat.getObjectId(),
+                    GLUDIN_DOCK[0].getX(),
+                    GLUDIN_DOCK[0].getY(),
+                    GLUDIN_DOCK[0].getZ());
+            runeSound = new PlaySound(
+                    0,
+                    "itemsound.ship_arrival_departure",
+                    1,
+                    boat.getObjectId(),
+                    RUNE_DOCK[0].getX(),
+                    RUNE_DOCK[0].getY(),
+                    RUNE_DOCK[0].getZ());
+            boat.registerEngine(this);
+            boat.runEngine(180000);
+            BoatManager.getInstance().holdDock(boat, BoatManager.GLUDIN_HARBOR);
+        }
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
+        if (boat != null) {
+            BoatManager.getInstance().deleteBoat(boat);
+            boat = null;
+        }
+
+        super.unload(removeFromList);
     }
 
     @Override
@@ -225,41 +242,41 @@ public class BoatGludinRune implements Runnable {
             switch (cycle) {
                 case 0: {
                     BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], LEAVE_GLUDIN5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 1: {
                     BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], LEAVE_GLUDIN1);
-                    WorldPartition.loop().schedule(this, 40000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(40000);
                     break;
                 }
                 case 2: {
                     BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], LEAVE_GLUDIN0);
-                    WorldPartition.loop().schedule(this, 20000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(20000);
                     break;
                 }
                 case 3: {
-                    BoatManager.getInstance().dockShip(BoatManager.GLUDIN_HARBOR, false);
+                    BoatManager.getInstance().releaseDock(boat);
                     BoatManager.getInstance().broadcastPackets(GLUDIN_DOCK[0], RUNE_DOCK[0], LEAVING_GLUDIN);
-                    boat.broadcastPacket(GLUDIN_SOUND);
+                    boat.broadcastPacket(gludinSound);
                     boat.payForRide(7905, 1, -90015, 150422, -3610);
                     boat.executePath(GLUDIN_TO_RUNE);
-                    WorldPartition.loop().schedule(this, 250000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(250000);
                     break;
                 }
                 case 4: {
                     BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVAL_RUNE15);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 5: {
                     BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVAL_RUNE10);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 6: {
                     BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVAL_RUNE5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 7: {
@@ -277,7 +294,7 @@ public class BoatGludinRune implements Runnable {
                             shoutCount = 0;
                         }
 
-                        WorldPartition.loop().schedule(this, 5000, TimeUnit.MILLISECONDS);
+                        boat.runEngine(5000);
                         return;
                     }
 
@@ -285,50 +302,50 @@ public class BoatGludinRune implements Runnable {
                     break;
                 }
                 case 9: {
-                    BoatManager.getInstance().dockShip(BoatManager.RUNE_HARBOR, true);
+                    BoatManager.getInstance().holdDock(boat, BoatManager.RUNE_HARBOR);
                     BoatManager.getInstance()
                             .broadcastPackets(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVED_AT_RUNE, ARRIVED_AT_RUNE_2);
-                    boat.broadcastPacket(RUNE_SOUND);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.broadcastPacket(runeSound);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 10: {
                     BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], LEAVE_RUNE5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 11: {
                     BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], LEAVE_RUNE1);
-                    WorldPartition.loop().schedule(this, 40000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(40000);
                     break;
                 }
                 case 12: {
                     BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], LEAVE_RUNE0);
-                    WorldPartition.loop().schedule(this, 20000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(20000);
                     break;
                 }
                 case 13: {
-                    BoatManager.getInstance().dockShip(BoatManager.RUNE_HARBOR, false);
+                    BoatManager.getInstance().releaseDock(boat);
                     BoatManager.getInstance().broadcastPackets(RUNE_DOCK[0], GLUDIN_DOCK[0], LEAVING_RUNE);
-                    boat.broadcastPacket(RUNE_SOUND);
+                    boat.broadcastPacket(runeSound);
                     boat.payForRide(7904, 1, 34513, -38009, -3640);
                     boat.executePath(RUNE_TO_GLUDIN);
-                    WorldPartition.loop().schedule(this, 60000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(60000);
                     break;
                 }
                 case 14: {
                     BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVAL_GLUDIN15);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 15: {
                     BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVAL_GLUDIN10);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 16: {
                     BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVAL_GLUDIN5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 17: {
@@ -346,7 +363,7 @@ public class BoatGludinRune implements Runnable {
                             shoutCount = 0;
                         }
 
-                        WorldPartition.loop().schedule(this, 5000, TimeUnit.MILLISECONDS);
+                        boat.runEngine(5000);
                         return;
                     }
 
@@ -354,11 +371,11 @@ public class BoatGludinRune implements Runnable {
                     break;
                 }
                 case 19: {
-                    BoatManager.getInstance().dockShip(BoatManager.GLUDIN_HARBOR, true);
+                    BoatManager.getInstance().holdDock(boat, BoatManager.GLUDIN_HARBOR);
                     BoatManager.getInstance()
                             .broadcastPackets(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVED_AT_GLUDIN, ARRIVED_AT_GLUDIN_2);
-                    boat.broadcastPacket(GLUDIN_SOUND);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.broadcastPacket(gludinSound);
+                    boat.runEngine(300000);
                     break;
                 }
             }
@@ -374,11 +391,6 @@ public class BoatGludinRune implements Runnable {
     }
 
     public static void main(String[] args) {
-        final Boat boat = BoatManager.getInstance().getNewBoat(3, -95686, 150514, -3610, 16723);
-        if (boat != null) {
-            boat.registerEngine(new BoatGludinRune(boat));
-            boat.runEngine(180000);
-            BoatManager.getInstance().dockShip(BoatManager.GLUDIN_HARBOR, true);
-        }
+        new BoatGludinRune();
     }
 }

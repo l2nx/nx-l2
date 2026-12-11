@@ -20,14 +20,19 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
 import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.handler.AdminCommandHandler;
+import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHellbound;
+import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Hellbound;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -66,8 +71,14 @@ public class HellboundEngine extends Script {
     @Getter
     private int minTrust = 0;
 
+    private static HellboundEngine instance;
+
     public HellboundEngine() {
         addKillId(HellboundPointData.getInstance().getPointsInfo().keySet());
+        addHandler(AdminCommandHandler.getInstance(), new AdminHellbound());
+        if (HellboundStatusConfig.HELLBOUND_STATUS) {
+            addHandler(VoicedCommandHandler.getInstance(), new Hellbound());
+        }
 
         startQuestTimer(UPDATE_EVENT, 1000, null, null);
 
@@ -278,9 +289,8 @@ public class HellboundEngine extends Script {
     }
 
     @Override
-    public void unload() {
-        cancelQuestTimers(UPDATE_EVENT);
-        // super.unload(); ?
+    public void onActivate() {
+        instance = this;
     }
 
     /**
@@ -308,10 +318,6 @@ public class HellboundEngine extends Script {
     }
 
     public static HellboundEngine getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
-
-    private static class SingletonHolder {
-        protected static final HellboundEngine INSTANCE = new HellboundEngine();
+        return instance;
     }
 }

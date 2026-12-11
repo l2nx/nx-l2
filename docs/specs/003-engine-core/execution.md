@@ -679,7 +679,22 @@ The npc timer executor, the quest timer and the event listeners are single write
 runs, about 0.6 ns per listener of a dispatch (JMH `EventDispatchBenchmark`, 1 listener 29 ns both before and after, 4
 listeners 34 and 37 ns). The clan hall siege engine and its six conquerable hall scripts are single writers, and the
 admin command and the quests that changed its attackers through a getter add, remove and count through the engine. Quest
-sounds are an immutable table.
+sounds are an immutable table. Scripts load staged ([#86](https://github.com/l2nx/nx-l2/issues/86)), the recipe of
+static data applied to scripts: the start, a reload of all scripts and a reload of one script build the new instances
+while the script manager is staging, and a staged construction only records what it registers (listeners, quest timers,
+handlers, the quest itself). When the whole list is built, one loop task unloads the old set, which saves it as before,
+registers the new one and runs each script's activation hook, where spawns, own schedules, grand boss state, event
+schedules, global variable writes and vehicles moved from the constructors; the unload removes the listeners, timers,
+npcs, handlers and vehicles a script created, so a reload doubles none of them (tasks a script schedules on the loop
+during play outside its quest timers stay until [#250](https://github.com/l2nx/nx-l2/issues/250)). A failure while the
+new set is built keeps the old set live and reaches the GM; a script whose activation hook fails after the swap is
+unloaded without a save and named to the GM (the old version is already gone, and taking the whole swap back would mean
+reloading the set that was just replaced), and at the start either failure stops the start. A grand boss alive at a
+reload comes back where it stood with the health it had, and a clan hall siege running at a reload keeps its end. A
+staged script that spawns, schedules on the loop, adds a listener directly, writes a global variable or registers a
+handler fails the load even when it swallows the error, since the loop refuses its timers and tasks and every handler
+registry and the global variables check the staging state. Rejected: staging one script at a time, which keeps a partial
+set after a failure in the middle of the list.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

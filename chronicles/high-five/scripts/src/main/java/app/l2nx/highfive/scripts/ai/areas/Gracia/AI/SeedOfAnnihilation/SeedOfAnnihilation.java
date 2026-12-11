@@ -84,6 +84,11 @@ public class SeedOfAnnihilation extends Script {
 
         addStartNpc(32739);
         addTalkId(32739);
+    }
+
+    @Override
+    public void onActivate() {
+        loadSeedsStatus();
         startEffectZonesControl();
     }
 
@@ -126,7 +131,9 @@ public class SeedOfAnnihilation extends Script {
                     {-180971, 186361, -10528, 11632},
                     {-180758, 186739, -10528, 11632}
                 });
+    }
 
+    private void loadSeedsStatus() {
         int buffsNow = 0;
         final Long var = GlobalVariablesManager.getInstance().getLong("SeedNextStatusChange", 0);
         if (var < ClockBridge.wallMillis()) {
@@ -160,14 +167,14 @@ public class SeedOfAnnihilation extends Script {
     private void startEffectZonesControl() {
         for (SeedRegion aRegionsData : regionsData) {
             for (int j = 0; j < aRegionsData.af_spawns.length; j++) {
-                aRegionsData.af_npcs[j] = addSpawn(
+                aRegionsData.af_npcs[j] = despawnOnUnload(addSpawn(
                         ANNIHILATION_FURNACE,
                         aRegionsData.af_spawns[j][0],
                         aRegionsData.af_spawns[j][1],
                         aRegionsData.af_spawns[j][2],
                         aRegionsData.af_spawns[j][3],
                         false,
-                        0);
+                        0));
                 aRegionsData.af_npcs[j].setDisplayEffect(aRegionsData.activeBuff);
             }
 

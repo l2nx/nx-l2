@@ -23,18 +23,17 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
+import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author DS
  */
 @Slf4j
-public class BoatInnadrilTour implements Runnable {
+public class BoatInnadrilTour extends Script implements Runnable {
 
     // Time: 1867s
     private static final VehiclePathPoint[] TOUR = {
@@ -74,7 +73,7 @@ public class BoatInnadrilTour implements Runnable {
 
     private static final VehiclePathPoint DOCK = TOUR[TOUR.length - 1];
 
-    private final Boat boat;
+    private Boat boat;
     private int cycle = 0;
 
     private final CreatureSay ARRIVED_AT_INNADRIL;
@@ -89,10 +88,9 @@ public class BoatInnadrilTour implements Runnable {
     private final CreatureSay ARRIVAL5;
     private final CreatureSay ARRIVAL1;
 
-    private final PlaySound INNADRIL_SOUND;
+    private PlaySound innadrilSound;
 
-    public BoatInnadrilTour(Boat boat) {
-        this.boat = boat;
+    public BoatInnadrilTour() {
 
         ARRIVED_AT_INNADRIL = new CreatureSay(
                 ChatType.BOAT,
@@ -116,15 +114,33 @@ public class BoatInnadrilTour implements Runnable {
                 ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_5_MINUTES);
         ARRIVAL1 = new CreatureSay(
                 ChatType.BOAT, 801, SystemMessageId.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_1_MINUTE);
+    }
 
-        INNADRIL_SOUND = new PlaySound(
-                0,
-                "itemsound.ship_arrival_departure",
-                1,
-                this.boat.getObjectId(),
-                DOCK.getX(),
-                DOCK.getY(),
-                DOCK.getZ());
+    @Override
+    public void onActivate() {
+        boat = BoatManager.getInstance().getNewBoat(4, 111264, 226240, -3610, 32768);
+        if (boat != null) {
+            innadrilSound = new PlaySound(
+                    0,
+                    "itemsound.ship_arrival_departure",
+                    1,
+                    boat.getObjectId(),
+                    DOCK.getX(),
+                    DOCK.getY(),
+                    DOCK.getZ());
+            boat.registerEngine(this);
+            boat.runEngine(180000);
+        }
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
+        if (boat != null) {
+            BoatManager.getInstance().deleteBoat(boat);
+            boat = null;
+        }
+
+        super.unload(removeFromList);
     }
 
     @Override
@@ -133,44 +149,44 @@ public class BoatInnadrilTour implements Runnable {
             switch (cycle) {
                 case 0: {
                     BoatManager.getInstance().broadcastPacket(DOCK, DOCK, LEAVE_INNADRIL5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 1: {
                     BoatManager.getInstance().broadcastPacket(DOCK, DOCK, LEAVE_INNADRIL1);
-                    WorldPartition.loop().schedule(this, 40000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(40000);
                     break;
                 }
                 case 2: {
                     BoatManager.getInstance().broadcastPacket(DOCK, DOCK, LEAVE_INNADRIL0);
-                    WorldPartition.loop().schedule(this, 20000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(20000);
                     break;
                 }
                 case 3: {
-                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, LEAVING_INNADRIL, INNADRIL_SOUND);
+                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, LEAVING_INNADRIL, innadrilSound);
                     boat.payForRide(0, 1, 107092, 219098, -3952);
                     boat.executePath(TOUR);
-                    WorldPartition.loop().schedule(this, 650000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(650000);
                     break;
                 }
                 case 4: {
                     BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL20);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 5: {
                     BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL15);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 6: {
                     BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL10);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(300000);
                     break;
                 }
                 case 7: {
                     BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL5);
-                    WorldPartition.loop().schedule(this, 240000, TimeUnit.MILLISECONDS);
+                    boat.runEngine(240000);
                     break;
                 }
                 case 8: {
@@ -178,8 +194,8 @@ public class BoatInnadrilTour implements Runnable {
                     break;
                 }
                 case 9: {
-                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, ARRIVED_AT_INNADRIL, INNADRIL_SOUND);
-                    WorldPartition.loop().schedule(this, 300000, TimeUnit.MILLISECONDS);
+                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, ARRIVED_AT_INNADRIL, innadrilSound);
+                    boat.runEngine(300000);
                     break;
                 }
             }
@@ -194,10 +210,6 @@ public class BoatInnadrilTour implements Runnable {
     }
 
     public static void main(String[] args) {
-        final Boat boat = BoatManager.getInstance().getNewBoat(4, 111264, 226240, -3610, 32768);
-        if (boat != null) {
-            boat.registerEngine(new BoatInnadrilTour(boat));
-            boat.runEngine(180000);
-        }
+        new BoatInnadrilTour();
     }
 }

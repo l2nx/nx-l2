@@ -160,7 +160,20 @@ public class Core extends Script {
         addStartNpc(TELEPORT_CUBE_NPC_ID);
         addFirstTalkId(TELEPORT_CUBE_NPC_ID);
         addTalkId(TELEPORT_CUBE_NPC_ID);
+    }
 
+    @Override
+    public void unload(boolean removeFromList) {
+        // Not in onSave: the shutdown save runs after GrandBossManager.cleanUp, when the stored status is gone.
+        if (isActivated()) {
+            GrandBossManager.getInstance().updateDb(CORE_NPC_ID, false);
+        }
+
+        super.unload(removeFromList);
+    }
+
+    @Override
+    public void onActivate() {
         firstAttacked = false;
 
         final GrandBossManager bossManager = GrandBossManager.getInstance();
@@ -171,7 +184,7 @@ public class Core extends Script {
             if (remaining > 0) {
                 startQuestTimer(EVENT_CORE_UNLOCK, remaining, null, null);
             } else {
-                final GrandBoss core = (GrandBoss) addSpawn(CORE_NPC_ID, CORE_DEFAULT_SPAWN, false, 0);
+                final GrandBoss core = (GrandBoss) despawnOnUnload(addSpawn(CORE_NPC_ID, CORE_DEFAULT_SPAWN, false, 0));
                 bossManager.setStatus(CORE_NPC_ID, STATUS_ALIVE);
                 spawnBoss(core);
             }
@@ -188,7 +201,8 @@ public class Core extends Script {
             final double hp = info.getDouble("currentHP");
             final double mp = info.getDouble("currentMP");
 
-            final GrandBoss core = (GrandBoss) addSpawn(CORE_NPC_ID, locX, locY, locZ, heading, false, 0);
+            final GrandBoss core =
+                    (GrandBoss) despawnOnUnload(addSpawn(CORE_NPC_ID, locX, locY, locZ, heading, false, 0));
             core.setCurrentHpMp(hp, mp);
             spawnBoss(core);
         }
@@ -217,7 +231,8 @@ public class Core extends Script {
         for (Entry<Integer, List<Location>> spawnEntry : MINION_SPAWN_POINTS.entrySet()) {
             final int minionId = spawnEntry.getKey();
             for (Location location : spawnEntry.getValue()) {
-                final Attackable minion = addSpawn(minionId, location, false, 0).asAttackable();
+                final Attackable minion =
+                        despawnOnUnload(addSpawn(minionId, location, false, 0)).asAttackable();
                 minion.setIsRaidMinion(true);
                 minions.add(minion);
             }
@@ -244,8 +259,8 @@ public class Core extends Script {
                 final MinionRespawnData data = pendingRespawns.remove(respawnId);
                 if ((data != null) && (GrandBossManager.getInstance().getStatus(CORE_NPC_ID) == STATUS_ALIVE)) {
                     final Location location = data.location;
-                    final Attackable minion =
-                            addSpawn(data.npcId, location, false, 0).asAttackable();
+                    final Attackable minion = despawnOnUnload(addSpawn(data.npcId, location, false, 0))
+                            .asAttackable();
                     minion.setIsRaidMinion(true);
                     minions.add(minion);
                 }
@@ -253,14 +268,14 @@ public class Core extends Script {
                 log.warn("Failed to parse minion respawn id from event '{}'.", event, e);
             }
         } else if (EVENT_CORE_UNLOCK.equals(event)) {
-            final GrandBoss core = (GrandBoss) addSpawn(CORE_NPC_ID, CORE_DEFAULT_SPAWN, false, 0);
+            final GrandBoss core = (GrandBoss) despawnOnUnload(addSpawn(CORE_NPC_ID, CORE_DEFAULT_SPAWN, false, 0));
             GrandBossManager.getInstance().setStatus(CORE_NPC_ID, STATUS_ALIVE);
             spawnBoss(core);
         } else if (EVENT_SPAWN_MINION_LEGACY.equals(event)) {
             // Legacy simple minion respawn using NPC position from timer context.
             if (npc != null) {
-                final Attackable minion = addSpawn(
-                                npc.getId(), npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), false, 0)
+                final Attackable minion = despawnOnUnload(
+                                addSpawn(npc.getId(), npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), false, 0))
                         .asAttackable();
                 minion.setIsRaidMinion(true);
                 minions.add(minion);
@@ -353,8 +368,8 @@ public class Core extends Script {
 
             firstAttacked = false;
 
-            addSpawn(TELEPORT_CUBE_NPC_ID, 16502, 110165, -6394, 0, false, TELEPORT_CUBE_DESPAWN_MS);
-            addSpawn(TELEPORT_CUBE_NPC_ID, 18948, 110166, -6397, 0, false, TELEPORT_CUBE_DESPAWN_MS);
+            despawnOnUnload(addSpawn(TELEPORT_CUBE_NPC_ID, 16502, 110165, -6394, 0, false, TELEPORT_CUBE_DESPAWN_MS));
+            despawnOnUnload(addSpawn(TELEPORT_CUBE_NPC_ID, 18948, 110166, -6397, 0, false, TELEPORT_CUBE_DESPAWN_MS));
 
             final GrandBossManager bossManager = GrandBossManager.getInstance();
             bossManager.setStatus(CORE_NPC_ID, STATUS_DEAD);

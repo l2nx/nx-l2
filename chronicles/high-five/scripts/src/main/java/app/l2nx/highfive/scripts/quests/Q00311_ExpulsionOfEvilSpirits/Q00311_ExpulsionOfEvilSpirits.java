@@ -99,7 +99,10 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
         registerQuestItems(SOUL_CORE_CONTAINING_EVIL_SPIRIT, RAGNA_ORCS_AMULET);
         addEnterZoneId(ALTAR_ZONE_ID);
         addAttackId(ALTAR);
+    }
 
+    @Override
+    public void onActivate() {
         try {
             respawnTime = GlobalVariablesManager.getInstance().getLong("VarangkaRespawn", 0);
         } catch (Exception e) {

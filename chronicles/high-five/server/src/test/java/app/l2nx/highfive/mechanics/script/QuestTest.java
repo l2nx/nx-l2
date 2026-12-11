@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -318,6 +319,18 @@ class QuestTest {
     }
 
     @Nested
+    class DespawnOnUnload {
+        @Test
+        void unload_shouldDeleteTheNpcsMarkedToDespawn() {
+            final Npc npc = mock(Npc.class);
+
+            callOnQuest(quest -> quest.despawnOnUnload(npc));
+
+            verify(npc).deleteMe();
+        }
+    }
+
+    @Nested
     class GetListeners {
         @Test
         void getListeners_shouldReturnACopy_whenTheQuestUnloadsAfterwards() {
@@ -338,6 +351,7 @@ class QuestTest {
             scriptManager.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
             return WorldLoopExtension.callInPass(() -> {
                 final Quest quest = new Quest(-1);
+                quest.register();
                 try {
                     return body.apply(quest);
                 } finally {

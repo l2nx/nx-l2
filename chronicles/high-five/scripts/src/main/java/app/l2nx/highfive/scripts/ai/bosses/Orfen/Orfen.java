@@ -135,7 +135,20 @@ public class Orfen extends Script {
         addFactionCallId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
         addAttackId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
         addKillId(ORFEN_NPC_ID);
+    }
 
+    @Override
+    public void unload(boolean removeFromList) {
+        // Not in onSave: the shutdown save runs after GrandBossManager.cleanUp, when the stored status is gone.
+        if (isActivated()) {
+            GrandBossManager.getInstance().updateDb(ORFEN_NPC_ID, false);
+        }
+
+        super.unload(removeFromList);
+    }
+
+    @Override
+    public void onActivate() {
         hasTeleported = false;
 
         final GrandBossManager bossManager = GrandBossManager.getInstance();
@@ -159,7 +172,7 @@ public class Orfen extends Script {
                     spawnLocation = ORFEN_SPAWN_LOCATIONS[3];
                 }
 
-                final GrandBoss orfen = (GrandBoss) addSpawn(ORFEN_NPC_ID, spawnLocation, false, 0);
+                final GrandBoss orfen = (GrandBoss) despawnOnUnload(addSpawn(ORFEN_NPC_ID, spawnLocation, false, 0));
                 bossManager.setStatus(ORFEN_NPC_ID, STATUS_ALIVE);
                 spawnBoss(orfen);
             }
@@ -171,7 +184,8 @@ public class Orfen extends Script {
             final double hp = info.getDouble("currentHP");
             final double mp = info.getDouble("currentMP");
 
-            final GrandBoss orfen = (GrandBoss) addSpawn(ORFEN_NPC_ID, locX, locY, locZ, heading, false, 0);
+            final GrandBoss orfen =
+                    (GrandBoss) despawnOnUnload(addSpawn(ORFEN_NPC_ID, locX, locY, locZ, heading, false, 0));
             orfen.setCurrentHpMp(hp, mp);
             spawnBoss(orfen);
         }
@@ -208,22 +222,22 @@ public class Orfen extends Script {
 
         Attackable minion;
 
-        minion = addSpawn(RAIKEL_LEOS_NPC_ID, bossX + 100, bossY + 100, bossZ, 0, false, 0)
+        minion = despawnOnUnload(addSpawn(RAIKEL_LEOS_NPC_ID, bossX + 100, bossY + 100, bossZ, 0, false, 0))
                 .asAttackable();
         minion.setIsRaidMinion(true);
         MINIONS.add(minion);
 
-        minion = addSpawn(RAIKEL_LEOS_NPC_ID, bossX + 100, bossY - 100, bossZ, 0, false, 0)
+        minion = despawnOnUnload(addSpawn(RAIKEL_LEOS_NPC_ID, bossX + 100, bossY - 100, bossZ, 0, false, 0))
                 .asAttackable();
         minion.setIsRaidMinion(true);
         MINIONS.add(minion);
 
-        minion = addSpawn(RAIKEL_LEOS_NPC_ID, bossX - 100, bossY + 100, bossZ, 0, false, 0)
+        minion = despawnOnUnload(addSpawn(RAIKEL_LEOS_NPC_ID, bossX - 100, bossY + 100, bossZ, 0, false, 0))
                 .asAttackable();
         minion.setIsRaidMinion(true);
         MINIONS.add(minion);
 
-        minion = addSpawn(RAIKEL_LEOS_NPC_ID, bossX - 100, bossY - 100, bossZ, 0, false, 0)
+        minion = despawnOnUnload(addSpawn(RAIKEL_LEOS_NPC_ID, bossX - 100, bossY - 100, bossZ, 0, false, 0))
                 .asAttackable();
         minion.setIsRaidMinion(true);
         MINIONS.add(minion);
@@ -248,7 +262,7 @@ public class Orfen extends Script {
                     spawnLocation = ORFEN_SPAWN_LOCATIONS[3];
                 }
 
-                final GrandBoss orfen = (GrandBoss) addSpawn(ORFEN_NPC_ID, spawnLocation, false, 0);
+                final GrandBoss orfen = (GrandBoss) despawnOnUnload(addSpawn(ORFEN_NPC_ID, spawnLocation, false, 0));
                 GrandBossManager.getInstance().setStatus(ORFEN_NPC_ID, STATUS_ALIVE);
                 spawnBoss(orfen);
                 break;
@@ -286,7 +300,8 @@ public class Orfen extends Script {
                 break;
             }
             case EVENT_SPAWN_MINION: {
-                final Attackable minion = addSpawn(RAIKEL_LEOS_NPC_ID, npc.getX(), npc.getY(), npc.getZ(), 0, false, 0)
+                final Attackable minion = despawnOnUnload(
+                                addSpawn(RAIKEL_LEOS_NPC_ID, npc.getX(), npc.getY(), npc.getZ(), 0, false, 0))
                         .asAttackable();
                 minion.setIsRaidMinion(true);
                 MINIONS.add(minion);

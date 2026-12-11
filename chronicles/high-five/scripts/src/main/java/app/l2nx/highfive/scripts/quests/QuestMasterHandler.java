@@ -540,12 +540,10 @@ import app.l2nx.highfive.scripts.quests.Q10502_FreyaEmbroideredSoulCloak.Q10502_
 import app.l2nx.highfive.scripts.quests.Q10503_FrintezzaEmbroideredSoulCloak.Q10503_FrintezzaEmbroideredSoulCloak;
 import app.l2nx.highfive.scripts.quests.Q10504_JewelOfAntharas.Q10504_JewelOfAntharas;
 import app.l2nx.highfive.scripts.quests.Q10505_JewelOfValakas.Q10505_JewelOfValakas;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author NosBit, Mobius
  */
-@Slf4j
 public class QuestMasterHandler {
 
     private static final Class<?>[] QUESTS = {
@@ -1069,13 +1067,9 @@ public class QuestMasterHandler {
         Q10505_JewelOfValakas.class
     };
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws ReflectiveOperationException {
         for (Class<?> quest : QUESTS) {
-            try {
-                quest.getDeclaredConstructor().newInstance();
-            } catch (Exception e) {
-                log.error("Failed loading {}:", quest.getSimpleName(), e);
-            }
+            quest.getDeclaredConstructor().newInstance();
         }
     }
 }

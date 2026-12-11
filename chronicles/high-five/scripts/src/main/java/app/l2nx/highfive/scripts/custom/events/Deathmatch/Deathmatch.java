@@ -124,7 +124,10 @@ public class Deathmatch extends Event {
     private Deathmatch() {
         addTalkId(MANAGER);
         addFirstTalkId(MANAGER);
+    }
 
+    @Override
+    public void onActivate() {
         loadSchedules("data/scripts/custom/events/Deathmatch/config.xml");
     }
 

@@ -44,8 +44,9 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -388,9 +389,11 @@ public class SiegeGuards extends Script {
     };
     // @formatter:on
     @SuppressWarnings("unchecked")
-    protected static final List<Npc>[] RESIDENCE_GUARD_MAP = new CopyOnWriteArrayList[122];
+    protected static final List<Npc>[] RESIDENCE_GUARD_MAP = new ArrayList[122];
 
     protected static final boolean[] RESIDENCE_WORKING = new boolean[122];
+
+    private final List<ScheduledFuture<?>> aggroChecks = new ArrayList<>();
 
     public SiegeGuards() {
         addAttackId(CASTLE_GUARDS);
@@ -405,31 +408,40 @@ public class SiegeGuards extends Script {
         addKillId(FORT_GUARDS);
         addKillId(MERCENARIES);
         addKillId(STATIONARY_MERCENARIES);
+    }
 
+    @Override
+    public void onActivate() {
         // Start task for unknown residences.
-        RESIDENCE_GUARD_MAP[0] = new CopyOnWriteArrayList<>();
-        WorldPartition.loop().scheduleAtFixedRate(new AggroCheckTask(0), 0, 3000, TimeUnit.MILLISECONDS);
+        startAggroCheck(0, 0);
 
         // Start tasks for castles.
         for (Castle castle : CastleManager.getInstance().getCastles()) {
             final int residenceId = castle.getResidenceId();
-            RESIDENCE_GUARD_MAP[residenceId] = new CopyOnWriteArrayList<>();
-            WorldPartition.loop()
-                    .scheduleAtFixedRate(
-                            new AggroCheckTask(residenceId), residenceId * 100, 3000, TimeUnit.MILLISECONDS);
+            startAggroCheck(residenceId, residenceId * 100);
         }
 
         // Start tasks for fortresses.
         for (Fort fort : FortManager.getInstance().getForts()) {
             final int residenceId = fort.getResidenceId();
-            RESIDENCE_GUARD_MAP[residenceId] = new CopyOnWriteArrayList<>();
-            WorldPartition.loop()
-                    .scheduleAtFixedRate(
-                            new AggroCheckTask(residenceId),
-                            900 + ((residenceId - 100) * 100),
-                            3000,
-                            TimeUnit.MILLISECONDS);
+            startAggroCheck(residenceId, 900 + ((residenceId - 100) * 100));
         }
+    }
+
+    private void startAggroCheck(int residenceId, long initialDelay) {
+        if (RESIDENCE_GUARD_MAP[residenceId] == null) {
+            RESIDENCE_GUARD_MAP[residenceId] = new ArrayList<>();
+        }
+
+        aggroChecks.add(WorldPartition.loop()
+                .scheduleAtFixedRate(new AggroCheckTask(residenceId), initialDelay, 3000, TimeUnit.MILLISECONDS));
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
+        aggroChecks.forEach(check -> check.cancel(false));
+        aggroChecks.clear();
+        super.unload(removeFromList);
     }
 
     private class AggroCheckTask implements Runnable {
@@ -449,8 +461,8 @@ public class SiegeGuards extends Script {
                 RESIDENCE_WORKING[residenceId] = true;
             }
 
-            final List<Npc> guards = RESIDENCE_GUARD_MAP[residenceId];
-            for (Npc guard : guards) {
+            // Iterate a copy: the hate calls run AI code that may change the list.
+            for (Npc guard : new ArrayList<>(RESIDENCE_GUARD_MAP[residenceId])) {
                 // Should never happen.
                 if ((guard == null) || !guard.isAttackable()) {
                     continue;

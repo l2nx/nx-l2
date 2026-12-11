@@ -57,6 +57,9 @@ public class TarBeetleSpawn implements IXmlReader {
     @Override
     public void load() {
         parseDatapackFile("data/scripts/ai/areas/ForgeOfTheGods/tar_beetle.xml");
+    }
+
+    public void start() {
         if (!zones.isEmpty()) {
             spawnTask = WorldPartition.loop()
                     .scheduleAtFixedRate(

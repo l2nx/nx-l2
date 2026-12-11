@@ -346,8 +346,38 @@ public class TullyWorkshop extends Script {
 
         initDeathCounter(0);
         initDeathCounter(1);
+    }
+
+    @Override
+    public void onActivate() {
         do7thFloorSpawn();
         doOnLoadSpawn();
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
+        for (Npc npc : spawnedFollowers) {
+            npc.deleteMe();
+        }
+
+        for (Npc npc : spawnedFollowerMinions) {
+            npc.deleteMe();
+        }
+
+        spawnedFollowers.clear();
+        spawnedFollowerMinions.clear();
+        postMortemSpawn.forEach(Npc::deleteMe);
+        postMortemSpawn.clear();
+        if (spawnedAgent != null) {
+            spawnedAgent.deleteMe();
+        }
+
+        if (pillarSpawn != null) {
+            pillarSpawn.stopRespawn();
+            pillarSpawn.getSpawnedNpcs().forEach(Npc::deleteMe);
+        }
+
+        super.unload(removeFromList);
     }
 
     @Override

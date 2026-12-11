@@ -51,6 +51,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -64,6 +66,7 @@ public class EnergySeeds extends Script {
     private static final int RANDOM_RESPAWN_OFFSET = 180000;
     private static final Map<Integer, ESSpawn> SPAWNS = new HashMap<>();
     protected static final Map<Npc, Integer> spawnedNpcs = new ConcurrentHashMap<>();
+    private final List<ScheduledFuture<?>> respawns = new ArrayList<>();
 
     private static List<Npc> soiList = new ArrayList<>();
     private static List<Npc> soiclosemouthList = new ArrayList<>();
@@ -271,7 +274,21 @@ public class EnergySeeds extends Script {
         addEnterZoneId(SOD_ZONE);
         addEnterZoneId(SOI_ZONE);
         addSpawnsToList();
+    }
+
+    @Override
+    public void onActivate() {
         startAI();
+    }
+
+    @Override
+    public void unload(boolean removeFromList) {
+        respawns.forEach(respawn -> respawn.cancel(false));
+        respawns.clear();
+        final List<Npc> spawned = List.copyOf(spawnedNpcs.keySet());
+        spawnedNpcs.clear();
+        spawned.forEach(Npc::deleteMe);
+        super.unload(removeFromList);
     }
 
     @Override
@@ -1888,7 +1905,8 @@ public class EnergySeeds extends Script {
         }
 
         public void scheduleRespawn(long waitTime) {
-            WorldPartition.loop()
+            respawns.removeIf(Future::isDone);
+            respawns.add(WorldPartition.loop()
                     .schedule(
                             () -> {
                                 // if the AI is inactive, do not spawn the NPC
@@ -1899,7 +1917,7 @@ public class EnergySeeds extends Script {
                                 }
                             },
                             waitTime,
-                            TimeUnit.MILLISECONDS);
+                            TimeUnit.MILLISECONDS));
         }
     }
 

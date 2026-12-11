@@ -203,7 +203,10 @@ public class CtF extends Event {
         addFirstTalkId(MANAGER, BLUE_TEAM_HEADQUARTERS, RED_TEAM_HEADQUARTERS);
         addExitZoneId(zone(BLUE_PEACE_ZONE).getId(), zone(RED_PEACE_ZONE).getId());
         addEnterZoneId(zone(BLUE_PEACE_ZONE).getId(), zone(RED_PEACE_ZONE).getId());
+    }
 
+    @Override
+    public void onActivate() {
         loadSchedules(HTML_PATH + "config.xml");
     }
 

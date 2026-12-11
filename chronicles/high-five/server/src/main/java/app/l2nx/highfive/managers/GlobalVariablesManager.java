@@ -70,6 +70,25 @@ public class GlobalVariablesManager extends AbstractVariables {
     }
 
     @Override
+    public void set(String name, String value, boolean markAsChanged) {
+        WorldPartition.checkOwner();
+        ScriptManager.getInstance().checkNotStaging("A global variable write");
+        super.set(name, value, markAsChanged);
+    }
+
+    @Override
+    protected void put(String name, Object value) {
+        ScriptManager.getInstance().checkNotStaging("A global variable write");
+        super.put(name, value);
+    }
+
+    @Override
+    protected void delete(String name) {
+        ScriptManager.getInstance().checkNotStaging("A global variable write");
+        super.delete(name);
+    }
+
+    @Override
     protected void persist() {
         variableRepository.replaceAll(allValues());
     }

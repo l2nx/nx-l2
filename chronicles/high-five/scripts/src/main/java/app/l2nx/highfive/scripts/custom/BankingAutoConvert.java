@@ -28,23 +28,21 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
-import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import app.l2nx.highfive.mechanics.script.Script;
 
 /**
  * @author CostyKiller
  */
-public class BankingAutoConvert {
+public class BankingAutoConvert extends Script {
     public BankingAutoConvert() {
         if (BankingConfig.BANKING_SYSTEM_AUTO_CONVERT_ENABLED) {
-            Containers.Players()
-                    .addListener(new ConsumerEventListener(
-                            Containers.Players(),
-                            EventType.ON_PLAYER_ITEM_ADD,
-                            (OnPlayerItemAdd event) -> onPlayerItemAdd(event),
-                            this));
+            registerConsumer(
+                    (OnPlayerItemAdd event) -> onPlayerItemAdd(event),
+                    EventType.ON_PLAYER_ITEM_ADD,
+                    ListenerRegisterType.GLOBAL_PLAYERS);
         }
     }
 
