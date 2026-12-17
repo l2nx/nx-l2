@@ -83,7 +83,7 @@ timers) are concepts as well.
 | Game term               | Name used by players in English     |
 | Collisions              | Other meanings or conflicting names |
 
-The glossary has 364 terms in 11 areas; the collisions of widely reused words are collected at the end.
+The glossary has 369 terms in 11 areas; the collisions of widely reused words are collected at the end.
 
 ## 1. World objects and hierarchy
 
@@ -513,6 +513,11 @@ Stat tokens and their labels: [Stats](/core/glossary-stats/).
 | <a id="sealed-credential"></a>`sealed-credential` (concept) | Login and password of a `game-account`, encrypted with a key of the tenant and bound to the platform user; only the player's app stores it. | - | `RequestAuthLogin` | - | The platform never stores the password in clear; a `headless-session` unseals it only to log in. |
 | <a id="egress"></a>`egress` (concept) | Outbound traffic of the platform: the network path and the address its connections to the outside world leave from. Kinds: the egress of a `headless-session` (a proxy of the platform pool kept for the same player while the pool allows) and the egress of the l2nx.top scraper (directly from the core exit node). | - | - | - | All connections of one `headless-session` (login and game) go through one egress, so the server sees one machine. |
 | <a id="tenant-icon"></a>`tenant-icon` (reference data) | `icon` in the tenant's own icon set, built from a client `texture`; the game data names it instead of the platform icon pack. | - | `texture-ref` it was built from | icon | One `tenant-icon` may serve several `texture-ref`s. |
+| <a id="server-opening"></a>`server-opening` (instance) | Dated event in the life of a game server as l2nx.top shows it on its schedule: a launch, relaunch, open or closed beta, `bonus-start` or `opening-stage`; resolved from the reports of the listing sites, the project's site and its custom parser. | - | - | opening, launch | The report of one source and the resolved schedule event share the term; code says report or event when the difference matters. |
+| <a id="bonus-start"></a>`bonus-start` (instance) | Kind of `server-opening`: a start with bonuses for the first players (rates, items), announced as its own event. | - | - | bonus start | Absorbs a launch or relaunch of the same server on the same day: one event, not two. |
+| <a id="opening-stage"></a>`opening-stage` (instance) | Kind of `server-opening`: a new stage of a running server (new chronicle content, new zones), announced with a date. | - | - | new stage | Not the server stage of the l2nx.top lifecycle (announced, running, closed) and not a stage of a chronicle; never merged with another kind. |
+| <a id="eternal-server"></a>`eternal-server` (concept) | Game server that its project runs without wipes; l2nx.top lists it in its own group with the time since its last start. | - | - | no-wipe server | A property of the server, not an event; it has no day on the schedule. |
+| <a id="custom-parsing"></a>`custom-parsing` (concept) | Reading of a partner project's own site and Telegram channels by a parser written for that project, whose events win over the listing sites for the servers it covers. | - | - | - | Not the generic reading of project sites by AI and not the parsing of listing sites. |
 
 ## Collisions
 
@@ -548,6 +553,7 @@ Words that carry several meanings in code, data or the client, and the meaning t
 | **trade**           | (1) selling and buying through a private store; (2) hand-to-hand deal of two characters; (3) the trade chat channel; (4) merchant trade.                                                                                                        | `trade` for (1), `exchange` for (2), `trade-list` for the list, `chat-type` for channels.                                                                                                       |
 | **project**         | (1) a tenant of the platform; (2) a game server project as players know it (brand, site); (3) the L2NX Core repository itself.                                                                                                                  | (1) and (2) are one entity: `tenant` («тенант») in code, integration API docs and specs; project («проект») on public pages. (3) is named L2NX Core.                                            |
 | **icon** | (1) the picture of an item, skill, NPC or effect (`icon`); (2) the clan or alliance crest, which platform code also calls icon (`clan-crest`, `alliance-crest`). |
+| **stage** | (1) a new stage of a running server announced on l2nx.top; (2) the server stage of the l2nx.top lifecycle (announced, running, closed); (3) a stage of a chronicle or of a tenant's server content. | (1) is `opening-stage`; (2) is the server stage of l2nx.top; (3) is named after its system. |
 
 ### Synonyms collapsed
 
