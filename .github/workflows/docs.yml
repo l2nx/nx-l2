@@ -12,25 +12,11 @@ permissions:
 
 jobs:
   docs:
-    runs-on: ubuntu-latest
-    steps:
-      # Full history: the regress guard checks the source sha against the last synced one with merge-base.
-      - uses: actions/checkout@v7
-        with:
-          path: source
-          fetch-depth: 0
-
-      - uses: actions/checkout@v7
-        with:
-          repository: l2nx/nx-dev-web
-          token: ${{ secrets.NX_INFRA_PAT }}
-          path: portal
-          fetch-depth: 0
-
-      - name: Publish docs to l2nx.dev
-        working-directory: portal
-        env:
-          VERSION: main@${{ github.sha }}
-          DOCS_DENYLIST: ${{ secrets.DOCS_DENYLIST }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: bash scripts/sync-docs.sh core "$GITHUB_WORKSPACE/source" "$VERSION"
+    uses: l2nx/nx-dev-web/.github/workflows/sync-docs.yml@main
+    with:
+      section: core
+      version: main@${{ github.sha }}
+    secrets:
+      L2NX_CI_DOCS_APP_PRIVATE_KEY: ${{ secrets.L2NX_CI_DOCS_APP_PRIVATE_KEY }}
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      DOCS_DENYLIST: ${{ secrets.DOCS_DENYLIST }}

@@ -11,5 +11,13 @@
       "matchUpdateTypes": ["minor", "major"],
       "dependencyDashboardApproval": true
     }
+  ],
+  "customManagers": [
+    {
+      "description": "Tools a workflow installs by version (pipx run --spec reuse==...) are a *_VERSION env value under a renovate comment, invisible to the github-actions manager",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\n\\s*\\w+_VERSION:\\s*\"?(?<currentValue>[^\"\\s]+)\"?"]
+    }
   ]
 }
