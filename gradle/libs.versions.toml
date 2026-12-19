@@ -21,7 +21,7 @@ pmd = "7.30.0"
 postgresql = "42.7.15"
 protobuf-plugin = "0.10.1"
 spotless = "8.12.0"
-spring-boot = "4.2.0"
+spring-boot = "4.2.1"
 spring-modulith = "2.2.0"
 uuid-creator = "6.1.1"
 
