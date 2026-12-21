@@ -97,6 +97,10 @@ public class Q00142_FallenAngelRequestOfDawn extends Quest {
                 break;
             }
             case "30894-03.html": {
+                if (!qs.isCond(1)) {
+                    return null;
+                }
+
                 giveItems(player, CRYPTOGRAM_OF_THE_ANGEL_SEARCH, 1);
                 qs.setCond(2, true);
                 break;

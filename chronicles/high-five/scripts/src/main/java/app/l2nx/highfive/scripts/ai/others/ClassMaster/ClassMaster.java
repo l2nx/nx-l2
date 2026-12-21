@@ -356,6 +356,10 @@ public class ClassMaster extends Script implements IXmlReader {
 
                     final ClassChangeData data = getClassChangeData(classDataIndex);
                     if (data != null) {
+                        if (!data.isInCategory(player)) {
+                            return null;
+                        }
+
                         if (!data.getItemsRequired().isEmpty()) {
                             for (ItemHolder ri : data.getItemsRequired()) {
                                 if (player.getInventory().getInventoryItemCount(ri.getId(), -1) < ri.getCount()) {

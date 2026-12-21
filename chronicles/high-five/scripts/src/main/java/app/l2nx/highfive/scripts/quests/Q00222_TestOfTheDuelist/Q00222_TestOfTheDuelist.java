@@ -187,6 +187,23 @@ public class Q00222_TestOfTheDuelist extends Quest {
                 break;
             }
             case "30623-16.html": {
+                if (!hasQuestItems(player, ORDER_GLUDIO, ORDER_DION, ORDER_GIRAN, ORDER_OREN, ORDER_ADEN)
+                        || (getQuestItemsCount(
+                                        player,
+                                        PUNCHERS_SHARD,
+                                        NOBLE_ANTS_FEELER,
+                                        DRONES_CHITIN,
+                                        DEAD_SEEKER_FANG,
+                                        OVERLORD_NECKLACE,
+                                        FETTERED_SOULS_CHAIN,
+                                        CHIEDS_AMULET,
+                                        ENCHANTED_EYE_MEAT,
+                                        TAMRIN_ORCS_RING,
+                                        TAMRIN_ORCS_ARROW)
+                                != 100)) {
+                    return null;
+                }
+
                 takeItems(player, PUNCHERS_SHARD, -1);
                 takeItems(player, NOBLE_ANTS_FEELER, -1);
                 takeItems(player, DEAD_SEEKER_FANG, -1);

@@ -80,6 +80,11 @@ public class Q00139_ShadowFoxPart1 extends Quest {
                 break;
             }
             case "30896-11.html": {
+                // At cond 2 the same variable means that the fragments were handed in.
+                if (qs.getCond() != 1) {
+                    return null;
+                }
+
                 qs.set("talk", "1");
                 break;
             }
@@ -89,6 +94,12 @@ public class Q00139_ShadowFoxPart1 extends Quest {
                 break;
             }
             case "30896-17.html": {
+                if ((qs.getCond() != 2)
+                        || (getQuestItemsCount(player, FRAGMENT) < 10)
+                        || !hasQuestItems(player, CHEST)) {
+                    return "30896-14.html";
+                }
+
                 if (getRandom(20) < 3) {
                     takeItems(player, FRAGMENT, 10);
                     takeItems(player, CHEST, 1);
@@ -101,6 +112,10 @@ public class Q00139_ShadowFoxPart1 extends Quest {
                 break;
             }
             case "30896-19.html": {
+                if ((qs.getCond() != 2) || !qs.isSet("talk")) {
+                    return null;
+                }
+
                 giveAdena(player, 14050, true);
                 if (player.getLevel() <= MAX_REWARD_LEVEL) {
                     addExpAndSp(player, 30000, 2000);

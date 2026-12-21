@@ -63,6 +63,10 @@ public class Q00451_LuciensAltar extends Quest {
         if (event.equals("30537-04.htm")) {
             htmltext = event;
         } else if (event.equals("30537-05.htm")) {
+            if (!qs.isCreated()) {
+                return null;
+            }
+
             qs.startQuest();
             giveItems(player, REPLENISHED_BEAD, 5);
             htmltext = event;

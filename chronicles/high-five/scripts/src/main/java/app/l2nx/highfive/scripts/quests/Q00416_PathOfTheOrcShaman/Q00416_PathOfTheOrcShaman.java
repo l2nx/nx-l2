@@ -142,6 +142,10 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
                 break;
             }
             case "30585-07.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 qs.setMemoState(1);
                 giveItems(player, FIRE_CHARM, 1);

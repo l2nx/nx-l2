@@ -87,6 +87,10 @@ public class Q00023_LidiasHeart extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (player.getLevel() < MIN_LEVEL) {
                     htmltext = "31328-02.htm";
                 } else {
@@ -203,6 +207,10 @@ public class Q00023_LidiasHeart extends Quest {
                 break;
             }
             case "31526-06.html": {
+                if (!qs.isMemoState(3) && !qs.isMemoState(4)) {
+                    return null;
+                }
+
                 if (!hasQuestItems(player, LIDIAS_HAIRPIN)) {
                     giveItems(player, LIDIAS_HAIRPIN, 1);
                 }
@@ -226,6 +234,10 @@ public class Q00023_LidiasHeart extends Quest {
                 break;
             }
             case "31526-11.html": {
+                if (!qs.isMemoState(3) && !qs.isMemoState(4)) {
+                    return null;
+                }
+
                 giveItems(player, LIDIAS_DIARY, 1);
                 qs.setMemoState(qs.getMemoState() + 1);
                 if (hasQuestItems(player, LIDIAS_HAIRPIN)) {

@@ -140,7 +140,10 @@ public class Q00171_ActsOfEvil extends Quest {
                 break;
             }
             case "30437-04.html": {
-                takeItems(player, WEAPONS_TRADE_CONTRACT, 1);
+                if (!qs.isMemoState(8) || !takeItems(player, WEAPONS_TRADE_CONTRACT, 1)) {
+                    return null;
+                }
+
                 giveItems(player, CERTIFICATE_OF_THE_SILVER_GUILD, 1);
                 giveItems(player, ROLENTOS_CARGOBOX, 1);
                 qs.setMemoState(9);

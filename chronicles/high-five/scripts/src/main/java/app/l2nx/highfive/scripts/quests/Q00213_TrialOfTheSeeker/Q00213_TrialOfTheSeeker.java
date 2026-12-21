@@ -197,6 +197,17 @@ public class Q00213_TrialOfTheSeeker extends Quest {
                 break;
             }
             case "30064-10.html": {
+                if (!hasQuestItems(player, TERRYS_2ND_ORDER)
+                        || (getQuestItemsCount(
+                                        player,
+                                        OL_MAHUM_SPIRIT_ORE,
+                                        TUREK_SPIRIT_ORE,
+                                        ANT_SPIRIT_ORE,
+                                        TURAK_BUGBEAR_SPIRIT_ORE)
+                                < 4)) {
+                    return null;
+                }
+
                 giveItems(player, TERRYS_LETTER, 1);
                 takeItems(player, OL_MAHUM_SPIRIT_ORE, 1);
                 takeItems(player, TUREK_SPIRIT_ORE, 1);
@@ -227,6 +238,10 @@ public class Q00213_TrialOfTheSeeker extends Quest {
                 break;
             }
             case "30684-11.html": {
+                if (!hasAtLeastOneQuestItem(player, TERRYS_LETTER, HAWKEYES_LETTER)) {
+                    return null;
+                }
+
                 takeItems(player, TERRYS_LETTER, 1);
                 takeItems(player, TERRY_BOX, 1);
                 takeItems(player, HAWKEYES_LETTER, 1);
@@ -237,6 +252,10 @@ public class Q00213_TrialOfTheSeeker extends Quest {
                 break;
             }
             case "30684-15.html": {
+                if (!hasQuestItems(player, VIKTORS_REQUEST) || (getQuestItemsCount(player, MEDUSA_SCALES) < 10)) {
+                    return null;
+                }
+
                 takeItems(player, VIKTORS_REQUEST, 1);
                 takeItems(player, MEDUSA_SCALES, -1);
                 giveItems(player, SHILENS_SPIRIT_ORE, 1);
@@ -246,6 +265,10 @@ public class Q00213_TrialOfTheSeeker extends Quest {
                 break;
             }
             case "30715-02.html": {
+                if (!hasQuestItems(player, SHILENS_SPIRIT_ORE, ANALYSIS_REQUEST)) {
+                    return null;
+                }
+
                 takeItems(player, SHILENS_SPIRIT_ORE, 1);
                 takeItems(player, ANALYSIS_REQUEST, 1);
                 giveItems(player, MARINAS_LETTER, 1);
@@ -254,6 +277,10 @@ public class Q00213_TrialOfTheSeeker extends Quest {
                 break;
             }
             case "30715-05.html": {
+                if (!hasQuestItems(player, EXPERIMENT_TOOLS)) {
+                    return null;
+                }
+
                 takeItems(player, EXPERIMENT_TOOLS, 1);
                 giveItems(player, ANALYSIS_RESULT, 1);
                 qs.setCond(14, true);

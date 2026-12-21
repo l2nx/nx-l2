@@ -96,6 +96,10 @@ public class Q00042_HelpTheUncle extends Quest {
                 break;
             }
             case "30828-09.html": {
+                if (qs.getCond() != 5) {
+                    return null;
+                }
+
                 giveItems(player, PET_TICKET, 1);
                 qs.exitQuest(false, true);
                 break;

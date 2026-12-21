@@ -97,7 +97,7 @@ public class Q00412_PathOfTheDarkWizard extends Quest {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, JEWEL_OF_DARKNESS)) {
                             htmltext = "30421-04.htm";
-                        } else {
+                        } else if (qs.isCreated()) {
                             qs.startQuest();
                             giveItems(player, SEEDS_OF_DESPAIR, 1);
                             htmltext = "30421-05.htm";
@@ -142,13 +142,19 @@ public class Q00412_PathOfTheDarkWizard extends Quest {
                 break;
             }
             case "30415-03.html": {
-                giveItems(player, LUCKY_KEY, 1);
-                htmltext = event;
+                if (hasQuestItems(player, SEEDS_OF_DESPAIR)
+                        && !hasAtLeastOneQuestItem(player, SEEDS_OF_ANGER, FAMILYS_REMAINS, LUCKY_KEY)) {
+                    giveItems(player, LUCKY_KEY, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30418-02.html": {
-                giveItems(player, CANDLE, 1);
-                htmltext = event;
+                if (hasQuestItems(player, SEEDS_OF_DESPAIR)
+                        && !hasAtLeastOneQuestItem(player, SEEDS_OF_HORROR, CANDLE, KNEE_BONE)) {
+                    giveItems(player, CANDLE, 1);
+                    htmltext = event;
+                }
                 break;
             }
         }

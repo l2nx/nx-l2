@@ -228,15 +228,23 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                 break;
             }
             case "30104-08.html": {
-                takeItems(player, RING_OF_TESTIMONY_1ST, 1);
-                giveItems(player, RING_OF_TESTIMONY_2ND, 1);
-                takeItems(player, OLD_ACCOUNT_BOOK, 1);
-                takeItems(player, BLESSED_SEED, 1);
-                takeItems(player, EMILYS_RECIPE, 1);
-                takeItems(player, LILITHS_ELVEN_WAFER, 1);
-                giveItems(player, PARMANS_LETTER, 1);
-                qs.setCond(4, true);
-                htmltext = event;
+                if (hasQuestItems(
+                        player,
+                        RING_OF_TESTIMONY_1ST,
+                        OLD_ACCOUNT_BOOK,
+                        BLESSED_SEED,
+                        EMILYS_RECIPE,
+                        LILITHS_ELVEN_WAFER)) {
+                    takeItems(player, RING_OF_TESTIMONY_1ST, 1);
+                    giveItems(player, RING_OF_TESTIMONY_2ND, 1);
+                    takeItems(player, OLD_ACCOUNT_BOOK, 1);
+                    takeItems(player, BLESSED_SEED, 1);
+                    takeItems(player, EMILYS_RECIPE, 1);
+                    takeItems(player, LILITHS_ELVEN_WAFER, 1);
+                    giveItems(player, PARMANS_LETTER, 1);
+                    qs.setCond(4, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30104-04a.html":
@@ -259,8 +267,11 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                 break;
             }
             case "30005-04.html": {
-                giveItems(player, CRYSTAL_BROOCH, 1);
-                htmltext = event;
+                if (hasQuestItems(player, RING_OF_TESTIMONY_1ST)
+                        && !hasAtLeastOneQuestItem(player, LILITHS_ELVEN_WAFER, CRYSTAL_BROOCH)) {
+                    giveItems(player, CRYSTAL_BROOCH, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30368-03.html": {
@@ -276,18 +287,24 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                 break;
             }
             case "30466-03.html": {
-                giveItems(player, BRIGHTS_LIST, 1);
-                htmltext = event;
+                if (hasQuestItems(player, RING_OF_TESTIMONY_1ST)
+                        && !hasAtLeastOneQuestItem(player, EMILYS_RECIPE, BRIGHTS_LIST, MANDRAGORA_BOUGUET)) {
+                    giveItems(player, BRIGHTS_LIST, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30531-03.html": {
-                giveItems(player, COLLECTION_LICENSE, 1);
-                giveItems(player, LOCKIRINS_1ST_NOTICE, 1);
-                giveItems(player, LOCKIRINS_2ND_NOTICE, 1);
-                giveItems(player, LOCKIRINS_3RD_NOTICE, 1);
-                giveItems(player, LOCKIRINS_4TH_NOTICE, 1);
-                giveItems(player, LOCKIRINS_5TH_NOTICE, 1);
-                htmltext = event;
+                if (hasQuestItems(player, RING_OF_TESTIMONY_1ST)
+                        && !hasAtLeastOneQuestItem(player, COLLECTION_LICENSE, OLD_ACCOUNT_BOOK)) {
+                    giveItems(player, COLLECTION_LICENSE, 1);
+                    giveItems(player, LOCKIRINS_1ST_NOTICE, 1);
+                    giveItems(player, LOCKIRINS_2ND_NOTICE, 1);
+                    giveItems(player, LOCKIRINS_3RD_NOTICE, 1);
+                    giveItems(player, LOCKIRINS_4TH_NOTICE, 1);
+                    giveItems(player, LOCKIRINS_5TH_NOTICE, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30534-03a.html": {
@@ -302,17 +319,23 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                 break;
             }
             case "30555-02.html": {
-                giveItems(player, PROCURATION_OF_TOROCCO, 1);
-                htmltext = event;
+                if (hasQuestItems(player, RING_OF_TESTIMONY_1ST, COLLECTION_LICENSE)
+                        && !hasAtLeastOneQuestItem(
+                                player, RECEIPT_OF_CONTRIBUTION_3RD, PROCURATION_OF_TOROCCO, LOCKIRINS_3RD_NOTICE)) {
+                    giveItems(player, PROCURATION_OF_TOROCCO, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30597-02.html": {
-                giveItems(player, BLESSED_SEED, 1);
-                if (hasQuestItems(player, OLD_ACCOUNT_BOOK, EMILYS_RECIPE, LILITHS_ELVEN_WAFER)) {
-                    qs.setCond(2, true);
-                }
+                if (hasQuestItems(player, RING_OF_TESTIMONY_1ST) && !hasQuestItems(player, BLESSED_SEED)) {
+                    giveItems(player, BLESSED_SEED, 1);
+                    if (hasQuestItems(player, OLD_ACCOUNT_BOOK, EMILYS_RECIPE, LILITHS_ELVEN_WAFER)) {
+                        qs.setCond(2, true);
+                    }
 
-                htmltext = event;
+                    htmltext = event;
+                }
                 break;
             }
             case "30620-03.html": {
@@ -328,9 +351,13 @@ public class Q00221_TestimonyOfProsperity extends Quest {
                 break;
             }
             case "30621-04.html": {
-                giveItems(player, CLAY_DOUGH, 1);
-                qs.setCond(5, true);
-                htmltext = event;
+                if (hasQuestItems(player, RING_OF_TESTIMONY_2ND)
+                        && !hasAtLeastOneQuestItem(
+                                player, CLAY_DOUGH, PATTERN_OF_KEYHOLE, NIKOLAS_LIST, MAPHR_TABLET_FRAGMENT)) {
+                    giveItems(player, CLAY_DOUGH, 1);
+                    qs.setCond(5, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30622-02.html": {

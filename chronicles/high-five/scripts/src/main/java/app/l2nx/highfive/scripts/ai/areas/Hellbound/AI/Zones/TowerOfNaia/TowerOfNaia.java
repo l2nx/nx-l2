@@ -413,6 +413,10 @@ public class TowerOfNaia extends Script {
             }
         } else if (event.equalsIgnoreCase("teleport") && (lock != null)) {
             htmltext = null;
+            if (lock.getCurrentHp() > (lock.getMaxHp() / 10)) {
+                return null;
+            }
+
             final Party party = player.getParty();
             if (party != null) {
                 if (LocationUtil.checkIfInRange(3000, party.getLeader(), npc, true)) {

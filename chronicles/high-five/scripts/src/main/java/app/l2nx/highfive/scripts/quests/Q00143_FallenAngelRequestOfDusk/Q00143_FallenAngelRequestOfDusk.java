@@ -87,6 +87,10 @@ public class Q00143_FallenAngelRequestOfDusk extends Quest {
                 break;
             }
             case "30894-03.html": {
+                if (!qs.isCond(1)) {
+                    return null;
+                }
+
                 qs.setCond(2, true);
                 giveItems(player, SEALED_PROPHECY_PATH_OF_THE_GOD, 1);
                 break;
@@ -97,6 +101,10 @@ public class Q00143_FallenAngelRequestOfDusk extends Quest {
                 break;
             }
             case "30297-05.html": {
+                if (!qs.isCond(2) || !qs.isSet("talk")) {
+                    return null;
+                }
+
                 qs.unset("talk");
                 qs.setCond(3, true);
                 giveItems(player, PROPHECY_PATH_OF_THE_GOD, 1);
@@ -109,6 +117,10 @@ public class Q00143_FallenAngelRequestOfDusk extends Quest {
                 break;
             }
             case "30612-09.html": {
+                if (!qs.isCond(3) || !qs.isSet("talk")) {
+                    return null;
+                }
+
                 qs.unset("talk");
                 qs.setCond(4, true);
                 giveItems(player, ANGEL_MEDICINE, 1);
@@ -134,6 +146,10 @@ public class Q00143_FallenAngelRequestOfDusk extends Quest {
                 break;
             }
             case "32369-11.html": {
+                if (!qs.isCond(4) || (qs.getInt("talk") != 2)) {
+                    return null;
+                }
+
                 qs.unset("talk");
                 takeItems(player, EMPTY_SOUND_CRYSTAL, -1);
                 giveItems(player, ANGELS_MESSAGE, 1);

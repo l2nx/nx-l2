@@ -119,6 +119,10 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 break;
             }
             case "32041-31.html": {
+                if ((qs.getCond() != 9) && (qs.getCond() != 12) && (qs.getCond() != 16)) {
+                    return null;
+                }
+
                 giveItems(player, DETCTOR, 1);
                 qs.setCond(17, true);
                 break;
@@ -140,6 +144,10 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 break;
             }
             case "32041-40.html": {
+                if (qs.getCond() != 19) {
+                    return null;
+                }
+
                 qs.setCond(21, true);
                 qs.unset("talk");
                 giveItems(player, LETTER, 1);
@@ -150,6 +158,10 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 break;
             }
             case "32046-07.html": {
+                if (qs.getCond() != 27) {
+                    return null;
+                }
+
                 addExpAndSp(player, 1846611, 144270);
                 qs.exitQuest(false, true);
                 break;
@@ -250,6 +262,10 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 break;
             }
             case "32047-29c.html": {
+                if (qs.getCond() != 20) {
+                    return null;
+                }
+
                 if (player.getAdena() >= 3000) {
                     giveItems(player, STARSTONE2, 1);
                     takeItems(player, Inventory.ADENA_ID, 3000);
@@ -269,17 +285,29 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 break;
             }
             case "32050-03.html": {
+                if (qs.getCond() != 13) {
+                    return null;
+                }
+
                 giveItems(player, STARSTONE, 1);
                 qs.setCond(14, true);
                 qs.unset("talk");
                 break;
             }
             case "32050-05.html": {
+                if (qs.getCond() != 23) {
+                    return null;
+                }
+
                 qs.setCond(24, true);
                 giveItems(player, STARSTONE2, 1);
                 break;
             }
             case "31961-02.html": {
+                if (qs.getCond() != 21) {
+                    return null;
+                }
+
                 takeItems(player, LETTER, 1);
                 giveItems(player, STARSTONE2, 1);
                 qs.setCond(22, true);

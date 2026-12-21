@@ -70,11 +70,19 @@ public class Q00138_TempleChampionPart2 extends Quest {
 
         switch (event) {
             case "30070-02.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, TEMPLE_MANIFESTO, 1);
                 break;
             }
             case "30070-05.html": {
+                if (qs.getCond() != 7) {
+                    return null;
+                }
+
                 giveAdena(player, 84593, true);
                 if (player.getLevel() < 42) {
                     addExpAndSp(player, 187062, 11307);
@@ -92,6 +100,10 @@ public class Q00138_TempleChampionPart2 extends Quest {
                 break;
             }
             case "30118-09.html": {
+                if (qs.getCond() != 5) {
+                    return null;
+                }
+
                 qs.setCond(6, true);
                 giveItems(player, PUPINAS_RECOMMENDATION, 1);
                 break;

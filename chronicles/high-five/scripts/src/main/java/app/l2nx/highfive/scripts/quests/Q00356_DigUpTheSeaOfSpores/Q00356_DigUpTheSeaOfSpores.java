@@ -84,6 +84,11 @@ public class Q00356_DigUpTheSeaOfSpores extends Quest {
                 break;
             }
             case "30717-09.html": {
+                if ((getQuestItemsCount(player, CARNIVORE_SPORE) < 50)
+                        && (getQuestItemsCount(player, HERBIVOROUS_SPORE) < 50)) {
+                    return null;
+                }
+
                 addExpAndSp(player, 31850, 0);
                 takeItems(player, CARNIVORE_SPORE, -1);
                 takeItems(player, HERBIVOROUS_SPORE, -1);
@@ -96,12 +101,22 @@ public class Q00356_DigUpTheSeaOfSpores extends Quest {
                 break;
             }
             case "30717-14.html": {
+                if ((getQuestItemsCount(player, CARNIVORE_SPORE) < 50)
+                        || (getQuestItemsCount(player, HERBIVOROUS_SPORE) < 50)) {
+                    return null;
+                }
+
                 addExpAndSp(player, 45500, 2600);
                 qs.exitQuest(true, true);
                 htmltext = event;
                 break;
             }
             case "FINISH": {
+                if ((getQuestItemsCount(player, CARNIVORE_SPORE) < 50)
+                        || (getQuestItemsCount(player, HERBIVOROUS_SPORE) < 50)) {
+                    return null;
+                }
+
                 final int value = getRandom(100);
                 int adena = 0;
                 if (value < 20) {

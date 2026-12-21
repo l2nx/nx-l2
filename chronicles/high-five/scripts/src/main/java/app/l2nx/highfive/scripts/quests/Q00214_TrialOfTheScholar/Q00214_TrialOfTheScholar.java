@@ -264,10 +264,13 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 break;
             }
             case "30070-02.html": {
-                giveItems(player, HIGH_PRIESTS_SIGIL, 1);
-                giveItems(player, SYLVAINS_LETTER, 1);
-                qs.setCond(2, true);
-                htmltext = event;
+                if (hasQuestItems(player, MIRIENS_1ST_SIGIL)
+                        && !hasAtLeastOneQuestItem(player, HIGH_PRIESTS_SIGIL, SYMBOL_OF_SYLVAIN)) {
+                    giveItems(player, HIGH_PRIESTS_SIGIL, 1);
+                    giveItems(player, SYLVAINS_LETTER, 1);
+                    qs.setCond(2, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30071-04.html": {
@@ -280,8 +283,11 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 break;
             }
             case "30103-04.html": {
-                giveItems(player, VALKONS_REQUEST, 1);
-                htmltext = event;
+                if (hasQuestItems(player, TRIFFS_RING)
+                        && !hasAtLeastOneQuestItem(player, VALKONS_REQUEST, CRYSTAL_OF_PURITY2, SCRIPTURE_CHAPTER_2)) {
+                    giveItems(player, VALKONS_REQUEST, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30111-05.html": {
@@ -304,10 +310,13 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 break;
             }
             case "30115-03.html": {
-                giveItems(player, JUREKS_LIST, 1);
-                giveItems(player, GRAND_MAGISTER_SIGIL, 1);
-                qs.setCond(16, true);
-                htmltext = event;
+                if (hasQuestItems(player, MIRIENS_2ND_SIGIL)
+                        && !hasAtLeastOneQuestItem(player, GRAND_MAGISTER_SIGIL, SYMBOL_OF_JUREK)) {
+                    giveItems(player, JUREKS_LIST, 1);
+                    giveItems(player, GRAND_MAGISTER_SIGIL, 1);
+                    qs.setCond(16, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30230-02.html": {
@@ -385,10 +394,13 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 break;
             }
             case "30610-10.html": {
-                giveItems(player, CRONOS_SIGIL, 1);
-                giveItems(player, CRONOS_LETTER, 1);
-                qs.setCond(20, true);
-                htmltext = event;
+                if (hasQuestItems(player, MIRIENS_3RD_SIGIL)
+                        && !hasAtLeastOneQuestItem(player, CRONOS_SIGIL, SYMBOL_OF_CRONOS)) {
+                    giveItems(player, CRONOS_SIGIL, 1);
+                    giveItems(player, CRONOS_LETTER, 1);
+                    qs.setCond(20, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30610-14.html": {
@@ -417,21 +429,37 @@ public class Q00214_TrialOfTheScholar extends Quest {
                 break;
             }
             case "30612-04.html": {
-                giveItems(player, CASIANS_LIST, 1);
-                qs.setCond(28, true);
-                htmltext = event;
+                if (hasQuestItems(
+                                player,
+                                TRIFFS_RING,
+                                POITANS_NOTES,
+                                SCRIPTURE_CHAPTER_1,
+                                SCRIPTURE_CHAPTER_2,
+                                SCRIPTURE_CHAPTER_3)
+                        && !hasQuestItems(player, CASIANS_LIST)) {
+                    giveItems(player, CASIANS_LIST, 1);
+                    qs.setCond(28, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30612-07.html": {
-                giveItems(player, SCRIPTURE_CHAPTER_4, 1);
-                takeItems(player, POITANS_NOTES, 1);
-                takeItems(player, CASIANS_LIST, 1);
-                takeItems(player, GHOULS_SKIN, -1);
-                takeItems(player, MEDUSAS_BLOOD, -1);
-                takeItems(player, FETTERED_SOULS_ICHOR, -1);
-                takeItems(player, ENCHANTED_GARGOYLES_NAIL, -1);
-                qs.setCond(30, true);
-                htmltext = event;
+                if (hasQuestItems(player, TRIFFS_RING, POITANS_NOTES, CASIANS_LIST)
+                        && ((getQuestItemsCount(player, GHOULS_SKIN)
+                                        + getQuestItemsCount(player, MEDUSAS_BLOOD)
+                                        + getQuestItemsCount(player, FETTERED_SOULS_ICHOR)
+                                        + getQuestItemsCount(player, ENCHANTED_GARGOYLES_NAIL))
+                                >= 32)) {
+                    giveItems(player, SCRIPTURE_CHAPTER_4, 1);
+                    takeItems(player, POITANS_NOTES, 1);
+                    takeItems(player, CASIANS_LIST, 1);
+                    takeItems(player, GHOULS_SKIN, -1);
+                    takeItems(player, MEDUSAS_BLOOD, -1);
+                    takeItems(player, FETTERED_SOULS_ICHOR, -1);
+                    takeItems(player, ENCHANTED_GARGOYLES_NAIL, -1);
+                    qs.setCond(30, true);
+                    htmltext = event;
+                }
                 break;
             }
         }

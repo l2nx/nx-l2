@@ -106,6 +106,10 @@ public class Q00364_JovialAccordion extends Quest {
                 break;
             }
             case "30957-02.html": {
+                if (!qs.isMemoState(1)) {
+                    return null;
+                }
+
                 giveItems(player, CLOTHES_CHEST_KEY, 1);
                 giveItems(player, BEER_CHEST_KEY, 1);
                 qs.setMemoState(2);

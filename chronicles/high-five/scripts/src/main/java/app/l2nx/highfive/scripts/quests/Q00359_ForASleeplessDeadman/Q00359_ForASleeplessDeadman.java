@@ -92,6 +92,10 @@ public class Q00359_ForASleeplessDeadman extends Quest {
                 break;
             }
             case "30857-10.html": {
+                if (!qs.isMemoState(2)) {
+                    return null;
+                }
+
                 rewardItems(player, getRandomEntry(REWARDS), 4);
                 qs.exitQuest(true, true);
                 htmltext = event;

@@ -55,6 +55,10 @@ public class Q00182_NewRecruits extends Quest {
                 qs.startQuest();
             }
         } else if (npc.getId() == MENACING_MACHINE) {
+            if (!qs.isStarted()) {
+                return null;
+            }
+
             if (event.equalsIgnoreCase("32258-04.html")) {
                 giveItems(player, 847, 2);
                 qs.exitQuest(false, true);

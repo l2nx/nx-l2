@@ -164,6 +164,10 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
                 break;
             }
             case "30417-08.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, SQUIRES_MARK, 1);
                 htmltext = event;
@@ -217,31 +221,61 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
                 break;
             }
             case "30031-02.html": {
+                if (!hasQuestItems(player, SQUIRES_MARK)
+                        || hasAtLeastOneQuestItem(player, EINHASADS_3RD_TEMPLE_BADGE, COIN_OF_LORDS6)) {
+                    return null;
+                }
+
                 giveItems(player, EINHASADS_3RD_TEMPLE_BADGE, 1);
                 htmltext = event;
                 break;
             }
             case "30037-02.html": {
+                if (!hasQuestItems(player, SQUIRES_MARK)
+                        || hasAtLeastOneQuestItem(player, EINHASADS_2ND_TEMPLE_BADGE, COIN_OF_LORDS4)) {
+                    return null;
+                }
+
                 giveItems(player, EINHASADS_2ND_TEMPLE_BADGE, 1);
                 htmltext = event;
                 break;
             }
             case "30289-03.html": {
+                if (!hasQuestItems(player, SQUIRES_MARK)
+                        || hasAtLeastOneQuestItem(player, EINHASADS_1ST_TEMPLE_BADGE, COIN_OF_LORDS2)) {
+                    return null;
+                }
+
                 giveItems(player, EINHASADS_1ST_TEMPLE_BADGE, 1);
                 htmltext = event;
                 break;
             }
             case "30039-02.html": {
+                if (!hasQuestItems(player, SQUIRES_MARK)
+                        || hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_3RD_BADGE, COIN_OF_LORDS5)) {
+                    return null;
+                }
+
                 giveItems(player, GLUDIO_GUARDS_3RD_BADGE, 1);
                 htmltext = event;
                 break;
             }
             case "30379-02.html": {
+                if (!hasQuestItems(player, SQUIRES_MARK)
+                        || hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_2ND_BADGE, COIN_OF_LORDS3)) {
+                    return null;
+                }
+
                 giveItems(player, GLUDIO_GUARDS_2ND_BADGE, 1);
                 htmltext = event;
                 break;
             }
             case "30332-02.html": {
+                if (!hasQuestItems(player, SQUIRES_MARK)
+                        || hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_1ST_BADGE, COIN_OF_LORDS1)) {
+                    return null;
+                }
+
                 giveItems(player, GLUDIO_GUARDS_1ST_BADGE, 1);
                 htmltext = event;
                 break;

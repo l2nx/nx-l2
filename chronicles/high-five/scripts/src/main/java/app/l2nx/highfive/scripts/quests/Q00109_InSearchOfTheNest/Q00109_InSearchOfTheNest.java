@@ -58,6 +58,10 @@ public class Q00109_InSearchOfTheNest extends Quest {
                 break;
             }
             case "32015-2.html": {
+                if (qs.getCond() != 1) {
+                    return null;
+                }
+
                 giveItems(player, SCOUTS_NOTE, 1);
                 qs.setCond(2, true);
                 break;
@@ -68,6 +72,10 @@ public class Q00109_InSearchOfTheNest extends Quest {
                 break;
             }
             case "31554-2.html": {
+                if (qs.getCond() != 3) {
+                    return null;
+                }
+
                 giveAdena(player, 161500, true);
                 addExpAndSp(player, 701500, 50000);
                 qs.exitQuest(false, true);

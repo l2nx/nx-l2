@@ -69,17 +69,29 @@ public class Q00002_WhatWomenWant extends Quest {
         String htmltext = event;
         switch (event) {
             case "30223-04.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, ARUJIENS_LETTER1, 1);
                 break;
             }
             case "30223-08.html": {
+                if (!qs.isStarted() || !qs.isCond(3)) {
+                    return null;
+                }
+
                 takeItems(player, ARUJIENS_LETTER3, -1);
                 giveItems(player, POETRY_BOOK, 1);
                 qs.setCond(4, true);
                 break;
             }
             case "30223-09.html": {
+                if (!qs.isStarted() || !qs.isCond(3)) {
+                    return null;
+                }
+
                 giveAdena(player, 450, true);
                 addExpAndSp(player, 4254, 335);
                 giveAdena(player, 1850, true);

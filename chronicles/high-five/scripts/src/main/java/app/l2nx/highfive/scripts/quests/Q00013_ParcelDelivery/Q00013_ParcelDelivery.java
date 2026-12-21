@@ -58,6 +58,10 @@ public class Q00013_ParcelDelivery extends Quest {
 
         switch (event) {
             case "31274-02.html": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, PACKAGE, 1);
                 break;

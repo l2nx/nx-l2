@@ -58,6 +58,10 @@ public class Q10267_JourneyToGracia extends Quest {
 
         switch (event) {
             case "30857-06.html": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, LETTER, 1);
                 break;
@@ -67,6 +71,10 @@ public class Q10267_JourneyToGracia extends Quest {
                 break;
             }
             case "32548-02.html": {
+                if (qs.getCond() != 2) {
+                    return null;
+                }
+
                 giveAdena(player, 92500, true);
                 addExpAndSp(player, 75480, 7570);
                 qs.exitQuest(false, true);

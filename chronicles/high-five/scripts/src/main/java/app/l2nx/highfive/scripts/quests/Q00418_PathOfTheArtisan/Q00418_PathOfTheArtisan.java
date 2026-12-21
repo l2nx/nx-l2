@@ -117,27 +117,37 @@ public class Q00418_PathOfTheArtisan extends Quest {
                 break;
             }
             case "30527-06.htm": {
-                qs.startQuest();
-                giveItems(player, SILVERYS_RING, 1);
-                htmltext = event;
+                if (qs.isCreated()) {
+                    qs.startQuest();
+                    giveItems(player, SILVERYS_RING, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30527-08b.html": {
-                takeItems(player, SILVERYS_RING, 1);
-                takeItems(player, BOOGLE_RATMAN_TOOTH, -1);
-                takeItems(player, BOOGLE_RATMAN_LEADERS_TOOTH, -1);
-                giveItems(player, PASS_1ST_CERTIFICATE, 1);
-                qs.setCond(3, true);
-                htmltext = event;
+                if (hasQuestItems(player, SILVERYS_RING)
+                        && (getQuestItemsCount(player, BOOGLE_RATMAN_TOOTH) >= 10)
+                        && (getQuestItemsCount(player, BOOGLE_RATMAN_LEADERS_TOOTH) >= 2)) {
+                    takeItems(player, SILVERYS_RING, 1);
+                    takeItems(player, BOOGLE_RATMAN_TOOTH, -1);
+                    takeItems(player, BOOGLE_RATMAN_LEADERS_TOOTH, -1);
+                    giveItems(player, PASS_1ST_CERTIFICATE, 1);
+                    qs.setCond(3, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30527-08c.html": {
-                takeItems(player, SILVERYS_RING, 1);
-                takeItems(player, BOOGLE_RATMAN_TOOTH, -1);
-                takeItems(player, BOOGLE_RATMAN_LEADERS_TOOTH, -1);
-                qs.setMemoState(10);
-                qs.setCond(8, true);
-                htmltext = event;
+                if (hasQuestItems(player, SILVERYS_RING)
+                        && (getQuestItemsCount(player, BOOGLE_RATMAN_TOOTH) >= 10)
+                        && (getQuestItemsCount(player, BOOGLE_RATMAN_LEADERS_TOOTH) >= 2)) {
+                    takeItems(player, SILVERYS_RING, 1);
+                    takeItems(player, BOOGLE_RATMAN_TOOTH, -1);
+                    takeItems(player, BOOGLE_RATMAN_LEADERS_TOOTH, -1);
+                    qs.setMemoState(10);
+                    qs.setCond(8, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30298-02.html":
@@ -183,15 +193,23 @@ public class Q00418_PathOfTheArtisan extends Quest {
                 break;
             }
             case "30317-04.html": {
-                giveItems(player, KLUTOS_LETTER, 1);
-                qs.setCond(4, true);
-                htmltext = event;
+                if (hasQuestItems(player, PASS_1ST_CERTIFICATE)
+                        && !hasAtLeastOneQuestItem(
+                                player, FOOTPRINT_OF_THIEF, KLUTOS_LETTER, PASS_2ND_CERTIFICATE, SECRET_BOX)) {
+                    giveItems(player, KLUTOS_LETTER, 1);
+                    qs.setCond(4, true);
+                    htmltext = event;
+                }
                 break;
             }
             case "30317-07.html": {
-                giveItems(player, KLUTOS_LETTER, 1);
-                qs.setCond(4);
-                htmltext = event;
+                if (hasQuestItems(player, PASS_1ST_CERTIFICATE)
+                        && !hasAtLeastOneQuestItem(
+                                player, FOOTPRINT_OF_THIEF, KLUTOS_LETTER, PASS_2ND_CERTIFICATE, SECRET_BOX)) {
+                    giveItems(player, KLUTOS_LETTER, 1);
+                    qs.setCond(4);
+                    htmltext = event;
+                }
                 break;
             }
             case "30317-10.html": {

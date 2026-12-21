@@ -292,12 +292,14 @@ public class Q00348_AnArrogantSearch extends Quest {
                 break;
             }
             case "30864-44.html": {
-                if (qs.isMemoState(15) || qs.isMemoState(16)) {
-                    if (hasQuestItems(player, BLOODED_FABRIC)) {
-                        giveItems(player, WHITE_FABRIC_1, 9);
-                    } else {
-                        giveItems(player, WHITE_FABRIC_1, 10);
-                    }
+                if (!qs.isMemoState(15) && !qs.isMemoState(16)) {
+                    return null;
+                }
+
+                if (hasQuestItems(player, BLOODED_FABRIC)) {
+                    giveItems(player, WHITE_FABRIC_1, 9);
+                } else {
+                    giveItems(player, WHITE_FABRIC_1, 10);
                 }
 
                 qs.setMemoState(17); // Custom line

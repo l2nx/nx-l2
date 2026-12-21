@@ -143,6 +143,10 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case "30760-12.html": {
+                if (!qs.isMemoState(3000) || !player.isClanLeader()) {
+                    return null;
+                }
+
                 giveItems(player, GUSTAVS_2ND_LETTER, 1);
                 qs.setMemoState(4000);
                 qs.setCond(4);
@@ -150,6 +154,10 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case "30760-16.html": {
+                if (!qs.isMemoState(6000) || !player.isClanLeader()) {
+                    return null;
+                }
+
                 giveItems(player, GUSTAVS_3RD_LETTER, 1);
                 qs.setMemoState(7000);
                 qs.setCond(7);
@@ -157,7 +165,7 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case "30760-20.html": {
-                if (hasQuestItems(player, SCEPTER_OF_JUDGMENT)) {
+                if (player.isClanLeader() && hasQuestItems(player, SCEPTER_OF_JUDGMENT)) {
                     giveItems(player, SEAL_OF_ASPIRATION, 1);
                     addExpAndSp(player, 0, 250000);
                     qs.exitQuest(false, true);
@@ -172,7 +180,7 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case "30760-23.html": {
-                if (hasQuestItems(player, SCEPTER_OF_JUDGMENT)) {
+                if (player.isClanLeader() && hasQuestItems(player, SCEPTER_OF_JUDGMENT)) {
                     giveItems(player, SEAL_OF_ASPIRATION, 1);
                     addExpAndSp(player, 0, 250000);
                     qs.exitQuest(false, true);
@@ -261,6 +269,10 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case "30764-06.html": {
+                if (!qs.isMemoState(4000) || !player.isClanLeader() || !hasQuestItems(player, BLACK_ANVIL_COIN)) {
+                    return null;
+                }
+
                 takeItems(player, GUSTAVS_2ND_LETTER, -1);
                 takeItems(player, BLACK_ANVIL_COIN, -1);
                 giveItems(player, RECIPE_SPITEFUL_SOUL_ENERGY, 1);
@@ -270,6 +282,13 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case "30765-04.html": {
+                if ((qs.getMemoState() < 8500)
+                        || (qs.getMemoState() >= 8700)
+                        || !player.isClanLeader()
+                        || (getQuestItemsCount(player, IMPERIAL_KEY) < 6)) {
+                    return null;
+                }
+
                 takeItems(player, IMPERIAL_KEY, -1);
                 giveItems(player, SCEPTER_OF_JUDGMENT, 1);
                 qs.setMemoState(8700);
@@ -285,7 +304,7 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case "30766-08.html": {
-                if (hasQuestItems(player, SCEPTER_OF_JUDGMENT)) {
+                if (player.isClanLeader() && hasQuestItems(player, SCEPTER_OF_JUDGMENT)) {
                     giveItems(player, SEAL_OF_ASPIRATION, 1);
                     addExpAndSp(player, 0, 250000);
                     qs.exitQuest(false, true);

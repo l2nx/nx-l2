@@ -51,6 +51,7 @@ public class TheValentineEvent extends LongTimeEvent {
             if (player.getVariables().getBoolean(COMPLETED, false)) {
                 htmltext = "4301-4.htm";
             } else {
+                player.getVariables().set(COMPLETED, true);
                 giveItems(player, RECIPE, 1);
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }

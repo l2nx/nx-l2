@@ -104,6 +104,10 @@ public class Q00140_ShadowFoxPart2 extends Quest {
                 break;
             }
             case "30912-14.html": {
+                if ((qs.getCond() != 3) || (getQuestItemsCount(player, DARK_CRYSTAL) < CRYSTAL_COUNT)) {
+                    return null;
+                }
+
                 if (getRandom(10) < CHANCE) {
                     if (getQuestItemsCount(player, DARK_OXYDE) < OXYDE_COUNT) {
                         giveItems(player, DARK_OXYDE, 1);
@@ -122,6 +126,10 @@ public class Q00140_ShadowFoxPart2 extends Quest {
                 break;
             }
             case "30895-11.html": {
+                if (qs.getCond() != 4) {
+                    return null;
+                }
+
                 giveAdena(player, 18775, true);
                 if (player.getLevel() <= MAX_REWARD_LEVEL) {
                     addExpAndSp(player, 30000, 2000);

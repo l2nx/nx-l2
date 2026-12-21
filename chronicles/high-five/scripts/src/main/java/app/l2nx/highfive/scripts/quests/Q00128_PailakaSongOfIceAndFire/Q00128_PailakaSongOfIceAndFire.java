@@ -160,6 +160,10 @@ public class Q00128_PailakaSongOfIceAndFire extends Quest {
                 break;
             }
             case "32510-02.htm": {
+                if (qs.getCond() != 9) {
+                    return null;
+                }
+
                 qs.exitQuest(false, true);
 
                 final Instance inst = InstanceManager.getInstance().getInstance(npc.getInstanceId());

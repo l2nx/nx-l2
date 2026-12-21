@@ -347,7 +347,9 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 switch (event) {
                     case "GoToArena": {
                         final Party party = player.getParty();
-                        if (clan == null) {
+                        if (hall.isInSiege() || !hall.isWaitingBattle()) {
+                            htmltext = "35603-00.htm";
+                        } else if (clan == null) {
                             htmltext = "35603-07.htm";
                         } else if (!player.isClanLeader()) {
                             htmltext = "35603-02.htm";
@@ -394,6 +396,11 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         }
 
         if (event.startsWith("getItem")) {
+            final int arena = acceptedClans.indexOf(clan);
+            if ((arena < 0) || (npc.getId() != YETIS[arena]) || !player.isClanLeader()) {
+                return null;
+            }
+
             final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             boolean has = true;
             if (generated == -1) {

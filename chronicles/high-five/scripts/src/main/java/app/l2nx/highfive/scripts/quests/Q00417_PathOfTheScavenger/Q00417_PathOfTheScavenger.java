@@ -131,6 +131,10 @@ public class Q00417_PathOfTheScavenger extends Quest {
                         if (hasQuestItems(player, RING_OF_RAVEN)) {
                             htmltext = "30524-04.htm";
                         } else {
+                            if (!qs.isCreated()) {
+                                return null;
+                            }
+
                             qs.startQuest();
                             qs.setMemoStateEx(1, 0);
                             giveItems(player, PIPPIS_LETTER_OF_RECOMMENDATION, 1);
@@ -194,6 +198,10 @@ public class Q00417_PathOfTheScavenger extends Quest {
                 break;
             }
             case "reply_3": {
+                if (!hasAtLeastOneQuestItem(player, SHARIS_AXE, BRONKS_INGOT, ZIMENFS_POTION)) {
+                    return null;
+                }
+
                 if ((qs.getMemoStateEx(1) % 10) < 2) {
                     qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1);
                     htmltext = "30519-07.html";
@@ -213,6 +221,10 @@ public class Q00417_PathOfTheScavenger extends Quest {
                 break;
             }
             case "reply_4": {
+                if (!hasAtLeastOneQuestItem(player, SHARIS_PAY, BRONKS_PAY, ZIMENFS_PAY)) {
+                    return null;
+                }
+
                 takeItems(player, ZIMENFS_PAY, 1);
                 takeItems(player, SHARIS_PAY, 1);
                 takeItems(player, BRONKS_PAY, 1);

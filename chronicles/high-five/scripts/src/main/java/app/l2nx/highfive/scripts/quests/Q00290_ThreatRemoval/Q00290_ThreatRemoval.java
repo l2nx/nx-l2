@@ -84,8 +84,7 @@ public class Q00290_ThreatRemoval extends Quest {
                 break;
             }
             case "30201-06.html": {
-                if (qs.isCond(1)) {
-                    takeItems(player, SEL_MAHUM_ID_TAG, 400);
+                if (qs.isCond(1) && takeItems(player, SEL_MAHUM_ID_TAG, 400)) {
                     switch (getRandom(10)) {
                         case 0: {
                             rewardItems(player, ENCHANT_WEAPON_S, 1);

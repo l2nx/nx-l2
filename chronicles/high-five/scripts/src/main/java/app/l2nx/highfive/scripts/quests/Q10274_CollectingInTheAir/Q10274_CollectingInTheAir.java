@@ -77,6 +77,10 @@ public class Q10274_CollectingInTheAir extends Quest {
         }
 
         if (event.equals("32557-03.html")) {
+            if (!qs.isCreated()) {
+                return null;
+            }
+
             qs.startQuest();
             giveItems(player, SCROLL, 8);
         }

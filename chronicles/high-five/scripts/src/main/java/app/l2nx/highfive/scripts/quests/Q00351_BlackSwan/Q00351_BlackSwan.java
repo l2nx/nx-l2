@@ -85,6 +85,10 @@ public class Q00351_BlackSwan extends Quest {
                 break;
             }
             case "30916-03.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 giveItems(player, ORDER_OF_GOSTA, 1);
                 qs.startQuest();
                 htmltext = event;

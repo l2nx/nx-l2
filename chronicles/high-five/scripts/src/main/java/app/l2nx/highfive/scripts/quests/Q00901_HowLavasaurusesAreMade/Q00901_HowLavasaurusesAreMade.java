@@ -82,21 +82,37 @@ public class Q00901_HowLavasaurusesAreMade extends Quest {
                 break;
             }
             case "32049-12.html": {
+                if (qs.getCond() != 2) {
+                    return null;
+                }
+
                 giveItems(player, TOTEM_OF_BODY, 1);
                 qs.exitQuest(QuestType.DAILY, true);
                 break;
             }
             case "32049-13.html": {
+                if (qs.getCond() != 2) {
+                    return null;
+                }
+
                 giveItems(player, TOTEM_OF_SPIRIT, 1);
                 qs.exitQuest(QuestType.DAILY, true);
                 break;
             }
             case "32049-14.html": {
+                if (qs.getCond() != 2) {
+                    return null;
+                }
+
                 giveItems(player, TOTEM_OF_FORTITUDE, 1);
                 qs.exitQuest(QuestType.DAILY, true);
                 break;
             }
             case "32049-15.html": {
+                if (qs.getCond() != 2) {
+                    return null;
+                }
+
                 giveItems(player, TOTEM_OF_COURAGE, 1);
                 qs.exitQuest(QuestType.DAILY, true);
                 break;

@@ -184,6 +184,10 @@ public class Q00325_GrimCollector extends Quest {
                 break;
             }
             case "30434-03.html": {
+                if (!qs.isStarted() || hasQuestItems(player, ANATOMY_DIAGRAM)) {
+                    return null;
+                }
+
                 giveItems(player, ANATOMY_DIAGRAM, 1);
                 htmltext = event;
                 break;

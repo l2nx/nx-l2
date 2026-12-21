@@ -97,6 +97,10 @@ public class Q00044_HelpTheSon extends Quest {
                 break;
             }
             case "30827-09.html": {
+                if (qs.getCond() != 5) {
+                    return null;
+                }
+
                 giveItems(player, PET_TICKET, 1);
                 qs.exitQuest(false, true);
                 break;

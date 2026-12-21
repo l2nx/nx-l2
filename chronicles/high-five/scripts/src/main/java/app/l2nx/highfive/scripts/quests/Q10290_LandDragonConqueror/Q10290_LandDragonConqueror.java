@@ -66,6 +66,10 @@ public class Q10290_LandDragonConqueror extends Quest {
         }
 
         if (event.equals("30755-05.htm")) {
+            if (!qs.isCreated() || !hasQuestItems(player, PORTAL_STONE)) {
+                return null;
+            }
+
             qs.startQuest();
             giveItems(player, SHABBY_NECKLACE, 1);
         }

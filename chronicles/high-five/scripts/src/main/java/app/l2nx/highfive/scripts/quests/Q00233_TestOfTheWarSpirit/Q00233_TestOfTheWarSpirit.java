@@ -202,23 +202,38 @@ public class Q00233_TestOfTheWarSpirit extends Quest {
                 break;
             }
             case "30030-04.html": {
-                giveItems(player, VIVIANTES_LETTER, 1);
-                htmltext = event;
+                if (hasQuestItems(player, RACOYS_TOTEM)
+                        && !hasAtLeastOneQuestItem(player, VIVIANTES_LETTER, INSECT_DIAGRAM_BOOK)) {
+                    giveItems(player, VIVIANTES_LETTER, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30507-02.html": {
-                giveItems(player, RACOYS_TOTEM, 1);
-                htmltext = event;
+                if (qs.isStarted()
+                        && !hasAtLeastOneQuestItem(
+                                player, RACOYS_TOTEM, KIRUNAS_REMAINS1, KIRUNAS_REMAINS2, VENDETTA_TOTEM)) {
+                    giveItems(player, RACOYS_TOTEM, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30515-02.html": {
-                giveItems(player, MANAKIAS_TOTEM, 1);
-                htmltext = event;
+                if (qs.isStarted()
+                        && !hasAtLeastOneQuestItem(
+                                player, MANAKIAS_TOTEM, HERMODTS_REMAINS2, VENDETTA_TOTEM, HERMODTS_REMAINS1)) {
+                    giveItems(player, MANAKIAS_TOTEM, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30630-04.html": {
-                giveItems(player, ORIMS_CONTRACT, 1);
-                htmltext = event;
+                if (qs.isStarted()
+                        && !hasAtLeastOneQuestItem(
+                                player, ORIMS_CONTRACT, BRAKIS_REMAINS1, BRAKIS_REMAINS2, VENDETTA_TOTEM)) {
+                    giveItems(player, ORIMS_CONTRACT, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30649-03.html": {
@@ -233,8 +248,12 @@ public class Q00233_TestOfTheWarSpirit extends Quest {
                 break;
             }
             case "30682-02.html": {
-                giveItems(player, PEKIRONS_TOTEM, 1);
-                htmltext = event;
+                if (qs.isStarted()
+                        && !hasAtLeastOneQuestItem(
+                                player, PEKIRONS_TOTEM, TONARS_REMAINS1, TONARS_REMAINS2, VENDETTA_TOTEM)) {
+                    giveItems(player, PEKIRONS_TOTEM, 1);
+                    htmltext = event;
+                }
                 break;
             }
         }

@@ -122,6 +122,10 @@ public class Q00404_PathOfTheHumanWizard extends Quest {
                 break;
             }
             case "30410-03.html": {
+                if (!hasQuestItems(player, BROKEN_BRONZE_MIRROR) || hasQuestItems(player, WIND_FEATHER)) {
+                    return null;
+                }
+
                 giveItems(player, WIND_FEATHER, 1);
                 qs.setCond(6, true);
                 htmltext = event;

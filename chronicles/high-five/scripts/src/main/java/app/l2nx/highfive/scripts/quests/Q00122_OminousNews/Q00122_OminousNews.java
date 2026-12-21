@@ -54,6 +54,10 @@ public class Q00122_OminousNews extends Quest {
                 break;
             }
             case "32017-02.html": {
+                if (!qs.isStarted()) {
+                    return null;
+                }
+
                 giveAdena(player, 8923, true);
                 addExpAndSp(player, 45151, 2310);
                 qs.exitQuest(false, true);

@@ -86,6 +86,10 @@ public class Q00033_MakeAPairOfDressShoes extends Quest {
                 break;
             }
             case "30838-13.html": {
+                if (!qs.isStarted() || !qs.isCond(5)) {
+                    return null;
+                }
+
                 giveItems(player, DRESS_SHOES_BOX, 1);
                 qs.exitQuest(false, true);
                 break;

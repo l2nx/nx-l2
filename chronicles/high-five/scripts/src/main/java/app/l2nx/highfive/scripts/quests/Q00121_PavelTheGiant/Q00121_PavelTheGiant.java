@@ -54,6 +54,10 @@ public class Q00121_PavelTheGiant extends Quest {
                 break;
             }
             case "32041-02.html": {
+                if (!qs.isStarted()) {
+                    return null;
+                }
+
                 addExpAndSp(player, 346320, 26069);
                 qs.exitQuest(false, true);
                 break;

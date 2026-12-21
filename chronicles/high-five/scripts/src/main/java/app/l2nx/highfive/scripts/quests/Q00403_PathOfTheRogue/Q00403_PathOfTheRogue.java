@@ -129,6 +129,10 @@ public class Q00403_PathOfTheRogue extends Quest {
                 break;
             }
             case "30379-06.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, BEZIQUES_LETTER, 1);
                 htmltext = event;

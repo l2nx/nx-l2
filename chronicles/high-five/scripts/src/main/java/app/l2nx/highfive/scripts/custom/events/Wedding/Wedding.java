@@ -98,6 +98,10 @@ public class Wedding extends Script {
                 break;
             }
             case "accept": {
+                if (!partner.isMarryAccepted()) {
+                    return null;
+                }
+
                 if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
                     htmltext = sendHtml(partner, "NoFormal.html", null, null);
                 } else if ((player.getAdena() < WeddingConfig.WEDDING_PRICE)

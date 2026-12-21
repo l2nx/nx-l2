@@ -70,6 +70,10 @@ public class Q00367_ElectrifyingRecharge extends Quest {
         String htmltext = null;
         switch (event) {
             case "30673-02.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, TITAN_LAMP1, 1);
                 htmltext = event;

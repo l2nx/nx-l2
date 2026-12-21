@@ -194,7 +194,9 @@ public class Q00225_TestOfTheSearcher extends Quest {
                 break;
             }
             case "30627-01a.html": {
-                if (npc.getSummonedNpcCount() < 5) {
+                if ((npc.getSummonedNpcCount() < 5)
+                        && hasQuestItems(player, COMBINED_MAP)
+                        && !hasAtLeastOneQuestItem(player, RUSTED_KEY, GOLD_BAR)) {
                     giveItems(player, RUSTED_KEY, 1);
                     addSpawn(npc, STRONG_WOODEN_CHEST, npc, true, 0);
                     qs.setCond(17, true);
@@ -203,7 +205,10 @@ public class Q00225_TestOfTheSearcher extends Quest {
                 break;
             }
             case "30628-01a.html": {
-                takeItems(player, RUSTED_KEY, 1);
+                if (!takeItems(player, RUSTED_KEY, 1)) {
+                    return null;
+                }
+
                 giveItems(player, GOLD_BAR, 20);
                 qs.setCond(18, true);
                 npc.deleteMe();

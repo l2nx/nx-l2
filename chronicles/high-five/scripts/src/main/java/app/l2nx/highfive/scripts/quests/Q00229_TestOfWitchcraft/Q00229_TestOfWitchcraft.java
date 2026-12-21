@@ -257,6 +257,11 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 break;
             }
             case "30063-02.htm": {
+                if (!hasQuestItems(player, ALEXANDRIAS_BOOK)
+                        || hasAtLeastOneQuestItem(player, LARAS_MEMO, AKLANTOTH_3RD_GEM)) {
+                    return null;
+                }
+
                 giveItems(player, LARAS_MEMO, 1);
                 htmltext = event;
                 break;
@@ -271,12 +276,20 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 break;
             }
             case "30110-03.htm": {
+                if (!hasQuestItems(player, ALEXANDRIAS_BOOK)
+                        || hasAtLeastOneQuestItem(player, IKERS_LIST, AKLANTOTH_1ST_GEM)) {
+                    return null;
+                }
+
                 giveItems(player, IKERS_LIST, 1);
                 htmltext = event;
                 break;
             }
             case "30110-08.htm": {
-                takeItems(player, ORIMS_2ND_LETTER, 1);
+                if (!takeItems(player, ORIMS_2ND_LETTER, 1)) {
+                    return null;
+                }
+
                 giveItems(player, IKERS_AMULET, 1);
                 giveItems(player, SOULTRAP_CRYSTAL, 1);
                 if (hasQuestItems(player, SWORD_OF_BINDING)) {
@@ -287,6 +300,17 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 break;
             }
             case "30314-02.htm": {
+                if (!hasQuestItems(player, ALEXANDRIAS_BOOK)
+                        || hasAtLeastOneQuestItem(
+                                player,
+                                LEOPOLDS_JOURNAL,
+                                NESTLES_MEMO,
+                                AKLANTOTH_4TH_GEM,
+                                AKLANTOTH_5TH_GEM,
+                                AKLANTOTH_6TH_GEM)) {
+                    return null;
+                }
+
                 giveItems(player, NESTLES_MEMO, 1);
                 htmltext = event;
                 break;
@@ -308,6 +332,10 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 break;
             }
             case "30476-02.htm": {
+                if (!hasQuestItems(player, ALEXANDRIAS_BOOK) || hasQuestItems(player, AKLANTOTH_2ND_GEM)) {
+                    return null;
+                }
+
                 giveItems(player, AKLANTOTH_2ND_GEM, 1);
                 if (hasQuestItems(
                         player,
@@ -323,6 +351,11 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 break;
             }
             case "30633-02.htm": {
+                if (!hasQuestItems(player, ORIMS_INSTRUCTIONS, SOULTRAP_CRYSTAL, SWORD_OF_BINDING)
+                        || hasQuestItems(player, BRIMSTONE_2ND)) {
+                    return null;
+                }
+
                 giveItems(player, BRIMSTONE_2ND, 1);
                 qs.setCond(9, true);
                 if (npc.getSummonedNpcCount() < 1) {

@@ -128,6 +128,11 @@ public class Q00726_LightWithinTheDarkness extends Quest {
             qs.set("kanadis", "0");
             qs.startQuest();
         } else if (event.equalsIgnoreCase("reward") && qs.isCond(2) && (qs.getInt("done") == 1)) {
+            final String ret = checkFortCondition(player, npc, false);
+            if (ret != null) {
+                return ret;
+            }
+
             qs.set("done", "0");
             giveItems(player, KNIGHTS_EPAULETTE, 152);
             qs.exitQuest(true, true);

@@ -101,12 +101,20 @@ public class Q00134_TempleMissionary extends Quest {
                 break;
             }
             case "31418-08.html": {
+                if (!qs.isCond(4) || !qs.isSet("talk")) {
+                    return null;
+                }
+
                 qs.setCond(5, true);
                 giveItems(player, ROUKES_REPOT, 1);
                 qs.unset("talk");
                 break;
             }
             case "30067-10.html": {
+                if (!qs.isCond(5) || !qs.isSet("talk")) {
+                    return null;
+                }
+
                 giveItems(player, BADGE_TEMPLE_MISSIONARY, 1);
                 giveAdena(player, 15100, true);
                 if (player.getLevel() < MAX_REWARD_LEVEL) {

@@ -114,6 +114,10 @@ public class Q00371_ShrieksOfGhosts extends Quest {
                 break;
             }
             case "30867-09.html": {
+                if (!qs.isStarted()) {
+                    return null;
+                }
+
                 giveAdena(player, getQuestItemsCount(player, ANCIENT_ASH_URN) * 1000, true);
                 qs.exitQuest(true, true);
                 htmltext = "30867-09.html";

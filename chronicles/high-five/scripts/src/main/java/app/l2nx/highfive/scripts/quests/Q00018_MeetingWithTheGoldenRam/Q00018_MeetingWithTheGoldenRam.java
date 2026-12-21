@@ -67,6 +67,10 @@ public class Q00018_MeetingWithTheGoldenRam extends Quest {
                 break;
             }
             case "31315-02.html": {
+                if (!qs.isCond(1)) {
+                    return null;
+                }
+
                 qs.setCond(2, true);
                 giveItems(player, BOX, 1);
                 break;

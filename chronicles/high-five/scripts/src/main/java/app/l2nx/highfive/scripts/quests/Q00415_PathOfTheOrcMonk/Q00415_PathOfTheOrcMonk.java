@@ -166,6 +166,10 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
                 break;
             }
             case "30587-06.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, POMEGRANATE, 1);
                 htmltext = event;

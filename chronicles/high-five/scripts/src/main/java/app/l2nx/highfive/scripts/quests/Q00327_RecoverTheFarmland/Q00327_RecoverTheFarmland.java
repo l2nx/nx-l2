@@ -131,6 +131,10 @@ public class Q00327_RecoverTheFarmland extends Quest {
                 break;
             }
             case "30382-03.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, LEIKANS_LETTER, 1);
                 qs.setCond(2);

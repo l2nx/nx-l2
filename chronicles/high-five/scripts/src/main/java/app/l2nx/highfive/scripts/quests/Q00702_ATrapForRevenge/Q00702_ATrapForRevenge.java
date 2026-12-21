@@ -105,8 +105,11 @@ public class Q00702_ATrapForRevenge extends Quest {
                 htmltext = "32555-07.html";
             }
         } else if (event.equalsIgnoreCase("32555-08.html")) {
+            if (!takeItems(player, DRAKES_FLESH, 100)) {
+                return "32555-06.html";
+            }
+
             giveItems(player, ROTTEN_BLOOD, 1);
-            takeItems(player, DRAKES_FLESH, 100);
         } else if (event.equalsIgnoreCase("32555-10.html")) {
             if (hasQuestItems(player, VARIANT_DRAKE_WING_HORNS)) {
                 htmltext = "32555-11.html";
@@ -114,6 +117,10 @@ public class Q00702_ATrapForRevenge extends Quest {
                 htmltext = "32555-10.html";
             }
         } else if (event.equalsIgnoreCase("32555-15.html")) {
+            if (!takeItems(player, VARIANT_DRAKE_WING_HORNS, 1)) {
+                return "32555-10.html";
+            }
+
             final int i0 = getRandom(1000);
             final int i1 = getRandom(1000);
             if ((i0 >= 500) && (i1 >= 600)) {
@@ -179,8 +186,6 @@ public class Q00702_ATrapForRevenge extends Quest {
 
                 htmltext = "32555-18.html";
             }
-
-            takeItems(player, VARIANT_DRAKE_WING_HORNS, 1);
         }
 
         return htmltext;

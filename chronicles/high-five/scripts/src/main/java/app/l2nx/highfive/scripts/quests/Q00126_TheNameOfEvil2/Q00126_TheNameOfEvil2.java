@@ -309,6 +309,10 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                 break;
             }
             case "32122-7.html": {
+                if (qs.getCond() != 17) {
+                    return null;
+                }
+
                 giveItems(player, BONE_POWDER, 1);
                 playSound(player, QuestSound.ETCSOUND_ELROKI_SONG_FULL);
                 npc.broadcastPacket(new MagicSkillUse(npc, player, 5089, 1, 1000, 0));
@@ -352,6 +356,10 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                 break;
             }
             case "32114-3.html": {
+                if (qs.getCond() != 23) {
+                    return null;
+                }
+
                 giveItems(player, ENCHANT_WEAPON_A, 1);
                 giveAdena(player, 460483, true);
                 addExpAndSp(player, 1015973, 102802);

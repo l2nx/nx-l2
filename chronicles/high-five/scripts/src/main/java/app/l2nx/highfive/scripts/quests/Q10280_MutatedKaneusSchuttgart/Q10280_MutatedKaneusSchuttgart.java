@@ -69,6 +69,10 @@ public class Q10280_MutatedKaneusSchuttgart extends Quest {
                 break;
             }
             case "31972-03.htm": {
+                if (!qs.isStarted() || !hasQuestItems(player, TISSUE_VS, TISSUE_KB)) {
+                    return null;
+                }
+
                 giveAdena(player, 210000, true);
                 qs.exitQuest(false, true);
                 break;

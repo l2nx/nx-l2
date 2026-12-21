@@ -62,6 +62,10 @@ public class Q00017_LightAndDarkness extends Quest {
 
         switch (event) {
             case "31517-02.html": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (player.getLevel() >= 61) {
                     qs.startQuest();
                     giveItems(player, BLOOD_OF_SAINT, 4);

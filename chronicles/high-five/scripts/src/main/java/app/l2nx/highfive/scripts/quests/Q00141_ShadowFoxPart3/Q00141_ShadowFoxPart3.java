@@ -103,6 +103,10 @@ public class Q00141_ShadowFoxPart3 extends Quest {
                 break;
             }
             case "30894-21.html": {
+                if (qs.getCond() != 4) {
+                    return null;
+                }
+
                 giveAdena(player, 88888, true);
                 if (player.getLevel() <= MAX_REWARD_LEVEL) {
                     addExpAndSp(player, 278005, 17058);

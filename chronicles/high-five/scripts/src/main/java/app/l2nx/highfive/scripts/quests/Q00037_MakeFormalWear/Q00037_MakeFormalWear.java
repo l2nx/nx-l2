@@ -70,11 +70,19 @@ public class Q00037_MakeFormalWear extends Quest {
                 break;
             }
             case "31520-02.html": {
+                if (qs.getCond() != 1) {
+                    return null;
+                }
+
                 giveItems(player, SIGNET_RING, 1);
                 qs.setCond(2, true);
                 break;
             }
             case "31521-02.html": {
+                if (qs.getCond() != 2) {
+                    return null;
+                }
+
                 giveItems(player, ICE_WINE, 1);
                 qs.setCond(3, true);
                 break;
@@ -89,6 +97,10 @@ public class Q00037_MakeFormalWear extends Quest {
                 break;
             }
             case "31521-05.html": {
+                if (qs.getCond() != 4) {
+                    return null;
+                }
+
                 giveItems(player, BOX_OF_COOKIES, 1);
                 qs.setCond(5, true);
                 break;
@@ -114,6 +126,10 @@ public class Q00037_MakeFormalWear extends Quest {
                 break;
             }
             case "31520-12.html": {
+                if (qs.getCond() != 7) {
+                    return null;
+                }
+
                 if (!hasQuestItems(player, DRESS_SHOES_BOX)) {
                     return "31520-13.html";
                 }

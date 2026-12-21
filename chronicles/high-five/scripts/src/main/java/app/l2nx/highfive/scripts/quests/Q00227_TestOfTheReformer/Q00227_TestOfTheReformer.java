@@ -198,7 +198,7 @@ public class Q00227_TestOfTheReformer extends Quest {
                 break;
             }
             case "30118-06.html": {
-                if (hasQuestItems(player, BOOK_OF_REFORM)) {
+                if (qs.isMemoState(3) && hasQuestItems(player, BOOK_OF_REFORM, HUGE_NAIL)) {
                     takeItems(player, BOOK_OF_REFORM, 1);
                     giveItems(player, LETTER_OF_INTRODUCTION, 1);
                     takeItems(player, HUGE_NAIL, 1);
@@ -217,6 +217,10 @@ public class Q00227_TestOfTheReformer extends Quest {
                 break;
             }
             case "30666-04.html": {
+                if (!qs.isMemoState(4) || !hasQuestItems(player, LETTER_OF_INTRODUCTION)) {
+                    return null;
+                }
+
                 takeItems(player, LETTER_OF_INTRODUCTION, 1);
                 giveItems(player, SLAS_LETTER, 1);
                 qs.setMemoState(5);

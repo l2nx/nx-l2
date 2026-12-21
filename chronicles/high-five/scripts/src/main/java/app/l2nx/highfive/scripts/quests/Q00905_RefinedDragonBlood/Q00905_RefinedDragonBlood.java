@@ -114,6 +114,10 @@ public class Q00905_RefinedDragonBlood extends Quest {
                     break;
                 }
                 case "32864-11.html": {
+                    if (qs.getCond() != 2) {
+                        return null;
+                    }
+
                     giveItems(player, REFINED_RED_DRAGON_BLOOD, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     qs.exitQuest(QuestType.DAILY, true);
@@ -121,6 +125,10 @@ public class Q00905_RefinedDragonBlood extends Quest {
                     break;
                 }
                 case "32864-12.html": {
+                    if (qs.getCond() != 2) {
+                        return null;
+                    }
+
                     giveItems(player, REFINED_BLUE_DRAGON_BLOOD, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                     qs.exitQuest(QuestType.DAILY, true);

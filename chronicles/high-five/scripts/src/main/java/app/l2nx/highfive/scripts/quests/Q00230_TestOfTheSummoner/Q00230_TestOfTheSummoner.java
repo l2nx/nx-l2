@@ -323,6 +323,10 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 break;
             }
             case "30063-02.html": {
+                if (!takeItems(player, GALATEAS_LETTER, 1)) {
+                    return null;
+                }
+
                 switch (getRandom(5)) {
                     case 0: {
                         giveItems(player, LARAS_1ST_LIST, 1);
@@ -347,11 +351,22 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 }
 
                 qs.setCond(2, true);
-                takeItems(player, GALATEAS_LETTER, 1);
                 htmltext = event;
                 break;
             }
             case "30063-04.html": {
+                if (!qs.isStarted()
+                        || hasAtLeastOneQuestItem(
+                                player,
+                                GALATEAS_LETTER,
+                                LARAS_1ST_LIST,
+                                LARAS_2ND_LIST,
+                                LARAS_3RD_LIST,
+                                LARAS_4TH_LIST,
+                                LARAS_5TH_LIST)) {
+                    return null;
+                }
+
                 switch (getRandom(5)) {
                     case 0: {
                         giveItems(player, LARAS_1ST_LIST, 1);
@@ -387,8 +402,11 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 break;
             }
             case "30635-04.html": {
+                if (!takeItems(player, BEGINNERS_ARCANA, 1)) {
+                    return null;
+                }
+
                 addSkillCastDesire(npc, player, REDUCTION_IN_RECOVERY_TIME, 1000000);
-                takeItems(player, BEGINNERS_ARCANA, 1);
                 giveItems(player, CRYSTAL_OF_STARTING_1ST, 1);
                 takeItems(player, CRYSTAL_OF_FOUL_1ST, 1);
                 takeItems(player, CRYSTAL_OF_DEFEAT_1ST, 1);
@@ -404,8 +422,11 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 break;
             }
             case "30636-04.html": {
+                if (!takeItems(player, BEGINNERS_ARCANA, 1)) {
+                    return null;
+                }
+
                 addSkillCastDesire(npc, player, REDUCTION_IN_RECOVERY_TIME, 1000000);
-                takeItems(player, BEGINNERS_ARCANA, 1);
                 giveItems(player, CRYSTAL_OF_STARTING_3RD, 1);
                 takeItems(player, CRYSTAL_OF_FOUL_3RD, 1);
                 takeItems(player, CRYSTAL_OF_DEFEAT_3RD, 1);
@@ -421,8 +442,11 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 break;
             }
             case "30637-04.html": {
+                if (!takeItems(player, BEGINNERS_ARCANA, 1)) {
+                    return null;
+                }
+
                 addSkillCastDesire(npc, player, REDUCTION_IN_RECOVERY_TIME, 1000000);
-                takeItems(player, BEGINNERS_ARCANA, 1);
                 giveItems(player, CRYSTAL_OF_STARTING_5TH, 1);
                 takeItems(player, CRYSTAL_OF_FOUL_5TH, 1);
                 takeItems(player, CRYSTAL_OF_DEFEAT_5TH, 1);
@@ -438,8 +462,11 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 break;
             }
             case "30638-04.html": {
+                if (!takeItems(player, BEGINNERS_ARCANA, 1)) {
+                    return null;
+                }
+
                 addSkillCastDesire(npc, player, REDUCTION_IN_RECOVERY_TIME, 1000000);
-                takeItems(player, BEGINNERS_ARCANA, 1);
                 giveItems(player, CRYSTAL_OF_STARTING_2ND, 1);
                 takeItems(player, CRYSTAL_OF_FOUL_2ND, 1);
                 takeItems(player, CRYSTAL_OF_DEFEAT_2ND, 1);
@@ -455,8 +482,11 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 break;
             }
             case "30639-04.html": {
+                if (!takeItems(player, BEGINNERS_ARCANA, 1)) {
+                    return null;
+                }
+
                 addSkillCastDesire(npc, player, REDUCTION_IN_RECOVERY_TIME, 1000000);
-                takeItems(player, BEGINNERS_ARCANA, 1);
                 giveItems(player, CRYSTAL_OF_STARTING_4TH, 1);
                 takeItems(player, CRYSTAL_OF_FOUL_4TH, 1);
                 takeItems(player, CRYSTAL_OF_DEFEAT_4TH, 1);
@@ -472,8 +502,11 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 break;
             }
             case "30640-04.html": {
+                if (!takeItems(player, BEGINNERS_ARCANA, 1)) {
+                    return null;
+                }
+
                 addSkillCastDesire(npc, player, REDUCTION_IN_RECOVERY_TIME, 1000000);
-                takeItems(player, BEGINNERS_ARCANA, 1);
                 giveItems(player, CRYSTAL_OF_STARTING_6TH, 1);
                 takeItems(player, CRYSTAL_OF_FOUL_6TH, 1);
                 takeItems(player, CRYSTAL_OF_DEFEAT_6TH, 1);

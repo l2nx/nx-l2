@@ -53,12 +53,20 @@ public class Q00110_ToThePrimevalIsle extends Quest {
 
         switch (event) {
             case "31338-1.html": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 giveItems(player, ANCIENT_BOOK, 1);
                 qs.startQuest();
                 break;
             }
             case "32113-2.html":
             case "32113-2a.html": {
+                if (qs.getCond() != 1) {
+                    return null;
+                }
+
                 giveAdena(player, 191678, true);
                 addExpAndSp(player, 251602, 25245);
                 qs.exitQuest(false, true);

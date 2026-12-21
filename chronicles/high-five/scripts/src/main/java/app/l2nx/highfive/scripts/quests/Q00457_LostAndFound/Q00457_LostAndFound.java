@@ -76,6 +76,11 @@ public class Q00457_LostAndFound extends Quest {
         String htmltext = null;
         switch (event) {
             case "32759-06.html": {
+                // This event answers with no page, so its action stays valid after the escort has ended.
+                if (!qs.isCreated() || (npc.getTarget() != null)) {
+                    return null;
+                }
+
                 npc.setScriptValue(0);
                 qs.startQuest();
                 npc.setTarget(player);
@@ -135,8 +140,10 @@ public class Q00457_LostAndFound extends Quest {
                         cancelQuestTimer("CHECK", npc, player);
                         npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, NpcStringId.AH_FRESH_AIR));
                         broadcastNpcSay(npc, player, NpcStringId.AH_FRESH_AIR, false);
-                        giveItems(player, PACKAGED_BOOK, 1);
-                        qs.exitQuest(QuestType.DAILY, true);
+                        if (qs.isStarted()) {
+                            giveItems(player, PACKAGED_BOOK, 1);
+                            qs.exitQuest(QuestType.DAILY, true);
+                        }
                         break;
                     }
                 }

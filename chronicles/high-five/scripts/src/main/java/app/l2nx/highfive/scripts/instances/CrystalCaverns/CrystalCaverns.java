@@ -1454,12 +1454,14 @@ public class CrystalCaverns extends InstanceScript {
                 } else {
                     cancelQuestTimers("spawnGuards");
                 }
-            } else if (event.equalsIgnoreCase("EmeraldSteam")) {
+            } else if (event.equalsIgnoreCase("EmeraldSteam")
+                    && (world.getStatus() == 0)
+                    && world.containsOracle(npc)) {
                 runEmerald(world);
                 for (Npc oracle : world.getOracle()) {
                     oracle.decayMe();
                 }
-            } else if (event.equalsIgnoreCase("CoralGarden")) {
+            } else if (event.equalsIgnoreCase("CoralGarden") && (world.getStatus() == 0) && world.containsOracle(npc)) {
                 runCoral(world);
                 for (Npc oracle : world.getOracle()) {
                     oracle.decayMe();

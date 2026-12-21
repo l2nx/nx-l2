@@ -65,12 +65,20 @@ public class Q00007_ATripBegins extends Quest {
                 break;
             }
             case "30146-06.html": {
+                if (qs.getCond() != 3) {
+                    return null;
+                }
+
                 giveItems(player, SCROLL_OF_ESCAPE_GIRAN, 1);
                 giveItems(player, MARK_OF_TRAVELER, 1);
                 qs.exitQuest(false, true);
                 break;
             }
             case "30148-02.html": {
+                if (qs.getCond() != 1) {
+                    return null;
+                }
+
                 qs.setCond(2, true);
                 giveItems(player, ARIELS_RECOMMENDATION, 1);
                 break;

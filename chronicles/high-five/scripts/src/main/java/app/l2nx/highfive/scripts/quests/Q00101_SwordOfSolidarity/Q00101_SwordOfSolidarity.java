@@ -97,9 +97,11 @@ public class Q00101_SwordOfSolidarity extends Quest {
                     break;
                 }
                 case "30008-04.htm": {
-                    qs.startQuest();
-                    giveItems(player, ROIENS_LETTER, 1);
-                    htmltext = event;
+                    if (qs.isCreated()) {
+                        qs.startQuest();
+                        giveItems(player, ROIENS_LETTER, 1);
+                        htmltext = event;
+                    }
                     break;
                 }
                 case "30283-02.html": {

@@ -88,16 +88,28 @@ public class Q10275_ContainingTheAttributePower extends Quest {
                 break;
             }
             case "32325-03.html": {
+                if (qs.getCond() != 2) {
+                    return null;
+                }
+
                 qs.setCond(3, true);
                 giveItems(player, YINSWORD, 1, Elementals.FIRE, 10);
                 break;
             }
             case "32326-03.html": {
+                if (qs.getCond() != 7) {
+                    return null;
+                }
+
                 qs.setCond(8, true);
                 giveItems(player, YANGSWORD, 1, Elementals.EARTH, 10);
                 break;
             }
             case "32325-06.html": {
+                if ((qs.getCond() != 3) && (qs.getCond() != 5)) {
+                    return null;
+                }
+
                 if (hasQuestItems(player, YINSWORD)) {
                     takeItems(player, YINSWORD, 1);
                     htmltext = "32325-07.html";
@@ -107,6 +119,10 @@ public class Q10275_ContainingTheAttributePower extends Quest {
                 break;
             }
             case "32326-06.html": {
+                if ((qs.getCond() != 8) && (qs.getCond() != 10)) {
+                    return null;
+                }
+
                 if (hasQuestItems(player, YANGSWORD)) {
                     takeItems(player, YANGSWORD, 1);
                     htmltext = "32326-07.html";
@@ -116,12 +132,20 @@ public class Q10275_ContainingTheAttributePower extends Quest {
                 break;
             }
             case "32325-09.html": {
+                if (qs.getCond() != 4) {
+                    return null;
+                }
+
                 qs.setCond(5, true);
                 BLESSING_OF_FIRE.getSkill().applyEffects(player, player);
                 giveItems(player, YINSWORD, 1, Elementals.FIRE, 10);
                 break;
             }
             case "32326-09.html": {
+                if (qs.getCond() != 9) {
+                    return null;
+                }
+
                 qs.setCond(10, true);
                 BLESSING_OF_EARTH.getSkill().applyEffects(player, player);
                 giveItems(player, YANGSWORD, 1, Elementals.EARTH, 10);
@@ -130,6 +154,10 @@ public class Q10275_ContainingTheAttributePower extends Quest {
         }
 
         if (StringUtils.isNumeric(event)) {
+            if ((qs.getCond() != 6) && (qs.getCond() != 11)) {
+                return null;
+            }
+
             htmltext = npc.getId() + "-1" + event + ".html";
             giveItems(player, 10520 + Integer.parseInt(event), 2);
             addExpAndSp(player, 202160, 20375);

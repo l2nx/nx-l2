@@ -54,6 +54,10 @@ public class Q00148_PathtoBecominganExaltedMercenary extends Quest {
         }
 
         if (event.equalsIgnoreCase("exalted-00b.htm")) {
+            if (!qs.isCreated() || hasQuestItems(player, ELITE_CERTIFICATE)) {
+                return null;
+            }
+
             giveItems(player, ELITE_CERTIFICATE, 1);
         } else if (event.equalsIgnoreCase("exalted-03.htm")) {
             qs.startQuest();

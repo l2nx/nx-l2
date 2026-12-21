@@ -67,6 +67,10 @@ public class Q10281_MutatedKaneusRune extends Quest {
                 break;
             }
             case "31335-03.htm": {
+                if (!qs.isStarted() || !hasQuestItems(player, TISSUE_WA)) {
+                    return null;
+                }
+
                 giveAdena(player, 360000, true);
                 qs.exitQuest(false, true);
                 break;

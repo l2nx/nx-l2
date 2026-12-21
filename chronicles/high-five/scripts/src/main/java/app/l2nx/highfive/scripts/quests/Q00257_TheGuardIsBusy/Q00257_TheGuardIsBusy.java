@@ -105,6 +105,10 @@ public class Q00257_TheGuardIsBusy extends Quest {
 
         switch (event) {
             case "30039-03.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, GLUDIO_LORDS_MARK, 1);
                 htmltext = event;

@@ -82,6 +82,14 @@ public class MonumentOfHeroes extends Script {
                 break;
             }
             default: {
+                if (!player.isHero()) {
+                    return "no_hero_weapon.htm";
+                }
+
+                if (hasAtLeastOneQuestItem(player, WEAPONS)) {
+                    return "already_have_weapon.htm";
+                }
+
                 final int weaponId = Integer.parseInt(event);
                 if (ArrayUtil.contains(WEAPONS, weaponId)) {
                     giveItems(player, weaponId, 1);

@@ -72,6 +72,10 @@ public class Q00005_MinersFavor extends Quest {
         String htmltext = event;
         switch (event) {
             case "30554-03.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, BOLTERS_LIST, 1);
                 giveItems(player, BOLTERS_SMELLY_SOCKS, 1);

@@ -908,9 +908,18 @@ public class Q00335_TheSongOfTheHunter extends Quest {
             return null;
         }
 
+        // 30745-10a to 30745-14f each give a request, offered only to a hunter without one.
+        if (event.startsWith("30745-1") && hasRequest(player)) {
+            return null;
+        }
+
         String htmltext = null;
         switch (event) {
             case "30744-03.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 if (!hasQuestItems(player, TEST_INSTRUCTIONS_1)) {
                     giveItems(player, TEST_INSTRUCTIONS_1, 1);
@@ -953,6 +962,12 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                 break;
             }
             case "30744-09.html": {
+                if (!hasQuestItems(player, FIRST_CIRCLE_HUNTER_LICENSE)
+                        || (player.getLevel() < MAX_LEVEL)
+                        || hasQuestItems(player, TEST_INSTRUCTIONS_2)) {
+                    return null;
+                }
+
                 if ((getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_1C)
                                 + getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_2C)
                                 + getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_3C)
@@ -2246,6 +2261,12 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                 }
             }
         }
+    }
+
+    private static boolean hasRequest(Player player) {
+        // REWARDS has no entry for request 2C.
+        return hasQuestItems(player, FIRST_CIRCLE_REQUEST_2C)
+                || Arrays.stream(REWARDS).anyMatch(reward -> hasQuestItems(player, reward[0]));
     }
 
     private String reward(Player player, QuestState qs, int[][] rewards) {

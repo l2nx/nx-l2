@@ -66,6 +66,10 @@ public class Q00250_WatchWhatYouEat extends Quest {
             if (event.equalsIgnoreCase("32743-03.htm")) {
                 qs.startQuest();
             } else if (event.equalsIgnoreCase("32743-end.htm")) {
+                if (!qs.isStarted() || !qs.isCond(2)) {
+                    return null;
+                }
+
                 giveAdena(player, 135661, true);
                 addExpAndSp(player, 698334, 76369);
                 qs.exitQuest(false, true);

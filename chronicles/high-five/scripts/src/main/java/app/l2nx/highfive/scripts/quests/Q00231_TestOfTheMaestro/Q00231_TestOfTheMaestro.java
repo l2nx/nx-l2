@@ -158,6 +158,12 @@ public class Q00231_TestOfTheMaestro extends Quest {
                 break;
             }
             case "30671-02.html": {
+                if (!qs.isMemoState(2)
+                        || hasAtLeastOneQuestItem(
+                                player, PAINT_OF_KAMURU, NECKLACE_OF_KAMUTU, LETTER_OF_SOLDER_DERACHMENT)) {
+                    return null;
+                }
+
                 giveItems(player, PAINT_OF_KAMURU, 1);
                 htmltext = event;
                 break;

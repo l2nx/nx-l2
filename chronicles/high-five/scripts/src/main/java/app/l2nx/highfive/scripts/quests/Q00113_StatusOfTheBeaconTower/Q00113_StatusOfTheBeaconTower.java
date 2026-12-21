@@ -56,11 +56,19 @@ public class Q00113_StatusOfTheBeaconTower extends Quest {
         String htmltext = event;
         switch (event) {
             case "31979-02.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, FLAME_BOX, 1);
                 break;
             }
             case "32016-02.html": {
+                if (!qs.isStarted()) {
+                    return null;
+                }
+
                 if (hasQuestItems(player, FIRE_BOX)) {
                     giveAdena(player, 21578, true);
                     addExpAndSp(player, 76665, 5333);

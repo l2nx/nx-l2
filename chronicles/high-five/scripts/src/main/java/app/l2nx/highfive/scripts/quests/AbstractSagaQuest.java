@@ -135,6 +135,10 @@ public abstract class AbstractSagaQuest extends Quest {
                 break;
             }
             case "accept": {
+                if (!st.isCreated()) {
+                    return null;
+                }
+
                 st.startQuest();
                 giveItems(player, items[10], 1);
                 htmltext = "0-03.htm";
@@ -152,6 +156,11 @@ public abstract class AbstractSagaQuest extends Quest {
                 break;
             }
             case "0-2": {
+                if (((st.getCond() != 19) && (st.getCond() != 20))
+                        || (player.getPlayerClass().getId() != getPrevClass(player))) {
+                    return null;
+                }
+
                 if (player.getLevel() < 76) {
                     takeItems(player, items[10], -1);
                     st.setCond(20, true);
@@ -181,6 +190,12 @@ public abstract class AbstractSagaQuest extends Quest {
                 break;
             }
             case "1-4": {
+                if ((st.getCond() != 3)
+                        || !hasQuestItems(player, items[0])
+                        || ((items[11] != 0) && !hasQuestItems(player, items[11]))) {
+                    return null;
+                }
+
                 st.setCond(4);
                 takeItems(player, items[0], 1);
                 if (items[11] != 0) {
@@ -197,6 +212,10 @@ public abstract class AbstractSagaQuest extends Quest {
                 break;
             }
             case "2-2": {
+                if (st.getCond() != 4) {
+                    return null;
+                }
+
                 st.setCond(5);
                 takeItems(player, items[1], 1);
                 giveItems(player, items[4], 1);
@@ -218,8 +237,16 @@ public abstract class AbstractSagaQuest extends Quest {
                 break;
             }
             case "3-8": {
+                if ((st.getCond() != 11) && (st.getCond() != 12)) {
+                    return null;
+                }
+
+                if (!takeItems(player, items[2], 1)) {
+                    htmltext = "3-04.htm";
+                    break;
+                }
+
                 st.setCond(13);
-                takeItems(player, items[2], 1);
                 giveItems(player, items[7], 1);
                 htmltext = "3-08.htm";
                 break;
@@ -229,12 +256,20 @@ public abstract class AbstractSagaQuest extends Quest {
                 break;
             }
             case "4-2": {
+                if (st.getCond() != 17) {
+                    return null;
+                }
+
                 giveItems(player, items[9], 1);
                 st.setCond(18, true);
                 htmltext = "4-011.htm";
                 break;
             }
             case "4-3": {
+                if (st.getCond() != 17) {
+                    return null;
+                }
+
                 giveItems(player, items[9], 1);
                 st.setCond(18, true);
                 autoChat(npc, text[13].replace("PLAYERNAME", player.getName()));

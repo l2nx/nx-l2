@@ -69,6 +69,10 @@ public class Q10278_MutatedKaneusHeine extends Quest {
                 break;
             }
             case "30907-03.htm": {
+                if (!hasQuestItems(player, TISSUE_BO, TISSUE_WB)) {
+                    return null;
+                }
+
                 giveAdena(player, 50000, true);
                 qs.exitQuest(false, true);
                 break;

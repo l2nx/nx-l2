@@ -56,6 +56,10 @@ public class Q10268_ToTheSeedOfInfinity extends Quest {
         }
 
         if (event.equals("32548-05.html")) {
+            if (!qs.isCreated()) {
+                return null;
+            }
+
             qs.startQuest();
             giveItems(player, INTRODUCTION, 1);
         }

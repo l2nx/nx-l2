@@ -104,6 +104,10 @@ public class Q00136_MoreThanMeetsTheEye extends Quest {
                 break;
             }
             case "30832-14.html": {
+                if (qs.getCond() != 5) {
+                    return null;
+                }
+
                 qs.unset("talked");
                 giveItems(player, ORDER, 1);
                 qs.setCond(6, true);
@@ -114,6 +118,10 @@ public class Q00136_MoreThanMeetsTheEye extends Quest {
                 break;
             }
             case "30832-19.html": {
+                if (qs.getCond() != 9) {
+                    return null;
+                }
+
                 giveItems(player, TRANSFORM_BOOK, 1);
                 giveAdena(player, 67550, true);
                 qs.exitQuest(false, true);

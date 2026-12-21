@@ -65,12 +65,20 @@ public class Q00010_IntoTheWorld extends Quest {
                 break;
             }
             case "30533-06.html": {
+                if (!qs.isStarted() || !qs.isCond(4)) {
+                    return null;
+                }
+
                 giveItems(player, MARK_OF_TRAVELER, 1);
                 giveItems(player, SCROLL_OF_ESCAPE_GIRAN, 1);
                 qs.exitQuest(false, true);
                 break;
             }
             case "30520-02.html": {
+                if (!qs.isCond(1)) {
+                    return null;
+                }
+
                 giveItems(player, VERY_EXPENSIVE_NECKLACE, 1);
                 qs.setCond(2, true);
                 break;

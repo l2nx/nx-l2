@@ -90,9 +90,11 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
         String htmltext = null;
         switch (event) {
             case "30191-02.html": {
-                giveItems(player, JACOBS_NECKLACE, 1);
-                qs.startQuest();
-                htmltext = event;
+                if (qs.isCreated()) {
+                    giveItems(player, JACOBS_NECKLACE, 1);
+                    qs.startQuest();
+                    htmltext = event;
+                }
                 break;
             }
             case "32569-02.html":

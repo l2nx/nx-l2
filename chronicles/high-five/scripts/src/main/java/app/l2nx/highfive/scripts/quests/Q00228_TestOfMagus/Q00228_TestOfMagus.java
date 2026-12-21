@@ -194,17 +194,30 @@ public class Q00228_TestOfMagus extends Quest {
                 break;
             }
             case "30409-03.html": {
+                if (!hasQuestItems(player, SCORE_OF_ELEMENTS)
+                        || hasAtLeastOneQuestItem(player, TONE_OF_EARTH, SERPENT_CHARM)) {
+                    return null;
+                }
+
                 giveItems(player, SERPENT_CHARM, 1);
                 htmltext = event;
                 break;
             }
             case "30412-02.html": {
+                if (!hasQuestItems(player, SCORE_OF_ELEMENTS)
+                        || hasAtLeastOneQuestItem(player, TONE_OF_WIND, SYLPH_CHARM)) {
+                    return null;
+                }
+
                 giveItems(player, SYLPH_CHARM, 1);
                 htmltext = event;
                 break;
             }
             case "30612-02.html": {
-                takeItems(player, PARINAS_LETTER, 1);
+                if (!takeItems(player, PARINAS_LETTER, 1)) {
+                    return null;
+                }
+
                 giveItems(player, LILAC_CHARM, 1);
                 qs.setCond(3, true);
                 htmltext = event;

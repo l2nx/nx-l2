@@ -240,13 +240,19 @@ public class Q00219_TestimonyOfFate extends Quest {
                 break;
             }
             case "31845-02.html": {
-                giveItems(player, PIXY_GARNET, 1);
-                htmltext = event;
+                if (hasQuestItems(player, PALUS_CHARM, ARKENIAS_NOTE)
+                        && !hasAtLeastOneQuestItem(player, RED_FAIRY_DUST, PIXY_GARNET)) {
+                    giveItems(player, PIXY_GARNET, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "31850-02.html": {
-                giveItems(player, TIMIRIRAN_SEED, 1);
-                htmltext = event;
+                if (hasQuestItems(player, PALUS_CHARM, ARKENIAS_NOTE)
+                        && !hasAtLeastOneQuestItem(player, BLIGHT_TREANT_SAP, TIMIRIRAN_SEED)) {
+                    giveItems(player, TIMIRIRAN_SEED, 1);
+                    htmltext = event;
+                }
                 break;
             }
         }

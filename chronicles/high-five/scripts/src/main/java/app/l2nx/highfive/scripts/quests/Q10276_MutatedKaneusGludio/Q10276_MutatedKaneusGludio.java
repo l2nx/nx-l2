@@ -69,6 +69,10 @@ public class Q10276_MutatedKaneusGludio extends Quest {
                 break;
             }
             case "30344-03.htm": {
+                if (!qs.isStarted() || !hasQuestItems(player, TISSUE_TK, TISSUE_OA)) {
+                    return null;
+                }
+
                 giveAdena(player, 8500, true);
                 qs.exitQuest(false, true);
                 break;

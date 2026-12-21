@@ -86,6 +86,10 @@ public class Q00237_WindsOfChange extends Quest {
                 break;
             }
             case "30899-06.html": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, FLAUENS_LETTER, 1);
                 htmltext = event;
@@ -134,6 +138,10 @@ public class Q00237_WindsOfChange extends Quest {
                 break;
             }
             case "32641-02.html": {
+                if (qs.getCond() != 5) {
+                    return null;
+                }
+
                 giveAdena(player, 213876, true);
                 giveItems(player, VICINITY_OF_FOS, 1);
                 addExpAndSp(player, 892773, 60012);
@@ -142,6 +150,10 @@ public class Q00237_WindsOfChange extends Quest {
                 break;
             }
             case "32643-02.html": {
+                if (qs.getCond() != 6) {
+                    return null;
+                }
+
                 giveAdena(player, 213876, true);
                 giveItems(player, SUPPORT_CERTIFICATE, 1);
                 addExpAndSp(player, 892773, 60012);

@@ -69,6 +69,10 @@ public class Q10277_MutatedKaneusDion extends Quest {
                 break;
             }
             case "30461-03.html": {
+                if (!qs.isStarted() || !hasQuestItems(player, TISSUE_CH, TISSUE_SF)) {
+                    return null;
+                }
+
                 giveAdena(player, 20000, true);
                 qs.exitQuest(false, true);
                 break;

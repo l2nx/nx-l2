@@ -62,6 +62,10 @@ public class Q10291_FireDragonDestroyer extends Quest {
         }
 
         if (event.equals("31540-05.htm")) {
+            if (!qs.isCreated() || !hasQuestItems(player, FLOATING_STONE)) {
+                return null;
+            }
+
             qs.startQuest();
             giveItems(player, POOR_NECKLACE, 1);
         }

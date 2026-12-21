@@ -72,7 +72,7 @@ public class Q00001_LettersOfLove extends Quest {
                 break;
             }
             case "30048-06.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
+                if (qs.isCreated() && (player.getLevel() >= MIN_LEVEL)) {
                     qs.startQuest();
                     giveItems(player, DARINS_LETTER, 1);
                     htmltext = event;

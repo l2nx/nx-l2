@@ -99,7 +99,10 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
         String htmltext = null;
         switch (event) {
             case "31683-04.htm": {
-                takeItems(player, UNFINISHED_SUMMON_CRYSTAL, 1);
+                if (!qs.isCreated() || !takeItems(player, UNFINISHED_SUMMON_CRYSTAL, 1)) {
+                    return null;
+                }
+
                 qs.startQuest();
                 qs.setMemoState(11);
                 giveItems(player, SUMMON_CRYSTAL, 1);

@@ -218,26 +218,51 @@ public class Q00232_TestOfTheLord extends Quest {
                 break;
             }
             case "30566-02.html": {
+                if (!hasQuestItems(player, ORDEAL_NECKLACE)
+                        || hasAtLeastOneQuestItem(player, HUGE_ORC_FANG, VARKEES_CHARM)) {
+                    return null;
+                }
+
                 giveItems(player, VARKEES_CHARM, 1);
                 htmltext = event;
                 break;
             }
             case "30567-02.html": {
+                if (!hasQuestItems(player, ORDEAL_NECKLACE)
+                        || hasAtLeastOneQuestItem(player, AXE_OF_CEREMONY, TANTUS_CHARM)) {
+                    return null;
+                }
+
                 giveItems(player, TANTUS_CHARM, 1);
                 htmltext = event;
                 break;
             }
             case "30568-02.html": {
+                if (!hasQuestItems(player, ORDEAL_NECKLACE)
+                        || hasAtLeastOneQuestItem(player, SWORD_INTO_SKULL, HATOS_CHARM)) {
+                    return null;
+                }
+
                 giveItems(player, HATOS_CHARM, 1);
                 htmltext = event;
                 break;
             }
             case "30641-02.html": {
+                if (!hasQuestItems(player, ORDEAL_NECKLACE)
+                        || hasAtLeastOneQuestItem(player, HANDIWORK_SPIDER_BROOCH, TAKUNA_CHARM)) {
+                    return null;
+                }
+
                 giveItems(player, TAKUNA_CHARM, 1);
                 htmltext = event;
                 break;
             }
             case "30642-02.html": {
+                if (!hasQuestItems(player, ORDEAL_NECKLACE)
+                        || hasAtLeastOneQuestItem(player, MONSTER_EYE_WOODCARVING, CHIANTA_CHARM)) {
+                    return null;
+                }
+
                 giveItems(player, CHIANTA_CHARM, 1);
                 htmltext = event;
                 break;

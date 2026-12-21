@@ -101,9 +101,11 @@ public class Q00410_PathOfThePalusKnight extends Quest {
                 break;
             }
             case "30329-06.htm": {
-                qs.startQuest();
-                giveItems(player, PALLUS_TALISMAN, 1);
-                htmltext = event;
+                if (qs.isCreated()) {
+                    qs.startQuest();
+                    giveItems(player, PALLUS_TALISMAN, 1);
+                    htmltext = event;
+                }
                 break;
             }
             case "30329-10.html": {

@@ -65,6 +65,10 @@ public class Q00278_HomeSecurity extends Quest {
                 break;
             }
             case "31537-07.html": {
+                if ((qs.getCond() != 2) || (getQuestItemsCount(player, SEL_MAHUM_MANE) < SEL_MAHUM_MANE_COUNT)) {
+                    return null;
+                }
+
                 final int i0 = getRandom(100);
                 if (i0 < 10) {
                     giveItems(player, 960, 1);

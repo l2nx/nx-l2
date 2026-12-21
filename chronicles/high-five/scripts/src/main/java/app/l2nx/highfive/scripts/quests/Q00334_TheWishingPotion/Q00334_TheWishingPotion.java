@@ -457,6 +457,10 @@ public class Q00334_TheWishingPotion extends Quest {
             case ALCHEMIST_MATILD: {
                 final QuestState qs = getQuestState(player, false);
                 if (event.equals("QUEST_ACCEPTED")) {
+                    if ((qs == null) || !qs.isCreated()) {
+                        return null;
+                    }
+
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
                     qs.startQuest();
                     qs.setMemoState(1);
@@ -475,6 +479,10 @@ public class Q00334_TheWishingPotion extends Quest {
                         return "30738-03.htm";
                     }
                     case 2: {
+                        if (!hasQuestItems(player, Q_SECRET_BOOK_OF_POTION, Q_ALCHEMY_TEXT)) {
+                            return null;
+                        }
+
                         takeItems(player, Q_SECRET_BOOK_OF_POTION, -1);
                         takeItems(player, Q_ALCHEMY_TEXT, -1);
                         giveItems(player, Q_POTION_RECIPE_1, 1);
@@ -537,6 +545,11 @@ public class Q00334_TheWishingPotion extends Quest {
                     case 6: {
                         if (hasQuestItems(player, Q_WISH_POTION)) {
                             return "30738-15a.html";
+                        }
+
+                        if (!hasQuestItems(player, Q_MATILDS_ORB)
+                                || hasAtLeastOneQuestItem(player, Q_POTION_RECIPE_1, Q_POTION_RECIPE_2)) {
+                            return null;
                         }
 
                         giveItems(player, Q_POTION_RECIPE_1, 1);

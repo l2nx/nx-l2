@@ -128,7 +128,7 @@ public class Q00021_HiddenTruth extends Quest {
                     break;
                 }
                 case "31328-05.html": {
-                    if (qs.isCond(7)) {
+                    if ((qs.getCond() == 7) && hasQuestItems(player, CROSS_OF_EINHASAD)) {
                         giveItems(player, CROSS_OF_EINHASAD2, 1);
                         addExpAndSp(player, 131228, 11978);
                         qs.exitQuest(false, true);
@@ -201,6 +201,10 @@ public class Q00021_HiddenTruth extends Quest {
                     break;
                 }
                 case "31526-14.html": {
+                    if (qs.getCond() != 5) {
+                        return null;
+                    }
+
                     giveItems(player, CROSS_OF_EINHASAD, 1);
                     qs.setCond(6);
                     htmltext = event;

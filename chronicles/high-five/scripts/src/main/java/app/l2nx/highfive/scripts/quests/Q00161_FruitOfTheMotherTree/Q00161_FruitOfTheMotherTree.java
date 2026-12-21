@@ -59,6 +59,10 @@ public class Q00161_FruitOfTheMotherTree extends Quest {
         String htmltext = event;
         switch (event) {
             case "30362-04.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, ANDELLRIAS_LETTER, 1);
                 break;

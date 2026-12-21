@@ -58,12 +58,16 @@ public class Q00014_WhereaboutsOfTheArchaeologist extends Quest {
 
         switch (event) {
             case "31263-02.html": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 qs.startQuest();
                 giveItems(player, LETTER, 1);
                 break;
             }
             case "31538-01.html": {
-                if (qs.isCond(1) && hasQuestItems(player, LETTER)) {
+                if (qs.isStarted() && qs.isCond(1) && hasQuestItems(player, LETTER)) {
                     giveAdena(player, 136928, true);
                     addExpAndSp(player, 325881, 32524);
                     qs.exitQuest(false, true);

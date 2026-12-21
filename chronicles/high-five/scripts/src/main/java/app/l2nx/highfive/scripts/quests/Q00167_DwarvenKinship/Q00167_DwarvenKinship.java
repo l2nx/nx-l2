@@ -56,7 +56,7 @@ public class Q00167_DwarvenKinship extends Quest {
         if (qs != null) {
             switch (event) {
                 case "30210-02.html": {
-                    if (qs.isCond(2) && hasQuestItems(player, NORMANS_LETTER)) {
+                    if (qs.isStarted() && qs.isCond(2) && hasQuestItems(player, NORMANS_LETTER)) {
                         giveAdena(player, 20000, true);
                         qs.exitQuest(false, true);
                         htmltext = event;
@@ -68,7 +68,7 @@ public class Q00167_DwarvenKinship extends Quest {
                     break;
                 }
                 case "30255-03.html": {
-                    if (qs.isCond(1) && hasQuestItems(player, CARLONS_LETTER)) {
+                    if (qs.isStarted() && qs.isCond(1) && hasQuestItems(player, CARLONS_LETTER)) {
                         takeItems(player, CARLONS_LETTER, -1);
                         giveItems(player, NORMANS_LETTER, 1);
                         giveAdena(player, 2000, true);
@@ -78,7 +78,7 @@ public class Q00167_DwarvenKinship extends Quest {
                     break;
                 }
                 case "30255-04.html": {
-                    if (qs.isCond(1) && hasQuestItems(player, CARLONS_LETTER)) {
+                    if (qs.isStarted() && qs.isCond(1) && hasQuestItems(player, CARLONS_LETTER)) {
                         giveAdena(player, 15000, true);
                         qs.exitQuest(false, true);
                         htmltext = event;
@@ -86,6 +86,10 @@ public class Q00167_DwarvenKinship extends Quest {
                     break;
                 }
                 case "30350-03.htm": {
+                    if (!qs.isCreated()) {
+                        return null;
+                    }
+
                     qs.startQuest();
                     giveItems(player, CARLONS_LETTER, 1);
                     htmltext = event;

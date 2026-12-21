@@ -78,6 +78,10 @@ public class Q00024_InhabitantsOfTheForestOfTheDead extends Quest {
         switch (event) {
             // Dorian
             case "31389-02.htm": {
+                if (!st.isCreated()) {
+                    return null;
+                }
+
                 final QuestState qs = player.getQuestState(Q00023_LidiasHeart.class.getSimpleName());
                 if ((player.getLevel() >= 65) && (qs != null) && qs.isCompleted()) {
                     st.startQuest();
@@ -91,6 +95,10 @@ public class Q00024_InhabitantsOfTheForestOfTheDead extends Quest {
                 break;
             }
             case "31389-13.html": {
+                if (st.getCond() != 2) {
+                    return null;
+                }
+
                 giveItems(player, SILVER_CROSS_OF_EINHASAD, 1);
                 st.setCond(3, true);
                 st.unset("var");
@@ -120,6 +128,10 @@ public class Q00024_InhabitantsOfTheForestOfTheDead extends Quest {
             }
             // Lidia Maid
             case "31532-04.html": {
+                if (st.getCond() != 5) {
+                    return null;
+                }
+
                 giveItems(player, LIDIA_LETTER, 1);
                 st.setCond(6, true);
                 break;
@@ -185,6 +197,10 @@ public class Q00024_InhabitantsOfTheForestOfTheDead extends Quest {
                 break;
             }
             case "31522-21.html": {
+                if (st.getCond() != 11) {
+                    return null;
+                }
+
                 giveItems(player, TOTEM, 1);
                 addExpAndSp(player, 242105, 22529); // GoD: Harmony: 6191140 exp and 6118650 sp
                 st.exitQuest(false, true);

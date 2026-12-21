@@ -61,10 +61,18 @@ public class Q00179_IntoTheLargeCavern extends Quest {
             }
         } else if (npc.getId() == MENACING_MACHINE) {
             if (event.equalsIgnoreCase("32258-08.html")) {
+                if (!qs.isStarted()) {
+                    return null;
+                }
+
                 giveItems(player, 391, 1);
                 giveItems(player, 413, 1);
                 qs.exitQuest(false, true);
             } else if (event.equalsIgnoreCase("32258-09.html")) {
+                if (!qs.isStarted()) {
+                    return null;
+                }
+
                 giveItems(player, 847, 2);
                 giveItems(player, 890, 2);
                 giveItems(player, 910, 1);

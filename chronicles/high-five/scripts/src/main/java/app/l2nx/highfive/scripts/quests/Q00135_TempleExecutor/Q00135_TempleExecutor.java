@@ -104,6 +104,10 @@ public class Q00135_TempleExecutor extends Quest {
                 break;
             }
             case "30068-11.html": {
+                if (!qs.isCond(5) || !qs.isSet("talk")) {
+                    return null;
+                }
+
                 giveItems(player, BADGE_TEMPLE_EXECUTOR, 1);
                 giveAdena(player, 16924, true);
                 if (player.getLevel() < MAX_REWARD_LEVEL) {

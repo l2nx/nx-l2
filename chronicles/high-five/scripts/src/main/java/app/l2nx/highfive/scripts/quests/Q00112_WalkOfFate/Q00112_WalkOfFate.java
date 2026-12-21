@@ -61,6 +61,10 @@ public class Q00112_WalkOfFate extends Quest {
                 break;
             }
             case "32017-02.html": {
+                if (!qs.isStarted()) {
+                    return null;
+                }
+
                 giveAdena(player, 22308, true);
                 addExpAndSp(player, 112876, 5774);
                 giveItems(player, SCROLL_ENCHANT_ARMOR_D_GRADE, 1);

@@ -62,6 +62,10 @@ public class Q00172_NewHorizons extends Quest {
                 break;
             }
             case "32163-02.html": {
+                if (!qs.isStarted()) {
+                    return null;
+                }
+
                 giveItems(player, SCROLL_OF_ESCAPE_GIRAN, 1);
                 giveItems(player, MARK_OF_TRAVELER, 1);
                 qs.exitQuest(false, true);
