@@ -242,6 +242,10 @@ too (a guard also the trap of an outlaw) and search everything. A decoy is kept 
 in its owner's place. A boat no longer draws an aggressive monster.
 Any search for players uses that set, not only the AI.
 
+**Siege guards** have AI classes of their own with a timer per guard until the AI is redesigned. Their timers start at an
+offset of the guard's id: a hit on a guard or a door still wakes the garrison in one pass, but from then on it no longer
+thinks in one pass once a second. They look for enemies among players and summons, the only ones they may attack, and only healers look at players for the wounded.
+
 Not periodic systems: per-creature work with its own rhythm (regeneration, effect ticks, attack intervals) is a deadline
 per creature, not a scan.
 

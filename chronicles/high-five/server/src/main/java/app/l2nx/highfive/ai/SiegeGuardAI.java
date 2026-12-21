@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -29,6 +33,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.geo.Geo;
@@ -45,6 +50,7 @@ import java.util.concurrent.TimeUnit;
  * This class manages AI of Attackable.
  */
 public class SiegeGuardAI extends CreatureAI implements Runnable {
+    static final int THINK_PERIOD = 1_000;
     private static final int MAX_ATTACK_TIMEOUT = 300; // int ticks, i.e. 30 seconds
 
     /** The Attackable AI task executed every 1s (call onActionThink method) */
@@ -157,9 +163,15 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         return (actor.isAutoAttackable(currentTarget) && Geo.canSee(actor, currentTarget));
     }
 
+    /** Guards woken by the same crowd think apart from each other: ids are handed out in sequence. */
+    static long firstThinkDelay(Creature guard) {
+        return 1 + Math.floorMod(guard.getObjectId(), THINK_PERIOD);
+    }
+
     private void startAITask() {
         if (aiTask == null) {
-            aiTask = WorldPartition.loop().scheduleAtFixedRate(this, 1000, 1000, TimeUnit.MILLISECONDS);
+            aiTask = WorldPartition.loop()
+                    .scheduleAtFixedRate(this, firstThinkDelay(actor), THINK_PERIOD, TimeUnit.MILLISECONDS);
         }
     }
 
@@ -271,9 +283,9 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         // Add all autoAttackable Creature in Attackable Aggro Range to its _aggroList with 0 damage and 1 hate.
         // A Attackable isn't aggressive during 10s after its spawn because globalAggro is set to -10.
         if (globalAggro >= 0) {
-            World.forEachVisibleObjectInRange(npc, Creature.class, attackRange, target -> {
-                if (autoAttackCondition(target) && (npc.getHating(target) == 0)) // check aggression
-                {
+            World.forEachVisibleObjectInRange(npc, Playable.class, attackRange, target -> {
+                // The hate first: the other check ends in a line of sight.
+                if ((npc.getHating(target) == 0) && autoAttackCondition(target)) {
                     npc.addDamageHate(target, 0, 1);
                 }
             });
@@ -359,7 +371,9 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         // Go through all Creature that belong to its faction.
         // for (Creature creature :
         // _actor.getKnownList().getKnownCharactersInRadius(_actor.asNpc().getFactionRange()+_actor.getTemplate().collisionRadius))
-        for (Creature creature : World.getVisibleObjectsInRange(actor, Creature.class, 1000)) {
+        // Only a healer looks at the players: at a siege there are thousands of them.
+        final Class<? extends Creature> sought = selfAnalysis.hasHealOrResurrect ? Creature.class : Npc.class;
+        for (Creature creature : World.getVisibleObjectsInRange(actor, sought, 1000)) {
             if (!(creature instanceof Npc)) {
                 if (selfAnalysis.hasHealOrResurrect
                         && creature.isPlayer()
