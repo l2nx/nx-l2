@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.load.protocol.p267;
+package app.l2nx.load.protocol.c621;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -18,8 +18,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class P267SettingsTest {
-    private static final P267Settings VALID = P267Settings.builder()
+class C621SettingsTest {
+    private static final C621Settings VALID = C621Settings.builder()
             .login(new InetSocketAddress(InetAddress.getLoopbackAddress(), 2106))
             .serverId(1)
             .connectTimeout(Duration.ofSeconds(5))
@@ -33,8 +33,8 @@ class P267SettingsTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.load.protocol.p267.P267SettingsTest#invalid")
-        void builder_shouldReject(String name, UnaryOperator<P267Settings.P267SettingsBuilder> change, String message) {
+        @MethodSource("app.l2nx.load.protocol.c621.C621SettingsTest#invalid")
+        void builder_shouldReject(String name, UnaryOperator<C621Settings.C621SettingsBuilder> change, String message) {
             assertThatIllegalArgumentException()
                     .isThrownBy(() -> change.apply(VALID.toBuilder()).build())
                     .withMessageContaining(message);
@@ -53,8 +53,8 @@ class P267SettingsTest {
                         "connect timeout"));
     }
 
-    private static UnaryOperator<P267Settings.P267SettingsBuilder> change(
-            UnaryOperator<P267Settings.P267SettingsBuilder> change) {
+    private static UnaryOperator<C621Settings.C621SettingsBuilder> change(
+            UnaryOperator<C621Settings.C621SettingsBuilder> change) {
         return change;
     }
 }

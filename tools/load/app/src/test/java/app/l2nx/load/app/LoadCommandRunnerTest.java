@@ -22,6 +22,7 @@ import app.l2nx.load.protocol.ClientProtocol;
 import app.l2nx.load.protocol.ClientSession;
 import app.l2nx.load.protocol.SessionListener;
 import app.l2nx.load.protocol.p267.P267Protocol;
+import app.l2nx.load.protocol.p557.P557Protocol;
 import app.l2nx.load.report.ReportWriter;
 import app.l2nx.load.report.model.Capacity;
 import app.l2nx.load.report.model.CapacityLimit;
@@ -156,7 +157,7 @@ class LoadCommandRunnerTest {
                                 "--l2nx.load.protocol=" + P267Protocol.ID,
                                 "--l2nx.load.bots=1",
                                 "--l2nx.load.prometheus.url=http://127.0.0.1:" + closedPort,
-                                "--l2nx.load.p267.login-port=" + closedPort,
+                                "--l2nx.load.c621.login-port=" + closedPort,
                                 "--l2nx.load.output-dir=" + root))
                         .hasStackTraceContaining("Prometheus at http://127.0.0.1:" + closedPort + " is not ready");
             }
@@ -274,14 +275,14 @@ class LoadCommandRunnerTest {
                             command, "--l2nx.load.scenario=" + RoamLoadScenario.ID, "--l2nx.load.output-dir=" + root))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("The " + command + " needs l2nx.load.protocol")
-                    .hasMessageContaining(
-                            List.of(InMemoryProtocol.ID, P267Protocol.ID).toString());
+                    .hasMessageContaining(List.of(InMemoryProtocol.ID, P267Protocol.ID, P557Protocol.ID)
+                            .toString());
         }
 
         @Test
-        void run_shouldFailAtStart_whenTheP267ServerIdTakesMoreThanOneByte() {
-            assertThatThrownBy(() -> execute(LoadCommandRunner.GATE, "--l2nx.load.p267.server-id=256"))
-                    .hasStackTraceContaining("p267.serverId");
+        void run_shouldFailAtStart_whenTheServerIdTakesMoreThanOneByte() {
+            assertThatThrownBy(() -> execute(LoadCommandRunner.GATE, "--l2nx.load.c621.server-id=256"))
+                    .hasStackTraceContaining("c621.serverId");
         }
 
         @Test

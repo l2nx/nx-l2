@@ -171,7 +171,7 @@ services:
         game-server=${L2NX_LOAD_GAME_CPUSET:-0-3}
         harness=${L2NX_LOAD_HARNESS_CPUSET:-4-9}
         load-db,login-server,prometheus=${L2NX_LOAD_SHARED_CPUSET:-10-11}
-      L2NX_LOAD_P267_LOGINHOST: login-server
+      L2NX_LOAD_C621_LOGINHOST: login-server
       L2NX_LOAD_PROMETHEUS_URL: http://prometheus:9090
       L2NX_LOAD_PROMETHEUS_TARGETS_0_JOB: game
       L2NX_LOAD_PROMETHEUS_TARGETS_0_METRICSURL: http://game-server:8777/actuator/prometheus

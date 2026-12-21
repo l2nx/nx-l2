@@ -7,8 +7,9 @@ package app.l2nx.load.app;
 import app.l2nx.load.app.memory.InMemoryProtocol;
 import app.l2nx.load.app.prometheus.PrometheusClient;
 import app.l2nx.load.app.scenario.LoginStormLoadScenario;
+import app.l2nx.load.protocol.c621.C621Settings;
 import app.l2nx.load.protocol.p267.P267Protocol;
-import app.l2nx.load.protocol.p267.P267Settings;
+import app.l2nx.load.protocol.p557.P557Protocol;
 import java.net.InetSocketAddress;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -39,14 +40,25 @@ public class LoadApplication {
 
     @Bean
     ClientProtocolFactory p267Protocol(LoadProperties properties) {
-        final LoadProperties.P267 p267 = properties.p267();
         return ClientProtocolFactory.builder()
                 .id(P267Protocol.ID)
-                .create(() -> new P267Protocol(P267Settings.builder()
-                        .login(new InetSocketAddress(p267.loginHost(), p267.loginPort()))
-                        .serverId(p267.serverId())
-                        .connectTimeout(p267.connectTimeout())
-                        .build()))
+                .create(() -> new P267Protocol(login(properties.c621())))
+                .build();
+    }
+
+    @Bean
+    ClientProtocolFactory p557Protocol(LoadProperties properties) {
+        return ClientProtocolFactory.builder()
+                .id(P557Protocol.ID)
+                .create(() -> new P557Protocol(login(properties.c621())))
+                .build();
+    }
+
+    private static C621Settings login(LoadProperties.C621 c621) {
+        return C621Settings.builder()
+                .login(new InetSocketAddress(c621.loginHost(), c621.loginPort()))
+                .serverId(c621.serverId())
+                .connectTimeout(c621.connectTimeout())
                 .build();
     }
 

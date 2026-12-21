@@ -10,11 +10,13 @@ import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.protocol.ClientProtocol;
 import app.l2nx.load.protocol.ClientSession;
 import app.l2nx.load.protocol.SessionListener;
+import app.l2nx.load.protocol.c621.C621Session;
+import app.l2nx.load.protocol.c621.C621Settings;
+import app.l2nx.load.protocol.p267.game.GameExchange;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.config.Transport;
 import app.l2nx.network.transport.ResolvedTransport;
 import app.l2nx.network.transport.TransportResolver;
-import app.l2nx.protocol.login.c621.crypt.Credentials;
 import io.netty.channel.EventLoop;
 import io.netty.channel.IoHandlerFactory;
 import java.util.Collections;
@@ -30,11 +32,11 @@ public final class P267Protocol implements ClientProtocol {
 
     static final LoadBotState LAST_STATE = LoadBotState.IN_GAME;
 
-    private final P267Settings settings;
+    private final C621Settings settings;
     private final ResolvedTransport transport;
     private final NetworkProperties network;
 
-    public P267Protocol(P267Settings settings) {
+    public P267Protocol(C621Settings settings) {
         this.settings = Objects.requireNonNull(settings, "settings");
         transport = TransportResolver.nativeAvailability().resolve(Transport.AUTO);
         network = NetworkProperties.defaults();
@@ -65,26 +67,21 @@ public final class P267Protocol implements ClientProtocol {
         return transport.ioHandlerFactory();
     }
 
-    /**
-     * @throws IllegalArgumentException when the account or the password is blank or does not fit the one-block
-     *     credentials layout the High Five client sends; the message never holds the password
-     */
     @Override
     public void checkIdentity(LoadBotIdentity identity) {
-        final Credentials credentials = Credentials.builder()
-                .user(identity.account())
-                .password(identity.password())
-                .build();
-        if (!credentials.fits(Credentials.Layout.ONE_BLOCK)) {
-            throw new IllegalArgumentException("The account " + identity.account()
-                    + " or its password does not fit the one-block credentials layout of the High Five client");
-        }
+        C621Session.checkIdentity(identity);
     }
 
     /** {@code loop} must come from a group built on {@link #ioHandlerFactory()}. */
     @Override
     public ClientSession open(LoadBotIdentity identity, EventLoop loop, SessionListener listener) {
-        final P267Session session = new P267Session(settings, transport, network, loop, listener);
+        final C621Session session = new C621Session(
+                settings,
+                transport,
+                network,
+                loop,
+                listener,
+                ticket -> new GameExchange(ticket, listener, System::nanoTime));
         session.start();
         return session;
     }

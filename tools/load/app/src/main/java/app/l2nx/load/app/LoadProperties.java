@@ -63,7 +63,7 @@ public record LoadProperties(
         @NotNull @Valid Accounts accounts,
         @NotNull @Valid LoginStorm loginStorm,
         @NotNull @Valid InMemory inMemory,
-        @NotNull @Valid P267 p267,
+        @NotNull @Valid C621 c621,
         @NotNull @Valid Prometheus prometheus,
         @NotNull @Valid Database database,
         @NotNull @Valid @DefaultValue Gate gate,
@@ -117,11 +117,13 @@ public record LoadProperties(
             @NotNull @DurationMin(nanos = 0) Duration ackLatency) {}
 
     /**
+     * The login every load bot against a real server goes through, whatever its game protocol.
+     *
      * @param serverId one byte on the wire
      * @param connectTimeout limit of every connect, to the login server and to the game server
      */
     @Builder(toBuilder = true)
-    public record P267(
+    public record C621(
             @NotBlank String loginHost,
             @Min(1) @Max(65535) int loginPort,
             @Min(1) @Max(255) int serverId,

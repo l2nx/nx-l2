@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.load.protocol.p267;
+package app.l2nx.load.protocol.c621;
 
 import app.l2nx.protocol.login.c621.clientpackets.AuthGameGuard;
 import app.l2nx.protocol.login.c621.clientpackets.LoginClientOpcode;
@@ -34,7 +34,7 @@ import java.net.InetSocketAddress;
 import java.security.GeneralSecurityException;
 import java.util.concurrent.TimeUnit;
 
-final class FakeLoginServer implements AutoCloseable {
+public final class FakeLoginServer implements AutoCloseable {
     private final String account;
     private final String password;
     private final boolean refusePlay;
@@ -42,11 +42,11 @@ final class FakeLoginServer implements AutoCloseable {
     private final EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
     private final Channel serverChannel;
 
-    FakeLoginServer(String account, String password, boolean refusePlay) {
+    public FakeLoginServer(String account, String password, boolean refusePlay) {
         this(account, password, refusePlay, 7777);
     }
 
-    FakeLoginServer(String account, String password, boolean refusePlay, int gamePort) {
+    public FakeLoginServer(String account, String password, boolean refusePlay, int gamePort) {
         this.account = account;
         this.password = password;
         this.refusePlay = refusePlay;
@@ -66,7 +66,7 @@ final class FakeLoginServer implements AutoCloseable {
                 .channel();
     }
 
-    InetSocketAddress address() {
+    public InetSocketAddress address() {
         return (InetSocketAddress) serverChannel.localAddress();
     }
 

@@ -76,11 +76,12 @@ protocol goes through its Scala internals, Locust and k6 would need the codecs a
 JavaScript, and JMeter and Tsung model request and response.
 
 - **One codec per packet.** Server and load bots use the same wire records of the artifacts
-  `l2-protocol-login-c621-packet` and `l2-protocol-game-p267-packet`; no packet layout is written twice. The login frame
+  `l2-protocol-login-c621-packet`, `l2-protocol-game-p267-packet` and `l2-protocol-game-p557-packet`; no packet layout is written twice. The login frame
   cipher, the credentials block and the game channel's key come with the protocol artifact.
 - **Protocol-agnostic core.** Load scenarios speak in intents (`Login`, `EnterWorld`, `MoveTo`, `Attack`, `UseSkill`,
   `ResurrectInPlace`, ...) and observations (objects seen, moved, dead; own HP and casts), never in packets. A client
-  adapter per protocol maps them; `protocol-p267` is the High Five client.
+  adapter per protocol maps them: `protocol-p267` for the High Five client, `protocol-p557` for the 557 client (up to
+  the selected character).
 - **Threads.** Load bots live on Netty event loops sized to the harness cores, native epoll on Linux. A load bot runs
   all its logic on the event loop of its connection, so it holds no locks.
 - **Lifecycle.** `LOGIN_CONNECT → LOGIN_AUTH → SERVER_LIST → GAME_CONNECT → CHARACTER_SELECT → ENTERING → IN_GAME →
