@@ -6,7 +6,6 @@ lists what is open.
 ## Open
 
 - [#154](https://github.com/l2nx/nx-l2/issues/154) Hide Receive and Cancel on a settled mail with a client patch
-- [#155](https://github.com/l2nx/nx-l2/issues/155) Put freight send and the item auction end on value transactions, pin the other transfers by tests
 - [#264](https://github.com/l2nx/nx-l2/issues/264) An exchange completes with only part of the items when one item cannot move
 - [#265](https://github.com/l2nx/nx-l2/issues/265) A private store purchase keeps the whole price when one item cannot move
 - [#151](https://github.com/l2nx/nx-l2/issues/151) Engine core performance: regressions and improvements left for later
