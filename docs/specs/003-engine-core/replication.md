@@ -47,6 +47,10 @@ Mobius has no known lists: visibility is computed per query by scanning neighbou
 
 ## 5. Priority and budgets
 
+Built only when a siege run shows the network channel as the bottleneck ([#262](https://github.com/l2nx/nx-l2/issues/262)):
+these mechanisms come from engines that replicate hundreds of actors many times a second, and the gain measured so far
+came from one serialization per broadcast ([#194](https://github.com/l2nx/nx-l2/issues/194)).
+
 - **Byte budget per connection per pass,** configurable, default 32 KB. Bytes exist only after the adapter maps an
   event, so the phase orders a session's events by class and priority, the adapter maps and serializes them in that
   order, and the budget cuts after serialization: critical events are never cut; coalescable state of low-priority

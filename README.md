@@ -57,7 +57,7 @@ specific to Lineage 2, and every departure from a standard is a recorded decisio
 
 Where the engine migration of [spec 003](docs/specs/003-engine-core/spec.md#6-migration) stands. States: **done**
 (landed on `main`, its gate holds), **in progress** (partly landed, open issues listed), **next** (the next item of
-the near-term track), **later** (not started). Every step with its evidence and open issues:
+the near-term track), **later** (not started), **frozen** (not started until its trigger is measured, dashed). Every step with its evidence and open issues:
 [roadmap.md](docs/specs/003-engine-core/roadmap.md). Both are updated when a step changes state.
 
 ### Stages
@@ -123,43 +123,46 @@ flowchart TB
     classDef progress fill:#fde9c4,stroke:#b7791f,color:#4a3006
     classDef next fill:#d6e6fb,stroke:#2f66b3,color:#0f2a52
     classDef later fill:#ececec,stroke:#8a8a8a,color:#3a3a3a
+    classDef frozen fill:#ffffff,stroke:#8a8a8a,stroke-dasharray:4 3,color:#3a3a3a
 
-    class S3,E1,E2,E5,E6A done
-    class S4,E0,E3,E4,E6B,E6G,E7,E10 progress
-    class E8,E9,E11,S5,S6,S7,S8,S9,S10,X4,X21 later
+    class S3,E1,E2,E5,E6A,E6G done
+    class S4,E0,E3,E4,E6B,E7,E10 progress
+    class E8,E11,S5,S6,S7,S8,S9,S10,X4,X21 later
+    class E9 frozen
 ```
 
 ### Near-term track
 
-The work in front of E4. The login-storm stall the E0 gate measured (2.0–2.4 s passes at about 17 arrivals per second)
-came from loading characters on the loop; with #204 the `load-login-storm` gate passes with no database read on the
-loop during the login ramp (pass p99 20.4 → 11.6 ms, [load-baseline.md](docs/runbooks/load-baseline.md#results)).
-Steady play already measures `jdbcOnLoop` at 0.
+The work in front of the public test server (stage 6), owner decision of 2026-12-20: what guards data and stability
+goes first, the rest of the engine track waits until players are on it. E9 is frozen until a load run shows the world
+pass over budget. Details: [roadmap.md](docs/specs/003-engine-core/roadmap.md#track-to-the-public-test-server).
 
 ```mermaid
 flowchart TB
-    A["#204: character load off the world loop"]
-    B["#194, #205: send path, one serialization per broadcast"]
-    C["#206: offline-row writers, one account variables instance per account"]
-    D["#68: E0 closes, real-client check at N = 1,000 and the load-testing portal page"]
-    M["#166: mail apply path off the loop, transitive check"]
-    E["#69: E4 write-behind, saves off the loop"]
-    F["ArchUnit gate: no JDBC on loop threads, jdbcOnLoop meter removed"]
+    A["#161: single writer D7–D9, static data, handlers, AI, scripts"]
+    O["#261: ownership check at the entry points, assertion inside methods"]
+    B["#69: E4 managers and runtime reads off the world loop"]
+    C["#155: E3 trade, stores, warehouses, freight, auction, multisell, crafting"]
+    D["#68: E0 closes"]
+    H["#88, #89, #93, #94: login and network hardening"]
+    S6["Stage 6: public test server"]
+    L["After launch: one slice at a time, E10 + E8 + E7"]
 
-    A --> C
-    B --> D
-    C --> D
-    D --> E
-    M --> F
-    E --> F
+    O --> A
+    A --> S6
+    B --> S6
+    C --> S6
+    D --> S6
+    H --> S6
+    S6 --> L
 
-    classDef done fill:#d3f2dc,stroke:#2f8a4a,color:#14361f
     classDef progress fill:#fde9c4,stroke:#b7791f,color:#4a3006
     classDef next fill:#d6e6fb,stroke:#2f66b3,color:#0f2a52
+    classDef later fill:#ececec,stroke:#8a8a8a,color:#3a3a3a
 
-    class A,B,C done
-    class D progress
-    class M,E,F next
+    class A,B,D,O progress
+    class C,H next
+    class S6,L later
 ```
 
 ## Layout

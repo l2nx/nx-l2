@@ -63,6 +63,11 @@ flow inside a partition, and how state shared by several partitions is owned. Pa
 
 ## 5. Global services
 
+Frozen ([#262](https://github.com/l2nx/nx-l2/issues/262)): one world loop holds the measured load, and a service with
+an inbox makes every clan and party action asynchronous. Started only when a load run shows the world pass over
+budget, and then reflections and olympiad matches move to loops of their own first, with the shared state kept in one
+place.
+
 State that spans partitions has its own single writer:
 
 | Service  | Owns                                                    |
