@@ -190,8 +190,11 @@ randomized differential test now runs the queue against a reference model on eve
   "has input" only when the session's flag was clear. The partition clears the flag once the queue is empty, issues a
   full fence and checks the queue again. With fences on both sides, an item offered while the flag is being cleared
   is never left in the queue unsignalled.
-- **Strict arrival order per client,** with round-robin across sessions and a per-pass limit, so a flooding client
-  delays only itself.
+- **Strict arrival order,** within a client and across clients: the input of all sessions runs merged by the time it
+  reached the server. A per-pass limit per session keeps a flooding client from delaying anyone but itself.
+- **Input meets the timers of its own moment.** Before an action runs, every game timer due before the action arrived
+  has fired. A hit that arrives 2 ms after a stun ended lands on a target that is free, one that arrives 2 ms before
+  still finds it stunned, wherever the pass starts.
 - **A failing item costs only itself.** The item is taken off the queue and then run; a handler that throws
   is reported and the rest of the pass goes on.
 
@@ -386,7 +389,6 @@ replays a session.
   The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas
   are single writers too, and so are quests with their timers and event listeners. Data tables are covered as well (read-only copies, see above), and so are handlers, AI, the community board, utilities and scripts: no concurrency primitive is left in them ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
-  - input ordered against due timers by arrival time ([#45](https://github.com/l2nx/nx-l2/issues/45));
   - replay recording in production ([#44](https://github.com/l2nx/nx-l2/issues/44)).
 - **The open world is a single writer on the world loop** and all its game timers run on the loop API. AI think and
   movement already run as periodic systems, but the other imported Mobius subsystems still schedule their own work as

@@ -4,7 +4,6 @@
  */
 package app.l2nx.engine.core.loop.inbox;
 
-import app.l2nx.engine.core.loop.Message;
 import java.lang.invoke.VarHandle;
 
 /**
@@ -14,7 +13,10 @@ import java.lang.invoke.VarHandle;
  */
 public interface InputSource {
     /** Owner thread: the next item or {@code null}. It leaves the queue before it runs, so a failing item is not retried. */
-    Message poll();
+    InputItem poll();
+
+    /** Owner thread, while {@link #hasInput()}: arrival of the item {@link #poll} returns next, on the clock of {@link InputItem}. */
+    long nextArrival();
 
     boolean hasInput();
 

@@ -114,6 +114,31 @@ class LoopShutdownTest {
         }
 
         @Test
+        void shutdown_shouldRunNoInput_whenAnErrorEndedAPassWithSourcesWaiting() {
+            loop.timers(TimeBase.GAME)
+                    .schedule(
+                            T0,
+                            TimerSpec.builder()
+                                    .handler((l, entry) -> {
+                                        throw new AssertionError("broken invariant");
+                                    })
+                                    .build());
+            final FakeInput source = new FakeInput("A", log);
+            final FakeInput waiting = new FakeInput("B", log);
+            source.arrival = System.nanoTime() + TimeUnit.MINUTES.toNanos(1);
+            waiting.arrival = source.arrival;
+            source.push(loop, 1);
+            waiting.push(loop, 1);
+            assertThatThrownBy(() -> loop.runPass(T0)).isInstanceOf(AssertionError.class);
+            loop.offer(l -> log.add("logout"));
+
+            loop.shutdown();
+
+            assertThat(log).containsExactly("logout");
+            assertThat(waiting.isSignalled()).isFalse();
+        }
+
+        @Test
         void shutdown_shouldRunTheHooksAndTerminateTheInbox_whenADrainedMessageThrowsAnError() {
             loop.offer(l -> {
                 throw new AssertionError("broken invariant");

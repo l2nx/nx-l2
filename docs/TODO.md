@@ -45,7 +45,6 @@ lists what is open.
 - [#41](https://github.com/l2nx/nx-l2/issues/41) E10: inject beans instead of the static getInstance() bridges
 - [#42](https://github.com/l2nx/nx-l2/issues/42) E8: interval setting of the replication phase (`ai-think`, `player-movement` and `npc-movement` have theirs in `l2nx.ai.*` and `l2nx.movement.*`)
 - [#44](https://github.com/l2nx/nx-l2/issues/44) Record and replay production incidents of the world loop (recorder and replay built together)
-- [#45](https://github.com/l2nx/nx-l2/issues/45) Input runs against timers due up to one pass earlier (sub-tick order)
 - [#49](https://github.com/l2nx/nx-l2/issues/49) Move the stage 3 repositories into their feature slices
 - [#51](https://github.com/l2nx/nx-l2/issues/51) Replace key-value variable stores with typed owner state
 - [#53](https://github.com/l2nx/nx-l2/issues/53) Community board post cache loads a topic twice under a race

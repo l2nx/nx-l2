@@ -9,9 +9,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.loop.inbox.FakeInput;
 import app.l2nx.engine.core.loop.inbox.FakeInput.Operation;
+import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.loop.timer.TimerSpec;
+import io.micrometer.core.instrument.MockClock;
+import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -74,6 +80,83 @@ class LoopInputTest {
 
             loop.runPass(T0 + 5);
             assertThat(log).containsExactly("A0", "A1");
+        }
+    }
+
+    /** Arrivals are relative to the pass start; the mock clock stands still while the pass runs. */
+    @Nested
+    class ArrivalOrder {
+        private final MockClock monotonic = new MockClock();
+        private final Loop timed =
+                TestLoops.loop("timed", TestLoops.clock(), new SimpleMeterRegistry(SimpleConfig.DEFAULT, monotonic));
+
+        private void arrive(FakeInput source, long millisAfterPassStart) {
+            source.arrival = monotonic.monotonicTime() + TimeUnit.MILLISECONDS.toNanos(millisAfterPassStart);
+            source.push(timed, 1);
+        }
+
+        private void timer(long deadline, String name, Duration cost) {
+            timed.timers(TimeBase.GAME)
+                    .schedule(
+                            deadline,
+                            TimerSpec.builder()
+                                    .handler((l, entry) -> {
+                                        monotonic.add(cost);
+                                        log.add(name);
+                                    })
+                                    .build());
+        }
+
+        @Test
+        void runPass_shouldRunInputOfAllSourcesInArrivalOrder() {
+            final FakeInput first = new FakeInput("A", log);
+            final FakeInput second = new FakeInput("B", log);
+            arrive(first, -4);
+            arrive(first, -1);
+            arrive(second, -3);
+            arrive(second, -2);
+
+            timed.runPass(T0);
+
+            assertThat(log).containsExactly("A0", "B0", "B1", "A1");
+        }
+
+        @Test
+        void runPass_shouldFireTimersDueBeforeAnInputArrivedAheadOfIt() {
+            final FakeInput source = new FakeInput("A", log);
+            timer(T0 + 10, "stun ends", Duration.ZERO);
+            arrive(source, -6);
+            arrive(source, -2);
+
+            timed.runPass(T0 + 14);
+
+            assertThat(log).containsExactly("A0", "stun ends", "A1");
+        }
+
+        @Test
+        void runPass_shouldFireNoTimerAheadOfItsDeadline_whenInputArrivesDuringThePass() {
+            final FakeInput source = new FakeInput("A", log);
+            timer(T0 + 1, "timer", Duration.ZERO);
+            arrive(source, 3);
+
+            timed.runPass(T0);
+
+            assertThat(log).containsExactly("A0");
+        }
+
+        @Test
+        void runPass_shouldRunInputWithoutWaitingForTimers_whenTheDeadlineBudgetIsSpent() {
+            final Duration budget = EngineProperties.defaults().deadlineBudget();
+            final FakeInput source = new FakeInput("A", log);
+            timer(T0 + 1, "first", budget);
+            timer(T0 + 2, "second", budget);
+            timer(T0 + 3, "third", budget);
+            arrive(source, 0);
+            arrive(source, 0);
+
+            timed.runPass(T0 + 10);
+
+            assertThat(log).containsExactly("first", "A0", "A1", "second");
         }
     }
 

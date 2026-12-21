@@ -11,6 +11,7 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.Message;
+import app.l2nx.engine.core.loop.inbox.InputItem;
 import app.l2nx.engine.core.session.command.CoalescableCommand;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
@@ -564,6 +565,26 @@ class SessionTest {
 
     @Nested
     class AsInputSource {
+        @Test
+        void nextArrival_shouldBeTheArrivalOfTheItemPollReturns_whenARunIsCoalesced() {
+            final Session session = session(limits(256, 16));
+            session.offer(session.input(new Move(1)));
+            meterClock.add(Duration.ofMillis(4));
+            session.offer(session.input(new Move(2)));
+            final long expected = meterClock.monotonicTime();
+            meterClock.add(Duration.ofMillis(4));
+
+            final long actual = session.nextArrival();
+            session.offer(session.input(new Move(3)));
+            final InputItem polled = session.poll();
+
+            assertThat(actual).isEqualTo(expected);
+            assertThat(polled.arrivedAt()).isEqualTo(expected);
+            assertThat(session.hasInput())
+                    .as("a move offered after the turn was ordered waits for its own")
+                    .isTrue();
+        }
+
         @Test
         void poll_shouldHandOutItemsInOrderWithoutRunningThem() {
             final Session session = session(limits(256, 16));

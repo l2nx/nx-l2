@@ -5,7 +5,6 @@
 package app.l2nx.engine.core.loop.inbox;
 
 import app.l2nx.engine.core.loop.Loop;
-import app.l2nx.engine.core.loop.Message;
 import java.lang.invoke.VarHandle;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -19,7 +18,11 @@ final class ConcurrentInput implements InputSource {
     int outOfOrder;
 
     void push(Loop loop, int item) {
-        items.add(Item.builder().value(item).source(this).build());
+        items.add(Item.builder()
+                .value(item)
+                .source(this)
+                .arrivedAt(System.nanoTime())
+                .build());
         VarHandle.fullFence();
         if (trySignal()) {
             loop.signal(this);
@@ -31,8 +34,13 @@ final class ConcurrentInput implements InputSource {
     }
 
     @Override
-    public Message poll() {
+    public InputItem poll() {
         return items.poll();
+    }
+
+    @Override
+    public long nextArrival() {
+        return items.element().arrivedAt();
     }
 
     @Override
@@ -58,7 +66,7 @@ final class ConcurrentInput implements InputSource {
     }
 
     @Builder(toBuilder = true)
-    private record Item(int value, ConcurrentInput source) implements Message {
+    private record Item(int value, ConcurrentInput source, long arrivedAt) implements InputItem {
         @Override
         public void execute(Loop loop) {
             source.run(value);

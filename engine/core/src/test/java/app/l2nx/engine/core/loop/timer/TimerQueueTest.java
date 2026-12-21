@@ -28,7 +28,7 @@ class TimerQueueTest {
     /** {@code cap} firings stand in for the time budget of a pass. */
     private int run(long now, int cap, long lateBefore) {
         final int[] fired = new int[1];
-        return queue.runDue(null, now, lateBefore, () -> ++fired[0] >= cap);
+        return queue.runDue(null, now, now, lateBefore, () -> ++fired[0] >= cap);
     }
 
     @Nested
@@ -67,12 +67,14 @@ class TimerQueueTest {
 
             assertThat(run(100, 2, 95)).isEqualTo(2);
             assertThat(handler.fired).containsExactly("1@1", "2@2");
-            assertThat(queue.getLastOverdue()).isEqualTo(2);
+            assertThat(queue.takeOverdue()).isEqualTo(2);
             assertThat(queue.nextDeadline()).isEqualTo(3);
 
             assertThat(run(101, 2, 96)).isEqualTo(2);
             assertThat(run(102, 2, 97)).isEqualTo(2);
-            assertThat(queue.getLastOverdue()).isEqualTo(1);
+            assertThat(queue.takeOverdue())
+                    .as("of the last two runs; the timer at 100 is on time")
+                    .isEqualTo(3);
             assertThat(handler.fired).containsExactly("1@1", "2@2", "3@3", "4@4", "5@5", "6@100");
         }
 
@@ -143,7 +145,7 @@ class TimerQueueTest {
 
             assertThat(queue.nextDeadline()).isEqualTo(50);
             assertThat(run(105, 4096, 100)).isEqualTo(1);
-            assertThat(queue.getLastOverdue()).isEqualTo(1);
+            assertThat(queue.takeOverdue()).isEqualTo(1);
         }
 
         @Test

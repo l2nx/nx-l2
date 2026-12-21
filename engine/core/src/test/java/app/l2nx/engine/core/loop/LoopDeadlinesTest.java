@@ -22,14 +22,14 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class LoopDeadlinesTest {
-    private static final Duration DEADLINE_BUDGET =
-            EngineProperties.defaults().deadlineBudget();
+    private static final Duration DEADLINE_BUDGET = EngineProperties.defaults().deadlineBudget();
 
     private final ManualGameClock clock = TestLoops.clock();
     private final Loop loop = TestLoops.loop(clock);
     private final RecordingTimerHandler handler = new RecordingTimerHandler();
     private final MockClock monotonic = new MockClock();
-    private final Loop budgeted = TestLoops.loop("budgeted", clock, new SimpleMeterRegistry(SimpleConfig.DEFAULT, monotonic));
+    private final Loop budgeted =
+            TestLoops.loop("budgeted", clock, new SimpleMeterRegistry(SimpleConfig.DEFAULT, monotonic));
 
     private TimerSpec slow(Duration cost, String name) {
         return TimerSpec.builder()

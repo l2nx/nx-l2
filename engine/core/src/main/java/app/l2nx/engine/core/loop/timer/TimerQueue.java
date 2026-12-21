@@ -11,7 +11,6 @@ import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import lombok.Getter;
 
 /**
  * Pending timers of one time base in {@code (deadline, sequence)} order on a JDK binary heap. Cancellation is lazy: a
@@ -27,8 +26,7 @@ public final class TimerQueue {
     private long runNow;
     private TimerEntry firing;
 
-    @Getter
-    private int lastOverdue;
+    private int overdue;
 
     public TimerQueue(FailureHandler failures) {
         this.failures = Objects.requireNonNull(failures, "failures");
@@ -121,18 +119,19 @@ public final class TimerQueue {
     }
 
     /**
-     * Fires the entries due by {@code now} in {@code (deadline, sequence)} order until {@code budgetSpent}, asked after
+     * Fires the entries due by {@code until} in {@code (deadline, sequence)} order until {@code budgetSpent}, asked after
      * each firing, so every run makes progress; the rest keeps its place for the next run. Entries with a deadline before
      * {@code lateBefore} count as overdue.
+     *
+     * @param until {@code now}, or earlier when the pass runs input that arrived before {@code now}
      */
-    public int runDue(Loop loop, long now, long lateBefore, BooleanSupplier budgetSpent) {
+    public int runDue(Loop loop, long until, long now, long lateBefore, BooleanSupplier budgetSpent) {
         running = true;
         runNow = now;
         int fired = 0;
-        int overdue = 0;
         try {
             TimerEntry entry;
-            while ((entry = heap.peek()) != null && entry.deadline <= now) {
+            while ((entry = heap.peek()) != null && entry.deadline <= until) {
                 if (entry.cancelled) {
                     heap.poll();
                     cancelledPending--;
@@ -163,8 +162,14 @@ public final class TimerQueue {
         } finally {
             running = false;
         }
-        lastOverdue = overdue;
         return fired;
+    }
+
+    /** Overdue entries fired since the last call. */
+    public int takeOverdue() {
+        final int taken = overdue;
+        overdue = 0;
+        return taken;
     }
 
     int heapSize() {

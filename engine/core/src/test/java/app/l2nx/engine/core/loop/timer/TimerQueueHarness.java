@@ -89,12 +89,12 @@ final class TimerQueueHarness {
 
         void runDue(long now) {
             fired.clear();
-            queue.runDue(null, now, now - PASS_MIN, () -> fired.size() == CAP);
+            queue.runDue(null, now, now, now - PASS_MIN, () -> fired.size() == CAP);
             final List<Integer> expected = model.runDue(now, CAP, now - PASS_MIN);
             assertThat(fired).as("fired at %d", now).isEqualTo(expected);
             assertThat(queue.nextDeadline()).as("next deadline after %d", now).isEqualTo(model.nextDeadline());
             assertThat(queue.size()).as("size after %d", now).isEqualTo(model.size());
-            assertThat(queue.getLastOverdue()).as("overdue at %d", now).isEqualTo(model.lastOverdue());
+            assertThat(queue.takeOverdue()).as("overdue at %d", now).isEqualTo(model.lastOverdue());
         }
 
         // The child is a handler arming a timer while timers fire, at, before or after its own deadline.
