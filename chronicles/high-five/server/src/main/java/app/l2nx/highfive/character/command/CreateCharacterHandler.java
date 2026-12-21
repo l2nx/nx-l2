@@ -29,6 +29,7 @@ package app.l2nx.highfive.character.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.CharacterNames;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
@@ -39,7 +40,6 @@ import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
-import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.InitialEquipmentData;
 import app.l2nx.highfive.data.xml.InitialShortcutData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
@@ -71,7 +71,6 @@ import java.util.Collection;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -84,6 +83,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class CreateCharacterHandler implements ContextCommandHandler<GameClient, CreateCharacter> {
     private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
+    // The looks the 557 client offers, more than High Five had.
+    private static final int MAX_FACE = 4;
+    private static final int MAX_MALE_HAIR_STYLE = 8;
+    private static final int MAX_FEMALE_HAIR_STYLE = 11;
 
     private final CharacterService characters;
     private final CharacterLoader loader;
@@ -103,38 +106,22 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         final byte hairColor = (byte) command.hairColor();
         final byte face = (byte) command.face();
 
-        if (name.isEmpty() || (name.length() > CharacterService.MAX_NAME_LENGTH)) {
-            client.port().emit(new CharacterCreateFailed(CreateFailure.NAME_TOO_LONG));
+        final CreateFailure nameRefusal = CharacterNames.refusal(name);
+        if (nameRefusal != null) {
+            client.port().emit(new CharacterCreateFailed(nameRefusal));
             return;
         }
 
-        if (PlayerConfig.FORBIDDEN_NAMES.length > 0) {
-            for (String st : PlayerConfig.FORBIDDEN_NAMES) {
-                if (name.toLowerCase().contains(st.toLowerCase())) {
-                    client.port().emit(new CharacterCreateFailed(CreateFailure.INCORRECT_NAME));
-                    return;
-                }
-            }
-        }
-
-        if (FakePlayerData.getInstance().getProperName(name) != null) {
-            client.port().emit(new CharacterCreateFailed(CreateFailure.INCORRECT_NAME));
-            return;
-        }
-
-        if (!StringUtils.isAlphanumeric(name) || !isValidName(name)) {
-            client.port().emit(new CharacterCreateFailed(CreateFailure.INCORRECT_NAME));
-            return;
-        }
-
-        if ((face > 2) || (face < 0)) {
+        if ((face > MAX_FACE) || (face < 0)) {
             log.warn(
                     "Character Creation Failure: Character face {} is invalid. Possible client hack. {}", face, client);
             client.port().emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
             return;
         }
 
-        if ((hairStyle < 0) || (!female && (hairStyle > 4)) || (female && (hairStyle > 6))) {
+        if ((hairStyle < 0)
+                || (!female && (hairStyle > MAX_MALE_HAIR_STYLE))
+                || (female && (hairStyle > MAX_FEMALE_HAIR_STYLE))) {
             log.warn(
                     "Character Creation Failure: Character hair style {} is invalid. Possible client hack. {}",
                     hairStyle,
@@ -245,10 +232,6 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         client.port().emit(CharacterCreated.INSTANCE);
 
         ACCOUNTING_LOG.info("Created new character, {}, {}", newChar, client);
-    }
-
-    private boolean isValidName(String text) {
-        return ServerConfig.CHARNAME_TEMPLATE_PATTERN.matcher(text).matches();
     }
 
     private void initNewChar(GameClient client, Player newChar) {

@@ -11,6 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
@@ -74,6 +76,24 @@ class CharInfoTableTest {
             final boolean actual = WorldLoopExtension.callInPass(() -> table.doesCharNameExist("STORED"));
 
             assertThat(actual).isTrue();
+        }
+
+        @Test
+        void name_shouldBeFreeAgain_afterARenameOrADeletion() {
+            final Player renamed = mock(Player.class);
+            when(renamed.getObjectId()).thenReturn(OBJECT_ID);
+            when(renamed.getName()).thenReturn("Renamed");
+            when(renamed.getAccessLevel()).thenReturn(mock(AccessLevel.class));
+
+            WorldLoopExtension.runInPass(() -> table.addName(renamed));
+            assertThat(WorldLoopExtension.<Integer>callInPass(() -> table.getIdByName("stored")))
+                    .isEqualTo(-1);
+            assertThat(WorldLoopExtension.<Integer>callInPass(() -> table.getIdByName("renamed")))
+                    .isEqualTo(OBJECT_ID);
+
+            WorldLoopExtension.runInPass(() -> table.removeName(OBJECT_ID));
+            assertThat(WorldLoopExtension.<Integer>callInPass(() -> table.getIdByName("renamed")))
+                    .isEqualTo(-1);
         }
     }
 

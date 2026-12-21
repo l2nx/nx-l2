@@ -32,6 +32,7 @@ import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.network.codec.PacketWriter;
 
 public class UserInfo extends ServerPacket {
@@ -149,9 +150,9 @@ public class UserInfo extends ServerPacket {
         buffer.writeDouble(player.getAttackSpeedMultiplier());
         buffer.writeDouble(player.getCollisionRadius());
         buffer.writeDouble(player.getCollisionHeight());
-        buffer.writeInt(appearance.getHairStyle());
+        buffer.writeInt(P267Looks.hairStyle(appearance.getHairStyle(), appearance.isFemale()));
         buffer.writeInt(appearance.getHairColor());
-        buffer.writeInt(appearance.getFace());
+        buffer.writeInt(P267Looks.face(appearance.getFace()));
         buffer.writeInt(player.isGM()); // builder level
 
         String title = player.getTitle();

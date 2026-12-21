@@ -41,7 +41,7 @@ import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
 import app.l2nx.network.transport.ShutdownDeadline;
-import app.l2nx.protocol.game.p267.GameXorKeys;
+import app.l2nx.protocol.game.p557.GameXorKeys;
 import io.netty.channel.Channel;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;

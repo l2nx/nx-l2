@@ -10,7 +10,6 @@ import app.l2nx.highfive.network.GameClient;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Every frame it returns follows the frame contract of {@code Frames} (header room first) and is owned by the
@@ -41,10 +40,4 @@ public interface GameProtocolAdapter {
     ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc);
 
     List<OpcodeTable.Route> inboundRoutes();
-
-    Set<Class<? extends ViewEvent>> mappedEvents();
-
-    Set<Class<? extends ViewEvent>> droppedEvents();
-
-    int legacyInboundCount();
 }

@@ -8,7 +8,7 @@ import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
-import app.l2nx.highfive.network.protocol.p267.P267HandshakeRefusal;
+import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
@@ -99,6 +99,6 @@ public final class VersionHandshakeDecoder extends ChannelInboundHandlerAdapter 
     private void refuse(ChannelHandlerContext ctx, GameConnection connection) {
         refused = true;
         Connections.closing(ctx.channel(), CloseReason.REFUSED);
-        connection.outbound().sendAndClose(P267HandshakeRefusal.frame(ctx.alloc()));
+        connection.outbound().sendAndClose(P557Adapter.refusalFrame(ctx.alloc()));
     }
 }

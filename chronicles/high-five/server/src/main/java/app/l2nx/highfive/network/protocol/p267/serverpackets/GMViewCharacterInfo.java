@@ -26,6 +26,7 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.network.codec.PacketWriter;
 
 public class GMViewCharacterInfo extends ServerPacket {
@@ -120,9 +121,9 @@ public class GMViewCharacterInfo extends ServerPacket {
         buffer.writeDouble(player.getAttackSpeedMultiplier()); // 2.9); //
         buffer.writeDouble(player.getCollisionRadius()); // scale
         buffer.writeDouble(player.getCollisionHeight()); // y offset ??!? fem dwarf 4033
-        buffer.writeInt(appearance.getHairStyle());
+        buffer.writeInt(P267Looks.hairStyle(appearance.getHairStyle(), appearance.isFemale()));
         buffer.writeInt(appearance.getHairColor());
-        buffer.writeInt(appearance.getFace());
+        buffer.writeInt(P267Looks.face(appearance.getFace()));
         buffer.writeInt(player.isGM()); // builder level
         buffer.writeString(player.getTitle());
         buffer.writeInt(player.getClanId()); // pledge id

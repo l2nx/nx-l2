@@ -9,7 +9,9 @@ import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelectionInfo;
@@ -78,9 +80,9 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
                 .pkKills(character.pkKills())
                 .pvpKills(character.pvpKills())
                 .paperdollItemIds(items)
-                .hairStyle(character.hairStyle())
+                .hairStyle(P267Looks.hairStyle(character.hairStyle(), character.sex() == Sex.FEMALE))
                 .hairColor(character.hairColor())
-                .face(character.face())
+                .face(P267Looks.face(character.face()))
                 .maxHp(character.maxHp())
                 .maxMp(character.maxMp())
                 .deleteSeconds(deleteSeconds(character, now))

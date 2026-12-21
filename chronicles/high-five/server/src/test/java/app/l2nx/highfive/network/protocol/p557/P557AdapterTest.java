@@ -1,0 +1,187 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p557;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.l2nx.highfive.character.command.CheckCharacterName;
+import app.l2nx.highfive.character.command.CreateCharacter;
+import app.l2nx.highfive.character.command.DeleteCharacter;
+import app.l2nx.highfive.character.command.ListCharacters;
+import app.l2nx.highfive.character.command.ListStartingClasses;
+import app.l2nx.highfive.character.command.Restart;
+import app.l2nx.highfive.character.command.RestoreCharacter;
+import app.l2nx.highfive.character.command.SelectCharacter;
+import app.l2nx.highfive.login.command.Authenticate;
+import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.protocol.OpcodeTable;
+import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.network.config.NetworkProperties;
+import app.l2nx.network.metrics.NetworkMetrics;
+import app.l2nx.protocol.codec.crypt.GameFrameCipher;
+import app.l2nx.protocol.game.p557.clientpackets.CCharacterSelect;
+import app.l2nx.protocol.game.p557.clientpackets.CLogin;
+import app.l2nx.protocol.game.p557.wire.CCharacterCreate;
+import app.l2nx.protocol.game.p557.wire.CCharacterDelete;
+import app.l2nx.protocol.game.p557.wire.CExCharacterBack;
+import app.l2nx.protocol.game.p557.wire.CExCheckCharName;
+import app.l2nx.protocol.game.p557.wire.CNewCharacter;
+import app.l2nx.protocol.game.p557.wire.CRestart;
+import app.l2nx.protocol.game.p557.wire.CRestoreCharacter;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
+import io.netty.buffer.UnpooledByteBufAllocator;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class P557AdapterTest {
+    private final P557Adapter adapter = new P557Adapter(new P557Mappers(List.of()));
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    private final EmbeddedChannel channel = new EmbeddedChannel();
+    // Decoding only: the channel has no outbound queue.
+    private final GameConnection connection = new GameConnection(
+            channel, GameFrameCipher.server(), null, new NetworkMetrics(meters), NetworkProperties.defaults());
+
+    @AfterEach
+    void tearDown() {
+        channel.finishAndReleaseAll();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {140, 267, 542, 556, 558, -2})
+    void accepts_shouldTakeRevision557Only(int other) {
+        assertThat(adapter.accepts(557)).isTrue();
+        assertThat(adapter.accepts(other)).isFalse();
+    }
+
+    @Test
+    void keyFrame_shouldHaveTheLengthAndFlagsOfTheRecordedOne() {
+        final byte[] key = HexFormat.of().parseHex("0102030405060708c8279301a16c3197");
+
+        assertThat(payload(adapter.keyFrame(UnpooledByteBufAllocator.DEFAULT, key)))
+                .hasSize(2 * 26)
+                .startsWith("2e01" + "0102030405060708" + "01000000");
+    }
+
+    @Test
+    void refusalFrame_shouldBeAVersionCheckWithoutAKey() {
+        assertThat(payload(P557Adapter.refusalFrame(UnpooledByteBufAllocator.DEFAULT)))
+                .isEqualTo("2e00");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("commands")
+    void decode_shouldReadTheCommandOfAPacket(Object expected, Consumer<ByteBuf> packet) {
+        final ByteBuf frame = Unpooled.buffer();
+        packet.accept(frame);
+
+        assertThat(adapter.lookup(frame).decoder().decode(frame, connection)).isEqualTo(expected);
+    }
+
+    static Stream<Arguments> commands() {
+        return Stream.of(
+                command(new SelectCharacter(2), new CCharacterSelect(2)::encode),
+                command(new DeleteCharacter(1), new CCharacterDelete(1)::write),
+                command(new RestoreCharacter(1), new CRestoreCharacter(1)::write),
+                command(new ListStartingClasses(), CNewCharacter.INSTANCE::write),
+                command(new CheckCharacterName("Alice"), new CExCheckCharName("Alice")::write),
+                command(new ListCharacters(), CExCharacterBack.INSTANCE::write),
+                command(Restart.INSTANCE, CRestart.INSTANCE::write),
+                command(
+                        CreateCharacter.builder()
+                                .name("Alice")
+                                .female(true)
+                                .classId(18)
+                                .hairStyle(2)
+                                .hairColor(3)
+                                .face(1)
+                                .build(),
+                        CCharacterCreate.builder()
+                                .name("Alice")
+                                .race(1)
+                                .female(true)
+                                .classId(18)
+                                .hairStyle(2)
+                                .hairColor(3)
+                                .face(1)
+                                .build()::write));
+    }
+
+    private static Arguments command(Object expected, Consumer<ByteBuf> packet) {
+        return Arguments.of(expected, packet);
+    }
+
+    @Test
+    void lookup_shouldReadOnlyTheLoginBeforeAuthentication() {
+        final ByteBuf frame = Unpooled.buffer();
+        CLogin.builder()
+                .login("Alice")
+                .playOk1(1)
+                .playOk2(2)
+                .loginOk1(3)
+                .loginOk2(4)
+                .extension(new byte[0])
+                .hwid(new byte[CLogin.HWID_BYTES])
+                .build()
+                .encode(frame);
+
+        assertThat(adapter.inboundRoutes())
+                .filteredOn(OpcodeTable.Route::preAuth)
+                .hasSize(1);
+        assertThat(adapter.lookup(frame).decoder().decode(frame, connection))
+                .isInstanceOfSatisfying(Authenticate.class, command -> {
+                    assertThat(command.login()).isEqualTo("alice");
+                    assertThat(command.key().playOk1()).isEqualTo(1);
+                    assertThat(command.key().loginOk2()).isEqualTo(4);
+                });
+    }
+
+    @Test
+    void lookup_shouldKnowEveryOpcodeTheClientSends() {
+        for (int opcode = 0; opcode < P557Inbound.EX_PREFIX; opcode++) {
+            assertThat(adapter.lookup(Unpooled.buffer().writeByte(opcode)))
+                    .as("0x%02X", opcode)
+                    .isNotNull();
+        }
+        for (int opcode = 0; opcode <= P557Inbound.LAST_EX_OPCODE; opcode++) {
+            assertThat(adapter.lookup(
+                            Unpooled.buffer().writeByte(P557Inbound.EX_PREFIX).writeShortLE(opcode)))
+                    .as("0xD0:0x%02X", opcode)
+                    .isNotNull();
+        }
+    }
+
+    @Test
+    void decode_shouldIgnoreAndCountAPacketWithoutACommand() {
+        final ByteBuf manorList = Unpooled.wrappedBuffer(HexFormat.of().parseHex("d00100"));
+
+        assertThat(adapter.lookup(manorList).decoder().decode(manorList, connection))
+                .isSameAs(OpcodeTable.IGNORED);
+        assertThat(meters.get("l2nx.network.unsupported")
+                        .tags("protocol", "p557", "direction", "in", "type", "EX_REQ_MANOR_LIST")
+                        .counter()
+                        .count())
+                .isEqualTo(1);
+    }
+
+    private static String payload(ByteBuf frame) {
+        try {
+            return ByteBufUtil.hexDump(frame, 2, frame.readableBytes() - 2);
+        } finally {
+            frame.release();
+        }
+    }
+}
