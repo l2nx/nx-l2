@@ -1,0 +1,58 @@
+# 012 — Client input is not trusted
+
+Status: 2026-12-21, delivered for the exchange of two players, private stores and requests between players
+([#323](https://github.com/l2nx/nx-l2/issues/323), [#327](https://github.com/l2nx/nx-l2/issues/327),
+[#329](https://github.com/l2nx/nx-l2/issues/329)).
+
+## 1. Threat model
+
+**Attacker:** a player with a modified client or a packet tool, often with a second character as an accomplice.
+**Controls:** which packets are sent, in which order, how often, and every field in them; what both characters do
+between two packets. **Wants:** items or adena of another player, or a service without its price.
+**Out of scope:** the server host, the database, game masters, other players' machines.
+
+**Baseline:** the server decides everything of value, the client only asks. A client that breaks this is refused; it is
+punished only where an honest client could not have sent the packet.
+
+## 2. What the framework gives and what stays own
+
+- **Spring, Netty:** nothing here. They end at a decoded packet; the rules below are about game state.
+- **World loop** ([003, execution](003-engine-core/execution.md)): one packet runs at a time, so a check and the
+  action after it cannot be interleaved. No locks, no re-check after the action.
+- **Write-behind** (`WriteBehind.move`): both sides of an exchange are stored together.
+- **Own:** the checks themselves. Those that decide who gets what sit in the operation that moves the value, so every
+  protocol version gets them; a packet keeps only what it can tell the player early.
+
+## 3. Rules
+
+### 3.1 An exchange is a pair of lists that name each other
+
+`TradeList.getCounterpart()` returns the partner's list only when that list names this list's owner. Adding an item,
+confirming and cancelling go through it. An exchange starts only when neither side has one open: `Player.startTrade`
+refuses otherwise and the open one goes on. A player who leaves the world ends theirs.
+
+*Before:* confirming compared with whatever list the partner had. A player offered a good item to the victim, then
+opened a second trade with an accomplice, which replaced the player's list by an empty one, and confirmed that. The
+victim, whose window still showed the first offer, confirmed too, and the exchange ran against the empty list.
+
+### 3.2 A request is answered as what it was
+
+Party, party matching room, command channel, friend, duel and exchange requests share one slot on the asked player. The
+slot keeps its `RequestKind`; an answer reads it with `getActiveRequester(kind)` and sees nothing when somebody asked
+for something else. The answer then leaves the slot alone, so the real request can still be answered.
+
+*Before:* any answer packet took any request, so a friend invitation could be answered as an exchange and skip
+the distance, jail, karma and refusal checks of the exchange request.
+
+### 3.3 A store does only what it lists
+
+- A manufacture store crafts only a recipe on its list, at the listed price.
+- A package sale is bought whole: the request names every entry with the listed count and price.
+
+Neither refusal punishes: the owner may have changed the store, or destroyed the recipe, after the customer opened it.
+
+## 4. Rejected
+
+- **One object shared by both players instead of two lists.** The better model, but it belongs to the `exchange`
+  slice, which rewrites this anyway; the pair check closes the hole now and in one place.
+- **One request slot per kind.** Lets several windows open at once, which the client does not show.
