@@ -6,16 +6,16 @@ package app.l2nx.highfive.entity.actor.holders.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.managers.CoupleManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.world.model.CoupleRow;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Calendar;
 import java.util.List;
@@ -30,7 +30,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -40,7 +39,14 @@ class CoupleTest {
     private static final Instant ENGAGED_AT = Instant.parse("2026-01-01T10:00:00Z");
 
     private static Couple engaged() {
-        return new Couple(new CoupleRow(7L, 268_480_001, 268_480_002, ENGAGED_AT, null));
+        new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
+        final CoupleRow row = CoupleRow.builder()
+                .id(7L)
+                .firstCharacterId(EntityIds.next())
+                .secondCharacterId(EntityIds.next())
+                .engagedAt(ENGAGED_AT)
+                .build();
+        return WorldLoopExtension.callInPass(() -> new Couple(row));
     }
 
     @Nested
@@ -64,29 +70,23 @@ class CoupleTest {
                     Named.of("getWeddingDate (accessor)", Couple::getWeddingDate),
                     Named.of("getMaried", Couple::getMaried),
                     Named.of("marry", Couple::marry),
-                    Named.of("divorce", Couple::divorce));
+                    Named.of("row", Couple::row));
         }
     }
 
     @Nested
     class Marry {
         @Test
-        void marry_shouldStoreTheWeddingAndMarkTheCouple() {
+        void marry_shouldMarkTheCoupleAndItsRowMarried() {
             final Couple couple = engaged();
-            final CoupleManager manager = mock(CoupleManager.class);
 
-            final boolean actual;
-            try (MockedStatic<CoupleManager> couples = mockStatic(CoupleManager.class)) {
-                couples.when(CoupleManager::getInstance).thenReturn(manager);
-                actual = WorldLoopExtension.callInPass(() -> {
-                    final boolean before = couple.getMaried();
-                    couple.marry();
-                    return !before && couple.getMaried();
-                });
-            }
+            final CoupleRow actual = WorldLoopExtension.callInPass(() -> {
+                couple.marry();
+                return couple.row();
+            });
 
-            verify(manager).updateMarried(eq(7L), anyLong());
-            assertThat(actual).isTrue();
+            assertThat(actual.marriedAt()).isNotNull();
+            assertThat(actual.engagedAt()).isEqualTo(ENGAGED_AT);
         }
     }
 

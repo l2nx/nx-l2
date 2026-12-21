@@ -28,6 +28,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -44,7 +45,7 @@ class SeedOfInfinityManagerTest {
 
     @BeforeEach
     void stubWorld() {
-        new GlobalVariablesManager(mock(GlobalVariableRepository.class));
+        new GlobalVariablesManager(mock(GlobalVariableRepository.class), mock(JdbcAggregateOperations.class));
         clock = mockStatic(ClockBridge.class);
         clock.when(ClockBridge::wallMillis).thenReturn(NOW);
         final DoorData doorData = mock(DoorData.class);

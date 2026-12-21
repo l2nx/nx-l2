@@ -103,9 +103,13 @@ public class AdminPremium implements IAdminCommandHandler {
             return;
         }
 
-        PremiumManager.getInstance().addPremiumTime(objectId, months * 30, TimeUnit.DAYS);
-        admin.sendMessage(holder(characterName) + " will now have premium status until "
-                + format(PremiumManager.getInstance().getPremiumExpiration(objectId)) + ".");
+        PremiumManager.getInstance()
+                .addPremiumTime(
+                        objectId,
+                        months * 30,
+                        TimeUnit.DAYS,
+                        endsAt -> admin.sendMessage(
+                                holder(characterName) + " will now have premium status until " + format(endsAt) + "."));
         if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {
             final Player player = World.getPlayer(objectId);
             if (player != null) {
@@ -120,12 +124,14 @@ public class AdminPremium implements IAdminCommandHandler {
             return;
         }
 
-        final long premiumExpiration = PremiumManager.getInstance().getPremiumExpiration(objectId);
-        if (premiumExpiration > 0) {
-            admin.sendMessage(holder(characterName) + " has premium status until " + format(premiumExpiration) + ".");
-        } else {
-            admin.sendMessage(holder(characterName) + " has no premium status.");
-        }
+        PremiumManager.getInstance().findPremiumExpiration(objectId, premiumExpiration -> {
+            if (premiumExpiration > 0) {
+                admin.sendMessage(
+                        holder(characterName) + " has premium status until " + format(premiumExpiration) + ".");
+            } else {
+                admin.sendMessage(holder(characterName) + " has no premium status.");
+            }
+        });
     }
 
     private void removePremium(Player admin, String characterName) {
@@ -134,12 +140,14 @@ public class AdminPremium implements IAdminCommandHandler {
             return;
         }
 
-        if (PremiumManager.getInstance().getPremiumExpiration(objectId) > 0) {
-            PremiumManager.getInstance().removePremiumStatus(objectId);
-            admin.sendMessage(holder(characterName) + " has no longer premium status.");
-        } else {
-            admin.sendMessage(holder(characterName) + " has no premium status.");
-        }
+        PremiumManager.getInstance().findPremiumExpiration(objectId, premiumExpiration -> {
+            if (premiumExpiration > 0) {
+                PremiumManager.getInstance().removePremiumStatus(objectId);
+                admin.sendMessage(holder(characterName) + " has no longer premium status.");
+            } else {
+                admin.sendMessage(holder(characterName) + " has no premium status.");
+            }
+        });
     }
 
     /**

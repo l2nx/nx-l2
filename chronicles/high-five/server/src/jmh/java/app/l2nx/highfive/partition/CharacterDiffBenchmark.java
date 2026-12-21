@@ -22,6 +22,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.repository.CharacterParts;
@@ -563,7 +564,9 @@ public class CharacterDiffBenchmark {
         singletons.put(
                 AccountVariablesManager.class,
                 new AccountVariablesManager(
-                        mock(JdbcAggregateOperations.class), mock(AccountVariableRepository.class)));
+                        mock(JdbcAggregateOperations.class),
+                        mock(AccountVariableRepository.class),
+                        mock(BackgroundQueries.class)));
         final List<MockedStatic<?>> bound = new ArrayList<>();
         singletons.forEach((type, instance) -> bound.add(bind(type, instance)));
 

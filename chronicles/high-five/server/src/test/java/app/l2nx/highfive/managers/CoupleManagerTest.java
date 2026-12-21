@@ -6,55 +6,122 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Couple;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.world.CoupleRepository;
 import app.l2nx.highfive.repository.world.model.CoupleRow;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CoupleManagerTest {
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final CoupleRepository repository = mock(CoupleRepository.class);
+    private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
+    private final List<Runnable> executor = new ArrayList<>();
+    private final CoupleManager manager =
+            new CoupleManager(repository, template, new BackgroundQueries(executor::add, mock(TaskScheduler.class)));
+
+    @BeforeEach
+    void loadCouples() {
+        new IdManager(registry);
+        when(repository.findAll())
+                .thenReturn(List.of(CoupleRow.builder()
+                        .id(1)
+                        .firstCharacterId(EntityIds.next())
+                        .secondCharacterId(EntityIds.next())
+                        .engagedAt(Instant.EPOCH)
+                        .build()));
+        when(template.insert(any(CoupleRow.class)))
+                .thenAnswer(
+                        call -> call.<CoupleRow>getArgument(0).toBuilder().id(2).build());
+        WorldLoopExtension.runInPass(manager::load);
+    }
+
+    private Player single() {
+        final UUID id = EntityIds.next();
+        final Player player = mock(Player.class);
+        when(player.getObjectId()).thenReturn(registry.handleOf(id));
+        when(player.getCharacterId()).thenReturn(id);
+        return player;
+    }
 
     @Nested
     class GetCouples {
-        @Test
-        void getCouples_shouldReturnACopy_whenCouplesAreLoadedAfterwards() {
-            when(repository.findAll())
-                    .thenReturn(List.of(new CoupleRow(1, 268_435_456, 268_435_457, Instant.EPOCH, null)));
-
-            final List<Couple> actual = WorldLoopExtension.callInPass(() -> {
-                final CoupleManager manager = new CoupleManager(repository);
-                manager.load();
-                final List<Couple> couples = manager.getCouples();
-                manager.load();
-                return couples;
-            });
-
-            assertThat(actual).hasSize(1);
-        }
-
         @Test
         void getCouples_shouldBeReadOnly() {
             final Couple couple = mock(Couple.class);
 
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(
-                            () -> new CoupleManager(repository).getCouples().add(couple)))
+                            () -> manager.getCouples().add(couple)))
                     .isInstanceOf(UnsupportedOperationException.class);
+        }
+    }
+
+    @Nested
+    class CreateCouple {
+        @Test
+        void createCouple_shouldShowTheCouple_onlyOnceItsRowIsStored() {
+            final Player first = single();
+            final Player second = single();
+
+            final int before = WorldLoopExtension.callInPass(() -> {
+                manager.createCouple(first, second);
+                return manager.getCouples().size();
+            });
+            WorldLoopExtension.drain(executor);
+
+            final Integer actual = WorldLoopExtension.callInPass(() -> {
+                final Couple created = manager.getCouple(2);
+                return created == null ? null : created.getPlayer2Id();
+            });
+            assertThat(before).isEqualTo(1);
+            assertThat(actual).isEqualTo(second.getObjectId());
+        }
+
+        @Test
+        void createCouple_shouldRefuseAPartner_whoseEngagementIsBeingStored() {
+            final Player first = single();
+            final Player second = single();
+            final Player rival = single();
+
+            WorldLoopExtension.runInPass(() -> {
+                manager.createCouple(first, second);
+                manager.createCouple(rival, second);
+            });
+            WorldLoopExtension.drain(executor);
+
+            verify(template, times(1)).insert(any(CoupleRow.class));
+            assertThat(WorldLoopExtension.callInPass(manager::getCouples)).hasSize(2);
         }
     }
 }

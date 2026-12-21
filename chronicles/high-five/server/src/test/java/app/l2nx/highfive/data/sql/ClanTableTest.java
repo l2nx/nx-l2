@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
+import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
@@ -94,6 +95,7 @@ class ClanTableTest {
     private final CastleManager castles = mock(CastleManager.class);
     private final FortManager forts = mock(FortManager.class);
     private final CHSiegeManager siegableHalls = mock(CHSiegeManager.class);
+    private final AirShipManager airShips = mock(AirShipManager.class);
     private final ClanHallAuctionManager auctions = mock(ClanHallAuctionManager.class);
     private final SiegeManager castleSieges = mock(SiegeManager.class);
     private final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
@@ -126,6 +128,7 @@ class ClanTableTest {
         bind(CastleManager.class, CastleManager::getInstance, castles);
         bind(FortManager.class, FortManager::getInstance, forts);
         bind(CHSiegeManager.class, CHSiegeManager::getInstance, siegableHalls);
+        bind(AirShipManager.class, AirShipManager::getInstance, airShips);
         bind(ClanHallAuctionManager.class, ClanHallAuctionManager::getInstance, auctions);
         bind(SiegeManager.class, SiegeManager::getInstance, castleSieges);
         bind(FortSiegeManager.class, FortSiegeManager::getInstance, fortSieges);
@@ -148,15 +151,6 @@ class ClanTableTest {
                 .name("Clan" + handle)
                 .leaderCharacterId(EntityIds.next())
                 .build();
-    }
-
-    private void runQueries() {
-        while (!executor.isEmpty()) {
-            final List<Runnable> queued = List.copyOf(executor);
-            executor.clear();
-            queued.forEach(Runnable::run);
-            WorldLoopExtension.runInPass(() -> {});
-        }
     }
 
     @AfterEach
@@ -215,13 +209,20 @@ class ClanTableTest {
         }
 
         @Test
+        void destroyClan_shouldReleaseTheAirshipLicenseOfTheClan() {
+            WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
+
+            verify(airShips).releaseClan(CLAN_ID);
+        }
+
+        @Test
         void destroyClan_shouldRemoveCastleOwnerAndTax_whenClanOwnsCastle() {
             final Castle castle = mock(Castle.class);
             WorldLoopExtension.runInPass(() -> clan.setCastleId(CASTLE));
             when(castles.getCastleByOwner(clan)).thenReturn(castle);
 
             WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             final InOrder order = inOrder(castle, clanRepository);
             order.verify(castle).removeOwner(clan);
@@ -251,7 +252,7 @@ class ClanTableTest {
             when(auctions.getAuction(HALL)).thenReturn(sale);
 
             WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             final InOrder order = inOrder(sale, auctions, clanRepository);
             order.verify(sale).cancelAuction();
@@ -266,7 +267,7 @@ class ClanTableTest {
             when(forts.getFortByOwner(clan)).thenReturn(fort);
 
             WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             final InOrder order = inOrder(fort, clanRepository);
             order.verify(fort).removeOwner();
@@ -282,7 +283,7 @@ class ClanTableTest {
             when(siegableHalls.getConquerableHalls()).thenReturn(Map.of(HALL, hall));
 
             WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             final InOrder order = inOrder(hall, clanRepository);
             order.verify(hall).free();
@@ -298,7 +299,7 @@ class ClanTableTest {
             when(castleSieges.getSieges()).thenReturn(List.of(siege));
 
             WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             final InOrder order = inOrder(castle, siege);
             order.verify(castle).removeOwner(clan);
@@ -314,7 +315,7 @@ class ClanTableTest {
             when(fortSieges.getSieges()).thenReturn(List.of(siege));
 
             WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             final InOrder order = inOrder(fort, siege);
             order.verify(fort).removeOwner();
@@ -330,7 +331,7 @@ class ClanTableTest {
             when(siegableHalls.getConquerableHalls()).thenReturn(Map.of(HALL, hall));
 
             WorldLoopExtension.runInPass(() -> table.destroyClan(CLAN_ID));
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             final InOrder order = inOrder(hall);
             order.verify(hall).free();
@@ -372,7 +373,7 @@ class ClanTableTest {
                 return table.getClanByName("Newcomers") != null;
             });
 
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             assertThat(known).as("in memory before the row is stored").isFalse();
             assertThat(answers).containsExactly(true);
@@ -394,7 +395,7 @@ class ClanTableTest {
                 table.createClan(second, "newcomers", answers::add);
             });
 
-            runQueries();
+            WorldLoopExtension.drain(executor);
             assertThat(answers).containsExactly(false, true);
             verify(template).insert(any(ClanRow.class));
         }
@@ -404,7 +405,7 @@ class ClanTableTest {
             WorldLoopExtension.runInPass(() -> table.createClan(creator, "Newcomers", answers::add));
             world.when(() -> World.getPlayer(CREATOR)).thenReturn(null);
 
-            runQueries();
+            WorldLoopExtension.drain(executor);
 
             assertThat(answers).containsExactly(false);
             assertThat(WorldLoopExtension.callInPass(() -> table.getClanByName("Newcomers")))

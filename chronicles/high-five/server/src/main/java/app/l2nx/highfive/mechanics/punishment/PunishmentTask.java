@@ -31,13 +31,10 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * @author UnAfraid
  */
-@Slf4j
 public class PunishmentTask implements Runnable {
 
     private long id;
@@ -60,6 +57,9 @@ public class PunishmentTask implements Runnable {
 
     @Getter
     private boolean stored;
+
+    // Epoch ms of the end, 0 while active; written by stored(long) when the end preceded the insert.
+    private long endedAt;
 
     private ScheduledFuture<?> task = null;
 
@@ -154,12 +154,7 @@ public class PunishmentTask implements Runnable {
      */
     private void onStart() {
         if (!stored) {
-            try {
-                id = PunishmentManager.getInstance().insert(this);
-                stored = true;
-            } catch (DataAccessException e) {
-                log.warn("Couldn't store punishment task for: {} {}", affect, key, e);
-            }
+            PunishmentManager.getInstance().store(this);
         }
 
         final IPunishmentHandler handler = PunishmentHandler.getInstance().getHandler(type);
@@ -172,17 +167,25 @@ public class PunishmentTask implements Runnable {
      * Remove and deactivate punishment when it ends.
      */
     private void onEnd() {
+        endedAt = ClockBridge.wallMillis();
         if (stored) {
-            try {
-                PunishmentManager.getInstance().updateExpiration(id, ClockBridge.wallMillis());
-            } catch (DataAccessException e) {
-                log.warn("Couldn't update punishment task for: {} {} id: {}", affect, key, id, e);
-            }
+            PunishmentManager.getInstance().updateExpiration(id, endedAt);
         }
 
         final IPunishmentHandler handler = PunishmentHandler.getInstance().getHandler(type);
         if (handler != null) {
             handler.onEnd(this);
+        }
+    }
+
+    /**
+     * On the world loop, once the row of a new punishment is stored.
+     */
+    public void stored(long id) {
+        this.id = id;
+        stored = true;
+        if (endedAt > 0) {
+            PunishmentManager.getInstance().updateExpiration(id, endedAt);
         }
     }
 

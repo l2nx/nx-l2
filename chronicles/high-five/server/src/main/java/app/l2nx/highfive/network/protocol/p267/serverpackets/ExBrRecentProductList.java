@@ -28,33 +28,23 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
 import app.l2nx.highfive.data.xml.PrimeShopData;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.PrimeShopManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * @author Mobius
  */
-@Slf4j
 public class ExBrRecentProductList extends ServerPacket {
     private final List<PrimeShopProductHolder> itemList = new ArrayList<>();
 
-    public ExBrRecentProductList(Player player) {
-        try {
-            for (int productId : PrimeShopManager.getInstance().findPurchasedProductIds(player.getObjectId())) {
-                final PrimeShopProductHolder product =
-                        PrimeShopData.getInstance().getProduct(productId);
-                if ((product != null) && !itemList.contains(product)) {
-                    itemList.add(product);
-                }
+    public ExBrRecentProductList(List<Integer> productIds) {
+        for (int productId : productIds) {
+            final PrimeShopProductHolder product = PrimeShopData.getInstance().getProduct(productId);
+            if ((product != null) && !itemList.contains(product)) {
+                itemList.add(product);
             }
-        } catch (DataAccessException e) {
-            log.warn("Could not restore Item Mall transaction: {}", e.getMessage());
         }
     }
 

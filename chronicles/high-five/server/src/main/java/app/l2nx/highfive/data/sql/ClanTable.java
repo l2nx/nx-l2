@@ -49,6 +49,7 @@ import app.l2nx.highfive.entity.clan.StoredClan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
+import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
@@ -489,6 +490,7 @@ public class ClanTable {
         }
 
         clans.remove(clanId);
+        AirShipManager.getInstance().releaseClan(clanId);
         // The war rows of the clan go with its row; the clans it fought forget the wars too.
         for (Clan other : clans.values()) {
             other.deleteEnemyClan(clanId);

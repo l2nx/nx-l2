@@ -291,11 +291,7 @@ public class Transmog extends Script {
                 itemIds.addAll(bodypartItemIds);
             }
 
-            try {
-                TransmogManager.getInstance().addForAccount(player.getAccountId(), itemIds);
-            } catch (RuntimeException e) {
-                log.warn("Problem with Transmog: {}", e.getMessage());
-            }
+            TransmogManager.getInstance().addForAccount(player.getAccountId(), itemIds);
         }
 
         PLAYER_TRANSMOGS.remove(playerObjectId);

@@ -50,7 +50,7 @@ class AccountVariablesTest {
     @Nested
     class Rows {
         @Test
-        void rows_shouldCarryEveryVariableOfMemory_withAnEmptyValueAsNull() {
+        void rows_shouldCarryEveryVariableOfMemory_withoutAnEmptyValue() {
             final AccountVariables variables = load(Map.of("OLD", "1", "KEPT", "2"));
 
             final List<AccountVariable> actual = WorldLoopExtension.callInPass(() -> {
@@ -60,7 +60,7 @@ class AccountVariablesTest {
                 return variables.rows();
             });
 
-            assertThat(actual).containsExactlyInAnyOrder(row("KEPT", "2"), row("NEW", "3"), row("EMPTY", null));
+            assertThat(actual).containsExactlyInAnyOrder(row("KEPT", "2"), row("NEW", "3"));
         }
 
         private static AccountVariable row(String name, String content) {

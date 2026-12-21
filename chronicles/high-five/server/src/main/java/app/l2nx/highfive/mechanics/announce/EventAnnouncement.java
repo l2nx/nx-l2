@@ -76,18 +76,7 @@ public class EventAnnouncement implements IAnnouncement {
     }
 
     @Override
-    public boolean deleteMe() {
+    public void deleteMe() {
         IdManager.getInstance().releaseId(id);
-        return true;
-    }
-
-    @Override
-    public boolean storeMe() {
-        return true;
-    }
-
-    @Override
-    public boolean updateMe() {
-        throw new UnsupportedOperationException();
     }
 }

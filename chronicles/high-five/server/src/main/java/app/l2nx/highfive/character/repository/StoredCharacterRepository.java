@@ -9,7 +9,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
 import app.l2nx.highfive.repository.character.CharacterHennaRepository;
@@ -90,7 +89,6 @@ public class StoredCharacterRepository {
     private final CharacterRecommendationRepository recommendations;
     private final CharacterSkillSaveRepository skillSaves;
     private final CharacterPremiumRepository characterPremiums;
-    private final AccountPremiumRepository accountPremiums;
     private final AccountVariableRepository accountVariables;
     private final CharacterTransmogRepository transmogs;
     private final CharacterRebirthRepository rebirths;
@@ -173,7 +171,7 @@ public class StoredCharacterRepository {
                         .questStates(quests.findStates(characterId))
                         .questVariables(quests.findVariables(characterId))
                         .recommendation(recommendations.findById(characterId).orElse(null))
-                        .premiumEndsAt(premiumEndsAt(characterId, accountId))
+                        .premiumEndsAt(premiumEndsAt(characterId))
                         .transmogItemIds(transmogItemIds(characterId, accountId))
                         .build())
                 .build();
@@ -211,13 +209,13 @@ public class StoredCharacterRepository {
         return items.stream().filter(item -> wanted.contains(item.location())).toList();
     }
 
-    private Instant premiumEndsAt(UUID characterId, UUID accountId) {
-        if (!PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED) {
+    private Instant premiumEndsAt(UUID characterId) {
+        if (!PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED || PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             return null;
         }
-        return (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM
-                        ? accountPremiums.findEndsAt(accountId)
-                        : characterPremiums.findById(characterId).map(CharacterPremium::endsAt))
+        return characterPremiums
+                .findById(characterId)
+                .map(CharacterPremium::endsAt)
                 .orElse(null);
     }
 

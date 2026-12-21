@@ -327,18 +327,25 @@ public class HomeBoard implements IParseBoardHandler {
                             < (CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays))) {
                 player.sendMessage("Not enough currency!");
             } else {
-                player.destroyItemByItemId(
-                        ItemProcessType.FEE,
-                        CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID,
-                        CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays,
-                        player,
-                        true);
-                PremiumManager.getInstance().addPremiumTime(player.getObjectId(), premiumDays, TimeUnit.DAYS);
-                player.sendMessage("You will now have premium status until "
-                        + PREMIUM_FORMAT.format(Instant.ofEpochMilli(
-                                        PremiumManager.getInstance().getPremiumExpiration(player.getObjectId()))
-                                .atZone(ClockBridge.wallClock().getZone()))
-                        + ".");
+                WorldPartition.writeBehind().move(() -> {
+                    if (player.destroyItemByItemId(
+                            ItemProcessType.FEE,
+                            CommunityBoardConfig.COMMUNITY_PREMIUM_COIN_ID,
+                            CommunityBoardConfig.COMMUNITY_PREMIUM_PRICE_PER_DAY * premiumDays,
+                            player,
+                            true)) {
+                        PremiumManager.getInstance()
+                                .addPremiumTime(
+                                        player.getObjectId(),
+                                        premiumDays,
+                                        TimeUnit.DAYS,
+                                        endsAt -> player.sendMessage("You will now have premium status until "
+                                                + PREMIUM_FORMAT.format(Instant.ofEpochMilli(endsAt)
+                                                        .atZone(ClockBridge.wallClock()
+                                                                .getZone()))
+                                                + "."));
+                    }
+                });
                 if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {
                     PcCafePointsManager.getInstance().run(player);
                 }

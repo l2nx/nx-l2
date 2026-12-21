@@ -27,20 +27,28 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipTeleportList;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.AirshipRepository;
+import app.l2nx.highfive.repository.world.model.AirshipLicense;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -72,9 +80,11 @@ public class AirShipManager {
     private final Int2ObjectMap<AirShipTeleportList> teleports = new Int2ObjectLinkedOpenHashMap<>();
 
     private final AirshipRepository airshipRepository;
+    private final JdbcAggregateOperations template;
 
-    public AirShipManager(AirshipRepository airshipRepository) {
+    public AirShipManager(AirshipRepository airshipRepository, JdbcAggregateOperations template) {
         this.airshipRepository = airshipRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -165,8 +175,6 @@ public class AirShipManager {
         if (info != null) {
             info.set("fuel", ship.getFuel());
         }
-
-        storeInDb(ship.getOwnerId());
     }
 
     public boolean hasAirShipLicense(int ownerId) {
@@ -183,11 +191,15 @@ public class AirShipManager {
         final StatSet info = new StatSet();
         info.set("fuel", 600);
         airShipsInfo.put(ownerId, info);
-        try {
-            airshipRepository.save(ownerId, info.getInt("fuel"));
-        } catch (DataAccessException e) {
-            log.warn("Could not add new airship license: {}", e.getMessage(), e);
-        }
+    }
+
+    /**
+     * Drops the license and the airship of a dissolved clan; a new clan may get the same handle.
+     */
+    public void releaseClan(int clanId) {
+        WorldPartition.assertOwner();
+        airShipsInfo.remove(clanId);
+        airShips.remove(clanId);
     }
 
     public boolean hasAirShip(int ownerId) {
@@ -238,31 +250,37 @@ public class AirShipManager {
         return (all == null) || (index < -1) || (index >= all.getFuel().length) ? 0 : all.getFuel()[index + 1];
     }
 
-    private void loadLicenses() {
-        try {
-            airshipRepository.findAll().forEach((clanId, fuel) -> {
-                final StatSet info = new StatSet();
-                info.set("fuel", fuel);
-                airShipsInfo.put(clanId.intValue(), info);
-            });
-        } catch (DataAccessException e) {
-            log.warn("Could not load airships table: {}", e.getMessage(), e);
-        }
-
-        log.info("Loaded {} private airships", airShipsInfo.size());
+    public List<AirshipLicense> licenseRows() {
+        WorldPartition.assertOwner();
+        final List<AirshipLicense> rows = new ArrayList<>(airShipsInfo.size());
+        airShipsInfo.forEach((clanId, info) -> {
+            final Clan clan = ClanTable.getInstance().getClan(clanId);
+            if (clan != null) {
+                rows.add(new AirshipLicense(clan.getPersistentId(), info.getInt("fuel")));
+            }
+        });
+        return rows;
     }
 
-    private void storeInDb(int ownerId) {
-        final StatSet info = airShipsInfo.get(ownerId);
-        if (info == null) {
-            return;
+    private void loadLicenses() {
+        final List<AirshipLicense> stored = airshipRepository.findAll();
+        for (AirshipLicense license : stored) {
+            final StatSet info = new StatSet();
+            info.set("fuel", license.fuel());
+            airShipsInfo.put(IdManager.getInstance().handleOf(license.clanId()), info);
         }
 
-        try {
-            airshipRepository.save(ownerId, info.getInt("fuel"));
-        } catch (DataAccessException e) {
-            log.warn("Could not update airships table: {}", e.getMessage(), e);
-        }
+        WorldPartition.writeBehind()
+                .register(new AirshipLicensesAggregate(
+                        AggregateIds.named(AirshipLicensesAggregate.TYPE),
+                        List.of(AggregatePart.keyed(
+                                "airships",
+                                stored,
+                                this::licenseRows,
+                                AirshipLicense::clanId,
+                                new TemplatePartWriter<>(template),
+                                airshipRepository::findAll))));
+        log.info("Loaded {} private airships", airShipsInfo.size());
     }
 
     // TODO: callers receive the bean through their constructor (#41).

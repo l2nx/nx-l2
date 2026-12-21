@@ -7,7 +7,6 @@ package app.l2nx.highfive.integration.repository.character;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.character.repository.StoredCharacterRepository;
-import app.l2nx.highfive.repository.account.AccountPremiumRepository;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterHennaRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
@@ -63,7 +62,6 @@ public final class StoredCharacterRepositories {
                 data.repository(CharacterRecommendationRepository.class),
                 data.repository(CharacterSkillSaveRepository.class),
                 data.repository(CharacterPremiumRepository.class),
-                new AccountPremiumRepository(jdbc),
                 data.repository(AccountVariableRepository.class),
                 data.repository(CharacterTransmogRepository.class),
                 data.repository(CharacterRebirthRepository.class),

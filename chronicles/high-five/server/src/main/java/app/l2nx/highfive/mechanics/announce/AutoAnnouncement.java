@@ -63,31 +63,24 @@ public class AutoAnnouncement extends Announcement implements Runnable {
         super(row);
         initial = row.initialDelayMs();
         delay = row.intervalMs();
-        repeat = row.repeat();
+        repeat = row.repeatCount() == null ? -1 : row.repeatCount();
         restartMe();
     }
 
     @Override
-    protected AnnouncementRow toRow() {
+    public AnnouncementRow toRow() {
         return super.toRow().toBuilder()
                 .initialDelayMs(initial)
                 .intervalMs(delay)
-                .repeat(repeat)
+                .repeatCount(repeat == -1 ? null : repeat)
                 .build();
     }
 
     @Override
-    protected boolean isStorable() {
-        return true;
-    }
-
-    @Override
-    public boolean deleteMe() {
+    public void deleteMe() {
         if ((task != null) && !task.isCancelled()) {
             task.cancel(false);
         }
-
-        return super.deleteMe();
     }
 
     public void restartMe() {

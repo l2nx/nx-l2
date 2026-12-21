@@ -158,7 +158,7 @@ public class AdminAnnouncements implements IAdminCommandHandler {
                         }
 
                         // ************************************
-                        final IAnnouncement announce;
+                        final Announcement announce;
                         if ((type == AnnouncementType.AUTO_CRITICAL) || (type == AnnouncementType.AUTO_NORMAL)) {
                             announce =
                                     new AutoAnnouncement(type, content, activeChar.getName(), initDelay, delay, repeat);
@@ -166,9 +166,19 @@ public class AdminAnnouncements implements IAdminCommandHandler {
                             announce = new Announcement(type, content, activeChar.getName());
                         }
 
-                        AnnouncementsTable.getInstance().addAnnouncement(announce);
-                        activeChar.sendSysMessage("Announcement has been successfully added!");
-                        return onCommand("admin_announces list", activeChar);
+                        AnnouncementsTable.getInstance().storeAnnouncement(announce, stored -> {
+                            if (!activeChar.isOnline()) {
+                                return;
+                            }
+
+                            if (stored) {
+                                activeChar.sendSysMessage("Announcement has been successfully added!");
+                                onCommand("admin_announces list", activeChar);
+                            } else {
+                                activeChar.sendSysMessage("Announcement could not be stored!");
+                            }
+                        });
+                        break;
                     }
                     case "edit": {
                         if (!st.hasMoreTokens()) {
@@ -332,7 +342,6 @@ public class AdminAnnouncements implements IAdminCommandHandler {
                             autoAnnounce.setRepeat(repeat);
                         }
 
-                        announce.updateMe();
                         activeChar.sendSysMessage("Announcement has been successfully edited!");
                         return onCommand("admin_announces list", activeChar);
                     }

@@ -319,22 +319,6 @@ class CharacterRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class UpdateAccessLevelByName {
-        @Test
-        void updateAccessLevelByName_shouldWriteLevel_whenNameExists() {
-            final UUID id = insertCharacter();
-
-            assertThat(repository.updateAccessLevelByName(name(id), 100)).isTrue();
-            assertThat(character(id)).containsEntry("access_level", 100);
-        }
-
-        @Test
-        void updateAccessLevelByName_shouldBeFalse_whenNameUnknown() {
-            assertThat(repository.updateAccessLevelByName("nobody", 100)).isFalse();
-        }
-    }
-
-    @Nested
     class UpdatePositionByName {
         @Test
         void updatePositionByName_shouldMoveCharacter() {

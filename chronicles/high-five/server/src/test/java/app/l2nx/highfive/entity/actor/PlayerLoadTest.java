@@ -25,6 +25,7 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -1809,7 +1810,9 @@ class PlayerLoadTest {
         singletons.put(
                 AccountVariablesManager.class,
                 new AccountVariablesManager(
-                        mock(JdbcAggregateOperations.class), mock(AccountVariableRepository.class)));
+                        mock(JdbcAggregateOperations.class),
+                        mock(AccountVariableRepository.class),
+                        mock(BackgroundQueries.class)));
         STATIC_DATA.forEach(type -> singletons.put(type, mock(type)));
         STORES.forEach(type -> stores.put(type, mock(type)));
         singletons.putAll(stores);

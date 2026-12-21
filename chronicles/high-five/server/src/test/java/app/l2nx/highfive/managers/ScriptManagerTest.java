@@ -50,6 +50,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -191,7 +192,8 @@ class ScriptManagerTest {
         @MethodSource("swallowingScripts")
         void reloadAllScripts_shouldFail_whenAScriptSwallowsTheRefusal(Runnable script) {
             Scheduling.swallowing = true;
-            WorldLoopExtension.runInPass(() -> new GlobalVariablesManager(mock(GlobalVariableRepository.class)));
+            WorldLoopExtension.runInPass(() -> new GlobalVariablesManager(
+                    mock(GlobalVariableRepository.class), mock(JdbcAggregateOperations.class)));
 
             final Throwable thrown = catchThrowable(() -> loadAll(script));
 
@@ -202,8 +204,7 @@ class ScriptManagerTest {
             return Stream.of(
                     Named.of("schedule", Scheduling::new),
                     Named.of("handler registration", RegisteringDirectly::new),
-                    Named.of("global variable write", WritingVariable::new),
-                    Named.of("unmarked global variable write", WritingRestoredVariable::new));
+                    Named.of("global variable write", WritingVariable::new));
         }
 
         @Test
@@ -467,15 +468,6 @@ class ScriptManagerTest {
         WritingVariable() {
             try {
                 GlobalVariablesManager.getInstance().set("staged", 1);
-            } catch (IllegalStateException e) {
-            }
-        }
-    }
-
-    static class WritingRestoredVariable extends Script {
-        WritingRestoredVariable() {
-            try {
-                GlobalVariablesManager.getInstance().set("staged", "1", true);
             } catch (IllegalStateException e) {
             }
         }

@@ -40,7 +40,6 @@ import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
@@ -303,9 +302,6 @@ public class Shutdown {
 
         ScriptManager.getInstance().save();
         log.info("Script Manager: Data saved.");
-
-        GlobalVariablesManager.getInstance().storeMe();
-        log.info("Global Variables Manager: Variables saved.");
 
         if (GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
             FishingChampionshipManager.getInstance().shutdown();

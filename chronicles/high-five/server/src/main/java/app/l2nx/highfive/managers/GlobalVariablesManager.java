@@ -27,17 +27,22 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.mechanics.variables.AbstractVariables;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.mechanics.variables.Variables;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
+import app.l2nx.highfive.repository.world.model.GlobalVariable;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
 @SingleWriter
-public class GlobalVariablesManager extends AbstractVariables {
+public class GlobalVariablesManager extends Variables {
     // Plain, not volatile: the context creates the bean before the world loop runs its first pass, and handing work
     // to the loop through its inbox publishes the reference.
     private static GlobalVariablesManager instance;
@@ -45,35 +50,41 @@ public class GlobalVariablesManager extends AbstractVariables {
     public static final String DAILY_TASK_RESET = "DAILY_TASK_RESET";
 
     private final GlobalVariableRepository variableRepository;
+    private final JdbcAggregateOperations template;
 
-    public GlobalVariablesManager(GlobalVariableRepository variableRepository) {
+    public GlobalVariablesManager(GlobalVariableRepository variableRepository, JdbcAggregateOperations template) {
         this.variableRepository = variableRepository;
+        this.template = template;
         instance = this;
     }
 
-    public boolean restoreMe() {
+    public void restoreMe() {
         WorldPartition.assertOwner();
-        try {
-            variableRepository.findAll().forEach((name, value) -> set(name, value, false));
-        } catch (DataAccessException e) {
-            log.warn("Couldn't restore global variables.", e);
-            return false;
-        }
-
-        log.info("Loaded {} variables.", allValues().size());
-        return true;
+        final List<GlobalVariable> stored = variableRepository.findAll();
+        stored.forEach(variable -> load(variable.name(), variable.content()));
+        WorldPartition.writeBehind()
+                .register(new GlobalVariablesAggregate(
+                        AggregateIds.named(GlobalVariablesAggregate.TYPE),
+                        List.of(AggregatePart.keyed(
+                                "global_variables",
+                                stored,
+                                this::rows,
+                                GlobalVariable::name,
+                                new TemplatePartWriter<>(template),
+                                variableRepository::findAll))));
+        log.info("Loaded {} variables.", stored.size());
     }
 
-    public boolean storeMe() {
+    /** A variable whose value is empty has no row. */
+    public List<GlobalVariable> rows() {
         WorldPartition.assertOwner();
-        return saveNow();
-    }
-
-    @Override
-    public void set(String name, String value, boolean markAsChanged) {
-        WorldPartition.assertOwner();
-        ScriptManager.getInstance().checkNotStaging("A global variable write");
-        super.set(name, value, markAsChanged);
+        return allValues().entrySet().stream()
+                .map(variable -> GlobalVariable.builder()
+                        .name(variable.getKey())
+                        .content(contentOf(variable.getValue()))
+                        .build())
+                .filter(variable -> variable.content() != null)
+                .toList();
     }
 
     @Override
@@ -86,28 +97,6 @@ public class GlobalVariablesManager extends AbstractVariables {
     protected void delete(String name) {
         ScriptManager.getInstance().checkNotStaging("A global variable write");
         super.delete(name);
-    }
-
-    @Override
-    protected void persist() {
-        variableRepository.replaceAll(allValues());
-    }
-
-    @Override
-    protected String variablesKey() {
-        return "global";
-    }
-
-    public boolean deleteMe() {
-        WorldPartition.assertOwner();
-        try {
-            variableRepository.deleteAll();
-        } catch (DataAccessException e) {
-            log.warn("Couldn't delete global variables to database.", e);
-            return false;
-        }
-
-        return true;
     }
 
     // TODO: callers receive the bean through their constructor (#41).

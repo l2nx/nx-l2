@@ -24,11 +24,17 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.announce.Announcement;
 import app.l2nx.highfive.mechanics.announce.AnnouncementType;
 import app.l2nx.highfive.mechanics.announce.AutoAnnouncement;
+import app.l2nx.highfive.mechanics.announce.EventAnnouncement;
 import app.l2nx.highfive.mechanics.announce.IAnnouncement;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -37,71 +43,68 @@ import app.l2nx.highfive.repository.world.model.AnnouncementRow;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
- * Loads announcements from database.
  * @author UnAfraid
  */
 @Slf4j
 @Component
 @SingleWriter
 public class AnnouncementsTable {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(AnnouncementsAggregate.TYPE);
+
     private static AnnouncementsTable instance;
 
     private final Int2ObjectMap<IAnnouncement> announcements = new Int2ObjectRBTreeMap<>();
+    private AggregatePart<Integer, AnnouncementRow> part;
 
     private final AnnouncementRepository announcementRepository;
+    private final JdbcAggregateOperations template;
+    private final BackgroundQueries queries;
 
-    public AnnouncementsTable(AnnouncementRepository announcementRepository) {
+    public AnnouncementsTable(
+            AnnouncementRepository announcementRepository,
+            JdbcAggregateOperations template,
+            BackgroundQueries queries) {
         this.announcementRepository = announcementRepository;
+        this.template = template;
+        this.queries = queries;
         instance = this;
     }
 
     public void load() {
         WorldPartition.assertOwner();
-        announcements.clear();
-        try {
-            for (AnnouncementRow row : announcementRepository.findAll()) {
-                final Announcement announce;
-                switch (row.type()) {
-                    case NORMAL:
-                    case CRITICAL: {
-                        announce = new Announcement(row);
-                        break;
-                    }
-                    case AUTO_NORMAL:
-                    case AUTO_CRITICAL: {
-                        announce = new AutoAnnouncement(row);
-                        break;
-                    }
-                    default: {
-                        continue;
-                    }
-                }
-
-                announcements.put(announce.getId(), announce);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Failed loading announcements:", e);
+        final List<AnnouncementRow> stored = announcementRepository.findAll();
+        for (AnnouncementRow row : stored) {
+            final Announcement announce = switch (row.announcementType()) {
+                case AUTO_NORMAL, AUTO_CRITICAL -> new AutoAnnouncement(row);
+                case NORMAL, CRITICAL, EVENT -> new Announcement(row);
+            };
+            announcements.put(announce.getId(), announce);
         }
+
+        part = AggregatePart.keyed(
+                "announcements",
+                stored,
+                this::rows,
+                AnnouncementRow::id,
+                new TemplatePartWriter<>(template),
+                announcementRepository::findAll);
+        WorldPartition.writeBehind().register(new AnnouncementsAggregate(AGGREGATE_ID, List.of(part)));
     }
 
-    public int insert(AnnouncementRow announcement) {
+    public List<AnnouncementRow> rows() {
         WorldPartition.assertOwner();
-        return announcementRepository.insert(announcement);
-    }
-
-    public void update(AnnouncementRow announcement) {
-        WorldPartition.assertOwner();
-        announcementRepository.update(announcement);
-    }
-
-    public void delete(int id) {
-        WorldPartition.assertOwner();
-        announcementRepository.delete(id);
+        return announcements.values().stream()
+                .filter(Announcement.class::isInstance)
+                .map(announce -> ((Announcement) announce).toRow())
+                .toList();
     }
 
     /**
@@ -132,26 +135,55 @@ public class AnnouncementsTable {
         }
     }
 
-    /**
-     * Adds announcement
-     * @param announce
-     */
-    public void addAnnouncement(IAnnouncement announce) {
+    public void addAnnouncement(EventAnnouncement announce) {
         WorldPartition.assertOwner();
-        if (announce.storeMe()) {
-            announcements.put(announce.getId(), announce);
-        }
+        announcements.put(announce.getId(), announce);
+    }
+
+    /**
+     * The id comes from the database, so the announcement enters memory once its row is inserted under the aggregate's
+     * in-flight mark: no save runs meanwhile and the next finds the row saved.
+     *
+     * @param stored on the world loop: whether the announcement was stored and shows in the table
+     */
+    public void storeAnnouncement(Announcement announce, Consumer<Boolean> stored) {
+        WorldPartition.assertOwner();
+        final AnnouncementRow row = announce.toRow();
+        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+        inFlight.whenIdle(AGGREGATE_ID, () -> {
+            inFlight.tryBegin(AGGREGATE_ID);
+            queries.run(
+                    () -> template.insert(row),
+                    WorldPartition::offer,
+                    inserted -> {
+                        part.committedElsewhere(Map.of(inserted.id(), inserted), List.of());
+                        announce.setId(inserted.id());
+                        announcements.put(inserted.id(), announce);
+                        inFlight.end(AGGREGATE_ID);
+                        stored.accept(true);
+                    },
+                    failure -> {
+                        log.error("Announcement of type {} not stored", announce.getType(), failure);
+                        announce.deleteMe();
+                        inFlight.end(AGGREGATE_ID);
+                        stored.accept(false);
+                    });
+        });
     }
 
     /**
      * Removes announcement by id
      * @param id
-     * @return {@code true} if announcement exists and was deleted successfully, {@code false} otherwise.
      */
     public boolean deleteAnnouncement(int id) {
         WorldPartition.assertOwner();
         final IAnnouncement announce = announcements.remove(id);
-        return (announce != null) && announce.deleteMe();
+        if (announce == null) {
+            return false;
+        }
+
+        announce.deleteMe();
+        return true;
     }
 
     /**

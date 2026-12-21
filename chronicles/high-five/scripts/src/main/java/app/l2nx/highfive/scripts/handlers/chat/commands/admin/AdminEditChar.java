@@ -733,8 +733,10 @@ public class AdminEditChar implements IAdminCommandHandler {
         final Player player = World.getPlayer(playerName);
         if (player == null) {
             final boolean found = createPenalty
-                    ? AdminCharacterManager.getInstance().clearClanCreatePenalty(playerName)
-                    : AdminCharacterManager.getInstance().clearClanJoinPenalty(playerName);
+                    ? AdminCharacterManager.getInstance()
+                            .clearClanCreatePenalty(playerName, loaded -> loaded.setClanCreateExpiryTime(0))
+                    : AdminCharacterManager.getInstance()
+                            .clearClanJoinPenalty(playerName, loaded -> loaded.setClanJoinExpiryTime(0));
             if (!found) {
                 activeChar.sendSysMessage("Character not found: " + playerName);
                 return;

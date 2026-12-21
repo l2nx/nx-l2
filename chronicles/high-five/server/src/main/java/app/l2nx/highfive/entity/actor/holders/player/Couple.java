@@ -27,21 +27,21 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CoupleManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.model.CoupleRow;
+import java.time.Instant;
 import java.util.Calendar;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import java.util.UUID;
 
 /**
  * @author evill33t
  */
-@Slf4j
 @SingleWriter
 public class Couple {
     private final long id;
+    private final UUID firstCharacterId;
+    private final UUID secondCharacterId;
     private final int player1Id;
     private final int player2Id;
     private boolean maried;
@@ -52,8 +52,10 @@ public class Couple {
 
     public Couple(CoupleRow row) {
         id = row.id();
-        player1Id = row.firstObjectId();
-        player2Id = row.secondObjectId();
+        firstCharacterId = row.firstCharacterId();
+        secondCharacterId = row.secondCharacterId();
+        player1Id = IdManager.getInstance().handleOf(firstCharacterId);
+        player2Id = IdManager.getInstance().handleOf(secondCharacterId);
         maried = row.marriedAt() != null;
         affiancedDate = ClockBridge.calendar();
         affiancedDate.setTimeInMillis(epochMillisOrZero(row.engagedAt()));
@@ -61,18 +63,15 @@ public class Couple {
         weddingDate.setTimeInMillis(epochMillisOrZero(maried ? row.marriedAt() : row.engagedAt()));
     }
 
-    public Couple(Player player1, Player player2) {
-        final long currentTime = ClockBridge.wallMillis();
-        player1Id = player1.getObjectId();
-        player2Id = player2.getObjectId();
-
-        affiancedDate = ClockBridge.calendar();
-        affiancedDate.setTimeInMillis(currentTime);
-
-        weddingDate = ClockBridge.calendar();
-        weddingDate.setTimeInMillis(currentTime);
-
-        id = CoupleManager.getInstance().insert(player1Id, player2Id, currentTime);
+    public CoupleRow row() {
+        WorldPartition.assertOwner();
+        return CoupleRow.builder()
+                .id(id)
+                .firstCharacterId(firstCharacterId)
+                .secondCharacterId(secondCharacterId)
+                .engagedAt(Instant.ofEpochMilli(affiancedDate.getTimeInMillis()))
+                .marriedAt(maried ? Instant.ofEpochMilli(weddingDate.getTimeInMillis()) : null)
+                .build();
     }
 
     public long getId() {
@@ -104,23 +103,8 @@ public class Couple {
 
     public void marry() {
         WorldPartition.assertOwner();
-        final Calendar marriedAt = ClockBridge.calendar();
-        try {
-            CoupleManager.getInstance().updateMarried(id, marriedAt.getTimeInMillis());
-            weddingDate = marriedAt;
-            maried = true;
-        } catch (DataAccessException e) {
-            log.error("Could not marry: {}", e.getMessage(), e);
-        }
-    }
-
-    public void divorce() {
-        WorldPartition.assertOwner();
-        try {
-            CoupleManager.getInstance().delete(id);
-        } catch (DataAccessException e) {
-            log.error("Exception: Couple.divorce(): {}", e.getMessage(), e);
-        }
+        weddingDate = ClockBridge.calendar();
+        maried = true;
     }
 
     public boolean getMaried() {

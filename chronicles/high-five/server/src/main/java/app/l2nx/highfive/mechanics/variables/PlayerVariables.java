@@ -64,6 +64,8 @@ public class PlayerVariables extends Variables {
                         .id(new CharacterVariable.Key(characterId, variable.getKey()))
                         .content(contentOf(variable.getValue()))
                         .build())
+                // An empty value has no row: the column refuses an empty string.
+                .filter(variable -> variable.content() != null)
                 .toList();
     }
 }

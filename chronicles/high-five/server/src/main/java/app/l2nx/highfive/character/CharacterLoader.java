@@ -6,6 +6,7 @@ package app.l2nx.highfive.character;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.highfive.character.repository.CharacterParts;
@@ -74,14 +75,17 @@ public class CharacterLoader {
         final UUID accountId = client.getAccountId();
         WorldPartition.loadedGameAccounts().pin(accountId);
         try {
-            WorldPartition.inFlightAggregates()
-                    .whenIdle(
+            // Rows of the account written off the loop (transmog unlocks) hold its mark: the read starts after them.
+            final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+            inFlight.whenIdle(
+                    accountId,
+                    () -> inFlight.whenIdle(
                             characterId,
                             () -> queries.run(
                                     () -> readAndMarkOnline(characterId),
                                     WorldPartition::offer,
                                     stored -> built(characterId, accountId, client, stored, onBuilt),
-                                    failure -> failed(characterId, accountId, client, failure)));
+                                    failure -> failed(characterId, accountId, client, failure))));
         } catch (RuntimeException e) {
             loadEnded(characterId, accountId);
             throw e;

@@ -43,7 +43,7 @@ public class Premium implements IVoicedCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar, String target) {
         if (command.startsWith("premium") && PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED) {
-            final long endDate = PremiumManager.getInstance().getPremiumExpiration(activeChar.getObjectId());
+            final long endDate = PremiumManager.getInstance().getPremiumExpiration(activeChar);
             final NpcHtmlMessage msg = new NpcHtmlMessage(5);
             final StringBuilder html = new StringBuilder();
             final String entityType = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM ? "Account" : "Player";

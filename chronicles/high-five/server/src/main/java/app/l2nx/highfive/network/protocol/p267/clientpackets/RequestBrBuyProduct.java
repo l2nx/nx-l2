@@ -37,13 +37,10 @@ import app.l2nx.highfive.managers.PrimeShopManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrBuyProduct;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrGamePoint;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * @author Mobius
  */
-@Slf4j
 public class RequestBrBuyProduct extends ClientPacket {
     private int productId;
     private int count;
@@ -122,11 +119,6 @@ public class RequestBrBuyProduct extends ClientPacket {
         player.sendPacket(new ExBrBuyProduct(ExBrBuyProduct.RESULT_OK));
         player.broadcastUserInfo();
 
-        // Save transaction info at SQL table prime_shop_transactions
-        try {
-            PrimeShopManager.getInstance().recordPurchase(player.getObjectId(), product.getProductId(), count);
-        } catch (DataAccessException e) {
-            log.warn("Could not save Item Mall transaction: {}", e.getMessage());
-        }
+        PrimeShopManager.getInstance().recordPurchase(player.getObjectId(), product.getProductId(), count);
     }
 }

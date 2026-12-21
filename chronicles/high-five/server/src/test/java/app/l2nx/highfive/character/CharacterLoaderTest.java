@@ -310,6 +310,23 @@ class CharacterLoaderTest {
         }
 
         @Test
+        void load_shouldStartTheRead_afterTheAccountWriteInFlight() {
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.inFlightAggregates().tryBegin(accountId);
+                loader.load(characterId, client, built::add);
+            });
+            assertThat(executor)
+                    .as("no read while a write of the account's rows is in flight")
+                    .isEmpty();
+
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().end(accountId));
+            runExecutor();
+
+            verify(rows).find(characterId);
+        }
+
+        @Test
         void load_shouldRunAWaitingSelection_afterTheBuiltPlayerReachedItsSession() {
             final List<String> order = new ArrayList<>();
             try (MockedStatic<Player> players = mockStatic(Player.class)) {

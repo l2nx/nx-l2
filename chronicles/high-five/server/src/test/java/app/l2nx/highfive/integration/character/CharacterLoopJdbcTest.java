@@ -249,7 +249,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 registry,
                 worldMail,
                 queries);
-        new PlayerPersistenceManager(
+        final PlayerPersistenceManager persistence = new PlayerPersistenceManager(
                 characterRows,
                 data.repository(CharacterSkillSaveRepository.class),
                 data.repository(CharacterInstanceTimeRepository.class),
@@ -263,11 +263,16 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         new CharacterRelationsManager(data.repository(CharacterRelationRepository.class), characterRows, queries);
         new RebirthManager();
         new PremiumManager(
-                new AccountPremiumRepository(jdbc), data.repository(CharacterPremiumRepository.class), characterRows);
+                data.repository(AccountPremiumRepository.class),
+                data.repository(CharacterPremiumRepository.class),
+                characterRows,
+                data.template(),
+                queries,
+                persistence);
         new SevenSigns(
                 new SevenSignsParticipantRepository(jdbc, jdbcTemplate, registry),
                 new SevenSignsStatusRepository(jdbc));
-        new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class));
+        new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class), queries);
         bindStaticData();
         inventoryMaximum = PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF;
         baseSubclassLevel = PlayerConfig.BASE_SUBCLASS_LEVEL;
@@ -330,7 +335,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final Player player = login(storedCharacter());
 
         flow.accept(this, player);
-        settle();
+        WorldLoopExtension.settle(executor);
         logout(player);
 
         assertThat(onlineStatus(player)).as("online status after the logout").isEqualTo("OFFLINE");
@@ -405,7 +410,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final Player friend = login(storedCharacter());
         WorldLoopExtension.runInPass(
                 () -> CharacterRelationsManager.getInstance().addFriendship(player, friend));
-        settle();
+        WorldLoopExtension.settle(executor);
         logout(friend);
     }
 
@@ -413,7 +418,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final Player friend = offlineFriend(player);
         WorldLoopExtension.runInPass(() ->
                 CharacterRelationsManager.getInstance().removeFriendship(player, friend.getObjectId(), notified -> {}));
-        settle();
+        WorldLoopExtension.settle(executor);
 
         assertThat(relations(WorldLoopExtension.callInPass(friend::getCharacterId)))
                 .as("relations of the offline friend")
@@ -429,7 +434,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                     new FriendListExtended(player, stored);
                     answers.add(stored);
                 }));
-        settle();
+        WorldLoopExtension.settle(executor);
 
         assertThat(answers)
                 .singleElement()
@@ -444,14 +449,14 @@ class CharacterLoopJdbcTest extends RepositoryTest {
             BlockList.sendListToOwner(player);
             BlockList.removeFromBlockList(player, target.getObjectId());
         });
-        settle();
+        WorldLoopExtension.settle(executor);
     }
 
     private Player offlineFriend(Player player) {
         final Player friend = login(storedCharacter());
         WorldLoopExtension.runInPass(
                 () -> CharacterRelationsManager.getInstance().addFriendship(player, friend));
-        settle();
+        WorldLoopExtension.settle(executor);
         logout(friend);
         return friend;
     }
@@ -553,7 +558,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
             World.addObject(player);
             built[0] = player;
         }));
-        settle();
+        WorldLoopExtension.settle(executor);
         assertThat(built[0]).as("player of %s", characterId).isNotNull();
         loggedIn.add(built[0]);
         return built[0];
@@ -561,7 +566,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
 
     private void logout(Player player) {
         WorldLoopExtension.runInPass(() -> Disconnection.of(player).storeAndDelete());
-        settle();
+        WorldLoopExtension.settle(executor);
     }
 
     // The task executor runs its tasks in parallel, so a task submitted later may overtake an earlier one.
@@ -582,17 +587,6 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     private CharacterSlots slots() {
         return new CharacterSlots(
                 characterRows, data.repository(CharacterSubclassRepository.class), itemRows, registry);
-    }
-
-    // Executor tasks run on the test thread, off the loop, as the task executor's threads would.
-    private void settle() {
-        WorldLoopExtension.passAfter(Duration.ZERO);
-        while (!executor.isEmpty()) {
-            while (!executor.isEmpty()) {
-                executor.poll().run();
-            }
-            WorldLoopExtension.passAfter(Duration.ZERO);
-        }
     }
 
     private GameClient client(UUID characterId) {

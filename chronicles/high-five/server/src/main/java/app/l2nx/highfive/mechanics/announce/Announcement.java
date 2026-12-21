@@ -23,20 +23,17 @@
  */
 package app.l2nx.highfive.mechanics.announce;
 
-import app.l2nx.highfive.data.sql.AnnouncementsTable;
 import app.l2nx.highfive.repository.world.model.AnnouncementRow;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * @author UnAfraid
  */
-@Slf4j
 public class Announcement implements IAnnouncement {
 
     @Getter
+    @Setter
     protected int id;
 
     @Getter
@@ -59,31 +56,18 @@ public class Announcement implements IAnnouncement {
 
     public Announcement(AnnouncementRow row) {
         id = row.id();
-        type = row.type();
+        type = row.announcementType();
         content = row.content();
         author = row.author();
     }
 
-    protected AnnouncementRow toRow() {
+    public AnnouncementRow toRow() {
         return AnnouncementRow.builder()
                 .id(id)
-                .type(type)
+                .announcementType(type)
                 .content(content)
                 .author(author)
-                .repeat(-1)
                 .build();
-    }
-
-    /**
-     * A plain announcement has no schedule, so it cannot be stored with an {@code AUTO_*} type.
-     */
-    protected boolean isStorable() {
-        if ((type == AnnouncementType.AUTO_NORMAL) || (type == AnnouncementType.AUTO_CRITICAL)) {
-            log.warn("Announcement {} has the type {} but no schedule; it is not stored.", id, type);
-            return false;
-        }
-
-        return true;
     }
 
     @Override
@@ -92,46 +76,5 @@ public class Announcement implements IAnnouncement {
     }
 
     @Override
-    public boolean storeMe() {
-        if (!isStorable()) {
-            return false;
-        }
-
-        try {
-            id = AnnouncementsTable.getInstance().insert(toRow());
-        } catch (DataAccessException e) {
-            log.warn("Couldn't store announcement: ", e);
-            return false;
-        }
-
-        return true;
-    }
-
-    @Override
-    public boolean updateMe() {
-        if (!isStorable()) {
-            return false;
-        }
-
-        try {
-            AnnouncementsTable.getInstance().update(toRow());
-        } catch (DataAccessException e) {
-            log.warn("Couldn't store announcement: ", e);
-            return false;
-        }
-
-        return true;
-    }
-
-    @Override
-    public boolean deleteMe() {
-        try {
-            AnnouncementsTable.getInstance().delete(id);
-        } catch (DataAccessException e) {
-            log.warn("Couldn't remove announcement: ", e);
-            return false;
-        }
-
-        return true;
-    }
+    public void deleteMe() {}
 }

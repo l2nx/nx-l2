@@ -400,7 +400,8 @@ public class AdminTeleport implements IAdminCommandHandler {
         final int x = destination.getX();
         final int y = destination.getY();
         final int z = destination.getZ();
-        final boolean moved = AdminCharacterManager.getInstance().moveCharacter(name, x, y, z);
+        final boolean moved = AdminCharacterManager.getInstance()
+                .moveCharacter(name, x, y, z, player -> teleportCharacter(player, destination, gm));
         if (gm == null) {
             return;
         }

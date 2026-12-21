@@ -97,7 +97,8 @@ public class AdminChangeAccessLevel implements IAdminCommandHandler {
             return;
         }
 
-        if (CharacterAccessTable.getInstance().setAccessLevel(name, lvl)) {
+        if (CharacterAccessTable.getInstance()
+                .setAccessLevel(name, lvl, player -> onlineChange(activeChar, player, lvl))) {
             activeChar.sendSysMessage("Character's access level is now set to " + lvl);
         } else {
             activeChar.sendSysMessage("Character not found or access level unaltered.");

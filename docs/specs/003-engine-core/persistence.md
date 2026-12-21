@@ -368,11 +368,30 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   - **Memory now carries what the old SQL did beside it:** the old immediate writes changed rows memory never saw (the
     first castle freed by a second win, the fort contract reset on an owner change, territory registrations at the
     war's end, Rainbow Springs decree counts); those changes are made in memory, which the save then writes.
+  - **World managers** (E4 group G4) are one aggregate each for all their rows: global variables, airship licenses,
+    couples, announcements. A row whose key the database generates (a couple, an announcement) is inserted by
+    `BackgroundQueries` under the aggregate's in-flight mark and enters memory once stored, as a crest does; the two
+    players of a wedding are held meanwhile. A variable with an empty value has no row, since the column refuses an
+    empty string. A dissolved clan's airship license leaves memory with the clan, whose handle a new clan may get.
+  - **Account premiums** (account-wide mode) are one aggregate per account that has one, held in memory: a premium is
+    granted or read while its account is not loaded, and a background write would race the account's load. In the
+    per-character mode a premium is a character's row (`applyToCharacter`).
+  - **Punishments** stay rows written by `BackgroundQueries`, though memory holds the active ones: the insert returns
+    the `bigint` key the later end-time update needs, so the update waits for it, and ended punishments stay in the
+    table, which an aggregate's diff would delete. The holders are filled at once, so the IP ban check at connection
+    accept, which reads them off the loop, sees a new ban as before
+    ([#241](https://github.com/l2nx/nx-l2/issues/241)).
+  - **The secondary password** of the lobby is written off the loop while the session takes no input, so two writes
+    of one account's variable never overlap, and the client gets its answer once the write is stored.
 - **Rows memory never holds are written by `BackgroundQueries`.** An append-only row (a hero diary entry, an olympiad
-  fight, petition feedback, a prime shop purchase) is a new key that nothing updates, so the order of its write
+  fight, petition feedback, a prime shop purchase, a transmog unlock) is a new key that nothing updates, so the order of its write
   against other writes does not matter; a failure is logged, as the synchronous write logged it. Holding them in an
   aggregate would keep every row ever written in memory. Bulk set-based writes over rows no aggregate holds (the
   weekly raid point reset, the olympiad period's hero item purge) go the same way.
+  An append-only write a later read must see holds an in-flight mark until it is stored, and that read waits for
+  the mark: the recent products of a character wait for its purchases (a mark per character's purchases, so they
+  never hold the character itself), and a character load waits for the transmog unlocks of its account (the
+  account's mark).
 - **A loaded character's rows are changed in memory, an absent character's by `BackgroundQueries` inside the
   in-flight registry** (§3.1): `PlayerPersistenceManager.applyToCharacter` waits until the character is settled
   (§6), applies the change in memory when it is in the world, and otherwise begins the character's in-flight mark,

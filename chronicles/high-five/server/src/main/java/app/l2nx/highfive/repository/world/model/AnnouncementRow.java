@@ -6,19 +6,21 @@ package app.l2nx.highfive.repository.world.model;
 
 import app.l2nx.highfive.mechanics.announce.AnnouncementType;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Initial delay, interval and repeat apply to the {@code AUTO_*} types only and read {@code 0}, {@code 0}, {@code -1}
- * for the others.
+ * The schedule applies to the {@code AUTO_*} types only and is {@code null} for the others.
  *
- * @param repeat broadcasts left, {@code -1} for forever
+ * @param repeatCount broadcasts left, {@code null} for forever
  */
+@Table("announcements")
 @Builder(toBuilder = true)
 public record AnnouncementRow(
-        int id,
-        AnnouncementType type,
-        String content,
+        @Id int id,
+        AnnouncementType announcementType,
+        Long initialDelayMs,
+        Long intervalMs,
+        Integer repeatCount,
         String author,
-        long initialDelayMs,
-        long intervalMs,
-        int repeat) {}
+        String content) {}

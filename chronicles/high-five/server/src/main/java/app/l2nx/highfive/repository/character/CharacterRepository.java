@@ -85,7 +85,6 @@ public class CharacterRepository {
     private static final String DELETE_CHARACTER = "DELETE FROM characters WHERE id = ?";
     private static final String UPDATE_KARMA = "UPDATE characters SET karma = ?, pk_kills = ? WHERE id = ?";
     private static final String UPDATE_ACCESS_LEVEL = "UPDATE characters SET access_level = ? WHERE id = ?";
-    private static final String UPDATE_ACCESS_LEVEL_BY_NAME = "UPDATE characters SET access_level = ? WHERE name = ?";
     private static final String UPDATE_POSITION_BY_NAME = "UPDATE characters SET x = ?, y = ?, z = ? WHERE name = ?";
     private static final String CLEAR_CLAN_JOIN_PENALTY_BY_NAME =
             "UPDATE characters SET clan_join_penalty_ends_at = NULL WHERE name = ?";
@@ -334,15 +333,6 @@ public class CharacterRepository {
                         .param(accessLevel)
                         .param(id)
                         .update());
-    }
-
-    public boolean updateAccessLevelByName(String name, int accessLevel) {
-        return jdbcClient
-                        .sql(UPDATE_ACCESS_LEVEL_BY_NAME)
-                        .param(accessLevel)
-                        .param(name)
-                        .update()
-                > 0;
     }
 
     public boolean updatePositionByName(String name, int x, int y, int z) {

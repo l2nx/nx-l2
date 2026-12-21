@@ -29,9 +29,10 @@ package app.l2nx.highfive.managers;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.PunishmentHolder;
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.tasks.player.IllegalPlayerActionTask;
@@ -39,16 +40,16 @@ import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.world.PunishmentRepository;
 import app.l2nx.highfive.repository.world.model.Punishment;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -64,23 +65,30 @@ import org.springframework.stereotype.Component;
 public class PunishmentManager {
     private static volatile PunishmentManager instance;
 
-    private final Map<PunishmentAffect, PunishmentHolder> tasks = new ConcurrentHashMap<>();
+    // Filled once here and never changed: the IP ban check at connection accept reads it off the loop.
+    private final Map<PunishmentAffect, PunishmentHolder> tasks = new EnumMap<>(PunishmentAffect.class);
 
     private final PunishmentRepository punishmentRepository;
     private final CharacterRepository characterRepository;
+    private final CharacterAccessTable characterAccess;
+    private final BackgroundQueries queries;
 
-    public PunishmentManager(PunishmentRepository punishmentRepository, CharacterRepository characterRepository) {
+    public PunishmentManager(
+            PunishmentRepository punishmentRepository,
+            CharacterRepository characterRepository,
+            CharacterAccessTable characterAccess,
+            BackgroundQueries queries) {
         this.punishmentRepository = punishmentRepository;
         this.characterRepository = characterRepository;
+        this.characterAccess = characterAccess;
+        this.queries = queries;
+        for (PunishmentAffect affect : PunishmentAffect.values()) {
+            tasks.put(affect, new PunishmentHolder());
+        }
         instance = this;
     }
 
     public void load() {
-        // Initiate task holders.
-        for (PunishmentAffect affect : PunishmentAffect.values()) {
-            tasks.put(affect, new PunishmentHolder());
-        }
-
         int initiated = 0;
         int expired = 0;
 
@@ -133,10 +141,10 @@ public class PunishmentManager {
         };
     }
 
-    public long insert(PunishmentTask task) {
+    public void store(PunishmentTask task) {
         final Object key = task.getKey();
         final PunishmentAffect affect = task.getAffect();
-        return punishmentRepository.insert(Punishment.builder()
+        final Punishment row = Punishment.builder()
                 .affect(affect)
                 .accountId(affect == PunishmentAffect.ACCOUNT ? (UUID) key : null)
                 .characterId(affect == PunishmentAffect.CHARACTER ? (Integer) key : null)
@@ -146,18 +154,30 @@ public class PunishmentManager {
                 .expiration(instantOrNull(task.getExpirationTime()))
                 .reason(task.getReason())
                 .punishedBy(task.getPunishedBy())
-                .build());
+                .build();
+        queries.run(
+                () -> punishmentRepository.insert(row),
+                WorldPartition::offer,
+                task::stored,
+                failure -> log.warn("Couldn't store punishment task for: {} {}", affect, key, failure));
     }
 
     /**
      * @param expiration epoch milliseconds, the time the punishment ended
      */
     public void updateExpiration(long id, long expiration) {
-        punishmentRepository.updateExpiration(id, instantOrNull(expiration));
+        queries.run(
+                () -> {
+                    punishmentRepository.updateExpiration(id, instantOrNull(expiration));
+                    return id;
+                },
+                WorldPartition::offer,
+                updated -> {},
+                failure -> log.warn("Couldn't update punishment task id: {}", id, failure));
     }
 
-    public Optional<UUID> findAccountId(int objectId) {
-        return characterRepository.findAccountId(objectId);
+    public void findAccountId(int objectId, Consumer<Optional<UUID>> found) {
+        queries.run(() -> characterRepository.findAccountId(objectId), WorldPartition::offer, found);
     }
 
     public void startPunishment(PunishmentTask task) {
@@ -201,18 +221,7 @@ public class PunishmentManager {
     }
 
     private void changeCharAccessLevel(int objectId, int lvl) {
-        OfflineRows.whenSettled(objectId, () -> {
-            final Player player = World.getPlayer(objectId);
-            if (player != null) {
-                player.setAccessLevel(lvl);
-                return;
-            }
-            try {
-                characterRepository.updateAccessLevel(objectId, lvl);
-            } catch (DataAccessException e) {
-                log.warn("Error updating access level for character: {}. {}", objectId, e.getMessage());
-            }
-        });
+        characterAccess.setAccessLevel(objectId, lvl, player -> player.setAccessLevel(lvl));
     }
 
     public boolean hasPunishment(Object key, PunishmentAffect affect, PunishmentType type) {

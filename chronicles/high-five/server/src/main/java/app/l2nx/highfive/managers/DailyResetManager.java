@@ -141,8 +141,6 @@ public class DailyResetManager {
     }
 
     private void onSave() {
-        GlobalVariablesManager.getInstance().storeMe();
-
         if (Olympiad.getInstance().inCompPeriod()) {
             Olympiad.getInstance().saveOlympiadStatus();
             log.info("Olympiad System: Data updated.");

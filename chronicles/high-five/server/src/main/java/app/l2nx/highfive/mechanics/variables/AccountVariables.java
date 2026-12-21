@@ -61,6 +61,8 @@ public class AccountVariables extends Variables {
                         .id(new AccountVariable.Key(accountId, variable.getKey()))
                         .content(contentOf(variable.getValue()))
                         .build())
+                // An empty value has no row: the column refuses an empty string.
+                .filter(variable -> variable.content() != null)
                 .toList();
     }
 }

@@ -39,9 +39,5 @@ public interface IAnnouncement {
 
     void setAuthor(String author);
 
-    boolean storeMe();
-
-    boolean updateMe();
-
-    boolean deleteMe();
+    void deleteMe();
 }

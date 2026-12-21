@@ -52,6 +52,7 @@ public class SecondaryPasswordAuth {
 
     private String password;
     private int wrongAttempts;
+    private int writesInFlight;
 
     @Getter
     private boolean authed;
@@ -84,69 +85,81 @@ public class SecondaryPasswordAuth {
         }
     }
 
-    public boolean savePassword(String value) {
+    /**
+     * @param saved on the world loop once the password is stored
+     */
+    public void savePassword(String value, Runnable saved) {
         if (passwordExist()) {
             log.warn("[SecondaryPasswordAuth]{} forced savePassword", activeClient.getAccountName());
             Disconnection.of(activeClient).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
-            return false;
+            return;
         }
 
         if (!validatePassword(value)) {
             activeClient.sendPacket(new Ex2ndPasswordAck(Ex2ndPasswordAck.WRONG_PATTERN));
-            return false;
+            return;
         }
 
         final String password = cryptPassword(value);
-        try {
-            AccountVariablesManager.getInstance().insertVariable(activeClient.getAccountId(), VAR_PWD, password);
-        } catch (DataAccessException e) {
-            log.error("Error while writing password.", e);
-            return false;
-        }
-
-        this.password = password;
-        return true;
+        beginWrite();
+        AccountVariablesManager.getInstance()
+                .insertVariable(activeClient.getAccountId(), VAR_PWD, password, inserted -> {
+                    endWrite();
+                    if (inserted) {
+                        this.password = password;
+                        saved.run();
+                    }
+                });
     }
 
-    public boolean insertWrongAttempt(int attempts) {
-        try {
-            AccountVariablesManager.getInstance()
-                    .saveVariable(activeClient.getAccountId(), VAR_WTE, Integer.toString(attempts));
-        } catch (DataAccessException e) {
-            log.error("Error while writing wrong attempts.", e);
-            return false;
-        }
-
-        return true;
+    private void insertWrongAttempt(int attempts) {
+        beginWrite();
+        AccountVariablesManager.getInstance()
+                .saveVariable(activeClient.getAccountId(), VAR_WTE, Integer.toString(attempts), this::endWrite);
     }
 
-    public boolean changePassword(String oldPassword, String newPassword) {
+    /**
+     * @param changed on the world loop once the new password is stored
+     */
+    public void changePassword(String oldPassword, String newPassword, Runnable changed) {
         if (!passwordExist()) {
             log.warn("[SecondaryPasswordAuth]{} forced changePassword", activeClient.getAccountName());
             Disconnection.of(activeClient).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
-            return false;
+            return;
         }
 
         if (!checkPassword(oldPassword, true)) {
-            return false;
+            return;
         }
 
         if (!validatePassword(newPassword)) {
             activeClient.sendPacket(new Ex2ndPasswordAck(Ex2ndPasswordAck.WRONG_PATTERN));
-            return false;
+            return;
         }
 
         final String password = cryptPassword(newPassword);
-        try {
-            AccountVariablesManager.getInstance().updateVariable(activeClient.getAccountId(), VAR_PWD, password);
-        } catch (DataAccessException e) {
-            log.error("Error while writing password.", e);
-            return false;
-        }
+        beginWrite();
+        AccountVariablesManager.getInstance()
+                .updateVariable(activeClient.getAccountId(), VAR_PWD, password, updated -> {
+                    endWrite();
+                    if (updated) {
+                        this.password = password;
+                        authed = false;
+                        changed.run();
+                    }
+                });
+    }
 
-        this.password = password;
-        authed = false;
-        return true;
+    private void beginWrite() {
+        if (writesInFlight++ == 0) {
+            activeClient.session().hold();
+        }
+    }
+
+    private void endWrite() {
+        if (--writesInFlight == 0) {
+            activeClient.session().release();
+        }
     }
 
     public boolean checkPassword(String value, boolean skipAuth) {

@@ -64,14 +64,19 @@ public class AdminRepairChar implements IAdminCommandHandler {
     private void repair(Player activeChar, String name) {
         // An online character would write its position and equipment back over the repair.
         if (World.getPlayer(name) != null) {
-            activeChar.sendSysMessage("Character " + name + " is online: only an offline character is repaired.");
+            refuseOnline(activeChar, name);
             return;
         }
 
-        if (AdminCharacterManager.getInstance().repairCharacter(name, -84318, 244579, -3730)) {
+        if (AdminCharacterManager.getInstance()
+                .repairCharacter(name, -84318, 244579, -3730, player -> refuseOnline(activeChar, name))) {
             activeChar.sendSysMessage("Character " + name + " is repaired.");
         } else {
             activeChar.sendSysMessage("Character " + name + " does not exist.");
         }
+    }
+
+    private static void refuseOnline(Player activeChar, String name) {
+        activeChar.sendSysMessage("Character " + name + " is online: only an offline character is repaired.");
     }
 }

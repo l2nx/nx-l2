@@ -29,13 +29,10 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionFeedbackManager;
 import app.l2nx.highfive.repository.world.model.PetitionFeedback;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * @author Plim
  */
-@Slf4j
 public class RequestPetitionFeedback extends ClientPacket {
     // cdds
     // private int _unknown;
@@ -60,17 +57,13 @@ public class RequestPetitionFeedback extends ClientPacket {
             return;
         }
 
-        try {
-            PetitionFeedbackManager.getInstance()
-                    .save(PetitionFeedback.builder()
-                            .objectId(player.getObjectId())
-                            .gmObjectId(player.getLastPetitionGmId())
-                            .rating(rate)
-                            .message(message)
-                            .createdAt(instantOrNull(ClockBridge.wallMillis()))
-                            .build());
-        } catch (DataAccessException e) {
-            log.warn("{}: Error while saving petition feedback: {}", getClass().getSimpleName(), e.getMessage());
-        }
+        PetitionFeedbackManager.getInstance()
+                .save(PetitionFeedback.builder()
+                        .objectId(player.getObjectId())
+                        .gmObjectId(player.getLastPetitionGmId())
+                        .rating(rate)
+                        .message(message)
+                        .createdAt(instantOrNull(ClockBridge.wallMillis()))
+                        .build());
     }
 }

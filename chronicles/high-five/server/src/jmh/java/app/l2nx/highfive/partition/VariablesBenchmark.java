@@ -9,7 +9,7 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
-import app.l2nx.highfive.mechanics.variables.AbstractVariables;
+import app.l2nx.highfive.mechanics.variables.Variables;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -36,7 +36,7 @@ public class VariablesBenchmark {
     private static final int KEYS = 20;
 
     private Loop previous;
-    private AbstractVariables variables;
+    private Variables variables;
     private String[] keys;
     private int cursor;
 
@@ -49,16 +49,7 @@ public class VariablesBenchmark {
         LoopBinding.bindToCurrentThread(loop);
         previous = WorldPartition.swap(loop);
 
-        // The concrete variables restore from the database; the base keeps the map, the change tracking and the API.
-        variables = new AbstractVariables() {
-            @Override
-            protected void persist() {}
-
-            @Override
-            protected String variablesKey() {
-                return "benchmark";
-            }
-        };
+        variables = new Variables() {};
         keys = new String[KEYS];
         for (int i = 0; i < KEYS; i++) {
             keys[i] = "VAR_" + i;

@@ -42,13 +42,11 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.GMAudit;
 import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
-import java.util.Optional;
 import java.util.StringTokenizer;
-import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -135,45 +133,12 @@ public class AdminPunishment implements IAdminCommandHandler {
                                     break;
                                 }
 
-                                key = findCharId(key); // Swap the name of the character with it's id.
+                                showInfo(activeChar, name, affect, findCharId(key));
                             } else if (affect == PunishmentAffect.ACCOUNT) {
-                                key = findAccountKey(activeChar, name);
-                                if (key == null) {
-                                    break;
-                                }
-                            }
-
-                            String content = HtmCache.getInstance().getHtm(activeChar, PUNISHMENT_INFO);
-                            if (content != null) {
-                                final StringBuilder sb = new StringBuilder();
-                                for (PunishmentType type : PunishmentType.values()) {
-                                    if (PunishmentManager.getInstance().hasPunishment(key, affect, type)) {
-                                        final long expiration = PunishmentManager.getInstance()
-                                                .getPunishmentExpiration(key, affect, type);
-                                        String expire = "never";
-                                        if (expiration > 0) {
-                                            expire = DATE_FORMATTER.format(Instant.ofEpochMilli(expiration)
-                                                    .atZone(ClockBridge.wallClock()
-                                                            .getZone()));
-                                        }
-
-                                        sb.append("<tr><td><font color=\"LEVEL\">" + type + "</font></td><td>" + expire
-                                                + "</td><td><a action=\"bypass -h admin_punishment_remove " + name + " "
-                                                + affect + " " + type + "\">Remove</a></td></tr>");
-                                    }
-                                }
-
-                                content = content.replace("%player_name%", name);
-                                content = content.replace("%punishments%", sb.toString());
-                                content = content.replace(
-                                        "%affects%",
-                                        Arrays.stream(PunishmentAffect.values())
-                                                .map(Object::toString)
-                                                .collect(Collectors.joining(";")));
-                                content = content.replace("%affect_type%", affect.name());
-                                activeChar.sendPacket(new NpcHtmlMessage(0, 1, content));
+                                withAccountKey(
+                                        activeChar, name, accountKey -> showInfo(activeChar, name, affect, accountKey));
                             } else {
-                                log.warn("{} is missing.", PUNISHMENT_INFO);
+                                showInfo(activeChar, name, affect, key);
                             }
                             break;
                         }
@@ -286,40 +251,37 @@ public class AdminPunishment implements IAdminCommandHandler {
 
                     key = findCharId(key); // Swap the name of the character with it's id.
                 } else if (affect == PunishmentAffect.ACCOUNT) {
-                    key = findAccountKey(activeChar, name);
-                    if (key == null) {
-                        break;
-                    }
-                } else if (affect == PunishmentAffect.IP) {
-                    try {
-                        final InetAddress addr = InetAddress.getByName(key);
-                        if (addr.isLoopbackAddress()) {
-                            throw new UnknownHostException("You cannot ban any local address!");
-                        } else if (ServerConfig.GAME_SERVER_HOSTS.contains(addr.getHostAddress())) {
-                            throw new UnknownHostException("You cannot ban your gameserver's address!");
-                        }
-                    } catch (UnknownHostException e) {
-                        activeChar.sendSysMessage("You've entered an incorrect IP address!");
-                        activeChar.sendMessage(e.getMessage());
-                        break;
-                    }
-                }
-
-                // Check if we already put the same punishment on that guy ^^
-                if (PunishmentManager.getInstance().hasPunishment(key, affect, type)) {
-                    activeChar.sendSysMessage("Target is already affected by that punishment.");
+                    final long expiration = expirationTime;
+                    final String accountReason = reason;
+                    withAccountKey(
+                            activeChar,
+                            name,
+                            accountKey -> addPunishment(
+                                    activeChar, cmd, name, accountKey, affect, type, expiration, accountReason));
                     break;
+                } else if (affect == PunishmentAffect.IP) {
+                    // A literal only: a host name would make the loop wait for a DNS lookup.
+                    final InetAddress addr;
+                    try {
+                        addr = InetAddress.ofLiteral(key);
+                    } catch (IllegalArgumentException e) {
+                        activeChar.sendSysMessage("You've entered an incorrect IP address!");
+                        break;
+                    }
+
+                    if (addr.isLoopbackAddress()) {
+                        activeChar.sendSysMessage("You cannot ban any local address!");
+                        break;
+                    }
+
+                    if (ServerConfig.GAME_SERVER_HOSTS.contains(addr.getHostAddress())) {
+                        activeChar.sendSysMessage("You cannot ban your gameserver's address!");
+                        break;
+                    }
                 }
 
-                // Punish him!
-                PunishmentManager.getInstance()
-                        .startPunishment(
-                                new PunishmentTask(key, affect, type, expirationTime, reason, activeChar.getName()));
-                activeChar.sendSysMessage(
-                        "Punishment " + type.name() + " have been applied to: " + affect + " " + name + "!");
-                GMAudit.logAction(
-                        activeChar.getName() + " [" + activeChar.getObjectId() + "]", cmd, affect.name(), name);
-                return onCommand("admin_punishment info " + name + " " + affect.name(), activeChar);
+                addPunishment(activeChar, cmd, name, key, affect, type, expirationTime, reason);
+                break;
             }
             case "admin_punishment_remove": {
                 // Remove punishment.
@@ -348,25 +310,16 @@ public class AdminPunishment implements IAdminCommandHandler {
                         break;
                     }
 
-                    key = findCharId(key); // Swap the name of the character with it's id.
+                    removePunishment(activeChar, cmd, name, findCharId(key), affect, type);
                 } else if (affect == PunishmentAffect.ACCOUNT) {
-                    key = findAccountKey(activeChar, name);
-                    if (key == null) {
-                        break;
-                    }
+                    withAccountKey(
+                            activeChar,
+                            name,
+                            accountKey -> removePunishment(activeChar, cmd, name, accountKey, affect, type));
+                } else {
+                    removePunishment(activeChar, cmd, name, key, affect, type);
                 }
-
-                if (!PunishmentManager.getInstance().hasPunishment(key, affect, type)) {
-                    activeChar.sendSysMessage("Target is not affected by that punishment!");
-                    break;
-                }
-
-                PunishmentManager.getInstance().stopPunishment(key, affect, type);
-                activeChar.sendSysMessage(
-                        "Punishment " + type.name() + " have been stopped to: " + affect + " " + name + "!");
-                GMAudit.logAction(
-                        activeChar.getName() + " [" + activeChar.getObjectId() + "]", cmd, affect.name(), name);
-                return onCommand("admin_punishment info " + name + " " + affect.name(), activeChar);
+                break;
             }
             case "admin_ban_char": {
                 if (st.hasMoreTokens()) {
@@ -486,22 +439,97 @@ public class AdminPunishment implements IAdminCommandHandler {
     }
 
     /**
-     * @return the account id as the punishment key, {@code null} after telling the admin the character does not exist
+     * @param withKey on the world loop: the account id as the punishment key, not run after telling the admin the
+     *     character does not exist, nor when the admin left the world meanwhile
      */
-    private static String findAccountKey(Player admin, String characterName) {
+    private static void withAccountKey(Player admin, String characterName, Consumer<String> withKey) {
         final Player online = World.getPlayer(characterName);
-        final Optional<UUID> accountId = online != null
-                ? Optional.of(online.getAccountId())
-                : PunishmentManager.getInstance()
-                        .findAccountId(CharInfoTable.getInstance().getIdByName(characterName));
-        if (accountId.isEmpty()) {
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_DOES_NOT_EXIST);
-            sm.addString(characterName);
-            admin.sendPacket(sm);
-            return null;
+        if (online != null) {
+            withKey.accept(online.getAccountId().toString());
+            return;
         }
 
-        return accountId.get().toString();
+        final int adminHandle = admin.getObjectId();
+        PunishmentManager.getInstance()
+                .findAccountId(CharInfoTable.getInstance().getIdByName(characterName), accountId -> {
+                    if (World.getPlayer(adminHandle) != admin) {
+                        return;
+                    }
+                    if (accountId.isEmpty()) {
+                        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_DOES_NOT_EXIST);
+                        sm.addString(characterName);
+                        admin.sendPacket(sm);
+                        return;
+                    }
+                    withKey.accept(accountId.get().toString());
+                });
+    }
+
+    private static void showInfo(Player activeChar, String name, PunishmentAffect affect, String key) {
+        String content = HtmCache.getInstance().getHtm(activeChar, PUNISHMENT_INFO);
+        if (content != null) {
+            final StringBuilder sb = new StringBuilder();
+            for (PunishmentType type : PunishmentType.values()) {
+                if (PunishmentManager.getInstance().hasPunishment(key, affect, type)) {
+                    final long expiration = PunishmentManager.getInstance().getPunishmentExpiration(key, affect, type);
+                    String expire = "never";
+                    if (expiration > 0) {
+                        expire = DATE_FORMATTER.format(Instant.ofEpochMilli(expiration)
+                                .atZone(ClockBridge.wallClock().getZone()));
+                    }
+
+                    sb.append("<tr><td><font color=\"LEVEL\">" + type + "</font></td><td>" + expire
+                            + "</td><td><a action=\"bypass -h admin_punishment_remove " + name + " "
+                            + affect + " " + type + "\">Remove</a></td></tr>");
+                }
+            }
+
+            content = content.replace("%player_name%", name);
+            content = content.replace("%punishments%", sb.toString());
+            content = content.replace(
+                    "%affects%",
+                    Arrays.stream(PunishmentAffect.values())
+                            .map(Object::toString)
+                            .collect(Collectors.joining(";")));
+            content = content.replace("%affect_type%", affect.name());
+            activeChar.sendPacket(new NpcHtmlMessage(0, 1, content));
+        } else {
+            log.warn("{} is missing.", PUNISHMENT_INFO);
+        }
+    }
+
+    private void addPunishment(
+            Player activeChar,
+            String cmd,
+            String name,
+            String key,
+            PunishmentAffect affect,
+            PunishmentType type,
+            long expirationTime,
+            String reason) {
+        if (PunishmentManager.getInstance().hasPunishment(key, affect, type)) {
+            activeChar.sendSysMessage("Target is already affected by that punishment.");
+            return;
+        }
+
+        PunishmentManager.getInstance()
+                .startPunishment(new PunishmentTask(key, affect, type, expirationTime, reason, activeChar.getName()));
+        activeChar.sendSysMessage("Punishment " + type.name() + " have been applied to: " + affect + " " + name + "!");
+        GMAudit.logAction(activeChar.getName() + " [" + activeChar.getObjectId() + "]", cmd, affect.name(), name);
+        onCommand("admin_punishment info " + name + " " + affect.name(), activeChar);
+    }
+
+    private void removePunishment(
+            Player activeChar, String cmd, String name, String key, PunishmentAffect affect, PunishmentType type) {
+        if (!PunishmentManager.getInstance().hasPunishment(key, affect, type)) {
+            activeChar.sendSysMessage("Target is not affected by that punishment!");
+            return;
+        }
+
+        PunishmentManager.getInstance().stopPunishment(key, affect, type);
+        activeChar.sendSysMessage("Punishment " + type.name() + " have been stopped to: " + affect + " " + name + "!");
+        GMAudit.logAction(activeChar.getName() + " [" + activeChar.getObjectId() + "]", cmd, affect.name(), name);
+        onCommand("admin_punishment info " + name + " " + affect.name(), activeChar);
     }
 
     private static String findCharId(String key) {

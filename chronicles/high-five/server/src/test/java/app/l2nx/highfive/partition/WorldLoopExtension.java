@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.partition;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
@@ -17,7 +18,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.extension.AfterAllCallback;
@@ -102,6 +106,30 @@ public final class WorldLoopExtension
         final World world = bound();
         world.clock().advance(step);
         world.runPass();
+    }
+
+    public static void drain(Collection<Runnable> executor) {
+        while (!executor.isEmpty()) {
+            final List<Runnable> queued = List.copyOf(executor);
+            executor.clear();
+            queued.forEach(Runnable::run);
+            runInPass(() -> {});
+        }
+    }
+
+    public static void settle(Queue<Runnable> executor) {
+        passAfter(Duration.ZERO);
+        while (!executor.isEmpty()) {
+            while (!executor.isEmpty()) {
+                executor.poll().run();
+            }
+            passAfter(Duration.ZERO);
+        }
+    }
+
+    public static void assertNoJdbcOnTheLoop(JdbcOnLoopProbe probe) {
+        assertThat(probe.statementsOnLoop()).as("statements on the loop").isEmpty();
+        assertThat(probe.callsOnLoop()).as("JDBC calls on the loop").isZero();
     }
 
     static Loop newLoop(ManualGameClock clock) {

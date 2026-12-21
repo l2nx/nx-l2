@@ -50,15 +50,11 @@ public class RequestEx2ndPasswordReq extends ClientPacket {
 
         final GameClient client = getClient();
         final SecondaryPasswordAuth secondAuth = client.getSecondaryAuth();
-        boolean success = false;
+        final Runnable stored = () -> client.sendPacket(new Ex2ndPasswordAck(Ex2ndPasswordAck.SUCCESS));
         if ((changePass == 0) && !secondAuth.passwordExist()) {
-            success = secondAuth.savePassword(password);
+            secondAuth.savePassword(password, stored);
         } else if ((changePass == 2) && secondAuth.passwordExist()) {
-            success = secondAuth.changePassword(password, newPassword);
-        }
-
-        if (success) {
-            client.sendPacket(new Ex2ndPasswordAck(Ex2ndPasswordAck.SUCCESS));
+            secondAuth.changePassword(password, newPassword, stored);
         }
     }
 }

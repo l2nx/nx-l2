@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
@@ -61,7 +62,7 @@ class LoadedGameAccountsTest {
 
     @BeforeEach
     void setUp() {
-        new AccountVariablesManager(template, variableRows);
+        new AccountVariablesManager(template, variableRows, mock(BackgroundQueries.class));
         when(template.insertAll(anyCollection())).thenAnswer(call -> call.getArgument(0));
         when(template.updateAll(anyCollection())).thenAnswer(call -> call.getArgument(0));
     }

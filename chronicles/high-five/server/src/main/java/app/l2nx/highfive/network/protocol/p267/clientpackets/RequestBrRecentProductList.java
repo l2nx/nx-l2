@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.PrimeShopManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrRecentProductList;
 
 /**
@@ -39,6 +40,10 @@ public class RequestBrRecentProductList extends ClientPacket {
             return;
         }
 
-        player.sendPacket(new ExBrRecentProductList(player));
+        PrimeShopManager.getInstance().findPurchasedProductIds(player.getObjectId(), productIds -> {
+            if (player.isOnline()) {
+                player.sendPacket(new ExBrRecentProductList(productIds));
+            }
+        });
     }
 }
