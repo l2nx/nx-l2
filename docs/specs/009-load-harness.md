@@ -280,8 +280,8 @@ A run whose probes recorded no sample is a harness defect and fails instead of p
 lag above 10 ms (the default limit) marks the run invalid: the generator, not the server, was saturated. The check is
 on the measured lag, not on the operating system, so a host whose timers cannot fire on time produces invalid runs by
 itself: on Windows the 15.6 ms timer tick puts the generator lag p99 over the default limit, so even `in-memory` runs
-come out `INVALID` there. The same tick delays the server's own loop on Windows
-([#123](https://github.com/l2nx/nx-l2/issues/123)).
+come out `INVALID` there. The server's own loop is not affected on JDK 25: `LockSupport.parkNanos` of 10 to 50 ms wakes
+0.3 to 0.7 ms late on Windows, while JDK 21 and 23 still round it up to the tick (measured 2026-12-21).
 
 **Profiling:** a separate run after the gate runs, so a profiler never touches their numbers. The server
 image is a JRE without `jcmd`, so the server starts with `-XX:StartFlightRecording`; async-profiler in wall-clock mode
