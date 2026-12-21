@@ -782,7 +782,9 @@ public final class LoadBot implements LoadBotView {
     /** Part of the arrival, so gated like its steps. */
     private void serverListed(long nanos, boolean counted) {
         if (timeline.countsArrival(identity.index())) {
-            latencies.recordServerList(nanos, counted);
+            // The login server keeps no count for an account without characters: only a load bot that owns one, the
+            // one the scenario has nothing to create for, can miss it.
+            latencies.recordServerList(nanos, counted || (scenario.characterToCreate(identity) != null));
         }
     }
 

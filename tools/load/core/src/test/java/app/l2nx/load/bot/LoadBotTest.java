@@ -37,6 +37,7 @@ import app.l2nx.load.protocol.ClientSession;
 import app.l2nx.load.protocol.FakeProtocol;
 import app.l2nx.load.protocol.SessionListener;
 import app.l2nx.load.report.model.IntentStats;
+import app.l2nx.load.report.model.ServerListStats;
 import app.l2nx.load.report.model.StepStats;
 import app.l2nx.load.scenario.FakeScenario;
 import app.l2nx.load.scenario.LoadBehaviour;
@@ -968,6 +969,22 @@ class LoadBotTest {
             harness.listener.serverListed(1_000, false);
 
             assertThat(harness.latencies.serverListStats().uncounted()).isEqualTo(1);
+        }
+
+        @Test
+        void serverListed_shouldCountNoMissingCount_whenTheLoadBotHasNoCharacterYet() {
+            final Harness harness = new Harness().ramp(RAMP);
+            harness.start(new FakeScenario(INTERVAL, Duration.ZERO)
+                    .measuredPhase(MeasuredPhase.RAMP)
+                    .creating(
+                            CreateCharacter.builder().name("load0").classId(10).build()));
+            harness.runFor(Duration.ofMillis(10));
+
+            harness.listener.serverListed(1_000, false);
+
+            assertThat(harness.latencies.serverListStats())
+                    .extracting(ServerListStats::lists, ServerListStats::uncounted)
+                    .containsExactly(1L, 0L);
         }
 
         @Test

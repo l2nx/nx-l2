@@ -5,9 +5,11 @@
 package app.l2nx.load.scenario;
 
 import app.l2nx.load.bot.LoadBotView;
+import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.MoveTo;
+import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.scenario.model.ActionSchedule;
@@ -23,6 +25,7 @@ public final class FakeScenario implements LoadScenario {
     private MeasuredPhase measuredPhase = MeasuredPhase.STEADY;
     private LoadBotState finalState = LoadBotState.IN_GAME;
     private boolean idle;
+    private CreateCharacter character;
 
     public FakeScenario(Duration interval, Duration jitter) {
         this(interval, jitter, () -> {});
@@ -46,6 +49,16 @@ public final class FakeScenario implements LoadScenario {
     public FakeScenario finalState(LoadBotState state) {
         finalState = state;
         return this;
+    }
+
+    public FakeScenario creating(CreateCharacter value) {
+        character = value;
+        return this;
+    }
+
+    @Override
+    public CreateCharacter characterToCreate(LoadBotIdentity identity) {
+        return character;
     }
 
     @Override

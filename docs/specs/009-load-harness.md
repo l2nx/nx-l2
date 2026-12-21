@@ -290,7 +290,7 @@ the loop spends its time. The recordings are kept with the run.
 
 **Report** in `build/load/<run>/`: `summary.json` (`reportVersion`, now 3, scenario, its measured phase and final state, the number of load bots that reached it, seed, N, windows, server commit, environment, client
 p50, p99, p99.9 and max per intent and per lifecycle step, the server lists (`serverLists`: RequestServerList to
-ServerList p50, p99 and max, and how many lists lacked the character count of the load bot's server; the login server
+ServerList p50, p99 and max, and how many lists lacked the character count of the load bot's server, counted only for a load bot whose account already has a character (the login server lists no count for none); the login server
 asks the game servers for the counts when the login succeeds and waits up to 500 ms from then, so the latency is shorter
 than that wait and a missing count is what shows a GS-link answering late; recorded only with
 `l2nx.login.show-licence` on, the default, since without `LoginOk` no RequestServerList goes out),
