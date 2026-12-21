@@ -92,7 +92,6 @@ lists what is open.
 - [#144](https://github.com/l2nx/nx-l2/issues/144) Share the over-enchant check between entering the world and UseItem
 - [#145](https://github.com/l2nx/nx-l2/issues/145) Keep module moves buildable and drop the Spring test starter from Spring-free libs
 - [#148](https://github.com/l2nx/nx-l2/issues/148) refreshId leaves the object under its old hash in aggro lists and attacker sets
-- [#172](https://github.com/l2nx/nx-l2/issues/172) Write legacy item packets through the p267 ItemBlock codec
 - [#174](https://github.com/l2nx/nx-l2/issues/174) Record and test the behaviour changes the single-writer commits made
 - [#176](https://github.com/l2nx/nx-l2/issues/176) Write the block list to the database before memory and keep absent actor strings null
 - [#177](https://github.com/l2nx/nx-l2/issues/177) Move the static world caches and scratch buffers into the loop-scoped registries
