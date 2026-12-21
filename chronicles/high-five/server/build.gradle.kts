@@ -27,6 +27,7 @@ dependencies {
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(testFixtures(project(":libs:network")))
     testImplementation(libs.datasource.proxy)
+    testImplementation(libs.jqwik)
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(testFixtures(project(":libs:gslink")))
     testImplementation(libs.grpc.inprocess)
@@ -51,6 +52,8 @@ dependencies {
 tasks.withType<Test>().configureEach {
     maxHeapSize = "2g"
     workingDir = layout.projectDirectory.dir("../datapack").asFile
+    // jqwik keeps its failure database in the working directory by default.
+    systemProperty("jqwik.database", layout.buildDirectory.file("jqwik-database").get().asFile.path)
 }
 
 jmh {
