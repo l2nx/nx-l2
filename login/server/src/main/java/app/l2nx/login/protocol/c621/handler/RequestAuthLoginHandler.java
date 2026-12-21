@@ -145,6 +145,10 @@ public final class RequestAuthLoginHandler {
                 client.close(LoginFailReason.REASON_PASS_WRONG);
                 break;
             }
+            case SYSTEM_ERROR: {
+                client.close(LoginFailReason.REASON_SYSTEM_ERROR_LOGIN_LATER);
+                break;
+            }
             case ACCOUNT_BANNED: {
                 client.close(new AccountKicked(AccountKickedReason.REASON_PERMANENTLY_BANNED));
                 return;

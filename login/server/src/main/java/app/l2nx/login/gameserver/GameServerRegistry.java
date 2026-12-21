@@ -22,14 +22,17 @@ public class GameServerRegistry {
     private final LoginProperties properties;
 
     /**
-     * A known hex id gets its server back; an unknown one takes the desired id, or the lowest free id when alternatives
-     * are accepted, also when another server wins the desired id mid-registration.
+     * A known hex id gets its server back whatever id it asks for; an unknown one takes the desired id, or the lowest
+     * free id when alternatives are accepted, also when another server wins the desired id mid-registration.
+     * Serialized: two registrations of one new hex id must not both miss it and take two ids.
      */
-    public Registration register(int desiredId, byte[] hexId, boolean acceptAlternativeId) {
-        final GameServerInfo registered = gameServerTable.getRegisteredGameServerById(desiredId);
-        if ((registered != null) && Arrays.equals(registered.getHexId(), hexId)) {
-            return new Registration.Accepted(registered);
+    public synchronized Registration register(int desiredId, byte[] hexId, boolean acceptAlternativeId) {
+        for (GameServerInfo known : gameServerTable.getRegisteredGameServers().values()) {
+            if (Arrays.equals(known.getHexId(), hexId)) {
+                return new Registration.Accepted(known);
+            }
         }
+        final GameServerInfo registered = gameServerTable.getRegisteredGameServerById(desiredId);
         final boolean acceptNew = properties.gameServer().acceptNew();
         final GameServerInfo info = new GameServerInfo(desiredId, hexId);
         if (registered == null) {

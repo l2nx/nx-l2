@@ -226,9 +226,13 @@ included, since selecting, creating and entering load and create world objects
   connection at once; a connection unwritable for longer than `slow-client-timeout` is closed too. Dropping
   coalescable and cosmetic events of a busy connection is the replication budget
   ([replication.md §5](003-engine-core/replication.md#5-priority-and-budgets)).
-- **Floods:** the session rate limit and the bounded queue (§5); from E6 the partition's `packets-per-pass` keeps a
+- **Floods:** the edge rate limit and the bounded queue (§5); from E6 the partition's `packets-per-pass` keeps a
   fast client from delaying others.
-- **Connections:** the accept filter (§5) and the handshake and authentication timeouts.
+- **Connections:** the accept filter (§5) and the handshake and authentication timeouts. Both servers listen on IPv4
+  by default (the game server on `GameserverHostname`, `0.0.0.0`; the login server on `l2nx.login.client.host`), since
+  the High Five client speaks IPv4 only. Every per-source guard counts an IPv6 address as its fixed /64 (one host
+  holds a whole /64, RFC 6177): the connection limits, the login bans, failed logins and backoff, and the game
+  server's address punishments (ban, jail, chat ban).
 
 ## 8. Ports and protocol adapters
 
@@ -558,7 +562,10 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   their `{argon2}` id; a hash with any other id fails the check like a wrong password: it is logged with a warning,
   spends one hash and counts as a failed login. `AccountService` checks the password on the executor above. A login
   of an unknown account spends one hash too, so the answer time does not tell which logins exist; the hash it is
-  matched against is encoded once when the service starts. `l2nx.login.ban.failed-logins` failed logins from one
+  matched against is encoded once when the service starts. Permanent address bans are the setting `l2nx.login.ban.addresses` (a CIDR, or an address, an IPv6 one standing for
+  its /64), checked at accept; temporary ones expire on their own (a Caffeine cache with the ban's end per entry). A
+  database error while checking an account's address rules answers "system error, log in later", never a wrong
+  password. `l2nx.login.ban.failed-logins` failed logins from one
   source (an IPv4 address, an IPv6 /64, which a ban of an IPv6 address covers too) ban it for `ban.duration`; the
   count lapses once `ban.failed-logins-window` passes without a failure (a Caffeine cache expiring after write), and a
   successful login does not reset it, so logging in to a throwaway account in between does not clear it. Failed
@@ -602,7 +609,9 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   every login connection stays bounded on its own channel, including sessions the login server no longer tracks.
   That close sends `LoginFail` `REASON_ACCESS_FAILED` first and counts as `idle`, because the High Five client
   ignores a bare close on the server list screen and Confirm then does nothing. On top of that the purge closes an authenticated session that has not moved on to a game server within 5 minutes,
-  checking every 5 minutes.
+  checking every 5 minutes; a client that got `PlayOk` is kept for `handshake-timeout` plus `auth-timeout` after it (the game server's own
+  bounds on its connect, which use the same `l2nx.network` values), so the game server's
+  `Authenticate` still finds it however late the purge tick falls.
 - **Server list:** the High Five client asks for the list once, so it is sent after every online game server
   reported the characters of the account or after 500 ms, whichever comes first; the wait is a timer on the channel's
   event loop, cancelled on close, and the list is built on the channel's executor lane.
@@ -636,7 +645,8 @@ service GsLink {
   a trusted game server, not a client), is cancelled. A registration with the hex id of a live stream is
   refused (`ALREADY_EXISTS`), so two processes started with the same hex id cannot evict each other in a loop; a dead
   stream is closed by keepalive or by its end, and the game server's next attempt then registers. Which server id a
-  registration gets is `GameServerRegistry`'s decision: a known hex id gets its server back; an unknown one takes the
+  registration gets is `GameServerRegistry`'s decision: a known hex id gets its server back, whatever id it asks for
+  (`game_servers.hex_id` is unique); an unknown one takes the
   desired id when it is free, or the lowest free id when the game server accepts another one (also when another
   registration takes the desired id at the same moment), and only while
   `l2nx.login.game-server.accept-new` is on (otherwise `PERMISSION_DENIED`; no free id is `RESOURCE_EXHAUSTED`); a new

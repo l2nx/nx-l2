@@ -122,8 +122,11 @@ public class LoginClient {
 
     /** The game server the client got PlayOk for, the only one that may redeem its key; {@code null} until then. */
     @Getter
-    @Setter
     private volatile Integer joinedServerId;
+
+    /** Epoch milliseconds of the PlayOk; meaningful once {@link #hasJoinedGS()}. */
+    @Getter
+    private volatile long joinedAt;
 
     @Getter
     @Setter
@@ -242,6 +245,12 @@ public class LoginClient {
 
     public boolean hasJoinedGS() {
         return joinedServerId != null;
+    }
+
+    public void setJoinedServerId(int serverId) {
+        // Written first: a reader that sees the server id sees its time.
+        joinedAt = System.currentTimeMillis();
+        joinedServerId = serverId;
     }
 
     public void setCharsOnServ(int serverId, int chars) {

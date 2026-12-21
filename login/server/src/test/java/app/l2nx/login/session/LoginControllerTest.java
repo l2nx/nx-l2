@@ -27,6 +27,7 @@ import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.network.LoginKeys;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.model.LoginResult;
+import app.l2nx.network.config.NetworkProperties;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.time.Duration;
@@ -42,6 +43,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.scheduling.TaskScheduler;
 
 class LoginControllerTest {
@@ -52,8 +54,10 @@ class LoginControllerTest {
     private final ScheduledFuture<?> purgeTask = mock(ScheduledFuture.class);
     private final LoginProperties properties = TestLoginProperties.create(new File("."));
     private final GameServerTable gameServers = new GameServerTable(mock(GameServerRepository.class), properties);
+    private final AccountRepository repository = mock(AccountRepository.class);
+    private final NetworkProperties networkProperties = NetworkProperties.defaults();
     private final LoginController controller =
-            new LoginController(mock(AccountRepository.class), gameServers, taskScheduler);
+            new LoginController(repository, gameServers, taskScheduler, networkProperties);
 
     @BeforeEach
     void setUp() {
@@ -88,18 +92,14 @@ class LoginControllerTest {
         }
 
         @Test
-        void purge_shouldCloseClient_whenDisconnected() throws Exception {
-            final LoginClient client = client(true, System.currentTimeMillis(), false);
-
-            runPurge();
-
-            verify(client).closeForExpiry();
-            assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
-        }
-
-        @Test
-        void purge_shouldKeepClient_whenJoinedGameServer() throws Exception {
-            final LoginClient client = client(true, System.currentTimeMillis() - LOGIN_TIMEOUT.toMillis(), true);
+        void purge_shouldKeepClient_whenJoinedAndDisconnectedWithinTheGameServersConnectBounds() throws Exception {
+            final long now = System.currentTimeMillis();
+            // Past auth-timeout, but the game server may still be inside its handshake-timeout before that.
+            final LoginClient client = client(
+                    true,
+                    now - LOGIN_TIMEOUT.toMillis(),
+                    now - networkProperties.authTimeout().toMillis(),
+                    false);
 
             runPurge();
 
@@ -107,11 +107,35 @@ class LoginControllerTest {
             assertThat(controller.getAuthedClient(ACCOUNT_ID)).isSameAs(client);
         }
 
+        @Test
+        void purge_shouldRemoveClient_whenJoinedLongerThanTheGameServersConnectBounds() throws Exception {
+            final long now = System.currentTimeMillis();
+            final LoginClient client = client(
+                    true,
+                    now,
+                    now
+                            - networkProperties.handshakeTimeout().toMillis()
+                            - networkProperties.authTimeout().toMillis(),
+                    false);
+
+            runPurge();
+
+            verify(client).closeForExpiry();
+            assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
+            assertThat(controller.getAuthedClientByLogin("first")).isNull();
+        }
+
         private LoginClient client(boolean joinedGameServer, long connectionStartTime, boolean connected) {
+            return client(joinedGameServer, connectionStartTime, 0, connected);
+        }
+
+        private LoginClient client(
+                boolean joinedGameServer, long connectionStartTime, long joinedAt, boolean connected) {
             final LoginClient client = mock(LoginClient.class);
             when(client.getAccount()).thenReturn("first");
             when(client.hasJoinedGS()).thenReturn(joinedGameServer);
             when(client.getConnectionStartTime()).thenReturn(connectionStartTime);
+            when(client.getJoinedAt()).thenReturn(joinedAt);
             when(client.isConnected()).thenReturn(connected);
             controller.loginServerClients.put(ACCOUNT_ID, client);
             return client;
@@ -285,6 +309,17 @@ class LoginControllerTest {
             assertThat(actual).isEqualTo(LoginResult.ALREADY_ON_GS);
             assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
             assertThat(controller.getAuthedClientByLogin("first")).isNull();
+        }
+
+        @Test
+        void tryCheckinAccount_shouldAnswerSystemError_whenTheDatabaseFails() {
+            when(repository.findIpRules(ACCOUNT_ID)).thenThrow(new QueryTimeoutException("statement timeout"));
+            final LoginClient client = loginClient();
+
+            final LoginResult actual = controller.tryCheckinAccount(client, "203.0.113.7", info);
+
+            assertThat(actual).isEqualTo(LoginResult.SYSTEM_ERROR);
+            assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
         }
 
         @Test

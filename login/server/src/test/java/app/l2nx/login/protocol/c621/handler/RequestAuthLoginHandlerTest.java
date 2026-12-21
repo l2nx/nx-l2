@@ -143,6 +143,16 @@ class RequestAuthLoginHandlerTest {
             verify(client).close(LoginFailReason.REASON_ACCOUNT_IN_USE);
             verify(link).kickPlayer(ACCOUNT.id());
         }
+
+        @Test
+        void handle_shouldAnswerSystemErrorLoginLater_whenTheCheckInFailsOnTheDatabase() throws Exception {
+            when(accounts.authenticate(SOURCE, "test1", "secret")).thenReturn(new Authenticated(ACCOUNT));
+            when(controller.tryCheckinAccount(client, SOURCE, ACCOUNT)).thenReturn(LoginResult.SYSTEM_ERROR);
+
+            handler.handle(client, validLogin());
+
+            verify(client).close(LoginFailReason.REASON_SYSTEM_ERROR_LOGIN_LATER);
+        }
     }
 
     @Nested

@@ -37,6 +37,7 @@ import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.session.model.LoginResult;
 import app.l2nx.login.session.model.ScrambledKeyPair;
 import app.l2nx.login.session.model.SessionKey;
+import app.l2nx.network.config.NetworkProperties;
 import java.security.GeneralSecurityException;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
@@ -56,6 +57,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 
@@ -72,6 +74,7 @@ public class LoginController {
     private final AccountRepository repository;
     private final GameServerTable gameServerTable;
     private final TaskScheduler taskScheduler;
+    private final NetworkProperties networkProperties;
 
     final Map<UUID, LoginClient> loginServerClients = new ConcurrentHashMap<>();
     private final Map<String, LoginClient> loginServerClientsByLogin = new ConcurrentHashMap<>();
@@ -156,9 +159,17 @@ public class LoginController {
             return LoginResult.ACCOUNT_BANNED;
         }
 
+        final boolean admitted;
+        try {
+            admitted = canCheckin(client, address, info);
+        } catch (DataAccessException e) {
+            log.error("Could not check in account {} from {}.", info.login(), address, e);
+            return LoginResult.SYSTEM_ERROR;
+        }
+
         LoginResult ret = LoginResult.INVALID_PASSWORD;
 
-        if (canCheckin(client, address, info)) {
+        if (admitted) {
             ret = LoginResult.ALREADY_ON_GS;
             if (!isAccountInAnyGameServer(info.id())) {
                 ret = LoginResult.ALREADY_ON_LS;
@@ -266,44 +277,40 @@ public class LoginController {
         return keyPairs[ThreadLocalRandom.current().nextInt(keyPairs.length)];
     }
 
-    public boolean canCheckin(LoginClient client, String address, AccountInfo info) {
-        try {
-            final List<String> ipWhiteList = new ArrayList<>();
-            final List<String> ipBlackList = new ArrayList<>();
-            for (IpRule rule : repository.findIpRules(info.id())) {
-                if (rule.allow()) {
-                    ipWhiteList.add(rule.ip());
-                } else {
-                    ipBlackList.add(rule.ip());
-                }
+    /** @throws DataAccessException when the account's address rules or its last activity cannot be read or stored */
+    private boolean canCheckin(LoginClient client, String address, AccountInfo info) {
+        final List<String> ipWhiteList = new ArrayList<>();
+        final List<String> ipBlackList = new ArrayList<>();
+        for (IpRule rule : repository.findIpRules(info.id())) {
+            if (rule.allow()) {
+                ipWhiteList.add(rule.ip());
+            } else {
+                ipBlackList.add(rule.ip());
             }
-
-            if (!ipWhiteList.isEmpty() || !ipBlackList.isEmpty()) {
-                if (!ipWhiteList.isEmpty() && !ipWhiteList.contains(address)) {
-                    log.warn(
-                            "Account checkin attemp from address({}) not present on whitelist for account '{}'.",
-                            address,
-                            info.login());
-                    return false;
-                }
-
-                if (!ipBlackList.isEmpty() && ipBlackList.contains(address)) {
-                    log.warn(
-                            "Account checkin attemp from address({}) on blacklist for account '{}'.",
-                            address,
-                            info.login());
-                    return false;
-                }
-            }
-
-            client.setAccessLevel(info.accessLevel());
-            client.setLastServer(info.lastServer());
-            repository.updateLastActive(info.id(), Instant.now(), address);
-            return true;
-        } catch (Exception e) {
-            log.warn("Could not finish login process!", e);
-            return false;
         }
+
+        if (!ipWhiteList.isEmpty() || !ipBlackList.isEmpty()) {
+            if (!ipWhiteList.isEmpty() && !ipWhiteList.contains(address)) {
+                log.warn(
+                        "Account checkin attemp from address({}) not present on whitelist for account '{}'.",
+                        address,
+                        info.login());
+                return false;
+            }
+
+            if (!ipBlackList.isEmpty() && ipBlackList.contains(address)) {
+                log.warn(
+                        "Account checkin attemp from address({}) on blacklist for account '{}'.",
+                        address,
+                        info.login());
+                return false;
+            }
+        }
+
+        client.setAccessLevel(info.accessLevel());
+        client.setLastServer(info.lastServer());
+        repository.updateLastActive(info.id(), Instant.now(), address);
+        return true;
     }
 
     private void purge() {
@@ -316,8 +323,15 @@ public class LoginController {
                 loginServerClients.entrySet().iterator();
         while (iterator.hasNext()) {
             final LoginClient client = iterator.next().getValue();
-            if ((!client.hasJoinedGS() && ((client.getConnectionStartTime() + LOGIN_TIMEOUT.toMillis()) <= currentTime))
-                    || !client.isConnected()) {
+            // A joined client has usually closed its connection already: it stays as long as the game server
+            // waits for its connect, version handshake and login (both servers share the l2nx.network timeouts).
+            final boolean expired = client.hasJoinedGS()
+                    ? (client.getJoinedAt()
+                                    + networkProperties.handshakeTimeout().toMillis()
+                                    + networkProperties.authTimeout().toMillis())
+                            <= currentTime
+                    : (client.getConnectionStartTime() + LOGIN_TIMEOUT.toMillis()) <= currentTime;
+            if (expired) {
                 client.closeForExpiry();
                 iterator.remove();
                 loginServerClientsByLogin.remove(client.getAccount(), client);

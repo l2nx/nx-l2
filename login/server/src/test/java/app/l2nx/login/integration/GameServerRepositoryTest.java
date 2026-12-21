@@ -43,6 +43,14 @@ class GameServerRepositoryTest extends RepositoryTest {
                     .isEqualTo(new byte[] {0x1f, 0x2e, 0x3d});
         }
 
+        @Test
+        void create_shouldBeRejected_whenAnotherServerHasTheHexId() {
+            repository.create(73, new byte[] {0x5a, 0x5b});
+
+            assertThatThrownBy(() -> repository.create(74, new byte[] {0x5a, 0x5b}))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
+
         @ParameterizedTest(name = "{0} bytes")
         @ValueSource(ints = {0, 65})
         void create_shouldBeRejected_whenTheHexIdSizeIsOutOfRange(int size) {

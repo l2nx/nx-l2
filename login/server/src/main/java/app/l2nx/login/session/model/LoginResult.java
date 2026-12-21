@@ -27,5 +27,7 @@ public enum LoginResult {
     ACCOUNT_BANNED,
     ALREADY_ON_LS,
     ALREADY_ON_GS,
-    AUTH_SUCCESS
+    AUTH_SUCCESS,
+    /** The database failed during the check-in: the client may try again later. */
+    SYSTEM_ERROR
 }

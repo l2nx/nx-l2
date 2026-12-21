@@ -31,6 +31,7 @@ import app.l2nx.login.network.LoginKeys;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.SessionKey;
+import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.exec.BlockingTaskExecutor;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
@@ -88,7 +89,7 @@ class GsLinkServiceTest {
         table = new GameServerTable(repository, properties);
         table.load();
         scheduler.initialize();
-        sessions = new LoginController(mock(AccountRepository.class), table, scheduler);
+        sessions = new LoginController(mock(AccountRepository.class), table, scheduler, NetworkProperties.defaults());
         final LoginServer loginServer = mock(LoginServer.class);
         when(loginServer.getDatabaseLanes()).thenReturn(new DatabaseLanes(blockingTasks));
         service = new GsLinkService(

@@ -85,6 +85,20 @@ class GameServerRegistryTest {
             verify(repository, never()).create(anyInt(), any());
         }
 
+        @ParameterizedTest(name = "accept new {0}, accept another id {1}")
+        @CsvSource({"true, true", "false, false"})
+        void register_shouldReturnTheKnownServer_whenItsHexIdAsksForAnotherId(
+                boolean acceptNew, boolean acceptAlternativeId) {
+            final GameServerInfo known = new GameServerInfo(2, HEX_ID);
+            table.register(2, known);
+
+            final Registration actual = registry(acceptNew).register(1, HEX_ID.clone(), acceptAlternativeId);
+
+            assertThat(actual).isEqualTo(new Registration.Accepted(known));
+            assertThat(table.getRegisteredGameServerById(1)).isNull();
+            verify(repository, never()).create(anyInt(), any());
+        }
+
         @Test
         void register_shouldBeRefused_whenNewServersAreNotAccepted() {
             final Registration actual = registry(false).register(1, HEX_ID, false);

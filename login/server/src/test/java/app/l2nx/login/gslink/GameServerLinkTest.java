@@ -40,6 +40,7 @@ import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.LoginResult;
 import app.l2nx.login.session.model.SessionKey;
+import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.exec.BlockingTaskExecutor;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Timestamp;
@@ -725,7 +726,8 @@ class GameServerLinkTest {
         @BeforeEach
         void createSessions() {
             final LoginProperties properties = TestLoginProperties.create(datapackRoot.toFile());
-            sessions = new LoginController(mock(AccountRepository.class), table, mock(TaskScheduler.class));
+            sessions = new LoginController(
+                    mock(AccountRepository.class), table, mock(TaskScheduler.class), NetworkProperties.defaults());
             registry = new GameServerRegistry(table, repository, properties);
         }
 

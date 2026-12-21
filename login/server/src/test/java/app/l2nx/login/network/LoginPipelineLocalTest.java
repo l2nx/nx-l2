@@ -114,7 +114,8 @@ class LoginPipelineLocalTest {
 
     private void wire(LoginProperties properties, AccountRepository accounts) {
         final GameServerTable gameServerTable = new GameServerTable(mock(GameServerRepository.class), properties);
-        final LoginController controller = new LoginController(accounts, gameServerTable, mock(TaskScheduler.class));
+        final LoginController controller =
+                new LoginController(accounts, gameServerTable, mock(TaskScheduler.class), NetworkProperties.defaults());
         final LoginBackoff loginBackoff = new LoginBackoff(properties);
         final AccountService accountService =
                 new AccountService(accounts, new AddressBans(properties), loginBackoff, encoder, properties);

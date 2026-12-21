@@ -58,7 +58,7 @@ class RequestServerLoginHandlerTest {
 
             verify(client).close(LoginFailReason.REASON_ACCESS_FAILED);
             verify(controller, never()).isLoginPossible(any(), anyInt());
-            verify(client, never()).setJoinedServerId(any());
+            verify(client, never()).setJoinedServerId(anyInt());
         }
 
         @ParameterizedTest(name = "show licence {0}")
@@ -67,7 +67,7 @@ class RequestServerLoginHandlerTest {
             handler(showLicence).handle(client, request(1, 2, 1));
 
             verify(client).close(PlayFailReason.REASON_SERVER_OVERLOADED);
-            verify(client, never()).setJoinedServerId(any());
+            verify(client, never()).setJoinedServerId(anyInt());
         }
 
         @Test
