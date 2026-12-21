@@ -39,7 +39,7 @@ public final class Geodata {
     private static final int GRID_SIDE = 32;
     private static final int WORLD_MIN_X = -655360;
     private static final int WORLD_MIN_Y = -589824;
-    private static final int CELL_SIZE = 16;
+    public static final int CELL_SIZE = 16;
     private static final int CELL_CENTRE = 8;
 
     private final Path directory;

@@ -23,6 +23,7 @@
  */
 package app.l2nx.engine.geo.classic;
 
+import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.classic.geodata.Direction;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
@@ -102,7 +103,7 @@ final class NodeBuffer {
     }
 
     /** {@code x}, {@code y}, {@code tx} and {@code ty} are geo cells, {@code z} and {@code tz} world heights. */
-    List<GeoPoint> findPath(int x, int y, int z, int tx, int ty, int tz) {
+    GeoPath findPath(int x, int y, int z, int tx, int ty, int tz) {
         reset();
 
         baseX = x + ((tx - x - mapSize) / 2);
@@ -113,7 +114,7 @@ final class NodeBuffer {
 
         final int startIdx = cellIdx(x, y);
         if (startIdx < 0) {
-            return List.of();
+            return GeoPath.NONE;
         }
 
         touch(startIdx, x, y, z);
@@ -121,11 +122,9 @@ final class NodeBuffer {
         fCost[startIdx] = hCost[startIdx];
         heapPush(startIdx);
 
-        for (int count = 0; count < MAX_ITERATIONS; count++) {
-            if (heapSize == 0) {
-                return List.of();
-            }
-
+        int nearestIdx = startIdx;
+        long nearestDistance = Long.MAX_VALUE;
+        for (int count = 0; (count < MAX_ITERATIONS) && (heapSize > 0); count++) {
             final int currIdx = heapPoll();
             flags[currIdx] &= ~FLAG_OPEN;
             flags[currIdx] |= FLAG_CLOSED;
@@ -135,13 +134,28 @@ final class NodeBuffer {
             final int currZ = this.z[currIdx];
 
             if ((currX == targetX) && (currY == targetY) && (Math.abs(currZ - targetZ) < Z_TOLERANCE)) {
-                return constructPath(currIdx);
+                return new GeoPath(constructPath(currIdx), true);
+            }
+
+            final long distance = distanceToTarget(currX, currY, currZ);
+            if ((distance < nearestDistance)
+                    || ((distance == nearestDistance) && (gCost[currIdx] < gCost[nearestIdx]))) {
+                nearestIdx = currIdx;
+                nearestDistance = distance;
             }
 
             expandNeighbors(currIdx, currX, currY, currZ);
         }
 
-        return List.of();
+        return nearestIdx == startIdx ? GeoPath.NONE : new GeoPath(constructPath(nearestIdx), false);
+    }
+
+    /** Squared, in world units, so a floor above or below the target counts as far as it is. */
+    private long distanceToTarget(int x, int y, int z) {
+        final long dx = Geodata.toWorldX(x) - Geodata.toWorldX(targetX);
+        final long dy = Geodata.toWorldY(y) - Geodata.toWorldY(targetY);
+        final long dz = z - targetZ;
+        return (dx * dx) + (dy * dy) + (dz * dz);
     }
 
     private void reset() {

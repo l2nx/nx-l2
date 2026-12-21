@@ -22,11 +22,11 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import java.util.List;
 
 public class AdminPathNode implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {"admin_path_find"};
@@ -40,13 +40,12 @@ public class AdminPathNode implements IAdminCommandHandler {
             }
 
             if (activeChar.getTarget() != null) {
-                final List<GeoPoint> path = Geo.findPath(activeChar, activeChar.getTarget(), true);
-                if (path.isEmpty()) {
-                    activeChar.sendSysMessage("No Route!");
-                    return true;
+                final GeoPath path = Geo.findPath(activeChar, activeChar.getTarget(), true);
+                if (!path.complete()) {
+                    activeChar.sendSysMessage("No Route! Nearest reachable place:");
                 }
 
-                for (GeoPoint a : path) {
+                for (GeoPoint a : path.turns()) {
                     activeChar.sendSysMessage("x:" + a.x() + " y:" + a.y() + " z:" + a.z());
                 }
             } else {

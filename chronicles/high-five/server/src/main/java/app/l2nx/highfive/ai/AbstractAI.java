@@ -58,7 +58,7 @@ public abstract class AbstractAI {
     @Getter
     protected int clientMovingToPawnOffset;
 
-    @Getter(AccessLevel.PROTECTED)
+    @Getter
     @Setter(AccessLevel.PROTECTED)
     private WorldObject target;
 
@@ -187,11 +187,16 @@ public abstract class AbstractAI {
             }
 
             actor.moveToLocation(pawn.getX(), pawn.getY(), pawn.getZ(), offset);
+            if (actor.isAttackable() && !actor.isMoving()) {
+                clientMovingToPawnOffset = 0;
+                return;
+            }
 
             if (pawn.isCreature()) {
-                if (actor.isOnGeodataPath()) {
-                    actor.broadcastMoveToLocation();
+                // MoveToPawn would take the client all the way to the pawn, also where the path ends before it.
+                if (actor.isOnGeodataPath() || actor.isMoveEndingShort()) {
                     clientMovingToPawnOffset = 0;
+                    actor.broadcastMoveToLocation();
                 } else {
                     final WorldRegion region = actor.getWorldRegion();
                     if ((region != null) && region.isActive()) {

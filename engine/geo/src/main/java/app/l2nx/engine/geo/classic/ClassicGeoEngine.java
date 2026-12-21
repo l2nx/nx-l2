@@ -24,11 +24,11 @@
 package app.l2nx.engine.geo.classic;
 
 import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.Obstacles;
 import app.l2nx.engine.geo.classic.geodata.Direction;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
-import java.util.List;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 
@@ -240,9 +240,19 @@ public final class ClassicGeoEngine implements GeoEngine {
     }
 
     @Override
-    public List<GeoPoint> findPath(
+    public GeoPath findPath(
             int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
         return pathFinder.findPath(x, y, z, targetX, targetY, targetZ, instanceId, playable);
+    }
+
+    @Override
+    public boolean obstructed(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        return obstacles.blockMovement(x, y, z, targetX, targetY, targetZ, instanceId);
+    }
+
+    @Override
+    public int longestPath() {
+        return pathFinder.longestDistance() * Geodata.CELL_SIZE;
     }
 
     @Override

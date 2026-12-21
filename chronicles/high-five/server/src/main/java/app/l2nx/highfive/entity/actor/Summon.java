@@ -649,10 +649,7 @@ public abstract class Summon extends Playable {
             return false;
         }
 
-        if ((this != target)
-                && skill.isPhysical()
-                && Geo.pathfinding()
-                && Geo.findPath(this, target, false).isEmpty()) {
+        if ((this != target) && skill.isPhysical() && !canReach(target)) {
             sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
             return false;
         }

@@ -4,8 +4,6 @@
  */
 package app.l2nx.engine.geo;
 
-import java.util.List;
-
 /**
  * World coordinates; instance 0 is the open world. Where {@link #covers} is false every direction is open and the ground
  * is at the height asked for. One user thread, the loop of its world.
@@ -31,11 +29,18 @@ public interface GeoEngine {
     GeoPoint reachable(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
 
     /**
-     * Turns of the walk, start excluded, the target's cell last even when it is the start's. Empty: no path was found.
+     * One search. The target's cell is the last turn even when it is the start's. Where the target cannot be reached,
+     * the walk leads to the place nearest to it, by distance in all three axes and then by the shorter walk.
+     *
      * @param playable a player's path is straightened up to the settings' pass limit, any other gets one pass at most
      */
-    List<GeoPoint> findPath(
-            int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable);
+    GeoPath findPath(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable);
+
+    /** Whether a closed door or a fence crosses the straight line; {@link #findPath} does not look for them. */
+    boolean obstructed(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
+
+    /** The largest distance on either axis {@link #findPath} searches over; beyond it the answer is {@link GeoPath#NONE}. */
+    int longestPath();
 
     /** {@link #findPath} does not check this, its callers do. */
     boolean pathfinding();

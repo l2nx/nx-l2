@@ -104,6 +104,18 @@ public class CreatureFollowTaskManager {
 
                         ai.moveToPawn(followTarget, followRange);
                         // GeoEngine can reject a route without raising ARRIVED; revalidate instead of waiting forever.
+                        final boolean stuck = creature.isAttackable()
+                                && !creature.isMoving()
+                                && creature.cannotGetNearerTo(
+                                        followTarget.getX(), followTarget.getY(), followTarget.getZ());
+                        if (stuck) {
+                            // An attack has a timeout of its own, a cast would wait for ever.
+                            if (ai.getIntention() == Intention.CAST) {
+                                ai.setIntentionActive();
+                            }
+                            return;
+                        }
+
                         if (!creature.isMoving()
                                 && ((ai.getIntention() == Intention.ATTACK) || (ai.getIntention() == Intention.CAST))) {
                             ai.notifyActionArrived();
