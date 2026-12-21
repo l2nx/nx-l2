@@ -304,6 +304,22 @@ public class Loop {
         return runningPassStartNanos;
     }
 
+    /** Any thread: time the running pass has taken so far; zero between passes and in a startup pass. */
+    public Duration runningPassTime() {
+        final long start = runningPassStartNanos;
+        return start == IDLE ? Duration.ZERO : Duration.ofNanos(metrics.monotonicTime() - start);
+    }
+
+    /** Any thread: the stack of the loop thread, to log with what it is late for. */
+    public Throwable stack(String message) {
+        final IllegalStateException stack = new IllegalStateException(message);
+        final Thread thread = owner;
+        if (thread != null) {
+            stack.setStackTrace(thread.getStackTrace());
+        }
+        return stack;
+    }
+
     long passGate() {
         return lastPassStart + passMinMillis;
     }

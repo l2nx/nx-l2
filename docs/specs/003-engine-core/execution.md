@@ -326,6 +326,13 @@ Reads from other threads (meters, management endpoints) do not reach game state:
 publishes once per pass (a flush hook writing a `volatile` field that a Micrometer gauge holds by a strong
 reference), or they ask through the inbox. The online player gauge is the first of them.
 
+**Waits of the world lifecycle** ([#97](https://github.com/l2nx/nx-l2/issues/97)). The start waits for the world load
+without a limit, since no limit fits every world and disk; every two minutes it logs the loop thread's stack, because
+the watchdog does not see the startup pass. The stop waits for the saves in flight and its own work as long as they
+need, but gives up, without the save, once a pass of other work has held it longer than `spring.lifecycle.timeout-per-shutdown-phase`: a hung loop would
+otherwise keep the process from ever exiting. The game server has two lifecycle beans on purpose: the port closes in
+the first stop phase, the GS-link and the open connections in the last, after the save.
+
 **A pass that does not end** (an endless loop in a legacy script) would freeze the world without a word, since
 `pass-budget` is checked when a pass ends. A watchdog thread reads the start time of the running pass and, past a
 threshold (`l2nx.engine.blocked-pass-warning`, default 2 s), logs the loop thread's stack once per threshold, as
