@@ -364,9 +364,12 @@ public class Deathmatch extends Event {
                     }
                 }
 
-                Player winner = Collections.max(PLAYER_SCORES.entrySet(), Map.Entry.comparingByValue())
-                        .getKey();
-                winner.addItem(ItemProcessType.REWARD, REWARD, player, true);
+                // Every participant may have left before the end: then nobody wins.
+                if (!PLAYER_SCORES.isEmpty()) {
+                    final Player winner = Collections.max(PLAYER_SCORES.entrySet(), Map.Entry.comparingByValue())
+                            .getKey();
+                    winner.addItem(ItemProcessType.REWARD, REWARD, player, true);
+                }
 
                 startQuestTimer("ScoreBoard", 3500, null, null);
                 startQuestTimer("TeleportOut", 7000, null, null);

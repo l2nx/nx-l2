@@ -153,5 +153,4 @@ lists what is open.
 - [#272](https://github.com/l2nx/nx-l2/issues/272) Enchant skill group reload disagrees with the route levels of loaded skills
 - [#273](https://github.com/l2nx/nx-l2/issues/273) Admin command rights default a missing description to an empty string
 - [#274](https://github.com/l2nx/nx-l2/issues/274) Gracia seed stop keeps the deleted npcs in the seed registry
-- [#275](https://github.com/l2nx/nx-l2/issues/275) Deathmatch end fails when no participant is left
 - [#276](https://github.com/l2nx/nx-l2/issues/276) Partner request timeout clears a newer request
