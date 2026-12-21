@@ -54,10 +54,13 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.io.File;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -88,7 +91,7 @@ public class CastleManorManager implements IXmlReader {
 
     private ManorMode mode = ManorMode.APPROVED;
 
-    private Calendar nextModeChange = null;
+    private Instant nextModeChange;
 
     private final Int2ObjectMap<Seed> seeds = new Int2ObjectLinkedOpenHashMap<>();
 
@@ -120,24 +123,13 @@ public class CastleManorManager implements IXmlReader {
             load();
             loadDb();
 
-            final Calendar currentTime = ClockBridge.calendar();
-            final int hour = currentTime.get(Calendar.HOUR_OF_DAY);
-            final int min = currentTime.get(Calendar.MINUTE);
-            final int maintenanceMin = GeneralConfig.ALT_MANOR_REFRESH_MIN + GeneralConfig.ALT_MANOR_MAINTENANCE_MIN;
-            if (((hour >= GeneralConfig.ALT_MANOR_REFRESH_TIME) && (min >= maintenanceMin))
-                    || (hour < GeneralConfig.ALT_MANOR_APPROVE_TIME)
-                    || ((hour == GeneralConfig.ALT_MANOR_APPROVE_TIME)
-                            && (min <= GeneralConfig.ALT_MANOR_APPROVE_MIN))) {
-                mode = ManorMode.MODIFIABLE;
-            } else if ((hour == GeneralConfig.ALT_MANOR_REFRESH_TIME)
-                    && (min >= GeneralConfig.ALT_MANOR_REFRESH_MIN)
-                    && (min < maintenanceMin)) {
-                mode = ManorMode.MAINTENANCE;
-            } else {
-                mode = ManorMode.APPROVED;
-            }
-
-            scheduleModeChange();
+            // One reading of the clock for the mode and its timer; a refresh that passes meanwhile is the timer's.
+            final ZonedDateTime now = now();
+            mode = Collections.min(
+                    List.of(ManorMode.APPROVED, ManorMode.MAINTENANCE, ManorMode.MODIFIABLE),
+                    Comparator.comparing(candidate -> nextMoment(endOf(candidate), now)));
+            scheduleModeChange(now);
+            changePeriods(lastMoment(refreshTime(), now()));
         } else {
             mode = ManorMode.DISABLED;
             nextModeChange = null;
@@ -259,54 +251,43 @@ public class CastleManorManager implements IXmlReader {
         return known;
     }
 
-    private void scheduleModeChange() {
-        nextModeChange = ClockBridge.calendar();
-        nextModeChange.set(Calendar.SECOND, 0);
+    private static LocalTime refreshTime() {
+        return LocalTime.of(GeneralConfig.ALT_MANOR_REFRESH_TIME, GeneralConfig.ALT_MANOR_REFRESH_MIN);
+    }
 
-        switch (mode) {
-            case MODIFIABLE: {
-                nextModeChange.set(Calendar.HOUR_OF_DAY, GeneralConfig.ALT_MANOR_APPROVE_TIME);
-                nextModeChange.set(Calendar.MINUTE, GeneralConfig.ALT_MANOR_APPROVE_MIN);
+    private static LocalTime endOf(ManorMode mode) {
+        return switch (mode) {
+            case APPROVED -> refreshTime();
+            case MAINTENANCE -> refreshTime().plusMinutes(GeneralConfig.ALT_MANOR_MAINTENANCE_MIN);
+            case MODIFIABLE -> LocalTime.of(GeneralConfig.ALT_MANOR_APPROVE_TIME, GeneralConfig.ALT_MANOR_APPROVE_MIN);
+            case DISABLED -> throw new IllegalStateException("A disabled manor changes no mode");
+        };
+    }
 
-                if (nextModeChange.before(ClockBridge.calendar())) {
-                    nextModeChange.add(Calendar.DATE, 1);
-                }
-                break;
-            }
-            case MAINTENANCE: {
-                nextModeChange.set(Calendar.HOUR_OF_DAY, GeneralConfig.ALT_MANOR_REFRESH_TIME);
-                nextModeChange.set(
-                        Calendar.MINUTE, GeneralConfig.ALT_MANOR_REFRESH_MIN + GeneralConfig.ALT_MANOR_MAINTENANCE_MIN);
+    private static ZonedDateTime now() {
+        final Clock wall = ClockBridge.wallClock();
+        return wall.instant().atZone(wall.getZone());
+    }
 
-                if (nextModeChange.before(ClockBridge.calendar())) {
-                    nextModeChange.add(Calendar.DATE, 1);
-                }
-                break;
-            }
-            case APPROVED: {
-                nextModeChange.set(Calendar.HOUR_OF_DAY, GeneralConfig.ALT_MANOR_REFRESH_TIME);
-                nextModeChange.set(Calendar.MINUTE, GeneralConfig.ALT_MANOR_REFRESH_MIN);
+    private static Instant lastMoment(LocalTime time, ZonedDateTime now) {
+        final Instant today = moment(now, 0, time);
+        return today.isAfter(now.toInstant()) ? moment(now, -1, time) : today;
+    }
 
-                if (nextModeChange.before(ClockBridge.calendar())) {
-                    nextModeChange.add(Calendar.DATE, 1);
-                }
-                break;
-            }
-            case DISABLED: {
-                return;
-            }
-            default: {
-                return;
-            }
-        }
+    private static Instant nextMoment(LocalTime time, ZonedDateTime now) {
+        final Instant today = moment(now, 0, time);
+        return today.isBefore(now.toInstant()) ? moment(now, 1, time) : today;
+    }
 
-        long delay = nextModeChange.getTimeInMillis() - ClockBridge.wallMillis();
+    /** From the date and not by adding to a moment, so a time the clocks skip or repeat is one moment for everyone. */
+    private static Instant moment(ZonedDateTime now, int days, LocalTime time) {
+        return ZonedDateTime.of(now.toLocalDate().plusDays(days), time, now.getZone())
+                .toInstant();
+    }
 
-        if (delay < 1000) {
-            delay = 1000;
-            nextModeChange.setTimeInMillis(ClockBridge.wallMillis() + delay);
-        }
-
+    private void scheduleModeChange(ZonedDateTime from) {
+        nextModeChange = nextMoment(endOf(mode), from);
+        final long delay = Math.max(1000, now().toInstant().until(nextModeChange, ChronoUnit.MILLIS));
         WorldPartition.loop().schedule(this::changeMode, delay, TimeUnit.MILLISECONDS);
     }
 
@@ -316,67 +297,7 @@ public class CastleManorManager implements IXmlReader {
             case APPROVED: {
                 mode = ManorMode.MAINTENANCE;
 
-                // One move: delivered crops commit with the treasury refunds and the new period's manor.
-                WorldPartition.writeBehind().move(() -> {
-                    for (Castle castle : CastleManager.getInstance().getCastles()) {
-                        final Clan owner = castle.getOwner();
-                        if (owner == null) {
-                            continue;
-                        }
-
-                        final int castleId = castle.getResidenceId();
-                        final ItemContainer cwh = owner.getWarehouse();
-
-                        for (CropProcure crop : procure.get(castleId)) {
-                            if (crop.getStartAmount() > 0) {
-                                if (crop.getStartAmount() != crop.getAmount()) {
-                                    long harvestedAmount = (long) ((crop.getStartAmount() - crop.getAmount()) * 0.9);
-                                    if ((harvestedAmount < 1)
-                                            && (ClockBridge.random().nextInt(99) < 90)) {
-                                        harvestedAmount = 1;
-                                    }
-
-                                    if (harvestedAmount > 0) {
-                                        cwh.addItem(
-                                                ItemProcessType.REWARD,
-                                                getSeedByCrop(crop.getId()).getMatureId(),
-                                                harvestedAmount,
-                                                null,
-                                                null);
-                                    }
-                                }
-
-                                if (crop.getAmount() > 0) {
-                                    castle.addToTreasuryNoTax(crop.getAmount() * crop.getPrice());
-                                }
-                            }
-                        }
-
-                        production.put(castleId, productionNext.get(castleId));
-                        procure.put(castleId, procureNext.get(castleId));
-
-                        if (castle.getTreasury() < getManorCost(castleId, false)) {
-                            productionNext.put(castleId, Collections.emptyList());
-                            procureNext.put(castleId, Collections.emptyList());
-                        } else {
-                            final List<SeedProduction> productionList = new ArrayList<>(productionNext.get(castleId));
-                            for (SeedProduction seed : productionList) {
-                                seed.setAmount(seed.getStartAmount());
-                            }
-
-                            productionNext.put(castleId, productionList);
-
-                            final List<CropProcure> procureList = new ArrayList<>(procureNext.get(castleId));
-                            for (CropProcure crop : procureList) {
-                                crop.setAmount(crop.getStartAmount());
-                            }
-
-                            procureNext.put(castleId, procureList);
-                        }
-
-                        joinMove(castleId);
-                    }
-                });
+                changePeriods(nextModeChange);
                 break;
             }
             case MAINTENANCE: {
@@ -408,29 +329,18 @@ public class CastleManorManager implements IXmlReader {
                     int requiredSlots = 0;
                     for (CropProcure crop : procureNext.get(castleId)) {
                         if ((crop.getStartAmount() > 0)
-                                && (cwh.getAllItemsByItemId(
+                                && cwh.getAllItemsByItemId(
                                                 getSeedByCrop(crop.getId()).getMatureId())
-                                        == null)) {
+                                        .isEmpty()) {
                             requiredSlots++;
                         }
                     }
 
-                    final long manorCost = getManorCost(castleId, true);
-
-                    if (!cwh.validateCapacity(requiredSlots) && (castle.getTreasury() < manorCost)) {
-                        productionNext.get(castleId).clear();
-                        procureNext.get(castleId).clear();
-
-                        final ClanMember clanLeader = owner.getLeader();
-                        if ((clanLeader != null) && clanLeader.isOnline()) {
-                            clanLeader
-                                    .getPlayer()
-                                    .sendPacket(
-                                            SystemMessageId
-                                                    .YOU_DO_NOT_HAVE_ENOUGH_FUNDS_IN_THE_CLAN_WAREHOUSE_FOR_THE_MANOR_TO_OPERATE);
-                        }
-                    } else {
-                        castle.addToTreasuryNoTax(-manorCost);
+                    final long funds = castle.getTreasury() + refundOf(procure.get(castleId));
+                    if (((requiredSlots > 0) && !cwh.validateCapacity(requiredSlots))
+                            || (funds < getManorCost(castleId, true))) {
+                        clearNextPlan(castleId);
+                        tellFundsAreShort(owner);
                     }
                 }
                 break;
@@ -440,17 +350,164 @@ public class CastleManorManager implements IXmlReader {
             }
         }
 
-        scheduleModeChange();
+        // From the moment that was due: a timer fires a little late, and a mode may end at that same moment.
+        scheduleModeChange(nextModeChange.atZone(now().getZone()));
     }
 
-    public void setNextSeedProduction(List<SeedProduction> list, int castleId) {
+    private void changePeriods(Instant scheduledAt) {
+        for (Castle castle : CastleManager.getInstance().getCastles()) {
+            try {
+                startPeriod(castle, scheduledAt);
+            } catch (RuntimeException e) {
+                log.error("The manor period of castle {} did not change", castle.getResidenceId(), e);
+            }
+        }
+    }
+
+    private void startPeriod(Castle castle, Instant scheduledAt) {
+        final Instant startedAt = castle.getManorPeriodStartedAt();
+        if ((startedAt != null) && !startedAt.isBefore(scheduledAt)) {
+            return;
+        }
+
+        final Clan owner = castle.getOwner();
+        if ((startedAt == null) || (owner == null)) {
+            castle.setManorPeriodStartedAt(scheduledAt);
+            return;
+        }
+
+        WorldPartition.writeBehind().move(() -> changePeriod(castle, owner, scheduledAt));
+    }
+
+    private void changePeriod(Castle castle, Clan owner, Instant scheduledAt) {
+        // The moment and the ended period go first: a change that fails halfway is not made a second time.
+        castle.setManorPeriodStartedAt(scheduledAt);
+        final int castleId = castle.getResidenceId();
+        joinMove(castleId);
+        final List<CropProcure> ended = procure.put(castleId, new ArrayList<>());
+        production.put(castleId, new ArrayList<>());
+        final long manorCost = getManorCost(castleId, true);
+        deliver(owner.getWarehouse(), ended);
+        castle.deposit(refundOf(ended));
+        if (castle.withdraw(manorCost)) {
+            production.put(castleId, productionNext.get(castleId));
+            procure.put(castleId, procureNext.get(castleId));
+        } else {
+            tellFundsAreShort(owner);
+        }
+
+        productionNext.put(castleId, fullProductions(production.get(castleId)));
+        procureNext.put(castleId, fullProcurements(procure.get(castleId)));
+    }
+
+    private void deliver(ItemContainer warehouse, List<CropProcure> ended) {
+        for (CropProcure crop : ended) {
+            if (crop.getStartAmount() > 0) {
+                if (crop.getStartAmount() != crop.getAmount()) {
+                    long harvestedAmount = (long) ((crop.getStartAmount() - crop.getAmount()) * 0.9);
+                    if ((harvestedAmount < 1) && (ClockBridge.random().nextInt(99) < 90)) {
+                        harvestedAmount = 1;
+                    }
+
+                    if (harvestedAmount > 0) {
+                        warehouse.addItem(
+                                ItemProcessType.REWARD,
+                                getSeedByCrop(crop.getId()).getMatureId(),
+                                harvestedAmount,
+                                null,
+                                null);
+                    }
+                }
+            }
+        }
+    }
+
+    private static long refundOf(List<CropProcure> crops) {
+        return crops.stream()
+                .mapToLong(crop -> crop.getAmount() * crop.getPrice())
+                .sum();
+    }
+
+    private static List<SeedProduction> fullProductions(List<SeedProduction> plan) {
+        final List<SeedProduction> full = new ArrayList<>(plan.size());
+        for (SeedProduction seed : plan) {
+            full.add(new SeedProduction(seed.getId(), seed.getStartAmount(), seed.getPrice(), seed.getStartAmount()));
+        }
+
+        return full;
+    }
+
+    private static List<CropProcure> fullProcurements(List<CropProcure> plan) {
+        final List<CropProcure> full = new ArrayList<>(plan.size());
+        for (CropProcure crop : plan) {
+            full.add(new CropProcure(
+                    crop.getId(), crop.getStartAmount(), crop.getReward(), crop.getStartAmount(), crop.getPrice()));
+        }
+
+        return full;
+    }
+
+    private static void tellFundsAreShort(Clan owner) {
+        final ClanMember clanLeader = owner.getLeader();
+        if ((clanLeader != null) && clanLeader.isOnline()) {
+            clanLeader
+                    .getPlayer()
+                    .sendPacket(
+                            SystemMessageId
+                                    .YOU_DO_NOT_HAVE_ENOUGH_FUNDS_IN_THE_CLAN_WAREHOUSE_FOR_THE_MANOR_TO_OPERATE);
+        }
+    }
+
+    public boolean setNextSeedProduction(List<SeedProduction> list, int castleId) {
         WorldPartition.assertOwner();
+        if (namesAnIdTwice(list) || !list.stream().allMatch(entry -> isWithinSeedData(entry, castleId))) {
+            return false;
+        }
+
         productionNext.put(castleId, list);
+        return true;
     }
 
-    public void setNextCropProcure(List<CropProcure> list, int castleId) {
+    public boolean setNextCropProcure(List<CropProcure> list, int castleId) {
         WorldPartition.assertOwner();
+        if (namesAnIdTwice(list) || !list.stream().allMatch(entry -> isWithinCropData(entry, castleId))) {
+            return false;
+        }
+
         procureNext.put(castleId, list);
+        return true;
+    }
+
+    private static boolean namesAnIdTwice(List<? extends SeedProduction> plan) {
+        return plan.stream().mapToInt(SeedProduction::getId).distinct().count() < plan.size();
+    }
+
+    private boolean isWithinSeedData(SeedProduction entry, int castleId) {
+        final Seed seed = getSeed(entry.getId());
+        return (seed != null)
+                && (seed.getCastleId() == castleId)
+                && isWithin(entry, seed.getSeedLimit(), seed.getSeedMinPrice(), seed.getSeedMaxPrice());
+    }
+
+    private boolean isWithinCropData(CropProcure entry, int castleId) {
+        final Seed seed = getSeedByCrop(entry.getId(), castleId);
+        return (seed != null)
+                && ((entry.getReward() == 1) || (entry.getReward() == 2))
+                && isWithin(entry, seed.getCropLimit(), seed.getCropMinPrice(), seed.getCropMaxPrice());
+    }
+
+    private static boolean isWithin(SeedProduction entry, int limit, int minPrice, int maxPrice) {
+        return (entry.getStartAmount() > 0)
+                && (entry.getStartAmount() <= limit)
+                && (entry.getPrice() >= minPrice)
+                && (entry.getPrice() <= maxPrice);
+    }
+
+    public void clearNextPlan(int castleId) {
+        WorldPartition.assertOwner();
+        productionNext.put(castleId, new ArrayList<>());
+        procureNext.put(castleId, new ArrayList<>());
+        joinMove(castleId);
     }
 
     /**
@@ -605,8 +662,7 @@ public class CastleManorManager implements IXmlReader {
             return "Disabled";
         }
 
-        return DATE_FORMAT.format(Instant.ofEpochMilli(nextModeChange.getTimeInMillis())
-                .atZone(ClockBridge.wallClock().getZone()));
+        return DATE_FORMAT.format(nextModeChange.atZone(ClockBridge.wallClock().getZone()));
     }
 
     public List<Seed> getCrops() {

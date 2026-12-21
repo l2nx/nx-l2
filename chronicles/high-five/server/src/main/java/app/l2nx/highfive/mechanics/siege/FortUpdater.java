@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -59,17 +63,7 @@ public class FortUpdater implements Runnable {
                     fort.getOwnerClan().increaseBloodOathCount();
 
                     if (fort.getFortState() == 2) {
-                        if (clan.getWarehouse().getAdena() >= FeatureConfig.FS_FEE_FOR_CASTLE) {
-                            WorldPartition.writeBehind().move(() -> {
-                                clan.getWarehouse()
-                                        .destroyItemByItemId(
-                                                ItemProcessType.FEE,
-                                                Inventory.ADENA_ID,
-                                                FeatureConfig.FS_FEE_FOR_CASTLE,
-                                                null,
-                                                null);
-                                fort.getContractedCastle().addToTreasuryNoTax(FeatureConfig.FS_FEE_FOR_CASTLE);
-                            });
+                        if (WorldPartition.writeBehind().move(this::payFee)) {
                             fort.raiseSupplyLeveL();
                         } else {
                             fort.setFortState(1, 0);
@@ -93,5 +87,23 @@ public class FortUpdater implements Runnable {
         } catch (Exception e) {
             log.warn("run: ", e);
         }
+    }
+
+    private boolean payFee() {
+        // A server may set no fee; a warehouse refuses to take zero.
+        if ((FeatureConfig.FS_FEE_FOR_CASTLE > 0)
+                && (clan.getWarehouse()
+                                .destroyItemByItemId(
+                                        ItemProcessType.FEE,
+                                        Inventory.ADENA_ID,
+                                        FeatureConfig.FS_FEE_FOR_CASTLE,
+                                        null,
+                                        null)
+                        == null)) {
+            return false;
+        }
+
+        fort.getContractedCastle().deposit(FeatureConfig.FS_FEE_FOR_CASTLE);
+        return true;
     }
 }

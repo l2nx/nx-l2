@@ -119,7 +119,7 @@ class RequestBuyItemTest {
             doAnswer(_ -> actual.add(
                             "tax paid, moving " + WorldPartition.writeBehind().isMoving()))
                     .when(castle)
-                    .addToTreasury(anyLong());
+                    .depositTax(anyLong());
 
             WorldLoopExtension.runInPass(() -> buy(2));
 

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -24,7 +28,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
-import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +56,7 @@ public class RequestSetCrop extends ClientPacket {
             final long price = readLong();
             final int type = readByte();
             if ((itemId < 1) || (sales < 0) || (price < 0)) {
-                items.clear();
+                items = null;
                 return;
             }
 
@@ -65,12 +68,13 @@ public class RequestSetCrop extends ClientPacket {
 
     @Override
     protected void runImpl() {
-        if (items.isEmpty()) {
+        final Player player = getPlayer();
+        if (player == null) {
             return;
         }
 
-        final Player player = getPlayer();
-        if (player == null) {
+        if (items == null) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
@@ -89,19 +93,8 @@ public class RequestSetCrop extends ClientPacket {
             return;
         }
 
-        // Filter crops with start amount lower than 0 and incorrect price.
-        final List<CropProcure> list = new ArrayList<>(items.size());
-        for (CropProcure cp : items) {
-            final Seed s = manor.getSeedByCrop(cp.getId(), manorId);
-            if ((s != null)
-                    && (cp.getStartAmount() <= s.getCropLimit())
-                    && (cp.getPrice() >= s.getCropMinPrice())
-                    && (cp.getPrice() <= s.getCropMaxPrice())) {
-                list.add(cp);
-            }
+        if (!manor.setNextCropProcure(items, manorId)) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
         }
-
-        // Save crop list
-        manor.setNextCropProcure(list, manorId);
     }
 }

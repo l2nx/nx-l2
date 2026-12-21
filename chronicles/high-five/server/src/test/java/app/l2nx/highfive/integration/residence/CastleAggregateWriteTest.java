@@ -116,14 +116,16 @@ class CastleAggregateWriteTest extends RepositoryTest {
 
         JDBC.sql("""
             INSERT INTO castle_states (
-                castle_id, owner_clan_id, tax_percent, treasury, siege_at, registration_ends_at, registration_over)
-            VALUES (?, ?, 10, 1000, ?, ?, false)\
+                castle_id, owner_clan_id, tax_percent, treasury, siege_at, registration_ends_at, registration_over,
+                manor_period_started_at)
+            VALUES (?, ?, 10, 1000, ?, ?, false, ?)\
             """)
                 .params(
                         castleId,
                         ownerId,
                         JdbcTimes.utc(NOW.plus(Duration.ofDays(7))),
-                        JdbcTimes.utc(NOW.plus(Duration.ofDays(6))))
+                        JdbcTimes.utc(NOW.plus(Duration.ofDays(6))),
+                        JdbcTimes.utc(NOW.minus(Duration.ofDays(1))))
                 .update();
         // The paid periods end after the test clock: no fee falls due while the test runs.
         JDBC.sql("""
@@ -179,6 +181,7 @@ class CastleAggregateWriteTest extends RepositoryTest {
         void save_shouldWriteEveryTableAsMemoryHoldsIt() {
             WorldLoopExtension.runInPass(() -> {
                 castle.setTaxPercent(20);
+                castle.setManorPeriodStartedAt(NOW);
                 castle.getFunction(Castle.FUNC_TELEPORT).change(2, 200);
                 castle.removeFunction(Castle.FUNC_RESTORE_HP);
                 castle.updateFunctions(mock(Player.class), Castle.FUNC_RESTORE_MP, 1, 0, RATE, true);

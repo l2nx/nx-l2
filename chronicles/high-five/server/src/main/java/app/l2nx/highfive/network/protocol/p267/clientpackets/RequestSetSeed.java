@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -23,7 +27,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.managers.CastleManorManager;
-import app.l2nx.highfive.mechanics.siege.manor.Seed;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import java.util.ArrayList;
@@ -52,7 +55,7 @@ public class RequestSetSeed extends ClientPacket {
             final long sales = readLong();
             final long price = readLong();
             if ((itemId < 1) || (sales < 0) || (price < 0)) {
-                items.clear();
+                items = null;
                 return;
             }
 
@@ -64,12 +67,13 @@ public class RequestSetSeed extends ClientPacket {
 
     @Override
     protected void runImpl() {
-        if (items.isEmpty()) {
+        final Player player = getPlayer();
+        if (player == null) {
             return;
         }
 
-        final Player player = getPlayer();
-        if (player == null) {
+        if (items == null) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
@@ -88,19 +92,8 @@ public class RequestSetSeed extends ClientPacket {
             return;
         }
 
-        // Filter seeds with start amount lower than 0 and incorrect price.
-        final List<SeedProduction> list = new ArrayList<>(items.size());
-        for (SeedProduction sp : items) {
-            final Seed s = manor.getSeed(sp.getId());
-            if ((s != null)
-                    && (sp.getStartAmount() <= s.getSeedLimit())
-                    && (sp.getPrice() >= s.getSeedMinPrice())
-                    && (sp.getPrice() <= s.getSeedMaxPrice())) {
-                list.add(sp);
-            }
+        if (!manor.setNextSeedProduction(items, manorId)) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
         }
-
-        // Save new list
-        manor.setNextSeedProduction(list, manorId);
     }
 }

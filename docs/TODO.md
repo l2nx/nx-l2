@@ -5,6 +5,8 @@ lists what is open.
 
 ## Open
 
+- [#344](https://github.com/l2nx/nx-l2/issues/344) A buff seller at the adena limit loses part of the price
+- [#339](https://github.com/l2nx/nx-l2/issues/339) Castle support magic does not follow the current level of the function
 - [#317](https://github.com/l2nx/nx-l2/issues/317) Seed of Infinity screen messages are sent without the values of their placeholders
 - [#316](https://github.com/l2nx/nx-l2/issues/316) Hits on Ekimus put dead feral hounds back into the AI loop
 - [#314](https://github.com/l2nx/nx-l2/issues/314) Hall of Erosion and Heart of Infinity Defence keep their state across instances and list dead tumors twice
