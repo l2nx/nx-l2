@@ -25,9 +25,11 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendAddRequest;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import java.util.Optional;
 
 public class RequestFriendInvite extends ClientPacket {
     private String name;
@@ -79,6 +81,13 @@ public class RequestFriendInvite extends ClientPacket {
 
         if (player.isFriend(friend.getObjectId())) {
             player.sendPacket(SystemMessageId.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
+            return;
+        }
+
+        final Optional<SystemMessageId> limitRefusal =
+                CharacterRelationsManager.getInstance().findFriendLimitRefusal(player, friend);
+        if (limitRefusal.isPresent()) {
+            player.sendPacket(limitRefusal.get());
             return;
         }
 

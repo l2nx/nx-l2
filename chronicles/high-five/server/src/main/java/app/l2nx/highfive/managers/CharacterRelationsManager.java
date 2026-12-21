@@ -7,6 +7,7 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
@@ -30,6 +31,9 @@ import org.springframework.stereotype.Component;
 @Component
 @SingleWriter
 public class CharacterRelationsManager {
+    /** The most names the client's friend list holds. */
+    private static final int FRIEND_LIMIT = 128;
+
     private static CharacterRelationsManager instance;
 
     private final CharacterRelationRepository relationRepository;
@@ -44,6 +48,23 @@ public class CharacterRelationsManager {
         this.characterRepository = characterRepository;
         this.queries = queries;
         instance = this;
+    }
+
+    /**
+     * Why the player cannot befriend the friend because a friend list is full, as the player is told: its own full
+     * list wins over the friend's.
+     */
+    public Optional<SystemMessageId> findFriendLimitRefusal(Player player, Player friend) {
+        WorldPartition.assertOwner();
+        if (player.getFriendCount() >= FRIEND_LIMIT) {
+            return Optional.of(SystemMessageId.YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST);
+        }
+        if (friend.getFriendCount() >= FRIEND_LIMIT) {
+            return Optional.of(
+                    SystemMessageId
+                            .THE_FRIEND_S_LIST_OF_THE_PERSON_YOU_ARE_TRYING_TO_ADD_IS_FULL_SO_REGISTRATION_IS_NOT_POSSIBLE);
+        }
+        return Optional.empty();
     }
 
     /** Both characters are in the world: an invitation is answered in it. */

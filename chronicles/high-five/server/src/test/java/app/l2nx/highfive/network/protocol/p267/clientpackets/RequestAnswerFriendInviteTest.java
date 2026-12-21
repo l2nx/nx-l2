@@ -1,0 +1,120 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p267.clientpackets;
+
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.CharacterRelationsManager;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.CharacterRepository;
+import app.l2nx.highfive.repository.social.CharacterRelationRepository;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class RequestAnswerFriendInviteTest {
+    private static final int ACCEPT = 1;
+    private static final int PLAYER = 268_400_000;
+    private static final int REQUESTOR = 268_400_001;
+
+    private final Player player = mock(Player.class);
+    private final Player requestor = mock(Player.class);
+    private final GameClient client = mock(GameClient.class);
+    private MockedStatic<World> world;
+    private MockedStatic<CharInfoTable> names;
+
+    @BeforeEach
+    void setUp() {
+        new CharacterRelationsManager(
+                mock(CharacterRelationRepository.class),
+                mock(CharacterRepository.class),
+                mock(BackgroundQueries.class));
+        when(client.getPlayer()).thenReturn(player);
+        when(player.getActiveRequester()).thenReturn(requestor);
+        when(player.getObjectId()).thenReturn(PLAYER);
+        when(requestor.getObjectId()).thenReturn(REQUESTOR);
+        world = mockStatic(World.class);
+        names = mockStatic(CharInfoTable.class);
+        names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));
+    }
+
+    @AfterEach
+    void tearDown() {
+        names.close();
+        world.close();
+    }
+
+    @ParameterizedTest(name = "requestor {0}, player {1} -> requestor {2}, player {3}")
+    @CsvSource({
+        "128, 127, YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST,"
+                + " THE_FRIEND_S_LIST_OF_THE_PERSON_YOU_ARE_TRYING_TO_ADD_IS_FULL_SO_REGISTRATION_IS_NOT_POSSIBLE",
+        "127, 128, THE_FRIEND_S_LIST_OF_THE_PERSON_YOU_ARE_TRYING_TO_ADD_IS_FULL_SO_REGISTRATION_IS_NOT_POSSIBLE,"
+                + " YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST",
+        "128, 128, YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST,"
+                + " YOU_CAN_ONLY_ENTER_UP_128_NAMES_IN_YOUR_FRIENDS_LIST"
+    })
+    void run_shouldRefuseTheFriendshipAndEndTheRequest_whenAFriendListIsFull(
+            int requestorFriends,
+            int playerFriends,
+            SystemMessageId expectedForRequestor,
+            SystemMessageId expectedForPlayer) {
+        when(requestor.getFriendCount()).thenReturn(requestorFriends);
+        when(player.getFriendCount()).thenReturn(playerFriends);
+
+        WorldLoopExtension.runInPass(this::accept);
+
+        verify(requestor, never()).addFriend(anyInt());
+        verify(player, never()).addFriend(anyInt());
+        verify(requestor).sendPacket(expectedForRequestor);
+        verify(player).sendPacket(expectedForPlayer);
+        verify(player).setActiveRequester(null);
+        verify(requestor).onTransactionResponse();
+    }
+
+    @Test
+    void run_shouldAddTheFriendship_whenBothListsHaveRoomForOneMore() {
+        when(requestor.getFriendCount()).thenReturn(127);
+        when(player.getFriendCount()).thenReturn(127);
+
+        WorldLoopExtension.runInPass(this::accept);
+
+        verify(requestor).addFriend(PLAYER);
+        verify(player).addFriend(REQUESTOR);
+    }
+
+    private void accept() {
+        final ByteBuf frame = Unpooled.buffer().writeIntLE(ACCEPT);
+        final RequestAnswerFriendInvite packet = new RequestAnswerFriendInvite();
+        try {
+            packet.decode(client, frame);
+        } finally {
+            frame.release();
+        }
+        packet.run();
+    }
+}
