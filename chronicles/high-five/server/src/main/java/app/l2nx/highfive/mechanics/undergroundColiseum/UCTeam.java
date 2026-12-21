@@ -385,11 +385,7 @@ public class UCTeam {
         if (party != null) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 party.collectMembers(members);
-                for (Player member : members) {
-                    if (member != null) {
-                        member.sendPacket(packet);
-                    }
-                }
+                packet.sendToAll(members);
             }
         }
     }

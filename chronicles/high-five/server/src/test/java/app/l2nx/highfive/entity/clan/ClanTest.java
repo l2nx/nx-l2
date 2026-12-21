@@ -35,6 +35,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -358,7 +359,7 @@ class ClanTest {
             final Clan restored = restoredClan(10, 10, 20, 30);
             final Player first = online(restored, 10);
             final Player second = online(restored, 30);
-            final ServerPacket packet = mock(ServerPacket.class);
+            final ServerPacket packet = ActionFailed.STATIC_PACKET;
             final ClanMember joining = WorldLoopExtension.callInPass(() -> new ClanMember(restored, memberRow(40)));
             doAnswer(_ -> {
                         restored.setLeader(joining);
@@ -382,7 +383,7 @@ class ClanTest {
             final Clan restored = restoredClan(10, 10, 20);
             final Player first = online(restored, 10);
             final Player second = online(restored, 20);
-            final ServerPacket packet = mock(ServerPacket.class);
+            final ServerPacket packet = ActionFailed.STATIC_PACKET;
 
             WorldLoopExtension.runInPass(() -> restored.broadcastToOtherOnlineMembers(packet, first));
 

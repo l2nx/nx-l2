@@ -5,9 +5,12 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.network.codec.PacketWriter;
@@ -19,6 +22,8 @@ import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
@@ -29,40 +34,62 @@ class ServerPacketTest {
     @Nested
     class Serialize {
         @Test
-        void serialize_shouldWriteOnceAndShareTheFrame_whenBroadcast() {
+        void sendTo_shouldSerializeOnce_forEveryReceiver() {
             final Probe packet = new Probe(false);
-            packet.sendInBroadcast();
 
-            final ByteBuf first = packet.serialize(client, UnpooledByteBufAllocator.DEFAULT);
-            final ByteBuf second = packet.serialize(client, UnpooledByteBufAllocator.DEFAULT);
+            final List<Integer> actual = sharedReferences(packet, 3);
 
-            try {
-                assertThat(packet.writes).isEqualTo(1);
-                assertThat(Frames.isShared(first)).isTrue();
-            } finally {
-                first.release();
-                second.release();
-                packet.releaseBroadcast();
-            }
+            assertThat(packet.writes).isEqualTo(1);
+            assertThat(actual).as("frames that are shared").hasSize(3).containsOnly(1);
         }
 
         @Test
-        void serialize_shouldWriteForEachRecipient_whenABroadcastPacketIsReceiverDependent() {
+        void sendTo_shouldSerializeForEachReceiver_whenThePacketIsReceiverDependent() {
             final Probe packet = new Probe(true);
-            packet.sendInBroadcast();
 
-            final ByteBuf first = packet.serialize(client, UnpooledByteBufAllocator.DEFAULT);
-            final ByteBuf second = packet.serialize(client, UnpooledByteBufAllocator.DEFAULT);
+            final List<Integer> actual = sharedReferences(packet, 2);
 
-            try {
-                assertThat(packet.writes).isEqualTo(2);
-                assertThat(Frames.isShared(first)).isFalse();
-                assertThat(Frames.isShared(second)).isFalse();
-            } finally {
-                first.release();
-                second.release();
-                packet.releaseBroadcast();
+            assertThat(packet.writes).isEqualTo(2);
+            assertThat(actual).containsOnly(0);
+        }
+
+        @Test
+        void sendTo_shouldFreeTheFrame_whenAReceiverFails() {
+            final Probe packet = new Probe(false);
+            final List<ByteBuf> frames = new ArrayList<>();
+
+            assertThatThrownBy(() -> packet.<WorldObject>sendTo(send -> {
+                        send.accept(receiver(packet, frames));
+                        throw new IllegalStateException("walk failed");
+                    }))
+                    .hasMessage("walk failed");
+            frames.forEach(ByteBuf::release);
+
+            assertThat(frames).allSatisfy(frame -> assertThat(frame.refCnt()).isZero());
+        }
+
+        private List<Integer> sharedReferences(Probe packet, int receivers) {
+            final List<ByteBuf> frames = new ArrayList<>();
+            final List<WorldObject> targets = new ArrayList<>();
+            for (int i = 0; i < receivers; i++) {
+                targets.add(receiver(packet, frames));
             }
+            targets.add(null);
+
+            packet.sendToAll(targets);
+
+            final List<Integer> shared =
+                    frames.stream().map(frame -> Frames.isShared(frame) ? 1 : 0).toList();
+            frames.forEach(ByteBuf::release);
+            return shared;
+        }
+
+        private WorldObject receiver(Probe packet, List<ByteBuf> frames) {
+            final WorldObject receiver = mock(WorldObject.class);
+            doAnswer(call -> frames.add(packet.serialize(client, UnpooledByteBufAllocator.DEFAULT)))
+                    .when(receiver)
+                    .sendPacket(packet);
+            return receiver;
         }
     }
 

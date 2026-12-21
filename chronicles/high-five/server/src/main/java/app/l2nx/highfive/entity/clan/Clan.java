@@ -1277,9 +1277,7 @@ public class Clan {
         WorldPartition.assertOwner();
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
-            for (Player member : online) {
-                member.sendPacket(packet);
-            }
+            packet.sendToAll(online);
         }
     }
 
@@ -1314,11 +1312,8 @@ public class Clan {
         WorldPartition.assertOwner();
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
-            for (Player member : online) {
-                if (member != player) {
-                    member.sendPacket(packet);
-                }
-            }
+            online.remove(player);
+            packet.sendToAll(online);
         }
     }
 

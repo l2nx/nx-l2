@@ -35,7 +35,6 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.ZoneType;
@@ -553,24 +552,8 @@ public class MonsterRaceManager {
 
     private <T extends ZoneType> void broadcastToAllPlayersInDerbyZone(ServerPacket... packets) {
         for (ServerPacket packet : packets) {
-            packet.sendInBroadcast();
-        }
-
-        try {
             for (ZoneType zone : ZoneManager.getInstance().getAllZones(DerbyTrackZone.class)) {
-                for (Creature creature : zone.getCharactersInside()) {
-                    if (creature == null) {
-                        continue;
-                    }
-
-                    for (ServerPacket packet : packets) {
-                        creature.sendPacket(packet);
-                    }
-                }
-            }
-        } finally {
-            for (ServerPacket packet : packets) {
-                packet.releaseBroadcast();
+                packet.sendToAll(zone.getCharactersInside());
             }
         }
     }

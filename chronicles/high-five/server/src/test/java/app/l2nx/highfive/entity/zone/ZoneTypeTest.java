@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.ZoneTestObjects.RecordingZone;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -242,7 +243,7 @@ class ZoneTypeTest {
         @Test
         void broadcastPacket_shouldSendToEveryPlayerInside() {
             final RecordingZone zone = zoneWithThree();
-            final ServerPacket packet = mock(ServerPacket.class);
+            final ServerPacket packet = ActionFailed.STATIC_PACKET;
 
             WorldLoopExtension.runInPass(() -> zone.broadcastPacket(packet));
 

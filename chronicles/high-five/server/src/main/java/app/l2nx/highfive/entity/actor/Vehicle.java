@@ -309,11 +309,7 @@ public abstract class Vehicle extends Creature {
     public void broadcastToPassengers(ServerPacket packet) {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.snapshot(passengers)) {
-            for (Player player : receivers) {
-                if (player != null) {
-                    player.sendPacket(packet);
-                }
-            }
+            packet.sendToAll(receivers);
         }
     }
 

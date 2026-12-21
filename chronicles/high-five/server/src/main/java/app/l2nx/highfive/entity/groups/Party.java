@@ -266,11 +266,8 @@ public class Party extends AbstractPlayerGroup {
     public void broadcastToPartyMembers(Player player, ServerPacket packet) {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(members)) {
-            for (Player member : walk) {
-                if ((member != null) && (member.getObjectId() != player.getObjectId())) {
-                    member.sendPacket(packet);
-                }
-            }
+            walk.removeIf(member -> member.getObjectId() == player.getObjectId());
+            packet.sendToAll(walk);
         }
     }
 

@@ -149,7 +149,10 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         viewers.remove(viewer);
     }
 
-    /** The players whose clients have this object, never the player itself. The action may change who they are. */
+    /**
+     * The players whose clients have this object, never the player itself. The action may change who they are. One
+     * packet for all of them goes through {@link ServerPacket#sendTo}.
+     */
     public void forEachViewer(Consumer<Player> action) {
         WorldPartition.assertOwner();
         if ((viewers == null) || viewers.isEmpty()) {

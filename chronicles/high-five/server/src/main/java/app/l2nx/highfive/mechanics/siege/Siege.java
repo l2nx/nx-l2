@@ -541,23 +541,14 @@ public class Siege implements Siegable {
         WorldPartition.assertOwner();
         try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(defenders())) {
             for (SiegeClan siegeClans : registered) {
-                for (Player member :
-                        ClanTable.getInstance().getClan(siegeClans.getClanId()).getOnlineMembers(0)) {
-                    member.sendPacket(message);
-                }
+                ClanTable.getInstance().getClan(siegeClans.getClanId()).broadcastToOnlineMembers(message);
             }
         }
 
         if (bothSides) {
             try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers())) {
                 for (SiegeClan siegeClans : registered) {
-                    for (Player member : ClanTable.getInstance()
-                            .getClan(siegeClans.getClanId())
-                            .getOnlineMembers(0)) {
-                        if (member != null) {
-                            member.sendPacket(message);
-                        }
-                    }
+                    ClanTable.getInstance().getClan(siegeClans.getClanId()).broadcastToOnlineMembers(message);
                 }
             }
         }

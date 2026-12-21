@@ -622,7 +622,7 @@ public class Fort extends AbstractResidence {
         final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_VICTORIOUS_IN_THE_FORTRESS_BATTLE_OF_S2);
         sm.addString(clan.getName());
         sm.addCastleId(getResidenceId());
-        World.getPlayers().forEach(p -> p.sendPacket(sm));
+        World.broadcastToAllOnlinePlayers(sm);
         clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
         clan.broadcastToOnlineMembers(new PlaySound(1, "Siege_Victory", 0, 0, 0, 0, 0));
         cancelUpdates();

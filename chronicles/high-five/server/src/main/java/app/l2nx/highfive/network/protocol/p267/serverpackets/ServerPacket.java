@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.logging.RateLimitedLog;
@@ -32,6 +33,7 @@ import app.l2nx.network.metrics.model.DropReason;
 import app.l2nx.protocol.codec.Frames;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -88,8 +90,7 @@ public abstract class ServerPacket implements LegacyPacket {
 
     /**
      * Serialized on the thread that sends it, the owner of the state it reads; {@code null} when nothing is to be sent.
-     * A broadcast serializes for its first recipient and hands every recipient {@link Frames#share}; the broadcaster
-     * releases the shared frame with {@link #releaseBroadcast()} after the fan-out.
+     * A broadcast ({@link #sendTo}) serializes for its first recipient and hands every recipient {@link Frames#share}.
      */
     public ByteBuf serialize(GameClient client, ByteBufAllocator alloc) {
         if (!broadcast || receiverDependent()) {
@@ -114,11 +115,32 @@ public abstract class ServerPacket implements LegacyPacket {
         return Frames.write(alloc, SIZE_HINT, frame -> write(client, new PacketWriter(frame)));
     }
 
-    public void sendInBroadcast() {
+    /**
+     * The one way to send a packet to many: it is serialized once, unless it is {@link #receiverDependent}.
+     *
+     * @param receivers hands every receiver to the consumer it is given, such as {@code creature::forEachViewer}
+     */
+    public final <R extends WorldObject> void sendTo(Consumer<Consumer<R>> receivers) {
         broadcast = true;
+        try {
+            receivers.accept(receiver -> receiver.sendPacket(this));
+        } finally {
+            releaseBroadcast();
+        }
     }
 
-    public synchronized void releaseBroadcast() {
+    /** {@link #sendTo} for a list, which may hold {@code null}. */
+    public final void sendToAll(Iterable<? extends WorldObject> receivers) {
+        sendTo(send -> {
+            for (WorldObject receiver : receivers) {
+                if (receiver != null) {
+                    send.accept(receiver);
+                }
+            }
+        });
+    }
+
+    private synchronized void releaseBroadcast() {
         broadcast = false;
         if (broadcastFrame != null) {
             broadcastFrame.release();
