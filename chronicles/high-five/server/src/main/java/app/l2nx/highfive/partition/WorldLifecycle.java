@@ -25,7 +25,8 @@ import org.springframework.stereotype.Component;
 /**
  * Loads the world in the loop's startup pass, so a load failure fails the start before the game port opens. The
  * shutdown work is also a loop shutdown hook, since a dead loop thread stops the loop before this stop; it runs once.
- * The stop waits without a time limit until every aggregate committed: lost progress is worse than a long stop.
+ * Unless a pass hangs, the stop waits without a time limit until every aggregate committed: lost progress is worse than
+ * a long stop.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -33,7 +34,6 @@ import org.springframework.stereotype.Component;
 class WorldLifecycle implements SmartLifecycle {
     static final int PHASE = PartitionRuntime.PHASE + 256;
 
-    // A load takes well under a minute; a longer one is stuck or starved, most likely on the database.
     private static final Duration LOAD_WARNING = Duration.ofMinutes(2);
     private static final Duration HANG_CHECK = Duration.ofSeconds(1);
 
@@ -166,8 +166,7 @@ class WorldLifecycle implements SmartLifecycle {
         }
     }
 
-    // The watchdog does not see the startup pass, and no limit fits every world and disk: the log tells the operator
-    // where the load is.
+    // The watchdog does not see the startup pass and no limit fits every load, so a long one only warns.
     private static void awaitLoad(Loop world, CompletableFuture<Void> loaded) {
         Duration waited = Duration.ZERO;
         while (!await(loaded, LOAD_WARNING)) {
@@ -180,8 +179,8 @@ class WorldLifecycle implements SmartLifecycle {
     }
 
     /**
-     * Commits in flight take as long as they need, but a pass that never ends would hold the stop, and with it the
-     * process, for good: once it has held the stop for the timeout of a shutdown phase, the server stops without the save.
+     * Gives up, without the save, once a pass other than the stop's own has held the stop for the stop timeout: a pass
+     * that never ends would keep the process alive for good.
      */
     private void awaitShutdown(Loop world, CompletableFuture<Void> done) {
         Duration waited = Duration.ZERO;
@@ -200,7 +199,6 @@ class WorldLifecycle implements SmartLifecycle {
         }
     }
 
-    /** @return {@code false} once {@code timeout} passed first */
     private static boolean await(CompletableFuture<Void> done, Duration timeout) {
         try {
             return done.thenApply(_ -> true)

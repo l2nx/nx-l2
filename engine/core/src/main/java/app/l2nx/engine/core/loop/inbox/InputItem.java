@@ -7,6 +7,5 @@ package app.l2nx.engine.core.loop.inbox;
 import app.l2nx.engine.core.loop.Message;
 
 public interface InputItem extends Message {
-    /** Monotonic nanoseconds (the meter registry's clock) at which the producer enqueued the item. */
-    long arrivedAt();
+    Object item();
 }

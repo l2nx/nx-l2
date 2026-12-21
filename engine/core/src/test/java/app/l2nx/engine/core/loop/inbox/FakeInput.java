@@ -23,7 +23,6 @@ public final class FakeInput implements InputSource {
     private final Set<String> failing = new HashSet<>();
     private final Map<String, Integer> runs = new HashMap<>();
     private int next;
-    /** Arrival of the items enqueued from now on, in monotonic nanoseconds. */
     public long arrival;
     // Runs inside clearSignal, as if a producer offered right then and found the source still signalled.
     public Runnable onClear = () -> {};
@@ -117,6 +116,11 @@ public final class FakeInput implements InputSource {
 
     @Builder(toBuilder = true)
     public record Item(String name, FakeInput source, long arrivedAt) implements InputItem {
+        @Override
+        public Object item() {
+            return name;
+        }
+
         @Override
         public void execute(Loop loop) {
             source.run(name);

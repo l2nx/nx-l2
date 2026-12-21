@@ -177,7 +177,8 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   - `cancel` takes the timer out of the queue's count at once and out of the heap by the purge above, so a timer
     re-armed on every event does not pile up cancelled entries until their deadlines (the Mobius pools removed
     cancelled tasks too). The generation check above stays for the entity timers that are cancelled en masse.
-  - `execute(task)` runs the task in the next pass, through the inbox, from any thread; it is not deferred work of
+  - `execute(task)` runs the task in the next pass, through the inbox, from any thread; called on the loop, it runs
+    1 ms after the pass started instead of after `pass-min`, so a chain of hops does not add up to visible latency; it is not deferred work of
     the current pass, so long chains of legacy asynchronous work (`notifyEventAsync`) do not run into
     `trigger-depth`.
   - Called from another thread, `schedule` and the removal after `cancel` are offered to the inbox and applied by
@@ -817,7 +818,9 @@ slice, E10).
 
 - **Micrometer meters per partition:** pass duration (timer with p95, p99), time per phase and per periodic system,
   inbox depth, session queue depth, overdue timers, packets per pass.
-- **A pass over budget** (`pass-budget`, configurable, default 50 ms) is counted and logged with the phase breakdown.
+- **A pass over budget** (`pass-budget`, configurable, default 50 ms) is counted and logged with the phase breakdown and
+  its slowest single task (message, input, timer or deferred work; by class, since its content may be player text), so a heavy task has a name without a profiler. No
+  meter per task class: thousands of legacy lambdas would each be a series.
 - **A running pass:** `l2nx.engine.pass.running{loop}`, a gauge of the seconds since the running pass started, 0
   between passes, since the pass timer records a blocked pass only once it ends.
 - **Ownership violations** (§7): `l2nx.engine.ownership.violations`, a counter per partition; any value above zero

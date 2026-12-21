@@ -387,6 +387,14 @@ class LoopSchedulingTest {
         }
 
         @Test
+        void execute_shouldNotWaitForPassMin_whenTheLoopHandsOnItsOwnWork() {
+            loop.execute(() -> loop.execute(() -> ran.add("second")));
+            loop.runPass(T0);
+
+            assertThat(loop.nextPassAt(T0)).isEqualTo(T0 + 1);
+        }
+
+        @Test
         void execute_shouldReject_whenLoopStopped() {
             loop.shutdown();
 

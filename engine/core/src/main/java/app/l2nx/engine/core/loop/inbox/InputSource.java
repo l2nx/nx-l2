@@ -15,7 +15,10 @@ public interface InputSource {
     /** Owner thread: the next item or {@code null}. It leaves the queue before it runs, so a failing item is not retried. */
     InputItem poll();
 
-    /** Owner thread, while {@link #hasInput()}: arrival of the item {@link #poll} returns next, on the clock of {@link InputItem}. */
+    /**
+     * Owner thread, while {@link #hasInput()}: when the producer enqueued the item {@link #poll} returns next, in
+     * monotonic nanoseconds of the meter registry's clock.
+     */
     long nextArrival();
 
     boolean hasInput();

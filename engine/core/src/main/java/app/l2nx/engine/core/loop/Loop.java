@@ -12,6 +12,7 @@ import app.l2nx.engine.core.loop.inbox.Wakeup;
 import app.l2nx.engine.core.loop.periodic.PeriodicSchedule;
 import app.l2nx.engine.core.loop.periodic.PeriodicSystem;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.loop.timer.TimerEntry;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.session.outbound.NetworkHandoff;
 import app.l2nx.logging.RateLimitedLog;
@@ -29,7 +30,7 @@ import java.util.StringJoiner;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 import lombok.Getter;
@@ -85,7 +86,7 @@ public class Loop {
     private final PeriodicSchedule systems = new PeriodicSchedule();
     private final ArrayDeque<ReadySource> ready = new ArrayDeque<>();
     private final PriorityQueue<ReadySource> turns = new PriorityQueue<>();
-    private final BooleanSupplier deadlineBudgetSpent = this::isDeadlineBudgetSpent;
+    private final Predicate<TimerEntry> deadlineBudgetSpent = this::isDeadlineBudgetSpent;
     private ArrayDeque<Runnable> deferred = new ArrayDeque<>();
     private ArrayDeque<Runnable> spare = new ArrayDeque<>();
     private final List<ShutdownHook> shutdownHooks = new ArrayList<>();
@@ -116,9 +117,12 @@ public class Loop {
     private int passMessages;
     private int passTimers;
     private int passInput;
-    // Timers fire in the inbox and the deadlines phase; both share one budget.
     private long timerNanos;
     private long timerRunStart;
+    private Object slowest;
+    private long slowestNanos;
+    private long itemStart;
+    private boolean ownWork;
 
     public Loop(String name, GameClock clock, long seed, EngineProperties settings, MeterRegistry registry) {
         this.name = Objects.requireNonNull(name, "name");
@@ -234,6 +238,9 @@ public class Loop {
         if (!offer(new Execution(Objects.requireNonNull(task, "task")))) {
             throw new RejectedExecutionException("Loop " + name + " has stopped");
         }
+        if (inLoop()) {
+            ownWork = true;
+        }
     }
 
     public RandomGenerator random() {
@@ -304,19 +311,16 @@ public class Loop {
         return runningPassStartNanos;
     }
 
-    /** Any thread: time the running pass has taken so far; zero between passes and in a startup pass. */
+    /** Any thread: how long the running pass or shutdown hook has run; zero between them and in a startup pass. */
     public Duration runningPassTime() {
         final long start = runningPassStartNanos;
         return start == IDLE ? Duration.ZERO : Duration.ofNanos(metrics.monotonicTime() - start);
     }
 
-    /** Any thread: the stack of the loop thread, to log with what it is late for. */
-    public Throwable stack(String message) {
+    /** Any thread, once the loop is pinned: an exception carrying the loop thread's current stack, for a log. */
+    public IllegalStateException stack(String message) {
         final IllegalStateException stack = new IllegalStateException(message);
-        final Thread thread = owner;
-        if (thread != null) {
-            stack.setStackTrace(thread.getStackTrace());
-        }
+        stack.setStackTrace(owner.getStackTrace());
         return stack;
     }
 
@@ -325,8 +329,8 @@ public class Loop {
     }
 
     /**
-     * Queued work waits for the pass-min gate; a deadline runs when due and takes it along, but no sooner than 1 ms
-     * after the last pass started, so re-armed timers cannot run passes back to back.
+     * Queued work waits for the pass-min gate; a deadline or the loop's own follow-up takes it along earlier, yet no
+     * sooner than 1 ms after the last pass started, so re-armed timers cannot run passes back to back.
      */
     long nextPassAt(long now) {
         assertOwner();
@@ -335,7 +339,8 @@ public class Loop {
         if (queued && gate <= now) {
             return gate;
         }
-        final long deadline = Math.max(nextDeadlineAt(), lastPassStart + DEADLINE_PASS_SPACING_MILLIS);
+        final long deadline =
+                Math.max(ownWork ? Long.MIN_VALUE : nextDeadlineAt(), lastPassStart + DEADLINE_PASS_SPACING_MILLIS);
         return queued ? Math.min(deadline, gate) : deadline;
     }
 
@@ -493,6 +498,9 @@ public class Loop {
         passTimers = 0;
         passInput = 0;
         timerNanos = 0;
+        ownWork = false;
+        slowest = null;
+        slowestNanos = 0;
         Arrays.fill(phaseNanos, 0);
         final long start = metrics.monotonicTime();
         long mark = start;
@@ -594,17 +602,29 @@ public class Loop {
             return;
         }
         timerRunStart = metrics.monotonicTime();
+        itemStart = timerRunStart;
         passTimers += queue.runDue(this, until, now, now - passMinMillis, deadlineBudgetSpent);
         timerNanos += metrics.monotonicTime() - timerRunStart;
     }
 
-    private boolean isDeadlineBudgetSpent() {
-        return timerNanos + metrics.monotonicTime() - timerRunStart >= deadlineBudgetNanos;
+    private boolean isDeadlineBudgetSpent(TimerEntry fired) {
+        ended(fired);
+        return timerNanos + itemStart - timerRunStart >= deadlineBudgetNanos;
+    }
+
+    private void ended(Object item) {
+        final long now = metrics.monotonicTime();
+        if (now - itemStart > slowestNanos) {
+            slowestNanos = now - itemStart;
+            slowest = item;
+        }
+        itemStart = now;
     }
 
     private void runInbox(long now, long start, boolean simulate) {
         // Only what is queued now, so producers cannot keep the pass in this phase.
         final int limit = inbox.size();
+        itemStart = start;
         for (int i = 0; i < limit; i++) {
             final Message message = inbox.poll();
             if (message == null) {
@@ -620,6 +640,7 @@ public class Loop {
             } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 onFailure(PassPhase.INBOX, message, e);
             }
+            ended(message);
         }
         for (int i = ready.size(); i > 0; i--) {
             final ReadySource turn = ready.poll();
@@ -643,8 +664,8 @@ public class Loop {
     }
 
     /**
-     * Input of all sources runs in arrival order, at most packets-per-pass of one source: a flooding client delays only
-     * itself.
+     * Input of all sources runs in arrival order, at most packets-per-pass of one source per pass, so a flooding client
+     * cannot starve the others.
      */
     private void nextTurn(ReadySource turn) {
         final InputSource source = turn.source;
@@ -670,7 +691,6 @@ public class Loop {
         }
     }
 
-    /** A broken source leaves the ready ring until its producer signals again; the pass goes on. */
     private void drop(ReadySource turn, Throwable failure) {
         onFailure(PassPhase.INBOX, turn.source, failure);
         clearSignal(turn.source);
@@ -684,22 +704,16 @@ public class Loop {
         }
     }
 
-    /**
-     * The item leaves the source before it runs, so a failing one is never retried. A failure of the source itself
-     * propagates.
-     */
     private void runInput(ReadySource turn, long now, long start, boolean simulate) {
         final InputItem item = turn.source.poll();
+        turn.ran++;
         if (item == null) {
-            turn.ran = settings.packetsPerPass();
             return;
         }
-        turn.ran++;
         passInput++;
-        // Input sees the timers that fell due before it arrived as fired and the later ones as pending. Past the budget
-        // it stops waiting for them.
+        // Game timers due before this input arrived fire ahead of it, unless the deadline budget is spent.
         if (simulate && timerNanos < deadlineBudgetNanos) {
-            final long arrival = now + Math.floorDiv(item.arrivedAt() - start, NANOS_PER_MILLI);
+            final long arrival = now + Math.floorDiv(turn.arrival - start, NANOS_PER_MILLI);
             fireTimers(gameTimers, Math.min(arrival, now), now);
         }
         try {
@@ -707,10 +721,12 @@ public class Loop {
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             onFailure(PassPhase.INBOX, item, e);
         }
+        ended(item);
     }
 
     private void runSideEffects(long now) {
         final int limit = settings.triggerDepth();
+        itemStart = metrics.monotonicTime();
         int depth = 0;
         while (true) {
             while (!deferred.isEmpty() && depth < limit) {
@@ -725,11 +741,13 @@ public class Loop {
                     } catch (RuntimeException | StackOverflowError | LinkageError e) {
                         onFailure(PassPhase.SIDE_EFFECTS, work, e);
                     }
+                    ended(work);
                 }
                 depth++;
             }
             // Again after work the hooks deferred, so they see what it changed; never twice without work between.
             runHooks(PassPhase.SIDE_EFFECTS, now);
+            itemStart = metrics.monotonicTime();
             if (deferred.isEmpty()) {
                 return;
             }
@@ -788,13 +806,27 @@ public class Loop {
         if (durationNanos > passBudgetNanos) {
             metrics.overBudget();
             log.warn(
-                    "Loop {} pass {} took {} ms, over the {} ms budget: {}",
+                    "Loop {} pass {} took {} ms, over the {} ms budget: {}; slowest task {} ms: {}",
                     name,
                     pass,
                     LoopMetrics.millis(durationNanos),
                     settings.passBudget().toMillis(),
-                    breakdown(phaseNanos));
+                    breakdown(phaseNanos),
+                    LoopMetrics.millis(slowestNanos),
+                    taskName(slowest));
         }
+    }
+
+    // The class only: the text of a client command holds what players write to each other.
+    private static String taskName(Object item) {
+        return switch (item) {
+            case null -> "none";
+            case Execution execution -> taskName(execution.task());
+            case InputItem input -> taskName(input.item());
+            case TimerEntry entry -> taskName(entry.getSpec().handler());
+            case ScheduledTask scheduled -> taskName(scheduled.task());
+            default -> item.getClass().getName();
+        };
     }
 
     private void onFailure(PassPhase phase, Object source, Throwable failure) {
@@ -832,7 +864,6 @@ public class Loop {
         }
     }
 
-    /** A signalled source and its place among the ready sources of the running pass. */
     @RequiredArgsConstructor
     private static final class ReadySource implements Message, Comparable<ReadySource> {
         private final InputSource source;

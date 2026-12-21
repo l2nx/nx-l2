@@ -85,7 +85,7 @@ class LoopInputTest {
         }
     }
 
-    /** Arrivals are relative to the pass start; the mock clock stands still while the pass runs. */
+    /** The mock clock moves only when a timer spends its cost, so arrivals are exact offsets from the pass start. */
     @Nested
     class ArrivalOrder {
         private final MockClock monotonic = new MockClock();

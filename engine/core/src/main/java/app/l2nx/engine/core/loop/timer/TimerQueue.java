@@ -9,8 +9,8 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.PassPhase;
 import java.util.Objects;
 import java.util.PriorityQueue;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Pending timers of one time base in {@code (deadline, sequence)} order on a JDK binary heap. Cancellation is lazy: a
@@ -119,13 +119,12 @@ public final class TimerQueue {
     }
 
     /**
-     * Fires the entries due by {@code until} in {@code (deadline, sequence)} order until {@code budgetSpent}, asked after
-     * each firing, so every run makes progress; the rest keeps its place for the next run. Entries with a deadline before
-     * {@code lateBefore} count as overdue.
+     * Fires the entries due by {@code until} in {@code (deadline, sequence)} order, asking {@code budgetSpent} after each
+     * one, so a run always makes progress. Fired entries with a deadline before {@code lateBefore} count as overdue.
      *
      * @param until {@code now}, or earlier when the pass runs input that arrived before {@code now}
      */
-    public int runDue(Loop loop, long until, long now, long lateBefore, BooleanSupplier budgetSpent) {
+    public int runDue(Loop loop, long until, long now, long lateBefore, Predicate<TimerEntry> budgetSpent) {
         running = true;
         runNow = now;
         int fired = 0;
@@ -155,7 +154,7 @@ public final class TimerQueue {
                     entry.queued = true;
                     heap.add(entry);
                 }
-                if (budgetSpent.getAsBoolean()) {
+                if (budgetSpent.test(entry)) {
                     break;
                 }
             }
@@ -165,7 +164,6 @@ public final class TimerQueue {
         return fired;
     }
 
-    /** Overdue entries fired since the last call. */
     public int takeOverdue() {
         final int taken = overdue;
         overdue = 0;
