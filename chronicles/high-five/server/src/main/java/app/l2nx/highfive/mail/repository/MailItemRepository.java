@@ -4,6 +4,9 @@
  */
 package app.l2nx.highfive.mail.repository;
 
+import app.l2nx.highfive.item.repository.CommittedItem;
+import app.l2nx.highfive.item.repository.UnstoredItem;
+
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.identity.EntityIds;
@@ -11,15 +14,15 @@ import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
-import app.l2nx.engine.mail.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
 import app.l2nx.engine.mail.CreatedItems;
-import app.l2nx.engine.mail.ItemRowState;
-import app.l2nx.engine.mail.ItemTransfer;
+import app.l2nx.engine.core.persistence.value.ItemRowState;
+import app.l2nx.engine.core.persistence.value.ItemTransfer;
 import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.Recipient;
-import app.l2nx.engine.mail.ReservedItem;
+import app.l2nx.engine.core.persistence.value.ReservedItem;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -375,7 +378,7 @@ public class MailItemRepository implements MailItemStore {
             }
         }
         final List<CommittedItemRow> rows = count == 0
-                ? List.of(MailItemRow.builder()
+                ? List.of(CommittedItem.builder()
                         .itemId(itemId)
                         .ownerId(holder.id())
                         .location(location)
@@ -437,7 +440,7 @@ public class MailItemRepository implements MailItemStore {
                     .put(rs.getString("name"), rs.getString("content"));
         });
         final Map<UUID, PetEntity> petsByItem = pets.findByItems(itemIds);
-        final Map<UUID, MailItemRow> rows = new HashMap<>();
+        final Map<UUID, CommittedItem> rows = new HashMap<>();
         jdbcClient.sql(SELECT_ROWS).param("ids", itemIds).query(rs -> {
             final UUID id = rs.getObject("id", UUID.class);
             rows.put(
@@ -457,7 +460,7 @@ public class MailItemRepository implements MailItemStore {
 
     private List<CommittedItemRow> rows(Map<UUID, Long> arrived) {
         return rows(List.copyOf(arrived.keySet())).stream()
-                .map(MailItemRow.class::cast)
+                .map(CommittedItem.class::cast)
                 .map(row -> row.toBuilder().arrived(arrived.get(row.itemId())).build())
                 .map(CommittedItemRow.class::cast)
                 .toList();
@@ -561,8 +564,8 @@ public class MailItemRepository implements MailItemStore {
                 .build();
     }
 
-    private static MailItemRow toRow(ResultSet rs, List<ItemElemental> elementals) throws SQLException {
-        return MailItemRow.builder()
+    private static CommittedItem toRow(ResultSet rs, List<ItemElemental> elementals) throws SQLException {
+        return CommittedItem.builder()
                 .itemId(rs.getObject("id", UUID.class))
                 .ownerId(rs.getObject("owner_id", UUID.class))
                 .location(ItemLocation.valueOf(rs.getString("location")))

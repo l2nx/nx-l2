@@ -2,9 +2,9 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.mail.repository;
+package app.l2nx.highfive.item.repository;
 
-import app.l2nx.engine.mail.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
@@ -28,7 +28,7 @@ import lombok.Builder;
  * @param pet {@code null} unless the item is a pet control item with a stored pet
  */
 @Builder(toBuilder = true)
-public record MailItemRow(
+public record CommittedItem(
         UUID itemId,
         UUID ownerId,
         ItemLocation location,
@@ -47,7 +47,7 @@ public record MailItemRow(
         Long arrived,
         long version)
         implements CommittedItemRow {
-    public MailItemRow {
+    public CommittedItem {
         elementals = List.copyOf(elementals);
         variables = variables == null ? Map.of() : Map.copyOf(variables);
     }

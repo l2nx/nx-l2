@@ -6,15 +6,15 @@ package app.l2nx.highfive.mail;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.mail.CommittedItemRow;
-import app.l2nx.engine.mail.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
-import app.l2nx.engine.mail.ItemRowState;
+import app.l2nx.engine.core.persistence.value.ItemRowState;
 import app.l2nx.engine.mail.MailItems;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
-import app.l2nx.engine.mail.ReservedItem;
+import app.l2nx.engine.core.persistence.value.ReservedItem;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -27,8 +27,8 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.mail.repository.MailItemRow;
-import app.l2nx.highfive.mail.repository.UnstoredItem;
+import app.l2nx.highfive.item.repository.CommittedItem;
+import app.l2nx.highfive.item.repository.UnstoredItem;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -151,7 +151,7 @@ class WorldMailItems implements MailItems {
         final Map<UUID, ItemEntity> written = new HashMap<>();
         final Set<UUID> removed = new HashSet<>();
         for (CommittedItemRow committed : committedRows) {
-            final MailItemRow row = (MailItemRow) committed;
+            final CommittedItem row = (CommittedItem) committed;
             versions.put(row.itemId(), row.version());
             if (reservation.characterId().equals(row.ownerId())) {
                 written.put(row.itemId(), row.entity());
@@ -299,11 +299,11 @@ class WorldMailItems implements MailItems {
         }
 
         // A row may come twice, paid from and then merged into: its last state counts, and what it took adds up.
-        final Map<UUID, MailItemRow> rows = new LinkedHashMap<>();
+        final Map<UUID, CommittedItem> rows = new LinkedHashMap<>();
         for (CommittedItemRow committed : committedRows) {
             rows.merge(
                     committed.itemId(),
-                    (MailItemRow) committed,
+                    (CommittedItem) committed,
                     (first, last) -> last.toBuilder()
                             .arrived(
                                     ((first.arrived() == null) || (last.arrived() == null))
@@ -315,7 +315,7 @@ class WorldMailItems implements MailItems {
         final List<Item> changed = new ArrayList<>();
         final Map<UUID, ItemEntity> written = new HashMap<>();
         final Set<UUID> removed = new HashSet<>();
-        for (MailItemRow row : rows.values()) {
+        for (CommittedItem row : rows.values()) {
             final OptionalInt handle = registry.findHandle(row.itemId());
             final Held held = handle.isEmpty() ? null : held(player, handle.getAsInt());
             if (held != null) {
@@ -342,7 +342,7 @@ class WorldMailItems implements MailItems {
         return item.isAvailable(player, true, false) && player.getInventory().canManipulateWithItemId(item.getId());
     }
 
-    private void applyToHeld(Player player, Held held, MailItemRow row, ItemRowState captured, List<Item> changed) {
+    private void applyToHeld(Player player, Held held, CommittedItem row, ItemRowState captured, List<Item> changed) {
         final Item item = held.item();
         if (row.deleted()) {
             final long left = captured == null ? 0 : (item.getCount() - captured.count());
@@ -364,7 +364,7 @@ class WorldMailItems implements MailItems {
         item.setVersion(row.version());
     }
 
-    private void add(Player player, MailItemRow row, List<Item> changed) {
+    private void add(Player player, CommittedItem row, List<Item> changed) {
         final ItemContainer container = switch (row.location()) {
             case INVENTORY, PAPERDOLL -> player.getInventory();
             case WAREHOUSE -> player.getWarehouse();

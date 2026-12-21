@@ -24,14 +24,14 @@ import app.l2nx.engine.core.persistence.value.ValueOutcome;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
-import app.l2nx.engine.mail.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
 import app.l2nx.engine.mail.CreatedItems;
-import app.l2nx.engine.mail.ItemRowState;
-import app.l2nx.engine.mail.ItemTransfer;
+import app.l2nx.engine.core.persistence.value.ItemRowState;
+import app.l2nx.engine.core.persistence.value.ItemTransfer;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.Recipient;
-import app.l2nx.engine.mail.ReservedItem;
+import app.l2nx.engine.core.persistence.value.ReservedItem;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -42,8 +42,8 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.mail.repository.ItemTemplatePurge;
 import app.l2nx.highfive.mail.repository.MailItemRepository;
-import app.l2nx.highfive.mail.repository.MailItemRow;
-import app.l2nx.highfive.mail.repository.UnstoredItem;
+import app.l2nx.highfive.item.repository.CommittedItem;
+import app.l2nx.highfive.item.repository.UnstoredItem;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
@@ -280,14 +280,14 @@ class MailItemRepositoryTest extends RepositoryTest {
             assertThat(actual.movements())
                     .extracting(ItemMovement::holderType, ItemMovement::holderId, ItemMovement::delta)
                     .containsExactly(tuple(HolderType.MAIL, mail, 500L), tuple(HolderType.MAIL, mail, 1L));
-            final MailItemRow ring = (MailItemRow)
+            final CommittedItem ring = (CommittedItem)
                     repository.rows(List.of(actual.movements().get(1).itemId())).getFirst();
             assertThat(ring)
                     .extracting(
-                            MailItemRow::location,
-                            MailItemRow::enchantLevel,
-                            MailItemRow::manaLeft,
-                            MailItemRow::expiresAt)
+                            CommittedItem::location,
+                            CommittedItem::enchantLevel,
+                            CommittedItem::manaLeft,
+                            CommittedItem::expiresAt)
                     .containsExactly(ItemLocation.MAIL, 3, 60, NOW.plus(Duration.ofMinutes(120)));
         }
 
@@ -339,8 +339,8 @@ class MailItemRepositoryTest extends RepositoryTest {
                             movement(HolderType.MAIL, mail, SWORD, sword, -1),
                             movement(HolderType.INVENTORY, owner, SWORD, sword, 1));
             assertThat(actual.rows())
-                    .map(MailItemRow.class::cast)
-                    .extracting(MailItemRow::itemId, MailItemRow::count, MailItemRow::arrived)
+                    .map(CommittedItem.class::cast)
+                    .extracting(CommittedItem::itemId, CommittedItem::count, CommittedItem::arrived)
                     .containsExactlyInAnyOrder(tuple(stack, 95L, 25L), tuple(sword, 1L, 1L));
         }
 
@@ -399,8 +399,8 @@ class MailItemRepositoryTest extends RepositoryTest {
             assertThat(count(equipped)).isEqualTo(40);
             assertThat(itemsOfMail(mail)).isEmpty();
             assertThat(actual.rows())
-                    .map(MailItemRow.class::cast)
-                    .extracting(MailItemRow::itemId, MailItemRow::location, MailItemRow::count, MailItemRow::arrived)
+                    .map(CommittedItem.class::cast)
+                    .extracting(CommittedItem::itemId, CommittedItem::location, CommittedItem::count, CommittedItem::arrived)
                     .containsExactly(tuple(equipped, ItemLocation.PAPERDOLL, 40L, 30L));
         }
 
@@ -513,8 +513,8 @@ class MailItemRepositoryTest extends RepositoryTest {
 
             assertThat(exists(adena)).isFalse();
             assertThat(actual.rows())
-                    .map(MailItemRow.class::cast)
-                    .extracting(MailItemRow::itemId, MailItemRow::deleted)
+                    .map(CommittedItem.class::cast)
+                    .extracting(CommittedItem::itemId, CommittedItem::deleted)
                     .containsExactly(tuple(adena, true));
         }
 
@@ -586,8 +586,8 @@ class MailItemRepositoryTest extends RepositoryTest {
             repository.toCharacter(offlineMail, Holder.inventory(offlineOwner), null);
 
             assertThat(online.rows())
-                    .map(MailItemRow.class::cast)
-                    .extracting(MailItemRow::itemId, MailItemRow::version)
+                    .map(CommittedItem.class::cast)
+                    .extracting(CommittedItem::itemId, CommittedItem::version)
                     .containsExactlyInAnyOrder(tuple(stack, 2L), tuple(sword, 2L));
             assertThat(version(stack)).isEqualTo(2);
             assertThat(version(sword)).isEqualTo(2);
@@ -606,8 +606,8 @@ class MailItemRepositoryTest extends RepositoryTest {
             repository.adena(Holder.inventory(offlineOwner), 250, null);
 
             assertThat(actual.rows())
-                    .map(MailItemRow.class::cast)
-                    .extracting(MailItemRow::version)
+                    .map(CommittedItem.class::cast)
+                    .extracting(CommittedItem::version)
                     .containsExactly(2L);
             assertThat(version(offline)).isEqualTo(2);
         }
@@ -807,12 +807,12 @@ class MailItemRepositoryTest extends RepositoryTest {
             final List<CommittedItemRow> actual = repository.rows(List.of(EntityIds.next(), sword));
 
             assertThat(actual)
-                    .map(MailItemRow.class::cast)
+                    .map(CommittedItem.class::cast)
                     .extracting(
-                            MailItemRow::itemId,
-                            MailItemRow::ownerId,
-                            MailItemRow::augmentationId,
-                            MailItemRow::elementals)
+                            CommittedItem::itemId,
+                            CommittedItem::ownerId,
+                            CommittedItem::augmentationId,
+                            CommittedItem::elementals)
                     .containsExactly(tuple(
                             sword,
                             owner,

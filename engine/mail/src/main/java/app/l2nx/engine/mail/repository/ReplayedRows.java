@@ -6,8 +6,8 @@ package app.l2nx.engine.mail.repository;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.ItemMovement;
-import app.l2nx.engine.mail.CommittedItemRow;
-import app.l2nx.engine.mail.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
 import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailParticipants;
 import app.l2nx.engine.mail.Reservation;

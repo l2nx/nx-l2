@@ -4,6 +4,9 @@
  */
 package app.l2nx.engine.mail;
 
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
+
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import java.util.List;

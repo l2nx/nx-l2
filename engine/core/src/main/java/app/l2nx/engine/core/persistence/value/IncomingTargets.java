@@ -2,10 +2,8 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.engine.mail;
+package app.l2nx.engine.core.persistence.value;
 
-import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.core.persistence.value.ItemMovement;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
@@ -30,7 +28,7 @@ public record IncomingTargets(
         return changedItems(movements, characterId);
     }
 
-    static List<UUID> changedItems(List<ItemMovement> movements, UUID characterId) {
+    public static List<UUID> changedItems(List<ItemMovement> movements, UUID characterId) {
         return movements.stream()
                 .filter(movement -> (movement.holderType() != HolderType.MAIL)
                         && movement.holderId().equals(characterId))

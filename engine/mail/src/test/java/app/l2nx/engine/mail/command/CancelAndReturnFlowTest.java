@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.mail.AttachmentState;
-import app.l2nx.engine.mail.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
 import app.l2nx.engine.mail.MailAction;
 import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.MailRefusal;

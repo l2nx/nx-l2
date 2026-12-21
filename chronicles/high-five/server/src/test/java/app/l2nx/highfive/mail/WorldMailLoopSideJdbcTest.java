@@ -15,7 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.mail.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
@@ -36,7 +36,7 @@ import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
-import app.l2nx.highfive.mail.repository.MailItemRow;
+import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
@@ -231,7 +231,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
                 List.of(
                         committed(adena, Inventory.ADENA_ID, 0, ItemLocation.INVENTORY),
                         committed(arrows, ARROW_ID, 15, ItemLocation.INVENTORY),
-                        MailItemRow.builder()
+                        CommittedItem.builder()
                                 .itemId(insertItem(characterId, SWORD_ID, 1))
                                 .ownerId(characterId)
                                 .location(ItemLocation.INVENTORY)
@@ -290,8 +290,8 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
         return item;
     }
 
-    private MailItemRow committed(Item item, int itemTemplateId, long count, ItemLocation location) {
-        return MailItemRow.builder()
+    private CommittedItem committed(Item item, int itemTemplateId, long count, ItemLocation location) {
+        return CommittedItem.builder()
                 .itemId(registry.idOf(item.getObjectId()))
                 .ownerId(characterId)
                 .location(location)

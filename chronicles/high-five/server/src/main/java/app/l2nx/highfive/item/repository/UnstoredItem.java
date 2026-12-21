@@ -2,9 +2,9 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.mail.repository;
+package app.l2nx.highfive.item.repository;
 
-import app.l2nx.engine.mail.UnstoredRow;
+import app.l2nx.engine.core.persistence.value.UnstoredRow;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import java.util.List;

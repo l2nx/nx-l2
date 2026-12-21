@@ -19,9 +19,9 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.mail.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
-import app.l2nx.engine.mail.ItemRowState;
+import app.l2nx.engine.core.persistence.value.ItemRowState;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
@@ -42,8 +42,8 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
-import app.l2nx.highfive.mail.repository.MailItemRow;
-import app.l2nx.highfive.mail.repository.UnstoredItem;
+import app.l2nx.highfive.item.repository.CommittedItem;
+import app.l2nx.highfive.item.repository.UnstoredItem;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -609,7 +609,7 @@ class WorldMailItemsTest {
                                 committed(arrows, ARROW_ID, 15, ItemLocation.INVENTORY).toBuilder()
                                         .version(5)
                                         .build(),
-                                MailItemRow.builder()
+                                CommittedItem.builder()
                                         .itemId(swordId)
                                         .ownerId(characterId)
                                         .location(ItemLocation.INVENTORY)
@@ -667,7 +667,7 @@ class WorldMailItemsTest {
             final Item actual = WorldLoopExtension.callInPass(() -> {
                 mailItems.applyIncoming(
                         noTargets(),
-                        List.of(MailItemRow.builder()
+                        List.of(CommittedItem.builder()
                                 .itemId(itemId)
                                 .ownerId(characterId)
                                 .location(ItemLocation.INVENTORY)
@@ -717,7 +717,7 @@ class WorldMailItemsTest {
                 inventory.addItem(ItemProcessType.NONE, ARROW_ID, 3, null, null);
                 mailItems.applyIncoming(
                         targets,
-                        List.of(MailItemRow.builder()
+                        List.of(CommittedItem.builder()
                                 .itemId(itemId)
                                 .ownerId(characterId)
                                 .location(ItemLocation.INVENTORY)
@@ -810,8 +810,8 @@ class WorldMailItemsTest {
                 .build();
     }
 
-    private MailItemRow committed(Item item, int itemTemplateId, long count, ItemLocation location) {
-        return MailItemRow.builder()
+    private CommittedItem committed(Item item, int itemTemplateId, long count, ItemLocation location) {
+        return CommittedItem.builder()
                 .itemId(registry.idOf(item.getObjectId()))
                 .ownerId(characterId)
                 .location(location)

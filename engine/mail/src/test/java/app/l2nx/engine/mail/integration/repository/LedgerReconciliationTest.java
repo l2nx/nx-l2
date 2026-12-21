@@ -8,13 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.value.ValueOutcome;
-import app.l2nx.engine.mail.IncomingTargets;
-import app.l2nx.engine.mail.ItemRowState;
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.ItemRowState;
 import app.l2nx.engine.mail.MailSettings;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.Reservation;
-import app.l2nx.engine.mail.ReservedItem;
+import app.l2nx.engine.core.persistence.value.ReservedItem;
 import app.l2nx.engine.mail.SystemMail;
 import app.l2nx.engine.mail.fixture.FakeItems;
 import app.l2nx.engine.mail.fixture.MailWorld;

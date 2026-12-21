@@ -12,7 +12,7 @@ import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.engine.mail.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.MailAction;
 import app.l2nx.engine.mail.MailActor;

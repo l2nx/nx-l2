@@ -4,6 +4,11 @@
  */
 package app.l2nx.engine.mail;
 
+import app.l2nx.engine.core.persistence.value.ItemRowState;
+import app.l2nx.engine.core.persistence.value.ReservedItem;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.ItemTransfer;
+
 import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;

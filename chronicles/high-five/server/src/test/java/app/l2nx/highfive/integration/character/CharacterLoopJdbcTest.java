@@ -19,7 +19,7 @@ import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.mail.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.MailItems;
 import app.l2nx.engine.mail.Reservation;
@@ -64,7 +64,7 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mail.WorldMailItemsAccess;
-import app.l2nx.highfive.mail.repository.MailItemRow;
+import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
@@ -497,7 +497,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final UUID characterId = player.getCharacterId();
         mailItems.applyIncoming(
                 targets,
-                List.of(MailItemRow.builder()
+                List.of(CommittedItem.builder()
                         .itemId(stoneId)
                         .ownerId(characterId)
                         .location(ItemLocation.INVENTORY)
@@ -515,8 +515,8 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         return ((ReserveResult.Reserved<T>) result).value();
     }
 
-    private MailItemRow committed(Player player, Item item, int itemTemplateId, long count, long version) {
-        return MailItemRow.builder()
+    private CommittedItem committed(Player player, Item item, int itemTemplateId, long count, long version) {
+        return CommittedItem.builder()
                 .itemId(registry.idOf(item.getObjectId()))
                 .ownerId(player.getCharacterId())
                 .location(ItemLocation.INVENTORY)
