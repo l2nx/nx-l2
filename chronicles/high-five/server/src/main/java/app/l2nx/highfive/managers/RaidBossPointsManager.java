@@ -134,7 +134,7 @@ public class RaidBossPointsManager implements CharacterRowHolder {
     }
 
     @Override
-    public void forgetCharacter(int handle) {
+    public void forgetCharacter(int handle, UUID characterId) {
         WorldPartition.assertOwner();
         list.remove(handle);
     }

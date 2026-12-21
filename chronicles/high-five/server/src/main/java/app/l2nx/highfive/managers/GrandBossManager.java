@@ -145,11 +145,11 @@ public class GrandBossManager implements CharacterRowHolder {
     }
 
     private void admit(List<GrandBossZoneCharacter> entrants) {
-        final Map<Integer, List<Integer>> allowedByZone = new LinkedHashMap<>();
+        final Map<Integer, List<UUID>> allowedByZone = new LinkedHashMap<>();
         for (GrandBossZoneCharacter entrant : entrants) {
             allowedByZone
                     .computeIfAbsent(entrant.id().zoneId(), _ -> new ArrayList<>())
-                    .add(IdManager.getInstance().handleOf(entrant.id().characterId()));
+                    .add(entrant.id().characterId());
         }
 
         allowedByZone.keySet().stream()
@@ -193,24 +193,22 @@ public class GrandBossManager implements CharacterRowHolder {
         WorldPartition.assertOwner();
         final List<GrandBossZoneCharacter> rows = new ArrayList<>();
         for (Int2ObjectMap.Entry<BossZone> zone : zones.int2ObjectEntrySet()) {
-            for (int handle : zone.getValue().getAllowedPlayers()) {
-                IdManager.getInstance()
-                        .findId(handle)
-                        .ifPresent(characterId -> rows.add(new GrandBossZoneCharacter(
-                                new GrandBossZoneCharacter.Key(characterId, zone.getIntKey()))));
+            for (UUID characterId : zone.getValue().getAllowedPlayers()) {
+                rows.add(new GrandBossZoneCharacter(new GrandBossZoneCharacter.Key(characterId, zone.getIntKey())));
             }
         }
         return rows;
     }
 
     @Override
-    public void forgetCharacter(int handle) {
+    public void forgetCharacter(int handle, UUID characterId) {
         WorldPartition.assertOwner();
         for (BossZone zone : zones.values()) {
-            final List<Integer> allowed = zone.getAllowedPlayers();
-            if (allowed.contains(handle)) {
-                zone.setAllowedPlayers(
-                        allowed.stream().filter(entrant -> entrant != handle).toList());
+            final List<UUID> allowed = zone.getAllowedPlayers();
+            if (allowed.contains(characterId)) {
+                zone.setAllowedPlayers(allowed.stream()
+                        .filter(entrant -> !entrant.equals(characterId))
+                        .toList());
             }
         }
     }

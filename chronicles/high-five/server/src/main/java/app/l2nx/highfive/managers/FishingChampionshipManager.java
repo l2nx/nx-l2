@@ -173,7 +173,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
     }
 
     @Override
-    public void forgetCharacter(int handle) {
+    public void forgetCharacter(int handle, UUID characterId) {
         WorldPartition.assertOwner();
         if (tmpPlayers.removeIf(fisher -> fisher.getObjectId() == handle)) {
             recalculateMinLength();

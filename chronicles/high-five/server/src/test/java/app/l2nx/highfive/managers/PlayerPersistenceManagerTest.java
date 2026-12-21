@@ -170,7 +170,7 @@ class PlayerPersistenceManagerTest {
 
             WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
 
-            verify(rowHolder).forgetCharacter(OBJECT_ID);
+            verify(rowHolder).forgetCharacter(OBJECT_ID, CHARACTER_ID);
         }
 
         @Test

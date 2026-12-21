@@ -33,11 +33,10 @@ import app.l2nx.highfive.entity.zone.AbstractZoneSettings;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.partition.WorldPartition;
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntLists;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * @author DaRkRaGe
@@ -50,11 +49,11 @@ public class BossZone extends ZoneType {
 
     @SingleWriter
     public static final class Settings extends AbstractZoneSettings {
-        // Entry deadline in game millis per player objectId, set on logout or by allowPlayerEntry.
-        private final Int2LongOpenHashMap playerAllowedReEntryTimes = new Int2LongOpenHashMap();
+        // Entry deadline in game millis per character, set on logout or by allowPlayerEntry.
+        private final Object2LongOpenHashMap<UUID> playerAllowedReEntryTimes = new Object2LongOpenHashMap<>();
 
-        // Admitted players in admission order; they may also re-enter after a server restart within timeInvade.
-        private final IntLinkedOpenHashSet playersAllowed = new IntLinkedOpenHashSet();
+        // Admitted characters in admission order; they may also re-enter after a server restart within timeInvade.
+        private final ObjectLinkedOpenHashSet<UUID> playersAllowed = new ObjectLinkedOpenHashSet<>();
 
         Settings() {}
 
@@ -111,27 +110,27 @@ public class BossZone extends ZoneType {
                 return;
             }
 
-            final int objectId = player.getObjectId();
-            if (settings.playersAllowed.contains(objectId)) {
-                if (!settings.playerAllowedReEntryTimes.containsKey(objectId)) {
+            final UUID characterId = player.getCharacterId();
+            if (settings.playersAllowed.contains(characterId)) {
+                if (!settings.playerAllowedReEntryTimes.containsKey(characterId)) {
                     if (WorldLoader.getStartTime() > (ClockBridge.gameMillis() - timeInvade)) {
                         return;
                     }
                 } else {
-                    final long expirationTime = settings.playerAllowedReEntryTimes.remove(objectId);
+                    final long expirationTime = settings.playerAllowedReEntryTimes.removeLong(characterId);
                     if (expirationTime > ClockBridge.gameMillis()) {
                         return;
                     }
                 }
 
-                settings.playersAllowed.remove(objectId);
+                settings.playersAllowed.remove(characterId);
             }
 
             oust(player);
         } else if (creature.isSummon()) {
             final Player player = creature.asPlayer();
             if (player != null) {
-                if (settings.playersAllowed.contains(player.getObjectId()) || player.isGM()) {
+                if (settings.playersAllowed.contains(player.getCharacterId()) || player.isGM()) {
                     return;
                 }
 
@@ -151,11 +150,11 @@ public class BossZone extends ZoneType {
                 return;
             }
 
-            if (!player.isOnline() && settings.playersAllowed.contains(player.getObjectId())) {
-                settings.playerAllowedReEntryTimes.put(player.getObjectId(), ClockBridge.gameMillis() + timeInvade);
+            if (!player.isOnline() && settings.playersAllowed.contains(player.getCharacterId())) {
+                settings.playerAllowedReEntryTimes.put(player.getCharacterId(), ClockBridge.gameMillis() + timeInvade);
             } else {
-                settings.playersAllowed.remove(player.getObjectId());
-                settings.playerAllowedReEntryTimes.remove(player.getObjectId());
+                settings.playersAllowed.remove(player.getCharacterId());
+                settings.playerAllowedReEntryTimes.removeLong(player.getCharacterId());
             }
         }
 
@@ -207,7 +206,7 @@ public class BossZone extends ZoneType {
         super.setEnabled(flag);
     }
 
-    public void setAllowedPlayers(List<Integer> players) {
+    public void setAllowedPlayers(List<UUID> players) {
         WorldPartition.assertOwner();
         if (players != null) {
             final Settings settings = getSettings();
@@ -217,14 +216,14 @@ public class BossZone extends ZoneType {
     }
 
     /** Read-only snapshot in admission order. */
-    public List<Integer> getAllowedPlayers() {
+    public List<UUID> getAllowedPlayers() {
         WorldPartition.assertOwner();
-        return IntLists.unmodifiable(new IntArrayList(getSettings().playersAllowed));
+        return List.copyOf(getSettings().playersAllowed);
     }
 
     public boolean isPlayerAllowed(Player player) {
         WorldPartition.assertOwner();
-        if (player.isGM() || getSettings().playersAllowed.contains(player.getObjectId())) {
+        if (player.isGM() || getSettings().playersAllowed.contains(player.getCharacterId())) {
             return true;
         }
 
@@ -284,8 +283,9 @@ public class BossZone extends ZoneType {
         }
 
         final Settings settings = getSettings();
-        settings.playersAllowed.add(player.getObjectId());
-        settings.playerAllowedReEntryTimes.put(player.getObjectId(), ClockBridge.gameMillis() + (durationInSec * 1000));
+        settings.playersAllowed.add(player.getCharacterId());
+        settings.playerAllowedReEntryTimes.put(
+                player.getCharacterId(), ClockBridge.gameMillis() + (durationInSec * 1000));
     }
 
     public void removePlayer(Player player) {
@@ -295,7 +295,7 @@ public class BossZone extends ZoneType {
         }
 
         final Settings settings = getSettings();
-        settings.playersAllowed.remove(player.getObjectId());
-        settings.playerAllowedReEntryTimes.remove(player.getObjectId());
+        settings.playersAllowed.remove(player.getCharacterId());
+        settings.playerAllowedReEntryTimes.removeLong(player.getCharacterId());
     }
 }

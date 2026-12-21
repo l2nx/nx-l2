@@ -884,7 +884,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     }
 
     @Override
-    public void forgetCharacter(int handle) {
+    public void forgetCharacter(int handle, UUID characterId) {
         WorldPartition.assertOwner();
         nobleStats.remove(handle);
         snapshot.remove(handle);

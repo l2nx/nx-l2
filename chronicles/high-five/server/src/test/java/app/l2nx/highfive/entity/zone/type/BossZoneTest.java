@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.entity.zone.type;
 
+import static app.l2nx.highfive.entity.zone.ZoneTestObjects.characterId;
 import static app.l2nx.highfive.entity.zone.ZoneTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
@@ -19,6 +21,7 @@ import app.l2nx.highfive.entity.zone.ZoneTestObjects;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
@@ -73,7 +76,7 @@ class BossZoneTest {
                     Named.of("getSettings (accessor)", BossZone::getSettings),
                     Named.of("setParameter", z -> z.setParameter("InvadeTime", "1000")),
                     Named.of("setEnabled", z -> z.setEnabled(false)),
-                    Named.of("setAllowedPlayers", z -> z.setAllowedPlayers(List.of(1))),
+                    Named.of("setAllowedPlayers", z -> z.setAllowedPlayers(List.of(characterId(1)))),
                     Named.of("getAllowedPlayers", BossZone::getAllowedPlayers),
                     Named.of("isPlayerAllowed", z -> z.isPlayerAllowed(player(1))),
                     Named.of("movePlayersTo", z -> z.movePlayersTo(null)),
@@ -98,31 +101,34 @@ class BossZoneTest {
         void getAllowedPlayers_shouldBeAReadOnlySnapshotInAdmissionOrder() {
             final BossZone zone = bossZone();
 
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<UUID> actual = WorldLoopExtension.callInPass(() -> {
                 zone.allowPlayerEntry(first, 60);
                 zone.allowPlayerEntry(second, 60);
                 zone.allowPlayerEntry(third, 60);
                 zone.allowPlayerEntry(first, 60);
-                final List<Integer> snapshot = zone.getAllowedPlayers();
+                final List<UUID> snapshot = zone.getAllowedPlayers();
                 zone.removePlayer(second);
                 return snapshot;
             });
 
-            assertThat(actual).containsExactly(268_500_003, 268_500_001, 268_500_002);
-            assertThatThrownBy(() -> actual.add(1)).isInstanceOf(UnsupportedOperationException.class);
+            assertThat(actual)
+                    .containsExactly(characterId(268_500_003), characterId(268_500_001), characterId(268_500_002));
+            assertThatThrownBy(() -> actual.add(characterId(1))).isInstanceOf(UnsupportedOperationException.class);
         }
 
         @Test
         void setAllowedPlayers_shouldReplaceTheEntrantsInTheGivenOrder() {
             final BossZone zone = bossZone();
 
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<UUID> entrants = List.of(characterId(7), characterId(5), characterId(6));
+
+            final List<UUID> actual = WorldLoopExtension.callInPass(() -> {
                 zone.allowPlayerEntry(first, 60);
-                zone.setAllowedPlayers(List.of(7, 5, 6));
+                zone.setAllowedPlayers(entrants);
                 return zone.getAllowedPlayers();
             });
 
-            assertThat(actual).containsExactly(7, 5, 6);
+            assertThat(actual).containsExactlyElementsOf(entrants);
         }
     }
 
@@ -150,6 +156,21 @@ class BossZoneTest {
         }
 
         @Test
+        void isPlayerAllowed_shouldOustAndAnswerFalse_whenAnotherCharacterReusesTheHandleOfAnAdmittedOne() {
+            final BossZone zone = bossZone();
+            final Player successor = player(first.getObjectId());
+            when(successor.getCharacterId()).thenReturn(UUID.randomUUID());
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                zone.allowPlayerEntry(first, 60);
+                return zone.isPlayerAllowed(successor);
+            });
+
+            assertThat(actual).isFalse();
+            verify(successor).teleToLocation(1000, 2000, -300);
+        }
+
+        @Test
         void isPlayerAllowed_shouldOustAndAnswerFalse_whenThePlayerWasRemoved() {
             final BossZone zone = bossZone();
 
@@ -170,7 +191,7 @@ class BossZoneTest {
         void oustAllPlayers_shouldOustEveryPlayerAndForgetTheEntrants() {
             final BossZone zone = bossZone();
 
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final List<UUID> actual = WorldLoopExtension.callInPass(() -> {
                 zone.allowPlayerEntry(first, 60);
                 zone.allowPlayerEntry(second, 60);
                 zone.revalidateInZone(first);

@@ -230,7 +230,7 @@ public class Hero implements CharacterRowHolder {
     }
 
     @Override
-    public void forgetCharacter(int handle) {
+    public void forgetCharacter(int handle, UUID characterId) {
         WorldPartition.assertOwner();
         heroes.remove(handle);
         completeHeroes.remove(handle);

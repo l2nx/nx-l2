@@ -109,7 +109,9 @@ class RaidPointsAggregateWriteTest extends RepositoryTest {
                     Named.of("insert: a first kill", (t, m) -> m.addPoints(t.player(t.hunter), NEW_BOSS_ID, 7)),
                     Named.of("update: another kill", (t, m) -> m.addPoints(t.player(t.hunter), BOSS_ID, 3)),
                     Named.of("delete: the weekly reset", (t, m) -> m.cleanUp()),
-                    Named.of("delete: a deleted character", (t, m) -> m.forgetCharacter(t.hunter)));
+                    Named.of(
+                            "delete: a deleted character",
+                            (t, m) -> m.forgetCharacter(t.hunter, t.registry.idOf(t.hunter))));
         }
 
         @Test

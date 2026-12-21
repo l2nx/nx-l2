@@ -149,7 +149,9 @@ class FishingChampionshipAggregateWriteTest extends RepositoryTest {
                     Named.of("update: a longer catch", t -> t.inPass(m -> m.newFish(t.player(t.entrant), 0))),
                     Named.of("update: the reward taken", t -> t.inPass(m -> m.getReward(t.player(t.winner)))),
                     Named.of("insert and delete: the period end", t -> WorldLoopExtension.passAfter(PERIOD_LEFT)),
-                    Named.of("delete: a deleted character", t -> t.inPass(m -> m.forgetCharacter(t.entrant))));
+                    Named.of(
+                            "delete: a deleted character",
+                            t -> t.inPass(m -> m.forgetCharacter(t.entrant, t.registry.idOf(t.entrant)))));
         }
 
         @Test

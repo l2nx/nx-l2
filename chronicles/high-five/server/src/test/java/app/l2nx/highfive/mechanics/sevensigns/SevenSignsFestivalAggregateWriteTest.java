@@ -148,7 +148,10 @@ class SevenSignsFestivalAggregateWriteTest extends RepositoryTest {
                         t.signs.currentCycle = CYCLE + 1;
                         t.festival.resetFestivalData();
                     }),
-                    Named.of("update: a higher score", t -> t.scoreAsTheLastParty(50)));
+                    Named.of("update: a higher score", t -> t.scoreAsTheLastParty(50)),
+                    Named.of(
+                            "update: a deleted member leaves the party",
+                            t -> t.festival.forgetCharacter(t.member, t.registry.idOf(t.member))));
         }
 
         @Test

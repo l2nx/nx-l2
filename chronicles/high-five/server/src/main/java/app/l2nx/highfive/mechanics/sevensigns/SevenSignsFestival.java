@@ -31,6 +31,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -68,6 +69,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
@@ -88,7 +90,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class SevenSignsFestival {
+public class SevenSignsFestival implements CharacterRowHolder {
     private static final UUID AGGREGATE_ID = AggregateIds.named(SevenSignsFestivalAggregate.TYPE);
     private static final UUID SEVEN_SIGNS_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
 
@@ -905,11 +907,7 @@ public class SevenSignsFestival {
             festivalDat.set("cycle", score.id().cycle());
             festivalDat.set("date", String.valueOf(epochMillisOrZero(score.scoredAt())));
             festivalDat.set("score", score.score());
-            setMembers(
-                    festivalDat,
-                    score.memberIds().stream()
-                            .map(memberId -> IdManager.getInstance().handleOf(memberId))
-                            .toList());
+            setMembers(festivalDat, score.memberIds());
             if (score.id().cabal() == Cabal.DAWN) {
                 festivalId += FESTIVAL_COUNT;
             }
@@ -938,7 +936,6 @@ public class SevenSignsFestival {
                                 scoreRepository::findAll))));
     }
 
-    /** A member deleted since is left out: the score keeps the party as it remains. */
     public List<SevenSignsFestivalScore> scoreRows() {
         WorldPartition.assertOwner();
         final List<SevenSignsFestivalScore> rows = new ArrayList<>();
@@ -951,9 +948,7 @@ public class SevenSignsFestival {
                                 "dawn".equals(festivalDat.getString("cabal")) ? Cabal.DAWN : Cabal.DUSK))
                         .scoredAt(instantOrNull(Long.parseLong(festivalDat.getString("date"))))
                         .score(festivalDat.getInt("score"))
-                        .memberIds(getMemberIds(festivalDat).stream()
-                                .flatMap(memberId -> IdManager.getInstance().findId(memberId).stream())
-                                .toList())
+                        .memberIds(getMemberIds(festivalDat))
                         .build());
             }
         }
@@ -961,12 +956,14 @@ public class SevenSignsFestival {
     }
 
     /**
-     * Keeps the member object ids for the score and their names, joined by commas, for display.
+     * Keeps the characters of the scoring party and their names, joined by commas, for display. The party is kept by
+     * character id: a handle a deleted member released may name another character later.
      */
-    private static void setMembers(StatSet festivalDat, List<Integer> memberIds) {
+    private static void setMembers(StatSet festivalDat, List<UUID> memberIds) {
         final StringJoiner names = new StringJoiner(",");
-        for (int memberId : memberIds) {
-            final String name = CharInfoTable.getInstance().getNameById(memberId);
+        for (UUID memberId : memberIds) {
+            final OptionalInt handle = IdManager.getInstance().findHandle(memberId);
+            final String name = handle.isPresent() ? CharInfoTable.getInstance().getNameById(handle.getAsInt()) : null;
             if (name != null) {
                 names.add(name);
             }
@@ -976,8 +973,25 @@ public class SevenSignsFestival {
         festivalDat.set("members", names.toString());
     }
 
-    private static List<Integer> getMemberIds(StatSet festivalDat) {
-        return festivalDat.getList("memberIds", Integer.class, List.of());
+    private static List<UUID> getMemberIds(StatSet festivalDat) {
+        return festivalDat.getList("memberIds", UUID.class, List.of());
+    }
+
+    @Override
+    public void forgetCharacter(int handle, UUID characterId) {
+        WorldPartition.assertOwner();
+        for (Map<Integer, StatSet> cycleData : festivalData.values()) {
+            for (StatSet festivalDat : cycleData.values()) {
+                final List<UUID> memberIds = getMemberIds(festivalDat);
+                if (memberIds.contains(characterId)) {
+                    setMembers(
+                            festivalDat,
+                            memberIds.stream()
+                                    .filter(memberId -> !memberId.equals(characterId))
+                                    .toList());
+                }
+            }
+        }
     }
 
     /**
@@ -993,8 +1007,8 @@ public class SevenSignsFestival {
         }) {
             final StatSet overallData = getOverallHighestScoreData(festivalId);
             if (overallData != null) {
-                for (int memberId : getMemberIds(overallData)) {
-                    addReputationPointsForPartyMemberClan(memberId);
+                for (UUID memberId : getMemberIds(overallData)) {
+                    IdManager.getInstance().findHandle(memberId).ifPresent(this::addReputationPointsForPartyMemberClan);
                 }
             }
         }
@@ -1002,7 +1016,9 @@ public class SevenSignsFestival {
 
     private void addReputationPointsForPartyMemberClan(int memberId) {
         final Player player = World.getPlayer(memberId);
-        final Clan clan = player != null ? player.getClan() : findClanOf(memberId);
+        final Clan clan = player != null
+                ? player.getClan()
+                : ClanTable.getInstance().findClanOfMember(memberId).orElse(null);
         if (clan != null) {
             clan.addReputationScore(FeatureConfig.FESTIVAL_WIN_POINTS);
             final SystemMessage sm = new SystemMessage(
@@ -1015,16 +1031,6 @@ public class SevenSignsFestival {
             sm.addInt(FeatureConfig.FESTIVAL_WIN_POINTS);
             clan.broadcastToOnlineMembers(sm);
         }
-    }
-
-    private static Clan findClanOf(int memberId) {
-        for (Clan clan : ClanTable.getInstance().getClans()) {
-            if (clan.isMember(memberId)) {
-                return clan;
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -1367,7 +1373,11 @@ public class SevenSignsFestival {
             // Update the highest scores and party list.
             currFestData.set("date", String.valueOf(ClockBridge.wallMillis()));
             currFestData.set("score", offeringScore);
-            setMembers(currFestData, prevParticipants);
+            setMembers(
+                    currFestData,
+                    prevParticipants.stream()
+                            .flatMap(participant -> IdManager.getInstance().findId(participant).stream())
+                            .toList());
 
             // Only add the score to the cabal's overall if it's higher than the other cabal's score.
             if (offeringScore > otherCabalHighScore) {
@@ -1442,8 +1452,8 @@ public class SevenSignsFestival {
         final Map<Integer, StatSet> festivalDataMap = this.festivalData.get(signsCycle);
         if (festivalDataMap != null) {
             for (StatSet festivalData : festivalDataMap.values()) {
-                final List<Integer> memberIds = getMemberIds(festivalData);
-                if (memberIds.contains(player.getObjectId())) {
+                final List<UUID> memberIds = getMemberIds(festivalData);
+                if (memberIds.contains(player.getCharacterId())) {
                     final int festivalId = festivalData.getInt("festivalId");
                     final int numPartyMembers = memberIds.size();
                     final int totalAccumBonus = accumulatedBonuses.get(festivalId);

@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.form.ZoneCuboid;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** Zones and creatures for zone tests; creatures stand at the origin unless moved. */
 public final class ZoneTestObjects {
@@ -30,11 +31,17 @@ public final class ZoneTestObjects {
     public static Player player(int objectId) {
         final Player player = mock(Player.class);
         when(player.getObjectId()).thenReturn(objectId);
+        when(player.getCharacterId()).thenReturn(characterId(objectId));
         when(player.isPlayer()).thenReturn(true);
         when(player.isPlayable()).thenReturn(true);
         when(player.asPlayer()).thenReturn(player);
         when(player.isOnline()).thenReturn(true);
         return player;
+    }
+
+    /** The persistent id the test players carry: one per handle unless a test reuses the handle. */
+    public static UUID characterId(int objectId) {
+        return new UUID(0, objectId);
     }
 
     public static void moveTo(Creature creature, int x, int y, int z) {

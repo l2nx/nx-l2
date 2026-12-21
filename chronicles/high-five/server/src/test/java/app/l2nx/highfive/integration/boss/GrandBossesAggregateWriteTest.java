@@ -120,6 +120,7 @@ class GrandBossesAggregateWriteTest extends RepositoryTest {
     private Player player(int objectId) {
         final Player player = mock(Player.class);
         when(player.getObjectId()).thenReturn(objectId);
+        when(player.getCharacterId()).thenReturn(registry.idOf(objectId));
         return player;
     }
 
@@ -156,7 +157,7 @@ class GrandBossesAggregateWriteTest extends RepositoryTest {
                     Named.of("grand_boss_zone_characters: delete", t -> t.zone.removePlayer(t.player(t.entrant))),
                     Named.of(
                             "grand_boss_zone_characters: delete of a deleted character",
-                            t -> t.manager.forgetCharacter(t.entrant)));
+                            t -> t.manager.forgetCharacter(t.entrant, t.registry.idOf(t.entrant))));
         }
 
         @Test

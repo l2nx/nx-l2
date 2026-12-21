@@ -272,7 +272,7 @@ public class PlayerPersistenceManager {
                 character.player().forgetCharacter(handle, deletedId);
             }
         }
-        rowHolders.forEach(holder -> holder.forgetCharacter(handle));
+        rowHolders.forEach(holder -> holder.forgetCharacter(handle, deletedId));
     }
 
     private List<Integer> deleteRows(int objectId) {

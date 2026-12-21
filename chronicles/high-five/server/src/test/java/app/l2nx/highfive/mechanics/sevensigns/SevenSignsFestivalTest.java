@@ -47,6 +47,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
@@ -222,7 +223,57 @@ class SevenSignsFestivalTest {
         private static Player leader() {
             final Player leader = mock(Player.class);
             when(leader.getObjectId()).thenReturn(PARTICIPANT);
+            when(leader.getCharacterId()).thenReturn(PARTICIPANT_ID);
             return leader;
+        }
+    }
+
+    @Nested
+    class DistribAccumulatedBonus {
+        private MockedStatic<IdManager> idBridge;
+
+        @BeforeEach
+        void bindIds() {
+            final IdManager ids = mock(IdManager.class);
+            when(ids.handleOf(PARTICIPANT_ID)).thenReturn(PARTICIPANT);
+            idBridge = mockStatic(IdManager.class);
+            idBridge.when(IdManager::getInstance).thenReturn(ids);
+            when(signs.getCurrentCycle()).thenReturn(RESTORED_CYCLE);
+            when(signs.getCabalHighestScore()).thenReturn(SevenSigns.CABAL_DUSK);
+            when(signs.getPlayerCabal(PARTICIPANT)).thenReturn(SevenSigns.CABAL_DUSK);
+            when(scores.findAll())
+                    .thenReturn(List.of(SevenSignsFestivalScore.builder()
+                            .id(new SevenSignsFestivalScore.Key(RESTORED_CYCLE, 0, Cabal.DUSK))
+                            .score(10)
+                            .memberIds(List.of(PARTICIPANT_ID))
+                            .build()));
+        }
+
+        @AfterEach
+        void releaseIds() {
+            idBridge.close();
+        }
+
+        @ParameterizedTest
+        @MethodSource("claimants")
+        void distribAccumulatedBonus_shouldPayOnlyAMemberOfTheParty(UUID characterId, int expected) {
+            final Player claimant = mock(Player.class);
+            when(claimant.getObjectId()).thenReturn(PARTICIPANT);
+            when(claimant.getCharacterId()).thenReturn(characterId);
+
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                festival.restoreFestivalData(
+                        SevenSignsStatus.builder().accumulatedBonus0(40).build());
+                return festival.distribAccumulatedBonus(claimant);
+            });
+
+            assertThat(actual).isEqualTo(expected);
+        }
+
+        static Stream<Arguments> claimants() {
+            return Stream.of(
+                    Arguments.argumentSet("the member", PARTICIPANT_ID, 40),
+                    Arguments.argumentSet("another character on the handle of a deleted member", UUID.randomUUID(), 0));
         }
     }
 
