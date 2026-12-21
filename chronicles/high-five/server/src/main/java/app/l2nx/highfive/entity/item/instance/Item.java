@@ -1106,7 +1106,7 @@ public class Item extends WorldObject {
      */
     public void saveUnheld() {
         WorldPartition.assertOwner();
-        if ((holder != null) || isPending() || (keepsNoRow() && !hasRow())) {
+        if ((holder != null) || isPending()) {
             return;
         }
 
@@ -1115,7 +1115,8 @@ public class Item extends WorldObject {
                 ? List.of()
                 : List.of(releasedBy.characterId());
         final Optional<UnheldRow> row = ItemManager.getInstance().unheldRow(this);
-        if (row.isEmpty()) {
+        if (row.isEmpty()
+                || (keepsNoRow() && !hasRow() && !WorldPartition.writeBehind().awaitsWrite(row.get()))) {
             return;
         }
         if (WorldPartition.writeBehind().linkUnheld(previous, row.get())) {

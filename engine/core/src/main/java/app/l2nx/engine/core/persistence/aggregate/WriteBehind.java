@@ -214,11 +214,16 @@ public final class WriteBehind {
      * @return {@code false} when there is neither: the caller writes the row itself
      */
     public boolean linkUnheld(Collection<UUID> previousHolders, UnheldRow row) {
-        if ((move == null) && !linkedRows.containsKey(row) && !writingRows.containsKey(row)) {
+        if ((move == null) && !awaitsWrite(row)) {
             return false;
         }
         link(previousHolders, List.of(row));
         return true;
+    }
+
+    /** Whether a write of the row is linked or running: the row may then exist though its owner does not know yet. */
+    public boolean awaitsWrite(UnheldRow row) {
+        return linkedRows.containsKey(row) || writingRows.containsKey(row);
     }
 
     /** Whether the aggregate waits in a group not yet writing: a value transaction now would commit part of a move. */
@@ -397,7 +402,7 @@ public final class WriteBehind {
         });
         group.members.forEach(inFlight::tryBegin);
         final List<LinkedMember> members = new ArrayList<>(group.members.size());
-        final List<UnheldRow.Write> unheld = new ArrayList<>(group.unheld.size());
+        final Map<UUID, UnheldRow.Write> unheld = new LinkedHashMap<>();
         try {
             for (UUID memberId : group.members) {
                 final Registration registration = registered.get(memberId);
@@ -408,7 +413,7 @@ public final class WriteBehind {
             for (UnheldRow row : group.unheld) {
                 final UnheldRow.Write write = row.freeze(group.reconcile);
                 if (write != null) {
-                    unheld.add(write);
+                    unheld.put(row.id(), write);
                 }
             }
         } catch (RuntimeException | StackOverflowError | LinkageError e) {

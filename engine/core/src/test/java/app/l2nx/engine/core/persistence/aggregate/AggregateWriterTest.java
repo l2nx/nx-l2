@@ -13,6 +13,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -25,6 +26,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
@@ -32,10 +34,13 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class AggregateWriterTest {
@@ -116,7 +121,16 @@ class AggregateWriterTest {
         // Stand in for an aggregate's tables: the restricting foreign key fails a save that writes out of order.
         new JdbcTemplate(dataSource).execute("""
             CREATE TABLE parent (id uuid PRIMARY KEY);
-            CREATE TABLE child (id uuid PRIMARY KEY, parent_id uuid NOT NULL REFERENCES parent ON DELETE RESTRICT)
+            CREATE TABLE child (id uuid PRIMARY KEY, parent_id uuid NOT NULL REFERENCES parent ON DELETE RESTRICT);
+            CREATE TABLE late (id uuid PRIMARY KEY, value int NOT NULL);
+            CREATE FUNCTION wait_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                PERFORM pg_advisory_xact_lock(hashtextextended(NEW.id::text, 0));
+                RETURN NULL;
+            END
+            $$;
+            CREATE CONSTRAINT TRIGGER late_commit AFTER INSERT OR UPDATE ON late
+                DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION wait_at_commit()
             """);
         return dataSource;
     }
@@ -320,6 +334,103 @@ class AggregateWriterTest {
 
     @Nested
     class Reconcile {
+        // The commit of a "late" row waits for this lock.
+        private static final String GATE = "hashtextextended(CAST(? AS text), 0)";
+
+        private final UUID rowId = EntityIds.next();
+
+        private record LateRow(UUID id, int value) {}
+
+        private record LateWriter(JdbcTemplate jdbc) implements PartWriter<LateRow> {
+            @Override
+            public List<LateRow> insert(List<LateRow> rows) {
+                rows.forEach(row -> jdbc.update("INSERT INTO late (id, value) VALUES (?, ?)", row.id(), row.value()));
+                return rows;
+            }
+
+            @Override
+            public List<LateRow> update(List<LateRow> rows) {
+                rows.forEach(row -> jdbc.update("UPDATE late SET value = ? WHERE id = ?", row.value(), row.id()));
+                return rows;
+            }
+
+            @Override
+            public void delete(Collection<LateRow> rows) {
+                rows.forEach(row -> jdbc.update("DELETE FROM late WHERE id = ?", row.id()));
+            }
+        }
+
+        private TestAggregate lateAggregate(JdbcTemplate jdbc) {
+            return new TestAggregate(
+                    rowId,
+                    List.of(new AggregatePart<>(
+                            "late", Map.of(), Map::<UUID, LateRow>of, new LateWriter(jdbc), held -> storedRows(jdbc))));
+        }
+
+        private Map<UUID, LateRow> storedRows(JdbcTemplate jdbc) {
+            return jdbc
+                    .query(
+                            "SELECT value FROM late WHERE id = ?",
+                            (row, _) -> new LateRow(rowId, row.getInt("value")),
+                            rowId)
+                    .stream()
+                    .collect(Collectors.toMap(LateRow::id, Function.identity()));
+        }
+
+        private boolean isWaitedFor(long key) {
+            return JDBC.queryForObject("""
+                SELECT count(*) = 1 FROM pg_locks
+                WHERE locktype = 'advisory' AND NOT granted AND ((classid::bigint << 32) | objid::bigint) = ?
+                """, Boolean.class, key);
+        }
+
+        @ParameterizedTest(name = "stored before: {0}")
+        @NullSource
+        @ValueSource(ints = 1)
+        void reconcile_shouldLeaveTheDatabaseAsMemory_whenTheFailedSaveCommitsLate(Integer stored) throws Exception {
+            final Map<UUID, LateRow> memory = stored == null ? Map.of() : Map.of(rowId, new LateRow(rowId, stored));
+            new LateWriter(JDBC).insert(List.copyOf(memory.values()));
+            final CompletableFuture<SaveOutcome> next = new CompletableFuture<>();
+            try (Connection holding = DATA_SOURCE.getConnection();
+                    Connection impatient = DATA_SOURCE.getConnection()) {
+                final JdbcTemplate gate = new JdbcTemplate(new SingleConnectionDataSource(holding, true));
+                gate.queryForList("SELECT pg_advisory_lock(" + GATE + ")", rowId);
+                impatient.setNetworkTimeout(Runnable::run, 1_000);
+                final JdbcTemplate impatientJdbc = new JdbcTemplate(new SingleConnectionDataSource(impatient, true));
+                final AggregateWriter losingTheAnswer = new AggregateWriter(
+                        impatientJdbc,
+                        new DataSourceTransactionManager(impatientJdbc.getDataSource()),
+                        executor,
+                        registry);
+
+                assertThat(write(
+                                losingTheAnswer,
+                                lateAggregate(impatientJdbc),
+                                List.of(RowChanges.of(memory, Map.of(rowId, new LateRow(rowId, 2)))),
+                                CommitMode.SYNCHRONOUS))
+                        .isInstanceOf(SaveOutcome.Failed.class);
+                assertThat(isWaitedFor(JDBC.queryForObject("SELECT " + GATE, Long.class, rowId)))
+                        .as("the lost commit still runs")
+                        .isTrue();
+                writer.reconcile(
+                        lateAggregate(JDBC),
+                        List.of(new AggregatePart.Frozen<>(memory, Set.of())),
+                        CommitMode.SYNCHRONOUS,
+                        Runnable::run,
+                        (actual, _) -> next.complete(actual));
+                while (!next.isDone()
+                        && !isWaitedFor(rowId.getMostSignificantBits() ^ rowId.getLeastSignificantBits())) {
+                    Thread.sleep(10);
+                }
+                gate.queryForList("SELECT pg_advisory_unlock(" + GATE + ")", rowId);
+
+                assertThat(next.get(10, TimeUnit.SECONDS)).isInstanceOf(SaveOutcome.Committed.class);
+                // Granted only once the late commit is over.
+                gate.queryForList("SELECT pg_advisory_xact_lock(" + GATE + ")", rowId);
+                assertThat(storedRows(JDBC)).isEqualTo(memory);
+            }
+        }
+
         @Test
         void reconcile_shouldWriteTheDifferenceToTheRowsReadInItsTransaction() throws Exception {
             JDBC.update("INSERT INTO parent (id) VALUES (?)", parentId);
@@ -367,7 +478,10 @@ class AggregateWriterTest {
         private SaveOutcome writeLinked(UnheldRow.Write unheld) throws Exception {
             final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
             writer.writeLinked(
-                    members(), List.of(unheld), Runnable::run, written -> outcome.complete(written.outcome()));
+                    members(),
+                    Map.of(EntityIds.next(), unheld),
+                    Runnable::run,
+                    written -> outcome.complete(written.outcome()));
             return outcome.get(10, TimeUnit.SECONDS);
         }
 
@@ -380,6 +494,20 @@ class AggregateWriterTest {
             assertThat(actual).isInstanceOf(SaveOutcome.Failed.class);
             assertThat(rows("parent", parentId)).isZero();
             assertThat(rows("parent", otherId)).isZero();
+        }
+
+        @Test
+        void writeLinked_shouldLockEveryMemberAndUnheldRow() throws Exception {
+            final List<Integer> locks = new ArrayList<>();
+
+            writeLinked(() -> {
+                locks.add(JDBC.queryForObject(
+                        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()",
+                        Integer.class));
+                return () -> {};
+            });
+
+            assertThat(locks).containsExactly(3);
         }
 
         @Test

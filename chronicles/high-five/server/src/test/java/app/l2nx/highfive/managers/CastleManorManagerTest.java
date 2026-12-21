@@ -21,6 +21,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -748,9 +749,19 @@ class CastleManorManagerTest {
         });
         when(warehouse.addItem(ItemProcessType.REWARD, MATURE_ID, 5, null, null))
                 .thenAnswer(_ -> {
-                    WorldPartition.writeBehind().linkUnheld(List.of(), reconcile -> () -> {
-                        actual.add("crops");
-                        return () -> {};
+                    WorldPartition.writeBehind().linkUnheld(List.of(), new UnheldRow() {
+                        @Override
+                        public UUID id() {
+                            return UUID.randomUUID();
+                        }
+
+                        @Override
+                        public Write freeze(boolean reconcile) {
+                            return () -> {
+                                actual.add("crops");
+                                return () -> {};
+                            };
+                        }
                     });
                     return null;
                 });

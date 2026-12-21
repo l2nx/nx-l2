@@ -18,6 +18,7 @@ import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -159,9 +160,19 @@ class MultiSellChooseTest {
             when(player.getFame()).thenReturn(100);
             final Clan clan = mock(Clan.class);
             doAnswer(_ -> {
-                        WorldPartition.writeBehind().linkUnheld(List.of(), reconcile -> () -> {
-                            actual.add("clan");
-                            return () -> {};
+                        WorldPartition.writeBehind().linkUnheld(List.of(), new UnheldRow() {
+                            @Override
+                            public UUID id() {
+                                return UUID.randomUUID();
+                            }
+
+                            @Override
+                            public Write freeze(boolean reconcile) {
+                                return () -> {
+                                    actual.add("clan");
+                                    return () -> {};
+                                };
+                            }
                         });
                         return null;
                     })

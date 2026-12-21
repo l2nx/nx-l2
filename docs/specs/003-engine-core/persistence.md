@@ -383,6 +383,25 @@ flowchart TB
   covers both, and it runs only after a failure. A permanent failure (a bug)
   repeats every window with a counted failure until it is fixed; the aggregate is never dropped, since dropping it
   loses its data.
+- **A commit that ends late** ([#350](https://github.com/l2nx/nx-l2/issues/350)). A failure may also hide a commit still
+  running: the answer did not come, the connection was closed, and the backend commits a minute later. A read before that
+  misses an inserted item, and the late commit brings back what the player already used up. So every save first takes a
+  transaction-level advisory lock on the id of each aggregate and each unheld row it writes (`pg_advisory_xact_lock`, keys
+  sorted), and the next save waits for the end of the lost one before it reads. The wait is bounded by `lock_timeout`
+  5 s, as in the value lookup (§3), so a stuck transaction holds one more connection for seconds, not a minute; the save
+  fails and is retried. The cost is one
+  short statement for a periodic save and two for a synchronous one.
+  - **An unheld item with no version yet** may have a row all the same: its first write is still running or its answer was
+    lost. Used up meanwhile, it links a delete behind that write, and the retry looks the row up by id; taken by a
+    character meanwhile, it gets the version found, so its holder's save updates or deletes the row. The retry deletes the
+    row itself when that holder has used the item up or sold it already.
+  - **Across a restart** no lock helps the loads, since the managers and the character loader read without a save. The
+    start waits instead until the database has ended the transactions of our role that were open when it began
+    (`EarlierWrites`), value transactions included. An idle one counts too, since its `COMMIT` may still be on the network;
+    `idle_in_transaction_session_timeout` ends it after 60 s at most. The bean runs while the context is built, and
+    every load belongs to a later lifecycle phase.
+  - Rejected: telling a rollback from a lost answer (a driver error does not say which), and asking `pg_xact_status`
+    for the id of the lost transaction (the id must be read in every save, and the poll is our own code).
 - **Meters** (Micrometer, tag `aggregate` = type): `l2nx.persistence.save` (timer of the transaction, tag
   `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of the
   diff on the loop) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the

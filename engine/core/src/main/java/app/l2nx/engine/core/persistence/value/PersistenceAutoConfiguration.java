@@ -5,6 +5,7 @@
 package app.l2nx.engine.core.persistence.value;
 
 import app.l2nx.engine.core.clock.GameClock;
+import app.l2nx.engine.core.persistence.EarlierWrites;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PersistenceProperties;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -36,6 +37,13 @@ import org.springframework.transaction.PlatformTransactionManager;
         })
 @EnableConfigurationProperties(PersistenceProperties.class)
 public class PersistenceAutoConfiguration {
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(JdbcTemplate.class)
+    public EarlierWrites earlierWrites(JdbcTemplate jdbcTemplate) {
+        return new EarlierWrites(jdbcTemplate);
+    }
+
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnBean(

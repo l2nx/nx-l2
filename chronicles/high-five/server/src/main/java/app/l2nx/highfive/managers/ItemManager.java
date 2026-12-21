@@ -512,12 +512,21 @@ public class ItemManager {
         }
 
         @Override
+        public UUID id() {
+            return itemId;
+        }
+
+        @Override
         public Write freeze(boolean reconcile) {
-            if ((item.getHolder() != null) || item.isPending()) {
-                return null;
+            final boolean mayHaveRow = reconcile && !item.hasRow();
+            // Its holder saw no row to delete: the version was still 0.
+            final boolean goneWithItsHolder =
+                    mayHaveRow && ((item.getCount() == 0) || (item.getItemLocation() == ItemLocation.REFUND));
+            if (item.isPending() || ((item.getHolder() != null) && !goneWithItsHolder)) {
+                return mayHaveRow ? findRow() : null;
             }
             if (item.keepsNoRow()) {
-                if (!item.hasRow()) {
+                if (!item.hasRow() && !mayHaveRow) {
                     return null;
                 }
                 final ItemEntity row = ItemEntity.builder()
@@ -542,6 +551,14 @@ public class ItemManager {
                                         .build()
                                 : row);
                 return () -> item.setVersion(written.version());
+            };
+        }
+
+        /** Takes only the stored version, so the item's own save updates or deletes the row instead of missing it. */
+        private Write findRow() {
+            return () -> {
+                final Optional<Long> stored = itemRepository.findVersion(itemId);
+                return () -> stored.filter(_ -> !item.hasRow()).ifPresent(item::setVersion);
             };
         }
     }

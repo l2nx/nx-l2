@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
@@ -45,6 +47,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -331,6 +334,94 @@ class ItemTest {
 
             verify(items).save(argThat((ItemEntity saved) -> saved.version() == 4));
             assertThat(WorldLoopExtension.callInPass(item::getVersion)).isEqualTo(5);
+        }
+
+        private Item insertedByALostCommit() {
+            doThrow(new IllegalStateException("the answer to the commit was lost"))
+                    .when(items)
+                    .save(any());
+            when(items.findVersion(any())).thenReturn(Optional.of(1L));
+            final Item item = item();
+            WorldLoopExtension.runInPass(() -> {
+                item.setOwnerId(owner);
+                item.setItemLocation(ItemLocation.CLANWH);
+                item.saveUnheld();
+            });
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            return item;
+        }
+
+        private void retry() {
+            WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+        }
+
+        @Test
+        void saveUnheld_shouldDeleteTheRow_whenTheItemIsUsedUpWhileItsFirstWriteRuns() {
+            final Item item = item();
+            doAnswer(call -> {
+                        item.setCount(0);
+                        item.saveUnheld();
+                        return call.<ItemEntity>getArgument(0).toBuilder()
+                                .version(1)
+                                .build();
+                    })
+                    .when(items)
+                    .save(any());
+
+            WorldLoopExtension.runInPass(() -> {
+                item.setOwnerId(owner);
+                item.setItemLocation(ItemLocation.CLANWH);
+                item.saveUnheld();
+            });
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            verify(items).delete(argThat((ItemEntity deleted) -> deleted.version() == 1));
+        }
+
+        @Test
+        void saveUnheld_shouldDeleteTheRowAFailedSaveInserted_whenTheItemIsUsedUp() {
+            final Item item = insertedByALostCommit();
+
+            WorldLoopExtension.runInPass(() -> {
+                item.setCount(0);
+                item.saveUnheld();
+            });
+            retry();
+
+            verify(items).delete(argThat((ItemEntity deleted) -> deleted.version() == 1));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("lastUses")
+        void saveUnheld_shouldDeleteTheRowAFailedSaveInserted_whenItsNewHolderKeepsNoRow(Consumer<Item> lastUse) {
+            final Item item = insertedByALostCommit();
+
+            WorldLoopExtension.runInPass(() -> {
+                item.setHolder(new ItemHolding(() -> null));
+                lastUse.accept(item);
+            });
+            retry();
+
+            verify(items).delete(argThat((ItemEntity deleted) -> deleted.version() == 1));
+        }
+
+        static Stream<Named<Consumer<Item>>> lastUses() {
+            return Stream.of(
+                    Named.of("used up", item -> item.setCount(0)),
+                    Named.of("sold", item -> item.setItemLocation(ItemLocation.REFUND)));
+        }
+
+        @Test
+        void saveUnheld_shouldTellTheItemOfTheRowAFailedSaveInserted_whenACharacterHoldsItByThen() {
+            final Item item = insertedByALostCommit();
+
+            WorldLoopExtension.runInPass(() -> item.setHolder(new ItemHolding(() -> null)));
+            retry();
+
+            assertThat(WorldLoopExtension.callInPass(item::getVersion)).isOne();
+            verify(items).save(any());
         }
 
         @Test

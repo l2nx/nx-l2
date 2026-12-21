@@ -17,6 +17,7 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -518,15 +519,23 @@ class WriteBehindTest {
         private final List<Boolean> reconciled = new ArrayList<>();
         private final List<String> hooks = new ArrayList<>();
 
-        private final UnheldRow unheld = reconcile -> {
-            reconciled.add(reconcile);
-            return () -> {
-                if (failing) {
-                    throw new IllegalStateException("database down");
-                }
-                written.add(UNHELD);
-                return () -> hooks.add("version taken");
-            };
+        private final UnheldRow unheld = new UnheldRow() {
+            @Override
+            public UUID id() {
+                return UNHELD;
+            }
+
+            @Override
+            public Write freeze(boolean reconcile) {
+                reconciled.add(reconcile);
+                return () -> {
+                    if (failing) {
+                        throw new IllegalStateException("database down");
+                    }
+                    written.add(UNHELD);
+                    return () -> hooks.add("version taken");
+                };
+            }
         };
 
         @Test
@@ -540,7 +549,7 @@ class WriteBehindTest {
 
             assertThat(transactions).containsExactly(List.of(FIRST, SECOND, UNHELD));
             assertThat(hooks).containsExactly("version taken");
-            verify(jdbc, never()).execute("SET LOCAL synchronous_commit = off");
+            verify(jdbc, never()).execute(AggregateWriter.PERIODIC_SETTINGS);
         }
 
         @Test
@@ -825,6 +834,11 @@ class WriteBehindTest {
         /** A write of a record equal by its key, as a bid row: the one linked last is written. */
         private UnheldRow keyed(String key, String value, List<String> values) {
             return new UnheldRow() {
+                @Override
+                public UUID id() {
+                    return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
+                }
+
                 @Override
                 public Write freeze(boolean reconcile) {
                     return () -> {

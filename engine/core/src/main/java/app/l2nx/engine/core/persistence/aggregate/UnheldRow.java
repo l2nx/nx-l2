@@ -4,12 +4,16 @@
  */
 package app.l2nx.engine.core.persistence.aggregate;
 
+import java.util.UUID;
+
 /**
  * A row no registered aggregate holds, such as an item of a container without a loaded holder. Equal rows are written
  * once per linked save, the one linked last, so equality is by the row written. Owning loop only, except {@link Write}.
  */
-@FunctionalInterface
 public interface UnheldRow {
+    /** Equal rows return the same id. */
+    UUID id();
+
     /**
      * @param reconcile the last linked save of the row failed, maybe after its commit went through: the write takes the
      *     stored version first, and memory wins

@@ -394,6 +394,10 @@ The process never restarts itself. It exits with a code, and the supervisor deci
 | 3         | JVM out of memory (`ExitOnOutOfMemoryError`) | restarts         |
 | 143       | stopped by SIGTERM                           | does not restart |
 
+After a crash the next start first waits until PostgreSQL has ended the transactions the crashed process left open, as a
+commit still running could change data the server has already loaded. An abandoned one ends after 60 s at most. The log
+shows a `WARN` with the pid of each, and the management port does not answer yet.
+
 Exit code 3 covers the memory the JVM manages itself. When direct memory for network buffers runs out, the server stays
 up and closes the connection that failed, so a flood of connections cannot restart it.
 

@@ -10,6 +10,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
@@ -17,6 +18,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -35,6 +37,10 @@ public final class AggregateWriter {
     public static final String ROWS = "l2nx.persistence.rows";
     static final String AGGREGATE_TAG = "aggregate";
     private static final String LINKED_TYPE = "linked";
+    // Bounds the wait on a still-running earlier transaction, which would otherwise pin a second connection.
+    private static final String SETTINGS = "SET LOCAL lock_timeout = '5s'";
+    static final String PERIODIC_SETTINGS = SETTINGS + "; SET LOCAL synchronous_commit = off";
+    private static final String LOCK = "SELECT pg_advisory_xact_lock(key) FROM unnest(?) AS key";
     private static final String OUTCOME_TAG = "outcome";
     private static final String OP_TAG = "op";
 
@@ -91,7 +97,7 @@ public final class AggregateWriter {
      * keeps one end of the move without the other. The outcome is empty when the save failed.
      */
     void writeLinked(
-            List<Member> members, List<UnheldRow.Write> unheld, Executor resultLoop, Consumer<Written> onOutcome) {
+            List<Member> members, Map<UUID, UnheldRow.Write> unheld, Executor resultLoop, Consumer<Written> onOutcome) {
         submit(
                 Save.builder()
                         .type(LINKED_TYPE)
@@ -111,7 +117,7 @@ public final class AggregateWriter {
         final Save save = Save.builder()
                 .type(member.type())
                 .members(List.of(member))
-                .unheld(List.of())
+                .unheld(Map.of())
                 .mode(mode)
                 .build();
         submit(
@@ -141,16 +147,16 @@ public final class AggregateWriter {
         final Written written;
         try {
             written = transactions.execute(status -> {
-                if (save.mode() == CommitMode.PERIODIC) {
-                    jdbc.execute("SET LOCAL synchronous_commit = off");
-                }
+                jdbc.execute(save.mode() == CommitMode.PERIODIC ? PERIODIC_SETTINGS : SETTINGS);
+                // Waits out a commit whose answer was lost; a separate statement, so the reads after it see those rows.
+                jdbc.queryForList(LOCK, (Object) save.lockKeys());
                 final List<List<RowChanges<?, ?>>> changes =
                         new ArrayList<>(save.members().size());
                 for (Member member : save.members()) {
                     changes.add(write(member));
                 }
                 final List<Runnable> committed = new ArrayList<>(save.unheld().size());
-                for (UnheldRow.Write row : save.unheld()) {
+                for (UnheldRow.Write row : save.unheld().values()) {
                     committed.add(row.write());
                 }
                 return new Written(new SaveOutcome.Committed(), changes, committed);
@@ -264,7 +270,15 @@ public final class AggregateWriter {
 
     /** @param type the {@code aggregate} tag of the save meter: the member's type, or {@code linked} */
     @Builder(toBuilder = true)
-    private record Save(String type, List<Member> members, List<UnheldRow.Write> unheld, CommitMode mode) {
+    private record Save(String type, List<Member> members, Map<UUID, UnheldRow.Write> unheld, CommitMode mode) {
+        // Sorted, so two saves that share several keys cannot deadlock.
+        private Long[] lockKeys() {
+            return Stream.concat(members.stream().map(Member::id), unheld.keySet().stream())
+                    .map(id -> id.getMostSignificantBits() ^ id.getLeastSignificantBits())
+                    .sorted()
+                    .toArray(Long[]::new);
+        }
+
         private String describe() {
             final String members = this.members.stream()
                     .map(member -> member.type() + " " + member.id())
