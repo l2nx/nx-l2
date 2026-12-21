@@ -175,8 +175,8 @@ timer. Neither uses up the time budget below.
 
 A repeating timer keeps its phase and never catches up: after a late pass it runs once and its next deadline is the
 next point of its period grid. The timers of one pass share a time budget (`deadline-budget`, 25 ms); the rest keeps
-its place for the next pass, so a backlog of timers never holds back player input. A timer armed while timers fire
-never fires in the same pass: its deadline moves to at least 1 ms after the pass, behind everything already due, so a
+its place for the next pass, so a backlog of timers holds back player input for that long at most. A timer armed on
+the queue that is firing never fires in the same run: its deadline moves to at least 1 ms after the pass, behind everything already due, so a
 handler re-arming itself can neither spin one pass nor starve the timers behind it. If the wall clock is set back, no
 deadline fires early.
 
@@ -194,7 +194,8 @@ randomized differential test now runs the queue against a reference model on eve
   reached the server. A per-pass limit per session keeps a flooding client from delaying anyone but itself.
 - **Input meets the timers of its own moment.** Before an action runs, every game timer due before the action arrived
   has fired. A hit that arrives 2 ms after a stun ended lands on a target that is free, one that arrives 2 ms before
-  still finds it stunned, wherever the pass starts.
+  still finds it stunned, wherever the pass starts. Only an overloaded pass, one whose timers have spent their time
+  budget, lets input go first.
 - **A failing item costs only itself.** The item is taken off the queue and then run; a handler that throws
   is reported and the rest of the pass goes on.
 

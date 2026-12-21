@@ -12,7 +12,7 @@ A partition is an event loop, not a fixed-rate tick.
 - **Input has a minimum granularity** (`pass-min`, default 5 ms, configurable). Messages, session input and
   deferred work queued within `pass-min` of the previous pass wait for its end and are processed in one pass; this
   batches bursts, so a client flood never turns into hundreds of passes per second, without adding a fixed tick of
-  latency. A due timer or periodic system does not wait for `pass-min`: its pass runs when due, but at most one per
+  latency. Work the loop hands to its own next pass (`execute` called on the loop) does not wait for it. A due timer or periodic system does not wait for `pass-min`: its pass runs when due, but at most one per
   millisecond, and processes the queued input too. The next pass is the earlier of the next deadline, no sooner than
   1 ms after the previous pass started, and, when input is queued, the end of `pass-min`. Deadlines are whole
   milliseconds, so the spacing makes no deadline fire later; it bounds the pass rate at 1000 per second, so a
@@ -140,8 +140,8 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   effect does for its owed ticks ([effects.md §5](effects.md#5-periodic-ticks)).
 - **Cancellation is lazy.** A cancelled entry is flagged and skipped when it reaches the head; when cancelled entries
   make up half the heap, the heap is rebuilt without them, so a timer re-armed on every event costs O(1) amortized
-  and the heap stays bounded. An entry also carries the target handle and a generation; when it comes up, it is
-  dropped if the target is gone or its generation changed, and nothing of it runs, so stale
+  and the heap stays bounded. An entry may also carry a generation; when it comes up, it is
+  dropped if its handler no longer finds that generation current, and nothing of it runs, so stale
   entries take no part of the time budget. A mass generation bump that must leave nothing behind in the queue's size and next
   deadline (the shutdown countdown) calls `cancelStale`, which cancels the stale entries of one handler at once; it
   is O(n) and meant for rare bumps.
@@ -149,7 +149,7 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
 - **The timers of one pass share a time budget** (`deadline-budget`, default 25 ms, half of `pass-budget`), checked
   after each firing; once it is spent, the rest keeps its place for the following pass, which is due 1 ms later rather
   than after `pass-min`, and client input runs in between. A count cap (4096 per queue before) did not bound the pass:
-  at 20 to 50 µs per legacy task it allowed passes of 80 to 400 ms while all input waited
+  at an estimated 20 to 50 µs per legacy task it allowed passes of 80 to 400 ms while all input waited
   ([#99](https://github.com/l2nx/nx-l2/issues/99)). Each queue fires at least one due timer per pass, so neither queue
   starves the other. How many timers a pass fires then depends on real time, so a recording (§9) has to hold that
   number too.
@@ -248,7 +248,7 @@ per creature, not a scan.
   legacy code still runs on many threads. From E6 the bridge answers by the calling thread:
   - **on a loop thread,** the time of the current pass (game and wall-clock, read once at pass start) and the seeded
     RNG of the partition or global service whose loop owns the thread. Every action of a pass sees one "now", and
-    a recording of the pass needs only its two clock
+    a recording of the pass takes its two clock
     readings (§9). The startup pass (§7.1) is the exception: it loads the world for minutes, so it reads the clock live and a timer counts from the moment it is armed, not from
     the start of the load. Timers that fall due during the load are overdue when it ends and run in the following
     passes in their order, within `deadline-budget` per pass;
@@ -285,8 +285,9 @@ per creature, not a scan.
 **Which failures end the loop** ([#98](https://github.com/l2nx/nx-l2/issues/98)). A `RuntimeException`, a
 `StackOverflowError` and a `LinkageError` cost one task: they are counted, logged with their stack and the pass goes on.
 A recursive script or a script class that cannot load must not drop every player, and after either the JVM is whole:
-the stack is unwound to the loop, and only the class that failed is unusable. Code that
-releases a mark, drains a queue or arms itself again after a failure therefore catches these two as well. Every other `Error` stops the loop:
+the stack is unwound to the loop, and only the class that failed is unusable. Loop code
+that releases a mark, drains a queue, arms itself again or isolates one entity from the next therefore catches these
+two as well. Every other `Error` stops the loop:
 after an `OutOfMemoryError` the state of the JVM is unknown, and an `AssertionError` means a broken invariant of the
 engine (assertions are off in production, so only tests and the test server see it).
 
@@ -860,7 +861,9 @@ slice, E10).
 ## 9. Replay
 
 Deferred design; nothing is recorded yet. A partition would record its inputs: inbox messages and the items taken
-from session queues with their pass number and order, the RNG seed and the clock readings per pass. An item is
+from session queues with their pass number and order, the arrival stamp of each item, the number of timers each pass fired, the RNG seed and the clock readings per pass.
+The stamps order input against timers (§2) and the count follows from a real-time budget (§4), so neither can be derived
+again. An item is
 recorded when it is taken, before it runs, so one that fails stays in the record in its place. A recorder failure is
 reported and the work still runs; the replay of that pass is incomplete. Replaying the record against the same build
 reproduces the partition's behaviour, which turns an incident into a test. The record is written with bounded

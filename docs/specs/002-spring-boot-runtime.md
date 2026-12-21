@@ -71,7 +71,8 @@ the database pool, logging, the HTTP management surface, packaging and tests. In
 - The game server stops accepting clients first, so nobody logs in during the save; the network closes after the
   save, in a `finally`.
 - `stop()` is synchronous, so `spring.lifecycle.timeout-per-shutdown-phase` neither bounds nor extends it: the save
-  runs to the end. Container and service definitions give the process a stop timeout well above the save time
+  runs to the end. Only a hung world loop ends the wait: once a pass of other work has held the stop for that timeout,
+  the server stops without the save ([spec 003 §7](003-engine-core/execution.md#7-threads)). Container and service definitions give the process a stop timeout well above the save time
   (Docker's default of 10 s is not enough).
 - The engine's partition runtime ([spec 003](003-engine-core/wiring-layout.md#3-lifecycle-and-configuration)) is
   the exception: its stop is asynchronous, so Spring waits for it at most

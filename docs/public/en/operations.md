@@ -230,8 +230,8 @@ The periodic systems of the world loop take their cadences from their own keys:
 
 A watchdog thread checks the running pass every 500 ms. A pass that never ends (an endless loop in a script) freezes
 the world, and the world cannot save from a frozen loop: `blocked-pass-exit` gives up the changes since the last save
-for availability, which is why it is off by default. The exit stops the server in order, and the frozen loop holds that
-stop for at most `timeout-per-shutdown-phase`. While the server stops, a blocked pass (a save stuck on the database)
+for availability, which is why it is off by default. The exit stops the server in order but without saving the world, and the
+frozen loop holds that stop for at most twice `timeout-per-shutdown-phase`: once for the world, once for its thread. While the server stops, a blocked pass (a save stuck on the database)
 still gets its stack logged, but it never triggers the exit. The startup pass that loads the world is not watched.
 
 ### Background tasks (game server)
@@ -392,6 +392,9 @@ The process never restarts itself. It exits with a code, and the supervisor deci
 | 2         | restart requested (command, schedule)        | restarts         |
 | 3         | JVM out of memory (`ExitOnOutOfMemoryError`) | restarts         |
 | 143       | stopped by SIGTERM                           | does not restart |
+
+Exit code 3 covers the memory the JVM manages itself. When direct memory for network buffers runs out, the server stays
+up and closes the connection that failed, so a flood of connections cannot restart it.
 
 Docker: `--restart on-failure` (or `restart: on-failure` in Compose) restarts on 1, 2 and 3 and leaves `docker stop`
 alone.

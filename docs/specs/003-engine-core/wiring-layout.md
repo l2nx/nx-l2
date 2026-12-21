@@ -45,7 +45,7 @@ code on other threads are not used in partition code:
      message and waits for it ([execution.md §7.1](execution.md#71-work-routed-into-the-world-partition-e6)). A
      failure makes `start()` throw: Boot closes the context and the process exits with code 1 before any port
      opens ([spec 002 §3](../002-spring-boot-runtime.md#start)). On stop it offers the shutdown work to the world
-     loop and waits for it to the end, as the synchronous save of spec 002 does: players logged out and saved
+     loop and waits for it to the end, unless the loop hangs, as the synchronous save of spec 002 does: players logged out and saved
      ([persistence.md §4](persistence.md#4-write-behind)) and their accounts reported to the login server, the
      global saves (Seven Signs, olympiad, heroes, clans, manor, scripts).
   4. **Game port** (`DEFAULT_PHASE`): binds the port after the world is loaded, so no input reaches a world without
