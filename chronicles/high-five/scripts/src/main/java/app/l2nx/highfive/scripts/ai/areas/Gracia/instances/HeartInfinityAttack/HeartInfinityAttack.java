@@ -80,6 +80,10 @@ public class HeartInfinityAttack extends Script {
         private boolean bossAttacked = false;
         private long startTime = 0;
         private ScheduledFuture<?> timerTask;
+        private long tumorRespawnTime = 180 * 1000;
+        private boolean conquestBegun = false;
+        private boolean conquestEnded = false;
+        private boolean houndBlocked = false;
 
         public HIAWorld() {}
 
@@ -192,6 +196,46 @@ public class HeartInfinityAttack extends Script {
             WorldPartition.assertOwner();
             this.timerTask = timerTask;
         }
+
+        public long getTumorRespawnTime() {
+            WorldPartition.assertOwner();
+            return tumorRespawnTime;
+        }
+
+        public void addTumorRespawnTime(long value) {
+            WorldPartition.assertOwner();
+            tumorRespawnTime += value;
+        }
+
+        public boolean isConquestBegun() {
+            WorldPartition.assertOwner();
+            return conquestBegun;
+        }
+
+        public void setConquestBegun(boolean conquestBegun) {
+            WorldPartition.assertOwner();
+            this.conquestBegun = conquestBegun;
+        }
+
+        public boolean isConquestEnded() {
+            WorldPartition.assertOwner();
+            return conquestEnded;
+        }
+
+        public void setConquestEnded(boolean conquestEnded) {
+            WorldPartition.assertOwner();
+            this.conquestEnded = conquestEnded;
+        }
+
+        public boolean isHoundBlocked() {
+            WorldPartition.assertOwner();
+            return houndBlocked;
+        }
+
+        public void setHoundBlocked(boolean houndBlocked) {
+            WorldPartition.assertOwner();
+            this.houndBlocked = houndBlocked;
+        }
     }
 
     private static final String qn = "HeartInfinityAttack";
@@ -211,11 +255,6 @@ public class HeartInfinityAttack extends Script {
     private static final double[] P_DEF_BY_TUMORS = {0.06, 0.15, 0.3, 0.4, 0.6, 0.9, 1};
     private static final double[] M_DEF_BY_TUMORS = {0.12, 0.3, 0.7, 1.0, 1.5, 1.9, 2};
     private static final double[] HP_REGEN_BY_TUMORS = {0.25, 1.0, 2.0, 2.5, 3.0, 3.5, 4};
-
-    private long tumorRespawnTime;
-    private boolean conquestBegun = false;
-    protected boolean conquestEnded = false;
-    private boolean houndBlocked = false;
 
     private static final int[] ENTER_TELEPORT = {-179284, 205990, -15520};
 
@@ -341,8 +380,6 @@ public class HeartInfinityAttack extends Script {
         addKillId(ALIVETUMOR);
         addKillId(EKIMUS);
         addKillId(18711);
-
-        tumorRespawnTime = 180 * 1000;
     }
 
     private void teleportPlayer(Player player, int[] coords, int instanceId) {
@@ -457,11 +494,11 @@ public class HeartInfinityAttack extends Script {
     }
 
     protected void notifyEchmusEntrance(HIAWorld world) {
-        if (conquestBegun) {
+        if (world.isConquestBegun()) {
             return;
         }
 
-        conquestBegun = true;
+        world.setConquestBegun(true);
         WorldPartition.loop()
                 .schedule(
                         () -> {
@@ -710,12 +747,14 @@ public class HeartInfinityAttack extends Script {
                 world.addDeadTumors(world.getDeadTumor());
                 WorldPartition.loop()
                         .schedule(
-                                new TumorRevival(world.getDeadTumor(), world), tumorRespawnTime, TimeUnit.MILLISECONDS);
+                                new TumorRevival(world.getDeadTumor(), world),
+                                world.getTumorRespawnTime(),
+                                TimeUnit.MILLISECONDS);
                 WorldPartition.loop()
                         .schedule(
                                 new RegenerationCoffinSpawn(world.getDeadTumor(), world), 20000, TimeUnit.MILLISECONDS);
                 if (world.getTumorCount() < 1) {
-                    houndBlocked = true;
+                    world.setHoundBlocked(true);
                     for (Npc hound : world.getHounds()) {
                         hound.setInvul(true);
                     }
@@ -746,7 +785,7 @@ public class HeartInfinityAttack extends Script {
             }
 
             if (npc.getId() == 18711) {
-                tumorRespawnTime += 8 * 1000;
+                world.addTumorRespawnTime(8 * 1000);
             }
         }
     }
@@ -762,7 +801,7 @@ public class HeartInfinityAttack extends Script {
 
         @Override
         public void run() {
-            if (conquestEnded) {
+            if (world.isConquestEnded()) {
                 return;
             }
 
@@ -792,7 +831,7 @@ public class HeartInfinityAttack extends Script {
                         new ExShowScreenMessage(
                                 NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, 2, 8000));
                 if (world != null) {
-                    conquestEnded = true;
+                    world.setConquestEnded(true);
                     final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
                     if (inst != null) {
                         inst.removeNpcs();
@@ -824,8 +863,8 @@ public class HeartInfinityAttack extends Script {
     }
 
     protected void notifyTumorRevival(HIAWorld world) {
-        if ((world.getTumorCount() == 1) && houndBlocked) {
-            houndBlocked = false;
+        if ((world.getTumorCount() == 1) && world.isHoundBlocked()) {
+            world.setHoundBlocked(false);
             for (Npc hound : world.getHounds()) {
                 hound.setInvul(false);
             }
@@ -859,7 +898,7 @@ public class HeartInfinityAttack extends Script {
 
         @Override
         public void run() {
-            if (conquestEnded) {
+            if (world.isConquestEnded()) {
                 return;
             }
 
@@ -912,7 +951,7 @@ public class HeartInfinityAttack extends Script {
                         NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
                         2,
                         8000));
-        conquestEnded = true;
+        world.setConquestEnded(true);
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if (inst != null) {
             inst.removeNpcs();

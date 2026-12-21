@@ -21,26 +21,30 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
@@ -57,8 +61,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
-// The script runs on a mock with its real handlers: spawns answer with mock npcs and a real Ekimus, and fire onSpawn
-// for the ids the script subscribes to, as the engine does.
+// The script runs on a mock with its real handlers: spawns answer with mock npcs and a real Ekimus, and queue
+// onSpawn for the next pass, as the engine does, for the ids the script subscribes to. Static Quest helpers are mocked,
+// so getRandom answers 0.
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock(ClockBridgeExtension.LOCK)
@@ -66,7 +71,11 @@ class HeartInfinityAttackTest {
     private static final int EKIMUS = 29150;
     private static final int ALIVE_TUMOR = 18708;
     private static final int DEAD_TUMOR = 32535;
+    private static final int SOUL_COFFIN = 18711;
     private static final Duration TUMOR_REVIVAL = Duration.ofSeconds(180);
+    private static final Duration SOUL_COFFIN_DELAY = Duration.ofSeconds(8);
+    private static final Duration ENTRANCE_MOVIE = Duration.ofSeconds(20);
+    private static final Duration ENTRANCE_CONQUEST = Duration.ofMillis(62_500);
 
     // A loop per test: the conquest leaves its timers scheduled.
     @RegisterExtension
@@ -75,32 +84,29 @@ class HeartInfinityAttackTest {
     private final HeartInfinityAttack script = mock(HeartInfinityAttack.class, CALLS_REAL_METHODS);
     private final RandomGenerator random =
             RandomGeneratorFactory.of("L64X128MixRandom").create(WorldLoopExtension.SEED);
-    private final List<Npc> tumors = new ArrayList<>();
+    private final Map<Integer, InstanceWorld> worlds = new HashMap<>();
+    private final Map<Integer, Instance> instances = new HashMap<>();
+    private final Map<Npc, InstanceWorld> spawnedIn = new IdentityHashMap<>();
+    private final Map<InstanceWorld, List<Npc>> tumors = new IdentityHashMap<>();
+    private final Map<InstanceWorld, Npc> ekimus = new IdentityHashMap<>();
+    private final InstanceManager manager = mock(InstanceManager.class);
     private InstanceWorld world;
-    private Npc ekimus;
     private double[] ekimusBase;
     private FixedClockBinding clock;
     private MockedStatic<Quest> quests;
-    private MockedStatic<InstanceManager> instances;
+    private MockedStatic<InstanceManager> instanceManager;
 
     @BeforeEach
     void stubTheInstance() throws ReflectiveOperationException {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
         clock = FixedClockBinding.bind(
                 new SystemGameClock(Clock.fixed(WorldLoopExtension.WALL_START, ZoneOffset.UTC)), () -> random);
-        final Field respawn = HeartInfinityAttack.class.getDeclaredField("tumorRespawnTime");
-        respawn.setAccessible(true);
-        respawn.setLong(script, TUMOR_REVIVAL.toMillis());
 
-        world = newWorld();
-        final Instance instance = mock(Instance.class);
-        when(instance.getDoor(anyInt())).thenReturn(mock(Door.class));
-        WorldLoopExtension.runInPass(() -> world.setInstance(instance));
-        final InstanceManager manager = mock(InstanceManager.class);
-        when(manager.getWorld(any(Npc.class))).thenReturn(world);
-        when(manager.getInstance(anyInt())).thenReturn(instance);
-        instances = mockStatic(InstanceManager.class);
-        instances.when(InstanceManager::getInstance).thenReturn(manager);
+        when(manager.getWorld(any(Npc.class))).thenAnswer(invocation -> spawnedIn.get(invocation.getArgument(0)));
+        when(manager.getInstance(anyInt())).thenAnswer(invocation -> instances.get(invocation.<Integer>getArgument(0)));
+        instanceManager = mockStatic(InstanceManager.class);
+        instanceManager.when(InstanceManager::getInstance).thenReturn(manager);
+        world = newWorld(1);
 
         quests = mockStatic(Quest.class);
         quests.when(() -> Quest.addSpawn(
@@ -113,14 +119,19 @@ class HeartInfinityAttackTest {
                         anyLong(),
                         anyBoolean(),
                         anyInt()))
-                .thenAnswer(invocation -> spawn(invocation.getArgument(0)));
-        doAnswer(invocation -> spawn(invocation.getArgument(0))).when(script).addSpawn(anyInt(), any(), anyInt());
+                .thenAnswer(invocation -> spawn(
+                        invocation.getArgument(0),
+                        new Location(invocation.getArgument(1), invocation.getArgument(2), invocation.getArgument(3)),
+                        invocation.getArgument(8)));
+        doAnswer(invocation -> spawn(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2)))
+                .when(script)
+                .addSpawn(anyInt(), any(), anyInt());
     }
 
     @AfterEach
     void closeStatics() {
         quests.close();
-        instances.close();
+        instanceManager.close();
         clock.close();
     }
 
@@ -130,62 +141,128 @@ class HeartInfinityAttackTest {
         @CsvSource({"0, 1, 2, 4", "3, 0.4, 1.0, 2.5", "6, 0.06, 0.12, 0.25"})
         void handleEkimusStats_shouldScaleDefenceAndHpRegen_byTheLivingTumors(
                 int killed, double pDef, double mDef, double hpRegen) {
-            WorldLoopExtension.runInPass(() -> beginConquest());
-            WorldLoopExtension.runInPass(() -> killTumors(killed));
+            beginConquest(world);
+            killTumors(world, killed);
 
-            final double[] actual = WorldLoopExtension.callInPass(() -> stats(ekimus));
+            final double[] actual = WorldLoopExtension.callInPass(() -> stats(ekimus.get(world)));
 
             assertThat(actual).containsExactly(expected(pDef, mDef, hpRegen), within(1e-6));
         }
 
         @Test
         void handleEkimusStats_shouldGiveTheFullScaleBack_whenATumorRevives() {
-            WorldLoopExtension.runInPass(() -> beginConquest());
-            WorldLoopExtension.runInPass(() -> killTumors(1));
+            beginConquest(world);
+            killTumors(world, 1);
             WorldLoopExtension.passAfter(TUMOR_REVIVAL);
 
-            final double[] actual = WorldLoopExtension.callInPass(() -> stats(ekimus));
+            final double[] actual = WorldLoopExtension.callInPass(() -> stats(ekimus.get(world)));
 
-            assertThat(tumors).hasSize(7);
+            assertThat(tumors.get(world)).hasSize(7);
             assertThat(actual).containsExactly(expected(1, 2, 4), within(1e-6));
         }
     }
 
-    private void beginConquest() {
-        try {
-            final Method begin = HeartInfinityAttack.class.getDeclaredMethod("conquestBegins", world.getClass());
-            begin.setAccessible(true);
-            begin.invoke(script, world);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
+    @Nested
+    class InstanceState {
+        @Test
+        void notifyEchmusEntrance_shouldBeginTheConquest_inEverySecondInstance() throws ReflectiveOperationException {
+            final InstanceWorld second = newWorld(2);
+            enterEkimusRoom(world);
+
+            enterEkimusRoom(second);
+
+            assertThat(ekimus).containsKeys(world, second);
+        }
+
+        @Test
+        void onKill_shouldLeaveOtherInstancesRunning_whenEkimusDies() throws ReflectiveOperationException {
+            final InstanceWorld ended = newWorld(2);
+            try (MockedStatic<SeedOfInfinityManager> seed = mockStatic(SeedOfInfinityManager.class)) {
+                beginConquest(world);
+                beginConquest(ended);
+                killTumors(world, 1);
+                WorldLoopExtension.runInPass(() -> script.onKill(ekimus.get(ended), mock(Player.class), false));
+            }
+
+            WorldLoopExtension.passAfter(TUMOR_REVIVAL);
+
+            assertThat(tumors.get(world)).hasSize(7);
+        }
+
+        @Test
+        void onKill_shouldDelayTheRevivalOfItsOwnInstanceOnly_whenASoulCoffinDies()
+                throws ReflectiveOperationException {
+            final InstanceWorld other = newWorld(2);
+            beginConquest(world);
+            beginConquest(other);
+            WorldLoopExtension.runInPass(() -> script.onKill(npc(SOUL_COFFIN, world), mock(Player.class), false));
+            killTumors(world, 1);
+            killTumors(other, 1);
+
+            WorldLoopExtension.passAfter(TUMOR_REVIVAL);
+            final int delayed = tumors.get(world).size();
+            final int undelayed = tumors.get(other).size();
+            WorldLoopExtension.passAfter(SOUL_COFFIN_DELAY);
+
+            assertThat(undelayed).as("tumors of the other instance at 180 s").isEqualTo(7);
+            assertThat(delayed).as("tumors of the delayed instance at 180 s").isEqualTo(6);
+            assertThat(tumors.get(world))
+                    .as("tumors of the delayed instance at 188 s")
+                    .hasSize(7);
         }
     }
 
-    private void killTumors(int count) {
+    private void enterEkimusRoom(InstanceWorld target) {
+        final Player leader = mock(Player.class);
+        when(leader.getParty()).thenReturn(mock(Party.class));
+        when(manager.getPlayerWorld(leader)).thenReturn(target);
+        WorldLoopExtension.runInPass(() -> script.onEvent("warpechmus", null, leader));
+        WorldLoopExtension.passAfter(ENTRANCE_MOVIE);
+        WorldLoopExtension.passAfter(ENTRANCE_CONQUEST);
+    }
+
+    private void beginConquest(InstanceWorld target) {
+        WorldLoopExtension.runInPass(() -> {
+            try {
+                final Method begin = HeartInfinityAttack.class.getDeclaredMethod("conquestBegins", target.getClass());
+                begin.setAccessible(true);
+                begin.invoke(script, target);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    private void killTumors(InstanceWorld target, int count) {
         final Player killer = mock(Player.class);
-        for (Npc tumor : tumors.subList(0, count)) {
-            script.onKill(tumor, killer, false);
-        }
+        WorldLoopExtension.runInPass(() -> {
+            for (Npc tumor : tumors.get(target).subList(0, count)) {
+                script.onKill(tumor, killer, false);
+            }
+        });
     }
 
     private double[] expected(double pDef, double mDef, double hpRegen) {
         return new double[] {ekimusBase[0] * pDef, ekimusBase[1] * mDef, ekimusBase[2] * hpRegen};
     }
 
-    private Npc spawn(int id) {
+    private Npc spawn(int id, Location location, int instanceId) {
+        final InstanceWorld target = worlds.get(instanceId);
         final Npc npc;
+        // Base stats from the datapack (stats/npcs/29100-29199.xml).
         if (id == EKIMUS) {
-            npc = new Npc(ekimusTemplate());
-            ekimus = npc;
+            npc = new Npc(npcTemplate(EKIMUS, 1_178_416.99, 1_754.5, 12_734, 8_471));
+            ekimus.put(target, npc);
             ekimusBase = stats(npc);
         } else {
-            npc = mock(Npc.class);
-            when(npc.getId()).thenReturn(id);
+            npc = npc(id, target);
             when(npc.getSpawn()).thenReturn(mock(Spawn.class));
+            when(npc.getLocation()).thenReturn(location);
         }
 
+        spawnedIn.put(npc, target);
         if (id == ALIVE_TUMOR) {
-            tumors.add(npc);
+            tumors.get(target).add(npc);
         }
 
         if ((id == ALIVE_TUMOR) || (id == DEAD_TUMOR)) {
@@ -195,11 +272,26 @@ class HeartInfinityAttackTest {
         return npc;
     }
 
-    private InstanceWorld newWorld() throws ReflectiveOperationException {
+    private Npc npc(int id, InstanceWorld target) {
+        final Npc npc = mock(Npc.class);
+        when(npc.getId()).thenReturn(id);
+        spawnedIn.put(npc, target);
+        return npc;
+    }
+
+    private InstanceWorld newWorld(int instanceId) throws ReflectiveOperationException {
         final Class<?> type = Class.forName(HeartInfinityAttack.class.getName() + "$HIAWorld");
         final var constructor = type.getDeclaredConstructor(HeartInfinityAttack.class);
         constructor.setAccessible(true);
-        return (InstanceWorld) constructor.newInstance(script);
+        final InstanceWorld created = (InstanceWorld) constructor.newInstance(script);
+        final Instance instance = mock(Instance.class);
+        when(instance.getId()).thenReturn(instanceId);
+        when(instance.getDoor(anyInt())).thenReturn(mock(Door.class));
+        WorldLoopExtension.runInPass(() -> created.setInstance(instance));
+        worlds.put(instanceId, created);
+        instances.put(instanceId, instance);
+        tumors.put(created, new ArrayList<>());
+        return created;
     }
 
     // HP regen as its stat: Formulas.calcHpRegen also applies the config regen multipliers, unloaded in tests.
@@ -211,21 +303,9 @@ class HeartInfinityAttackTest {
         };
     }
 
-    // Ekimus' base stats from the datapack (stats/npcs/29100-29199.xml).
-    private static NpcTemplate ekimusTemplate() {
+    private static NpcTemplate npcTemplate(int id, double hpMax, double hpReg, int pDef, int mDef) {
         final NpcTemplate template = new NpcTemplate(new StatSet(Map.of(
-                "id",
-                EKIMUS,
-                "level",
-                82,
-                "baseHpMax",
-                1_178_416.99,
-                "baseHpReg",
-                1_754.5,
-                "basePDef",
-                12_734,
-                "baseMDef",
-                8_471)));
+                "id", id, "level", 82, "baseHpMax", hpMax, "baseHpReg", hpReg, "basePDef", pDef, "baseMDef", mDef)));
         template.setSkills(Map.of());
         template.setParameters(new StatSet());
         return template;
