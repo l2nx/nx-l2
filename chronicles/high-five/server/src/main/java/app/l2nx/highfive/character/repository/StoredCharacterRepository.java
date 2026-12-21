@@ -37,6 +37,7 @@ import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
+import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
@@ -102,6 +103,7 @@ public class StoredCharacterRepository {
     private final OfflineTradeItemRepository offlineTradeItems;
     private final CharacterOfflinePlaySettingRepository offlinePlaySettings;
     private final CharacterOfflinePlayPartyMemberRepository offlinePlayPartyMembers;
+    private final BbsFavoriteRepository bbsFavorites;
 
     public Optional<StoredCharacter> find(UUID characterId) {
         return characters.findById(characterId).map(character -> read(characterId, character));
@@ -167,6 +169,7 @@ public class StoredCharacterRepository {
                 .offlinePlaySettings(offlinePlaySettings.findAllByCharacterId(characterId))
                 .offlinePlayPartyMember(
                         offlinePlayPartyMembers.findById(characterId).orElse(null))
+                .bbsFavorites(bbsFavorites.findAllByCharacterId(characterId))
                 .worldEntry(StoredCharacter.WorldEntry.builder()
                         .questStates(quests.findStates(characterId))
                         .questVariables(quests.findVariables(characterId))

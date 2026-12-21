@@ -62,6 +62,7 @@ import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
@@ -151,6 +152,7 @@ class CharacterPartsTest {
             mock(OfflineTradeRepository.class),
             mock(OfflineTradeItemRepository.class),
             mock(OfflineTradeItemWriter.class),
+            mock(BbsFavoriteRepository.class),
             mock(ItemRepository.class),
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
 
@@ -194,6 +196,7 @@ class CharacterPartsTest {
                 .shortcuts(Map.of())
                 .itemReuses(List.of())
                 .offlineTradeItems(List.of())
+                .bbsFavorites(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
                         .questStates(List.of())
                         .questVariables(List.of())
@@ -239,7 +242,8 @@ class CharacterPartsTest {
                             "character_summons",
                             "character_summon_skill_saves",
                             "character_offline_play_party_members",
-                            "character_offline_play_settings");
+                            "character_offline_play_settings",
+                            "bbs_favorites");
         }
 
         // Their rows reference item rows, which other writers still insert and delete.

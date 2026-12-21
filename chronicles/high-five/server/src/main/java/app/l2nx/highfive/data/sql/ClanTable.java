@@ -503,6 +503,7 @@ public class ClanTable {
 
         clans.remove(clanId);
         AirShipManager.getInstance().releaseClan(clanId);
+        ForumsBBSManager.getInstance().releaseClan(clan.getPersistentId());
         // The war rows of the clan go with its row; the clans it fought forget the wars too.
         for (Clan other : clans.values()) {
             other.deleteEnemyClan(clanId);

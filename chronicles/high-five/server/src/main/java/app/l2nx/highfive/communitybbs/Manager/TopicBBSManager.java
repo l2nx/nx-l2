@@ -28,43 +28,21 @@ package app.l2nx.highfive.communitybbs.Manager;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.communitybbs.BB.Forum;
-import app.l2nx.highfive.communitybbs.BB.Post;
 import app.l2nx.highfive.communitybbs.BB.Topic;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import app.l2nx.highfive.repository.forum.model.ForumType;
 import java.text.DateFormat;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.Date;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.StringTokenizer;
 
 public class TopicBBSManager extends BaseBBSManager {
     private static final int TOPICS_PER_PAGE = 12;
 
-    private final Collection<Topic> table = new LinkedHashSet<>();
-
     protected TopicBBSManager() {
         // Prevent external initialization.
-    }
-
-    public void addTopic(Topic tt) {
-        table.add(tt);
-    }
-
-    public void delTopic(Topic topic) {
-        table.remove(topic);
-    }
-
-    public Topic getTopicByID(int idf) {
-        for (Topic t : table) {
-            if (t.getID() == idf) {
-                return t;
-            }
-        }
-
-        return null;
     }
 
     @Override
@@ -80,19 +58,14 @@ public class TopicBBSManager extends BaseBBSManager {
                 CommunityBoardHandler.separateAndSend(
                         "<html><body><br><br><center>the topic needs a title</center><br><br></body></html>", player);
             } else {
-                final long currentTime = ClockBridge.wallMillis();
-                f.vload();
-                final Topic t = new Topic(
-                        Integer.parseInt(ar2),
-                        ar5.strip(),
-                        currentTime,
-                        player.getName(),
-                        player.getObjectId(),
-                        Topic.MEMO);
-                f.addTopic(t);
-                final Post p = new Post(player.getName(), player.getObjectId(), currentTime, t.getID(), f.getID(), ar4);
-                PostBBSManager.getInstance().addPostByTopic(p, t);
-                parsecmd("_bbsmemo", player);
+                ForumsBBSManager.getInstance()
+                        .createTopic(
+                                f,
+                                ar5.strip(),
+                                player.getCharacterId(),
+                                ar4,
+                                ClockBridge.wallClock().instant(),
+                                () -> parsecmd("_bbsmemo", player));
             }
         } else if (ar1.equals("del")) {
             final Forum f = ForumsBBSManager.getInstance().getForumByID(Integer.parseInt(ar2));
@@ -109,13 +82,7 @@ public class TopicBBSManager extends BaseBBSManager {
                                     + " does not exist !</center><br><br></body></html>",
                             player);
                 } else {
-                    // CPost cp = null;
-                    final Post p = PostBBSManager.getInstance().getGPosttByTopic(t);
-                    if (p != null) {
-                        p.deleteMe(t);
-                    }
-
-                    t.deleteme(f);
+                    f.rmTopicByID(t.getID());
                     parsecmd("_bbsmemo", player);
                 }
             }
@@ -130,7 +97,8 @@ public class TopicBBSManager extends BaseBBSManager {
     @Override
     public void parsecmd(String command, Player player) {
         if (command.equals("_bbsmemo")) {
-            showTopics(player.getMemo(), player, 1, player.getMemo().getID());
+            ForumsBBSManager.getInstance()
+                    .memoForum(player.getAccountId(), memo -> showTopics(memo, player, 1, memo.getID()));
         } else if (command.startsWith("_bbstopics;read")) {
             final StringTokenizer st = new StringTokenizer(command, ";");
             st.nextToken();
@@ -165,13 +133,7 @@ public class TopicBBSManager extends BaseBBSManager {
                                     + " does not exist !</center><br><br></body></html>",
                             player);
                 } else {
-                    // CPost cp = null;
-                    final Post p = PostBBSManager.getInstance().getGPosttByTopic(t);
-                    if (p != null) {
-                        p.deleteMe(t);
-                    }
-
-                    t.deleteme(f);
+                    f.rmTopicByID(t.getID());
                     parsecmd("_bbsmemo", player);
                 }
             }
@@ -189,7 +151,7 @@ public class TopicBBSManager extends BaseBBSManager {
                     "<html><body><br><br><center>the forum: " + idf
                             + " is not implemented yet</center><br><br></body></html>",
                     player);
-        } else if (forum.getType() == Forum.MEMO) {
+        } else if (forum.getType() == ForumType.MEMO) {
             showMemoNewTopics(forum, player);
         } else {
             CommunityBoardHandler.separateAndSend(
@@ -214,7 +176,7 @@ public class TopicBBSManager extends BaseBBSManager {
                     "<html><body><br><br><center>the forum: " + idf
                             + " is not implemented yet</center><br><br></body></html>",
                     player);
-        } else if (forum.getType() == Forum.MEMO) {
+        } else if (forum.getType() == ForumType.MEMO) {
             showMemoTopics(forum, player, index);
         } else {
             CommunityBoardHandler.separateAndSend(
@@ -225,7 +187,6 @@ public class TopicBBSManager extends BaseBBSManager {
     }
 
     private void showMemoTopics(Forum forum, Player player, int index) {
-        forum.vload();
         final StringBuilder html = new StringBuilder(2000);
         html.append(
                 "<html><body><br><br><table border=0 width=610><tr><td width=10></td><td width=600 align=left><a action=\"bypass _bbshome\">HOME</a>&nbsp;>&nbsp;<a action=\"bypass _bbsmemo\">Memo Form</a></td></tr></table><img src=\"L2UI.squareblank\" width=\"1\" height=\"10\"><center><table border=0 cellspacing=0 cellpadding=2 bgcolor=888888 width=610><tr><td FIXWIDTH=5></td><td FIXWIDTH=415 align=center>&$413;</td><td FIXWIDTH=120 align=center></td><td FIXWIDTH=70 align=center>&$418;</td></tr></table>");

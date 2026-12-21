@@ -55,24 +55,20 @@ public class FavoriteBoard implements IParseBoardHandler {
             // Load Favorite links
             final String list = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/favorite_list.html");
             final StringBuilder sb = new StringBuilder();
-            try {
-                for (BbsFavorite favorite : BbsFavoriteManager.getInstance().findFavorites(player.getObjectId())) {
-                    String link = list.replace("%fav_bypass%", favorite.bypass());
-                    link = link.replace("%fav_title%", favorite.title());
-                    link = link.replace(
-                            "%fav_add_date%",
-                            FAVORITE_FORMAT.format(favorite.addedAt()
-                                    .atZone(ClockBridge.wallClock().getZone())));
-                    link = link.replace("%fav_id%", String.valueOf(favorite.id()));
-                    sb.append(link);
-                }
-
-                String html = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/favorite.html");
-                html = html.replace("%fav_list%", sb.toString());
-                CommunityBoardHandler.separateAndSend(html, player);
-            } catch (RuntimeException e) {
-                log.warn("Couldn't load favorite links for {}", player);
+            for (BbsFavorite favorite : BbsFavoriteManager.getInstance().findFavorites(player)) {
+                String link = list.replace("%fav_bypass%", favorite.bypass());
+                link = link.replace("%fav_title%", favorite.title());
+                link = link.replace(
+                        "%fav_add_date%",
+                        FAVORITE_FORMAT.format(favorite.addedAt()
+                                .atZone(ClockBridge.wallClock().getZone())));
+                link = link.replace("%fav_id%", String.valueOf(favorite.id()));
+                sb.append(link);
             }
+
+            String html = HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/favorite.html");
+            html = html.replace("%fav_list%", sb.toString());
+            CommunityBoardHandler.separateAndSend(html, player);
         } else if (command.startsWith("bbs_add_fav")) {
             final String bypass = CommunityBoardHandler.getInstance().removeBypass(player);
             if (bypass != null) {
@@ -89,19 +85,13 @@ public class FavoriteBoard implements IParseBoardHandler {
                     return false;
                 }
 
-                try {
-                    BbsFavoriteManager.getInstance()
-                            .addFavorite(
-                                    player.getObjectId(),
-                                    title,
-                                    link,
-                                    ClockBridge.wallClock().instant());
-
-                    // Callback
-                    onCommand("_bbsgetfav", player);
-                } catch (RuntimeException e) {
-                    log.warn("Couldn't add favorite link {} for {}", bypass, player);
-                }
+                BbsFavoriteManager.getInstance()
+                        .addFavorite(
+                                player,
+                                title,
+                                link,
+                                ClockBridge.wallClock().instant(),
+                                () -> onCommand("_bbsgetfav", player));
             }
         } else if (command.startsWith("_bbsdelfav_")) {
             final String favId = command.replace("_bbsdelfav_", "");
@@ -113,14 +103,8 @@ public class FavoriteBoard implements IParseBoardHandler {
                 return false;
             }
 
-            try {
-                BbsFavoriteManager.getInstance().deleteFavorite(player.getObjectId(), favoriteId);
-
-                // Callback
-                onCommand("_bbsgetfav", player);
-            } catch (RuntimeException e) {
-                log.warn("Couldn't delete favorite link ID {} for {}", favId, player);
-            }
+            BbsFavoriteManager.getInstance().deleteFavorite(player, favoriteId);
+            onCommand("_bbsgetfav", player);
         }
 
         return true;

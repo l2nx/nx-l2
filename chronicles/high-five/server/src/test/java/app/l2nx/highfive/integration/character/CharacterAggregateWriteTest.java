@@ -16,6 +16,7 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
@@ -35,10 +36,12 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.managers.BbsFavoriteManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterHennaRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
@@ -77,6 +80,8 @@ import app.l2nx.highfive.repository.character.model.CharacterTeleportBookmark;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
+import app.l2nx.highfive.repository.forum.model.BbsFavorite;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
@@ -107,6 +112,7 @@ import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -121,6 +127,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.transaction.support.DefaultTransactionStatus;
@@ -167,6 +174,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final OfflineTradeItemRepository tradeItemRows = DATA.repository(OfflineTradeItemRepository.class);
     private final ItemRepository itemRows =
             new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry));
+    private final BbsFavoriteRepository favoriteRows = DATA.repository(BbsFavoriteRepository.class);
     private final CharacterParts parts = new CharacterParts(
             DATA.template(),
             characterRows,
@@ -198,6 +206,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             tradeRows,
             tradeItemRows,
             new OfflineTradeItemWriter(DATA.template(), JDBC),
+            favoriteRows,
             itemRows,
             registry);
     private final Player player = mock(Player.class);
@@ -906,6 +915,113 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         }
     }
 
+    @Nested
+    class BbsFavorites {
+        private final BbsFavoriteManager manager =
+                new BbsFavoriteManager(DATA.template(), new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)));
+        private final Map<Integer, BbsFavorite> favorites = new HashMap<>();
+
+        private UUID characterId;
+        private BbsFavorite home;
+
+        @BeforeEach
+        void registerCharacter() {
+            WorldLoopExtension.installWriteBehind(
+                    new AggregateWriter(JDBC_TEMPLATE, JDBC_TRANSACTIONS, Runnable::run, new SimpleMeterRegistry()));
+            characterId = insertCharacter();
+            home = DATA.template()
+                    .insert(BbsFavorite.builder()
+                            .characterId(characterId)
+                            .title("Home")
+                            .bypass("_bbshome")
+                            .addedAt(NOW)
+                            .build());
+            favorites.put(home.id(), home);
+            final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
+            when(player.getCharacterId()).thenReturn(characterId);
+            when(player.getMacros()).thenReturn(macros);
+            when(player.characterRow()).thenReturn(loaded);
+            when(player.recommendationRow())
+                    .thenReturn(CharacterRecommendation.builder()
+                            .characterId(characterId)
+                            .build());
+            when(player.getBbsFavorites()).thenReturn(favorites);
+            when(player.bbsFavoriteRows()).thenAnswer(invocation -> List.copyOf(favorites.values()));
+            final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
+                    .bbsFavorites(favoriteRows.findAllByCharacterId(characterId))
+                    .build();
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.writeBehind().register(parts.aggregate(stored, player)));
+        }
+
+        private void save() {
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.writeBehind().save(characterId, CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+        }
+
+        private void assertStoredAsMemoryHolds() {
+            assertThat(favoriteRows.findAllByCharacterId(characterId))
+                    .containsExactlyInAnyOrderElementsOf(favorites.values());
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.writeBehind().hasUnsavedChanges(characterId)))
+                    .isFalse();
+        }
+
+        @Test
+        void addFavorite_shouldStoreTheLink_andLeaveNothingUnsaved() {
+            final List<String> shown = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(
+                    () -> manager.addFavorite(player, "Clan", "_bbsclan", NOW, () -> shown.add("Clan")));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(shown).containsExactly("Clan");
+            assertThat(favorites).hasSize(2);
+            assertStoredAsMemoryHolds();
+        }
+
+        @Test
+        void addFavorite_shouldStoreTheLink_whenTheSameLinkWasDeletedBeforeTheWindow() {
+            WorldLoopExtension.runInPass(() -> {
+                manager.deleteFavorite(player, home.id());
+                manager.addFavorite(player, "Home again", "_bbshome", NOW.plusSeconds(1), () -> {});
+            });
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(favorites.values()).singleElement().extracting(BbsFavorite::title).isEqualTo("Home again");
+            assertStoredAsMemoryHolds();
+        }
+
+        @Test
+        void addFavorite_shouldRenameAndMoveUpTheLink_whenItIsBookmarked() {
+            WorldLoopExtension.runInPass(
+                    () -> manager.addFavorite(player, "Start", "_bbshome", NOW.plusSeconds(1), () -> {}));
+
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(favoriteRows.findAllByCharacterId(characterId))
+                    .containsExactly(home.toBuilder()
+                            .title("Start")
+                            .addedAt(NOW.plusSeconds(1))
+                            .build());
+            assertStoredAsMemoryHolds();
+        }
+
+        @Test
+        void deleteFavorite_shouldDeleteTheRowOnTheWindow() {
+            WorldLoopExtension.runInPass(() -> manager.deleteFavorite(player, home.id()));
+
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(favoriteRows.findAllByCharacterId(characterId)).isEmpty();
+        }
+    }
+
     private static CharacterOfflinePlaySetting setting(
             UUID characterId, OfflinePlayEntryType entryType, Integer targetId) {
         return new CharacterOfflinePlaySetting(CharacterOfflinePlaySetting.Key.builder()
@@ -968,6 +1084,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 .shortcuts(Map.of())
                 .itemReuses(List.of())
                 .offlineTradeItems(List.of())
+                .bbsFavorites(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
                         .questStates(List.of())
                         .questVariables(List.of())

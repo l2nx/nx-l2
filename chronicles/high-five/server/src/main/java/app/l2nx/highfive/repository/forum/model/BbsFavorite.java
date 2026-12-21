@@ -5,7 +5,11 @@
 package app.l2nx.highfive.repository.forum.model;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
+@Table("bbs_favorites")
 @Builder(toBuilder = true)
-public record BbsFavorite(int id, String title, String bypass, Instant addedAt) {}
+public record BbsFavorite(@Id int id, UUID characterId, String title, String bypass, Instant addedAt) {}

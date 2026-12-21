@@ -18,6 +18,7 @@ import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTeleportBookmark;
+import app.l2nx.highfive.repository.forum.model.BbsFavorite;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
@@ -74,6 +75,7 @@ public record StoredCharacter(
         List<OfflineTradeItem> offlineTradeItems,
         List<CharacterOfflinePlaySetting> offlinePlaySettings,
         CharacterOfflinePlayPartyMember offlinePlayPartyMember,
+        List<BbsFavorite> bbsFavorites,
         WorldEntry worldEntry) {
 
     /** {@code recommendation} and {@code premiumEndsAt} are {@code null} when nothing is stored. */

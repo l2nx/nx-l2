@@ -93,6 +93,7 @@ import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemVariable;
@@ -395,6 +396,7 @@ public class CharacterDiffBenchmark {
                 .summonSkillSaves(List.of())
                 .instanceTimes(Map.of())
                 .offlineTradeItems(List.of())
+                .bbsFavorites(List.of())
                 .offlinePlaySettings(List.of())
                 .worldEntry(StoredCharacter.WorldEntry.builder()
                         .questStates(List.of())
@@ -548,6 +550,7 @@ public class CharacterDiffBenchmark {
                 mock(OfflineTradeRepository.class),
                 mock(OfflineTradeItemRepository.class),
                 mock(OfflineTradeItemWriter.class),
+                mock(BbsFavoriteRepository.class),
                 mock(ItemRepository.class),
                 registry);
     }

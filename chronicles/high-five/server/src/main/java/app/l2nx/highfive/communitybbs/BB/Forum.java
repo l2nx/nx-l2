@@ -26,125 +26,49 @@
  */
 package app.l2nx.highfive.communitybbs.BB;
 
-import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
 import app.l2nx.highfive.repository.forum.model.ForumRow;
-import app.l2nx.highfive.repository.forum.model.TopicRow;
+import app.l2nx.highfive.repository.forum.model.ForumType;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
-@Slf4j
+/** A forum of the board, held in memory with its topics from start; its row never changes. */
 public class Forum {
-
-    // type
-    public static final int ROOT = 0;
-    public static final int NORMAL = 1;
-    public static final int CLAN = 2;
-    public static final int MEMO = 3;
-    public static final int MAIL = 4;
-
-    // perm
-    public static final int INVISIBLE = 0;
-    public static final int ALL = 1;
-    public static final int CLANMEMBERONLY = 2;
-    public static final int OWNERONLY = 3;
-
-    private final Collection<Forum> children;
+    private final ForumRow row;
+    private final Collection<Forum> children = new LinkedHashSet<>();
     private final Map<Integer, Topic> topic = new LinkedHashMap<>();
-    private final int id;
-    private String forumName;
-    private int forumType;
-    private int forumPerm;
-    private final Forum fParent;
-    private int ownerID;
-    private UUID accountId;
-    private boolean loaded = false;
 
-    /**
-     * Creates new instance of Forum. When you create new forum, use {@link ForumsBBSManager#addForum(Forum)} to add
-     * forum to the forums manager.
-     * @param forumId
-     * @param fParent
-     */
-    public Forum(int forumId, Forum fParent) {
-        id = forumId;
-        this.fParent = fParent;
-        children = new LinkedHashSet<>();
+    public Forum(ForumRow row) {
+        this.row = row;
     }
 
-    /**
-     * A forum just stored by {@link ForumsBBSManager#createNewForum}; it has no topics yet.
-     */
-    public Forum(ForumRow row, Forum parent) {
-        id = row.id();
-        forumName = row.name();
-        forumType = row.type();
-        forumPerm = row.permission();
-        fParent = parent;
-        ownerID = row.ownerId();
-        accountId = row.accountId();
-        children = new LinkedHashSet<>();
-        parent.children.add(this);
-        ForumsBBSManager.getInstance().addForum(this);
-        loaded = true;
+    public ForumRow row() {
+        return row;
     }
 
-    private void load() {
-        try {
-            ForumsBBSManager.getInstance().findForum(id).ifPresent(row -> {
-                forumName = row.name();
-                forumType = row.type();
-                forumPerm = row.permission();
-                ownerID = row.ownerId();
-                accountId = row.accountId();
-            });
-        } catch (DataAccessException e) {
-            log.warn("Data error on Forum {} : {}", id, e.getMessage(), e);
-        }
-
-        try {
-            for (TopicRow row : ForumsBBSManager.getInstance().findTopics(id)) {
-                final Topic t = new Topic(row);
-                topic.put(t.getID(), t);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Data error on Forum {} : {}", id, e.getMessage(), e);
-        }
+    public void addChild(Forum child) {
+        children.add(child);
     }
 
-    private void getChildren() {
-        try {
-            for (int childId : ForumsBBSManager.getInstance().findChildForumIds(id)) {
-                final Forum f = new Forum(childId, this);
-                children.add(f);
-                ForumsBBSManager.getInstance().addForum(f);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Data error on Forum (children): {}", e.getMessage(), e);
-        }
+    public void removeChild(Forum child) {
+        children.remove(child);
     }
 
     public int getTopicSize() {
-        vload();
         return topic.size();
     }
 
     public Topic getTopic(int j) {
-        vload();
         return topic.get(j);
     }
 
     public Collection<Topic> getTopics() {
-        vload();
         return topic.values();
     }
 
     public void addTopic(Topic t) {
-        vload();
         topic.put(t.getID(), t);
     }
 
@@ -152,30 +76,23 @@ public class Forum {
      * @return the forum Id
      */
     public int getID() {
-        return id;
+        return row.id();
     }
 
     /**
      * @return the name of a root or normal forum; {@code null} for a forum owned by a clan, character or account
      */
     public String getName() {
-        vload();
-        return forumName;
+        return row.name();
     }
 
-    public int getType() {
-        vload();
-        return forumType;
+    public ForumType getType() {
+        return row.forumType();
     }
 
-    /**
-     * @param ownerId the clan id of a clan forum or the character object id of a mail forum
-     */
-    public Forum getChildByOwner(int ownerId) {
-        vload();
+    public Forum getChildByClan(UUID clanId) {
         for (Forum forum : children) {
-            final int type = forum.getType();
-            if (((type == CLAN) || (type == MAIL)) && (forum.ownerID == ownerId)) {
+            if ((forum.getType() == ForumType.CLAN) && clanId.equals(forum.row.clanId())) {
                 return forum;
             }
         }
@@ -184,9 +101,8 @@ public class Forum {
     }
 
     public Forum getChildByAccount(UUID accountId) {
-        vload();
         for (Forum forum : children) {
-            if ((forum.getType() == MEMO) && accountId.equals(forum.accountId)) {
+            if ((forum.getType() == ForumType.MEMO) && accountId.equals(forum.row.accountId())) {
                 return forum;
             }
         }
@@ -199,13 +115,5 @@ public class Forum {
      */
     public void rmTopicByID(int id) {
         topic.remove(id);
-    }
-
-    public void vload() {
-        if (!loaded) {
-            load();
-            getChildren();
-            loaded = true;
-        }
     }
 }

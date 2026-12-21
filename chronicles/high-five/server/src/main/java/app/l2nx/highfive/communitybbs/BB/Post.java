@@ -24,141 +24,85 @@
 package app.l2nx.highfive.communitybbs.BB;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
-import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
-import app.l2nx.highfive.communitybbs.Manager.PostBBSManager;
 import app.l2nx.highfive.repository.forum.model.PostRow;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import java.util.UUID;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author Maktakien
  */
-@Slf4j
 public class Post {
 
     public static class CPost {
-        @Getter
-        @Setter
-        private long postId;
+        private PostRow row;
 
-        @Getter
-        @Setter
-        private String postOwner;
+        private CPost(PostRow row) {
+            this.row = row;
+        }
 
-        @Getter
-        @Setter
-        private int postOwnerId;
+        public long getPostId() {
+            return row.id();
+        }
 
-        @Getter
-        @Setter
-        private long postDate;
+        public long getPostDate() {
+            return epochMillisOrZero(row.createdAt());
+        }
 
-        @Getter
-        @Setter
-        private int postTopicId;
+        public void setPostText(String postText) {
+            row = row.toBuilder().content(storedText(postText)).build();
+        }
 
-        @Getter
-        @Setter
-        private int postForumId;
-
-        @Setter
-        private String postText;
-
+        // Display text: the client shows nothing for a post without text.
         public String getPostText() {
-            if (postText == null) {
-                return "";
-            }
-
-            // Bypass exploit check.
-            final String text = postText.toLowerCase();
-            if (text.contains("action") && text.contains("bypass")) {
-                return "";
-            }
-
-            // Returns text without tags.
-            return postText.replaceAll("<.*?>", "");
+            final String text = clean(row.content());
+            return text == null ? "" : text;
         }
     }
 
-    // Oldest first; immutable, so safe to share between threads.
-    private final List<CPost> post;
+    // Oldest first.
+    private final List<CPost> post = new ArrayList<>();
 
     /**
-     * @param postOwner
-     * @param postOwnerId
-     * @param date
-     * @param tid
-     * @param postForumId
-     * @param txt
+     * @param rows the topic's posts, oldest first
      */
-    public Post(String postOwner, int postOwnerId, long date, int tid, int postForumId, String txt) {
-        final CPost cp = new CPost();
-        cp.setPostOwner(postOwner);
-        cp.setPostOwnerId(postOwnerId);
-        cp.setPostDate(date);
-        cp.setPostTopicId(tid);
-        cp.setPostForumId(postForumId);
-        cp.setPostText(txt);
-        cp.setPostId(ForumsBBSManager.getInstance()
-                .insertPost(PostRow.builder()
-                        .topicId(tid)
-                        .ownerId(postOwnerId)
-                        .createdAt(instantOrNull(date))
-                        .content(cp.getPostText())
-                        .build()));
-        post = List.of(cp);
-    }
-
-    public Post(Topic t) {
-        post = load(t);
+    public Post(Collection<PostRow> rows) {
+        rows.forEach(row -> post.add(new CPost(row)));
     }
 
     public CPost getCPost(int index) {
         return (index >= 0) && (index < post.size()) ? post.get(index) : null;
     }
 
-    public void deleteMe(Topic t) {
-        PostBBSManager.getInstance().delPostByTopic(t);
-        try {
-            ForumsBBSManager.getInstance().deletePosts(t.getID());
-        } catch (DataAccessException e) {
-            log.warn("Error while deleting post: {}", e.getMessage(), e);
-        }
+    public List<PostRow> rows() {
+        return post.stream().map(cp -> cp.row).toList();
     }
 
-    private static List<CPost> load(Topic t) {
-        final List<CPost> posts = new ArrayList<>();
-        try {
-            // findPosts returns the posts by ascending identity id, which is their creation order.
-            for (PostRow row : ForumsBBSManager.getInstance().findPosts(t.getID())) {
-                final CPost cp = new CPost();
-                cp.setPostId(row.id());
-                cp.setPostOwner(row.ownerName());
-                cp.setPostOwnerId(row.ownerId());
-                cp.setPostDate(epochMillisOrZero(row.createdAt()));
-                cp.setPostTopicId(row.topicId());
-                cp.setPostForumId(t.getForumID());
-                cp.setPostText(row.content());
-                posts.add(cp);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Data error on Post {}/{} : {}", t.getForumID(), t.getID(), e.getMessage(), e);
-        }
-        return List.copyOf(posts);
+    /** Drops the posts of a deleted character, whose rows the deletion cascades. */
+    public void removeBy(UUID characterId) {
+        post.removeIf(cp -> characterId.equals(cp.row.characterId()));
     }
 
-    public void updateText(int i) {
-        final CPost cp = getCPost(i);
-        try {
-            ForumsBBSManager.getInstance().updatePostContent(cp.getPostId(), cp.getPostText());
-        } catch (DataAccessException e) {
-            log.warn("Error while saving new Post to db {}", e.getMessage(), e);
+    /** @return the text as it is stored: without tags, {@code null} for none */
+    public static String storedText(String text) {
+        final String cleaned = clean(text);
+        return StringUtils.isBlank(cleaned) ? null : cleaned;
+    }
+
+    // A text that could smuggle a bypass is dropped whole.
+    private static String clean(String text) {
+        if (text == null) {
+            return null;
         }
+
+        final String lower = text.toLowerCase();
+        if (lower.contains("action") && lower.contains("bypass")) {
+            return null;
+        }
+
+        return text.replaceAll("<.*?>", "");
     }
 }

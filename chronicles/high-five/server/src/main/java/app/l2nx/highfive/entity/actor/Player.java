@@ -44,8 +44,6 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.communitybbs.BB.Forum;
-import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -382,6 +380,7 @@ import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import app.l2nx.highfive.repository.forum.model.BbsFavorite;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
@@ -896,8 +895,7 @@ public class Player extends Playable {
     @SuppressWarnings("unchecked")
     private final List<String>[] htmlActionCaches = new List[HtmlActionScope.values().length];
 
-    private Forum forumMail;
-    private Forum forumMemo;
+    private final Map<Integer, BbsFavorite> bbsFavorites = new HashMap<>();
 
     /** The skill button last pressed; distinct from the cast state Creature tracks. */
     private SkillUseHolder currentSkill;
@@ -6763,6 +6761,7 @@ public class Player extends Playable {
         }
 
         player.loadPremiumItemList(stored.premiumItems());
+        stored.bbsFavorites().forEach(favorite -> player.bbsFavorites.put(favorite.id(), favorite));
         for (ItemEntity row : stored.petItems()) {
             final Item item = Item.restoreStored(
                     player.getObjectId(), IdManager.getInstance().handleOf(row.id()), row);
@@ -7108,41 +7107,15 @@ public class Player extends Playable {
         storedWorldEntry = null;
     }
 
-    public Forum getMail() {
+    /** By id; the board's favourite links, saved with the character. */
+    public Map<Integer, BbsFavorite> getBbsFavorites() {
         WorldPartition.assertOwner();
-        if (forumMail == null) {
-            final Forum root = ForumsBBSManager.getInstance().getForumByName("MailRoot");
-            setMail(root.getChildByOwner(getObjectId()));
-            if (forumMail == null) {
-                setMail(ForumsBBSManager.getInstance()
-                        .createNewForum(root, Forum.MAIL, Forum.OWNERONLY, getObjectId()));
-            }
-        }
-
-        return forumMail;
+        return bbsFavorites;
     }
 
-    public void setMail(Forum forum) {
+    public List<BbsFavorite> bbsFavoriteRows() {
         WorldPartition.assertOwner();
-        forumMail = forum;
-    }
-
-    public Forum getMemo() {
-        WorldPartition.assertOwner();
-        if (forumMemo == null) {
-            final Forum root = ForumsBBSManager.getInstance().getForumByName("MemoRoot");
-            setMemo(root.getChildByAccount(accountId));
-            if (forumMemo == null) {
-                setMemo(ForumsBBSManager.getInstance().createMemoForum(root, accountId));
-            }
-        }
-
-        return forumMemo;
-    }
-
-    public void setMemo(Forum forum) {
-        WorldPartition.assertOwner();
-        forumMemo = forum;
+        return List.copyOf(bbsFavorites.values());
     }
 
     private void restoreSubClassData(List<CharacterSubclass> stored) {

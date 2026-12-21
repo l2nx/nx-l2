@@ -27,85 +27,48 @@
 package app.l2nx.highfive.communitybbs.BB;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
-import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
-import app.l2nx.highfive.communitybbs.Manager.TopicBBSManager;
+import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.repository.forum.model.TopicRow;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
-@Slf4j
 public class Topic {
+    private final TopicRow row;
+    private final Post post;
 
-    public static final int NORMAL = 0;
-    public static final int MEMO = 1;
-
-    private final int id;
-
-    @Getter
-    private final int forumID;
-
-    @Getter
-    private final String name;
-
-    @Getter
-    private final long date;
-
-    @Getter
-    private final String ownerName;
-
-    public Topic(TopicRow row) {
-        id = row.id();
-        forumID = row.forumId();
-        name = row.title();
-        date = epochMillisOrZero(row.createdAt());
-        ownerName = row.ownerName();
-        TopicBBSManager.getInstance().addTopic(this);
+    public Topic(TopicRow row, Post post) {
+        this.row = row;
+        this.post = post;
     }
 
-    /**
-     * @param fid
-     * @param name
-     * @param date
-     * @param oname
-     * @param oid
-     * @param type
-     */
-    public Topic(int fid, String name, long date, String oname, int oid, int type) {
-        forumID = fid;
-        this.name = name;
-        this.date = date;
-        ownerName = oname;
-        id = ForumsBBSManager.getInstance()
-                .insertTopic(TopicRow.builder()
-                        .forumId(fid)
-                        .title(name)
-                        .createdAt(instantOrNull(date))
-                        .ownerId(oid)
-                        .type(type)
-                        .build());
-        TopicBBSManager.getInstance().addTopic(this);
+    public TopicRow row() {
+        return row;
     }
 
     /**
      * @return the topic Id
      */
     public int getID() {
-        return id;
+        return row.id();
     }
 
-    /**
-     * @param f
-     */
-    public void deleteme(Forum f) {
-        TopicBBSManager.getInstance().delTopic(this);
-        f.rmTopicByID(id);
-        try {
-            ForumsBBSManager.getInstance().deleteTopic(id, f.getID());
-        } catch (DataAccessException e) {
-            log.warn("Error while deleting topic: {}", e.getMessage(), e);
-        }
+    public int getForumID() {
+        return row.forumId();
+    }
+
+    public String getName() {
+        return row.title();
+    }
+
+    public long getDate() {
+        return epochMillisOrZero(row.createdAt());
+    }
+
+    public String getOwnerName() {
+        return CharInfoTable.getInstance().getNameById(IdManager.getInstance().handleOf(row.characterId()));
+    }
+
+    public Post getPost() {
+        return post;
     }
 }

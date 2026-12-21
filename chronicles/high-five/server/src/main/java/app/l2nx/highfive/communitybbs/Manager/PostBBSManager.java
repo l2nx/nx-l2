@@ -27,36 +27,13 @@ import app.l2nx.highfive.communitybbs.BB.Post;
 import app.l2nx.highfive.communitybbs.BB.Topic;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import app.l2nx.highfive.repository.forum.model.ForumType;
 import java.text.DateFormat;
 import java.util.Date;
-import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Map;
 import java.util.StringTokenizer;
 
 public class PostBBSManager extends BaseBBSManager {
-    private final Map<Topic, Post> postByTopic = new LinkedHashMap<>();
-
-    public Post getGPosttByTopic(Topic t) {
-        Post post = postByTopic.get(t);
-        if (post == null) {
-            post = new Post(t);
-            postByTopic.put(t, post);
-        }
-
-        return post;
-    }
-
-    public void delPostByTopic(Topic t) {
-        postByTopic.remove(t);
-    }
-
-    public void addPostByTopic(Post p, Topic t) {
-        if (postByTopic.get(t) == null) {
-            postByTopic.put(t, p);
-        }
-    }
-
     @Override
     public void parsecmd(String command, Player player) {
         if (command.startsWith("_bbsposts;read;")) {
@@ -67,11 +44,8 @@ public class PostBBSManager extends BaseBBSManager {
             final int idp = Integer.parseInt(st.nextToken());
             final String index = st.hasMoreTokens() ? st.nextToken() : null;
             final int ind = index == null ? 1 : Integer.parseInt(index);
-            showPost(
-                    TopicBBSManager.getInstance().getTopicByID(idp),
-                    ForumsBBSManager.getInstance().getForumByID(idf),
-                    player,
-                    ind);
+            final Forum forum = ForumsBBSManager.getInstance().getForumByID(idf);
+            showPost(forum == null ? null : forum.getTopic(idp), forum, player, ind);
         } else if (command.startsWith("_bbsposts;edit;")) {
             final StringTokenizer st = new StringTokenizer(command, ";");
             st.nextToken();
@@ -79,11 +53,8 @@ public class PostBBSManager extends BaseBBSManager {
             final int idf = Integer.parseInt(st.nextToken());
             final int idt = Integer.parseInt(st.nextToken());
             final int idp = Integer.parseInt(st.nextToken());
-            showEditPost(
-                    TopicBBSManager.getInstance().getTopicByID(idt),
-                    ForumsBBSManager.getInstance().getForumByID(idf),
-                    player,
-                    idp);
+            final Forum forum = ForumsBBSManager.getInstance().getForumByID(idf);
+            showEditPost(forum == null ? null : forum.getTopic(idt), forum, player);
         } else {
             CommunityBoardHandler.separateAndSend(
                     "<html><body><br><br><center>the command: " + command
@@ -92,14 +63,13 @@ public class PostBBSManager extends BaseBBSManager {
         }
     }
 
-    private void showEditPost(Topic topic, Forum forum, Player player, int idp) {
-        final Post p = getGPosttByTopic(topic);
-        if ((forum == null) || (topic == null) || (p == null)) {
+    private void showEditPost(Topic topic, Forum forum, Player player) {
+        if ((forum == null) || (topic == null)) {
             CommunityBoardHandler.separateAndSend(
                     "<html><body><br><br><center>Error, this forum, topic or post does not exist!</center><br><br></body></html>",
                     player);
         } else {
-            showHtmlEditPost(topic, player, forum, p);
+            showHtmlEditPost(topic, player, forum, topic.getPost());
         }
     }
 
@@ -108,7 +78,7 @@ public class PostBBSManager extends BaseBBSManager {
             CommunityBoardHandler.separateAndSend(
                     "<html><body><br><br><center>Error: This forum is not implemented yet!</center></body></html>",
                     player);
-        } else if (forum.getType() == Forum.MEMO) {
+        } else if (forum.getType() == ForumType.MEMO) {
             showMemoPost(topic, player, forum);
         } else {
             CommunityBoardHandler.separateAndSend(
@@ -136,7 +106,7 @@ public class PostBBSManager extends BaseBBSManager {
     }
 
     private void showMemoPost(Topic topic, Player player, Forum forum) {
-        final Post p = getGPosttByTopic(topic);
+        final Post p = topic.getPost();
         final Locale locale = Locale.getDefault();
         final DateFormat dateFormat = DateFormat.getDateInstance(DateFormat.FULL, locale);
         String mes = p.getCPost(0).getPostText().replace(">", "&gt;");
@@ -181,18 +151,15 @@ public class PostBBSManager extends BaseBBSManager {
                                 + " does not exist !</center><br><br></body></html>",
                         player);
             } else {
-                final Post p = getGPosttByTopic(t);
-                if (p != null) {
-                    if (p.getCPost(idp) == null) {
-                        CommunityBoardHandler.separateAndSend(
-                                "<html><body><br><br><center>the post: " + idp
-                                        + " does not exist !</center><br><br></body></html>",
-                                player);
-                    } else {
-                        p.getCPost(idp).setPostText(ar4);
-                        p.updateText(idp);
-                        parsecmd("_bbsposts;read;" + f.getID() + ";" + t.getID(), player);
-                    }
+                final Post p = t.getPost();
+                if (p.getCPost(idp) == null) {
+                    CommunityBoardHandler.separateAndSend(
+                            "<html><body><br><br><center>the post: " + idp
+                                    + " does not exist !</center><br><br></body></html>",
+                            player);
+                } else {
+                    p.getCPost(idp).setPostText(ar4);
+                    parsecmd("_bbsposts;read;" + f.getID() + ";" + t.getID(), player);
                 }
             }
         }

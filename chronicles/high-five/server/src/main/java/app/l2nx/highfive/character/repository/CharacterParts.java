@@ -50,6 +50,8 @@ import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTeleportBookmark;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
+import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
+import app.l2nx.highfive.repository.forum.model.BbsFavorite;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
@@ -86,6 +88,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class CharacterParts {
+    public static final String BBS_FAVORITES = "bbs_favorites";
+
     private final JdbcAggregateOperations template;
     private final CharacterRepository characters;
     private final CharacterSubclassRepository subclasses;
@@ -116,6 +120,7 @@ public class CharacterParts {
     private final OfflineTradeRepository offlineTrades;
     private final OfflineTradeItemRepository offlineTradeItems;
     private final OfflineTradeItemWriter offlineTradeItemWriter;
+    private final BbsFavoriteRepository bbsFavorites;
     private final ItemRepository items;
     private final IdentityRegistry registry;
 
@@ -255,7 +260,13 @@ public class CharacterParts {
                         player::offlinePlaySettingRows,
                         CharacterOfflinePlaySetting::id,
                         offlinePlaySettingWriter,
-                        () -> offlinePlaySettings.findAllByCharacterId(characterId))));
+                        () -> offlinePlaySettings.findAllByCharacterId(characterId)),
+                part(
+                        BBS_FAVORITES,
+                        stored.bbsFavorites(),
+                        player::bbsFavoriteRows,
+                        BbsFavorite::id,
+                        () -> bbsFavorites.findAllByCharacterId(characterId))));
         // The account's premium and unlocks are rows of the account, not of the character.
         if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && !PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             parts.add(part(

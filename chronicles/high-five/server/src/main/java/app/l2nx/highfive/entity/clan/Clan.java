@@ -805,14 +805,7 @@ public class Clan {
     private void setLevel(int level) {
         this.level = level;
         if ((this.level >= 2) && (this.forum == null) && GeneralConfig.ENABLE_COMMUNITY_BOARD) {
-            final Forum root = ForumsBBSManager.getInstance().getForumByName("ClanRoot");
-            if (root != null) {
-                this.forum = root.getChildByOwner(getId());
-                if (this.forum == null) {
-                    this.forum = ForumsBBSManager.getInstance()
-                            .createNewForum(root, Forum.CLAN, Forum.CLANMEMBERONLY, getId());
-                }
-            }
+            ForumsBBSManager.getInstance().clanForum(persistentId, stored -> forum = stored);
         }
     }
 

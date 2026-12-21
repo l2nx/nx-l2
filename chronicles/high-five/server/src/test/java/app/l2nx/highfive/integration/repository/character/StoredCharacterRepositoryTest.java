@@ -157,6 +157,23 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
         }
 
         @Test
+        void find_shouldReadTheBbsFavoritesOfTheCharacter() {
+            final UUID character = insertCharacter();
+            final UUID other = insertCharacter();
+            JDBC.sql("""
+                INSERT INTO bbs_favorites (character_id, title, bypass, added_at)
+                VALUES (?, 'Home', '_bbshome', now()), (?, 'Clan', '_bbsclan', now())\
+                """).params(character, other).update();
+
+            final StoredCharacter actual = repository.find(character).orElseThrow();
+
+            assertThat(actual.bbsFavorites())
+                    .singleElement()
+                    .satisfies(favorite -> assertThat(favorite.characterId()).isEqualTo(character))
+                    .satisfies(favorite -> assertThat(favorite.bypass()).isEqualTo("_bbshome"));
+        }
+
+        @Test
         void find_shouldGiveTheBaseClassIndex_whenTheActiveSubclassRowIsMissing() {
             final UUID character = insertCharacter();
             JDBC.sql("UPDATE characters SET class_id = 12 WHERE id = ?")

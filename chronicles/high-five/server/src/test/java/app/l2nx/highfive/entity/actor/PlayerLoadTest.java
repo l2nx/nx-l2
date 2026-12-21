@@ -1771,6 +1771,7 @@ class PlayerLoadTest {
                 .summonSkillSaves(List.of())
                 .instanceTimes(Map.of())
                 .offlineTradeItems(List.of())
+                .bbsFavorites(List.of())
                 .offlinePlaySettings(List.of())
                 .worldEntry(withRows(
                         worldEntry == null

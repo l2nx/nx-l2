@@ -6,14 +6,23 @@ package app.l2nx.highfive.repository.forum.model;
 
 import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * A community board forum. Type and permission are the {@code Forum} constants.
+ * A community board forum; the owner column matches the type: a clan, a mail (character) or a memo (account) forum.
  *
- * @param parentId {@code 0} for a root forum
- * @param name {@code null} for an owned (clan, mail, memo) forum
- * @param ownerId the clan id of a clan forum or the character object id of a mail forum, else {@code 0}
- * @param accountId the owning account of a memo forum, else {@code null}
+ * @param parentId {@code null} for a root forum
+ * @param name {@code null} for an owned forum
  */
+@Table("forums")
 @Builder(toBuilder = true)
-public record ForumRow(int id, int parentId, String name, int type, int permission, int ownerId, UUID accountId) {}
+public record ForumRow(
+        @Id int id,
+        Integer parentId,
+        String name,
+        ForumType forumType,
+        ForumPermission permission,
+        UUID clanId,
+        UUID characterId,
+        UUID accountId) {}
