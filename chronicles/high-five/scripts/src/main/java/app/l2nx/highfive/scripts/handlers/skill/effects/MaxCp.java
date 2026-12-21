@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.stats.functions.FuncMul;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.StatSet;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -64,13 +65,12 @@ public class MaxCp extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        final CreatureStat charStat = effected.getStat();
         final double currentCp = effected.getCurrentCp();
         double amount = power;
 
         switch (type) {
             case DIFF: {
-                charStat.getActiveChar().addStatFunc(new FuncAdd(Stat.MAX_CP, 1, this, power, null));
+                effected.addStatFuncs(List.of(new FuncAdd(Stat.MAX_CP, 1, this, power, null)));
                 if (heal) {
                     effected.setCurrentCp((currentCp + power));
                 }
@@ -78,7 +78,7 @@ public class MaxCp extends AbstractEffect {
             }
             case PER: {
                 final double maxCp = effected.getMaxCp();
-                charStat.getActiveChar().addStatFunc(new FuncMul(Stat.MAX_CP, 1, this, power, null));
+                effected.addStatFuncs(List.of(new FuncMul(Stat.MAX_CP, 1, this, power, null)));
                 if (heal) {
                     amount = (power - 1) * maxCp;
                     effected.setCurrentCp(currentCp + amount);
