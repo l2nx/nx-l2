@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.EnchantItemData;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -49,11 +50,11 @@ public class RequestExTryToPutEnchantTargetItem extends ClientPacket {
             return;
         }
 
-        if (player.isEnchanting()) {
+        if (EnchantWindows.isEnchanting(player)) {
             return;
         }
 
-        final Item scroll = player.getInventory().getItemByObjectId(player.getActiveEnchantItemId());
+        final Item scroll = EnchantWindows.scrollOf(player);
         if (scroll == null) {
             return;
         }
@@ -71,7 +72,7 @@ public class RequestExTryToPutEnchantTargetItem extends ClientPacket {
         final EnchantScroll scrollTemplate = EnchantItemData.getInstance().getEnchantScroll(scroll);
         if (!item.isEnchantable() || (scrollTemplate == null) || !scrollTemplate.isValid(item, null)) {
             player.sendPacket(SystemMessageId.DOES_NOT_FIT_STRENGTHENING_CONDITIONS_OF_THE_SCROLL);
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             player.sendPacket(new ExPutEnchantTargetItemResult(0));
             if (scrollTemplate == null) {
                 log.warn(
@@ -82,8 +83,7 @@ public class RequestExTryToPutEnchantTargetItem extends ClientPacket {
             return;
         }
 
-        player.setEnchanting(true);
-        player.setActiveEnchantTimestamp(ClockBridge.gameMillis());
+        EnchantWindows.placeTarget(player, ClockBridge.gameMillis());
         player.sendPacket(new ExPutEnchantTargetItemResult(objectId));
     }
 }

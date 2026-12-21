@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -61,7 +62,7 @@ public class ConditionChangeWeapon extends Condition {
                 return false;
             }
 
-            if (player.isEnchanting()) {
+            if (EnchantWindows.isEnchanting(player)) {
                 return false;
             }
         }

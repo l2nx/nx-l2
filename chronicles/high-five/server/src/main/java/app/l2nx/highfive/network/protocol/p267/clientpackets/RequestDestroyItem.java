@@ -27,6 +27,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -86,7 +87,7 @@ public class RequestDestroyItem extends ClientPacket {
         final Item itemToRemove = player.getInventory().getItemByObjectId(objectId);
 
         // If we can't find the requested item, it is actually a cheat.
-        if (itemToRemove == null) {
+        if ((itemToRemove == null) || EnchantWindows.holds(player, objectId)) {
             player.sendPacket(SystemMessageId.THIS_ITEM_CANNOT_BE_DISCARDED);
             return;
         }

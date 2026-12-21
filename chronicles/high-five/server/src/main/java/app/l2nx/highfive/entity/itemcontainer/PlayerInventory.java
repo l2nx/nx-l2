@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.itemcontainer;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
@@ -614,9 +615,7 @@ public class PlayerInventory extends Inventory {
     protected boolean removeItem(Item item) {
         owner.removeItemFromShortcut(item.getObjectId());
 
-        if (item.getObjectId() == owner.getActiveEnchantItemId()) {
-            owner.setActiveEnchantItemId(Player.ID_NONE);
-        }
+        EnchantWindows.takeOut(owner, item.getObjectId());
 
         if (!super.removeItem(item)) {
             return false;

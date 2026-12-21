@@ -92,6 +92,7 @@ import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Location;
@@ -448,8 +449,6 @@ public class Player extends Playable {
     private static final long DEFAULT_RECO_BONUS_TIME_MS = 3_600_000;
 
     public static final String NEWBIE_KEY = "NEWBIE";
-
-    public static final int ID_NONE = -1;
 
     public static final int REQUEST_TIMEOUT = 15;
 
@@ -833,16 +832,6 @@ public class Player extends Playable {
     private int expertiseWeaponPenalty = 0;
 
     private int expertisePenaltyBonus = 0;
-
-    private boolean enchanting = false;
-
-    private int activeEnchantItemId = ID_NONE;
-
-    private int activeEnchantSupportItemId = ID_NONE;
-
-    private int activeEnchantAttrItemId = ID_NONE;
-
-    private long activeEnchantTimestamp = 0;
 
     protected boolean inventoryDisabled = false;
     private final Int2ObjectSortedMap<Cubic> cubics = new Int2ObjectRBTreeMap<>();
@@ -1850,51 +1839,6 @@ public class Player extends Playable {
     public void setExpertisePenaltyBonus(int expertisePenaltyBonus) {
         WorldPartition.assertOwner();
         this.expertisePenaltyBonus = expertisePenaltyBonus;
-    }
-
-    public boolean isEnchanting() {
-        WorldPartition.assertOwner();
-        return enchanting;
-    }
-
-    public void setEnchanting(boolean enchanting) {
-        WorldPartition.assertOwner();
-        this.enchanting = enchanting;
-    }
-
-    public int getActiveEnchantItemId() {
-        WorldPartition.assertOwner();
-        return activeEnchantItemId;
-    }
-
-    public int getActiveEnchantSupportItemId() {
-        WorldPartition.assertOwner();
-        return activeEnchantSupportItemId;
-    }
-
-    public void setActiveEnchantSupportItemId(int activeEnchantSupportItemId) {
-        WorldPartition.assertOwner();
-        this.activeEnchantSupportItemId = activeEnchantSupportItemId;
-    }
-
-    public int getActiveEnchantAttrItemId() {
-        WorldPartition.assertOwner();
-        return activeEnchantAttrItemId;
-    }
-
-    public void setActiveEnchantAttrItemId(int activeEnchantAttrItemId) {
-        WorldPartition.assertOwner();
-        this.activeEnchantAttrItemId = activeEnchantAttrItemId;
-    }
-
-    public long getActiveEnchantTimestamp() {
-        WorldPartition.assertOwner();
-        return activeEnchantTimestamp;
-    }
-
-    public void setActiveEnchantTimestamp(long activeEnchantTimestamp) {
-        WorldPartition.assertOwner();
-        this.activeEnchantTimestamp = activeEnchantTimestamp;
     }
 
     public boolean isInventoryDisabled() {
@@ -3274,17 +3218,6 @@ public class Player extends Playable {
         return getStat().getExp();
     }
 
-    public void setActiveEnchantItemId(int objectId) {
-        WorldPartition.assertOwner();
-        if (objectId == ID_NONE) {
-            setActiveEnchantSupportItemId(ID_NONE);
-            setActiveEnchantTimestamp(0);
-            setEnchanting(false);
-        }
-
-        activeEnchantItemId = objectId;
-    }
-
     public Weapon findFistsWeaponItem(int classId) {
         WorldPartition.assertOwner();
         final Weapon weaponItem;
@@ -4232,7 +4165,7 @@ public class Player extends Playable {
             return null;
         }
 
-        if (activeEnchantItemId == objectId) {
+        if (EnchantWindows.holds(this, objectId)) {
             return null;
         }
 
@@ -7690,7 +7623,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if ((activeEnchantItemId != ID_NONE) || (activeEnchantAttrItemId != ID_NONE)) {
+        if (EnchantWindows.isAnyOpen(this)) {
             return false;
         }
 
@@ -9925,7 +9858,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if (activeEnchantItemId == objectId) {
+        if (EnchantWindows.holds(this, objectId)) {
             return false;
         }
 

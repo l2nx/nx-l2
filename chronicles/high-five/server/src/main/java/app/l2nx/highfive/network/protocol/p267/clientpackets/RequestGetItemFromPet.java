@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -62,8 +63,8 @@ public class RequestGetItemFromPet extends ClientPacket {
             return;
         }
 
-        if (player.getActiveEnchantItemId() != Player.ID_NONE) {
-            player.setActiveEnchantItemId(Player.ID_NONE);
+        if (EnchantWindows.isScrollOpen(player)) {
+            EnchantWindows.closeScroll(player);
             player.sendPacket(SystemMessageId.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;

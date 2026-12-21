@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
 
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -105,10 +106,10 @@ public class SendWareHouseDepositList extends ClientPacket {
             return;
         }
 
-        if (player.getActiveEnchantItemId() != Player.ID_NONE) {
+        if (EnchantWindows.isScrollOpen(player)) {
             player.sendPacket(SystemMessageId.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
             player.sendPacket(new EnchantResult(2, 0, 0));
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             return;
         }
 
@@ -126,6 +127,11 @@ public class SendWareHouseDepositList extends ClientPacket {
         long currentAdena = player.getAdena();
         int slots = 0;
         for (ItemHolder itemHolder : items) {
+            // It stays with the player, the rest is deposited.
+            if (EnchantWindows.holds(player, itemHolder.getId())) {
+                continue;
+            }
+
             final Item item = player.checkItemManipulation(itemHolder.getId(), itemHolder.getCount(), "deposit");
             if ((item == null) || !handles.add(itemHolder.getId())) {
                 log.warn("Error depositing a warehouse object for char {} (validity check)", player.getName());

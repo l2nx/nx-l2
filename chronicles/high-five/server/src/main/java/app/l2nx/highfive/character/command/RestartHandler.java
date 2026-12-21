@@ -34,6 +34,7 @@ import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
@@ -71,8 +72,7 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
 
     @Override
     public void handle(Player player, Restart command) {
-        if ((player.getActiveEnchantItemId() != Player.ID_NONE)
-                || (player.getActiveEnchantAttrItemId() != Player.ID_NONE)) {
+        if (EnchantWindows.isAnyOpen(player)) {
             refuse(player);
             return;
         }

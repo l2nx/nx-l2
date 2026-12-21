@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -111,6 +112,15 @@ public class SetPrivateStoreListSell extends ClientPacket {
             player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
             player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
             return;
+        }
+
+        for (Item i : items) {
+            // The store could not hand it over and would close to every buyer.
+            if (EnchantWindows.holds(player, i.itemId)) {
+                player.sendPacket(new PrivateStoreManageListSell(player, packageSale));
+                player.sendPacket(ActionFailed.STATIC_PACKET);
+                return;
+            }
         }
 
         final TradeList tradeList = player.getSellList();

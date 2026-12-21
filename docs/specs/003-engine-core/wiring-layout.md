@@ -112,6 +112,7 @@ app.l2nx.highfive
               `World` and `WorldObject` keep it without opening it to other packages
   message     system message keys and parameters, the `MessageShown` view event
   action      the `ActionCancelled` view event
+  enchant     the windows of an enchant scroll and an attribute stone; the rules of enchanting are still in the packets
   chat        chat commands, rules and delivery, the `ChatMessage` view event
   html        dialogs: `HtmlDialog`, filled in and opened by `Player.showHtml`, their view events
   sevensigns  the sky of the Seven Signs and its view event; the rest is still in `mechanics/sevensigns`
@@ -248,6 +249,9 @@ app.l2nx.highfive.<slice>
   layer with no logic of its own, and a named interface on `item/repository` would open its row records and every
   repository in it.
 - **Another slice is used only through its root API.**
+- **A root may be a class of static methods** while the slice only reads and changes its own component and depends on nothing else
+  (`EnchantWindows`). As soon as it needs a data table, a repository, the clock or another slice it is a bean, and legacy code reaches it over a
+  bridge, as with `ChatService`.
 
 #### Ports
 

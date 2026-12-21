@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -68,8 +69,7 @@ public class TradeDone extends ClientPacket {
                 return;
             }
 
-            if ((trade.getOwner().getActiveEnchantItemId() != Player.ID_NONE)
-                    || (trade.getPartner().getActiveEnchantItemId() != Player.ID_NONE)) {
+            if (EnchantWindows.isScrollOpen(trade.getOwner()) || EnchantWindows.isScrollOpen(trade.getPartner())) {
                 return;
             }
 

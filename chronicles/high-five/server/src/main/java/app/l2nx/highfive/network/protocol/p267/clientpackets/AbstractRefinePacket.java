@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -393,7 +394,7 @@ public abstract class AbstractRefinePacket extends ClientPacket {
             return false;
         }
 
-        if (player.isEnchanting() || player.isProcessingTransaction()) {
+        if (EnchantWindows.isEnchanting(player) || player.isProcessingTransaction()) {
             return false;
         }
 

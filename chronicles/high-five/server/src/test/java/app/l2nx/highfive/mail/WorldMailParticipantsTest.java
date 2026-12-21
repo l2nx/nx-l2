@@ -17,9 +17,11 @@ import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -88,7 +90,7 @@ class WorldMailParticipantsTest {
     class State {
         @Test
         void state_shouldAllowEverything_forAnIdlePlayer() {
-            assertThat(participants.state(handle))
+            assertThat(WorldLoopExtension.callInPass(() -> participants.state(handle)))
                     .contains(ParticipantState.builder().tradeAllowed(true).build());
         }
 
@@ -96,7 +98,8 @@ class WorldMailParticipantsTest {
         void state_shouldBeEmpty_whenTheCharacterIsNotInTheWorld() {
             world.when(() -> World.getPlayer(handle)).thenReturn(null);
 
-            assertThat(participants.state(handle)).isEmpty();
+            assertThat(WorldLoopExtension.callInPass(() -> participants.state(handle)))
+                    .isEmpty();
         }
 
         @Test
@@ -106,7 +109,7 @@ class WorldMailParticipantsTest {
             when(player.isGM()).thenReturn(true);
             when(accessLevel.allowTransaction()).thenReturn(false);
 
-            assertThat(participants.state(handle))
+            assertThat(WorldLoopExtension.callInPass(() -> participants.state(handle)))
                     .contains(ParticipantState.builder()
                             .peaceZone(true)
                             .dead(true)
@@ -119,7 +122,10 @@ class WorldMailParticipantsTest {
         void state_shouldMarkCombat(Combat combat) {
             combat.apply(WorldMailParticipantsTest.this);
 
-            assertThat(participants.state(handle).orElseThrow().inCombat()).isTrue();
+            assertThat(WorldLoopExtension.callInPass(() -> participants.state(handle))
+                            .orElseThrow()
+                            .inCombat())
+                    .isTrue();
         }
 
         @ParameterizedTest(name = "{0}")
@@ -127,7 +133,10 @@ class WorldMailParticipantsTest {
         void state_shouldMarkBusy(Busy busy) {
             busy.apply(player);
 
-            assertThat(participants.state(handle).orElseThrow().busy()).isTrue();
+            assertThat(WorldLoopExtension.callInPass(() -> participants.state(handle))
+                            .orElseThrow()
+                            .busy())
+                    .isTrue();
         }
 
         @ParameterizedTest(name = "jailed {0}, disable transaction {1}, disable chat {2}")
@@ -147,7 +156,8 @@ class WorldMailParticipantsTest {
             GeneralConfig.JAIL_DISABLE_TRANSACTION = disableTransaction;
             GeneralConfig.JAIL_DISABLE_CHAT = disableChat;
 
-            final ParticipantState actual = participants.state(handle).orElseThrow();
+            final ParticipantState actual = WorldLoopExtension.callInPass(() -> participants.state(handle))
+                    .orElseThrow();
 
             assertThat(actual.mailBlocked()).isEqualTo(mailBlocked);
             assertThat(actual.transactionsBlocked()).isEqualTo(transactionsBlocked);
@@ -310,7 +320,10 @@ class WorldMailParticipantsTest {
     enum Busy {
         TRADING(player -> when(player.getActiveTradeList()).thenReturn(mock(TradeList.class))),
         STORE(player -> when(player.isInStoreMode()).thenReturn(true)),
-        ENCHANTING(player -> when(player.isEnchanting()).thenReturn(true)),
+        ENCHANTING(player -> WorldLoopExtension.runInPass(() -> {
+            EnchantWindows.openWithScroll(player, mock(Item.class));
+            EnchantWindows.placeTarget(player, 1);
+        })),
         INVENTORY_DISABLED(player -> when(player.isInventoryDisabled()).thenReturn(true));
 
         private final Consumer<Player> setup;

@@ -21,6 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -83,7 +84,7 @@ public class RequestPackageSend extends ClientPacket {
             return;
         }
 
-        if (player.getActiveEnchantItemId() != Player.ID_NONE) {
+        if (EnchantWindows.isScrollOpen(player)) {
             PunishmentManager.handleIllegalPlayerAction(
                     player, player + " tried to use enchant Exploit!", GeneralConfig.DEFAULT_PUNISH);
             return;

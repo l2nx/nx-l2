@@ -40,6 +40,7 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -795,9 +796,7 @@ public class Item extends WorldObject {
                 && ((template.getType2() != ItemTemplate.TYPE2_MONEY)
                         || (template.getType1() != ItemTemplate.TYPE1_SHIELD_ARMOR))
                 && (!player.hasSummon() || (getObjectId() != player.getSummon().getControlObjectId()))
-                && (player.getActiveEnchantItemId() != getObjectId())
-                && (player.getActiveEnchantSupportItemId() != getObjectId())
-                && (player.getActiveEnchantAttrItemId() != getObjectId())
+                && !EnchantWindows.holds(player, getObjectId())
                 && (allowAdena || (id != ADENA_ID))
                 && ((player.getCurrentSkill() == null)
                         || (player.getCurrentSkill().getSkill().getItemConsumeId() != id))

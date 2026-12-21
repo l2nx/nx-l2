@@ -45,6 +45,7 @@ public final class SliceLayoutRules {
             "message",
             "action",
             "character",
+            "enchant",
             "chat",
             "html",
             "sevensigns",
