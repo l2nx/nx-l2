@@ -205,6 +205,11 @@ Edges that point up today and how each is turned:
 | `Attackable` drops items and shares experience                 | `CreatureDied` carries the damage shares; `item` decides what drops, `party` shares it and the experience, a lone player on the same path; `vitality` answers a rule of `party` |
 | `World` creates and shows the item on the ground               | `GroundItem` extends `WorldObject` in the module `item`; `world` knows only the parent                                                                                          |
 | castles, forts and halls change regeneration inside `Formulas` | they add a stat modifier with themselves as its source                                                                                                                          |
+| a chat channel looks up a party, a clan or a petition          | `chat` owns the interface of a channel (who speaks, who hears, how often) and the modules register theirs; `friend` and `ban` answer "may it be delivered"                      |
+| a dialog link calls a shop or a teleporter                     | a `DialogAction` is data; the module registers its handler, exactly one per kind of action, or the start fails                                                                  |
+| picking up an item asks `siege` and `cursedweapon`             | `item` owns the rule "may this player pick it up", asked before the item leaves the ground; dropped and picked up are facts                                                     |
+| `item` reads the bonus tables of `enchant` and `augmentation`  | the tables lie in `item`, whose equipment function reads them; the rules of changing an item stay in the two modules                                                            |
+| `exchange` and `trade` share `TradeList`                       | the class is split when they move; the modules do not know each other                                                                                                           |
 
 #### Inside a slice
 
