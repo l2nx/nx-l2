@@ -138,7 +138,8 @@ these systems need the creature: as separate slices they would form a cycle, whi
 - **Replication.** Each entity has one `Changes` object: a mask with a bit per group below, and the world's list of changed entities. A component gets it at
   creation, and its setter sets the bit of its group; the first bit puts the entity on the list. So no caller can forget a mark, and a component knows
   neither its entity nor replication. Replication drains the list once per pass and merges all groups of an entity into one update. Values are read only in the replication phase, since stats are final after the side effects. Each
-  component has a read-only view interface; mappers get the views of an entity and never the entity. What depends on the
+  component has a read-only view interface; mappers get the views of an entity and never the entity. A group whose state still lies in
+  `Player`, `Npc` or `Summon` gets its view from a wrapper class over today's getters, so views do not wait for the components. What depends on the
   viewer (attackable, a GM seeing the invisible) comes from hostility and visibility beside the shared state.
   The groups are agreed with E8 and checked against protocol 557. A group never mixes what viewers see with what only the owner sees,
   or a change of fame would send the looks of a player to a whole siege. Groups do not follow the packets of one client: a mapper
@@ -319,7 +320,28 @@ What is often taken for a kind and is not:
 - **Siege weapon:** a `Summon` whose template has the race siege weapon; what it may damage is a rule.
 - **Cursed weapon:** a record of the slice `cursedweapon` about one item, held by a player or lying as a `GroundItem`.
 
-### 1.10 The way there
+### 1.10 First slice: the enchant windows
+
+Two windows open and close on their own, so they are two components: `ScrollWindow` with the scroll, the support item and the moment the target was put in, and `StoneWindow` with
+the attribute stone. **Open means that the component is there:** no empty state, no flag. What
+the move kept as it was, for the slice `enchant` to decide on:
+
+- **What closes a window:** the client cancels it, the enchant ends or is refused, its scroll or stone leaves the inventory, the player deposits or takes
+  something at a warehouse or exchanges an item with a pet (the scroll window only). **Not** a teleport, a death, a class change or
+  walking away from an NPC. While a window is open, the player cannot log out or restart.
+- **An item in a window cannot be given away.** The ways to do it ask one of three gates, and these ask `EnchantWindows.holds`:
+
+  | Gate                              | Ways out                                                                                           |
+  | --------------------------------- | -------------------------------------------------------------------------------------------------- |
+  | `Player.checkItemManipulation`    | sale to a shop, purchase from a private store, exchange, warehouse, freight, mail, giving to a pet |
+  | `Player.validateItemManipulation` | drop on the ground, an item put into an exchange                                                   |
+  | `Item.isAvailable`                | the lists offered for a sale, exchange, warehouse and mail                                         |
+  | the packet itself                 | destroy, list in a private store                                                                   |
+
+  Before the move the first two protected the scroll only and destroying asked nothing. An item in a window is still used up by a multisell or a quest and drops at the
+  death of a player killer; then the window closes.
+
+### 1.11 The way there
 
 Every step lands on `main` in pieces of hours, and the server is playable after each. Steps 2 to 4 run in parallel, by slice.
 
@@ -337,6 +359,8 @@ Every step lands on `main` in pieces of hours, and the server is playable after 
 
 - **Step 2 starts with two pilots,** enchant (state only) and henna (saved rows, class change, stats). The form of a slice is fixed after them; the
   groups with the fewest links to others follow first, class, session, item operations and death last.
+- **A constructor starts nothing.** The `Player` constructor starts the vitality timer today, so an object that never entered the world is held by the loop until
+  somebody stops it. The slice `vitality` is done when its timer starts in `entered` and stops in `leaving`.
 - **Order inside a step:** the component and its system come first and the old method calls the system; the callers are
   rewritten in the next commit; the old method is deleted in the same delivery. No delegate survives a delivery.
 - **Callers are rewritten mechanically** with Refaster templates of Error Prone (Apache-2.0, on Maven Central), run by hand and never part of the
