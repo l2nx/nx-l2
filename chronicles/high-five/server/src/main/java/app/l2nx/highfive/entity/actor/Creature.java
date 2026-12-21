@@ -2872,8 +2872,10 @@ public abstract class Creature extends WorldObject {
     }
 
     public static class MoveData {
-        public int moveStartTime;
-        public int moveTimestamp;
+        /** Game time in milliseconds, as {@link #moveTimestamp}. */
+        public long moveStartTime;
+
+        public long moveTimestamp;
         public int xDestination;
         public int yDestination;
         public int zDestination;
@@ -3193,19 +3195,23 @@ public abstract class Creature extends WorldObject {
             move.moveTimestamp = move.moveStartTime;
             move.xAccurate = getX();
             move.yAccurate = getY();
+            move.zAccurate = getZ();
         }
 
-        final int gameTicks = GameTime.ticks();
-        if (move.moveTimestamp == gameTicks) {
+        final long now = ClockBridge.gameMillis();
+        if (move.moveTimestamp == now) {
             return false;
         }
 
         final int xPrev = getX();
         final int yPrev = getY();
-        final int zPrev = getZ(); // The z coordinate may be modified by coordinate synchronizations.
+        final int zPrev = getZ();
+        if (Math.round(move.zAccurate) != zPrev) {
+            move.zAccurate = zPrev; // A coordinate synchronization moved it.
+        }
         double dx = move.xDestination - move.xAccurate;
         double dy = move.yDestination - move.yAccurate;
-        double dz = move.zDestination - zPrev;
+        double dz = move.zDestination - move.zAccurate;
 
         if (isPlayer() && !flying) {
             if (cursorKeyMovement) {
@@ -3336,8 +3342,7 @@ public abstract class Creature extends WorldObject {
 
         double distFraction = Double.MAX_VALUE;
         if (delta > 1) {
-            final double distPassed =
-                    (stat.getMoveSpeed() * (gameTicks - move.moveTimestamp)) / GameTime.TICKS_PER_SECOND;
+            final double distPassed = (stat.getMoveSpeed() * (now - move.moveTimestamp)) / TimeUnit.SECONDS.toMillis(1);
             distFraction = distPassed / delta;
         }
 
@@ -3345,7 +3350,8 @@ public abstract class Creature extends WorldObject {
         if (arrived) {
             super.setXYZ(move.xDestination, move.yDestination, move.zDestination);
         } else {
-            final int newZ = zPrev + (int) ((dz * distFraction) + 0.5);
+            move.zAccurate += dz * distFraction;
+            final int newZ = (int) Math.round(move.zAccurate);
             move.xAccurate += dx * distFraction;
             move.yAccurate += dy * distFraction;
 
@@ -3367,7 +3373,7 @@ public abstract class Creature extends WorldObject {
 
         revalidateZone(false);
 
-        move.moveTimestamp = gameTicks;
+        move.moveTimestamp = now;
 
         if (arrived && !isOnGeodataPath()) {
             broadcastMoveToLocation(true);
@@ -3694,7 +3700,7 @@ public abstract class Creature extends WorldObject {
             setHeading(LocationUtil.calculateHeadingFrom(cos, sin));
         }
 
-        move.moveStartTime = GameTime.ticks();
+        move.moveStartTime = ClockBridge.gameMillis();
 
         this.move = move;
 
@@ -3753,7 +3759,7 @@ public abstract class Creature extends WorldObject {
 
         final int ticksToMove = (int) ((GameTime.TICKS_PER_SECOND * distance) / speed);
         newMove.heading = 0;
-        newMove.moveStartTime = GameTime.ticks();
+        newMove.moveStartTime = ClockBridge.gameMillis();
 
         this.move = newMove;
 

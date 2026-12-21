@@ -7,13 +7,19 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.cache.RelationCache;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Creature.MoveData;
+import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -262,6 +268,70 @@ class CreatureTest {
             });
 
             assertThat(actual.get()).isNull();
+        }
+    }
+
+    @Nested
+    class UpdatePosition {
+        private static final Duration STEP = Duration.ofMillis(50);
+
+        private Creature movingTo(int x, int z) {
+            final AtomicReference<Creature> creature = new AtomicReference<>();
+            WorldLoopExtension.runInPass(() -> {
+                final TestAttackable moving = new TestAttackable() {
+                    @Override
+                    public boolean isInsideZone(ZoneId zone) {
+                        return false;
+                    }
+                };
+                final CreatureStat stat = mock(CreatureStat.class);
+                when(stat.getMoveSpeed()).thenReturn(100d);
+                moving.setStat(stat);
+                moving.setLocation(new Location(0, 0, 0)); // setXYZ refuses the origin.
+                moving.setSpawned(true);
+                final MoveData move = new MoveData();
+                move.moveStartTime = ClockBridge.gameMillis();
+                move.xDestination = x;
+                move.zDestination = z;
+                moving.move = move;
+                creature.set(moving);
+            });
+            return creature.get();
+        }
+
+        @Test
+        void updatePosition_shouldMoveOnEveryStepOfTheCadence(ManualGameClock clock) {
+            final Creature creature = movingTo(200, 0);
+            final List<Integer> actual = new ArrayList<>();
+
+            for (int step = 0; step < 4; step++) {
+                clock.advance(STEP);
+                WorldLoopExtension.runInPass(() -> {
+                    creature.updatePosition();
+                    actual.add(creature.getX());
+                });
+            }
+
+            assertThat(actual)
+                    .zipSatisfy(
+                            List.of(5, 10, 15, 20),
+                            (x, expected) -> assertThat(x).isCloseTo(expected, within(1)));
+        }
+
+        @Test
+        void updatePosition_shouldKeepTheFractionOfTheHeight_whenTheSlopeIsGentle(ManualGameClock clock) {
+            final Creature creature = movingTo(200, -10);
+            final AtomicReference<Integer> actual = new AtomicReference<>();
+
+            for (int step = 0; step < 20; step++) {
+                clock.advance(STEP);
+                WorldLoopExtension.runInPass(() -> {
+                    creature.updatePosition();
+                    actual.set(creature.getZ());
+                });
+            }
+
+            assertThat(actual.get()).isEqualTo(-5);
         }
     }
 
