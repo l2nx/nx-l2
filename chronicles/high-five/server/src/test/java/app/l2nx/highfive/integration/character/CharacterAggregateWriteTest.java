@@ -111,7 +111,9 @@ import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -917,8 +919,8 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
     @Nested
     class BbsFavorites {
-        private final BbsFavoriteManager manager =
-                new BbsFavoriteManager(DATA.template(), new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)));
+        private final BbsFavoriteManager manager = new BbsFavoriteManager(
+                DATA.template(), new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)));
         private final Map<Integer, BbsFavorite> favorites = new HashMap<>();
 
         private UUID characterId;
@@ -950,8 +952,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
                     .bbsFavorites(favoriteRows.findAllByCharacterId(characterId))
                     .build();
-            WorldLoopExtension.runInPass(
-                    () -> WorldPartition.writeBehind().register(parts.aggregate(stored, player)));
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().register(parts.aggregate(stored, player)));
         }
 
         private void save() {
@@ -983,6 +984,28 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         }
 
         @Test
+        void addFavorite_shouldEndTheCharacterMark_whenTheCharacterLeftMemoryDuringTheInsert() {
+            final Deque<Runnable> executor = new ArrayDeque<>();
+            final BbsFavoriteManager deferred = new BbsFavoriteManager(
+                    DATA.template(), new BackgroundQueries(executor::add, mock(TaskScheduler.class)));
+            final List<String> shown = new ArrayList<>();
+            WorldLoopExtension.runInPass(
+                    () -> deferred.addFavorite(player, "Clan", "_bbsclan", NOW, () -> shown.add("Clan")));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().unregister(characterId));
+
+            WorldLoopExtension.settle(executor);
+
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.inFlightAggregates().isInFlight(characterId)))
+                    .as("the character's mark")
+                    .isFalse();
+            assertThat(shown).isEmpty();
+            assertThat(favorites).containsOnlyKeys(home.id());
+            assertThat(favoriteRows.findAllByCharacterId(characterId)).hasSize(2);
+        }
+
+        @Test
         void addFavorite_shouldStoreTheLink_whenTheSameLinkWasDeletedBeforeTheWindow() {
             WorldLoopExtension.runInPass(() -> {
                 manager.deleteFavorite(player, home.id());
@@ -991,7 +1014,10 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             WorldLoopExtension.passAfter(Duration.ZERO);
             WorldLoopExtension.passAfter(Duration.ZERO);
 
-            assertThat(favorites.values()).singleElement().extracting(BbsFavorite::title).isEqualTo("Home again");
+            assertThat(favorites.values())
+                    .singleElement()
+                    .extracting(BbsFavorite::title)
+                    .isEqualTo("Home again");
             assertStoredAsMemoryHolds();
         }
 

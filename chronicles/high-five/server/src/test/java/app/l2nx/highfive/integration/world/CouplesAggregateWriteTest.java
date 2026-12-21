@@ -164,4 +164,25 @@ class CouplesAggregateWriteTest extends RepositoryTest {
             assertThat(actual).isFalse();
         }
     }
+
+    @Nested
+    class Cascades {
+        @Test
+        void forgetCharacter_shouldDropTheCoupleTheCharacterDeletionCascades() {
+            final UUID deleted = WorldLoopExtension.callInPass(
+                    () -> manager.getCouple(married).row().secondCharacterId());
+            final int handle = registry.handleOf(deleted);
+            JDBC.sql("DELETE FROM characters WHERE id = ?").param(deleted).update();
+
+            WorldLoopExtension.runInPass(() -> manager.forgetCharacter(handle));
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            WorldLoopExtension.runInPass(() -> assertThat(coupleRows.findAll())
+                    .containsExactlyInAnyOrderElementsOf(manager.rows())
+                    .singleElement()
+                    .extracting(CoupleRow::id)
+                    .isEqualTo(engaged));
+        }
+    }
 }

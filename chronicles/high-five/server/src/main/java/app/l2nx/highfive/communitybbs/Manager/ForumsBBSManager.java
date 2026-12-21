@@ -31,6 +31,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.communitybbs.BB.Forum;
 import app.l2nx.highfive.communitybbs.BB.Post;
 import app.l2nx.highfive.communitybbs.BB.Topic;
@@ -64,7 +65,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** The whole board is one in-memory aggregate: no move touches it and nothing contends for it. */
 @Slf4j
 @Component
-public class ForumsBBSManager extends BaseBBSManager {
+public class ForumsBBSManager extends BaseBBSManager implements CharacterRowHolder {
     private static final UUID AGGREGATE_ID = AggregateIds.named(ForumsAggregate.TYPE);
 
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
@@ -307,6 +308,7 @@ public class ForumsBBSManager extends BaseBBSManager {
      * The database cascades a character's deletion to its mail forum, topics and posts; memory follows so no save
      * updates a dropped row.
      */
+    @Override
     public void forgetCharacter(int handle) {
         IdManager.getInstance().findId(handle).ifPresent(characterId -> {
             forums.values().stream()

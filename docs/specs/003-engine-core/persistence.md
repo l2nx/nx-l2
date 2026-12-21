@@ -388,6 +388,16 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     table, which an aggregate's diff would delete. The holders are filled at once, so the IP ban check at connection
     accept, which reads them off the loop, sees a new ban as before
     ([#241](https://github.com/l2nx/nx-l2/issues/241)).
+  - **The community board** (E4 group G6) is one aggregate: forums, topics and posts, all read in the startup pass,
+    so no forum loads at runtime. A new forum, topic or post gets its key from the database and is stored first, as a
+    couple is; a topic and its first post go in one transaction. Bulletin board favourites are a part of the
+    character aggregate, read with the character.
+  - **Rows that reference a character** and live in a world aggregate (couples, the board's mail forums, topics and
+    posts) leave memory when the lobby deletes the character (`CharacterRowHolder`), since the database cascade
+    removes their rows and a save of the stale memory would fail on the foreign key in every window.
+  - **The daily reset** of offline characters' skill reuse and recommendations is one `BackgroundQueries` write under a
+    named in-flight mark that a character load waits for, so a character that logs in meanwhile reads the reset rows;
+    loaded and settling characters are reset in memory or through `applyToCharacter`.
   - **The secondary password** of the lobby is written off the loop while the session takes no input, so two writes
     of one account's variable never overlap, and the client gets its answer once the write is stored.
 - **Rows memory never holds are written by `BackgroundQueries`.** An append-only row (a hero diary entry, an olympiad

@@ -17,12 +17,12 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
-/** The bulletin board favourites are rows of the character, held by the player and saved with it. */
 @Slf4j
 @Component
 @SingleWriter
@@ -56,9 +56,8 @@ public class BbsFavoriteManager {
     }
 
     /**
-     * Adds the link, or renames and moves to the top a link already bookmarked. The id of a new link comes from the
-     * database, so it enters memory once its row is inserted under the character's in-flight mark: no save runs
-     * meanwhile and the next finds the row saved.
+     * Adds the link, or renames and moves to the top a link already bookmarked. A new link's id comes from the
+     * database, so it enters memory once its row is inserted.
      *
      * @param added on the world loop, once the list holds the link
      */
@@ -92,14 +91,16 @@ public class BbsFavoriteManager {
                                 .build()),
                         WorldPartition::offer,
                         stored -> {
-                            ((CharacterAggregate) WorldPartition.writeBehind()
-                                            .find(characterId)
-                                            .orElseThrow())
-                                    .bbsFavorites()
-                                    .committedElsewhere(Map.of(stored.id(), stored), List.of());
-                            player.getBbsFavorites().put(stored.id(), stored);
+                            // The shutdown may have released the character meanwhile: its next load reads the link.
+                            final Optional<CharacterAggregate> held = heldBy(characterId, player);
+                            held.ifPresent(character -> {
+                                character.bbsFavorites().committedElsewhere(Map.of(stored.id(), stored), List.of());
+                                player.getBbsFavorites().put(stored.id(), stored);
+                            });
                             inFlight.end(characterId);
-                            added.run();
+                            if (held.isPresent()) {
+                                added.run();
+                            }
                         },
                         failure -> {
                             log.error("Favorite {} of {} not added", bypass, characterId, failure);
@@ -107,6 +108,13 @@ public class BbsFavoriteManager {
                         });
             });
         });
+    }
+
+    private static Optional<CharacterAggregate> heldBy(UUID characterId, Player player) {
+        return WorldPartition.writeBehind()
+                .find(characterId)
+                .filter(aggregate -> aggregate instanceof CharacterAggregate character && character.player() == player)
+                .map(CharacterAggregate.class::cast);
     }
 
     private static boolean renamed(Player player, String title, String bypass, Instant now) {

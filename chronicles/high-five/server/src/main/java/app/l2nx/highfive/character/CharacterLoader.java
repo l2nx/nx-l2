@@ -14,6 +14,7 @@ import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -75,17 +76,20 @@ public class CharacterLoader {
         final UUID accountId = client.getAccountId();
         WorldPartition.loadedGameAccounts().pin(accountId);
         try {
-            // Rows of the account written off the loop (transmog unlocks) hold its mark: the read starts after them.
+            // Rows of the account written off the loop (transmog unlocks) hold its mark, as does the offline daily
+            // reset: the read starts after them.
             final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
             inFlight.whenIdle(
                     accountId,
                     () -> inFlight.whenIdle(
                             characterId,
-                            () -> queries.run(
-                                    () -> readAndMarkOnline(characterId),
-                                    WorldPartition::offer,
-                                    stored -> built(characterId, accountId, client, stored, onBuilt),
-                                    failure -> failed(characterId, accountId, client, failure))));
+                            () -> inFlight.whenIdle(
+                                    DailyResetManager.OFFLINE_RESET_ID,
+                                    () -> queries.run(
+                                            () -> readAndMarkOnline(characterId),
+                                            WorldPartition::offer,
+                                            stored -> built(characterId, accountId, client, stored, onBuilt),
+                                            failure -> failed(characterId, accountId, client, failure)))));
         } catch (RuntimeException e) {
             loadEnded(characterId, accountId);
             throw e;

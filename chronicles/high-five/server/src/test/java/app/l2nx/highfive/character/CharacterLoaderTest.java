@@ -33,6 +33,7 @@ import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.MacroList;
+import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -322,6 +323,23 @@ class CharacterLoaderTest {
 
             WorldLoopExtension.runInPass(
                     () -> WorldPartition.inFlightAggregates().end(accountId));
+            runExecutor();
+
+            verify(rows).find(characterId);
+        }
+
+        @Test
+        void load_shouldStartTheRead_afterTheDailyResetOfOfflineCharactersInFlight() {
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.inFlightAggregates().tryBegin(DailyResetManager.OFFLINE_RESET_ID);
+                loader.load(characterId, client, built::add);
+            });
+            assertThat(executor)
+                    .as("no read while the daily reset of offline characters' rows is in flight")
+                    .isEmpty();
+
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().end(DailyResetManager.OFFLINE_RESET_ID));
             runExecutor();
 
             verify(rows).find(characterId);

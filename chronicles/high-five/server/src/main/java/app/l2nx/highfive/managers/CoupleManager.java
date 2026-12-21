@@ -31,6 +31,7 @@ import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -55,7 +56,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class CoupleManager {
+public class CoupleManager implements CharacterRowHolder {
     private static final UUID AGGREGATE_ID = AggregateIds.named(CouplesAggregate.TYPE);
 
     private static CoupleManager instance;
@@ -200,6 +201,16 @@ public class CoupleManager {
         }
 
         couples.remove(index);
+    }
+
+    /** The character's row deletion cascades to its couple: memory follows and the partner is single again. */
+    @Override
+    public void forgetCharacter(int handle) {
+        WorldPartition.assertOwner();
+        couples.stream()
+                .filter(couple -> (couple.getPlayer1Id() == handle) || (couple.getPlayer2Id() == handle))
+                .findFirst()
+                .ifPresent(couple -> deleteCouple(couple.getId()));
     }
 
     public int getCoupleIndex(long coupleId) {
