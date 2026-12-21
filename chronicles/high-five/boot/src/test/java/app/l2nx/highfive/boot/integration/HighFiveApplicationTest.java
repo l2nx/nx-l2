@@ -72,6 +72,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.TestSocketUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -375,6 +376,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 @Override
                 public void load() {
                     super.load();
+                    // The port opens after the world loads; 7777 may be taken by another server on this machine.
+                    ServerConfig.PORT_GAME = TestSocketUtils.findAvailableTcpPort();
                     EVENTS.add("load on " + Thread.currentThread().getName());
                 }
             };
