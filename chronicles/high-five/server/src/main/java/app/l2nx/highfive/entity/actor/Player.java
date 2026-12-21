@@ -201,6 +201,7 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
@@ -388,6 +389,7 @@ import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.Hostility;
+import io.github.bucket4j.Bucket;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
@@ -11092,6 +11094,11 @@ public class Player extends Playable {
         return true;
     }
 
+    public Bucket getPathSearches() {
+        WorldPartition.assertOwner();
+        return pathSearches;
+    }
+
     @Override
     public Player asPlayer() {
         WorldPartition.assertOwner();
@@ -11252,6 +11259,7 @@ public class Player extends Playable {
     }
 
     private final Nevit nevitSystem = new Nevit(this);
+    private final Bucket pathSearches = PathSearchLimit.newBucket();
 
     public Nevit getNevitSystem() {
         WorldPartition.assertOwner();

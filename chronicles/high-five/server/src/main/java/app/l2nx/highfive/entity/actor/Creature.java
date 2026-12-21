@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.CreatureAI;
@@ -59,6 +60,7 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.holders.creature.InvulSkillHolder;
 import app.l2nx.highfive.entity.actor.holders.creature.TimeStamp;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
@@ -176,6 +178,7 @@ import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
+import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.LoggerFactory;
@@ -278,6 +281,7 @@ public abstract class Creature extends WorldObject {
     private int abnormalVisualEffectEvent;
 
     protected MoveData move;
+    private PathSearch lastPathSearch;
 
     private boolean cursorKeyMovement = false;
 
@@ -872,8 +876,8 @@ public abstract class Creature extends WorldObject {
             final WorldObject target =
                     ((intention == Intention.ATTACK) || (intention == Intention.FOLLOW)) ? this.target : null;
             if (target != null) {
-                if ((target != this) && !isOnGeodataPath(move)) {
-                    broadcastPacket(new MoveToPawn(this, target, getAI().getClientMovingToPawnOffset()));
+                if ((target != this) && !isOnGeodataPath(move) && (ai.getClientMovingToPawnOffset() > 0)) {
+                    broadcastPacket(new MoveToPawn(this, target, ai.getClientMovingToPawnOffset()));
                 } else {
                     broadcastPacket(new MoveToLocation(this));
                 }
@@ -2787,6 +2791,10 @@ public abstract class Creature extends WorldObject {
         return effectList.isAffectedBySkill(skillId);
     }
 
+    /** @param from where the creature stood */
+    @Builder(toBuilder = true)
+    private record PathSearch(GeoPoint from, GeoPoint goal, GeoPath path) {}
+
     public static class MoveData {
         /** Game time in milliseconds, as {@link #moveTimestamp}. */
         public long moveStartTime;
@@ -2807,6 +2815,21 @@ public abstract class Creature extends WorldObject {
         public int geoPathAccurateTy;
         public int geoPathGtx;
         public int geoPathGty;
+        public int geoPathTz;
+        public int wantedOffset;
+        /** The way ends before this target and not on the straight line to it. */
+        public boolean endsShort;
+
+        public int shortOfX;
+        public int shortOfY;
+        public int shortOfZ;
+
+        private void endShortOf(int x, int y, int z) {
+            endsShort = true;
+            shortOfX = x;
+            shortOfY = y;
+            shortOfZ = z;
+        }
 
         public int lastBroadcastTime;
     }
@@ -3333,6 +3356,128 @@ public abstract class Creature extends WorldObject {
         return 0;
     }
 
+    private boolean hasPendingTargetAction() {
+        final Intention intention = hasAI() ? getAI().getIntention() : null;
+        return (intention == Intention.ATTACK) || (intention == Intention.CAST);
+    }
+
+    /**
+     * Whether it stands where the last search found no place nearer to the target, or a closed door before the next one,
+     * and neither end has moved since. Asks for no search.
+     */
+    public boolean cannotGetNearerTo(int targetX, int targetY, int targetZ) {
+        WorldPartition.assertOwner();
+        final PathSearch known = lastPathSearch;
+        final GeoPoint goal = new GeoPoint(targetX, targetY, targetZ);
+        return (known != null)
+                && known.from().equals(place())
+                && known.goal().equals(goal)
+                && openTurns(known.path().turns(), goal).isEmpty();
+    }
+
+    /** Whether the way ends before the target it was asked for. */
+    public boolean isMoveEndingShort() {
+        WorldPartition.assertOwner();
+        return (move != null) && move.endsShort;
+    }
+
+    /**
+     * Whether the terrain leaves a way to the target; doors do not count, as the target may be one. The move that follows
+     * takes the path from memory. True without a search when the player's searches are used up.
+     */
+    public boolean canReach(WorldObject target) {
+        WorldPartition.assertOwner();
+        if (!Geo.pathfinding() || Geo.canMove(this, target)) {
+            return true;
+        }
+
+        final GeoPath path = searchPath(new GeoPoint(target.getX(), target.getY(), target.getZ()));
+        return (path == null) || path.complete();
+    }
+
+    /** One search from a place to a goal, however often it is asked for. {@code null} over the player's limit. */
+    private GeoPath searchPath(GeoPoint goal) {
+        final GeoPoint from = place();
+        final PathSearch known = lastPathSearch;
+        if ((known != null) && known.from().equals(from) && known.goal().equals(goal)) {
+            return known.path();
+        }
+        if (!maySearchPath()) {
+            return null;
+        }
+
+        final GeoPath path =
+                Geo.findPath(from.x(), from.y(), from.z(), goal.x(), goal.y(), goal.z(), getInstanceId(), isPlayer());
+        lastPathSearch = PathSearch.builder().from(from).goal(goal).path(path).build();
+        return path;
+    }
+
+    private GeoPoint place() {
+        return new GeoPoint(getX(), getY(), getZ());
+    }
+
+    /**
+     * Whether a new order wants the distance the move has. Not asked of a monster, which decides again every second, nor
+     * of a follower, who gets another random distance each time.
+     */
+    private boolean keepsDistance(MoveData current, int offset) {
+        return !isPlayable()
+                || (hasAI() && (getAI().getIntention() == Intention.FOLLOW))
+                || (current.wantedOffset == offset);
+    }
+
+    /**
+     * For a monster in pursuit: the turns before the first closed door or fence, as a search knows the terrain only. None
+     * when that leaves only a place no nearer than this one: the monster would walk to and fro.
+     */
+    private List<GeoPoint> openTurns(List<GeoPoint> turns, GeoPoint goal) {
+        if (getAI().getTarget() instanceof Door) {
+            return turns;
+        }
+
+        GeoPoint from = place();
+        for (int i = 0; i < turns.size(); i++) {
+            final GeoPoint next = turns.get(i);
+            if (Geo.obstructed(from, next, getInstanceId())) {
+                return (i > 0) && (distance(from, goal) < distance(place(), goal)) ? turns.subList(0, i) : List.of();
+            }
+            from = next;
+        }
+        return turns;
+    }
+
+    /** The way up to the first turn within {@code offset} of the goal, or to the point that far before it. */
+    private List<GeoPoint> endBefore(List<GeoPoint> turns, GeoPoint goal, int offset) {
+        int last = turns.size() - 1;
+        while ((last > 0) && (distance(turns.get(last - 1), goal) <= offset)) {
+            last--;
+        }
+
+        final List<GeoPoint> kept = new ArrayList<>(turns.subList(0, last + 1));
+        if (last == (turns.size() - 1)) {
+            final GeoPoint from = last == 0 ? place() : turns.get(last - 1);
+            final double part = Math.max(0, 1 - (offset / distance(from, goal)));
+            final int x = from.x() + (int) Math.round((goal.x() - from.x()) * part);
+            final int y = from.y() + (int) Math.round((goal.y() - from.y()) * part);
+            final int z = from.z() + (int) Math.round((goal.z() - from.z()) * part);
+            kept.set(last, new GeoPoint(x, y, Geo.height(x, y, z)));
+        }
+        return kept;
+    }
+
+    private static double distance(GeoPoint from, GeoPoint to) {
+        final double dx = to.x() - from.x();
+        final double dy = to.y() - from.y();
+        final double dz = to.z() - from.z();
+        return Math.sqrt((dx * dx) + (dy * dy) + (dz * dz));
+    }
+
+    /** A player's clicks and orders to his summon cannot make the loop search without end. */
+    private boolean maySearchPath() {
+        final Player player = isPlayable() ? asPlayer() : null;
+        return (player == null) || player.getPathSearches().tryConsume(1);
+    }
+
     /** Only sets up the move; sends no MoveToPawn/MoveToLocation packet. */
     public void moveToLocation(int xValue, int yValue, int zValue, int offsetValue) {
         WorldPartition.assertOwner();
@@ -3413,6 +3558,7 @@ public abstract class Creature extends WorldObject {
         }
 
         final MoveData move = new MoveData();
+        move.wantedOffset = offsetValue;
 
         final WorldRegion region = getWorldRegion();
         move.disregardingGeodata = (region == null) || !region.areNeighborsActive();
@@ -3428,11 +3574,24 @@ public abstract class Creature extends WorldObject {
                 int originalY = y;
                 final int originalZ = z;
                 final double originalDistance = distance;
-                final int gtx = (originalX - World.WORLD_X_MIN) >> 4;
-                final int gty = (originalY - World.WORLD_Y_MIN) >> 4;
+                final int gtx = (xValue - World.WORLD_X_MIN) >> 4;
+                final int gty = (yValue - World.WORLD_Y_MIN) >> 4;
                 final MoveData currentMove = this.move;
+                if ((currentMove != null)
+                        && currentMove.endsShort
+                        && (currentMove.shortOfX == xValue)
+                        && (currentMove.shortOfY == yValue)
+                        && (currentMove.shortOfZ == zValue)
+                        && keepsDistance(currentMove, offsetValue)) {
+                    Movement.register(this);
+                    return;
+                }
                 if ((currentMove != null) && isOnGeodataPath(currentMove)) {
-                    if ((gtx == currentMove.geoPathGtx) && (gty == currentMove.geoPathGty)) {
+                    if ((gtx == currentMove.geoPathGtx)
+                            && (gty == currentMove.geoPathGty)
+                            && (zValue == currentMove.geoPathTz)
+                            && keepsDistance(currentMove, offsetValue)) {
+                        Movement.register(this);
                         sendPacket(ActionFailed.STATIC_PACKET);
                         return;
                     }
@@ -3440,6 +3599,7 @@ public abstract class Creature extends WorldObject {
                     currentMove.onGeodataPathIndex = -1;
                 }
 
+                final boolean pursuit = isAttackable() && hasPendingTargetAction();
                 final boolean directMove = isPlayer() && hasAI() && (getAI().getIntention() == Intention.ATTACK);
 
                 final boolean isDestinationInWater =
@@ -3450,6 +3610,7 @@ public abstract class Creature extends WorldObject {
                                 && !isDestinationInWater
                                 && !(isPlayer() && (distance > 3000))
                                 && !(isMonster()
+                                        && !pursuit
                                         && (Math.abs(dz) > 100)
                                         && Geo.canSee(this, target)) // Monsters can move on ledges.
                                 && !(((curZ - z) > 300)
@@ -3469,56 +3630,60 @@ public abstract class Creature extends WorldObject {
                     distance = verticalMovementOnly ? (dz * dz) : Math.sqrt((dx * dx) + (dy * dy));
                 }
 
-                if (!directMove && ((originalDistance - distance) > 30) && !isControlBlocked() && !isInVehicle) {
-                    move.geoPath = Geo.findPath(
-                            curX, curY, curZ, originalX, originalY, originalZ, getInstanceId(), isPlayer());
-                    boolean found = move.geoPath.size() > 1;
-
-                    if (!found && isAttackable()) {
-                        int xMin = Math.min(curX, originalX);
-                        int xMax = Math.max(curX, originalX);
-                        int yMin = Math.min(curY, originalY);
-                        int yMax = Math.max(curY, originalY);
-                        final int maxDiff = Math.min(Math.max(xMax - xMin, yMax - yMin), 500);
-                        xMin -= maxDiff;
-                        xMax += maxDiff;
-                        yMin -= maxDiff;
-                        yMax += maxDiff;
-                        int destinationX = 0;
-                        int destinationY = 0;
-                        double shortDistance = Double.MAX_VALUE;
-                        double tempDistance;
-                        List<GeoPoint> tempPath;
-                        for (int sX = xMin; sX < xMax; sX += 500) {
-                            for (int sY = yMin; sY < yMax; sY += 500) {
-                                final double tdx = sX - originalX;
-                                final double tdy = sY - originalY;
-                                tempDistance = Math.sqrt((tdx * tdx) + (tdy * tdy));
-                                if (tempDistance < shortDistance) {
-                                    tempPath =
-                                            Geo.findPath(curX, curY, curZ, sX, sY, originalZ, getInstanceId(), false);
-                                    found = tempPath.size() > 1;
-                                    if (found) {
-                                        shortDistance = tempDistance;
-                                        move.geoPath = tempPath;
-                                        destinationX = sX;
-                                        destinationY = sY;
-                                    }
-                                }
+                // Short of the goal by less than 30 still counts for a monster that would stand there out of range.
+                final boolean blocked = !directMove
+                        && !isControlBlocked()
+                        && !isInVehicle
+                        && (((originalDistance - distance) > 30)
+                                || (pursuit && (distance < 1) && (originalDistance >= 1)));
+                if (blocked
+                        && pursuit
+                        && (Math.max(Math.abs(xValue - curX), Math.abs(yValue - curY)) > Geo.longestPath())) {
+                    // Too far for a search: as far as the straight way leads.
+                    move.endShortOf(xValue, yValue, zValue);
+                } else if (blocked) {
+                    // To the target itself: the point the offset leaves before it may be out of reach.
+                    final boolean toTarget = !isPlayer();
+                    final GeoPoint goal = toTarget
+                            ? new GeoPoint(xValue, yValue, zValue)
+                            : new GeoPoint(originalX, originalY, originalZ);
+                    final GeoPath searched = searchPath(goal);
+                    final GeoPath path = searched == null ? GeoPath.NONE : searched;
+                    List<GeoPoint> turns = path.turns();
+                    if (toTarget && path.complete()) {
+                        turns = endBefore(turns, goal, Math.max(offsetValue - 5, 0));
+                    }
+                    final int wanted = turns.size();
+                    if (pursuit) {
+                        turns = openTurns(turns, goal);
+                        if (turns.isEmpty()) {
+                            if (isMoving()) {
+                                stopMove(getLocation());
                             }
+                            return;
                         }
+                    }
 
-                        found = move.geoPath.size() > 1;
-                        if (found) {
-                            originalX = destinationX;
-                            originalY = destinationY;
+                    // A monster in pursuit goes as near as it can get and waits there; any other walk without a path
+                    // goes on to its end.
+                    final boolean whole = path.complete() && (turns.size() == wanted);
+                    final boolean found = pursuit || (whole && (toTarget || (turns.size() > 1)));
+                    if (found && toTarget) {
+                        originalX = turns.getLast().x();
+                        originalY = turns.getLast().y();
+                        if (!whole || (turns.size() < path.turns().size())) {
+                            move.endShortOf(xValue, yValue, zValue);
                         }
+                    }
+                    if (found || whole) {
+                        move.geoPath = turns;
                     }
 
                     if (found) {
                         move.onGeodataPathIndex = 0;
                         move.geoPathGtx = gtx;
                         move.geoPathGty = gty;
+                        move.geoPathTz = zValue;
                         move.geoPathAccurateTx = originalX;
                         move.geoPathAccurateTy = originalY;
                         x = move.geoPath.get(move.onGeodataPathIndex).x();
@@ -3562,8 +3727,7 @@ public abstract class Creature extends WorldObject {
 
             if ((distance < 1) && (Geo.pathfinding() || isPlayable())) {
                 // An attack or cast already in flight has to survive this, cancelling it is what strands melee.
-                final Intention intention = hasAI() ? getAI().getIntention() : null;
-                final boolean pendingTargetAction = (intention == Intention.ATTACK) || (intention == Intention.CAST);
+                final boolean pendingTargetAction = hasPendingTargetAction();
                 if (isSummon() && !pendingTargetAction) {
                     if (getAI().getFollowTarget() != asPlayer()) {
                         asSummon().setFollowStatus(false);
@@ -3632,6 +3796,12 @@ public abstract class Creature extends WorldObject {
         newMove.geoPath = move.geoPath;
         newMove.geoPathGtx = move.geoPathGtx;
         newMove.geoPathGty = move.geoPathGty;
+        newMove.geoPathTz = move.geoPathTz;
+        newMove.wantedOffset = move.wantedOffset;
+        newMove.endsShort = move.endsShort;
+        newMove.shortOfX = move.shortOfX;
+        newMove.shortOfY = move.shortOfY;
+        newMove.shortOfZ = move.shortOfZ;
         newMove.geoPathAccurateTx = move.geoPathAccurateTx;
         newMove.geoPathAccurateTy = move.geoPathAccurateTy;
         if (move.onGeodataPathIndex == (move.geoPath.size() - 2)) {
@@ -3642,6 +3812,15 @@ public abstract class Creature extends WorldObject {
             newMove.xDestination = move.geoPath.get(newMove.onGeodataPathIndex).x();
             newMove.yDestination = move.geoPath.get(newMove.onGeodataPathIndex).y();
             newMove.zDestination = move.geoPath.get(newMove.onGeodataPathIndex).z();
+        }
+
+        final GeoPoint next = new GeoPoint(newMove.xDestination, newMove.yDestination, newMove.zDestination);
+        if (isAttackable()
+                && hasPendingTargetAction()
+                && openTurns(List.of(next), next).isEmpty()) {
+            // A door closed on the way: the arrival decides again.
+            this.move = null;
+            return false;
         }
 
         final double ndx = newMove.xDestination - curX;

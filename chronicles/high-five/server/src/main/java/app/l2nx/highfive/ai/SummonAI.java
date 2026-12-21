@@ -62,7 +62,7 @@ public class SummonAI extends PlayableAI implements Runnable {
             return;
         }
 
-        if (Geo.pathfinding() && Geo.findPath(actor, creatureTarget, false).isEmpty()) {
+        if (!actor.canReach(creatureTarget)) {
             return;
         }
 
@@ -102,7 +102,7 @@ public class SummonAI extends PlayableAI implements Runnable {
             return;
         }
 
-        if (Geo.pathfinding() && Geo.findPath(actor, creatureTarget, false).isEmpty()) {
+        if (!actor.canReach(creatureTarget)) {
             clientActionFailed();
             return;
         }

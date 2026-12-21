@@ -11,6 +11,7 @@ import static app.l2nx.engine.geo.classic.fixture.TestTile.world;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.Obstacles;
 import app.l2nx.engine.geo.classic.fixture.InstanceObstacles;
@@ -269,12 +270,12 @@ class ClassicGeoEngineTest {
         void findPath_shouldLeadAroundAWall() throws IOException {
             final GeoEngine engine = engine(walled());
 
-            final List<GeoPoint> actual =
-                    engine.findPath(world(10), world(25), 0, world(30), world(25), 0, WORLD, true);
+            final GeoPath actual = engine.findPath(world(10), world(25), 0, world(30), world(25), 0, WORLD, true);
 
-            assertThat(actual).hasSizeGreaterThan(1).last().isEqualTo(new GeoPoint(world(30), world(25), 0));
+            assertThat(actual.complete()).isTrue();
+            assertThat(actual.turns()).hasSizeGreaterThan(1).last().isEqualTo(new GeoPoint(world(30), world(25), 0));
             GeoPoint from = new GeoPoint(world(10), world(25), 0);
-            for (GeoPoint to : actual) {
+            for (GeoPoint to : actual.turns()) {
                 assertThat(engine.canMove(from.x(), from.y(), from.z(), to.x(), to.y(), to.z(), WORLD))
                         .as("%s to %s", from, to)
                         .isTrue();
@@ -283,22 +284,73 @@ class ClassicGeoEngineTest {
         }
 
         @Test
-        void findPath_shouldBeEmpty_whenTheTargetIsWalledIn() throws IOException {
+        void findPath_shouldEndAtTheReachableCellNearestToTheTarget_whenTheTargetIsWalledIn() throws IOException {
             final GeoEngine engine = engine(new TestTile()
                     .cell(19, 10, new Layer(0, Direction.ALL & ~Direction.EAST))
                     .cell(21, 10, new Layer(0, Direction.ALL & ~Direction.WEST))
                     .cell(20, 9, new Layer(0, Direction.ALL & ~Direction.SOUTH))
                     .cell(20, 11, new Layer(0, Direction.ALL & ~Direction.NORTH)));
 
-            assertThat(engine.findPath(world(10), world(10), 0, world(20), world(10), 0, WORLD, true))
-                    .isEmpty();
+            final GeoPath actual = engine.findPath(world(10), world(10), 0, world(20), world(10), 0, WORLD, true);
+
+            assertThat(actual.complete()).isFalse();
+            assertThat(actual.turns()).last().isEqualTo(new GeoPoint(world(19), world(10), 0));
+        }
+
+        @Test
+        void findPath_shouldPreferTheTargetsFloor_toACellBelowIt() throws IOException {
+            final GeoEngine engine = engine(new TestTile()
+                    .cells(20, 5, 20, 15, new Layer(0, Direction.ALL), new Layer(800, 0))
+                    .cells(12, 10, 13, 10, new Layer(0, Direction.ALL), new Layer(800, 0)));
+
+            final GeoPath actual = engine.findPath(world(10), world(10), 0, world(20), world(10), 800, WORLD, true);
+
+            assertThat(actual.complete())
+                    .as("the cell under the target is not the target")
+                    .isFalse();
+        }
+
+        @Test
+        void findPath_shouldLeaveObstaclesToTheCaller() throws IOException {
+            final GeoEngine engine = engine(new TestTile(), new InstanceObstacles(-1, INSTANCE), SETTINGS);
+
+            assertThat(engine.findPath(world(10), world(10), 0, world(20), world(10), 0, INSTANCE, false)
+                            .complete())
+                    .isTrue();
+            assertThat(engine.obstructed(world(10), world(10), 0, world(20), world(10), 0, INSTANCE))
+                    .isTrue();
+            assertThat(engine.obstructed(world(10), world(10), 0, world(20), world(10), 0, WORLD))
+                    .isFalse();
+        }
+
+        @Test
+        void findPath_shouldSearchUpToTheLongestPath_andNotBeyond() throws IOException {
+            final GeoEngine engine = engine(new TestTile());
+            final int longest = engine.longestPath();
+
+            assertThat(engine.findPath(world(10), world(10), 0, world(10) + longest, world(10), 0, WORLD, false)
+                            .complete())
+                    .isTrue();
+            assertThat(engine.findPath(world(10), world(10), 0, world(11) + longest, world(10), 0, WORLD, false))
+                    .isEqualTo(GeoPath.NONE);
+        }
+
+        @Test
+        void findPath_shouldLeadNowhere_whenTheStartIsTheNearestReachableCell() throws IOException {
+            final GeoEngine engine = engine(new TestTile()
+                    .cells(20, 0, 20, 2047, new Layer(0, Direction.NORTH | Direction.SOUTH))
+                    .cells(19, 0, 19, 2047, new Layer(0, Direction.ALL & ~Direction.EAST)));
+
+            assertThat(engine.findPath(world(19), world(100), 0, world(25), world(100), 0, WORLD, true))
+                    .isEqualTo(GeoPath.NONE);
         }
 
         @Test
         void findPath_shouldEndAtTheTarget_whenTheStartIsInItsCell() throws IOException {
             final GeoEngine engine = engine(new TestTile());
 
-            assertThat(engine.findPath(world(10) - 2, world(10), 0, world(10) + 2, world(10), 0, WORLD, true))
+            assertThat(engine.findPath(world(10) - 2, world(10), 0, world(10) + 2, world(10), 0, WORLD, true)
+                            .turns())
                     .containsExactly(new GeoPoint(world(10), world(10), 0));
         }
     }

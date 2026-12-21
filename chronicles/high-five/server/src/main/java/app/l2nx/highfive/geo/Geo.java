@@ -5,12 +5,12 @@
 package app.l2nx.highfive.geo;
 
 import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.interfaces.ILocational;
-import java.util.List;
 
 /**
  * A question asked for an object is asked in its instance.
@@ -97,7 +97,7 @@ public final class Geo {
         return new Location(reached.x(), reached.y(), reached.z());
     }
 
-    public static List<GeoPoint> findPath(WorldObject from, ILocational target, boolean playable) {
+    public static GeoPath findPath(WorldObject from, ILocational target, boolean playable) {
         return findPath(
                 from.getX(),
                 from.getY(),
@@ -109,9 +109,19 @@ public final class Geo {
                 playable);
     }
 
-    public static List<GeoPoint> findPath(
+    public static GeoPath findPath(
             int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
         return engine().findPath(x, y, z, targetX, targetY, targetZ, instanceId, playable);
+    }
+
+    /** Whether a closed door or a fence stands between two turns of a path. */
+    public static boolean obstructed(GeoPoint from, GeoPoint to, int instanceId) {
+        return engine().obstructed(from.x(), from.y(), from.z(), to.x(), to.y(), to.z(), instanceId);
+    }
+
+    /** Beyond this distance on either axis a path search is not even tried. */
+    public static int longestPath() {
+        return engine().longestPath();
     }
 
     private static GeoEngine engine() {

@@ -23,6 +23,7 @@
  */
 package app.l2nx.engine.geo.classic;
 
+import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import java.util.ArrayList;
@@ -51,33 +52,32 @@ final class PathFinder {
         buffers = new NodeBuffer[bufferSizes.length];
     }
 
-    List<GeoPoint> findPath(
-            int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
+    GeoPath findPath(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
         final int geoX = Geodata.toGeoX(x);
         final int geoY = Geodata.toGeoY(y);
         final int targetGeoX = Geodata.toGeoX(targetX);
         final int targetGeoY = Geodata.toGeoY(targetY);
         if (!geodata.covers(geoX, geoY) || !geodata.covers(targetGeoX, targetGeoY)) {
-            return List.of();
+            return GeoPath.NONE;
         }
 
         final int distance = Math.max(Math.abs(geoX - targetGeoX), Math.abs(geoY - targetGeoY));
         final NodeBuffer buffer = buffer(SEARCH_MARGIN + (2 * distance));
         if (buffer == null) {
-            return List.of();
+            return GeoPath.NONE;
         }
 
-        final List<GeoPoint> path = buffer.findPath(
+        final GeoPath path = buffer.findPath(
                 geoX,
                 geoY,
                 geodata.nearestZ(geoX, geoY, z),
                 targetGeoX,
                 targetGeoY,
                 geodata.nearestZ(targetGeoX, targetGeoY, targetZ));
-        if ((path.size() < 3) || (settings.maxPostfilterPasses() <= 0)) {
+        if ((path.turns().size() < 3) || (settings.maxPostfilterPasses() <= 0)) {
             return path;
         }
-        return straighten(path, new GeoPoint(x, y, z), instanceId, playable);
+        return new GeoPath(straighten(path.turns(), new GeoPoint(x, y, z), instanceId, playable), path.complete());
     }
 
     private List<GeoPoint> straighten(List<GeoPoint> found, GeoPoint start, int instanceId, boolean playable) {
@@ -104,6 +104,11 @@ final class PathFinder {
         } while (playable && changed && (path.size() > 2) && (pass < settings.maxPostfilterPasses()));
 
         return path;
+    }
+
+    /** In cells: no buffer holds a longer way. */
+    int longestDistance() {
+        return bufferSizes.length == 0 ? 0 : (bufferSizes[bufferSizes.length - 1] - SEARCH_MARGIN) / 2;
     }
 
     private NodeBuffer buffer(int size) {

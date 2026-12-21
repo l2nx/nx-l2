@@ -370,6 +370,36 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
 - **Pathfinding is a capability of the engine,** not a setting callers read: an engine without geodata has none, and
   loading no longer rewrites the configuration. The engine takes its settings at server start and keeps them:
   `//reload config` does not change a running engine.
+- **A path search answers for an unreachable target too:** the walk to the reachable place nearest to it, by distance in
+  all three axes and then by the shorter walk, and says that it ends short (`GeoPath.complete`). A monster in pursuit
+  (an attackable whose intention is attack or cast) uses it so; the first row that fits decides:
+
+  | The way to the target                                                  | Where it walks                                                          | When it decides again                            |
+  | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
+  | In water, or in flight                                                 | Straight, without geodata                                               | With every move order                            |
+  | Open up to the wanted distance                                         | Straight; a target it sees is followed by the client (`MoveToPawn`)     | With every move order                            |
+  | Farther than `GeoEngine.longestPath` on one axis                       | As far as the straight way is open                                      | On arrival, or when the target moved             |
+  | A path to the target                                                   | Along it, to the first turn within the wanted distance or to the point that far before the target | When the target leaves its cell or its height |
+  | A path that a closed door or a fence crosses, or no path but a nearer place | To the turn before the door if that is nearer, or to that place   | On arrival, or when the target moved             |
+  | Nowhere nearer from here                                               | It stands. A cast ends, an attack stays until its timeout, which every hit it takes renews | When either of them moved, or the door opened |
+
+  - Open means that the straight way ends less than 30 units short, unless the monster would have to stand there out of
+    range. It counts terrain only: a monster in pursuit does not climb straight to a target it sees above or below.
+  - On a path the client gets the place of each turn (`MoveToLocation`), never the target.
+  - The search goes to the target itself: the point the wanted distance leaves before it can lie on a crate or in a ditch
+    while the target can be reached. Without line of sight the wanted distance is 0.
+  - A creature remembers its last search, so one place and one goal are searched once. The search knows no doors: a
+    monster in pursuit asks about them at every order and every turn, unless its target is a door. It does not look for
+    another way around a closed one. Other walks do not ask.
+  - Any other walk without a path (home, a route, a script) goes straight to its end, so nothing waits for it forever.
+  - It replaces a grid of searches every 500 units around the target. Measured on all 207 tiles, 2,554 pursuits without a
+    path: 13.6 searches a pursuit on average and up to 37 became one; the longest took 165 ms of the world loop and takes
+    19 ms now; the distance left to the target fell from 1,228 to 741 units on average.
+  - In 2% of the pursuits the monster stops farther away than with the grid, by 170 units in the median: the grid found
+    a detour outside the area of one search. Accepted. A search expands at most 7,000 nodes; 14,000 and 28,000 leave the
+    same 2% and take longer.
+  - Searches a player causes, his summon's included, are limited in number. Over the limit he walks straight as far as he
+    can.
 - **The default implementation is classic L2J geodata:** `Geodata` holds the cells of the `.l2j` files,
   `ClassicGeoEngine` answers the queries over it. Geodata files are downloaded separately, as with Mobius. Without a
   file every direction is open and the height is the one asked for.
