@@ -45,6 +45,10 @@ public class RequestTutorialPassCmdToServer extends ClientPacket {
             return;
         }
 
+        if (!getClient().getFloodProtectors().canUseServerBypass() || !player.isTutorialAction(bypass)) {
+            return;
+        }
+
         final IBypassHandler handler = BypassHandler.getInstance().getHandler(bypass);
         if (handler != null) {
             handler.onCommand(bypass, player, null);

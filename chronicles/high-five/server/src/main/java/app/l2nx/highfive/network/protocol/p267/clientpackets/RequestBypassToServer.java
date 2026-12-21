@@ -57,7 +57,7 @@ public class RequestBypassToServer extends ClientPacket {
     private static final int LOGGED_COMMAND_LENGTH = 100;
 
     private static final String[] possibleNonHtmlCommands = {
-        "item_", "_match", "_diary", "_olympiad?command", "manor_menu_select", "report"
+        "_match", "_diary", "_olympiad?command", "manor_menu_select", "report"
     };
 
     // S

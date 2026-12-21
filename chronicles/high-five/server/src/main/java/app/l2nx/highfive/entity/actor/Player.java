@@ -9881,6 +9881,12 @@ public class Player extends Playable {
         return false;
     }
 
+    /** Only the tutorial window: an action of an NPC dialog must not lose its range check on the tutorial's route. */
+    public boolean isTutorialAction(String action) {
+        WorldPartition.assertOwner();
+        return validateHtmlAction(htmlActionCaches[HtmlActionScope.TUTORIAL_HTML.ordinal()], action);
+    }
+
     /** @return -1 if the action was not sent in an html packet, 0 if not bound to an NPC (no range check), else the NPC object id */
     public int validateHtmlAction(String action) {
         WorldPartition.assertOwner();

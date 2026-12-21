@@ -42,8 +42,18 @@ public class RequestTutorialLinkHtml extends ClientPacket {
             return;
         }
 
+        if (!getClient().getFloodProtectors().canUseServerBypass()) {
+            return;
+        }
+
+        // The window's own button, on no page.
         if (bypass.equalsIgnoreCase("close")) {
             player.closeTutorialHtml();
+            return;
+        }
+
+        if (!player.isTutorialAction("link " + bypass)) {
+            return;
         }
 
         final IBypassHandler handler = BypassHandler.getInstance().getHandler(bypass);
