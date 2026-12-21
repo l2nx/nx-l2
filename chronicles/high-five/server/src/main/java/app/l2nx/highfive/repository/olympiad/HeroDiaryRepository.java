@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -31,8 +32,9 @@ public class HeroDiaryRepository {
         ORDER BY recorded_at, id\
         """;
     private static final String INSERT = """
-        INSERT INTO hero_diary_entries (character_id, recorded_at, action, npc_id, castle_id)
-        VALUES (?, ?, ?, ?, ?)\
+        INSERT INTO hero_diary_entries (id, character_id, recorded_at, action, npc_id, castle_id)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO NOTHING\
         """;
 
     private final JdbcClient jdbcClient;
@@ -52,12 +54,14 @@ public class HeroDiaryRepository {
     }
 
     /**
+     * @param entryId the entry's own id: the same entry written again stays one row
      * @param action one of the {@code Hero.ACTION_*} constants
      * @param param the raid boss npc id or the castle id, by action; ignored for a gained hero status
      */
-    public void insert(int objectId, Instant recordedAt, int action, int param) {
+    public void insert(UUID entryId, int objectId, Instant recordedAt, int action, int param) {
         jdbcClient
                 .sql(INSERT)
+                .param(entryId)
                 .param(References.required(registry, objectId))
                 .param(JdbcTimes.utc(recordedAt))
                 .param(actionName(action))

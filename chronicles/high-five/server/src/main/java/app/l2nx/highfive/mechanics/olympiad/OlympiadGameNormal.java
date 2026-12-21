@@ -25,6 +25,7 @@ package app.l2nx.highfive.mechanics.olympiad;
 
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
@@ -827,6 +828,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
             Participant one, Participant two, int winner, long startTime, long fightTime, CompetitionType type) {
         Olympiad.getInstance()
                 .saveFight(OlympiadFight.builder()
+                        .id(EntityIds.next())
                         .firstObjectId(one.getObjectId())
                         .secondObjectId(two.getObjectId())
                         .firstClassId(one.getBaseClass())

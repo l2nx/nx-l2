@@ -467,7 +467,7 @@ public class MonsterRaceManager {
         log.info("MonsterRace: loaded {} records, currently on race #{}", history.size(), raceNumber);
     }
 
-    /** Results are only added: the write runs off the loop and a failure is logged. */
+    /** Results are only added: the write runs off the loop and is tried again until it commits, keyed by the race. */
     protected void saveHistory(HistoryInfo history) {
         final MonsterRaceResult result = MonsterRaceResult.builder()
                 .raceId(history.getRaceId())
@@ -475,7 +475,8 @@ public class MonsterRaceManager {
                 .second(history.getSecond())
                 .oddRate(history.getOddRate())
                 .build();
-        queries.run(
+        queries.runUntilCommitted(
+                "Monster race result " + result.raceId(),
                 () -> {
                     monsterRaceRepository.saveResult(result);
                     return result;

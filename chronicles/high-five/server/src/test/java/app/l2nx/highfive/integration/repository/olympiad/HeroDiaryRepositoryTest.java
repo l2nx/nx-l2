@@ -6,6 +6,7 @@ package app.l2nx.highfive.integration.repository.olympiad;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.olympiad.HeroDiaryRepository;
 import app.l2nx.highfive.repository.olympiad.model.HeroDiaryEntry;
@@ -27,7 +28,7 @@ class HeroDiaryRepositoryTest extends RepositoryTest {
                 int action, int param, String expectedAction, Integer expectedNpcId, Integer expectedCastleId) {
             final UUID character = insertCharacter();
 
-            repository.insert(registry.handleOf(character), NOW, action, param);
+            repository.insert(EntityIds.next(), registry.handleOf(character), NOW, action, param);
 
             assertThat(JDBC.sql("""
                 SELECT action, npc_id, castle_id FROM hero_diary_entries WHERE character_id = ?\
@@ -44,15 +45,29 @@ class HeroDiaryRepositoryTest extends RepositoryTest {
     }
 
     @Nested
+    class InsertAgain {
+        @Test
+        void insert_shouldLeaveOneRow_whenTheSameEntryIsWrittenAgain() {
+            final UUID character = insertCharacter();
+            final UUID entryId = EntityIds.next();
+
+            repository.insert(entryId, registry.handleOf(character), NOW, 2, 0);
+            repository.insert(entryId, registry.handleOf(character), NOW, 2, 0);
+
+            assertThat(repository.findByCharacter(registry.handleOf(character))).hasSize(1);
+        }
+    }
+
+    @Nested
     class FindByCharacter {
         @Test
         void findByCharacter_shouldReturnEntriesOldestFirstWithLegacyParams_whenStored() {
             final int hero = registry.handleOf(insertCharacter());
             final Instant first = NOW.minusSeconds(60);
             final Instant second = NOW;
-            repository.insert(hero, second, 3, 7);
-            repository.insert(hero, first, 2, 0);
-            repository.insert(registry.handleOf(insertCharacter()), first, 1, 25001);
+            repository.insert(EntityIds.next(), hero, second, 3, 7);
+            repository.insert(EntityIds.next(), hero, first, 2, 0);
+            repository.insert(EntityIds.next(), registry.handleOf(insertCharacter()), first, 1, 25001);
 
             assertThat(repository.findByCharacter(hero))
                     .containsExactly(

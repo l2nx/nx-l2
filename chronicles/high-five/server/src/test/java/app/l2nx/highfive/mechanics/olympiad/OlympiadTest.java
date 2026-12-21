@@ -7,10 +7,12 @@ package app.l2nx.highfive.mechanics.olympiad;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.OlympiadConfig;
@@ -23,18 +25,23 @@ import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleSnapshotRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadStatusRepository;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadNoble;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadNobleSnapshot;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadPeriod;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadStatus;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,8 +49,11 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
 
@@ -62,13 +72,17 @@ class OlympiadTest {
     private final OlympiadNobleSnapshotRepository snapshots = mock(OlympiadNobleSnapshotRepository.class);
     private final IdManager ids = mock(IdManager.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
+    private final OlympiadFightRepository fights = mock(OlympiadFightRepository.class);
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
+    // Retries of a failed write, as the scheduler would run them after their pause.
+    private final List<Runnable> retries = new ArrayList<>();
     private final Olympiad olympiad = new Olympiad(
             statuses,
             nobles,
             snapshots,
-            mock(OlympiadFightRepository.class),
+            fights,
             mock(CharacterVariableRepository.class),
-            new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)),
+            new BackgroundQueries(Runnable::run, scheduler),
             mock(JdbcAggregateOperations.class));
 
     private boolean olympiadEnabled;
@@ -128,6 +142,49 @@ class OlympiadTest {
         addNoble(3, DUELIST, 60, 10, 1);
         addNoble(4, DUELIST, 100, MIN_MATCHES - 1, 4);
         addNoble(5, OTHER_CLASS, 90, 20, 9);
+    }
+
+    @Nested
+    class SaveFight {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("failures")
+        void saveFight_shouldWriteTheFightAgainUnderItsId_unlessTheDatabaseRefusedIt(
+                RuntimeException failure, int expectedWrites) {
+            when(scheduler.getClock()).thenReturn(Clock.systemUTC());
+            when(scheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(call -> {
+                retries.add(call.getArgument(0));
+                return null;
+            });
+            final List<OlympiadFight> written = new ArrayList<>();
+            doAnswer(call -> {
+                        written.add(call.getArgument(0));
+                        if (written.size() == 1) {
+                            throw failure;
+                        }
+                        return null;
+                    })
+                    .when(fights)
+                    .insert(any());
+            final OlympiadFight fight = OlympiadFight.builder()
+                    .id(EntityIds.next())
+                    .firstObjectId(1)
+                    .secondObjectId(2)
+                    .startedAt(Instant.EPOCH)
+                    .build();
+
+            WorldLoopExtension.runInPass(() -> olympiad.saveFight(fight));
+            while (!retries.isEmpty()) {
+                retries.removeFirst().run();
+            }
+
+            assertThat(written).hasSize(expectedWrites).containsOnly(fight);
+        }
+
+        static Stream<Arguments> failures() {
+            return Stream.of(
+                    Arguments.of(Named.of("a failed write", new IllegalStateException("database down")), 2),
+                    Arguments.of(Named.of("a refused write", new DataIntegrityViolationException("refused")), 1));
+        }
     }
 
     @Nested

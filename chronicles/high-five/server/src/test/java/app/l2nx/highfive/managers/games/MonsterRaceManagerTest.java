@@ -6,8 +6,10 @@ package app.l2nx.highfive.managers.games;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,9 +20,13 @@ import app.l2nx.highfive.repository.minigame.MonsterRaceBetRepository;
 import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
 import app.l2nx.highfive.repository.minigame.model.MonsterRaceBet;
 import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,7 +34,10 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
 
@@ -39,11 +48,9 @@ class MonsterRaceManagerTest {
     private final MonsterRaceRepository races = mock(MonsterRaceRepository.class);
     private final MonsterRaceBetRepository bets = mock(MonsterRaceBetRepository.class);
     private final List<Runnable> offLoop = new ArrayList<>();
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
     private final MonsterRaceManager manager = new MonsterRaceManager(
-            races,
-            bets,
-            new BackgroundQueries(offLoop::add, mock(TaskScheduler.class)),
-            mock(JdbcAggregateOperations.class));
+            races, bets, new BackgroundQueries(offLoop::add, scheduler), mock(JdbcAggregateOperations.class));
 
     @Nested
     class LoadBets {
@@ -92,6 +99,32 @@ class MonsterRaceManagerTest {
             offLoop.forEach(Runnable::run);
 
             verify(races).saveResult(new MonsterRaceResult(4, 2, 5, 1.5));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("failures")
+        void saveHistory_shouldWriteTheResultAgain_unlessTheDatabaseRefusedIt(
+                RuntimeException failure, int expectedWrites) {
+            // A retry runs as soon as it is scheduled.
+            when(scheduler.getClock()).thenReturn(Clock.systemUTC());
+            when(scheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(call -> {
+                offLoop.add(call.getArgument(0));
+                return null;
+            });
+            doThrow(failure).doNothing().when(races).saveResult(any());
+
+            WorldLoopExtension.runInPass(() -> manager.saveHistory(new HistoryInfo(4, 2, 5, 1.5)));
+            while (!offLoop.isEmpty()) {
+                offLoop.removeFirst().run();
+            }
+
+            verify(races, times(expectedWrites)).saveResult(new MonsterRaceResult(4, 2, 5, 1.5));
+        }
+
+        static Stream<Arguments> failures() {
+            return Stream.of(
+                    Arguments.of(Named.of("a failed write", new IllegalStateException("database down")), 2),
+                    Arguments.of(Named.of("a refused write", new DataIntegrityViolationException("refused")), 1));
         }
     }
 

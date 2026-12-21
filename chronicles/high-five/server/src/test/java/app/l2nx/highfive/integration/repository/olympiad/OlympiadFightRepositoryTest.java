@@ -6,6 +6,7 @@ package app.l2nx.highfive.integration.repository.olympiad;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
@@ -19,6 +20,7 @@ class OlympiadFightRepositoryTest extends RepositoryTest {
 
     private OlympiadFight fight(UUID first, UUID second, int winner, Instant startedAt) {
         return OlympiadFight.builder()
+                .id(EntityIds.next())
                 .firstObjectId(registry.handleOf(first))
                 .secondObjectId(registry.handleOf(second))
                 .firstClassId(88)
@@ -44,6 +46,21 @@ class OlympiadFightRepositoryTest extends RepositoryTest {
                 FROM olympiad_fights
                 WHERE first_character_id = ? AND winner IS NULL\
                 """).param(first).query(UUID.class).single()).isEqualTo(second);
+        }
+    }
+
+    @Nested
+    class InsertAgain {
+        @Test
+        void insert_shouldLeaveOneRow_whenTheSameFightIsWrittenAgain() {
+            final UUID first = insertCharacter();
+            final OlympiadFight fight = fight(first, insertCharacter(), 1, NOW.minusSeconds(60));
+
+            repository.insert(fight);
+            repository.insert(fight);
+
+            assertThat(repository.findByCharacterStartedBefore(registry.handleOf(first), NOW))
+                    .containsExactly(fight);
         }
     }
 

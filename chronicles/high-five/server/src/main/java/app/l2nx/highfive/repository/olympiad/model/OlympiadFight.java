@@ -5,6 +5,7 @@
 package app.l2nx.highfive.repository.olympiad.model;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Builder;
 
 /**
@@ -12,6 +13,7 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record OlympiadFight(
+        UUID id,
         int firstObjectId,
         int secondObjectId,
         int firstClassId,

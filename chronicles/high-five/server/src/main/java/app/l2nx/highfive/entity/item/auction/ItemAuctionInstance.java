@@ -471,10 +471,7 @@ public class ItemAuctionInstance {
         this.stateTask = future;
     }
 
-    /**
-     * Stores a new next auction; its id comes from the database, so it becomes the next auction once its row is stored,
-     * and the check runs again a minute after a failed insert.
-     */
+    /** Stores a new next auction; its id comes from the database, so it becomes the next auction once its row is stored. */
     private void createAuction(long after) {
         if (creating) {
             return;
@@ -497,14 +494,6 @@ public class ItemAuctionInstance {
                             creating = false;
                             nextAuction = new ItemAuction(auctionId, instanceId, startingTime, endingTime, auctionItem);
                             scheduleState();
-                        },
-                        () -> {
-                            creating = false;
-                            WorldPartition.loop()
-                                    .schedule(
-                                            this::checkAndSetCurrentAndNextAuction,
-                                            START_TIME_SPACE,
-                                            TimeUnit.MILLISECONDS);
                         });
     }
 

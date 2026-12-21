@@ -20,12 +20,13 @@ import org.springframework.stereotype.Repository;
 public class OlympiadFightRepository {
     private static final String INSERT = """
         INSERT INTO olympiad_fights (
-            first_character_id, second_character_id, first_class_id, second_class_id, winner, started_at,
+            id, first_character_id, second_character_id, first_class_id, second_class_id, winner, started_at,
             duration_ms, classed)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)\
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO NOTHING\
         """;
     private static final String SELECT_BY_CHARACTER_BEFORE = """
-        SELECT first_character_id, second_character_id, first_class_id, second_class_id, winner, started_at,
+        SELECT id, first_character_id, second_character_id, first_class_id, second_class_id, winner, started_at,
                duration_ms, classed
         FROM olympiad_fights
         WHERE (first_character_id = ? OR second_character_id = ?) AND started_at < ?
@@ -38,6 +39,7 @@ public class OlympiadFightRepository {
     public void insert(OlympiadFight fight) {
         jdbcClient
                 .sql(INSERT)
+                .param(fight.id())
                 .param(References.required(registry, fight.firstObjectId()))
                 .param(References.required(registry, fight.secondObjectId()))
                 .param(fight.firstClassId())
@@ -60,6 +62,7 @@ public class OlympiadFightRepository {
                         .param(id)
                         .param(JdbcTimes.utc(before))
                         .query((rs, rowNum) -> OlympiadFight.builder()
+                                .id(rs.getObject("id", UUID.class))
                                 .firstObjectId(registry.handleOf(rs.getObject("first_character_id", UUID.class)))
                                 .secondObjectId(registry.handleOf(rs.getObject("second_character_id", UUID.class)))
                                 .firstClassId(rs.getInt("first_class_id"))

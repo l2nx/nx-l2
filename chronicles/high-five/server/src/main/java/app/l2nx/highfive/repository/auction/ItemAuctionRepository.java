@@ -30,10 +30,18 @@ public class ItemAuctionRepository {
         WHERE npc_id = ?
         ORDER BY id\
         """;
+    // The insert's own row is not visible to the second select in the same statement, so a new row comes from the
+    // first.
     private static final String INSERT_AUCTION = """
-        INSERT INTO item_auctions (npc_id, auction_item_id, starts_at, ends_at, state)
-        VALUES (?, ?, ?, ?, ?)
-        RETURNING id\
+        WITH inserted AS (
+            INSERT INTO item_auctions (npc_id, auction_item_id, starts_at, ends_at, state)
+            VALUES (:npc, :item, :startsAt, :endsAt, :state)
+            ON CONFLICT (npc_id, starts_at) DO NOTHING
+            RETURNING id
+        )
+        SELECT id FROM inserted
+        UNION ALL
+        SELECT id FROM item_auctions WHERE npc_id = :npc AND starts_at = :startsAt\
         """;
     // The id was assigned by create; a row the database lost is written back under it.
     private static final String UPSERT_AUCTION = """
@@ -83,17 +91,21 @@ public class ItemAuctionRepository {
                 .list();
     }
 
-    /** The {@code auctionId} of the argument is not read; the database assigns the returned id. */
+    /**
+     * The {@code auctionId} of the argument is not read; the database assigns the returned id. An auctioneer starts one
+     * auction at a time, so the same auction created again returns the stored row's id.
+     */
     public int create(ItemAuctionRow auction) {
         return jdbcClient
                 .sql(INSERT_AUCTION)
-                .param(auction.instanceId())
-                .param(auction.auctionItemId())
-                .param(JdbcTimes.utc(auction.startingTime()))
-                .param(JdbcTimes.utc(auction.endingTime()))
-                .param(auction.state().name())
+                .param("npc", auction.instanceId())
+                .param("item", auction.auctionItemId())
+                .param("startsAt", JdbcTimes.utc(auction.startingTime()))
+                .param("endsAt", JdbcTimes.utc(auction.endingTime()))
+                .param("state", auction.state().name())
                 .query(Integer.class)
-                .single();
+                .list()
+                .getFirst();
     }
 
     public void save(ItemAuctionRow auction) {

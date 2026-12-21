@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -201,6 +202,23 @@ class ItemManagerTest {
 
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
             verify(persistence).applyToCharacter(eq(registry.handleOf(ownerId)), any(), any());
+        }
+
+        @Test
+        void destroyItemsOfTemplates_shouldDeleteAgainOnALoopTimer_keepingTheOwnersBusyThen() {
+            doThrow(new IllegalStateException("database down"))
+                    .doNothing()
+                    .when(items)
+                    .deleteByItemIdExcept(anyInt(), anyCollection(), anyCollection());
+            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
+            runOffLoop();
+            WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().startLoading(ownerId));
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            runOffLoop();
+
+            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of());
+            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
         }
 
         @Test

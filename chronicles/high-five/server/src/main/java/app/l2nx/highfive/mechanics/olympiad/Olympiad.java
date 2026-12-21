@@ -891,10 +891,11 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         nobleRanks.remove(handle);
     }
 
-    /** Fights are only added: the write runs off the loop and a failure is logged. */
+    /** Fights are only added: the write runs off the loop and is tried again until it commits, keyed by the fight's id. */
     public void saveFight(OlympiadFight fight) {
         WorldPartition.assertOwner();
-        queries.run(
+        queries.runUntilCommitted(
+                "Olympiad fight " + fight.id(),
                 () -> {
                     fightRepository.insert(fight);
                     return fight;

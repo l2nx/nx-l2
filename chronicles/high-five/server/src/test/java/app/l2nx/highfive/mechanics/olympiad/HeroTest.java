@@ -8,6 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -32,20 +36,30 @@ import app.l2nx.highfive.repository.olympiad.HeroRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.model.HeroRow;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
 
@@ -65,6 +79,9 @@ class HeroTest {
     private final IdManager ids = mock(IdManager.class);
     private final WorldMail worldMail = mock(WorldMail.class);
     private final List<Runnable> offLoop = new ArrayList<>();
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
+    // Retries of a failed write, as the scheduler would run them after their pause.
+    private final List<Runnable> retries = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     private boolean olympiadEnabled;
@@ -78,12 +95,17 @@ class HeroTest {
         bind(CharInfoTable.class, CharInfoTable::getInstance, mock(CharInfoTable.class));
         bind(IdManager.class, IdManager::getInstance, ids);
         when(ids.findId(CHARACTER_ID)).thenReturn(Optional.of(UUID.randomUUID()));
+        when(scheduler.getClock()).thenReturn(Clock.systemUTC());
+        when(scheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(call -> {
+            retries.add(call.getArgument(0));
+            return null;
+        });
         hero = new Hero(
                 heroRows,
                 diary,
                 mock(OlympiadFightRepository.class),
                 items,
-                new BackgroundQueries(offLoop::add, mock(TaskScheduler.class)),
+                new BackgroundQueries(offLoop::add, scheduler),
                 worldMail,
                 mock(JdbcAggregateOperations.class));
     }
@@ -92,6 +114,16 @@ class HeroTest {
     void restore() {
         bridges.forEach(MockedStatic::close);
         OlympiadConfig.OLYMPIAD_ENABLED = olympiadEnabled;
+    }
+
+    private void runOffLoopAndRetries() {
+        while (!offLoop.isEmpty() || !retries.isEmpty()) {
+            final List<Runnable> queued = new ArrayList<>(offLoop);
+            queued.addAll(retries);
+            offLoop.clear();
+            retries.clear();
+            queued.forEach(Runnable::run);
+        }
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -154,6 +186,60 @@ class HeroTest {
             offLoop.forEach(Runnable::run);
 
             verify(items).deleteExceptStaff(anyCollection(), anyCollection());
+        }
+
+        @Test
+        void computeNewHeroes_shouldPurgeAgainOnALoopTimer_keepingTheOwnersBusyThen() {
+            final UUID loading = UUID.randomUUID();
+            doThrow(new IllegalStateException("database down"))
+                    .doNothing()
+                    .when(items)
+                    .deleteExceptStaff(anyCollection(), anyCollection());
+            WorldLoopExtension.runInPass(() -> hero.computeNewHeroes(List.of()));
+            offLoop.forEach(Runnable::run);
+            offLoop.clear();
+            WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().startLoading(loading));
+
+            try {
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                offLoop.forEach(Runnable::run);
+
+                verify(items).deleteExceptStaff(anyCollection(), eq(Set.of()));
+                verify(items).deleteExceptStaff(anyCollection(), eq(Set.of(loading)));
+            } finally {
+                WorldLoopExtension.runInPass(
+                        () -> WorldPartition.loadedCharacters().loadEnded(loading));
+            }
+        }
+    }
+
+    @Nested
+    class SetDiaryData {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("failures")
+        void setDiaryData_shouldWriteTheEntryAgainUnderItsId_unlessTheDatabaseRefusedIt(
+                RuntimeException failure, int expectedWrites) {
+            final List<UUID> written = new ArrayList<>();
+            doAnswer(call -> {
+                        written.add(call.getArgument(0));
+                        if (written.size() == 1) {
+                            throw failure;
+                        }
+                        return null;
+                    })
+                    .when(diary)
+                    .insert(any(), anyInt(), any(), anyInt(), anyInt());
+
+            WorldLoopExtension.runInPass(() -> hero.setDiaryData(CHARACTER_ID, Hero.ACTION_RAID_KILLED, 25001));
+            runOffLoopAndRetries();
+
+            assertThat(written).hasSize(expectedWrites).containsOnly(written.getFirst());
+        }
+
+        static Stream<Arguments> failures() {
+            return Stream.of(
+                    Arguments.of(Named.of("a failed write", new IllegalStateException("database down")), 2),
+                    Arguments.of(Named.of("a refused write", new DataIntegrityViolationException("refused")), 1));
         }
     }
 

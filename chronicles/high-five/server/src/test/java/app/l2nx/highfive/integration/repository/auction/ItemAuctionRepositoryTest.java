@@ -35,6 +35,17 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
         }
 
         @Test
+        void create_shouldReturnTheSameId_whenTheSameAuctionIsCreatedAgain() {
+            final int npc = NPC_IDS.incrementAndGet();
+            final int first = repository.create(auction(npc));
+
+            final int again = repository.create(auction(npc));
+
+            assertThat(again).isEqualTo(first);
+            assertThat(repository.findByInstance(npc)).hasSize(1);
+        }
+
+        @Test
         void create_shouldNeverReuseId_whenPreviousDeleted() {
             final int first = repository.create(auction(NPC_IDS.incrementAndGet()));
             repository.delete(first);
@@ -49,7 +60,10 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
         void findByInstance_shouldReturnTheAuctionsOfTheNpcInIdOrder() {
             final int npc = NPC_IDS.incrementAndGet();
             final int first = repository.create(auction(npc));
-            final int second = repository.create(auction(npc));
+            final int second = repository.create(auction(npc).toBuilder()
+                    .startingTime(NOW.plusSeconds(7200))
+                    .endingTime(NOW.plusSeconds(10_800))
+                    .build());
             repository.create(auction(NPC_IDS.incrementAndGet()));
 
             assertThat(repository.findByInstance(npc))

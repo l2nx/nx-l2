@@ -157,17 +157,18 @@ public class ItemAuctionManager implements CharacterRowHolder {
     }
 
     /**
-     * Inserts a new auction off the loop: its id comes from the database.
+     * Inserts a new auction off the loop, its id comes from the database, and tries again until it commits: the same
+     * auction created again answers the stored id.
      *
      * @param created on the world loop, with the id of the stored row
-     * @param failed on the world loop, when the row was not stored
      */
-    public void create(ItemAuctionRow auction, IntConsumer created, Runnable failed) {
+    public void create(ItemAuctionRow auction, IntConsumer created) {
         WorldPartition.assertOwner();
-        queries.run(() -> itemAuctionRepository.create(auction), WorldPartition::offer, created::accept, failure -> {
-            log.error("Auction of instance {} not stored", auction.instanceId(), failure);
-            failed.run();
-        });
+        queries.runUntilCommitted(
+                "Auction of instance " + auction.instanceId() + " starting " + auction.startingTime(),
+                () -> itemAuctionRepository.create(auction),
+                WorldPartition::offer,
+                created::accept);
     }
 
     /** An auction object is a stored one: loaded, or created by {@link #create}. Its rows are saved-rows as they are. */

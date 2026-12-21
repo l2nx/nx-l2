@@ -267,10 +267,10 @@ CREATE TABLE item_auctions (
     starts_at timestamptz NOT NULL,
     ends_at timestamptz NOT NULL,
     state text NOT NULL CHECK (state IN ('CREATED', 'STARTED', 'FINISHED')),
-    CHECK (starts_at < ends_at)
+    CHECK (starts_at < ends_at),
+    -- An auctioneer starts one auction at a time: a creation repeated after a lost answer finds its row.
+    UNIQUE (npc_id, starts_at)
 );
-
-CREATE INDEX item_auctions_npc_id_idx ON item_auctions (npc_id);
 
 CREATE TABLE item_auction_bids (
     item_auction_id integer NOT NULL REFERENCES item_auctions (id) ON DELETE CASCADE,
@@ -977,7 +977,8 @@ CREATE TABLE olympiad_nobles_eom (
 );
 
 CREATE TABLE olympiad_fights (
-    id                  bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- Given by the server: a write repeated after a lost answer finds its row.
+    id                  uuid        PRIMARY KEY,
     first_character_id  uuid        NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     second_character_id uuid        NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     first_class_id      integer     NOT NULL,
@@ -1004,7 +1005,8 @@ CREATE TABLE heroes (
 );
 
 CREATE TABLE hero_diary_entries (
-    id           bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- Given by the server: a write repeated after a lost answer finds its row.
+    id           uuid        PRIMARY KEY,
     character_id uuid        NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     recorded_at  timestamptz NOT NULL,
     action       text        NOT NULL CHECK (action IN ('RAID_KILLED', 'HERO_GAINED', 'CASTLE_TAKEN')),

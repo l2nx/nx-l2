@@ -25,7 +25,9 @@ package app.l2nx.highfive.mechanics.olympiad;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.ScheduledRetry;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -78,10 +80,12 @@ import java.util.Map.Entry;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
+import org.springframework.util.backoff.BackOffExecution;
 
 /**
  * Hero entity.
@@ -683,13 +687,15 @@ public class Hero implements CharacterRowHolder {
         list.add(diaryEntry);
     }
 
-    /** Diary entries are only added: the write runs off the loop and a failure is logged. */
+    /** Diary entries are only added: the write runs off the loop and is tried again until it commits, keyed by its id. */
     public void setDiaryData(int charId, int action, int param) {
         WorldPartition.assertOwner();
+        final UUID entryId = EntityIds.next();
         final Instant recordedAt = ClockBridge.wallClock().instant();
-        queries.run(
+        queries.runUntilCommitted(
+                "Hero diary entry " + entryId,
                 () -> {
-                    diaryRepository.insert(charId, recordedAt, action, param);
+                    diaryRepository.insert(entryId, charId, recordedAt, action, param);
                     return charId;
                 },
                 WorldPartition::offer,
@@ -710,15 +716,25 @@ public class Hero implements CharacterRowHolder {
      * them already, and are removed once it settles, in memory when it entered the world.
      */
     private void deleteItemsInDb() {
-        final Set<UUID> busy = WorldPartition.loadedCharacters().busy();
+        deleteStoredItems(ScheduledRetry.pauses());
+        worldMail.purgeItemTemplates(HERO_ITEM_IDS);
+    }
+
+    // A failed delete is tried again on a loop timer, with the owners busy then: one that loaded meanwhile holds rows.
+    private void deleteStoredItems(BackOffExecution pauses) {
+        final Set<UUID> busy = Set.copyOf(WorldPartition.loadedCharacters().busy());
         queries.run(
                 () -> {
                     itemRepository.deleteExceptStaff(HERO_ITEM_IDS, busy);
                     return itemRepository.findOwnersOfTemplates(HERO_ITEM_IDS, busy);
                 },
                 WorldPartition::offer,
-                holders -> holders.forEach(this::removeHeroItems));
-        worldMail.purgeItemTemplates(HERO_ITEM_IDS);
+                holders -> holders.forEach(this::removeHeroItems),
+                failure -> {
+                    final long pause = pauses.nextBackOff();
+                    log.warn("Hero items of absent owners not deleted, tried again in {} ms", pause, failure);
+                    WorldPartition.loop().schedule(() -> deleteStoredItems(pauses), pause, TimeUnit.MILLISECONDS);
+                });
     }
 
     private void removeHeroItems(UUID holder) {
@@ -808,10 +824,12 @@ public class Hero implements CharacterRowHolder {
 
     /** The entry of the gained hero status is written before the diary is read, so the diary shows it. */
     private void readRecords(int charId) {
+        final UUID entryId = EntityIds.next();
         final Instant gainedAt = ClockBridge.wallClock().instant();
-        queries.run(
+        queries.runUntilCommitted(
+                "Hero diary entry " + entryId,
                 () -> {
-                    diaryRepository.insert(charId, gainedAt, ACTION_HERO_GAINED, 0);
+                    diaryRepository.insert(entryId, charId, gainedAt, ACTION_HERO_GAINED, 0);
                     return diaryRepository.findByCharacter(charId);
                 },
                 WorldPartition::offer,
