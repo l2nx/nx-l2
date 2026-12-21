@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.GameClient;
@@ -81,7 +82,7 @@ class RequestFriendInviteTest {
         WorldLoopExtension.runInPass(this::send);
 
         verify(player).sendPacket(expected);
-        verify(player, never()).onTransactionRequest(any());
+        verify(player, never()).onTransactionRequest(any(), any());
         verify(friend, never()).sendPacket(any(ServerPacket.class));
     }
 
@@ -92,7 +93,7 @@ class RequestFriendInviteTest {
 
         WorldLoopExtension.runInPass(this::send);
 
-        verify(player).onTransactionRequest(friend);
+        verify(player).onTransactionRequest(friend, RequestKind.FRIEND);
         verify(friend).sendPacket(isA(FriendAddRequest.class));
     }
 

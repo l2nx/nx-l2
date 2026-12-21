@@ -23,6 +23,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
@@ -46,7 +47,7 @@ public class RequestAnswerJoinParty extends ClientPacket {
             return;
         }
 
-        final Player requestor = player.getActiveRequester();
+        final Player requestor = player.getActiveRequester(RequestKind.PARTY);
         if (requestor == null) {
             return;
         }

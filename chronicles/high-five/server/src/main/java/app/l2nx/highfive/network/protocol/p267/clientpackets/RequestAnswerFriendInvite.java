@@ -27,6 +27,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendPacket;
@@ -48,7 +49,7 @@ public class RequestAnswerFriendInvite extends ClientPacket {
             return;
         }
 
-        final Player requestor = player.getActiveRequester();
+        final Player requestor = player.getActiveRequester(RequestKind.FRIEND);
         if (requestor == null) {
             return;
         }

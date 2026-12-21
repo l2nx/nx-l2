@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
@@ -203,7 +204,7 @@ public class RequestJoinParty extends ClientPacket {
         }
 
         if (!target.isProcessingRequest()) {
-            requestor.onTransactionRequest(target);
+            requestor.onTransactionRequest(target, RequestKind.PARTY);
 
             // in case a leader change has happened, use party's mode
             target.sendPacket(new AskJoinParty(requestor.getName(), party.getDistributionType()));
@@ -227,8 +228,7 @@ public class RequestJoinParty extends ClientPacket {
 
         if (!target.isProcessingRequest()) {
             target.sendPacket(new AskJoinParty(requestor.getName(), partyDistributionType));
-            target.setActiveRequester(requestor);
-            requestor.onTransactionRequest(target);
+            requestor.onTransactionRequest(target, RequestKind.PARTY);
             requestor.setPartyDistributionType(partyDistributionType);
         } else {
             requestor.sendPacket(SystemMessageId.WAITING_FOR_ANOTHER_REPLY);

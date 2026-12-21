@@ -177,6 +177,47 @@ class TradeListTest {
         }
 
         @Test
+        void privateStoreBuy_shouldSellNothing_whenOnlyAPartOfAPackagedStackIsRequested() {
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                World.addObject(owner);
+                final Item offered = held(ownerInventory, arrows, 10);
+                final Item coins = held(playerInventory, adena, 20 * PRICE);
+                final TradeList list = new TradeList(owner);
+                list.setPackaged(true);
+                list.addItem(offered.getObjectId(), 10, PRICE);
+                try {
+                    list.privateStoreBuy(player, Set.of(new RequestTrade(offered.getObjectId(), ARROW_ID, 1, PRICE)));
+                    return new long[] {coins.getCount(), playerInventory.getInventoryItemCount(ARROW_ID, -1)};
+                } finally {
+                    World.removeObject(owner);
+                }
+            });
+
+            assertThat(actual).containsExactly(20 * PRICE, 0);
+        }
+
+        @Test
+        void privateStoreBuy_shouldSellNothing_whenAnEntryOfThePackageIsLeftOut() {
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                World.addObject(owner);
+                final Item offered = held(ownerInventory, arrows, 10);
+                final Item coins = held(playerInventory, adena, 20 * PRICE);
+                final TradeList list = new TradeList(owner);
+                list.setPackaged(true);
+                list.addItem(offered.getObjectId(), 10, PRICE);
+                list.addItem(held(ownerInventory, sword, 1).getObjectId(), 1, PRICE);
+                try {
+                    list.privateStoreBuy(player, Set.of(new RequestTrade(offered.getObjectId(), ARROW_ID, 10, PRICE)));
+                    return new long[] {coins.getCount(), playerInventory.getInventoryItemCount(ARROW_ID, -1)};
+                } finally {
+                    World.removeObject(owner);
+                }
+            });
+
+            assertThat(actual).containsExactly(20 * PRICE, 0);
+        }
+
+        @Test
         void privateStoreBuy_shouldLinkNoSave_whenThePaymentFails() throws ReflectiveOperationException {
             final PlayerInventory refusing = spy(new PlayerInventory(player));
             final Field field = Player.class.getDeclaredField("inventory");
@@ -207,6 +248,69 @@ class TradeListTest {
             });
 
             assertThat(linked).isFalse();
+        }
+    }
+
+    @Nested
+    class Confirm {
+        @Test
+        void confirm_shouldMoveNothing_whenThePartnerConfirmedATradeWithSomebodyElse() {
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                World.addObject(owner);
+                World.addObject(player);
+                final Item offered = held(ownerInventory, sword, 1);
+                final TradeList list = tradeOf(owner, player);
+                list.addItem(offered.getObjectId(), 1);
+                final Player accomplice = mock(Player.class);
+                tradeOf(accomplice, player);
+                tradeOf(player, accomplice).confirm();
+                try {
+                    final boolean confirmed = list.confirm();
+                    return new long[] {
+                        confirmed ? 1 : 0,
+                        ownerInventory.getInventoryItemCount(SWORD_ID, -1),
+                        playerInventory.getInventoryItemCount(SWORD_ID, -1)
+                    };
+                } finally {
+                    World.removeObject(owner);
+                    World.removeObject(player);
+                }
+            });
+
+            assertThat(actual).containsExactly(0, 1, 0);
+        }
+
+        @Test
+        void confirm_shouldExchangeTheItems_whenBothConfirmTheSameTrade() {
+            when(owner.getMaxLoad()).thenReturn(1_000);
+            when(player.getMaxLoad()).thenReturn(1_000);
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                World.addObject(owner);
+                World.addObject(player);
+                final Item offered = held(ownerInventory, sword, 1);
+                final TradeList list = tradeOf(owner, player);
+                list.addItem(offered.getObjectId(), 1);
+                tradeOf(player, owner).confirm();
+                try {
+                    list.confirm();
+                    return new long[] {
+                        ownerInventory.getInventoryItemCount(SWORD_ID, -1),
+                        playerInventory.getInventoryItemCount(SWORD_ID, -1)
+                    };
+                } finally {
+                    World.removeObject(owner);
+                    World.removeObject(player);
+                }
+            });
+
+            assertThat(actual).containsExactly(0, 1);
+        }
+
+        private TradeList tradeOf(Player trader, Player partner) {
+            final TradeList list = new TradeList(trader);
+            list.setPartner(partner);
+            when(trader.getActiveTradeList()).thenReturn(list);
+            return list;
         }
     }
 

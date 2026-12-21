@@ -22,6 +22,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
@@ -170,7 +172,7 @@ class PlayerTest {
         void getActiveRequester_shouldKeepTheRequester_whileItIsOnlineAndTheRequestRuns() {
             final Player actual = WorldLoopExtension.callInPass(() -> {
                 requester.setOnlineStatus(true, false);
-                requester.onTransactionRequest(player);
+                requester.onTransactionRequest(player, RequestKind.FRIEND);
                 return player.getActiveRequester();
             });
 
@@ -178,10 +180,22 @@ class PlayerTest {
         }
 
         @Test
+        void getActiveRequester_shouldAnswerForTheKindThatWasAskedOnly() {
+            final List<Player> actual = WorldLoopExtension.callInPass(() -> {
+                requester.setOnlineStatus(true, false);
+                requester.onTransactionRequest(player, RequestKind.FRIEND);
+                return Arrays.asList(
+                        player.getActiveRequester(RequestKind.FRIEND), player.getActiveRequester(RequestKind.EXCHANGE));
+            });
+
+            assertThat(actual).containsExactly(requester, null);
+        }
+
+        @Test
         void getActiveRequester_shouldForgetTheRequester_whenItLeftTheWorld() {
             final Player actual = WorldLoopExtension.callInPass(() -> {
                 requester.setOnlineStatus(true, false);
-                requester.onTransactionRequest(player);
+                requester.onTransactionRequest(player, RequestKind.FRIEND);
                 requester.setOnlineStatus(false, false);
                 return player.getActiveRequester();
             });
@@ -375,6 +389,27 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(2509, 1835);
+        }
+    }
+
+    @Nested
+    class StartTrade {
+        @Test
+        void startTrade_shouldLeaveTheOpenTradeAlone_whenThePartnerAlreadyTrades() {
+            final Player victim = mock(Player.class, CALLS_REAL_METHODS);
+            final Player accomplice = mock(Player.class, CALLS_REAL_METHODS);
+
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final TradeList open = new TradeList(player);
+                open.setPartner(victim);
+                player.setActiveTradeList(open);
+                return List.of(
+                        player.startTrade(accomplice),
+                        accomplice.startTrade(player),
+                        player.getActiveTradeList() == open);
+            });
+
+            assertThat(actual).containsExactly(false, false, true);
         }
     }
 

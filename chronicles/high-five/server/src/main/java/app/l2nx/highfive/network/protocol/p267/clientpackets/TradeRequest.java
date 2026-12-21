@@ -28,6 +28,7 @@ import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -171,7 +172,7 @@ public class TradeRequest extends ClientPacket {
             return;
         }
 
-        player.onTransactionRequest(partner);
+        player.onTransactionRequest(partner, RequestKind.EXCHANGE);
         partner.sendPacket(new SendTradeRequest(player.getObjectId()));
         sm = new SystemMessage(SystemMessageId.YOU_HAVE_REQUESTED_A_TRADE_WITH_C1);
         sm.addString(partner.getName());

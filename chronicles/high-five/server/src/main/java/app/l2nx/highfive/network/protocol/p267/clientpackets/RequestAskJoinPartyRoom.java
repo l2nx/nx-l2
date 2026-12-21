@@ -21,6 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinPartyRoom;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -48,7 +49,7 @@ public class RequestAskJoinPartyRoom extends ClientPacket {
         final Player target = World.getPlayer(name);
         if (target != null) {
             if (!target.isProcessingRequest()) {
-                player.onTransactionRequest(target);
+                player.onTransactionRequest(target, RequestKind.PARTY_MATCHING_ROOM);
                 target.sendPacket(new ExAskJoinPartyRoom(player.getName()));
             } else {
                 player.sendPacket(new SystemMessage(SystemMessageId.C1_IS_ON_ANOTHER_TASK_PLEASE_TRY_AGAIN_LATER)

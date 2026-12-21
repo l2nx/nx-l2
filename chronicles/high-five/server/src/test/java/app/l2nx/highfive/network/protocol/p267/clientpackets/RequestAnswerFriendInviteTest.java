@@ -17,6 +17,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -56,7 +57,7 @@ class RequestAnswerFriendInviteTest {
     void setUp() {
         new CharacterRelationsManager(relations, mock(CharacterRepository.class), mock(BackgroundQueries.class));
         when(client.getPlayer()).thenReturn(player);
-        when(player.getActiveRequester()).thenReturn(requestor);
+        when(player.getActiveRequester(RequestKind.FRIEND)).thenReturn(requestor);
         when(player.getObjectId()).thenReturn(PLAYER);
         when(requestor.getObjectId()).thenReturn(REQUESTOR);
         world = mockStatic(World.class);
@@ -99,7 +100,7 @@ class RequestAnswerFriendInviteTest {
 
     @Test
     void run_shouldStoreNoFriend_whenTheRequesterIsGone() {
-        when(player.getActiveRequester()).thenReturn(null);
+        when(player.getActiveRequester(RequestKind.FRIEND)).thenReturn(null);
 
         WorldLoopExtension.runInPass(this::accept);
 

@@ -60,7 +60,7 @@ public class TradeDone extends ClientPacket {
         }
 
         if (response == 1) {
-            if ((trade.getPartner() == null)
+            if ((trade.getCounterpart() == null)
                     || (World.getPlayer(trade.getPartner().getObjectId()) == null)) {
                 // Trade partner not found, cancel trade.
                 player.cancelActiveTrade();

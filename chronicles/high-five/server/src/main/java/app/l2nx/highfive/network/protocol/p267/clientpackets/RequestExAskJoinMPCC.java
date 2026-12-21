@@ -21,6 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinMPCC;
@@ -141,7 +142,7 @@ public class RequestExAskJoinMPCC extends ClientPacket {
         final Player targetLeader = target.getParty().getLeader();
         SystemMessage sm;
         if (!targetLeader.isProcessingRequest()) {
-            requestor.onTransactionRequest(targetLeader);
+            requestor.onTransactionRequest(targetLeader, RequestKind.COMMAND_CHANNEL);
             sm = new SystemMessage(SystemMessageId.C1_IS_INVITING_YOU_TO_A_COMMAND_CHANNEL_DO_YOU_ACCEPT);
             sm.addString(requestor.getName());
             targetLeader.sendPacket(sm);

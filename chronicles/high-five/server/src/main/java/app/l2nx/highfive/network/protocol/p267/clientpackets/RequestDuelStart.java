@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelAskStart;
@@ -127,7 +128,7 @@ public class RequestDuelStart extends ClientPacket {
             // Send request to targetChar's party leader.
             if (partyLeader != null) {
                 if (!partyLeader.isProcessingRequest()) {
-                    player.onTransactionRequest(partyLeader);
+                    player.onTransactionRequest(partyLeader, RequestKind.DUEL);
                     partyLeader.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
                     SystemMessage msg = new SystemMessage(SystemMessageId.C1_S_PARTY_HAS_BEEN_CHALLENGED_TO_A_DUEL);
                     msg.addString(partyLeader.getName());
@@ -147,7 +148,7 @@ public class RequestDuelStart extends ClientPacket {
         // 1vs1 duel
         {
             if (!targetChar.isProcessingRequest()) {
-                player.onTransactionRequest(targetChar);
+                player.onTransactionRequest(targetChar, RequestKind.DUEL);
                 targetChar.sendPacket(new ExDuelAskStart(player.getName(), partyDuel));
                 SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_BEEN_CHALLENGED_TO_A_DUEL);
                 msg.addString(targetChar.getName());

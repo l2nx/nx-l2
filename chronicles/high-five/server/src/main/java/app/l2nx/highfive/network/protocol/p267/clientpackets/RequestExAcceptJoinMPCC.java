@@ -20,6 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -40,7 +41,7 @@ public class RequestExAcceptJoinMPCC extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player != null) {
-            final Player requestor = player.getActiveRequester();
+            final Player requestor = player.getActiveRequester(RequestKind.COMMAND_CHANNEL);
             SystemMessage sm;
             if (requestor == null) {
                 return;

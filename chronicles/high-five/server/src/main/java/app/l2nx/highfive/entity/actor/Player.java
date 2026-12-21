@@ -108,6 +108,7 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerAction;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.enums.player.ShortcutType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
@@ -786,6 +787,7 @@ public class Player extends Playable {
 
     // The inviter, needed for the party response; only one party request can be active at once.
     private Player activeRequester;
+    private RequestKind activeRequestKind;
 
     private long requestExpireTime = 0;
 
@@ -5838,6 +5840,12 @@ public class Player extends Playable {
         return activeRequester;
     }
 
+    /** @return {@code null} when nobody asks, or asks for something else */
+    public Player getActiveRequester(RequestKind kind) {
+        WorldPartition.assertOwner();
+        return (activeRequestKind == kind) ? getActiveRequester() : null;
+    }
+
     public boolean isProcessingRequest() {
         WorldPartition.assertOwner();
         return (getActiveRequester() != null) || (requestExpireTime > GameTime.ticks());
@@ -5848,10 +5856,11 @@ public class Player extends Playable {
         return (getActiveRequester() != null) || (activeTradeList != null) || (requestExpireTime > GameTime.ticks());
     }
 
-    public void onTransactionRequest(Player partner) {
+    public void onTransactionRequest(Player partner, RequestKind kind) {
         WorldPartition.assertOwner();
         requestExpireTime = GameTime.ticks() + (REQUEST_TIMEOUT * GameTime.TICKS_PER_SECOND);
-        partner.setActiveRequester(this);
+        partner.activeRequester = this;
+        partner.activeRequestKind = kind;
     }
 
     public boolean isRequestExpired() {
@@ -5906,10 +5915,16 @@ public class Player extends Playable {
         }
     }
 
-    public void startTrade(Player partner) {
+    /** @return {@code false} when either of the two has a trade open, which goes on untouched */
+    public boolean startTrade(Player partner) {
         WorldPartition.assertOwner();
+        if ((activeTradeList != null) || (partner.activeTradeList != null)) {
+            return false;
+        }
+
         onTradeStart(partner);
         partner.onTradeStart(this);
+        return true;
     }
 
     public void cancelActiveTrade() {
@@ -5918,9 +5933,8 @@ public class Player extends Playable {
             return;
         }
 
-        final Player partner = activeTradeList.getPartner();
-        if (partner != null) {
-            partner.onTradeCancel(this);
+        if (activeTradeList.getCounterpart() != null) {
+            activeTradeList.getPartner().onTradeCancel(this);
         }
 
         onTradeCancel(this);
@@ -10342,11 +10356,8 @@ public class Player extends Playable {
             }
         }
 
-        if (getActiveRequester() != null) {
-            // Deals with sudden exit in the middle of transaction.
-            setActiveRequester(null);
-            cancelActiveTrade();
-        }
+        setActiveRequester(null);
+        cancelActiveTrade();
 
         if (isGM()) {
             try {

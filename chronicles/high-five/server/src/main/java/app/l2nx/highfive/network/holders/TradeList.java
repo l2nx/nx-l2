@@ -79,6 +79,13 @@ public class TradeList {
         return partner;
     }
 
+    /** The partner's list of this very trade, {@code null} when the partner has none or trades with somebody else. */
+    public TradeList getCounterpart() {
+        WorldPartition.assertOwner();
+        final TradeList list = (partner == null) ? null : partner.getActiveTradeList();
+        return ((list != null) && (list.partner == owner)) ? list : null;
+    }
+
     public void setPartner(Player partner) {
         WorldPartition.assertOwner();
         this.partner = partner;
@@ -288,20 +295,6 @@ public class TradeList {
 
         for (TradeItem titem : items) {
             if ((titem.getObjectId() == objectId) || (titem.getItem().getId() == itemId)) {
-                // If Partner has already confirmed this trade, invalidate the confirmation.
-                if (partner != null) {
-                    final TradeList partnerList = partner.getActiveTradeList();
-                    if (partnerList == null) {
-                        log.warn(
-                                "{}: Trading partner ({}) is invalid in this trade!",
-                                partner.getName(),
-                                partner.getName());
-                        return null;
-                    }
-
-                    partnerList.invalidateConfirmation();
-                }
-
                 // Reduce item count or complete item.
                 if ((count != -1) && (titem.getCount() > count)) {
                     titem.setCount(titem.getCount() - count);
@@ -361,7 +354,7 @@ public class TradeList {
 
         // If Partner has already confirmed this trade, proceed exchange.
         if (partner != null) {
-            final TradeList partnerList = partner.getActiveTradeList();
+            final TradeList partnerList = getCounterpart();
             if (partnerList == null) {
                 log.warn("{}: Trading partner ({}) is invalid in this trade!", partner.getName(), partner.getName());
                 return false;
@@ -570,6 +563,15 @@ public class TradeList {
         return WorldPartition.writeBehind().move(() -> buy(player, items));
     }
 
+    private boolean isWholePackage(Set<RequestTrade> requests) {
+        return (requests.size() == items.size())
+                && items.stream()
+                        .allMatch(item -> requests.stream()
+                                .anyMatch(request -> (request.getObjectId() == item.getObjectId())
+                                        && (request.getCount() == item.getCount())
+                                        && (request.getPrice() == item.getPrice())));
+    }
+
     private int buy(Player player, Set<RequestTrade> items) {
         if (locked) {
             return 1;
@@ -581,6 +583,11 @@ public class TradeList {
         }
 
         if (!owner.isOnline() || !player.isOnline()) {
+            return 1;
+        }
+
+        // No punishment: the owner may have changed the package since the customer opened the store.
+        if (packaged && !isWholePackage(items)) {
             return 1;
         }
 
@@ -607,16 +614,6 @@ public class TradeList {
 
             // item with this objectId and price not found in tradelist
             if (!found) {
-                if (packaged) {
-                    PunishmentManager.handleIllegalPlayerAction(
-                            player,
-                            "[TradeList.privateStoreBuy()] " + player
-                                    + " tried to cheat the package sell and buy only a part of the package! Ban this"
-                                    + " player for bot usage!",
-                            GeneralConfig.DEFAULT_PUNISH);
-                    return 2;
-                }
-
                 item.setCount(0);
                 continue;
             }

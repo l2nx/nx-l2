@@ -20,6 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -50,7 +51,7 @@ public class RequestDuelAnswerStart extends ClientPacket {
             return;
         }
 
-        final Player requestor = player.getActiveRequester();
+        final Player requestor = player.getActiveRequester(RequestKind.DUEL);
         if (requestor == null) {
             return;
         }

@@ -70,21 +70,16 @@ public class AddTradeItem extends ClientPacket {
             return;
         }
 
-        final Player partner = trade.getPartner();
-        if ((partner == null)
-                || (World.getPlayer(partner.getObjectId()) == null)
-                || (partner.getActiveTradeList() == null)) {
+        final TradeList counterpart = trade.getCounterpart();
+        if ((counterpart == null) || (World.getPlayer(counterpart.getOwner().getObjectId()) == null)) {
             // Trade partner not found, cancel trade.
-            if (partner != null) {
-                log.warn("Character:{} requested invalid trade object: {}", player.getName(), objectId);
-            }
-
+            log.warn("Character:{} requested invalid trade object: {}", player.getName(), objectId);
             player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
             player.cancelActiveTrade();
             return;
         }
 
-        if (trade.isConfirmed() || partner.getActiveTradeList().isConfirmed()) {
+        if (trade.isConfirmed() || counterpart.isConfirmed()) {
             player.sendPacket(
                     SystemMessageId.YOU_MAY_NO_LONGER_ADJUST_ITEMS_IN_THE_TRADE_BECAUSE_THE_TRADE_HAS_BEEN_CONFIRMED);
             return;
@@ -105,7 +100,7 @@ public class AddTradeItem extends ClientPacket {
         if (item != null) {
             player.sendPacket(new TradeOwnAdd(item));
             player.sendPacket(new TradeUpdate(player, item));
-            partner.sendPacket(new TradeOtherAdd(item));
+            counterpart.getOwner().sendPacket(new TradeOtherAdd(item));
         }
     }
 }

@@ -21,6 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoom;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
@@ -49,11 +50,10 @@ public class AnswerJoinPartyRoom extends ClientPacket {
             return;
         }
 
-        final Player partner = player.getActiveRequester();
+        final Player partner = player.getActiveRequester(RequestKind.PARTY_MATCHING_ROOM);
         if (partner == null) {
             // Partner hasn't been found, cancel the invitation
             player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
-            player.setActiveRequester(null);
             return;
         } else if (World.getPlayer(partner.getObjectId()) == null) {
             // Partner hasn't been found, cancel the invitation

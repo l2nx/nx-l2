@@ -28,13 +28,11 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static app.l2nx.highfive.entity.actor.Npc.INTERACTION_DISTANCE;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.holders.RequestTrade;
 import app.l2nx.highfive.network.holders.TradeList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
@@ -119,14 +117,6 @@ public class RequestPrivateStoreBuy extends ClientPacket {
         if (!player.getAccessLevel().allowTransaction()) {
             player.sendMessage("Transactions are disabled for your Access Level.");
             player.sendPacket(ActionFailed.STATIC_PACKET);
-            return;
-        }
-
-        if ((storePlayer.getPrivateStoreType() == PrivateStoreType.PACKAGE_SELL)
-                && (storeList.getItemCount() > items.size())) {
-            final String msgErr = "[RequestPrivateStoreBuy] " + player
-                    + " tried to buy less items than sold by package-sell, ban this player for bot usage!";
-            PunishmentManager.handleIllegalPlayerAction(player, msgErr, GeneralConfig.DEFAULT_PUNISH);
             return;
         }
 

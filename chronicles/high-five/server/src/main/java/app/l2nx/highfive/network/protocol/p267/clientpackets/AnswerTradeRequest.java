@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -53,12 +54,11 @@ public class AnswerTradeRequest extends ClientPacket {
             return;
         }
 
-        final Player partner = player.getActiveRequester();
+        final Player partner = player.getActiveRequester(RequestKind.EXCHANGE);
         if (partner == null) {
             // Trade partner not found, cancel trade.
             player.sendPacket(new TradeDone(0));
             player.sendPacket(SystemMessageId.THAT_PLAYER_IS_NOT_ONLINE);
-            player.setActiveRequester(null);
             return;
         } else if (World.getPlayer(partner.getObjectId()) == null) {
             // Trade partner not found, cancel trade.
@@ -68,9 +68,7 @@ public class AnswerTradeRequest extends ClientPacket {
             return;
         }
 
-        if ((response == 1) && !partner.isRequestExpired()) {
-            player.startTrade(partner);
-        } else {
+        if ((response != 1) || partner.isRequestExpired() || !player.startTrade(partner)) {
             final SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_DENIED_YOUR_REQUEST_TO_TRADE);
             msg.addString(player.getName());
             partner.sendPacket(msg);
