@@ -81,17 +81,19 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 @SingleWriter
 public abstract class Summon extends Playable {
+    private static final int SUMMONED = 0;
+    private static final int UPDATED = 1;
 
     private Player owner;
 
@@ -101,7 +103,6 @@ public abstract class Summon extends Playable {
     private boolean previousFollowStatus = true;
     protected boolean restoreSummon = true;
     private int shotsMask = 0;
-    private ScheduledFuture<?> abnormalEffectTask;
 
     // @formatter:off
     private static final int[] PASSIVE_SUMMONS = {
@@ -158,7 +159,7 @@ public abstract class Summon extends Playable {
         }
 
         setFollowStatus(true);
-        updateAndBroadcastStatus(0);
+        showSummoned();
         sendPacket(new RelationChanged(this, owner.getRelation(owner), false));
         forEachViewer(player -> {
             if (player != owner) {
@@ -227,32 +228,25 @@ public abstract class Summon extends Playable {
     public void stopAllEffects() {
         WorldPartition.assertOwner();
         super.stopAllEffects();
-        updateAndBroadcastStatus(1);
+        updateAndBroadcastStatus();
     }
 
     @Override
     public void stopAllEffectsExceptThoseThatLastThroughDeath() {
         WorldPartition.assertOwner();
         super.stopAllEffectsExceptThoseThatLastThroughDeath();
-        updateAndBroadcastStatus(1);
+        updateAndBroadcastStatus();
     }
 
     @Override
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
-        if (abnormalEffectTask == null) {
-            abnormalEffectTask = WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                if (isSpawned()) {
-                                    forEachViewer(player -> player.sendPacket(new SummonInfo(this, player, 1)));
-                                }
+        updateAndBroadcastStatus();
+    }
 
-                                abnormalEffectTask = null;
-                            },
-                            50,
-                            TimeUnit.MILLISECONDS);
-        }
+    @Override
+    protected void sendAppearance() {
+        broadcastNpcInfo(UPDATED);
     }
 
     public boolean isMountable() {
@@ -435,8 +429,15 @@ public abstract class Summon extends Playable {
     @Override
     public void broadcastStatusUpdate() {
         WorldPartition.assertOwner();
-        super.broadcastStatusUpdate();
-        updateAndBroadcastStatus(1);
+        Replication.markChanged(this, StateChange.STATUS);
+        // The PetInfo packet of the status wipes the list of effect icons.
+        Replication.markChanged(this, StateChange.EFFECTS);
+    }
+
+    @Override
+    protected void sendStatus() {
+        super.sendStatus();
+        sendToOwner(UPDATED);
     }
 
     public void deleteMe(Player owner) {
@@ -820,23 +821,31 @@ public abstract class Summon extends Playable {
         return owner;
     }
 
-    public void updateAndBroadcastStatus(int value) {
+    public void updateAndBroadcastStatus() {
         WorldPartition.assertOwner();
-        if (owner == null) {
+        broadcastStatusUpdate();
+        Replication.markChanged(this, StateChange.APPEARANCE);
+    }
+
+    /** At once and with the animation of its arrival, which a later update would lose. */
+    public void showSummoned() {
+        WorldPartition.assertOwner();
+        sendToOwner(SUMMONED);
+        broadcastNpcInfo(SUMMONED);
+        updateEffectIcons();
+    }
+
+    private void sendToOwner(int animation) {
+        if (!isSpawned()) {
             return;
         }
 
-        if (isSpawned()) {
-            sendPacket(new PetInfo(this, value));
-            sendPacket(new PetStatusUpdate(this));
-            broadcastNpcInfo(value);
+        sendPacket(new PetInfo(this, animation));
+        sendPacket(new PetStatusUpdate(this));
 
-            final Party party = owner.getParty();
-            if (party != null) {
-                party.broadcastToPartyMembers(owner, new ExPartyPetWindowUpdate(this));
-            }
-
-            updateEffectIcons(true);
+        final Party party = owner.getParty();
+        if (party != null) {
+            party.broadcastToPartyMembers(owner, new ExPartyPetWindowUpdate(this));
         }
     }
 

@@ -66,6 +66,10 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.system.ReplicationMetrics;
+import app.l2nx.highfive.replication.system.ReplicationProperties;
+import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.character.CharacterHennaRepository;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
@@ -197,6 +201,7 @@ public class CharacterDiffBenchmark {
     public int changedRows;
 
     private Loop previous;
+    private StateReplication previousReplication;
     private FixedClockBinding clockBinding;
     private boolean storeSkillCooltime;
     private CharacterAggregate aggregate;
@@ -209,6 +214,14 @@ public class CharacterDiffBenchmark {
                 new Loop(PartitionRuntime.WORLD, clock, 1L, EngineProperties.defaults(), new SimpleMeterRegistry());
         LoopBinding.bindToCurrentThread(loop);
         previous = WorldPartition.swap(loop);
+        previousReplication = Replication.swap(new StateReplication(
+                ReplicationProperties.builder()
+                        .interval(Duration.ofMillis(50))
+                        .appearanceInterval(Duration.ofMillis(100))
+                        .passBudget(Duration.ofMillis(10))
+                        .build(),
+                new ReplicationMetrics(new SimpleMeterRegistry()),
+                System::nanoTime));
         final SplittableRandom random = new SplittableRandom(42L);
         clockBinding = FixedClockBinding.bind(clock, () -> random);
         // The load attaches the account variables to the write-behind; nothing here saves through it.
@@ -272,6 +285,7 @@ public class CharacterDiffBenchmark {
         PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
         clockBinding.close();
         WorldPartition.swap(previous);
+        Replication.swap(previousReplication);
     }
 
     @Benchmark

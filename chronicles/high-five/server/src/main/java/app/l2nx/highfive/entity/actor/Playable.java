@@ -41,6 +41,8 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.StateChange;
+import java.util.Set;
 
 /**
  * This class represents all Playable characters in the world.<br>
@@ -249,6 +251,18 @@ public abstract class Playable extends Creature {
     public boolean isProtectionBlessingAffected() {
         WorldPartition.assertOwner();
         return isAffected(EffectFlag.PROTECTION_BLESSING);
+    }
+
+    @Override
+    public void sendState(Set<StateChange> changes) {
+        WorldPartition.assertOwner();
+        super.sendState(changes);
+        // After the status: the PetInfo packet of a summon wipes its icons.
+        if (changes.contains(StateChange.EFFECTS)) {
+            getEffectList().sendIcons(false);
+        } else if (changes.contains(StateChange.PARTY_EFFECTS)) {
+            getEffectList().sendIcons(true);
+        }
     }
 
     @Override

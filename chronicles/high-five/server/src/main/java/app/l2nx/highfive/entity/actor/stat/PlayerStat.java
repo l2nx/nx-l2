@@ -278,7 +278,7 @@ public class PlayerStat extends PlayableStat {
                 pet.setCurrentHp(pet.getMaxHp());
                 pet.setCurrentMp(pet.getMaxMp());
                 pet.broadcastPacket(new SocialAction(player.getObjectId(), SocialAction.LEVEL_UP));
-                pet.updateAndBroadcastStatus(1);
+                pet.updateAndBroadcastStatus();
             }
         }
 

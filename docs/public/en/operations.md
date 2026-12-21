@@ -246,6 +246,14 @@ The periodic systems of the world loop take their cadences from their own keys:
 | `l2nx.movement.player-cadence` | `50ms`  | position updates of moving players                       |
 | `l2nx.movement.npc-cadence`    | `100ms` | position updates of every other moving creature          |
 
+What clients see of a creature's state is throttled: a first change goes out at once, further ones wait and go as one.
+
+| Key                                    | Default | Meaning                                                                          |
+| -------------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `l2nx.replication.interval`            | `50ms`  | shortest time between two updates of HP, own stats or effect icons of a creature |
+| `l2nx.replication.appearance-interval` | `100ms` | the same for how others see it, the largest packet                               |
+| `l2nx.replication.pass-budget`         | `10ms`  | time one pass may spend on these updates; the rest waits for the next pass       |
+
 A watchdog thread checks the running pass every 500 ms. A pass that never ends (an endless loop in a script) freezes
 the world, and the world cannot save from a frozen loop: `blocked-pass-exit` gives up the changes since the last save
 for availability, which is why it is off by default. The exit stops the server in order but without saving the world, and the

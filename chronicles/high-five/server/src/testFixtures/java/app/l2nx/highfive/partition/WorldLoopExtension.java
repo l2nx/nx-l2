@@ -14,6 +14,10 @@ import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.system.ReplicationMetrics;
+import app.l2nx.highfive.replication.system.ReplicationProperties;
+import app.l2nx.highfive.replication.system.StateReplication;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +29,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import lombok.Builder;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
@@ -42,6 +47,8 @@ public final class WorldLoopExtension
     public static final String LOCK = "app.l2nx.highfive.partition.WorldPartition";
     public static final Instant WALL_START = Instant.parse("2026-01-05T12:00:00Z");
     public static final long SEED = 42L;
+    public static final Duration REPLICATION_INTERVAL = Duration.ofMillis(50);
+    public static final Duration APPEARANCE_INTERVAL = Duration.ofMillis(100);
 
     /** Long enough that no aggregate comes due by itself: under a short interval a random id makes some runs save. */
     public static final Duration NO_WINDOW = Duration.ofDays(365_000);
@@ -182,10 +189,23 @@ public final class WorldLoopExtension
                 perTest ? Optional.empty() : ClockBridgeExtension.clockOf(context);
         final ManualGameClock clock = bridgeClock.orElseGet(() -> new ManualGameClock(wallStart, zone));
         final World world = new World(clock, newLoop(clock));
-        final Previous previous =
-                new Previous(Optional.ofNullable(current), Optional.ofNullable(WorldPartition.swap(world.loop())));
+        final StateReplication replication = new StateReplication(
+                ReplicationProperties.builder()
+                        .interval(REPLICATION_INTERVAL)
+                        .appearanceInterval(APPEARANCE_INTERVAL)
+                        .passBudget(Duration.ofMillis(10))
+                        .build(),
+                new ReplicationMetrics(new SimpleMeterRegistry()),
+                () -> 0);
+        final Previous previous = Previous.builder()
+                .world(Optional.ofNullable(current))
+                .loop(Optional.ofNullable(WorldPartition.swap(world.loop())))
+                .replication(Optional.ofNullable(Replication.swap(replication)))
+                .build();
         current = world;
         installWriteBehind(world);
+        world.loop().execute(() -> replication.install(world.loop()));
+        world.runPass();
 
         final ExtensionContext.Store store = context.getStore(NAMESPACE);
         store.put(WORLD, world);
@@ -233,6 +253,7 @@ public final class WorldLoopExtension
         final Previous previous = context.getStore(NAMESPACE).get(PREVIOUS, Previous.class);
         current = previous.world().orElse(null);
         WorldPartition.swap(previous.loop().orElse(null));
+        Replication.swap(previous.replication().orElse(null));
     }
 
     private static boolean boundByEnclosingClass(ExtensionContext context) {
@@ -266,5 +287,6 @@ public final class WorldLoopExtension
         }
     }
 
-    private record Previous(Optional<World> world, Optional<Loop> loop) {}
+    @Builder
+    private record Previous(Optional<World> world, Optional<Loop> loop, Optional<StateReplication> replication) {}
 }

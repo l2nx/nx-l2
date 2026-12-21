@@ -123,13 +123,13 @@ a clock policy rather than a redesign.
 Buffs, debuffs, toggles and periodic effects run on absolute deadlines in the partition timer queue. A 20-minute buff
 lasts exactly 20 minutes, not "20 minutes plus up to a second" as with a once-per-second scan. There is no task per
 effect and no global scan. Applying twenty buffs marks the character's stats dirty once, so they are recalculated and
-sent once per pass instead of twenty times, which matters most in sieges.
+sent once instead of twenty times, which matters most in sieges.
 
 ## Replication
 
 Simulation code never writes to sockets. It emits view events, which go in order to the sessions that see the object
-and leave in the last phase of the pass. State that changes often, such as HP, is to be collected and sent by a
-separate replication phase after the simulation; that phase is in development.
+and leave in the last phase of the pass. State that changes often, such as HP, is collected and sent by a separate
+replication phase after the simulation.
 
 - **The game knows no protocol.** It takes commands and emits view events through ports. A client protocol is an
   adapter that maps packets to commands and view events to packets, so supporting another client version adds
@@ -138,10 +138,10 @@ separate replication phase after the simulation; that phase is in development.
 - **Exact client view.** Each session keeps the set of objects currently shown on its client, so a client can neither
   keep a phantom object nor miss one. A move costs a visibility check only when it crosses a grid cell; objects
   that stand still cost nothing.
-- **Coalescing and budgets (planned).** Several HP changes within a short interval become one update. Events are classed as critical
-  (always sent, in order), state (latest value per interval) and cosmetic (dropped first). A byte budget per connection,
-  with priority for the player's target, party and attackers, keeps a siege with hundreds of players within network
-  limits.
+- **Coalescing.** The first HP change goes out at once, further ones within a short interval become one update.
+- **Budgets (planned).** Events are classed as critical (always sent, in order), state (latest value per interval) and
+  cosmetic (dropped first). A byte budget per connection, with priority for the player's target, party and attackers,
+  is to keep a siege with hundreds of players within network limits.
 
 The movement engine already follows this model (time passed in, last intent kept, state changed only in its step) and
 feeds the replication phase directly.

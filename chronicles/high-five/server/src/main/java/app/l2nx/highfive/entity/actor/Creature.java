@@ -136,13 +136,11 @@ import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Attack;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeMoveType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRotation;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
@@ -150,7 +148,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Revive;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
@@ -159,6 +156,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -300,6 +300,9 @@ public abstract class Creature extends WorldObject {
     protected ScheduledFuture<?> skillCast;
 
     protected ScheduledFuture<?> skillCast2;
+
+    // Null until the first change: most creatures stand still for good.
+    private ChangedState changedState;
 
     private final Int2ObjectOpenHashMap<RelationCache> knownRelations = new Int2ObjectOpenHashMap<>();
 
@@ -934,9 +937,43 @@ public abstract class Creature extends WorldObject {
         return false;
     }
 
-    /** HP and MP only; CP is not sent. */
+    public ChangedState changedState() {
+        WorldPartition.assertOwner();
+        if (changedState == null) {
+            changedState = new ChangedState();
+        }
+        return changedState;
+    }
+
+    /** Called by the replication phase; the values are read now, so they are the latest. */
+    public void sendState(Set<StateChange> changes) {
+        WorldPartition.assertOwner();
+        if (changes.contains(StateChange.APPEARANCE)) {
+            sendAppearance();
+        } else if (changes.contains(StateChange.SPEED)) {
+            sendSpeed();
+        }
+        if (changes.contains(StateChange.STATUS)) {
+            sendStatus();
+        }
+    }
+
+    protected void sendAppearance() {}
+
+    private void sendSpeed() {
+        final StatusUpdate su = new StatusUpdate(this);
+        su.addAttribute(StatusUpdate.ATK_SPD, (int) stat.getPAtkSpd());
+        su.addAttribute(StatusUpdate.CAST_SPD, stat.getMAtkSpd());
+        forEachViewer(player -> player.sendPacket(su));
+    }
+
     public void broadcastStatusUpdate() {
         WorldPartition.assertOwner();
+        Replication.markChanged(this, StateChange.STATUS);
+    }
+
+    /** HP and MP only; CP is not sent. */
+    protected void sendStatus() {
         if (!status.hasStatusListeners() || !needHpUpdate()) {
             return;
         }
@@ -2419,6 +2456,7 @@ public abstract class Creature extends WorldObject {
                 status.setCurrentMp(stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP);
             }
 
+            Replication.sendStatus(this);
             broadcastPacket(new Revive(this));
             ZoneManager.getInstance().getRegion(this).onRevive(this);
         } else {
@@ -2582,15 +2620,7 @@ public abstract class Creature extends WorldObject {
         } else if (isSummon()) {
             broadcastStatusUpdate();
         } else if (isNpc()) {
-            forEachViewer(player -> {
-                if (isFakePlayer()) {
-                    player.sendPacket(new FakePlayerInfo(asNpc()));
-                } else if (stat.getRunSpeed() == 0) {
-                    player.sendPacket(new ServerObjectInfo(asNpc(), player));
-                } else {
-                    player.sendPacket(new AbstractNpcInfo.NpcInfo(asNpc(), player));
-                }
-            });
+            Replication.markChanged(this, StateChange.APPEARANCE);
         }
     }
 
@@ -2956,52 +2986,23 @@ public abstract class Creature extends WorldObject {
         if (isSummon()) {
             final Summon summon = asSummon();
             if (summon.getOwner() != null) {
-                summon.updateAndBroadcastStatus(1);
+                summon.updateAndBroadcastStatus();
             }
         } else {
-            boolean broadcastFull = false;
-            final StatusUpdate su = new StatusUpdate(this);
-            for (Stat stat : stats) {
-                if (stat == Stat.POWER_ATTACK_SPEED) {
-                    su.addAttribute(StatusUpdate.ATK_SPD, (int) this.stat.getPAtkSpd());
-                } else if (stat == Stat.MAGIC_ATTACK_SPEED) {
-                    su.addAttribute(StatusUpdate.CAST_SPD, this.stat.getMAtkSpd());
-                } else if (stat == Stat.MOVE_SPEED) {
-                    broadcastFull = true;
-                }
+            if (stats.contains(Stat.MOVE_SPEED)) {
+                Replication.markChanged(this, StateChange.APPEARANCE);
+            } else if (stats.contains(Stat.POWER_ATTACK_SPEED) || stats.contains(Stat.MAGIC_ATTACK_SPEED)) {
+                Replication.markChanged(this, StateChange.SPEED);
             }
 
             if (isPlayer()) {
                 final Player player = asPlayer();
-                if (broadcastFull) {
-                    player.broadcastUserInfo();
-                } else {
-                    player.updateUserInfo();
-                    if (su.hasAttributes()) {
-                        broadcastPacket(su);
-                    }
-                }
+                player.updateUserInfo();
 
                 final Summon summon = player.getSummon();
                 if ((summon != null) && isAffected(EffectFlag.SERVITOR_SHARE)) {
                     summon.broadcastStatusUpdate();
                 }
-            } else if (isNpc()) {
-                if (broadcastFull) {
-                    forEachViewer(player -> {
-                        if (isFakePlayer()) {
-                            player.sendPacket(new FakePlayerInfo(asNpc()));
-                        } else if (this.stat.getRunSpeed() == 0) {
-                            player.sendPacket(new ServerObjectInfo(asNpc(), player));
-                        } else {
-                            player.sendPacket(new AbstractNpcInfo.NpcInfo(asNpc(), player));
-                        }
-                    });
-                } else if (su.hasAttributes()) {
-                    broadcastPacket(su);
-                }
-            } else if (su.hasAttributes()) {
-                broadcastPacket(su);
             }
         }
     }
@@ -4303,7 +4304,7 @@ public abstract class Creature extends WorldObject {
             for (WorldObject tgt : targets) {
                 if (tgt.isPlayable()) {
                     if (isPlayer() && tgt.isSummon()) {
-                        tgt.asSummon().updateAndBroadcastStatus(1);
+                        tgt.asSummon().updateAndBroadcastStatus();
                     }
                 } else if (isPlayable() && tgt.isAttackable()) {
                     final Creature target = tgt.asCreature();

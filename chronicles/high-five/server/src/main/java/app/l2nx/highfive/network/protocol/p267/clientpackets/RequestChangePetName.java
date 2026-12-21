@@ -91,7 +91,7 @@ public class RequestChangePetName extends ClientPacket {
 
             pet.setName(requested);
             pet.storeMe();
-            pet.updateAndBroadcastStatus(1);
+            pet.updateAndBroadcastStatus();
         });
     }
 }

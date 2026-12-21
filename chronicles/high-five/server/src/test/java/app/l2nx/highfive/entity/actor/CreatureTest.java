@@ -8,7 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
@@ -18,19 +20,25 @@ import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature.MoveData;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
 import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
@@ -57,6 +65,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -332,6 +341,62 @@ class CreatureTest {
             }
 
             assertThat(actual.get()).isEqualTo(-5);
+        }
+    }
+
+    @Nested
+    class PendingState {
+        private final List<String> sent = new ArrayList<>();
+
+        private Creature recording() {
+            return WorldLoopExtension.callInPass(() -> new TestAttackable() {
+                @Override
+                public void sendState(Set<StateChange> changes) {
+                    sent.add("state");
+                }
+
+                @Override
+                public void broadcastPacket(ServerPacket packet) {
+                    sent.add(packet.getClass().getSimpleName());
+                }
+            });
+        }
+
+        @Test
+        void die_shouldComeAfterTheStateThatWaits() {
+            final Creature creature = recording();
+            WorldLoopExtension.runInPass(() -> {
+                creature.setSpawned(true);
+                Replication.markChanged(creature, StateChange.STATUS);
+            });
+            sent.clear();
+
+            WorldLoopExtension.runInPass(() -> {
+                Replication.markChanged(creature, StateChange.STATUS);
+                creature.getAI().notifyActionDeath();
+            });
+
+            assertThat(sent).startsWith("state", "Die").containsOnlyOnce("state");
+        }
+
+        @Test
+        void revive_shouldComeAfterTheStateThatWaits() {
+            final Creature creature = recording();
+            WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.STATUS));
+            sent.clear();
+
+            final ZoneManager zones = mock(ZoneManager.class);
+            when(zones.getRegion(any(WorldObject.class))).thenReturn(mock(ZoneRegion.class));
+            try (MockedStatic<ZoneManager> manager = mockStatic(ZoneManager.class)) {
+                manager.when(ZoneManager::getInstance).thenReturn(zones);
+                WorldLoopExtension.runInPass(() -> {
+                    creature.setDead(true);
+                    Replication.markChanged(creature, StateChange.STATUS);
+                    creature.doRevive();
+                });
+            }
+
+            assertThat(sent).startsWith("state", "Revive").containsOnlyOnce("state");
         }
     }
 

@@ -1,0 +1,45 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.replication;
+
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.replication.system.StateReplication;
+
+/** Bridge of legacy code to the replication phase of the running world. World loop only. */
+public final class Replication {
+    // Not volatile: written in the startup pass of the world loop and read only on that loop.
+    private static StateReplication replication;
+
+    private Replication() {}
+
+    public static void bind(StateReplication installed) {
+        replication = installed;
+    }
+
+    // Public for the world loop fixture, which lives in another package.
+    public static StateReplication swap(StateReplication next) {
+        final StateReplication previous = replication;
+        replication = next;
+        return previous;
+    }
+
+    /** Sends nothing by itself: the latest value goes out in the replication phase, at most once per interval. */
+    public static void markChanged(Creature creature, StateChange change) {
+        current().mark(creature, change);
+    }
+
+    /** Sends a waiting status at once, ahead of an event that shows wrong without it: a death, a revival. */
+    public static void sendStatus(Creature creature) {
+        current().sendStatus(creature);
+    }
+
+    private static StateReplication current() {
+        final StateReplication bound = replication;
+        if (bound == null) {
+            throw new IllegalStateException("The replication phase is not installed on a running world");
+        }
+        return bound;
+    }
+}

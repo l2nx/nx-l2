@@ -364,6 +364,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterHenna;
 import app.l2nx.highfive.repository.character.model.CharacterInstanceTime;
@@ -509,8 +511,6 @@ public class Player extends Playable {
     private ScheduledFuture<?> itemListTask;
     private ScheduledFuture<?> skillListTask;
     private ScheduledFuture<?> updateAndBroadcastStatusTask;
-    private ScheduledFuture<?> broadcastCharInfoTask;
-    private ScheduledFuture<?> broadcastStatusUpdateTask;
 
     private boolean changingClass = false;
 
@@ -4357,49 +4357,46 @@ public class Player extends Playable {
         return false;
     }
 
+    @Override
+    public void sendState(Set<StateChange> changes) {
+        WorldPartition.assertOwner();
+        if (changes.contains(StateChange.OWN_STATE)) {
+            sendPacket(new UserInfo(this));
+            sendPacket(new ExBrExtraUserInfo(this));
+        }
+        super.sendState(changes);
+    }
+
     // The party gets HP, MP and level only; the status listeners get no HP or MP from here.
     @Override
-    public void broadcastStatusUpdate() {
-        WorldPartition.assertOwner();
-        if (broadcastStatusUpdateTask == null) {
-            broadcastStatusUpdateTask = WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                final StatusUpdate su = new StatusUpdate(this);
-                                su.addAttribute(StatusUpdate.MAX_HP, getMaxHp());
-                                su.addAttribute(StatusUpdate.CUR_HP, (int) getCurrentHp());
-                                su.addAttribute(StatusUpdate.MAX_MP, getMaxMp());
-                                su.addAttribute(StatusUpdate.CUR_MP, (int) getCurrentMp());
-                                su.addAttribute(StatusUpdate.MAX_CP, getMaxCp());
-                                su.addAttribute(StatusUpdate.CUR_CP, (int) getCurrentCp());
-                                sendPacket(su);
+    protected void sendStatus() {
+        final StatusUpdate su = new StatusUpdate(this);
+        su.addAttribute(StatusUpdate.MAX_HP, getMaxHp());
+        su.addAttribute(StatusUpdate.CUR_HP, (int) getCurrentHp());
+        su.addAttribute(StatusUpdate.MAX_MP, getMaxMp());
+        su.addAttribute(StatusUpdate.CUR_MP, (int) getCurrentMp());
+        su.addAttribute(StatusUpdate.MAX_CP, getMaxCp());
+        su.addAttribute(StatusUpdate.CUR_CP, (int) getCurrentCp());
+        sendPacket(su);
 
-                                final boolean needCpUpdate = needCpUpdate();
-                                final boolean needHpUpdate = needHpUpdate();
-                                final Party party = getParty();
+        final boolean needCpUpdate = needCpUpdate();
+        final boolean needHpUpdate = needHpUpdate();
+        final Party party = getParty();
 
-                                if ((party != null) && (needCpUpdate || needHpUpdate || needMpUpdate())) {
-                                    party.broadcastToPartyMembers(this, new PartySmallWindowUpdate(this));
-                                }
+        if ((party != null) && (needCpUpdate || needHpUpdate || needMpUpdate())) {
+            party.broadcastToPartyMembers(this, new PartySmallWindowUpdate(this));
+        }
 
-                                if (inOlympiadMode && olympiadStart && (needCpUpdate || needHpUpdate)) {
-                                    final OlympiadGameTask game =
-                                            OlympiadGameManager.getInstance().getOlympiadTask(getOlympiadGameId());
-                                    if ((game != null) && game.isBattleStarted()) {
-                                        game.getZone().broadcastStatusUpdate(this);
-                                    }
-                                }
+        if (inOlympiadMode && olympiadStart && (needCpUpdate || needHpUpdate)) {
+            final OlympiadGameTask game = OlympiadGameManager.getInstance().getOlympiadTask(getOlympiadGameId());
+            if ((game != null) && game.isBattleStarted()) {
+                game.getZone().broadcastStatusUpdate(this);
+            }
+        }
 
-                                // In duel MP updated only with CP or HP.
-                                if (inDuel && (needCpUpdate || needHpUpdate)) {
-                                    DuelManager.getInstance()
-                                            .broadcastToOppositTeam(this, new ExDuelUpdateUserInfo(this));
-                                }
-
-                                broadcastStatusUpdateTask = null;
-                            },
-                            50,
-                            TimeUnit.MILLISECONDS);
+        // In duel MP updated only with CP or HP.
+        if (inDuel && (needCpUpdate || needHpUpdate)) {
+            DuelManager.getInstance().broadcastToOppositTeam(this, new ExDuelUpdateUserInfo(this));
         }
     }
 
@@ -4413,8 +4410,10 @@ public class Player extends Playable {
 
     public void updateUserInfo() {
         WorldPartition.assertOwner();
-        sendPacket(new UserInfo(this));
-        sendPacket(new ExBrExtraUserInfo(this));
+        // A character being selected has no client yet; its first UserInfo belongs to the entry into the world.
+        if (client != null) {
+            Replication.markChanged(this, StateChange.OWN_STATE);
+        }
     }
 
     public void broadcastCharInfo() {
@@ -4423,46 +4422,30 @@ public class Player extends Playable {
             return;
         }
 
-        if (broadcastCharInfoTask == null) {
-            broadcastCharInfoTask = WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                final CharInfo charInfo = new CharInfo(this, false);
-                                charInfo.sendInBroadcast();
-                                try {
-                                    forEachViewer(player -> {
-                                        if (isInvisible() && isGM()) {
-                                            player.sendPacket(new CharInfo(this, true));
-                                        } else {
-                                            player.sendPacket(charInfo);
-                                        }
+        Replication.markChanged(this, StateChange.APPEARANCE);
+    }
 
-                                        player.sendPacket(new ExBrExtraUserInfo(this));
+    @Override
+    protected void sendAppearance() {
+        final CharInfo charInfo = new CharInfo(this, false);
+        final ExBrExtraUserInfo extraInfo = new ExBrExtraUserInfo(this);
+        charInfo.sendInBroadcast();
+        extraInfo.sendInBroadcast();
+        try {
+            forEachViewer(player -> {
+                if (isInvisible() && isGM()) {
+                    player.sendPacket(new CharInfo(this, true));
+                } else {
+                    player.sendPacket(charInfo);
+                }
 
-                                        final int relation = getRelation(player);
-                                        final boolean isAutoAttackable = isAutoAttackable(player);
-                                        final RelationCache oldrelation = getKnownRelation(player.getObjectId());
-                                        if ((oldrelation == null)
-                                                || (oldrelation.relation() != relation)
-                                                || (oldrelation.autoAttackable() != isAutoAttackable)) {
-                                            player.sendPacket(new RelationChanged(this, relation, isAutoAttackable));
-                                            if (hasSummon()) {
-                                                player.sendPacket(
-                                                        new RelationChanged(summon, relation, isAutoAttackable));
-                                            }
+                player.sendPacket(extraInfo);
 
-                                            putKnownRelation(
-                                                    player.getObjectId(),
-                                                    new RelationCache(relation, isAutoAttackable));
-                                        }
-                                    });
-                                } finally {
-                                    charInfo.releaseBroadcast();
-                                }
-                                broadcastCharInfoTask = null;
-                            },
-                            100,
-                            TimeUnit.MILLISECONDS);
+                sendRelationIfChanged(player);
+            });
+        } finally {
+            charInfo.releaseBroadcast();
+            extraInfo.releaseBroadcast();
         }
     }
 
@@ -4478,32 +4461,24 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         packet.sendInBroadcast();
         try {
-            final boolean isCharInfo = packet instanceof CharInfo;
-            if (!isCharInfo) {
-                sendPacket(packet);
-            }
-
-            forEachViewer(player -> {
-                player.sendPacket(packet);
-
-                if (isCharInfo) {
-                    final int relation = getRelation(player);
-                    final boolean isAutoAttackable = isAutoAttackable(player);
-                    final RelationCache cache = getKnownRelation(player.getObjectId());
-                    if ((cache == null)
-                            || (cache.relation() != relation)
-                            || (cache.autoAttackable() != isAutoAttackable)) {
-                        player.sendPacket(new RelationChanged(this, relation, isAutoAttackable));
-                        if (hasSummon()) {
-                            player.sendPacket(new RelationChanged(summon, relation, isAutoAttackable));
-                        }
-
-                        putKnownRelation(player.getObjectId(), new RelationCache(relation, isAutoAttackable));
-                    }
-                }
-            });
+            sendPacket(packet);
+            forEachViewer(player -> player.sendPacket(packet));
         } finally {
             packet.releaseBroadcast();
+        }
+    }
+
+    private void sendRelationIfChanged(Player player) {
+        final int relation = getRelation(player);
+        final boolean isAutoAttackable = isAutoAttackable(player);
+        final RelationCache cache = getKnownRelation(player.getObjectId());
+        if ((cache == null) || (cache.relation() != relation) || (cache.autoAttackable() != isAutoAttackable)) {
+            player.sendPacket(new RelationChanged(this, relation, isAutoAttackable));
+            if (hasSummon()) {
+                player.sendPacket(new RelationChanged(summon, relation, isAutoAttackable));
+            }
+
+            putKnownRelation(player.getObjectId(), new RelationCache(relation, isAutoAttackable));
         }
     }
 
@@ -9714,7 +9689,7 @@ public class Player extends Playable {
             summon.teleToLocation(getLocation(), false);
             ((SummonAI) summon.getAI()).setStartFollowController(true);
             summon.setFollowStatus(true);
-            summon.updateAndBroadcastStatus(0);
+            summon.showSummoned();
         }
 
         if (movieHolder != null) {
@@ -11123,17 +11098,7 @@ public class Player extends Playable {
             player.sendPacket(new ExBrExtraUserInfo(this));
         }
 
-        final int relation = getRelation(player);
-        final boolean isAutoAttackable = isAutoAttackable(player);
-        final RelationCache cache = getKnownRelation(player.getObjectId());
-        if ((cache == null) || (cache.relation() != relation) || (cache.autoAttackable() != isAutoAttackable)) {
-            player.sendPacket(new RelationChanged(this, relation, isAutoAttackable));
-            if (hasSummon()) {
-                player.sendPacket(new RelationChanged(summon, relation, isAutoAttackable));
-            }
-
-            putKnownRelation(player.getObjectId(), new RelationCache(relation, isAutoAttackable));
-        }
+        sendRelationIfChanged(player);
 
         switch (privateStoreType) {
             case SELL: {

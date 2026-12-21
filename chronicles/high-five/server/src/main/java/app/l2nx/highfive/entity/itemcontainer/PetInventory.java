@@ -68,7 +68,7 @@ public class PetInventory extends Inventory {
     @Override
     protected void refreshWeight() {
         super.refreshWeight();
-        owner.updateAndBroadcastStatus(1);
+        owner.updateAndBroadcastStatus();
     }
 
     public boolean validateCapacity(Item item) {

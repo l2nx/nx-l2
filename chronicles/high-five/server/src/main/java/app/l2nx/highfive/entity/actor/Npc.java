@@ -116,6 +116,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -500,12 +502,20 @@ public class Npc extends Creature {
     @Override
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
+        // Its spawn shows it whole.
+        if (isSpawned()) {
+            Replication.markChanged(this, StateChange.APPEARANCE);
+        }
+    }
+
+    @Override
+    protected void sendAppearance() {
         forEachViewer(player -> {
             if (fakePlayer) {
                 player.sendPacket(new FakePlayerInfo(this));
             } else if (getRunSpeed() == 0) {
                 player.sendPacket(new ServerObjectInfo(this, player));
-            } else if (isSpawned()) {
+            } else {
                 player.sendPacket(new AbstractNpcInfo.NpcInfo(this, player));
             }
         });

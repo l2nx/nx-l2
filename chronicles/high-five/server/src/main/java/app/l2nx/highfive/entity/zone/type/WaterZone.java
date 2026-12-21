@@ -27,10 +27,9 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerObjectInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 
 @SingleWriter
 public class WaterZone extends ZoneType {
@@ -51,15 +50,7 @@ public class WaterZone extends ZoneType {
                 player.broadcastUserInfo();
             }
         } else if (creature.isNpc()) {
-            creature.forEachViewer(player -> {
-                if (creature.isFakePlayer()) {
-                    player.sendPacket(new FakePlayerInfo(creature.asNpc()));
-                } else if (creature.getRunSpeed() == 0) {
-                    player.sendPacket(new ServerObjectInfo(creature.asNpc(), player));
-                } else {
-                    player.sendPacket(new AbstractNpcInfo.NpcInfo(creature.asNpc(), player));
-                }
-            });
+            Replication.markChanged(creature, StateChange.APPEARANCE);
         }
     }
 
@@ -77,15 +68,7 @@ public class WaterZone extends ZoneType {
                 creature.asPlayer().broadcastUserInfo();
             }
         } else if (creature.isNpc()) {
-            creature.forEachViewer(player -> {
-                if (creature.isFakePlayer()) {
-                    player.sendPacket(new FakePlayerInfo(creature.asNpc()));
-                } else if (creature.getRunSpeed() == 0) {
-                    player.sendPacket(new ServerObjectInfo(creature.asNpc(), player));
-                } else {
-                    player.sendPacket(new AbstractNpcInfo.NpcInfo(creature.asNpc(), player));
-                }
-            });
+            Replication.markChanged(creature, StateChange.APPEARANCE);
         }
     }
 

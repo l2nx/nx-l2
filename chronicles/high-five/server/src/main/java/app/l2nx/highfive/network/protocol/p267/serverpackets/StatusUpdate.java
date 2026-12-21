@@ -96,10 +96,6 @@ public class StatusUpdate extends ServerPacket {
         attributes.add(new Attribute(id, level));
     }
 
-    public boolean hasAttributes() {
-        return !attributes.isEmpty();
-    }
-
     /**
      * Writes the layout itself, held equal to the wire record by a golden test: a status update is serialized once per
      * listener, and going through the record would copy the attribute list for each of them.

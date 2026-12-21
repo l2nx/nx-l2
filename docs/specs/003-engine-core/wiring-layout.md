@@ -108,7 +108,8 @@ app.l2nx.highfive
   character   character list, selection, creation, deletion, restore, restart and enter world: commands and view events
   movement    the periodic systems `player-movement` and `npc-movement`, the root bridge `Movement` for legacy callers;
               move commands and position view events
-  replication what every client has been shown: the `Despawned` view event; `ClientView` itself lies in `entity`, where
+  replication what the clients are shown: the `Despawned` view event, the changed state of creatures sent in the
+              replication phase (the root bridge `Replication` for legacy callers); `ClientView` itself lies in `entity`, where
               `World` and `WorldObject` keep it without opening it to other packages
   message     system message keys and parameters, the `MessageShown` view event
   action      the `ActionCancelled` view event

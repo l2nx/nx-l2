@@ -36,6 +36,8 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -145,6 +147,11 @@ public class Decoy extends Creature {
     @Override
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
+        Replication.markChanged(this, StateChange.APPEARANCE);
+    }
+
+    @Override
+    protected void sendAppearance() {
         forEachViewer(player -> player.sendPacket(new CharInfo(this, false)));
     }
 

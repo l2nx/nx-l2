@@ -399,8 +399,7 @@ public class Door extends Creature {
     }
 
     @Override
-    public void broadcastStatusUpdate() {
-        WorldPartition.assertOwner();
+    protected void sendStatus() {
         final StaticObjectInfo su = new StaticObjectInfo(this, false);
         final StaticObjectInfo targetableSu = new StaticObjectInfo(this, true);
         final DoorStatusUpdate dsu = new DoorStatusUpdate(this);
