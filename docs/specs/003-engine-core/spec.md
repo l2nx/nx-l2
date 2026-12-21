@@ -80,7 +80,7 @@ flowchart LR
 | Execution    | event loop per partition: inbox + deadline timers + periodic systems on their own cadences; no fixed global tick            | [execution.md](execution.md)                                                                         |
 | Packet order | strict FIFO per client session, arrival order across sessions, a quota per session and pass                                 | [execution.md §3](execution.md#3-inbox-and-session-queues)                                           |
 | Time         | injected `GameClock` per partition, game time vs wall-clock classified per mechanic; exact deadlines with carried remainder | [execution.md §6](execution.md#6-clock-and-randomness)                                               |
-| Entity model | objects as facades for scripts, composed of components; data-oriented storage only for profiled hot paths; no ECS rewrite   | [entities.md](entities.md)                                                                           |
+| Entity model | flat final kinds composed of components, changed only by systems; primitive arrays only for profiled hot paths; no ECS      | [entities.md](entities.md)                                                                           |
 | References   | entities refer to each other by handle through the partition registry, never by Java reference                              | [entities.md §2](entities.md#2-handles-and-registries)                                               |
 | Events       | synchronous typed dispatch inside a partition, deferred side-effect queue, no async in-process events                       | [entities.md §4](entities.md#4-events-and-side-effects)                                              |
 | Effects      | absolute deadlines on the partition timer queue, stats recalculated once per pass                                           | [effects.md](effects.md)                                                                             |
@@ -88,7 +88,7 @@ flowchart LR
 | Protocols    | the game takes commands and emits view events through ports; a client protocol is an adapter that maps packets to them      | [spec 008 §8](../008-network.md#8-ports-and-protocol-adapters)                                       |
 | Identity     | UUIDv7 for everything persistent; `int32` wire handles allocated on load, reused after quarantine                           | [persistence.md](persistence.md)                                                                     |
 | Values       | one PostgreSQL transaction per value transfer, balance + append-only ledger, idempotent `idempotency_key`                   | [persistence.md §3](persistence.md#3-value-transactions)                                             |
-| Other state  | write-behind by aggregate: diff against the last committed rows, about 30 s loss window, synchronous save on logout        | [persistence.md §4](persistence.md#4-write-behind)                                                   |
+| Other state  | write-behind by aggregate: diff against the last committed rows, about 30 s loss window, synchronous save on logout         | [persistence.md §4](persistence.md#4-write-behind)                                                   |
 | Wiring       | Spring beans for services, registries, systems; plain objects on the hot path; no Spring threading in partitions            | [wiring-layout.md](wiring-layout.md)                                                                 |
 | Layout       | `engine/core` for runtime mechanisms; chronicle packages by feature slice, boundaries checked by Spring Modulith            | [wiring-layout.md §4](wiring-layout.md#4-layout)                                                     |
 | Overload     | metrics and bot load tests; a lagging pass is never caught up in bursts; time dilation deferred                             | [execution.md §8](execution.md#8-budget-and-metrics), [#20](https://github.com/l2nx/nx-l2/issues/20) |
@@ -103,9 +103,9 @@ flowchart LR
   cadences ([execution.md §5](execution.md#5-periodic-systems)).
 - **Timers on a shared thread pool (the Mobius model).** Hundreds of tasks from many threads touch the same objects;
   ordering is nondeterministic and correctness depends on ad-hoc locks.
-- **A full entity-component-system rewrite.** No public precedent of a classic MMO server core on a pure ECS, the
-  scripts (about 310k lines) are written against object facades, and the measured gain needs data-oriented storage
-  only on a few hot paths. ECS ideas are kept: components as data owned by systems, a single place for side effects.
+- **An entity-component-system framework.** Checked again for [#348](https://github.com/l2nx/nx-l2/issues/348): what it
+  gives in decoupling the chosen model has as well, and its speed gain has little to work on here
+  ([entities.md §1.6](entities.md#16-models-compared)).
 - **Netty's event loop or Agrona's `AgentRunner` as the partition loop.** The partition loop follows Netty's
   `SingleThreadEventExecutor` in shape (pinned thread, MPSC inbox, `inEventLoop` test, scheduling from any thread)
   and uses JCTools parts, but neither runner fits as is. A partition keeps two time bases (game and wall

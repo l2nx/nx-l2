@@ -5,6 +5,7 @@ lists what is open.
 
 ## Open
 
+- [#353](https://github.com/l2nx/nx-l2/issues/353) Hostility of an NPC follows its class instead of its template
 - [#317](https://github.com/l2nx/nx-l2/issues/317) Seed of Infinity screen messages are sent without the values of their placeholders
 - [#316](https://github.com/l2nx/nx-l2/issues/316) Hits on Ekimus put dead feral hounds back into the AI loop
 - [#314](https://github.com/l2nx/nx-l2/issues/314) Hall of Erosion and Heart of Infinity Defence keep their state across instances and list dead tumors twice
