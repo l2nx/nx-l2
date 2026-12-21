@@ -84,6 +84,11 @@ public final class AggregatePart<K, R> {
         return table;
     }
 
+    /** The last committed row, {@code null} if none. Returning this instance as current skips the diff's comparison. */
+    public R savedRow(K key) {
+        return saved.get(key);
+    }
+
     public RowChanges<K, R> changes() {
         final Map<K, R> rows = current.get();
         final RowChanges<K, R> changes = RowChanges.of(saved, rows, destroyed(rows));

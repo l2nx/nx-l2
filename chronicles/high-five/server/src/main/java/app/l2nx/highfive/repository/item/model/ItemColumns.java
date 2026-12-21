@@ -39,16 +39,23 @@ public record ItemColumns(
                 .itemTemplateId(row.itemId())
                 .count(row.count())
                 .location(row.location())
-                .locationSlot(
-                        switch (row.location()) {
-                            case INVENTORY, PAPERDOLL, PET_EQUIP -> row.locationSlot();
-                            default -> null;
-                        })
+                .locationSlot(storedSlot(row.location(), row.locationSlot()))
                 .enchantLevel(row.enchantLevel())
                 .customType1(row.customType1())
                 .customType2(row.customType2())
-                .manaLeft(row.mana() < 0 ? null : row.mana())
+                .manaLeft(storedMana(row.mana()))
                 .expiresAt(row.expiresAt())
                 .build();
+    }
+
+    public static Integer storedSlot(ItemLocation location, int slot) {
+        return switch (location) {
+            case INVENTORY, PAPERDOLL, PET_EQUIP -> slot;
+            default -> null;
+        };
+    }
+
+    public static Integer storedMana(int mana) {
+        return mana < 0 ? null : (Integer) mana;
     }
 }

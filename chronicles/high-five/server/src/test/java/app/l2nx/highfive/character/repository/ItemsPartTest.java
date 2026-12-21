@@ -5,6 +5,9 @@
 package app.l2nx.highfive.character.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -12,6 +15,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -23,23 +27,34 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.model.ItemAugmentation;
+import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
+import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
+import java.lang.reflect.RecordComponent;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -98,6 +113,104 @@ class ItemsPartTest {
 
     private AggregatePart<UUID, ItemEntity> part(List<ItemEntity> loaded) {
         return items.part(loaded, new NoWrites(), held -> Map.of());
+    }
+
+    // Built from the row's record components, so a new column joins by itself.
+    @Nested
+    class UnchangedItem {
+        private ItemEntity full(UUID itemId) {
+            return ItemEntity.builder()
+                    .id(itemId)
+                    .ownerId(characterId)
+                    .itemTemplateId(ITEM_ID)
+                    .count(7)
+                    .location(ItemLocation.INVENTORY)
+                    .locationSlot(3)
+                    .enchantLevel(4)
+                    .customType1(5)
+                    .customType2(6)
+                    .manaLeft(8)
+                    .expiresAt(Instant.parse("2027-01-01T00:00:00Z"))
+                    .version(9)
+                    .augmentation(new ItemAugmentation(10))
+                    .elementals(Set.of(new ItemElemental((byte) 1, 11)))
+                    .variables(Set.of(ItemVariable.builder()
+                            .name("visualId")
+                            .content("12")
+                            .build()))
+                    .pet(PetEntity.builder().name("Wolf").level(13).build())
+                    .build();
+        }
+
+        private ItemEntity savedAgain(ItemEntity stored, ItemEntity saved) {
+            return WorldLoopExtension.callInPass(() -> {
+                final ItemData data = mock(ItemData.class);
+                when(data.getTemplate(ITEM_ID)).thenReturn(template);
+                try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
+                    itemData.when(ItemData::getInstance).thenReturn(data);
+                    return Item.restoreStored(characterHandle, registry.handleOf(stored.id()), stored)
+                            .toEntity(stored.id(), characterId, saved);
+                }
+            });
+        }
+
+        @Test
+        void toEntity_shouldReuseTheSavedRow_whenNothingChanged() {
+            final ItemEntity stored = full(EntityIds.next());
+
+            assertThat(savedAgain(stored, stored)).isSameAs(stored);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("app.l2nx.highfive.character.repository.ItemsPartTest#itemColumns")
+        void toEntity_shouldNotReuseTheSavedRow_whenTheColumnDiffers(RecordComponent column) {
+            final ItemEntity stored = full(EntityIds.next());
+
+            final ItemEntity actual = savedAgain(stored, with(stored, column));
+
+            assertThat(actual).isEqualTo(stored);
+        }
+
+        private static ItemEntity with(ItemEntity row, RecordComponent changed) {
+            final RecordComponent[] columns = ItemEntity.class.getRecordComponents();
+            final Object[] values = new Object[columns.length];
+            try {
+                for (int i = 0; i < columns.length; i++) {
+                    final Object value = columns[i].getAccessor().invoke(row);
+                    values[i] =
+                            columns[i].getName().equals(changed.getName()) ? other(columns[i].getType(), value) : value;
+                }
+                return ItemEntity.class
+                        .getDeclaredConstructor(
+                                Stream.of(columns).map(RecordComponent::getType).toArray(Class<?>[]::new))
+                        .newInstance(values);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        private static Object other(Class<?> type, Object value) {
+            if (type == UUID.class) {
+                return EntityIds.next();
+            } else if ((type == int.class) || (type == Integer.class)) {
+                return (Integer) value + 1;
+            } else if (type == long.class) {
+                return (Long) value + 1;
+            } else if (type == Instant.class) {
+                return ((Instant) value).plusSeconds(1);
+            } else if (type == ItemLocation.class) {
+                return ItemLocation.PAPERDOLL;
+            } else if (type == Set.class) {
+                return Set.of();
+            } else if ((type == ItemAugmentation.class) || (type == PetEntity.class)) {
+                return null;
+            }
+            throw new IllegalArgumentException("Teach this test another value of " + type);
+        }
+    }
+
+    static Stream<Named<RecordComponent>> itemColumns() {
+        return Stream.of(ItemEntity.class.getRecordComponents()).map(column -> Named.of(column.getName(), column));
     }
 
     @Nested

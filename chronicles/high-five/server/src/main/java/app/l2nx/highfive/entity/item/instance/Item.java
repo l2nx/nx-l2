@@ -102,6 +102,7 @@ import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -1337,14 +1338,50 @@ public class Item extends WorldObject {
     public ItemEntity toEntity(UUID itemId, UUID ownerId) {
         WorldPartition.assertOwner();
         return ItemEntity.of(ItemColumns.of(itemId, ownerId, toRow()), version).toBuilder()
-                .augmentation(augmentation == null ? null : new ItemAugmentation(augmentation.getAugmentationId()))
-                // NONE (-1) and negative values are never applied on restore, so they have no row.
-                .elementals(elementalRows().stream()
-                        .filter(elemental -> (elemental.element() >= 0) && (elemental.value() >= 0))
-                        .collect(Collectors.toSet()))
+                .augmentation(augmentationRow())
+                .elementals(storedElementals())
                 .variables(variableRows())
                 .pet(pet)
                 .build();
+    }
+
+    /** Returns {@code saved} itself when the item still equals it: most items do not change between two saves. */
+    public ItemEntity toEntity(UUID itemId, UUID ownerId, ItemEntity saved) {
+        WorldPartition.assertOwner();
+        return (saved != null) && isStoredAs(saved, itemId, ownerId) ? saved : toEntity(itemId, ownerId);
+    }
+
+    private boolean isStoredAs(ItemEntity saved, UUID itemId, UUID ownerId) {
+        return (saved.version() == version)
+                && (saved.count() == count)
+                && (saved.location() == itemLocation)
+                && (saved.enchantLevel() == enchantLevel)
+                && (saved.itemTemplateId() == id)
+                && (saved.customType1() == customType1)
+                && (saved.customType2() == customType2)
+                && saved.id().equals(itemId)
+                && Objects.equals(saved.ownerId(), ownerId)
+                && (saved.mailId() == null)
+                && Objects.equals(saved.locationSlot(), ItemColumns.storedSlot(itemLocation, locationSlot))
+                && Objects.equals(saved.manaLeft(), ItemColumns.storedMana(mana))
+                && Objects.equals(saved.expiresAt(), instantOrNull(time))
+                && Objects.equals(saved.augmentation(), augmentationRow())
+                && ((elementals == null)
+                        ? saved.elementals().isEmpty()
+                        : saved.elementals().equals(storedElementals()))
+                && saved.variables().equals(variableRows())
+                && Objects.equals(saved.pet(), pet);
+    }
+
+    private ItemAugmentation augmentationRow() {
+        return augmentation == null ? null : new ItemAugmentation(augmentation.getAugmentationId());
+    }
+
+    // Restore applies every row as is, so NONE (-1) and negative values must not be stored.
+    private Set<ItemElemental> storedElementals() {
+        return elementalRows().stream()
+                .filter(elemental -> (elemental.element() >= 0) && (elemental.value() >= 0))
+                .collect(Collectors.toSet());
     }
 
     private Set<ItemVariable> variableRows() {

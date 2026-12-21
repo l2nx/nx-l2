@@ -36,7 +36,7 @@ public record RowChanges<K, R>(Map<K, R> inserts, Map<K, R> updates, Map<K, R> d
             final R savedRow = saved.get(key);
             if (savedRow == null) {
                 inserts.put(key, row);
-            } else if (!row.equals(savedRow)) {
+            } else if ((row != savedRow) && !row.equals(savedRow)) {
                 updates.put(key, row);
             }
         });

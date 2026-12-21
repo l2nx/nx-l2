@@ -53,6 +53,11 @@ public class ItemVariables extends Variables {
     /** An empty value is no value and has no row. */
     public Set<ItemVariable> rows() {
         WorldPartition.assertOwner();
+        // Most items have none, and every save window asks each item of the character.
+        if (allValues().isEmpty()) {
+            return Set.of();
+        }
+
         return allValues().entrySet().stream()
                 .map(variable -> ItemVariable.builder()
                         .name(variable.getKey())

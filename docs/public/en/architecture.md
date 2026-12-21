@@ -172,8 +172,8 @@ feeds the replication phase directly.
   writes an append-only ledger row in the same transaction. The ledger serves audit and lets a duplication be removed
   precisely instead of rolling the world back. Every value transaction carries an idempotency key, so a repeated
   request is not executed twice. The first module built on them is [mail](/core/features/mail/).
-- **Everything else is written behind.** Position, experience, effects, skills and quest progress are tracked as dirty
-  and written in batches about every 30 seconds. A crash loses at most that much progress, never values. Logout and
+- **Everything else is written behind.** Position, experience, effects, skills and quest progress are compared with the
+  last saved rows about every 30 seconds, each character on its own timer, and only the difference is written. A crash loses at most that much progress, never values. Logout and
   shutdown save synchronously.
 - **No database calls on game threads.** Queries run on a separate persistence executor; results come back through the
   inbox.

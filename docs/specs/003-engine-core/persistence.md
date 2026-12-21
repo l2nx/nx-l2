@@ -307,6 +307,11 @@ flowchart TB
   loop: a new or changed key is an upsert, a key that disappeared is a delete. A new item is a new key. An empty
   difference does no database work. The records are immutable, so the write off the loop reads the same frozen rows
   the diff saw.
+- **An unchanged item is compared, not rebuilt.** The diff asks an item whether it still equals its saved row, field by
+  field, and gets that row back if it does (`Item.toEntity` with the saved row); only a changed item builds a new one. It
+  stays an exact comparison with no mark to forget, and a test over the components of `ItemEntity` fails when a column is
+  left out of it. Which other tables are worth it is decided by `CharacterDiffBenchmark`
+  ([#340](https://github.com/l2nx/nx-l2/issues/340)).
 - **Saved-rows change only after a commit.** A failed write leaves them as they were, so the next diff finds the same
   changes again: no retry of its own. A value transaction that commits replaces the saved-rows of the rows it wrote,
   so the next diff neither writes them again nor reverts them.

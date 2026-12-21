@@ -36,6 +36,7 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     private final IdentityRegistry registry;
     // Items of the last diff: the commit hands the saved versions back to them.
     private final Map<UUID, Item> diffed = new HashMap<>();
+    private AggregatePart<UUID, ItemEntity> part;
 
     /** @param owned the items of the character's containers, pending ones included */
     public ItemsPart(
@@ -50,7 +51,8 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
             Collection<ItemEntity> loaded, PartWriter<ItemEntity> writer, PartReader<UUID, ItemEntity> reader) {
         final Map<UUID, ItemEntity> rows = new HashMap<>();
         loaded.forEach(item -> rows.put(item.id(), item));
-        return new AggregatePart<>(TABLE, rows, this::rows, writer, reader, this);
+        part = new AggregatePart<>(TABLE, rows, this::rows, writer, reader, this);
+        return part;
     }
 
     @Override
@@ -107,6 +109,6 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
     private void put(Map<UUID, ItemEntity> rows, Item item, UUID ownerId) {
         final UUID itemId = registry.idOf(item.getObjectId());
         diffed.put(itemId, item);
-        rows.put(itemId, item.toEntity(itemId, ownerId));
+        rows.put(itemId, item.toEntity(itemId, ownerId, part.savedRow(itemId)));
     }
 }
