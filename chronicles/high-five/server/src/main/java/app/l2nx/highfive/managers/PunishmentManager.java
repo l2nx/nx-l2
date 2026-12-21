@@ -111,15 +111,14 @@ public class PunishmentManager {
                 } else {
                     initiated++;
                     tasks.get(punishment.affect())
-                            .addPunishment(new PunishmentTask(
+                            .addPunishment(PunishmentTask.loaded(
                                     punishment.id(),
                                     keyOf(punishment),
                                     punishment.affect(),
                                     punishment.type(),
                                     expirationTime,
                                     punishment.reason(),
-                                    punishment.punishedBy(),
-                                    true));
+                                    punishment.punishedBy()));
                 }
             }
         } catch (DataAccessException e) {

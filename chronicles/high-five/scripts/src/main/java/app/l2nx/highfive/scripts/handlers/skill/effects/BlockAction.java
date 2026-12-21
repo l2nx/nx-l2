@@ -75,28 +75,22 @@ public class BlockAction extends AbstractEffect {
     public void onStart(Creature effector, Creature effected, Skill skill) {
         if (blockedActions.contains(BotReportTable.PARTY_ACTION_BLOCK_ID)) {
             PunishmentManager.getInstance()
-                    .startPunishment(new PunishmentTask(
-                            null,
+                    .startPunishment(PunishmentTask.inMemory(
                             effected.getObjectId(),
                             PunishmentAffect.CHARACTER,
                             PunishmentType.PARTY_BAN,
-                            0,
                             "block action debuff",
-                            "system",
-                            true));
+                            "system"));
         }
 
         if (blockedActions.contains(BotReportTable.CHAT_BLOCK_ID)) {
             PunishmentManager.getInstance()
-                    .startPunishment(new PunishmentTask(
-                            null,
+                    .startPunishment(PunishmentTask.inMemory(
                             effected.getObjectId(),
                             PunishmentAffect.CHARACTER,
                             PunishmentType.CHAT_BAN,
-                            0,
                             "block action debuff",
-                            "system",
-                            true));
+                            "system"));
         }
     }
 }

@@ -61,6 +61,9 @@ public class PunishmentTask implements Runnable {
     @Getter
     private final String punishedBy;
 
+    // False for a punishment kept in memory only, which never touches the database.
+    private final boolean persistent;
+
     @Getter
     private boolean stored;
 
@@ -79,14 +82,31 @@ public class PunishmentTask implements Runnable {
             long expirationTime,
             String reason,
             String punishedBy) {
-        this(EntityIds.next(), key, affect, type, expirationTime, reason, punishedBy, false);
+        this(EntityIds.next(), key, affect, type, expirationTime, reason, punishedBy, true, false);
+    }
+
+    /** A punishment read back from its row. */
+    public static PunishmentTask loaded(
+            UUID id,
+            Object key,
+            PunishmentAffect affect,
+            PunishmentType type,
+            long expirationTime,
+            String reason,
+            String punishedBy) {
+        return new PunishmentTask(id, key, affect, type, expirationTime, reason, punishedBy, true, true);
+    }
+
+    /** A punishment kept in memory only, such as the blocks a skill starts: it has no row. */
+    public static PunishmentTask inMemory(
+            Object key, PunishmentAffect affect, PunishmentType type, String reason, String punishedBy) {
+        return new PunishmentTask(null, key, affect, type, 0, reason, punishedBy, false, false);
     }
 
     /**
-     * @param id {@code null} for a punishment kept in memory only
      * @param key the key in any form {@link PunishmentManager#normalizeKey} accepts for the affect
      */
-    public PunishmentTask(
+    private PunishmentTask(
             UUID id,
             Object key,
             PunishmentAffect affect,
@@ -94,8 +114,10 @@ public class PunishmentTask implements Runnable {
             long expirationTime,
             String reason,
             String punishedBy,
+            boolean persistent,
             boolean isStored) {
         this.id = id;
+        this.persistent = persistent;
         this.key = PunishmentManager.normalizeKey(key, affect);
         this.affect = affect;
         this.type = type;
@@ -164,7 +186,7 @@ public class PunishmentTask implements Runnable {
      * Store and activate punishment upon start.
      */
     private void onStart() {
-        if (!stored) {
+        if (persistent && !stored) {
             PunishmentManager.getInstance().store(this);
         }
 

@@ -193,6 +193,24 @@ class PunishmentWritesTest extends RepositoryTest {
         }
 
         @Test
+        void stopPunishment_shouldTouchNoDatabase_whenThePunishmentIsKeptInMemoryOnly() {
+            final UUID accountId = EntityIds.next();
+
+            final boolean punished = WorldLoopExtension.callInPass(() -> {
+                punishments.startPunishment(PunishmentTask.inMemory(
+                        accountId, PunishmentAffect.ACCOUNT, PunishmentType.CHAT_BAN, "block", PUNISHED_BY));
+                final boolean active =
+                        punishments.hasPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.CHAT_BAN);
+                punishments.stopPunishment(accountId, PunishmentAffect.ACCOUNT, PunishmentType.CHAT_BAN);
+                return active;
+            });
+
+            assertThat(punished).isTrue();
+            assertThat(executor).isEmpty();
+            assertThat(expirations(accountId)).isEmpty();
+        }
+
+        @Test
         void stopPunishment_shouldWriteTheEndOnceTheRowIsStored_whenItEndsBeforeTheInsertCommitted() {
             final UUID accountId = EntityIds.next();
 

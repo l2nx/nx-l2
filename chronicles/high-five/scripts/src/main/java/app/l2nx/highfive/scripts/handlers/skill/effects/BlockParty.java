@@ -52,14 +52,11 @@ public class BlockParty extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         PunishmentManager.getInstance()
-                .startPunishment(new PunishmentTask(
-                        null,
+                .startPunishment(PunishmentTask.inMemory(
                         effected.getObjectId(),
                         PunishmentAffect.CHARACTER,
                         PunishmentType.PARTY_BAN,
-                        0,
                         "Party banned by bot report",
-                        "system",
-                        true));
+                        "system"));
     }
 }

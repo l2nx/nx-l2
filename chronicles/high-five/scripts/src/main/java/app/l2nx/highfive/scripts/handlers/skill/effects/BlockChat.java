@@ -58,14 +58,11 @@ public class BlockChat extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         PunishmentManager.getInstance()
-                .startPunishment(new PunishmentTask(
-                        null,
+                .startPunishment(PunishmentTask.inMemory(
                         effected.getObjectId(),
                         PunishmentAffect.CHARACTER,
                         PunishmentType.CHAT_BAN,
-                        0,
                         "Chat banned bot report",
-                        "system",
-                        true));
+                        "system"));
     }
 }
