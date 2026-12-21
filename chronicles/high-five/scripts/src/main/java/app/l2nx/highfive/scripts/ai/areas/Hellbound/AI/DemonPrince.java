@@ -24,8 +24,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Demon Prince's AI.
@@ -42,7 +42,7 @@ public class DemonPrince extends Script {
         new SkillHolder(5376, 4), new SkillHolder(5376, 5), new SkillHolder(5376, 6),
     };
 
-    private static final Map<Integer, Boolean> ATTACK_STATE = new ConcurrentHashMap<>();
+    private static final Map<Integer, Boolean> ATTACK_STATE = new HashMap<>();
 
     public DemonPrince() {
         addAttackId(DEMON_PRINCE);

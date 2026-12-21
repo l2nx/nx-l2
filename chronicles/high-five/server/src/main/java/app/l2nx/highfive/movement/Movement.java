@@ -12,7 +12,8 @@ import app.l2nx.highfive.movement.system.MovementSystems;
  * systems of its partition.
  */
 public final class Movement {
-    private static volatile MovementSystems systems;
+    // Not volatile: the world installs the systems before its loop runs, and the loop's start publishes them.
+    private static MovementSystems systems;
 
     private Movement() {}
 

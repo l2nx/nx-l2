@@ -134,15 +134,8 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             return false;
         }
 
-        if (!client.getPlayerLock().tryLock()) {
-            return false;
-        }
-        try {
-            // A player already set means a second select queued behind the first one.
-            return (client.getPlayer() == null) && select(client, slot, characterId);
-        } finally {
-            client.getPlayerLock().unlock();
-        }
+        // A player already set means a second select queued behind the first one.
+        return (client.getPlayer() == null) && select(client, slot, characterId);
     }
 
     private boolean select(GameClient client, int slot, UUID characterId) {

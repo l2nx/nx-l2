@@ -73,13 +73,12 @@ import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -175,19 +174,17 @@ public class CtF extends Event {
     private static final ItemHolder REWARD = new ItemHolder(57, 100000); // Adena
 
     // Misc
-    private static final Map<Player, Integer> PLAYER_SCORES = new ConcurrentHashMap<>();
-    private static final Set<Player> PLAYER_LIST = ConcurrentHashMap.newKeySet();
+    private static final Map<Player, Integer> PLAYER_SCORES = new LinkedHashMap<>();
+    private static final Set<Player> PLAYER_LIST = new LinkedHashSet<>();
     private static final String BLUE_TEAM_NAME = "Blue";
-    private static final Set<Player> BLUE_TEAM = ConcurrentHashMap.newKeySet();
+    private static final Set<Player> BLUE_TEAM = new LinkedHashSet<>();
     private static final String RED_TEAM_NAME = "Red";
-    private static final Set<Player> RED_TEAM = ConcurrentHashMap.newKeySet();
-    private static volatile int BLUE_SCORE;
-    private static volatile int RED_SCORE;
+    private static final Set<Player> RED_TEAM = new LinkedHashSet<>();
+    private static int BLUE_SCORE;
+    private static int RED_SCORE;
     private static InstanceWorld PVP_WORLD = null;
     private static Npc MANAGER_NPC_INSTANCE = null;
     private static boolean TEAM_FORFEIT = false;
-    private final Lock BLUE_LOCK = new ReentrantLock();
-    private final Lock RED_LOCK = new ReentrantLock();
 
     private static final String BLUE_PEACE_ZONE = "colosseum_peace1";
     private static final String RED_PEACE_ZONE = "colosseum_peace2";
@@ -298,7 +295,7 @@ public class CtF extends Event {
                 setState(EventState.STARTING);
 
                 // Remove offline players.
-                for (Player participant : PLAYER_LIST) {
+                for (Player participant : List.copyOf(PLAYER_LIST)) {
                     if ((participant == null) || (participant.isOnlineInt() != 1)) {
                         PLAYER_LIST.remove(participant);
                         PLAYER_SCORES.remove(participant);
@@ -820,43 +817,35 @@ public class CtF extends Event {
                             player.sendMessage(npc.getName() + " : Your request cannot be completed.");
                             player.sendMessage(npc.getName() + " : you are not at the correct distance.");
                         } else {
-                            Lock locked = (BLUE_TEAM.contains(player) ? BLUE_LOCK : RED_LOCK);
-                            boolean lockAcquired = locked.tryLock();
-                            if (lockAcquired) {
-                                try {
-                                    // player has flag
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
-                                    html.setFile(player, HTML_PATH + "flag_enemy.html");
-                                    html.replace("%enemyteam%", enemyteam);
-                                    html.replace("%team%", team);
-                                    html.replace("%player%", player.getName());
-                                    player.sendPacket(html);
+                            try {
+                                // player has flag
+                                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                                html.setFile(player, HTML_PATH + "flag_enemy.html");
+                                html.replace("%enemyteam%", enemyteam);
+                                html.replace("%team%", team);
+                                html.replace("%player%", player.getName());
+                                player.sendPacket(html);
 
-                                    // take flag
-                                    setCarrierUnequippedWeapons(
-                                            player,
-                                            player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND),
-                                            player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND));
-                                    player.getInventory()
-                                            .equipItem(ItemManager.createItem(
-                                                    ItemProcessType.PICKUP,
-                                                    CtF.getEnemyTeamFlagId(player),
-                                                    1,
-                                                    player,
-                                                    null));
-                                    player.getInventory().blockAllItems();
-                                    player.broadcastUserInfo();
-                                    setTeamCarrier(player);
-                                    deleteTeamFlag(player);
-                                    PVP_WORLD.broadcastPacket(new ExShowScreenMessage(
-                                            player.getName() + " has taken the " + enemyteam + " flag!", 7000));
-                                } catch (Exception e) {
-                                    log.warn(e.getMessage());
-                                } finally {
-                                    locked.unlock();
-                                }
-                            } else {
-                                player.sendMessage("Cannot take the flag at this time.");
+                                // take flag
+                                setCarrierUnequippedWeapons(
+                                        player,
+                                        player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_RHAND),
+                                        player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND));
+                                player.getInventory()
+                                        .equipItem(ItemManager.createItem(
+                                                ItemProcessType.PICKUP,
+                                                CtF.getEnemyTeamFlagId(player),
+                                                1,
+                                                player,
+                                                null));
+                                player.getInventory().blockAllItems();
+                                player.broadcastUserInfo();
+                                setTeamCarrier(player);
+                                deleteTeamFlag(player);
+                                PVP_WORLD.broadcastPacket(new ExShowScreenMessage(
+                                        player.getName() + " has taken the " + enemyteam + " flag!", 7000));
+                            } catch (Exception e) {
+                                log.warn(e.getMessage());
                             }
                         }
                     }
@@ -1455,9 +1444,7 @@ public class CtF extends Event {
      * @param state as EventState
      */
     public static void setState(EventState state) {
-        synchronized (CtF.state) {
-            CtF.state = state;
-        }
+        CtF.state = state;
     }
 
     /**
@@ -1465,12 +1452,7 @@ public class CtF extends Event {
      * @return true if event is inactive(waiting for next event cycle), otherwise false
      */
     public static boolean IS_INACTIVE() {
-        boolean isInactive;
-        synchronized (state) {
-            isInactive = state == EventState.INACTIVE;
-        }
-
-        return isInactive;
+        return state == EventState.INACTIVE;
     }
 
     /**
@@ -1478,12 +1460,7 @@ public class CtF extends Event {
      * @return true if event is in participation progress, otherwise false
      */
     public static boolean IS_PARTICIPATING() {
-        boolean isParticipating;
-        synchronized (state) {
-            isParticipating = state == EventState.PARTICIPATING;
-        }
-
-        return isParticipating;
+        return state == EventState.PARTICIPATING;
     }
 
     /**
@@ -1491,12 +1468,7 @@ public class CtF extends Event {
      * @return true if event is starting up(setting up fighting spot, teleport players etc.), otherwise false
      */
     public static boolean IS_STARTING() {
-        boolean isStarting;
-        synchronized (state) {
-            isStarting = state == EventState.STARTING;
-        }
-
-        return isStarting;
+        return state == EventState.STARTING;
     }
 
     /**
@@ -1504,12 +1476,7 @@ public class CtF extends Event {
      * @return true if event is started, otherwise false
      */
     public static boolean IS_STARTED() {
-        boolean isStarted;
-        synchronized (state) {
-            isStarted = state == EventState.STARTED;
-        }
-
-        return isStarted;
+        return state == EventState.STARTED;
     }
 
     @Override

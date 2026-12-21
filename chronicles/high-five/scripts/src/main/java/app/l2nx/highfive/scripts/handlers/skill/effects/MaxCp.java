@@ -68,24 +68,22 @@ public class MaxCp extends AbstractEffect {
         final double currentCp = effected.getCurrentCp();
         double amount = power;
 
-        synchronized (charStat) {
-            switch (type) {
-                case DIFF: {
-                    charStat.getActiveChar().addStatFunc(new FuncAdd(Stat.MAX_CP, 1, this, power, null));
-                    if (heal) {
-                        effected.setCurrentCp((currentCp + power));
-                    }
-                    break;
+        switch (type) {
+            case DIFF: {
+                charStat.getActiveChar().addStatFunc(new FuncAdd(Stat.MAX_CP, 1, this, power, null));
+                if (heal) {
+                    effected.setCurrentCp((currentCp + power));
                 }
-                case PER: {
-                    final double maxCp = effected.getMaxCp();
-                    charStat.getActiveChar().addStatFunc(new FuncMul(Stat.MAX_CP, 1, this, power, null));
-                    if (heal) {
-                        amount = (power - 1) * maxCp;
-                        effected.setCurrentCp(currentCp + amount);
-                    }
-                    break;
+                break;
+            }
+            case PER: {
+                final double maxCp = effected.getMaxCp();
+                charStat.getActiveChar().addStatFunc(new FuncMul(Stat.MAX_CP, 1, this, power, null));
+                if (heal) {
+                    amount = (power - 1) * maxCp;
+                    effected.setCurrentCp(currentCp + amount);
                 }
+                break;
             }
         }
 
@@ -106,8 +104,6 @@ public class MaxCp extends AbstractEffect {
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
         final CreatureStat charStat = effected.getStat();
-        synchronized (charStat) {
-            charStat.getActiveChar().removeStatsOwner(this);
-        }
+        charStat.getActiveChar().removeStatsOwner(this);
     }
 }

@@ -144,8 +144,8 @@ public class Baium extends Script {
     private static final String EVENT_MANAGE_SKILLS = "MANAGE_SKILLS";
 
     // Runtime state for Baium encounter.
-    private volatile GrandBoss baiumInstance;
-    private static volatile long lastAttackTime;
+    private GrandBoss baiumInstance;
+    private static long lastAttackTime;
 
     private static NoRestartZone rimZone() {
         return ZoneManager.getInstance().getZoneById(BAIUM_RIM_ZONE_ID, NoRestartZone.class);

@@ -30,9 +30,10 @@ import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
 import app.l2nx.highfive.repository.forum.model.ForumRow;
 import app.l2nx.highfive.repository.forum.model.TopicRow;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 
@@ -53,7 +54,7 @@ public class Forum {
     public static final int OWNERONLY = 3;
 
     private final Collection<Forum> children;
-    private final Map<Integer, Topic> topic = new ConcurrentHashMap<>();
+    private final Map<Integer, Topic> topic = new LinkedHashMap<>();
     private final int id;
     private String forumName;
     private int forumType;
@@ -72,7 +73,7 @@ public class Forum {
     public Forum(int forumId, Forum fParent) {
         id = forumId;
         this.fParent = fParent;
-        children = ConcurrentHashMap.newKeySet();
+        children = new LinkedHashSet<>();
     }
 
     /**
@@ -86,7 +87,7 @@ public class Forum {
         fParent = parent;
         ownerID = row.ownerId();
         accountId = row.accountId();
-        children = ConcurrentHashMap.newKeySet();
+        children = new LinkedHashSet<>();
         parent.children.add(this);
         ForumsBBSManager.getInstance().addForum(this);
         loaded = true;

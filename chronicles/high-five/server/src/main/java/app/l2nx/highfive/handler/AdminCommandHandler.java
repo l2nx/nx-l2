@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.WorldObject;
@@ -37,6 +38,7 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@SingleWriter
 public class AdminCommandHandler implements IHandler<IAdminCommandHandler, String> {
 
     private final Map<String, IAdminCommandHandler> datatable;
@@ -47,6 +49,7 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
 
     @Override
     public void registerHandler(IAdminCommandHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String id : handler.getCommandList()) {
             datatable.put(id, handler);
@@ -54,7 +57,8 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
     }
 
     @Override
-    public synchronized void removeHandler(IAdminCommandHandler handler) {
+    public void removeHandler(IAdminCommandHandler handler) {
+        WorldPartition.assertOwner();
         for (String id : handler.getCommandList()) {
             datatable.remove(id);
         }
@@ -65,6 +69,7 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
      */
     @Override
     public IAdminCommandHandler getHandler(String adminCommand) {
+        WorldPartition.assertOwner();
         String command = adminCommand;
         if (adminCommand.contains(" ")) {
             command = adminCommand.substring(0, adminCommand.indexOf(' '));
@@ -74,6 +79,7 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
     }
 
     public void onCommand(Player player, String fullCommand, boolean useConfirm) {
+        WorldPartition.assertOwner();
         if (!player.isGM()) {
             return;
         }
@@ -121,10 +127,12 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return datatable.size();
     }
 
     public static AdminCommandHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

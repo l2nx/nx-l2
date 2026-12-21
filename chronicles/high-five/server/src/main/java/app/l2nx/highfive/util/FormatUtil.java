@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.util;
 
-import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
@@ -30,8 +29,6 @@ import java.util.Locale;
  * @author Mobius
  */
 public class FormatUtil {
-    private static final NumberFormat ADENA_FORMATTER = NumberFormat.getIntegerInstance(Locale.ENGLISH);
-
     /**
      * Formats the specified amount using comma-separated digit grouping.<br>
      * For example, an input of {@code 123456789} will be formatted as {@code 123,456,789}.
@@ -39,8 +36,6 @@ public class FormatUtil {
      * @return the formatted string representation of the amount with comma separators
      */
     public static String formatAdena(long amount) {
-        synchronized (ADENA_FORMATTER) {
-            return ADENA_FORMATTER.format(amount);
-        }
+        return String.format(Locale.ENGLISH, "%,d", amount);
     }
 }

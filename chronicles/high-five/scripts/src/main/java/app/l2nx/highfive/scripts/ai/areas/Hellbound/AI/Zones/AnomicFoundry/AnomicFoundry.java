@@ -30,8 +30,8 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Anomic Foundry.
@@ -45,7 +45,7 @@ public class AnomicFoundry extends Script {
     private static int GREATER_EVIL = 22399;
 
     // Misc
-    private final Map<Integer, Integer> atkIndex = new ConcurrentHashMap<>();
+    private final Map<Integer, Integer> atkIndex = new HashMap<>();
 
     // npcId, x, y, z, heading, max count
     // @formatter:off

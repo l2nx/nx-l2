@@ -19,14 +19,17 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  * @author UnAfraid
  */
+@SingleWriter
 public class TargetHandler implements IHandler<ITargetTypeHandler, Enum<TargetType>> {
     private final Map<Enum<TargetType>, ITargetTypeHandler> datatable;
 
@@ -36,26 +39,31 @@ public class TargetHandler implements IHandler<ITargetTypeHandler, Enum<TargetTy
 
     @Override
     public void registerHandler(ITargetTypeHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         datatable.put(handler.getTargetType(), handler);
     }
 
     @Override
-    public synchronized void removeHandler(ITargetTypeHandler handler) {
+    public void removeHandler(ITargetTypeHandler handler) {
+        WorldPartition.assertOwner();
         datatable.remove(handler.getTargetType());
     }
 
     @Override
     public ITargetTypeHandler getHandler(Enum<TargetType> targetType) {
+        WorldPartition.assertOwner();
         return datatable.get(targetType);
     }
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return datatable.size();
     }
 
     public static TargetHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

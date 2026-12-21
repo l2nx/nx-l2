@@ -19,8 +19,10 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -28,6 +30,7 @@ import java.util.Map;
  * This class manages handlers of items
  * @author UnAfraid
  */
+@SingleWriter
 public class ItemHandler implements IHandler<IItemHandler, EtcItem> {
     private final Map<String, IItemHandler> datatable;
 
@@ -46,12 +49,14 @@ public class ItemHandler implements IHandler<IItemHandler, EtcItem> {
      */
     @Override
     public void registerHandler(IItemHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         datatable.put(handler.getClass().getSimpleName(), handler);
     }
 
     @Override
-    public synchronized void removeHandler(IItemHandler handler) {
+    public void removeHandler(IItemHandler handler) {
+        WorldPartition.assertOwner();
         datatable.remove(handler.getClass().getSimpleName());
     }
 
@@ -62,6 +67,7 @@ public class ItemHandler implements IHandler<IItemHandler, EtcItem> {
      */
     @Override
     public IItemHandler getHandler(EtcItem item) {
+        WorldPartition.assertOwner();
         if ((item == null) || (item.getHandlerName() == null)) {
             return null;
         }
@@ -75,6 +81,7 @@ public class ItemHandler implements IHandler<IItemHandler, EtcItem> {
      */
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return datatable.size();
     }
 
@@ -83,6 +90,7 @@ public class ItemHandler implements IHandler<IItemHandler, EtcItem> {
      * @return ItemHandler
      */
     public static ItemHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

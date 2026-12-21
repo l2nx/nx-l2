@@ -19,14 +19,15 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -34,11 +35,12 @@ import lombok.extern.slf4j.Slf4j;
  * @author Zoey76
  */
 @Slf4j
+@SingleWriter
 public class CommunityBoardHandler implements IHandler<IParseBoardHandler, String> {
     /** The registered handlers. */
     private final Map<String, IParseBoardHandler> datatable = new HashMap<>();
     /** The bypasses used by the players. */
-    private final Map<Integer, String> bypasses = new ConcurrentHashMap<>();
+    private final Map<Integer, String> bypasses = new HashMap<>();
 
     protected CommunityBoardHandler() {
         // Prevent external initialization.
@@ -46,6 +48,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
 
     @Override
     public void registerHandler(IParseBoardHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String cmd : handler.getCommandList()) {
             datatable.put(cmd.toLowerCase(), handler);
@@ -53,7 +56,8 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
     }
 
     @Override
-    public synchronized void removeHandler(IParseBoardHandler handler) {
+    public void removeHandler(IParseBoardHandler handler) {
+        WorldPartition.assertOwner();
         for (String cmd : handler.getCommandList()) {
             datatable.remove(cmd.toLowerCase());
         }
@@ -61,6 +65,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
 
     @Override
     public IParseBoardHandler getHandler(String cmd) {
+        WorldPartition.assertOwner();
         for (IParseBoardHandler cb : datatable.values()) {
             for (String command : cb.getCommandList()) {
                 if (cmd.toLowerCase().startsWith(command.toLowerCase())) {
@@ -74,6 +79,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return datatable.size();
     }
 
@@ -83,6 +89,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
      * @return {@code true} if the command has been registered, {@code false} otherwise
      */
     public boolean isCommunityBoardCommand(String cmd) {
+        WorldPartition.assertOwner();
         return getHandler(cmd) != null;
     }
 
@@ -92,6 +99,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
      * @param player the player
      */
     public void handleParseCommand(String command, Player player) {
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -122,6 +130,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
      */
     public void handleWriteCommand(
             Player player, String url, String arg1, String arg2, String arg3, String arg4, String arg5) {
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -179,6 +188,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
      * @param bypass the bypass
      */
     public void addBypass(Player player, String title, String bypass) {
+        WorldPartition.assertOwner();
         bypasses.put(player.getObjectId(), title + "&" + bypass);
     }
 
@@ -188,6 +198,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
      * @return the last bypass used
      */
     public String removeBypass(Player player) {
+        WorldPartition.assertOwner();
         return bypasses.remove(player.getObjectId());
     }
 
@@ -198,10 +209,12 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
      * @param player the player
      */
     public static void separateAndSend(String html, Player player) {
+        WorldPartition.assertOwner();
         HtmlUtil.sendCBHtml(player, html);
     }
 
     public static CommunityBoardHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

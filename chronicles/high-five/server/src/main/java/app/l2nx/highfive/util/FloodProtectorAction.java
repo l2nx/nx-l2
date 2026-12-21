@@ -37,7 +37,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import java.util.concurrent.atomic.AtomicInteger;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -67,12 +66,12 @@ public class FloodProtectorAction {
     private final FloodProtectorSettings settings;
 
     // Protection State.
-    private final AtomicInteger requestCount = new AtomicInteger(0);
+    private int requestCount;
     // 0 lies before every game tick, so the first action passes. Not the current tick: the client and its protectors
     // are created on a network thread, which has no game time.
-    private volatile int nextGameTick;
-    private volatile boolean punishmentInProgress;
-    private volatile boolean logged;
+    private int nextGameTick;
+    private boolean punishmentInProgress;
+    private boolean logged;
 
     /**
      * Creates a new flood protector action for the specified client and settings.
@@ -89,7 +88,7 @@ public class FloodProtectorAction {
      * Applies punishment if violation limits are exceeded.
      * @return true if action is allowed, otherwise false.
      */
-    public synchronized boolean canPerformAction() {
+    public boolean canPerformAction() {
         final Player player = client.getPlayer();
         if ((player != null) && player.isGM()) {
             return true;
@@ -106,7 +105,7 @@ public class FloodProtectorAction {
             }
 
             // Check if punishment should be applied.
-            final int currentCount = requestCount.incrementAndGet();
+            final int currentCount = ++requestCount;
             if (!punishmentInProgress) {
                 final int punishmentLimit = settings.getPunishmentLimit();
                 if ((punishmentLimit > 0) && (currentCount >= punishmentLimit)) {
@@ -191,10 +190,10 @@ public class FloodProtectorAction {
         }
 
         // Reset state for next interval.
-        if (log.isWarnEnabled() && settings.isLogFlooding() && (requestCount.get() > 0)) {
+        if (log.isWarnEnabled() && settings.isLogFlooding() && (requestCount > 0)) {
             final StringBuilder sb = buildLogPrefix();
             sb.append(" issued ")
-                    .append(requestCount.get())
+                    .append(requestCount)
                     .append(" extra requests within ~")
                     .append(settings.getProtectionInterval() * GameTime.MILLIS_IN_TICK)
                     .append(" ms.");
@@ -203,7 +202,7 @@ public class FloodProtectorAction {
 
         nextGameTick = currentTick + settings.getProtectionInterval();
         logged = false;
-        requestCount.set(0);
+        requestCount = 0;
         return true;
     }
 

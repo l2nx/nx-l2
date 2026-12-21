@@ -37,7 +37,7 @@ public class AltarGatekeeper extends Script {
     private static final int ALTAR_GATEKEEPER = 32051;
     private static final long SHOUT_COOLDOWN = 30_000L;
 
-    private static volatile long lastShoutAt;
+    private static long lastShoutAt;
 
     private AltarGatekeeper() {
         addSpawnId(ALTAR_GATEKEEPER);

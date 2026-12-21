@@ -30,8 +30,8 @@ import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
@@ -73,7 +73,7 @@ public class Elpies extends Event {
     // Non-final variables
     private static boolean EVENT_ACTIVE = false;
     private ScheduledFuture<?> eventTask = null;
-    private final Set<Npc> elpies = ConcurrentHashMap.newKeySet(ELPY_AMOUNT);
+    private final Set<Npc> elpies = new LinkedHashSet<>(ELPY_AMOUNT);
 
     private Elpies() {
         addSpawnId(ELPY);

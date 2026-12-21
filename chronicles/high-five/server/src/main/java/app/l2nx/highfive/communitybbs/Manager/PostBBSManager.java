@@ -29,13 +29,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.StringTokenizer;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class PostBBSManager extends BaseBBSManager {
-    private final Map<Topic, Post> postByTopic = new ConcurrentHashMap<>();
+    private final Map<Topic, Post> postByTopic = new LinkedHashMap<>();
 
     public Post getGPosttByTopic(Topic t) {
         Post post = postByTopic.get(t);

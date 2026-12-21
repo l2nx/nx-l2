@@ -31,18 +31,18 @@ import app.l2nx.highfive.geoengine.GeoEngine;
 import app.l2nx.highfive.geoengine.pathfinding.PathFinding;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 public class SummonAI extends PlayableAI implements Runnable {
     private static final int AVOID_RADIUS = 70;
 
-    private volatile boolean thinking; // To prevent recursive thinking.
-    private volatile boolean startFollow = actor.asSummon().getFollowStatus();
+    private boolean thinking; // To prevent recursive thinking.
+    private boolean startFollow = actor.asSummon().getFollowStatus();
     private Creature lastAttack = null;
 
-    private volatile boolean startAvoid = false;
-    private Future<?> avoidTask = null;
+    private boolean startAvoid = false;
+    private ScheduledFuture<?> avoidTask = null;
 
     public SummonAI(Summon creature) {
         super(creature);

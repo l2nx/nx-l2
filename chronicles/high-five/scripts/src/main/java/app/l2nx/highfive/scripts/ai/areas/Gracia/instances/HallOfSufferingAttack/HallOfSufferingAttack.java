@@ -396,15 +396,13 @@ public class HallOfSufferingAttack extends Script {
 
     protected void bossSimpleDie(Npc boss) {
         // killing is only possible one time
-        synchronized (this) {
-            if (boss.isDead()) {
-                return;
-            }
-
-            // now reset currentHp to zero
-            boss.setCurrentHp(0);
-            boss.setDead(true);
+        if (boss.isDead()) {
+            return;
         }
+
+        // now reset currentHp to zero
+        boss.setCurrentHp(0);
+        boss.setDead(true);
 
         // Set target to null and cancel Attack or Cast
         boss.setTarget(null);

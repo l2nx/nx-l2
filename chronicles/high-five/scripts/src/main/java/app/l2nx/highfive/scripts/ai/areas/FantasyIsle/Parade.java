@@ -31,7 +31,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -149,7 +150,7 @@ public class Parade extends Script {
     // @formatter:on
 
     int npcIndex;
-    Collection<Npc> spawns = ConcurrentHashMap.newKeySet();
+    Collection<Npc> spawns = new LinkedHashSet<>();
     ScheduledFuture<?> spawnTask;
     ScheduledFuture<?> deleteTask;
     ScheduledFuture<?> cleanTask;
@@ -252,7 +253,7 @@ public class Parade extends Script {
                 return;
             }
 
-            for (Npc actor : spawns) {
+            for (Npc actor : List.copyOf(spawns)) {
                 if (actor != null) {
                     if (actor.calculateDistance2D(actor.getXdestination(), actor.getYdestination(), 0) < 100) {
                         actor.deleteMe();

@@ -829,7 +829,7 @@ public class RimKamaloka extends Script {
      * @param npc the Npc
      * @param index (0-17) Kamaloka index in arrays
      */
-    protected synchronized void enterInstance(Player player, Npc npc, int index) {
+    protected void enterInstance(Player player, Npc npc, int index) {
         int templateId;
         try {
             templateId = INSTANCE_IDS[index];
@@ -972,7 +972,7 @@ public class RimKamaloka extends Script {
         monster.getAI().setIntentionAttack(player);
     }
 
-    private synchronized void rewardPlayer(RimKamaWorld world, Npc npc) {
+    private void rewardPlayer(RimKamaWorld world, Npc npc) {
         if (!world.isFinished() || world.isRewarded()) {
             return;
         }

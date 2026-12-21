@@ -52,7 +52,7 @@ public abstract class AbstractAI {
     protected Intention intention = Intention.IDLE;
 
     @Getter
-    protected volatile boolean autoAttacking;
+    protected boolean autoAttacking;
 
     @Getter
     protected int clientMovingToPawnOffset;

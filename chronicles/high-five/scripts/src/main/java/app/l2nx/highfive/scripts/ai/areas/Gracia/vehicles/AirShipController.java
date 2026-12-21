@@ -43,7 +43,7 @@ import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -96,7 +96,7 @@ public abstract class AirShipController extends Script {
 
     private final Runnable departTask = new DepartTask();
 
-    private Future<?> departSchedule = null;
+    private ScheduledFuture<?> departSchedule = null;
 
     private NpcSay arrivalMessage = null;
     private static final int DEPART_INTERVAL = 300000; // 5 min

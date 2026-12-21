@@ -34,7 +34,8 @@ import org.springframework.stereotype.Component;
 public class WorldMail {
     private static final String CHARACTER_DELETED = "CHARACTER_DELETED";
 
-    private static volatile WorldMail instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static WorldMail instance;
 
     private final MailService mailService;
     private final MailSettings settings;

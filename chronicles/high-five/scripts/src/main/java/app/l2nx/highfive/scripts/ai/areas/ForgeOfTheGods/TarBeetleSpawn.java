@@ -30,8 +30,8 @@ import app.l2nx.highfive.util.PolygonTerritory;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
@@ -178,7 +178,7 @@ public class TarBeetleSpawn implements IXmlReader {
 
     private class SpawnZone {
         private final List<Zone> zones = new ArrayList<>();
-        private final Collection<Npc> spawn = ConcurrentHashMap.newKeySet();
+        private final Collection<Npc> spawn = new LinkedHashSet<>();
         private final int maxNpcCount;
         private final int index;
 
@@ -231,7 +231,7 @@ public class TarBeetleSpawn implements IXmlReader {
         }
 
         public void refreshShots() {
-            for (Npc npc : spawn) {
+            for (Npc npc : List.copyOf(spawn)) {
                 final int val = npc.getScriptValue();
                 if (val == 5) {
                     npc.deleteMe();

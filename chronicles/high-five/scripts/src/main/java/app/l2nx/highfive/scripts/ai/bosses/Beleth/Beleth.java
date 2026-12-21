@@ -49,8 +49,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Beleth's AI.
@@ -100,7 +100,7 @@ public class Beleth extends Script {
     private int allowedObjId;
     private int killedCount;
     private long lastAttack;
-    private final List<Npc> minions = new CopyOnWriteArrayList<>();
+    private final List<Npc> minions = new ArrayList<>();
 
     private static final int ZONE_ID = 12018;
 

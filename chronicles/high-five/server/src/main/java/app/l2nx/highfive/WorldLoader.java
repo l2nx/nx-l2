@@ -171,7 +171,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class WorldLoader {
 
-    private static volatile long startTime;
+    private static long startTime;
     private long sectionStartTime;
     private String previousSectionName;
 

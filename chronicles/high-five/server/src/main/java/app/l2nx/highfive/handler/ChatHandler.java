@@ -19,8 +19,10 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -28,6 +30,7 @@ import java.util.Map;
  * This class handles all chat handlers
  * @author durgus
  */
+@SingleWriter
 public class ChatHandler implements IHandler<IChatHandler, ChatType> {
     private final Map<ChatType, IChatHandler> datatable = new EnumMap<>(ChatType.class);
 
@@ -42,6 +45,7 @@ public class ChatHandler implements IHandler<IChatHandler, ChatType> {
      */
     @Override
     public void registerHandler(IChatHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (ChatType type : handler.getChatTypeList()) {
             datatable.put(type, handler);
@@ -49,7 +53,8 @@ public class ChatHandler implements IHandler<IChatHandler, ChatType> {
     }
 
     @Override
-    public synchronized void removeHandler(IChatHandler handler) {
+    public void removeHandler(IChatHandler handler) {
+        WorldPartition.assertOwner();
         for (ChatType type : handler.getChatTypeList()) {
             datatable.remove(type);
         }
@@ -62,6 +67,7 @@ public class ChatHandler implements IHandler<IChatHandler, ChatType> {
      */
     @Override
     public IChatHandler getHandler(ChatType chatType) {
+        WorldPartition.assertOwner();
         return datatable.get(chatType);
     }
 
@@ -71,10 +77,12 @@ public class ChatHandler implements IHandler<IChatHandler, ChatType> {
      */
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return datatable.size();
     }
 
     public static ChatHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

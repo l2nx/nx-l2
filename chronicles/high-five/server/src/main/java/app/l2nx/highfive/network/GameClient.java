@@ -48,7 +48,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 import lombok.Getter;
 import lombok.Setter;
@@ -71,9 +70,6 @@ public class GameClient {
 
     @Getter
     private final FloodProtectors floodProtectors = new FloodProtectors(this);
-
-    @Getter
-    private final ReentrantLock playerLock = new ReentrantLock();
 
     @Getter
     private final String ip;

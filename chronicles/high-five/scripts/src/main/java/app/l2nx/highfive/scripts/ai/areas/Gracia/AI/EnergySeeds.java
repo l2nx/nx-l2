@@ -47,10 +47,10 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00692_HowtoOpposeEvil.Q00692_HowtoOpposeEvil;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -65,7 +65,7 @@ public class EnergySeeds extends Script {
     private static final int RESPAWN = 480000;
     private static final int RANDOM_RESPAWN_OFFSET = 180000;
     private static final Map<Integer, ESSpawn> SPAWNS = new HashMap<>();
-    protected static final Map<Npc, Integer> spawnedNpcs = new ConcurrentHashMap<>();
+    protected static final Map<Npc, Integer> spawnedNpcs = new LinkedHashMap<>();
     private final List<ScheduledFuture<?>> respawns = new ArrayList<>();
 
     private static List<Npc> soiList = new ArrayList<>();

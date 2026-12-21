@@ -37,7 +37,8 @@ import org.springframework.stereotype.Component;
 public class CharacterService {
     public static final int MAX_NAME_LENGTH = 16;
 
-    private static volatile CharacterService instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static CharacterService instance;
 
     private final CharacterSlots slots;
     private final BackgroundQueries queries;

@@ -40,7 +40,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.locks.ReentrantLock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -134,7 +133,7 @@ class SelectCharacterHandlerTest {
                     () -> WorldPartition.inFlightAggregates().end(characterId));
 
             verify(client).getConnectionState();
-            verify(client, never()).getPlayerLock();
+            verify(client, never()).getPlayer();
             verify(session).release();
         }
 
@@ -157,7 +156,6 @@ class SelectCharacterHandlerTest {
                     .when(loader)
                     .load(eq(characterId), eq(client), any());
             when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
-            when(client.getPlayerLock()).thenReturn(new ReentrantLock());
             new IdManager(registry);
             try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
                 punishments.when(PunishmentManager::getInstance).thenReturn(mock(PunishmentManager.class));

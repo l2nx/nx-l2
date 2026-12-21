@@ -42,8 +42,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.util.StatSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 
@@ -119,7 +119,7 @@ public class QueenAnt extends Script {
     // Runtime references.
     private Monster queenInstance;
     private Monster larvaInstance;
-    private final Set<Monster> activeNurses = ConcurrentHashMap.newKeySet();
+    private final Set<Monster> activeNurses = new LinkedHashSet<>();
 
     private static BossZone queenNestZone() {
         return ZoneManager.getInstance().getZoneById(12012, BossZone.class);

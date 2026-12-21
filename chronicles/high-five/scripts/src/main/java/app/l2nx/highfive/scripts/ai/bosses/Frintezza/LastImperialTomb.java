@@ -864,11 +864,9 @@ public class LastImperialTomb extends InstanceScript {
                 world.setParameter("portraits", newPortraits);
             }
         } else {
-            synchronized (world) {
-                KILL_COUNT = world.getParameters().getInt("monstersCount");
-                KILL_COUNT--;
-                world.setParameter("monstersCount", KILL_COUNT);
-            }
+            KILL_COUNT = world.getParameters().getInt("monstersCount");
+            KILL_COUNT--;
+            world.setParameter("monstersCount", KILL_COUNT);
 
             if (KILL_COUNT <= 0) {
                 switch (world.getStatus()) {

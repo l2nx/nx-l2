@@ -68,24 +68,22 @@ public class MaxHp extends AbstractEffect {
         final double currentHp = effected.getCurrentHp();
         double amount = power;
 
-        synchronized (charStat) {
-            switch (type) {
-                case DIFF: {
-                    charStat.getActiveChar().addStatFunc(new FuncAdd(Stat.MAX_HP, 1, this, power, null));
-                    if (heal) {
-                        effected.setCurrentHp((currentHp + power));
-                    }
-                    break;
+        switch (type) {
+            case DIFF: {
+                charStat.getActiveChar().addStatFunc(new FuncAdd(Stat.MAX_HP, 1, this, power, null));
+                if (heal) {
+                    effected.setCurrentHp((currentHp + power));
                 }
-                case PER: {
-                    final double maxHp = effected.getMaxHp();
-                    charStat.getActiveChar().addStatFunc(new FuncMul(Stat.MAX_HP, 1, this, power, null));
-                    if (heal) {
-                        amount = (power - 1) * maxHp;
-                        effected.setCurrentHp(currentHp + amount);
-                    }
-                    break;
+                break;
+            }
+            case PER: {
+                final double maxHp = effected.getMaxHp();
+                charStat.getActiveChar().addStatFunc(new FuncMul(Stat.MAX_HP, 1, this, power, null));
+                if (heal) {
+                    amount = (power - 1) * maxHp;
+                    effected.setCurrentHp(currentHp + amount);
                 }
+                break;
             }
         }
 
@@ -106,9 +104,7 @@ public class MaxHp extends AbstractEffect {
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
         final CreatureStat charStat = effected.getStat();
-        synchronized (charStat) {
-            charStat.getActiveChar().removeStatsOwner(this);
-        }
+        charStat.getActiveChar().removeStatsOwner(this);
 
         // Ensure current HP does not exceed the new maximum after removing the effect.
         if (effected.getCurrentHp() > effected.getMaxHp()) {

@@ -28,9 +28,10 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Dark Water Dragon's AI.
@@ -43,9 +44,9 @@ public class DarkWaterDragon extends Script {
     private static final int DETRACTOR1 = 22270;
     private static final int DETRACTOR2 = 22271;
     private static final Set<Integer> SECOND_SPAWN =
-            ConcurrentHashMap.newKeySet(); // Used to track if second Shades were already spawned
-    private static Set<Integer> MY_TRACKING_SET = ConcurrentHashMap.newKeySet(); // Used to track instances of npcs
-    private static Map<Integer, Player> ID_MAP = new ConcurrentHashMap<>(); // Used to track instances of npcs
+            new HashSet<>(); // Used to track if second Shades were already spawned
+    private static Set<Integer> MY_TRACKING_SET = new HashSet<>(); // Used to track instances of npcs
+    private static Map<Integer, Player> ID_MAP = new HashMap<>(); // Used to track instances of npcs
 
     private DarkWaterDragon() {
         final int[] mobs = {DRAGON, SHADE1, SHADE2, FAFURION, DETRACTOR1, DETRACTOR2};

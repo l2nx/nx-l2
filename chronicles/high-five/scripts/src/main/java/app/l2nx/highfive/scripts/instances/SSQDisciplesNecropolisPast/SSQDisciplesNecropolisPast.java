@@ -161,7 +161,7 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
         world.setParameter("anakimGroup", anakimGroup);
     }
 
-    private synchronized void checkDoors(Npc npc, InstanceWorld world) {
+    private void checkDoors(Npc npc, InstanceWorld world) {
         final int countKill = world.getParameters().getInt("countKill", 0) + 1;
         world.setParameter("countKill", countKill);
         switch (countKill) {

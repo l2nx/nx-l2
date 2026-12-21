@@ -700,7 +700,7 @@ public class Kamaloka extends InstanceScript {
      * @param player party leader
      * @param index (0-18) kamaloka index in arrays
      */
-    private synchronized void enterKamalokaInstance(Player player, int index) {
+    private void enterKamalokaInstance(Player player, int index) {
         int templateId;
         try {
             templateId = TEMPLATE_IDS[index];

@@ -137,7 +137,7 @@ public class ScarletVanHalisha extends Script {
         return SkillData.getInstance().getSkill(FRINTEZZA_DAEMON_ATTACK, 1);
     }
 
-    private synchronized void getSkillAI(Npc npc) {
+    private void getSkillAI(Npc npc) {
         if (npc.isInvul() || npc.isCastingNow()) {
             return;
         }

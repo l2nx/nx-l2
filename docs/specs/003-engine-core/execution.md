@@ -540,8 +540,9 @@ silently, fails the build, and a change that annotates or deletes a class update
 synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
 the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
 51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
-partition code. Status: D1 to D7 delivered (the punishment manager and its holder are left for
-[#241](https://github.com/l2nx/nx-l2/issues/241)), D8 and D9 open.
+partition code. Status: D1 to D8 delivered (the punishment manager and its holder are left for
+[#241](https://github.com/l2nx/nx-l2/issues/241)), D9 open: it settles the game port lifecycle and the shutdown,
+which other threads touch by design, and the loop executor the mail participants hand out.
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
@@ -743,6 +744,26 @@ left as bugs ([#266](https://github.com/l2nx/nx-l2/issues/266) doors,
 [#267](https://github.com/l2nx/nx-l2/issues/267) static objects, [#268](https://github.com/l2nx/nx-l2/issues/268)
 spawns). Rejected: `Map.copyOf` for every table (iteration order); one `AdminData` with an unchecked live GM list
 inside a static table.
+
+**Handlers, AI, utilities and scripts (D8).** The handler registries are live state, since a script reload registers and
+removes handlers on the loop: they are single writers, and no registry is read off the loop (packets serialize on the
+thread that sends them). The trade list and the partner request, game state under `network`, are single writers of their
+player. AI, scripts, quests, the community board and the per-client flood protector carry no mark and no check: an AI is
+reached through its creature, a script through the quest holders and the dispatch that check, a flood protector through
+its client's packets, the board through its registry. Their concurrent collections became linked ones where objects are
+keys or the order is walked (§7.2 asks for a deterministic order; an identity hash is not), and hash ones for boxed ids
+nobody walks. A copy-on-write list tolerated changes during its own walk, so a walk whose body removes from the list it
+walks (a despawn, a logout, a lazy child forum load) goes over a snapshot; the others were read one by one and walk the
+list itself. The community board loads its forum tree at the start in rounds, each round loading the forums the previous
+one added: the weakly consistent walk of a concurrent set loaded most of the tree by chance, and a forum left unloaded
+would load on the loop with its database queries on first use. Locks and the re-entry guards they served are gone, since
+one thread never contended for them: the flag pickup of Capture the Flag, the siege guard aggro check, the character
+select, which keeps its "player already set" check. A loop task handle is a `ScheduledFuture`, the adena formatter is a
+stateless format, and the static bean bridges are plain fields published by the loop's inbox hand-off. Two event
+outcomes now follow the spec instead of the hash order: Capture the Flag and Team vs Team split their shuffled players
+into teams randomly, and a Deathmatch tie goes to the first registered player. No touched path runs per tick (a registry
+lookup per command, packet or effect, a trade list change per trade action), one owner compare each, so D8 has no JMH
+A/B.
 
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:

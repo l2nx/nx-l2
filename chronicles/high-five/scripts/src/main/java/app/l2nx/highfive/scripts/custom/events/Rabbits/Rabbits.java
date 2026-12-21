@@ -29,9 +29,9 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -55,7 +55,7 @@ public class Rabbits extends Event {
     private static final int EVENT_TIME = 10;
     private static final int TOTAL_CHEST_COUNT = 75;
     private static final int TRANSFORMATION_ID = 105;
-    private final Set<Npc> npcs = ConcurrentHashMap.newKeySet(TOTAL_CHEST_COUNT + 1);
+    private final Set<Npc> npcs = new LinkedHashSet<>(TOTAL_CHEST_COUNT + 1);
     private final List<Player> players = new ArrayList<>();
     private boolean active = false;
 

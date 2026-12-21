@@ -156,3 +156,7 @@ lists what is open.
 - [#271](https://github.com/l2nx/nx-l2/issues/271) Skill check fails for a class without a skill tree
 - [#272](https://github.com/l2nx/nx-l2/issues/272) Enchant skill group reload disagrees with the route levels of loaded skills
 - [#273](https://github.com/l2nx/nx-l2/issues/273) Admin command rights default a missing description to an empty string
+- [#274](https://github.com/l2nx/nx-l2/issues/274) Gracia seed stop keeps the deleted npcs in the seed registry
+- [#275](https://github.com/l2nx/nx-l2/issues/275) Deathmatch end fails when no participant is left
+- [#276](https://github.com/l2nx/nx-l2/issues/276) Partner request timeout clears a newer request
+- [#277](https://github.com/l2nx/nx-l2/issues/277) Community board keeps the last bypass of every player who logged out

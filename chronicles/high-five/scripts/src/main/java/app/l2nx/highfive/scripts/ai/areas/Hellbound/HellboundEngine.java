@@ -298,7 +298,7 @@ public class HellboundEngine extends Script {
      * @param trust the trust
      * @param useRates if {@code true} it will use Hellbound trust rates
      */
-    public synchronized void updateTrust(int trust, boolean useRates) {
+    public void updateTrust(int trust, boolean useRates) {
         if (isLocked()) {
             return;
         }

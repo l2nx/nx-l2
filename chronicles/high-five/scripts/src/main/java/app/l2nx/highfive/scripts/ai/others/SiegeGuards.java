@@ -391,8 +391,6 @@ public class SiegeGuards extends Script {
     @SuppressWarnings("unchecked")
     protected static final List<Npc>[] RESIDENCE_GUARD_MAP = new ArrayList[122];
 
-    protected static final boolean[] RESIDENCE_WORKING = new boolean[122];
-
     private final List<ScheduledFuture<?>> aggroChecks = new ArrayList<>();
 
     public SiegeGuards() {
@@ -453,14 +451,6 @@ public class SiegeGuards extends Script {
 
         @Override
         public void run() {
-            synchronized (RESIDENCE_WORKING) {
-                if (RESIDENCE_WORKING[residenceId]) {
-                    return;
-                }
-
-                RESIDENCE_WORKING[residenceId] = true;
-            }
-
             // Iterate a copy: the hate calls run AI code that may change the list.
             for (Npc guard : new ArrayList<>(RESIDENCE_GUARD_MAP[residenceId])) {
                 // Should never happen.
@@ -506,10 +496,6 @@ public class SiegeGuards extends Script {
                                     && player.isRegisteredOnThisSiegeField(guard.getScriptValue()));
                         },
                         nearby -> guard.asAttackable().addDamageHate(nearby, 0, 999));
-            }
-
-            synchronized (RESIDENCE_WORKING) {
-                RESIDENCE_WORKING[residenceId] = false;
             }
         }
     }

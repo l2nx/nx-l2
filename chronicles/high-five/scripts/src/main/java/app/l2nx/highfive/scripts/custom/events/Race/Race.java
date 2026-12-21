@@ -35,8 +35,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -47,13 +48,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class Race extends Event {
     // Event NPCs list
-    private final Set<Npc> npcs = ConcurrentHashMap.newKeySet();
+    private final Set<Npc> npcs = new LinkedHashSet<>();
 
     // Npc
     private Npc npc;
 
     // Player list
-    private final Set<Player> players = ConcurrentHashMap.newKeySet();
+    private final Set<Player> players = new LinkedHashSet<>();
 
     // Event Task
     ScheduledFuture<?> eventTask = null;
@@ -185,7 +186,7 @@ public class Race extends Event {
         recordSpawn(STOP_NPC, randspawn[0], randspawn[1], randspawn[2], randspawn[3], false, 0);
 
         // Transform players and send message.
-        for (Player player : players) {
+        for (Player player : List.copyOf(players)) {
             if (player.isOnline()) {
                 if (player.isInsideRadius2D(npc, 500)) {
                     sendMessage(

@@ -28,8 +28,8 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.NpcStringId;
+import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Ranku's AI.
@@ -42,7 +42,7 @@ public class Ranku extends Script {
     private static final int MINION_2 = 25543;
 
     // Misc
-    private static final Set<Integer> MY_TRACKING_SET = ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> MY_TRACKING_SET = new HashSet<>();
 
     public Ranku() {
         addAttackId(RANKU);

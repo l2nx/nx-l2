@@ -19,34 +19,43 @@
  */
 package app.l2nx.highfive.network.holders;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 
 /**
  * This class manages requests (transactions) between two Player.
  * @author kriau
  */
+@SingleWriter
 public class RequestPartner {
     private static final int REQUEST_TIMEOUT = 15; // in secs
 
     protected Player player;
 
-    @Getter
     protected Player partner;
 
     protected boolean requestor;
     protected boolean answerer;
 
-    @Getter
     protected ClientPacket requestPacket;
 
     public RequestPartner(Player player) {
         this.player = player;
+    }
+
+    public Player getPartner() {
+        WorldPartition.assertOwner();
+        return partner;
+    }
+
+    public ClientPacket getRequestPacket() {
+        WorldPartition.assertOwner();
+        return requestPacket;
     }
 
     protected void clear() {
@@ -60,7 +69,7 @@ public class RequestPartner {
      * Set the Player member of a transaction (ex : FriendInvite, JoinAlly, JoinParty...).
      * @param partner
      */
-    private synchronized void setPartner(Player partner) {
+    private void setPartner(Player partner) {
         this.partner = partner;
     }
 
@@ -68,7 +77,7 @@ public class RequestPartner {
      * Set the packet that came from requester.
      * @param packet
      */
-    private synchronized void setRequestPacket(ClientPacket packet) {
+    private void setRequestPacket(ClientPacket packet) {
         requestPacket = packet;
     }
 
@@ -78,7 +87,8 @@ public class RequestPartner {
      * @param packet
      * @return
      */
-    public synchronized boolean setRequest(Player partner, ClientPacket packet) {
+    public boolean setRequest(Player partner, ClientPacket packet) {
+        WorldPartition.assertOwner();
         if (partner == null) {
             player.sendPacket(SystemMessageId.YOU_HAVE_INVITED_THE_WRONG_TARGET);
             return false;
@@ -115,6 +125,7 @@ public class RequestPartner {
      * Clears PC request state. Should be called after answer packet receive.
      */
     public void onRequestResponse() {
+        WorldPartition.assertOwner();
         if (partner != null) {
             partner.getRequest().clear();
         }
@@ -126,6 +137,7 @@ public class RequestPartner {
      * @return {@code true} if a transaction is in progress.
      */
     public boolean isProcessingRequest() {
+        WorldPartition.assertOwner();
         return partner != null;
     }
 }

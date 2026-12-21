@@ -49,9 +49,9 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.MathUtil;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -68,8 +68,8 @@ public class SavingSanta extends LongTimeEvent {
     private boolean waitingForPlayerSkill = false;
     private static final List<Npc> santaHelpers = new ArrayList<>();
     private static final List<Npc> specialTrees = new ArrayList<>();
-    private static final Map<String, Long> rewardedPlayers = new ConcurrentHashMap<>();
-    private static final Map<String, Long> blessedPlayers = new ConcurrentHashMap<>();
+    private static final Map<String, Long> rewardedPlayers = new HashMap<>();
+    private static final Map<String, Long> blessedPlayers = new HashMap<>();
 
     // Is Saving Santa event used?
     private static boolean SAVING_SANTA = true;

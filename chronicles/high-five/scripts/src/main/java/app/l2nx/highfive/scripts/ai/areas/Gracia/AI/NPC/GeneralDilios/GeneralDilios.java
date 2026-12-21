@@ -26,9 +26,8 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
-import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Dilios AI
@@ -39,7 +38,7 @@ public class GeneralDilios extends Script {
     private static final int GUARD_ID = 32619;
 
     private Npc general = null;
-    private final Set<Spawn> guards = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private final Set<Spawn> guards = new LinkedHashSet<>();
 
     private static final NpcStringId[] DILIOS_TEXT = {
         NpcStringId

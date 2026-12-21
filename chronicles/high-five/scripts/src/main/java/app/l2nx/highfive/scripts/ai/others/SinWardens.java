@@ -26,8 +26,8 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages Sin Wardens disappearing and chat.
@@ -38,7 +38,7 @@ public class SinWardens extends Script {
         22424, 22425, 22426, 22427, 22428, 22429, 22430, 22432, 22433, 22434, 22435, 22436, 22437, 22438
     };
 
-    private final Map<Integer, Integer> killedMinionsCount = new ConcurrentHashMap<>();
+    private final Map<Integer, Integer> killedMinionsCount = new HashMap<>();
 
     private SinWardens() {
         addKillId(SIN_WARDEN_MINIONS);

@@ -14,7 +14,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ChatService {
-    private static volatile ChatService instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static ChatService instance;
 
     ChatService() {
         instance = this;

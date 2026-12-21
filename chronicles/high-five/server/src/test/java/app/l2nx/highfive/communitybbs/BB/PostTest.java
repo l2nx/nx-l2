@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.communitybbs.BB.Post.CPost;
 import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManager;
+import app.l2nx.highfive.communitybbs.Manager.ForumsBBSManagerTest;
 import app.l2nx.highfive.repository.forum.ForumRepository;
 import app.l2nx.highfive.repository.forum.PostRepository;
 import app.l2nx.highfive.repository.forum.TopicRepository;
@@ -24,9 +25,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 // Post reaches its persistence through the static ForumsBBSManager bridge, which each test rebinds.
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ForumsBBSManagerTest.BRIDGE)
 class PostTest {
     private static final int TOPIC_ID = 7;
     private static final int FORUM_ID = 3;

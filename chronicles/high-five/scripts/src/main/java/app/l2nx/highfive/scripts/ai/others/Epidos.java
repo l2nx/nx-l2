@@ -25,8 +25,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.mechanics.script.Script;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages minion's spawn, idle despawn and Teleportation Cube spawn.
@@ -39,7 +39,7 @@ public class Epidos extends Script {
 
     private static final int[] MINIONS_COUNT = {3, 6, 11};
 
-    private final Map<Integer, Double> lastHp = new ConcurrentHashMap<>();
+    private final Map<Integer, Double> lastHp = new HashMap<>();
 
     private Epidos() {
         addKillId(EPIDOSES);

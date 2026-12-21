@@ -43,14 +43,13 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Tower Of Naia.
@@ -114,14 +113,14 @@ public class TowerOfNaia extends Script {
     private ScheduledFuture<?> elpyRespawn;
     private final Map<Integer, ScheduledFuture<?>> roomStops = new HashMap<>();
     private int counter;
-    private final AtomicInteger despawnedSporesCount = new AtomicInteger();
+    private int despawnedSporesCount;
     private final int[] indexCount = {0, 0};
     private int challengeState;
     private int winIndex;
 
     private final Map<Integer, Boolean> activeRooms = new HashMap<>();
-    private final Map<Integer, Collection<Npc>> spawns = new ConcurrentHashMap<>();
-    private final Set<Npc> sporeSpawn = ConcurrentHashMap.newKeySet();
+    private final Map<Integer, Collection<Npc>> spawns = new HashMap<>();
+    private final Set<Npc> sporeSpawn = new LinkedHashSet<>();
 
     static {
         // Format: entrance_door, exit_door
@@ -353,9 +352,9 @@ public class TowerOfNaia extends Script {
             // Spores are moving to assembly point. Despawn all reached, check for reached spores count.
             else if ((challengeState == STATE_SPORE_CHALLENGE_SUCCESSFULL) && (winIndex >= 0)) {
                 // Requirements are met, despawn all spores, spawn Epidos
-                if ((despawnedSporesCount.get() >= 10) || sporeSpawn.isEmpty()) {
+                if ((despawnedSporesCount >= 10) || sporeSpawn.isEmpty()) {
                     removeSpores();
-                    despawnedSporesCount.set(0);
+                    despawnedSporesCount = 0;
                     final int[] coords = SPORES_MERGE_POSITION[winIndex];
                     addSpawn(EPIDOSES[winIndex], coords[0], coords[1], coords[2], 0, false, 0, false);
                     initSporeChallenge();
@@ -371,7 +370,7 @@ public class TowerOfNaia extends Script {
                                 && (spore.getY() == spore.getSpawn().getY())) {
                             spore.deleteMe();
                             it.remove();
-                            despawnedSporesCount.incrementAndGet();
+                            despawnedSporesCount++;
                         }
                     }
 
@@ -395,9 +394,9 @@ public class TowerOfNaia extends Script {
                 spawnRandomSpore();
                 spawnRandomSpore();
             } else if ((npcId >= SPORE_FIRE) && (npcId <= SPORE_EARTH)) {
-                despawnedSporesCount.incrementAndGet();
+                despawnedSporesCount++;
 
-                if (despawnedSporesCount.get() < SELF_DESPAWN_LIMIT) {
+                if (despawnedSporesCount < SELF_DESPAWN_LIMIT) {
                     spawnOppositeSpore(npcId);
                 } else {
                     challengeState = STATE_SPORE_IDLE_TOO_LONG;
@@ -525,7 +524,7 @@ public class TowerOfNaia extends Script {
             sporeSpawn.remove(npc);
 
             if (challengeState == STATE_SPORE_CHALLENGE_IN_PROGRESS) {
-                despawnedSporesCount.decrementAndGet();
+                despawnedSporesCount--;
                 final int sporeGroup = getSporeGroup(npcId);
                 if (sporeGroup >= 0) {
                     if ((npcId == SPORE_FIRE) || (npcId == SPORE_WIND)) {
@@ -565,7 +564,7 @@ public class TowerOfNaia extends Script {
                     // index value was reached
                     {
                         challengeState = STATE_SPORE_CHALLENGE_SUCCESSFULL;
-                        despawnedSporesCount.set(0);
+                        despawnedSporesCount = 0;
                         winIndex = Arrays.binarySearch(ELEMENTS, npcId);
                         final int[] coord = SPORES_MERGE_POSITION[winIndex];
                         for (Npc spore : sporeSpawn) {
@@ -644,7 +643,7 @@ public class TowerOfNaia extends Script {
     }
 
     private void initSporeChallenge() {
-        despawnedSporesCount.set(0);
+        despawnedSporesCount = 0;
         challengeState = 0;
         winIndex = -1;
         indexCount[0] = 0;
@@ -707,7 +706,7 @@ public class TowerOfNaia extends Script {
 
         final int[][] spawnList = SPAWNS.get(managerId);
         if (spawnList != null) {
-            final Collection<Npc> spawned = ConcurrentHashMap.newKeySet();
+            final Collection<Npc> spawned = new LinkedHashSet<>();
             for (int[] spawn : spawnList) {
                 final Npc spawnedNpc = addSpawn(spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false);
                 spawned.add(spawnedNpc);

@@ -19,13 +19,16 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  * @author nBd
  */
+@SingleWriter
 public class BypassHandler implements IHandler<IBypassHandler, String> {
     private final Map<String, IBypassHandler> datatable;
 
@@ -35,6 +38,7 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
 
     @Override
     public void registerHandler(IBypassHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String element : handler.getCommandList()) {
             datatable.put(element.toLowerCase(), handler);
@@ -42,7 +46,8 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
     }
 
     @Override
-    public synchronized void removeHandler(IBypassHandler handler) {
+    public void removeHandler(IBypassHandler handler) {
+        WorldPartition.assertOwner();
         for (String element : handler.getCommandList()) {
             datatable.remove(element.toLowerCase());
         }
@@ -50,6 +55,7 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
 
     @Override
     public IBypassHandler getHandler(String commandValue) {
+        WorldPartition.assertOwner();
         String command = commandValue;
         if (command.contains(" ")) {
             command = command.substring(0, command.indexOf(' '));
@@ -60,10 +66,12 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return datatable.size();
     }
 
     public static BypassHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

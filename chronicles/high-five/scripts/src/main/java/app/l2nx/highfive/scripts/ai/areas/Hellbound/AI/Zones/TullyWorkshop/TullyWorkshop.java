@@ -52,7 +52,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -108,7 +107,7 @@ public class TullyWorkshop extends Script {
 
     // NPCs, spawned after Tully's death are stored here
     protected static List<Npc> postMortemSpawn = new ArrayList<>();
-    protected static Set<Integer> brokenContraptions = ConcurrentHashMap.newKeySet();
+    protected static Set<Integer> brokenContraptions = new HashSet<>();
     protected static Set<Integer> rewardedContraptions = new HashSet<>();
     protected static Set<Integer> talkedContraptions = new HashSet<>();
 

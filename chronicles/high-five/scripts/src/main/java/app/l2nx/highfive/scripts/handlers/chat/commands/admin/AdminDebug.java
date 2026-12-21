@@ -34,10 +34,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.awt.Color;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringTokenizer;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -47,18 +47,18 @@ import java.util.concurrent.TimeUnit;
 public class AdminDebug implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {"admin_debug"};
 
-    private static final Map<Player, ScheduledFuture<?>> PLAYER_DOOR_TASKS = new ConcurrentHashMap<>();
-    private static final Map<Player, Location> PLAYER_DOOR_LOCATIONS = new ConcurrentHashMap<>();
+    private static final Map<Player, ScheduledFuture<?>> PLAYER_DOOR_TASKS = new LinkedHashMap<>();
+    private static final Map<Player, Location> PLAYER_DOOR_LOCATIONS = new LinkedHashMap<>();
     private static final int DEBUG_DOOR_DELAY = 3000;
 
-    private static final Map<Player, ScheduledFuture<?>> PLAYER_GEO_TASKS = new ConcurrentHashMap<>();
-    private static final Map<Player, Location> PLAYER_GEO_LOCATIONS = new ConcurrentHashMap<>();
+    private static final Map<Player, ScheduledFuture<?>> PLAYER_GEO_TASKS = new LinkedHashMap<>();
+    private static final Map<Player, Location> PLAYER_GEO_LOCATIONS = new LinkedHashMap<>();
     private static final int DEBUG_GEO_DELAY = 1500;
 
-    private static final Map<Player, ScheduledFuture<?>> PLAYER_MOVE_TASKS = new ConcurrentHashMap<>();
-    private static final Map<Player, Location> PLAYER_MOVE_LOCATIONS = new ConcurrentHashMap<>();
-    private static final Map<Player, Location> PLAYER_MOVE_TO_LOCATIONS = new ConcurrentHashMap<>();
-    private static final Map<Player, List<GeoLocation>> PLAYER_MOVE_PATHS = new ConcurrentHashMap<>();
+    private static final Map<Player, ScheduledFuture<?>> PLAYER_MOVE_TASKS = new LinkedHashMap<>();
+    private static final Map<Player, Location> PLAYER_MOVE_LOCATIONS = new LinkedHashMap<>();
+    private static final Map<Player, Location> PLAYER_MOVE_TO_LOCATIONS = new LinkedHashMap<>();
+    private static final Map<Player, List<GeoLocation>> PLAYER_MOVE_PATHS = new LinkedHashMap<>();
     private static final int DEBUG_MOVE_DELAY = 100;
 
     @Override
@@ -185,7 +185,7 @@ public class AdminDebug implements IAdminCommandHandler {
         player.sendPacket(html);
     }
 
-    private static synchronized void setPacketDebugging(Player player, boolean enabled) {
+    private static void setPacketDebugging(Player player, boolean enabled) {
         DevelopmentConfig.DEBUG_CLIENT_PACKETS = enabled;
         DevelopmentConfig.DEBUG_EX_CLIENT_PACKETS = enabled;
         DevelopmentConfig.DEBUG_SERVER_PACKETS = enabled;
@@ -193,7 +193,7 @@ public class AdminDebug implements IAdminCommandHandler {
         player.sendSysMessage("Packet debugging on console is " + (enabled ? "enabled." : "disabled."));
     }
 
-    private static synchronized void setDoorDebugging(Player player, boolean enabled) {
+    private static void setDoorDebugging(Player player, boolean enabled) {
         final ScheduledFuture<?> task = PLAYER_DOOR_TASKS.get(player);
         if (enabled) {
             if (task == null) {
@@ -239,7 +239,7 @@ public class AdminDebug implements IAdminCommandHandler {
         player.sendSysMessage("Door debugging is " + (enabled ? "enabled." : "disabled."));
     }
 
-    private static synchronized void setGeodataDebugging(Player player, boolean enabled) {
+    private static void setGeodataDebugging(Player player, boolean enabled) {
         final ScheduledFuture<?> task = PLAYER_GEO_TASKS.get(player);
         if (enabled) {
             if (task == null) {
@@ -288,7 +288,7 @@ public class AdminDebug implements IAdminCommandHandler {
         player.sendSysMessage("Geodata debugging is " + (enabled ? "enabled." : "disabled."));
     }
 
-    private static synchronized void setMovementDebugging(Player player, boolean enabled) {
+    private static void setMovementDebugging(Player player, boolean enabled) {
         final ScheduledFuture<?> task = PLAYER_MOVE_TASKS.get(player);
         if (enabled) {
             if (task == null) {

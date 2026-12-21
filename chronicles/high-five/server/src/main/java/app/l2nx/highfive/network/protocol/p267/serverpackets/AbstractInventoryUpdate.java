@@ -42,49 +42,35 @@ public abstract class AbstractInventoryUpdate extends AbstractItemPacket {
     }
 
     public AbstractInventoryUpdate(List<ItemInfo> items) {
-        synchronized (itemEntries) {
-            for (ItemInfo item : items) {
-                itemEntries.put(item.getObjectId(), item);
-            }
+        for (ItemInfo item : items) {
+            itemEntries.put(item.getObjectId(), item);
         }
     }
 
     public void addItem(Item item) {
-        synchronized (itemEntries) {
+        itemEntries.put(item.getObjectId(), new ItemInfo(item));
+    }
+
+    public void addNewItem(Item item) {
+        itemEntries.put(item.getObjectId(), new ItemInfo(item, 1));
+    }
+
+    public void addModifiedItem(Item item) {
+        itemEntries.put(item.getObjectId(), new ItemInfo(item, 2));
+    }
+
+    public void addRemovedItem(Item item) {
+        itemEntries.put(item.getObjectId(), new ItemInfo(item, 3));
+    }
+
+    public void addItems(Collection<Item> items) {
+        for (Item item : items) {
             itemEntries.put(item.getObjectId(), new ItemInfo(item));
         }
     }
 
-    public void addNewItem(Item item) {
-        synchronized (itemEntries) {
-            itemEntries.put(item.getObjectId(), new ItemInfo(item, 1));
-        }
-    }
-
-    public void addModifiedItem(Item item) {
-        synchronized (itemEntries) {
-            itemEntries.put(item.getObjectId(), new ItemInfo(item, 2));
-        }
-    }
-
-    public void addRemovedItem(Item item) {
-        synchronized (itemEntries) {
-            itemEntries.put(item.getObjectId(), new ItemInfo(item, 3));
-        }
-    }
-
-    public void addItems(Collection<Item> items) {
-        synchronized (itemEntries) {
-            for (Item item : items) {
-                itemEntries.put(item.getObjectId(), new ItemInfo(item));
-            }
-        }
-    }
-
     public void putAll(Map<Integer, ItemInfo> items) {
-        synchronized (itemEntries) {
-            itemEntries.putAll(items);
-        }
+        itemEntries.putAll(items);
     }
 
     public Collection<ItemInfo> getItems() {
@@ -92,14 +78,12 @@ public abstract class AbstractInventoryUpdate extends AbstractItemPacket {
     }
 
     protected void writeItems(PacketWriter buffer) {
-        synchronized (itemEntries) {
-            buffer.writeShort(itemEntries.size());
-            for (ItemInfo item : itemEntries.values()) {
-                buffer.writeShort(item.getChange()); // Update type : 01-add, 02-modify, 03-remove
-                writeItem(item, buffer);
-            }
-
-            itemEntries.clear();
+        buffer.writeShort(itemEntries.size());
+        for (ItemInfo item : itemEntries.values()) {
+            buffer.writeShort(item.getChange()); // Update type : 01-add, 02-modify, 03-remove
+            writeItem(item, buffer);
         }
+
+        itemEntries.clear();
     }
 }

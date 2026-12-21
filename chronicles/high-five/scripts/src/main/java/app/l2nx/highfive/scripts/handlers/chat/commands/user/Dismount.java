@@ -30,7 +30,7 @@ public class Dismount implements IUserCommandHandler {
     private static final int[] COMMAND_IDS = {62};
 
     @Override
-    public synchronized boolean onCommand(int id, Player player) {
+    public boolean onCommand(int id, Player player) {
         if (id != COMMAND_IDS[0]) {
             return false;
         }

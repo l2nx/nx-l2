@@ -33,9 +33,9 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
 import java.awt.Color;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -46,7 +46,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AdminDoorControl implements IAdminCommandHandler {
 
-    private static final Map<Player, Set<Integer>> PLAYER_SHOWN_DOORS = new ConcurrentHashMap<>();
+    private static final Map<Player, Set<Integer>> PLAYER_SHOWN_DOORS = new LinkedHashMap<>();
 
     private static final String[] ADMIN_COMMANDS = {
         "admin_open", "admin_close", "admin_openall", "admin_closeall", "admin_showdoors",

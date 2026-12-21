@@ -21,8 +21,8 @@ package app.l2nx.highfive.util;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -50,7 +50,7 @@ public class PolygonTerritory {
         }
     }
 
-    private final List<Point> points = new CopyOnWriteArrayList<>();
+    private final List<Point> points = new ArrayList<>();
     private final int terr;
     private int xMin;
     private int xMax;

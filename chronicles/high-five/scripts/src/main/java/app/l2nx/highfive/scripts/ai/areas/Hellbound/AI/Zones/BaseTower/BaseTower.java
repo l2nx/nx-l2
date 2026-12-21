@@ -26,8 +26,8 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Base Tower.
@@ -43,7 +43,7 @@ public class BaseTower extends Script {
     private static final SkillHolder DEATH_WORD = new SkillHolder(5256, 1);
 
     // Misc
-    private static final Map<Integer, Player> BODY_DESTROYER_TARGET_LIST = new ConcurrentHashMap<>();
+    private static final Map<Integer, Player> BODY_DESTROYER_TARGET_LIST = new HashMap<>();
 
     public BaseTower() {
         addKillId(GUZEN);

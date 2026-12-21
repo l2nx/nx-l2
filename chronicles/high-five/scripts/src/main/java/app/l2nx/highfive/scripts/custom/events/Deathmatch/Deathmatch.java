@@ -58,10 +58,11 @@ import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Deathmatch event.
@@ -115,8 +116,8 @@ public class Deathmatch extends Event {
     private static final ItemHolder REWARD = new ItemHolder(57, 1000000); // Adena
 
     // Misc
-    private static final Map<Player, Integer> PLAYER_SCORES = new ConcurrentHashMap<>();
-    private static final Set<Player> PLAYER_LIST = ConcurrentHashMap.newKeySet();
+    private static final Map<Player, Integer> PLAYER_SCORES = new LinkedHashMap<>();
+    private static final Set<Player> PLAYER_LIST = new LinkedHashSet<>();
     private static InstanceWorld PVP_WORLD = null;
     private static Npc MANAGER_NPC_INSTANCE = null;
     private static boolean EVENT_ACTIVE = false;
@@ -215,7 +216,7 @@ public class Deathmatch extends Event {
             }
             case "TeleportToArena": {
                 // Remove offline players.
-                for (Player participant : PLAYER_LIST) {
+                for (Player participant : List.copyOf(PLAYER_LIST)) {
                     if ((participant == null) || (participant.isOnlineInt() != 1)) {
                         PLAYER_LIST.remove(participant);
                         PLAYER_SCORES.remove(participant);

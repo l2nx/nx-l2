@@ -27,9 +27,8 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.NpcStringId;
-import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages Darion's Enforcer's and Darion's Executioner spawn/despawn
@@ -100,7 +99,7 @@ public class Keltas extends Script {
 
     // Misc
     private Monster spawnedKeltas = null;
-    private final Set<Spawn> spawnedMonsters = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private final Set<Spawn> spawnedMonsters = new LinkedHashSet<>();
 
     public Keltas() {
         addKillId(KELTAS);

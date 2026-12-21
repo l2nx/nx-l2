@@ -45,11 +45,11 @@ import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.text.DecimalFormat;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.StringTokenizer;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -183,25 +183,22 @@ public class NpcViewMod implements IBypassHandler {
         } else {
             long minRespawnDelay = (long) (npcSpawn.getRespawnMinDelay() * NpcConfig.RAID_MIN_RESPAWN_MULTIPLIER);
             long maxRespawnDelay = (long) (npcSpawn.getRespawnMaxDelay() * NpcConfig.RAID_MAX_RESPAWN_MULTIPLIER);
-            TimeUnit timeUnit = TimeUnit.MILLISECONDS;
-
-            long min = Long.MAX_VALUE;
-            for (TimeUnit tu : TimeUnit.values()) {
-                final long minTimeFromMillis = tu.convert(npcSpawn.getRespawnMinDelay(), TimeUnit.MILLISECONDS);
-                final long maxTimeFromMillis = tu.convert(npcSpawn.getRespawnMaxDelay(), TimeUnit.MILLISECONDS);
-                if ((TimeUnit.MILLISECONDS.convert(minTimeFromMillis, tu) == npcSpawn.getRespawnMinDelay())
-                        && (TimeUnit.MILLISECONDS.convert(maxTimeFromMillis, tu) == npcSpawn.getRespawnMaxDelay())
-                        && (min > minTimeFromMillis)) {
-                    min = minTimeFromMillis;
-                    timeUnit = tu;
+            ChronoUnit timeUnit = ChronoUnit.MILLIS;
+            for (ChronoUnit candidate :
+                    List.of(ChronoUnit.DAYS, ChronoUnit.HOURS, ChronoUnit.MINUTES, ChronoUnit.SECONDS)) {
+                final long candidateMillis = candidate.getDuration().toMillis();
+                if (((npcSpawn.getRespawnMinDelay() % candidateMillis) == 0)
+                        && ((npcSpawn.getRespawnMaxDelay() % candidateMillis) == 0)) {
+                    timeUnit = candidate;
+                    break;
                 }
             }
 
-            minRespawnDelay = timeUnit.convert(minRespawnDelay, TimeUnit.MILLISECONDS);
-            maxRespawnDelay = timeUnit.convert(maxRespawnDelay, TimeUnit.MILLISECONDS);
+            final long timeUnitMillis = timeUnit.getDuration().toMillis();
+            minRespawnDelay /= timeUnitMillis;
+            maxRespawnDelay /= timeUnitMillis;
 
-            final String timeUnitName =
-                    timeUnit.name().charAt(0) + timeUnit.name().toLowerCase().substring(1);
+            final String timeUnitName = timeUnit == ChronoUnit.MILLIS ? "Milliseconds" : timeUnit.toString();
             if (npcSpawn.hasRespawnRandom()) {
                 html.replace("%respawn%", minRespawnDelay + "-" + maxRespawnDelay + " " + timeUnitName);
             } else {

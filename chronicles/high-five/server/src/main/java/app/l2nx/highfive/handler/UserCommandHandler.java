@@ -22,10 +22,13 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 
+@SingleWriter
 public class UserCommandHandler implements IHandler<IUserCommandHandler, Integer> {
     private final Map<Integer, IUserCommandHandler> datatable;
 
@@ -35,6 +38,7 @@ public class UserCommandHandler implements IHandler<IUserCommandHandler, Integer
 
     @Override
     public void registerHandler(IUserCommandHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (int id : handler.getCommandList()) {
             datatable.put(id, handler);
@@ -42,7 +46,8 @@ public class UserCommandHandler implements IHandler<IUserCommandHandler, Integer
     }
 
     @Override
-    public synchronized void removeHandler(IUserCommandHandler handler) {
+    public void removeHandler(IUserCommandHandler handler) {
+        WorldPartition.assertOwner();
         for (int id : handler.getCommandList()) {
             datatable.remove(id);
         }
@@ -50,15 +55,18 @@ public class UserCommandHandler implements IHandler<IUserCommandHandler, Integer
 
     @Override
     public IUserCommandHandler getHandler(Integer userCommand) {
+        WorldPartition.assertOwner();
         return datatable.get(userCommand);
     }
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return datatable.size();
     }
 
     public static UserCommandHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

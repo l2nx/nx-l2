@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.holders;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -38,51 +39,87 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.Getter;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Advi
  */
 @Slf4j
+@SingleWriter
 public class TradeList {
 
-    @Getter
     private final Player owner;
 
-    @Getter
-    @Setter
     private Player partner;
 
-    private final Set<TradeItem> items = ConcurrentHashMap.newKeySet();
+    private final Set<TradeItem> items = new LinkedHashSet<>();
 
-    @Getter
-    @Setter
     private String title;
 
-    @Getter
-    @Setter
     private boolean packaged;
 
-    @Getter
     private boolean confirmed = false;
 
-    @Getter
     private boolean locked = false;
 
     public TradeList(Player owner) {
         this.owner = owner;
     }
 
+    public Player getOwner() {
+        WorldPartition.assertOwner();
+        return owner;
+    }
+
+    public Player getPartner() {
+        WorldPartition.assertOwner();
+        return partner;
+    }
+
+    public void setPartner(Player partner) {
+        WorldPartition.assertOwner();
+        this.partner = partner;
+    }
+
+    public String getTitle() {
+        WorldPartition.assertOwner();
+        return title;
+    }
+
+    public void setTitle(String title) {
+        WorldPartition.assertOwner();
+        this.title = title;
+    }
+
+    public boolean isPackaged() {
+        WorldPartition.assertOwner();
+        return packaged;
+    }
+
+    public void setPackaged(boolean packaged) {
+        WorldPartition.assertOwner();
+        this.packaged = packaged;
+    }
+
+    public boolean isConfirmed() {
+        WorldPartition.assertOwner();
+        return confirmed;
+    }
+
+    public boolean isLocked() {
+        WorldPartition.assertOwner();
+        return locked;
+    }
+
     /**
      * @return all items from TradeList
      */
     public Collection<TradeItem> getItems() {
-        return items;
+        WorldPartition.assertOwner();
+        return List.copyOf(items);
     }
 
     /**
@@ -91,6 +128,7 @@ public class TradeList {
      * @return Item : items in inventory
      */
     public Collection<TradeItem> getAvailableItems(PlayerInventory inventory) {
+        WorldPartition.assertOwner();
         final List<TradeItem> list = new ArrayList<>();
         for (TradeItem item : items) {
             item = new TradeItem(item, item.getCount(), item.getPrice());
@@ -105,6 +143,7 @@ public class TradeList {
      * @return Item List size
      */
     public int getItemCount() {
+        WorldPartition.assertOwner();
         return items.size();
     }
 
@@ -114,6 +153,7 @@ public class TradeList {
      * @return TradeItem representing adjusted item
      */
     public TradeItem adjustAvailableItem(Item item) {
+        WorldPartition.assertOwner();
         if (item.isStackable()) {
             for (TradeItem exclItem : items) {
                 if (exclItem.getItem().getId() == item.getId()) {
@@ -134,6 +174,7 @@ public class TradeList {
      * @return
      */
     public TradeItem addItem(int objectId, long count) {
+        WorldPartition.assertOwner();
         return addItem(objectId, count, 0);
     }
 
@@ -144,7 +185,8 @@ public class TradeList {
      * @param price : long
      * @return
      */
-    public synchronized TradeItem addItem(int objectId, long count, long price) {
+    public TradeItem addItem(int objectId, long count, long price) {
+        WorldPartition.assertOwner();
         if (locked) {
             return null;
         }
@@ -196,7 +238,8 @@ public class TradeList {
      * @param price
      * @return
      */
-    public synchronized TradeItem addItemByItemId(int itemId, long count, long price) {
+    public TradeItem addItemByItemId(int itemId, long count, long price) {
+        WorldPartition.assertOwner();
         if (locked) {
             log.warn("{}: Attempt to modify locked TradeList!", owner.getName());
             return null;
@@ -237,7 +280,7 @@ public class TradeList {
      * @param count : int
      * @return
      */
-    private synchronized TradeItem removeItem(int objectId, int itemId, long count) {
+    private TradeItem removeItem(int objectId, int itemId, long count) {
         if (locked) {
             log.warn("{}: Attempt to modify locked TradeList!", owner.getName());
             return null;
@@ -276,8 +319,10 @@ public class TradeList {
     /**
      * Update items in TradeList according their quantity in owner inventory
      */
-    public synchronized void updateItems() {
-        for (TradeItem titem : items) {
+    public void updateItems() {
+        WorldPartition.assertOwner();
+        // removeItem takes entries out of the set.
+        for (TradeItem titem : List.copyOf(items)) {
             final Item item = owner.getInventory().getItemByObjectId(titem.getObjectId());
             if ((item == null) || (titem.getCount() < 1)) {
                 removeItem(titem.getObjectId(), -1, -1);
@@ -291,13 +336,15 @@ public class TradeList {
      * Lockes TradeList, no further changes are allowed
      */
     public void lock() {
+        WorldPartition.assertOwner();
         locked = true;
     }
 
     /**
      * Clears item list
      */
-    public synchronized void clear() {
+    public void clear() {
+        WorldPartition.assertOwner();
         items.clear();
         locked = false;
     }
@@ -307,6 +354,7 @@ public class TradeList {
      * @return : boolean
      */
     public boolean confirm() {
+        WorldPartition.assertOwner();
         if (confirmed) {
             return true; // Already confirmed
         }
@@ -319,32 +367,17 @@ public class TradeList {
                 return false;
             }
 
-            // Synchronization order to avoid deadlock.
-            TradeList sync1;
-            TradeList sync2;
-            if (getOwner().getObjectId() > partnerList.getOwner().getObjectId()) {
-                sync1 = partnerList;
-                sync2 = this;
-            } else {
-                sync1 = this;
-                sync2 = partnerList;
-            }
-
-            synchronized (sync1) {
-                synchronized (sync2) {
-                    confirmed = true;
-                    if (partnerList.isConfirmed()) {
-                        partnerList.lock();
-                        lock();
-                        if (!partnerList.validate() || !validate()) {
-                            return false;
-                        }
-
-                        WorldPartition.writeBehind().move(() -> doExchange(partnerList));
-                    } else {
-                        partner.onTradeConfirm(owner);
-                    }
+            confirmed = true;
+            if (partnerList.isConfirmed()) {
+                partnerList.lock();
+                lock();
+                if (!partnerList.validate() || !validate()) {
+                    return false;
                 }
+
+                WorldPartition.writeBehind().move(() -> doExchange(partnerList));
+            } else {
+                partner.onTradeConfirm(owner);
             }
         } else {
             confirmed = true;
@@ -532,7 +565,8 @@ public class TradeList {
      * @param items
      * @return int: result of trading. 0 - ok, 1 - canceled (no adena), 2 - failed (item error)
      */
-    public synchronized int privateStoreBuy(Player player, Set<RequestTrade> items) {
+    public int privateStoreBuy(Player player, Set<RequestTrade> items) {
+        WorldPartition.assertOwner();
         return WorldPartition.writeBehind().move(() -> buy(player, items));
     }
 
@@ -726,7 +760,8 @@ public class TradeList {
      * @param items
      * @return : boolean true if success
      */
-    public synchronized boolean privateStoreSell(Player player, RequestTrade[] items) {
+    public boolean privateStoreSell(Player player, RequestTrade[] items) {
+        WorldPartition.assertOwner();
         return WorldPartition.writeBehind().move(() -> sell(player, items));
     }
 

@@ -38,7 +38,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Collection;
-import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -48,7 +48,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
     private static final int MAX_ATTACK_TIMEOUT = 300; // int ticks, i.e. 30 seconds
 
     /** The Attackable AI task executed every 1s (call onActionThink method) */
-    private Future<?> aiTask;
+    private ScheduledFuture<?> aiTask;
 
     /** For attack AI, analysis of mob and its targets */
     private final SelfAnalysis selfAnalysis = new SelfAnalysis();
@@ -172,7 +172,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
     }
 
     @Override
-    public synchronized void setIntentionIdle() {
+    public void setIntentionIdle() {
         if (shouldPromoteIdleToActive()) {
             setIntentionActive();
             return;
@@ -191,13 +191,13 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
     }
 
     @Override
-    public synchronized void setIntentionActive() {
+    public void setIntentionActive() {
         super.setIntentionActive();
         startAITask();
     }
 
     @Override
-    public synchronized void setIntentionRest() {
+    public void setIntentionRest() {
         super.setIntentionRest();
         startAITask();
     }
@@ -207,7 +207,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
      * @param target The WorldObject to attack
      */
     @Override
-    public synchronized void setIntentionAttack(WorldObject target) {
+    public void setIntentionAttack(WorldObject target) {
         // Calculate the attack timeout.
         attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
 
@@ -217,31 +217,31 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
     }
 
     @Override
-    public synchronized void setIntentionCast(Skill skill, WorldObject target) {
+    public void setIntentionCast(Skill skill, WorldObject target) {
         super.setIntentionCast(skill, target);
         startAITask();
     }
 
     @Override
-    public synchronized void setIntentionMoveTo(ILocational destination) {
+    public void setIntentionMoveTo(ILocational destination) {
         super.setIntentionMoveTo(destination);
         startAITask();
     }
 
     @Override
-    public synchronized void setIntentionFollow(WorldObject target) {
+    public void setIntentionFollow(WorldObject target) {
         super.setIntentionFollow(target);
         startAITask();
     }
 
     @Override
-    public synchronized void setIntentionPickUp(WorldObject item) {
+    public void setIntentionPickUp(WorldObject item) {
         super.setIntentionPickUp(item);
         startAITask();
     }
 
     @Override
-    public synchronized void setIntentionInteract(WorldObject object) {
+    public void setIntentionInteract(WorldObject object) {
         super.setIntentionInteract(object);
         startAITask();
     }

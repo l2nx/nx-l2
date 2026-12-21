@@ -22,10 +22,13 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 
+@SingleWriter
 public class VoicedCommandHandler implements IHandler<IVoicedCommandHandler, String> {
     private final Map<String, IVoicedCommandHandler> datatable;
 
@@ -35,6 +38,7 @@ public class VoicedCommandHandler implements IHandler<IVoicedCommandHandler, Str
 
     @Override
     public void registerHandler(IVoicedCommandHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String id : handler.getCommandList()) {
             datatable.put(id, handler);
@@ -42,7 +46,8 @@ public class VoicedCommandHandler implements IHandler<IVoicedCommandHandler, Str
     }
 
     @Override
-    public synchronized void removeHandler(IVoicedCommandHandler handler) {
+    public void removeHandler(IVoicedCommandHandler handler) {
+        WorldPartition.assertOwner();
         for (String id : handler.getCommandList()) {
             datatable.remove(id);
         }
@@ -50,16 +55,19 @@ public class VoicedCommandHandler implements IHandler<IVoicedCommandHandler, Str
 
     @Override
     public IVoicedCommandHandler getHandler(String voicedCommand) {
+        WorldPartition.assertOwner();
         return datatable.get(
                 voicedCommand.contains(" ") ? voicedCommand.substring(0, voicedCommand.indexOf(' ')) : voicedCommand);
     }
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return datatable.size();
     }
 
     public static VoicedCommandHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

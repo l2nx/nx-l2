@@ -257,7 +257,7 @@ public class NornilsGarden extends InstanceScript {
         super.teleportPlayer(player, loc, instanceId);
     }
 
-    private synchronized String enterInstance(Npc npc, Player player) {
+    private String enterInstance(Npc npc, Player player) {
         final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
         if (world != null) {
             if (!(world instanceof NornilsWorld) || (world.getTemplateId() != TEMPLATE_ID)) {

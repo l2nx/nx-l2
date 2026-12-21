@@ -19,8 +19,10 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,6 +30,7 @@ import java.util.Map;
 /**
  * @author BiggBoss
  */
+@SingleWriter
 public class EffectHandler implements IHandler<Class<? extends AbstractEffect>, String> {
     private final Map<String, Class<? extends AbstractEffect>> handlers;
 
@@ -37,26 +40,31 @@ public class EffectHandler implements IHandler<Class<? extends AbstractEffect>, 
 
     @Override
     public void registerHandler(Class<? extends AbstractEffect> handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         handlers.put(handler.getSimpleName(), handler);
     }
 
     @Override
-    public synchronized void removeHandler(Class<? extends AbstractEffect> handler) {
+    public void removeHandler(Class<? extends AbstractEffect> handler) {
+        WorldPartition.assertOwner();
         handlers.remove(handler.getSimpleName());
     }
 
     @Override
     public Class<? extends AbstractEffect> getHandler(String name) {
+        WorldPartition.assertOwner();
         return handlers.get(name);
     }
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return handlers.size();
     }
 
     public void executeScript() {
+        WorldPartition.assertOwner();
         try {
             ScriptEngine.getInstance().executeScript(ScriptEngine.EFFECT_MASTER_HANDLER);
         } catch (Exception e) {
@@ -69,6 +77,7 @@ public class EffectHandler implements IHandler<Class<? extends AbstractEffect>, 
     }
 
     public static EffectHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 }

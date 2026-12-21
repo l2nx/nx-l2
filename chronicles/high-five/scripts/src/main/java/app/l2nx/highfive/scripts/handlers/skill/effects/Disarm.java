@@ -30,15 +30,15 @@ import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.util.StatSet;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Disarm effect implementation.
  * @author nBd
  */
 public class Disarm extends AbstractEffect {
-    private static final Map<Integer, Integer> disarmedPlayers = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> disarmedPlayers = new HashMap<>();
 
     public Disarm(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
         super(attachCond, applyCond, set, params);

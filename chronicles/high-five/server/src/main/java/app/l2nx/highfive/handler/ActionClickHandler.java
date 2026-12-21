@@ -22,11 +22,14 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.EnumMap;
 import java.util.Map;
 
+@SingleWriter
 public class ActionClickHandler implements IHandler<IActionClickHandler, InstanceType> {
     private final Map<InstanceType, IActionClickHandler> actions;
 
@@ -36,17 +39,20 @@ public class ActionClickHandler implements IHandler<IActionClickHandler, Instanc
 
     @Override
     public void registerHandler(IActionClickHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         actions.put(handler.getInstanceType(), handler);
     }
 
     @Override
-    public synchronized void removeHandler(IActionClickHandler handler) {
+    public void removeHandler(IActionClickHandler handler) {
+        WorldPartition.assertOwner();
         actions.remove(handler.getInstanceType());
     }
 
     @Override
     public IActionClickHandler getHandler(InstanceType iType) {
+        WorldPartition.assertOwner();
         IActionClickHandler result = null;
         for (InstanceType t = iType; t != null; t = t.getParent()) {
             result = actions.get(t);
@@ -60,10 +66,12 @@ public class ActionClickHandler implements IHandler<IActionClickHandler, Instanc
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return actions.size();
     }
 
     public static ActionClickHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

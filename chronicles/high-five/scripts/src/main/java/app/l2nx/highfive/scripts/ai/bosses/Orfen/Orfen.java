@@ -42,8 +42,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 
@@ -124,7 +124,7 @@ public class Orfen extends Script {
     };
 
     // Runtime flags and collections.
-    private static final Collection<Attackable> MINIONS = ConcurrentHashMap.newKeySet();
+    private static final Collection<Attackable> MINIONS = new LinkedHashSet<>();
     private static boolean hasTeleported;
 
     /**

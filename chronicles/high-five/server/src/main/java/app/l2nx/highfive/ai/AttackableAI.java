@@ -77,7 +77,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
@@ -115,7 +115,7 @@ public class AttackableAI extends CreatureAI {
     @Setter
     private int fearTime;
 
-    private Future<?> fearTask = null;
+    private ScheduledFuture<?> fearTask = null;
 
     public AttackableAI(Attackable attackable) {
         super(attackable);
@@ -303,7 +303,7 @@ public class AttackableAI extends CreatureAI {
     }
 
     @Override
-    public synchronized void setIntentionIdle() {
+    public void setIntentionIdle() {
         if (shouldPromoteIdleToActive()) {
             setIntentionActive();
             return;
@@ -319,7 +319,7 @@ public class AttackableAI extends CreatureAI {
     }
 
     @Override
-    public synchronized void setIntentionActive() {
+    public void setIntentionActive() {
         // Cancel attack timeout.
         attackTimeout = Integer.MAX_VALUE;
         super.setIntentionActive();
@@ -327,7 +327,7 @@ public class AttackableAI extends CreatureAI {
     }
 
     @Override
-    public synchronized void setIntentionRest() {
+    public void setIntentionRest() {
         super.setIntentionRest();
         startAITask();
     }
@@ -337,7 +337,7 @@ public class AttackableAI extends CreatureAI {
      * @param target The Creature to attack
      */
     @Override
-    public synchronized void setIntentionAttack(WorldObject target) {
+    public void setIntentionAttack(WorldObject target) {
         // Calculate the attack timeout.
         attackTimeout = MAX_ATTACK_TIMEOUT + GameTime.ticks();
 
@@ -367,7 +367,7 @@ public class AttackableAI extends CreatureAI {
     }
 
     @Override
-    public synchronized void setIntentionCast(Skill skill, WorldObject target) {
+    public void setIntentionCast(Skill skill, WorldObject target) {
         if (target != null) {
             setTarget(target);
         }
@@ -376,25 +376,25 @@ public class AttackableAI extends CreatureAI {
     }
 
     @Override
-    public synchronized void setIntentionMoveTo(ILocational destination) {
+    public void setIntentionMoveTo(ILocational destination) {
         super.setIntentionMoveTo(destination);
         startAITask();
     }
 
     @Override
-    public synchronized void setIntentionFollow(WorldObject target) {
+    public void setIntentionFollow(WorldObject target) {
         super.setIntentionFollow(target);
         startAITask();
     }
 
     @Override
-    public synchronized void setIntentionPickUp(WorldObject item) {
+    public void setIntentionPickUp(WorldObject item) {
         super.setIntentionPickUp(item);
         startAITask();
     }
 
     @Override
-    public synchronized void setIntentionInteract(WorldObject object) {
+    public void setIntentionInteract(WorldObject object) {
         super.setIntentionInteract(object);
         startAITask();
     }

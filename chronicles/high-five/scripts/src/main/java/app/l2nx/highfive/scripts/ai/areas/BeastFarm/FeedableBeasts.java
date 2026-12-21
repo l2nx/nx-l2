@@ -35,7 +35,6 @@ import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Growth-capable mobs: Polymorphing upon successful feeding.
@@ -127,7 +126,7 @@ public class FeedableBeasts extends Script {
         NpcStringId.ANIMALS_NEED_LOVE_TOO
     };
 
-    private static final Map<Integer, Integer> FEED_INFO = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> FEED_INFO = new HashMap<>();
     private static final Map<Integer, GrowthCapableMob> GROWTH_CAPABLE_MONSTERS = new HashMap<>();
 
     // all mobs that grow by eating

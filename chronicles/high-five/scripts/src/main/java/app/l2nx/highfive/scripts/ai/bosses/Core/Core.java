@@ -40,11 +40,10 @@ import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 
@@ -121,9 +120,9 @@ public class Core extends Script {
     }
 
     // Runtime minion tracking.
-    private static final Collection<Attackable> minions = ConcurrentHashMap.newKeySet();
-    private static final Map<Integer, MinionRespawnData> pendingRespawns = new ConcurrentHashMap<>();
-    private static final AtomicInteger respawnIdGenerator = new AtomicInteger(0);
+    private static final Collection<Attackable> minions = new LinkedHashSet<>();
+    private static final Map<Integer, MinionRespawnData> pendingRespawns = new HashMap<>();
+    private static int respawnIdGenerator;
 
     // Attack state.
     private static boolean firstAttacked;
@@ -239,7 +238,7 @@ public class Core extends Script {
         }
 
         pendingRespawns.clear();
-        respawnIdGenerator.set(0);
+        respawnIdGenerator = 0;
     }
 
     /**
@@ -289,7 +288,7 @@ public class Core extends Script {
 
             minions.clear();
             pendingRespawns.clear();
-            respawnIdGenerator.set(0);
+            respawnIdGenerator = 0;
         } else if (event.startsWith(EVENT_TELEPORT_PREFIX)) {
             if (player != null) {
                 final String[] split = event.split(" ");
@@ -389,17 +388,17 @@ public class Core extends Script {
 
             startQuestTimer(EVENT_DESPAWN_MINIONS, MINION_DESPAWN_DELAY_MS, null, null);
 
-            for (int i = 0; i < respawnIdGenerator.get(); i++) {
+            for (int i = 0; i < respawnIdGenerator; i++) {
                 cancelQuestTimer(EVENT_SPAWN_MINION_PREFIX + i, null, null);
             }
 
             pendingRespawns.clear();
-            respawnIdGenerator.set(0);
+            respawnIdGenerator = 0;
 
             // Cancel legacy spawn_minion timers as well.
             cancelQuestTimers(EVENT_SPAWN_MINION_LEGACY);
         } else if ((GrandBossManager.getInstance().getStatus(CORE_NPC_ID) == STATUS_ALIVE) && minions.remove(npc)) {
-            final int respawnId = respawnIdGenerator.getAndIncrement();
+            final int respawnId = respawnIdGenerator++;
             final Location respawnLocation = new Location(npc.getX(), npc.getY(), npc.getZ());
 
             pendingRespawns.put(respawnId, new MinionRespawnData(npcId, respawnLocation));

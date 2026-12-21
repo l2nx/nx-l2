@@ -36,14 +36,14 @@ import java.text.DateFormat;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.StringTokenizer;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class TopicBBSManager extends BaseBBSManager {
     private static final int TOPICS_PER_PAGE = 12;
 
-    private final Collection<Topic> table = ConcurrentHashMap.newKeySet();
+    private final Collection<Topic> table = new LinkedHashSet<>();
 
     protected TopicBBSManager() {
         // Prevent external initialization.

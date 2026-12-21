@@ -35,10 +35,10 @@ import app.l2nx.highfive.repository.forum.model.ForumRow;
 import app.l2nx.highfive.repository.forum.model.PostRow;
 import app.l2nx.highfive.repository.forum.model.TopicRow;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -46,9 +46,10 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class ForumsBBSManager extends BaseBBSManager {
-    private static volatile ForumsBBSManager instance;
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static ForumsBBSManager instance;
 
-    private final Collection<Forum> table = ConcurrentHashMap.newKeySet();
+    private final Collection<Forum> table = new LinkedHashSet<>();
 
     private final ForumRepository forumRepository;
     private final TopicRepository topicRepository;
@@ -72,7 +73,13 @@ public class ForumsBBSManager extends BaseBBSManager {
             log.warn("Data error on Forum (root): {}", e.getMessage(), e);
         }
 
-        table.forEach(Forum::vload);
+        // vload appends child forums to the table, so each round loads what the previous round added.
+        int loaded = 0;
+        while (loaded < table.size()) {
+            final List<Forum> added = List.copyOf(table).subList(loaded, table.size());
+            loaded = table.size();
+            added.forEach(Forum::vload);
+        }
         log.info("Loaded {} forums.", table.size());
     }
 
@@ -95,7 +102,8 @@ public class ForumsBBSManager extends BaseBBSManager {
      * @return the forum by name
      */
     public Forum getForumByName(String name) {
-        for (Forum forum : table) {
+        // getName loads the forum, which adds its child forums to the table.
+        for (Forum forum : List.copyOf(table)) {
             if (name.equals(forum.getName())) {
                 return forum;
             }

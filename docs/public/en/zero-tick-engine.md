@@ -208,7 +208,7 @@ script extending a monster) carries the mark too, and a test pins the short list
 templates), which only shrinks. A second ArchUnit gate covers the whole game package, marked or not: no concurrent
 collection, lock, atomic, `volatile` or `synchronized` outside a short allowlist of types that run off the loop by
 design (the loop bridges, the network and login side of a connection, the static data parse pool). The allowlist only
-shrinks, and the violations still left in data tables, handlers and scripts are frozen, so the build
+shrinks, and the few violations still left are frozen, so the build
 fails on any new one.
 
 - **What is covered.** The open world and its regions, every world object and creature down to monsters, pets,
@@ -236,6 +236,14 @@ fails on any new one.
   region reload replaces the region only once it parsed. Their getters hand out copies, and buffer scheme names keep their case-insensitive lookup. The stored
   summon effects of a character are dropped when it leaves memory ([#227](https://github.com/l2nx/nx-l2/issues/227));
   the saved rows bring them back on the next load.
+  Handlers, AI, utilities and scripts are covered as well. The handler registries are live state, since a script
+  reload registers and removes handlers on the loop, so they are single writers, and so are the trade list and the
+  partner request of a player. AI, scripts, quests, the community board and the per-client flood protector carry no
+  mark and no check of their own: an AI is reached through its creature, a script through the quest holders and the
+  dispatch that check, a flood protector through its client's packets, the board through its registry. Their
+  concurrent collections became linked ones where objects are keys or the order is walked (an identity hash is not a
+  deterministic order), and plain hash ones for ids nobody walks. A walk whose body removes from the list it walks
+  goes over a snapshot. Locks and re-entry guards are gone, since one thread never contended for them.
 - **What it removed.** In those classes: 119 `synchronized` methods and blocks, 155 concurrent collections, 43
   atomics, 28 `volatile` fields and 6 explicit locks, down to none. Their place is taken by plain fastutil and JDK
   collections with a fixed iteration order, so the same inputs pick the same targets, owners and drops.
@@ -373,8 +381,7 @@ replays a session.
   run on the world loop except the punishment manager, whose IP ban check runs off the loop when a connection is
   accepted ([#241](https://github.com/l2nx/nx-l2/issues/241)), and the account variables facade, which holds no state.
   The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas
-  are single writers too, and so are quests with their timers and event listeners. Data tables are covered as well (read-only copies, see above). Handlers and scripts
-  outside quests still keep concurrent collections of their own and are the next step ([#161](https://github.com/l2nx/nx-l2/issues/161)).
+  are single writers too, and so are quests with their timers and event listeners. Data tables are covered as well (read-only copies, see above), and so are handlers, AI, the community board, utilities and scripts: no concurrency primitive is left in them ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
   - input ordered against due timers by arrival time ([#45](https://github.com/l2nx/nx-l2/issues/45));
   - replay recording in production ([#44](https://github.com/l2nx/nx-l2/issues/44)).

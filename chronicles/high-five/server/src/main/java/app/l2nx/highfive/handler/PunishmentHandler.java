@@ -19,8 +19,10 @@
  */
 package app.l2nx.highfive.handler;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -28,6 +30,7 @@ import java.util.Map;
  * This class manages handlers of punishments.
  * @author UnAfraid
  */
+@SingleWriter
 public class PunishmentHandler implements IHandler<IPunishmentHandler, PunishmentType> {
     private final Map<PunishmentType, IPunishmentHandler> handlers = new EnumMap<>(PunishmentType.class);
 
@@ -35,26 +38,31 @@ public class PunishmentHandler implements IHandler<IPunishmentHandler, Punishmen
 
     @Override
     public void registerHandler(IPunishmentHandler handler) {
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         handlers.put(handler.getType(), handler);
     }
 
     @Override
-    public synchronized void removeHandler(IPunishmentHandler handler) {
+    public void removeHandler(IPunishmentHandler handler) {
+        WorldPartition.assertOwner();
         handlers.remove(handler.getType());
     }
 
     @Override
     public IPunishmentHandler getHandler(PunishmentType val) {
+        WorldPartition.assertOwner();
         return handlers.get(val);
     }
 
     @Override
     public int size() {
+        WorldPartition.assertOwner();
         return handlers.size();
     }
 
     public static PunishmentHandler getInstance() {
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

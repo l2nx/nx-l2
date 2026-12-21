@@ -36,7 +36,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 
 /**
@@ -93,7 +92,7 @@ public class BeastFarm extends Script {
         18900
     };
 
-    private static final Map<Integer, Integer> FEED_INFO = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> FEED_INFO = new HashMap<>();
     private static final Map<Integer, GrowthCapableMob> GROWTH_CAPABLE_MONSTERS = new HashMap<>();
     private static List<TamedBeastSkillHolder> TAMED_BEAST_DATA = new ArrayList<>();
 

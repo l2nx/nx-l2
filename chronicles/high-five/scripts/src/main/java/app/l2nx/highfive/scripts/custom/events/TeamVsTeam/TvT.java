@@ -66,10 +66,11 @@ import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Team vs Team event.
@@ -135,12 +136,12 @@ public class TvT extends Event {
     private static final ItemHolder REWARD = new ItemHolder(57, 100000); // Adena
 
     // Misc
-    private static final Map<Player, Integer> PLAYER_SCORES = new ConcurrentHashMap<>();
-    private static final Set<Player> PLAYER_LIST = ConcurrentHashMap.newKeySet();
-    private static final Set<Player> BLUE_TEAM = ConcurrentHashMap.newKeySet();
-    private static final Set<Player> RED_TEAM = ConcurrentHashMap.newKeySet();
-    private static volatile int BLUE_SCORE;
-    private static volatile int RED_SCORE;
+    private static final Map<Player, Integer> PLAYER_SCORES = new LinkedHashMap<>();
+    private static final Set<Player> PLAYER_LIST = new LinkedHashSet<>();
+    private static final Set<Player> BLUE_TEAM = new LinkedHashSet<>();
+    private static final Set<Player> RED_TEAM = new LinkedHashSet<>();
+    private static int BLUE_SCORE;
+    private static int RED_SCORE;
     private static InstanceWorld PVP_WORLD = null;
     private static Npc MANAGER_NPC_INSTANCE = null;
     private static boolean TEAM_FORFEIT = false;
@@ -255,7 +256,7 @@ public class TvT extends Event {
                 TEAM_FORFEIT = false;
 
                 // Remove offline players.
-                for (Player participant : PLAYER_LIST) {
+                for (Player participant : List.copyOf(PLAYER_LIST)) {
                     if ((participant == null) || (participant.isOnlineInt() != 1)) {
                         PLAYER_LIST.remove(participant);
                         PLAYER_SCORES.remove(participant);
@@ -1043,9 +1044,7 @@ public class TvT extends Event {
      * @param state as EventState
      */
     public static void setState(EventState state) {
-        synchronized (TvT.state) {
-            TvT.state = state;
-        }
+        TvT.state = state;
     }
 
     /**
@@ -1053,12 +1052,7 @@ public class TvT extends Event {
      * @return true if event is inactive(waiting for next event cycle), otherwise false
      */
     public static boolean IS_INACTIVE() {
-        boolean isInactive;
-        synchronized (state) {
-            isInactive = state == EventState.INACTIVE;
-        }
-
-        return isInactive;
+        return state == EventState.INACTIVE;
     }
 
     /**
@@ -1066,12 +1060,7 @@ public class TvT extends Event {
      * @return true if event is in participation progress, otherwise false
      */
     public static boolean IS_PARTICIPATING() {
-        boolean isParticipating;
-        synchronized (state) {
-            isParticipating = state == EventState.PARTICIPATING;
-        }
-
-        return isParticipating;
+        return state == EventState.PARTICIPATING;
     }
 
     /**
@@ -1079,12 +1068,7 @@ public class TvT extends Event {
      * @return true if event is starting up(setting up fighting spot, teleport players etc.), otherwise false
      */
     public static boolean IS_STARTING() {
-        boolean isStarting;
-        synchronized (state) {
-            isStarting = state == EventState.STARTING;
-        }
-
-        return isStarting;
+        return state == EventState.STARTING;
     }
 
     /**
@@ -1092,12 +1076,7 @@ public class TvT extends Event {
      * @return true if event is started, otherwise false
      */
     public static boolean IS_STARTED() {
-        boolean isStarted;
-        synchronized (state) {
-            isStarted = state == EventState.STARTED;
-        }
-
-        return isStarted;
+        return state == EventState.STARTED;
     }
 
     @Override

@@ -54,7 +54,6 @@ import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
@@ -159,10 +158,10 @@ public class FourSepulchers extends Script implements IXmlReader {
     private static final Map<Integer, List<Npc>> STORED_MONSTER_SPAWNS = new HashMap<>();
 
     static {
-        STORED_MONSTER_SPAWNS.put(1, new CopyOnWriteArrayList<>());
-        STORED_MONSTER_SPAWNS.put(2, new CopyOnWriteArrayList<>());
-        STORED_MONSTER_SPAWNS.put(3, new CopyOnWriteArrayList<>());
-        STORED_MONSTER_SPAWNS.put(4, new CopyOnWriteArrayList<>());
+        STORED_MONSTER_SPAWNS.put(1, new ArrayList<>());
+        STORED_MONSTER_SPAWNS.put(2, new ArrayList<>());
+        STORED_MONSTER_SPAWNS.put(3, new ArrayList<>());
+        STORED_MONSTER_SPAWNS.put(4, new ArrayList<>());
     }
 
     // @formatter:off
@@ -379,7 +378,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                 final int sepulcherId = getSepulcherId(player);
                 final int currentWave = STORED_PROGRESS.get(sepulcherId);
                 Location lastLocation = null;
-                for (Npc spawn : STORED_MONSTER_SPAWNS.get(sepulcherId)) {
+                for (Npc spawn : List.copyOf(STORED_MONSTER_SPAWNS.get(sepulcherId))) {
                     lastLocation = spawn.getLocation();
                     if (spawn.isDead()) {
                         STORED_MONSTER_SPAWNS.get(sepulcherId).remove(spawn);

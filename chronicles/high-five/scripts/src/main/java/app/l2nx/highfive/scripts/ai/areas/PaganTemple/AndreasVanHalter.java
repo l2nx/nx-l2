@@ -34,9 +34,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Andreas Van Halter raid AI: balcony cleanup -> door swap -> ritual cinematic -> boss combat.
@@ -92,12 +91,12 @@ public class AndreasVanHalter extends Script {
     private static final int STATUS_FIGHT = 2;
 
     private int status = STATUS_DORMANT;
-    private final AtomicInteger balconyKills = new AtomicInteger(0);
+    private int balconyKills;
     private long lastAttack;
     private Npc boss;
     private Npc camera;
     private Npc ritualVictim;
-    private final List<Npc> spawned = new CopyOnWriteArrayList<>();
+    private final List<Npc> spawned = new ArrayList<>();
 
     private AndreasVanHalter() {
         addSpawnId(BOSS);
@@ -113,7 +112,7 @@ public class AndreasVanHalter extends Script {
         }
         boss = npc;
         status = STATUS_DORMANT;
-        balconyKills.set(0);
+        balconyKills = 0;
         lastAttack = ClockBridge.gameMillis();
 
         openDoor(BALCONY_DOOR_1);
@@ -159,8 +158,7 @@ public class AndreasVanHalter extends Script {
             return;
         }
 
-        // Atomic to survive AOE wipes that kill several balcony mobs in the same tick.
-        if (balconyKills.incrementAndGet() == BALCONY_KILLS_THRESHOLD) {
+        if (++balconyKills == BALCONY_KILLS_THRESHOLD) {
             triggerRitual();
         }
     }
@@ -293,7 +291,7 @@ public class AndreasVanHalter extends Script {
 
     private void resetRaid() {
         status = STATUS_DORMANT;
-        balconyKills.set(0);
+        balconyKills = 0;
         lastAttack = ClockBridge.gameMillis();
         despawnEphemeral();
         openDoor(BALCONY_DOOR_1);
@@ -304,7 +302,7 @@ public class AndreasVanHalter extends Script {
 
     private void cleanupRaid() {
         status = STATUS_DORMANT;
-        balconyKills.set(0);
+        balconyKills = 0;
         despawnEphemeral();
         openDoor(BALCONY_DOOR_1);
         openDoor(BALCONY_DOOR_2);

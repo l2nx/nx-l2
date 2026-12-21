@@ -55,7 +55,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -64,7 +63,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class Transmog extends Script {
     private static final int NPC = 900009;
-    private static final Map<Integer, Map<Integer, Set<Integer>>> PLAYER_TRANSMOGS = new ConcurrentHashMap<>();
+    private static final Map<Integer, Map<Integer, Set<Integer>>> PLAYER_TRANSMOGS = new HashMap<>();
 
     private Transmog() {
         addStartNpc(NPC);
