@@ -27,6 +27,7 @@ client protocol becomes an adapter in front of a game that knows no packets. Sta
 | `libs/network` (`app.l2nx.network`)                                   | bootstraps, transport selection, frame decoder, cipher handler, frame encoder, limits, metrics                                                 |
 | `libs/logging` (`app.l2nx.logging`)                                   | the rate-limited log every server, the network library and the load bots share                                                                 |
 | `l2-protocol-<login\|game>-<id>-packet`                               | artifact of `nx-gs-adapter` (§8): opcodes, wire records with their codecs, keys, the login frame cipher                                        |
+| `libs/protocol-p557` (`app.l2nx.protocol.game.p557.wire`)             | records of protocol 557 its artifact lacks, shared by the server and the load bot until a release has them (§8)                                |
 | `engine/core` `session`                                               | session queue, session states, command dispatch, `ClientPort` ([wiring-layout §4](003-engine-core/wiring-layout.md#4-layout))                  |
 | `login/server` `protocol/<variant>/`                                  | the login server's side of one login protocol: handshake, decoder, a handler per client packet, accepted states                                |
 | `libs/gslink` (`app.l2nx.gslink`)                                     | the GS-link contract: `.proto` (`l2nx.gslink.v1`), generated stubs, the shared-secret interceptors, `l2nx.gslink` settings                     |
@@ -346,11 +347,102 @@ and is rejected the same way when it is missing; the legacy list shrinks as pack
   features of ported slices until `p557` replaces it, and is not redesigned for that. `P267Mappers` writes all three
   forms; the contract of any other adapter takes records only.
 - **A view event an adapter neither maps nor drops is counted** (`l2nx.network.unsupported`, §11) and sends nothing.
-- **Completeness is tested:** every command a client can send has a handler, and every view event has a mapper or
-  an explicit drop, in each adapter.
-- **The first adapter is `p267`,** the High Five client, accepting protocol versions 267, 268, 271 and 273.
+- **Completeness is tested:** every command a client can send has a handler, and every view event has a mapper or an
+  explicit drop. For `p557` the test also names the events that still wait for their slice, a list that only shrinks.
+- **The target client is `p557`** (below). `p267`, the High Five client (versions 267, 268, 271 and 273), was the first
+  adapter and stays only until `p557` replaces it.
 - **A further protocol** gets its packets in `nx-gs-adapter` (Published protocol modules below) and its server adapter
   here.
+
+### Target client `p557`
+
+The game is played with the client of protocol 557 over High Five content (owner, 2026-12-21,
+[#28](https://github.com/l2nx/nx-l2/issues/28)); no other client protocol is offered at launch. Content does not change:
+what the newer client can show and High Five does not have stays empty.
+
+- **`p267` stays playable until a real 557 client plays against this server** (owner, 2026-12-21). Until then the High
+  Five client is the only real client that can check a change.
+- **A slice that moves gets a `p557` decoder and mapper, and keeps its feature in `p267` the cheapest way:** the `p267`
+  mapper builds the packet class that already exists in `network/protocol/p267/serverpackets`. No new `p267` records
+  and no redesign of its packets. What only the 557 client has is not added to `p267`.
+- **Rejected: deleting the `p267` side of a slice with the slice,** or after a baseline with load bots: the bots read
+  the server's own records, so nothing would show what a real client makes of a change.
+- **Both adapters are registered while `p267` lives.** The start-up check that refused a second adapter, and its
+  setting `l2nx.game.protocol.allow-legacy-with-multiple-adapters`, are removed: they protected a client from a half
+  working game, and the unsupported packets are now counted instead.
+- **What an adapter cannot serve is counted, never sent and never an error:** `l2nx.network.unsupported` (tags
+  `protocol`, `direction`, `type`) and one log line per type and process. It covers a legacy server packet and a view
+  event without a mapper going out, and a client packet without a command coming in. For `p557` the meter is the list of
+  the work left. `type` comes only from closed lists, the opcode table and the packet and event classes, never from
+  bytes the client sent. A view event without a `p267` mapper is one of them.
+- **The `p557` inbound table routes every opcode its client can send,** the unsupported ones as `IGNORE`. An opcode
+  missing from the table counts as garbage and more than five within a minute close the connection (§5), while the stock
+  client sends more kinds than that just entering the world. An `IGNORE` packet is not free: it passes the same frame
+  size and rate limits as any other. An opcode the library has no name for is counted by its
+  number.
+- **One login port.** The 557 client speaks the login revision `c621` with the one-block credentials, as the High Five
+  client does, so there is no second login variant (§9). Open: which layout of the character counts at the end of
+  `ServerList` it reads. Servers a 557 client logs in to send two different ones, neither of them ours, so a wrong one
+  costs a wrong number in that column at most; the real client decides.
+- **Game servers stay of the Live type:** the 557 client picks its data tables by the server type, and only the Live
+  ones hold High Five content.
+- **The client draws High Five content only with a data patch** (names, NPC models, items). The patch is a product of
+  its own and never part of this repository.
+- **Each adapter has its own `OutboundMapper` interface,** so Spring's
+  collection injection hands each adapter its own mappers. Rejected: one shared generic interface, which lives only as
+  long as two adapters do. A mapper returns an `Object`, a record of the library or of `libs/protocol-p557`: the packet
+  interface of the library is sealed, so the two share no type until the release.
+- **Mappers of one event have the same simple name in both adapters;** beans are named by the full class name
+  ([wiring-layout §1](003-engine-core/wiring-layout.md#1-beans-and-plain-objects)), so they do not clash.
+- **Refusal of an unknown version** is the refusal of the target protocol, sent by the handshake.
+- **Missing or incomplete records** are kept in the module `libs/protocol-p557`, in the form of the library and without
+  Spring or game types, until a protocols release has them; then the module is deleted
+  ([nx-gs-adapter#93](https://github.com/l2nx/nx-gs-adapter/issues/93)). A module, not a package of the server: the
+  load bot plays the same records and cannot depend on the server. The published `SUserInfo` and
+  `SExCharInfo` were made for reading and write no equipment, speeds or stats.
+- **Trust boundary:** the same as for `p267`. The attacker is anyone who can open a connection and controls every byte
+  after it. Decoding caps each string and count (§5), the rate limits and session contexts apply unchanged, and the
+  hardware id and anti-cheat block of the client are never trusted for a decision.
+
+**From the framework:** Netty pipeline, Spring collection injection and bean naming, Micrometer meters, the packet
+records of `nx-gs-adapter`. **Ours:** the opcode table and the mapping of commands and events, since no library knows
+Lineage 2.
+
+**Deliveries:**
+
+| #   | A 557 client can                                                 | Needs                                                |
+| --- | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| 1   | log in, list, create, delete, restore and select characters      | the commands and events below; the `p557` load bot is the first test |
+| 2   | stand in the world, walk, chat, see others, leave to the lobby and enter again | E8 view events of own state, spawn and movement; answers to the manor list and key mapping requests, without which the client does not send `EnterWorld` |
+| 3   | fight as `load-crowd-pvp` does                                   | view events of status, attack, cast, death           |
+| 4   | use each further feature                                         | its slice (E10)                                      |
+
+Delivery 1 adds what the High Five lobby does not have or still serves by a legacy packet:
+
+| Client packet           | Command                  | View event                                                          |
+| ----------------------- | ------------------------ | ------------------------------------------------------------------- |
+| `C_LOGIN`               | `Authenticate` (exists)  | `Authenticated`, new: `S_LOGIN_RESULT` before the character list; an explicit drop in `p267` |
+| `C_NEW_CHARACTER`       | `ListStartingClasses`  | `StartingClassesShown`; the `p267` packet stays legacy             |
+| `C_EX_CHECK_CHAR_NAME`  | `CheckCharacterName`     | `CharacterNameChecked`; the name rules are the ones of creation     |
+
+- **A refused selection** (the limits per address and of a faction) shows its page through the dialog event. The secondary
+  password comes with its slice: until then a 557 client cannot select a character on a server that has it switched on.
+- **Karma stays karma in the game;** the mapper shows it as negative reputation.
+- **Character creation allows the looks the 557 client offers** (faces 0 to 4, hair styles 0 to 8 for men and 0 to 11 for
+  women), more than High Five had: otherwise the client offers a look the server refuses. The High
+  Five client is shown the nearest look it has.
+- **What proves it:** golden bytes with made-up values, a `p557` completeness test, the load bot against a running
+  server. The bot shares our records, so it proves that both sides agree, not that the stock client accepts the bytes.
+  A layout never seen in a capture is marked so in its test name until a real 557 client confirms it.
+
+The load bot module is `tools/load/protocol-p557`. Its session does not assume that every frame is decoded: a light bot
+that reads only frame headers is planned for the largest runs. It has to run by the thousand, so its memory per bot and
+its threads are measured from delivery 1. The `c621` login exchange moves into it, and `protocol-p267` depends on it
+until that module is deleted, so nothing has to move back.
+
+**Removal of `p267`,** in one piece, once a real 557 client plays and a baseline of `load-crowd-pvp` is taken with both
+bots on one commit: `tools/load/protocol-p267`, `P267Adapter` and its package, `serializeLegacy`, `ClientPort.legacy`,
+the legacy-route rules and their store, the `p267` artifact.
 
 ### Wire codecs
 
@@ -375,7 +467,8 @@ fields and nested loops and has no Java writer.
 
 #### Published protocol modules
 
-This repository owns no wire protocol: `nx-gs-adapter` owns and publishes the codec and the protocols (group `app.l2nx`,
+This repository owns no wire protocol, only records that wait for a release there (`network/protocol/p267/wire`,
+`libs/protocol-p557`): `nx-gs-adapter` owns and publishes the codec and the protocols (group `app.l2nx`,
 public repository `maven-oss`; its `wire-protocols` spec), and this build takes them at one version, `l2-protocol` in
 the version catalog.
 
@@ -408,9 +501,7 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   at the end of E10.
 - **The gate:** legacy routes are inbound legacy opcodes in the `p267` table (a pinned count) and references to
   server packet classes outside `network/protocol/p267/`, scripts included (a `FreezingArchRule` whose store
-  lists them, §13). Both may only fall; a migrated slice may not reference server packets. A test fails if the production
-  configuration registers a second adapter while the count is above zero, and at start the server refuses a second
-  adapter while any adapter has legacy inbound entries; tests may register one through a test profile.
+  lists them, §13). Both may only fall; a migrated slice may not reference server packets.
 - **Order of migration:** inbound packets and the outbound packets of a slice (inventory, warehouse, skills,
   dialogs, clan windows) move with the slice in E10; the replicated world state (spawn, despawn, movement, status,
   appearance, cosmetic events) moves with the replication phase in E8. Each packet moves once.
@@ -782,7 +873,6 @@ Stage 4 is done when:
 ## 15. Deferred
 
 - Client protocol 140 over High Five content: [#27](https://github.com/l2nx/nx-l2/issues/27).
-- Client protocol 557 over High Five content: [#28](https://github.com/l2nx/nx-l2/issues/28).
 - Edge gateway: [#4](https://github.com/l2nx/nx-l2/issues/4).
 - Client packets byte-identical to the stock client of each protocol:
   [#223](https://github.com/l2nx/nx-l2/issues/223).

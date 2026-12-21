@@ -22,7 +22,7 @@ public test server (stage 6) is what guards data and stability; the rest waits u
   [#89](https://github.com/l2nx/nx-l2/issues/89), [#93](https://github.com/l2nx/nx-l2/issues/93),
   [#94](https://github.com/l2nx/nx-l2/issues/94)).
 - **After launch, one slice at a time:** E10 moves a slice, E8 turns its packets into view events and E7 puts its
-  timers on deadlines, in one pass per slice. Multi-protocol stays a goal, so the ports stay.
+  timers on deadlines, in one pass per slice. The ports carry the target client protocol 557 ([008 §8](../008-network.md#target-client-p557)).
 - **Frozen until measured:** E9, E11, the replication budgets, time dilation ([#20](https://github.com/l2nx/nx-l2/issues/20)).
 
 ## Status

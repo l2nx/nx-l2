@@ -190,6 +190,7 @@ libs/                 knows no game rules; reusable by any server
   database            app.l2nx.database    schema check, Instant/timestamptz bridge, PostgreSQL test fixtures (spec 006)
   logging             app.l2nx.logging     rate-limited log shared by servers, the network library and load bots
   network             app.l2nx.network     Netty transport (framing, pipeline, limits, server/client) over the wire codec
+  protocol-p557       app.l2nx.protocol.game.p557.wire  records of protocol 557 its artifact lacks, until a release has them
   gslink              app.l2nx.gslink      GS-link gRPC contract (proto, stubs, secret interceptors)
   telemetry           app.l2nx.telemetry   Micrometer
 engine/               Lineage 2 mechanics shared by every chronicle
@@ -212,6 +213,7 @@ tools/                data preparation from the operator's own client
   load/
     core              app.l2nx.load      load harness: load bots, scenarios, latency, server meters, report, gate (spec 009)
     protocol-p267     app.l2nx.load.protocol.p267  client adapter of the High Five client: login c621, then game p267
+    protocol-p557     app.l2nx.load.protocol       client adapter of the 557 client, and the login c621 exchange both use
     app               app.l2nx.load.app  command line: settings, load scenarios, run and gate commands
 build-logic/          Gradle convention plugins
 ```
@@ -405,7 +407,7 @@ Inside a chronicle, the protocol adapter is selected by the client protocol vers
 (`ProtocolVersion`), so the choice is deterministic. The game takes commands and emits view events through ports; an
 adapter in `server/.../network/protocol/<id>/`, named by the client protocol version (`p267`), maps packets to them and back, so the game stays one and only the
 clients differ ([spec 008 §8](008-network.md#8-ports-and-protocol-adapters)). The port framework and the High Five
-adapter come with stage 4; further client protocols come after the test server is live (stage 8).
+adapter come with stage 4; the client protocol 557 replaces it as the target client (stage 8).
 
 ### Edge gateway
 
@@ -447,7 +449,7 @@ Every stage ends with a server that builds and a client that logs in and plays. 
 | 5   | L2NX built in ([#13](https://github.com/l2nx/nx-l2/issues/13))                  | latest adapter, commands and events work                                                                                                |
 | 6   | Public test server                                                              | public access, adapter e2e in CI                                                                                                        |
 | 7   | Geo SPI + open `nx-physics`                                                     | two implementations, movement on navmesh                                                                                                |
-| 8   | HF multi-protocol                                                               | newer clients log in to HF; needs every packet on ports (spec 003 E8, E10; [spec 008 §8](008-network.md#8-ports-and-protocol-adapters)) |
+| 8   | HF multi-protocol                                                               | the game is played with the 557 client; built along with E8 and E10 ([spec 008 §8](008-network.md#target-client-p557)) |
 | 9   | Essence + shared core extraction ([#2](https://github.com/l2nx/nx-l2/issues/2)) | second chronicle; `engine/` grows by real overlap                                                                                       |
 | 10  | Interlude ([#3](https://github.com/l2nx/nx-l2/issues/3))                        | third chronicle                                                                                                                         |
 
