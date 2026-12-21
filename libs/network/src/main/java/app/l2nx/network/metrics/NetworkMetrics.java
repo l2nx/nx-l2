@@ -42,7 +42,13 @@ public final class NetworkMetrics {
     private final ClassValue<Counter> commands;
     private final ClassValue<Map<Direction, Counter>> legacyPackets;
     private final Map<String, Counter> decodeErrors = new ConcurrentHashMap<>();
-    private final Map<Unsupported, Counter> unsupported = new ConcurrentHashMap<>();
+    private final Map<Unsupported, Counter> unsupportedInbound = new ConcurrentHashMap<>();
+    private final ClassValue<Map<String, Counter>> unsupportedOutbound = new ClassValue<>() {
+        @Override
+        protected Map<String, Counter> computeValue(Class<?> type) {
+            return new ConcurrentHashMap<>();
+        }
+    };
     private final Map<EventExecutor, Counter> handoffs = new ConcurrentHashMap<>();
     private final Counter unwritable;
 
@@ -142,25 +148,35 @@ public final class NetworkMetrics {
     }
 
     /**
-     * A packet or event the client's protocol adapter cannot serve yet; its first occurrence is logged.
+     * A client packet the protocol adapter cannot serve yet; its first occurrence is logged.
      *
-     * @param type from a closed list, an opcode table or a class name: never bytes the client sent
+     * @param type from the adapter's opcode table, never bytes the client sent
      */
-    public void unsupported(String protocol, Direction direction, String type) {
-        unsupported
-                .computeIfAbsent(new Unsupported(protocol, direction, type), this::newUnsupported)
+    public void unsupportedInbound(String protocol, String type) {
+        unsupportedInbound
+                .computeIfAbsent(new Unsupported(protocol, type), key -> newUnsupported(key, Direction.IN))
                 .increment();
     }
 
-    private Counter newUnsupported(Unsupported key) {
-        log.info(
-                "Protocol {} does not support {} ({}) yet",
-                key.protocol(),
-                key.type(),
-                key.direction().tag());
+    /**
+     * A packet or event the protocol adapter cannot send its client yet; its first occurrence is logged. Called for
+     * every viewer of a broadcast, so a known type costs two lookups and no allocation.
+     */
+    public void unsupportedOutbound(String protocol, Class<?> type) {
+        final Map<String, Counter> byProtocol = unsupportedOutbound.get(type);
+        Counter counter = byProtocol.get(protocol);
+        if (counter == null) {
+            counter = byProtocol.computeIfAbsent(
+                    protocol, id -> newUnsupported(new Unsupported(id, type.getName()), Direction.OUT));
+        }
+        counter.increment();
+    }
+
+    private Counter newUnsupported(Unsupported key, Direction direction) {
+        log.info("Protocol {} does not support {} ({}) yet", key.protocol(), key.type(), direction.tag());
         return Counter.builder("l2nx.network.unsupported")
                 .tag("protocol", key.protocol())
-                .tag("direction", key.direction().tag())
+                .tag("direction", direction.tag())
                 .tag("type", key.type())
                 .register(registry);
     }
@@ -205,7 +221,7 @@ public final class NetworkMetrics {
                         .register(registry));
     }
 
-    private record Unsupported(String protocol, Direction direction, String type) {}
+    private record Unsupported(String protocol, String type) {}
 
     private static String threadName(EventExecutor executor) {
         return executor instanceof SingleThreadEventExecutor single

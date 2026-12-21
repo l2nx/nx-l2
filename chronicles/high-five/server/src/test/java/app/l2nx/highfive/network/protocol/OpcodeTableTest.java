@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class OpcodeTableTest {
-    private final StubAdapter adapter = new StubAdapter("stub", 1, 0);
+    private final StubAdapter adapter = new StubAdapter("stub", 1);
 
     @Nested
     class Lookup {

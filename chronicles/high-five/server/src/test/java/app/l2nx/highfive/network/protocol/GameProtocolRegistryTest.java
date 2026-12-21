@@ -12,15 +12,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class GameProtocolRegistryTest {
-    private static final GameProtocolProperties STRICT = new GameProtocolProperties(false);
-    private static final GameProtocolProperties TEST_PROFILE = new GameProtocolProperties(true);
-
     @Nested
     class Find {
         @Test
         void find_shouldReturnTheAdapterOfTheVersion() {
-            final StubAdapter adapter = new StubAdapter("a", 267, 10);
-            final GameProtocolRegistry registry = new GameProtocolRegistry(List.of(adapter), STRICT);
+            final StubAdapter adapter = new StubAdapter("a", 267);
+            final GameProtocolRegistry registry = new GameProtocolRegistry(List.of(adapter));
 
             assertThat(registry.find(267)).containsSame(adapter);
             assertThat(registry.find(140)).isEmpty();
@@ -31,47 +28,20 @@ class GameProtocolRegistryTest {
     class Constructor {
         @Test
         void constructor_shouldRefuseNoAdapter() {
-            assertThatThrownBy(() -> new GameProtocolRegistry(List.of(), STRICT))
-                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> new GameProtocolRegistry(List.of())).isInstanceOf(IllegalStateException.class);
         }
 
         @Test
-        void constructor_shouldRefuseASecondAdapter_whileAnyAdapterHasLegacyRoutes() {
-            assertThatThrownBy(() -> new GameProtocolRegistry(
-                            List.of(new StubAdapter("highfive", 267, 10), new StubAdapter("b", 140, 0)), STRICT))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("10 legacy");
-        }
-
-        @Test
-        void constructor_shouldRefuseASecondAdapter_whenTheLegacyRoutesSitOutsideTheP267Adapter() {
-            assertThatThrownBy(() -> new GameProtocolRegistry(
-                            List.of(new StubAdapter("a", 267, 3), new StubAdapter("b", 140, 4)), STRICT))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("7 legacy");
-        }
-
-        @Test
-        void constructor_shouldAcceptASecondAdapter_onceNoAdapterHasLegacyRoutes() {
-            assertThat(new GameProtocolRegistry(
-                                    List.of(new StubAdapter("highfive", 267, 0), new StubAdapter("b", 140, 0)), STRICT)
-                            .adapters())
-                    .hasSize(2);
-        }
-
-        @Test
-        void constructor_shouldAcceptASecondAdapter_whenTheTestProfileAllowsIt() {
-            assertThat(new GameProtocolRegistry(
-                                    List.of(new StubAdapter("highfive", 267, 10), new StubAdapter("b", 140, 0)),
-                                    TEST_PROFILE)
+        void constructor_shouldAcceptAdaptersOfDifferentVersions() {
+            assertThat(new GameProtocolRegistry(List.of(new StubAdapter("a", 267), new StubAdapter("b", 557)))
                             .adapters())
                     .hasSize(2);
         }
 
         @Test
         void constructor_shouldRefuseTwoAdaptersOfOneVersion() {
-            assertThatThrownBy(() -> new GameProtocolRegistry(
-                            List.of(new StubAdapter("a", 267, 0), new StubAdapter("b", 267, 0)), TEST_PROFILE))
+            assertThatThrownBy(() ->
+                            new GameProtocolRegistry(List.of(new StubAdapter("a", 267), new StubAdapter("b", 267))))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("267");
         }

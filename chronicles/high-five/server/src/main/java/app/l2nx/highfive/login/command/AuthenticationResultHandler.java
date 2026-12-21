@@ -33,6 +33,7 @@ import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.system.OnlineAccounts;
 import app.l2nx.highfive.login.system.OnlineAccounts.PendingAuthentication;
+import app.l2nx.highfive.login.view.Authenticated;
 import app.l2nx.highfive.network.GameClient;
 import java.util.List;
 import java.util.UUID;
@@ -75,6 +76,7 @@ class AuthenticationResultHandler implements SessionCommandHandler<Authenticatio
         port.accountsEntered(List.of(accountId));
         client.setSessionId(pending.sessionKey());
         client.authenticated();
+        client.port().emit(Authenticated.INSTANCE);
         session.offerInternal(new ListCharacters());
     }
 }

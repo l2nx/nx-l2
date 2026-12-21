@@ -155,6 +155,14 @@ public final class OpcodeTable {
             return withCost(ex, exOpcode, cost, "ex 0x" + Integer.toHexString(exOpcode));
         }
 
+        public boolean has(int opcode) {
+            return main.containsKey(opcode);
+        }
+
+        public boolean hasEx(int exOpcode) {
+            return ex.containsKey(exOpcode);
+        }
+
         public OpcodeTable build() {
             return new OpcodeTable(this);
         }

@@ -39,7 +39,7 @@ class GameConnectionTest {
         final OutboundQueue outbound = L2Pipeline.install(channel.pipeline(), cipher, properties, metrics);
         connection = new GameConnection(channel, cipher, outbound, metrics, properties);
         channel.attr(GameConnection.KEY).set(connection);
-        connection.accept(new StubAdapter("stub", 273, 0), 273);
+        connection.accept(new StubAdapter("stub", 273), 273);
     }
 
     @AfterEach

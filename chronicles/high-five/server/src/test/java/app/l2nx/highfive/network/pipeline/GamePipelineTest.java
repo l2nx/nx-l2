@@ -18,7 +18,6 @@ import app.l2nx.engine.core.session.command.SessionCommandHandler;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
-import app.l2nx.highfive.network.protocol.GameProtocolProperties;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
@@ -76,7 +75,7 @@ class GamePipelineTest {
             final SessionFactory sessions = sessions(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
             channel = TestChannels.embedded();
 
-            initializer(sessions, new StubAdapter("stub", VERSION, 0), connection -> null)
+            initializer(sessions, new StubAdapter("stub", VERSION), connection -> null)
                     .accept(channel);
 
             assertThat(sessions.openSessions()).isEqualTo(1);
@@ -86,7 +85,7 @@ class GamePipelineTest {
         void accept_shouldLeaveNoSessionOpen_whenTheInitializerFails() {
             final SessionFactory sessions = sessions(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
             final GameChannelInitializer initializer =
-                    initializer(sessions, new StubAdapter("stub", VERSION, 0), connection -> {
+                    initializer(sessions, new StubAdapter("stub", VERSION), connection -> {
                         throw new IllegalStateException("boom");
                     });
             channel = TestChannels.embedded();
@@ -459,19 +458,20 @@ class GamePipelineTest {
             assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
         }
 
-        @Test
-        void droppedFrames_shouldPayTheRateLimit_beforeTheyAreDropped() {
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({"unknown opcode, 68", "ignored opcode, 4"})
+        void droppedFrames_shouldPayTheRateLimit_beforeTheyAreDropped(String name, int opcode) {
             // The version frame pays the first token.
             channel = handshaken(
                     Session.Limits.of(NetworkProperties.defaults()),
                     Runnable::run,
-                    new StubAdapter("stub", VERSION, 0),
+                    new StubAdapter("stub", VERSION),
                     packets(3, 1));
 
             channel.writeInbound(Unpooled.buffer().writeShortLE(Frames.HEADER));
-            send(command(0x44, 0));
+            send(command(opcode, 0));
             assertThat(channel.config().isAutoRead()).isTrue();
-            send(command(0x44, 0));
+            send(command(opcode, 0));
 
             assertThat(channel.config().isAutoRead()).isFalse();
             assertThat(TestChannels.registry(channel)
@@ -594,7 +594,7 @@ class GamePipelineTest {
     }
 
     private EmbeddedChannel handshaken(Session.Limits limits, Executor drains) {
-        return handshaken(limits, drains, new StubAdapter("stub", VERSION, 0), NetworkProperties.defaults());
+        return handshaken(limits, drains, new StubAdapter("stub", VERSION), NetworkProperties.defaults());
     }
 
     private EmbeddedChannel handshaken(
@@ -633,7 +633,7 @@ class GamePipelineTest {
     }
 
     private EmbeddedChannel channel(Session.Limits limits, Executor drains) {
-        return channel(limits, drains, new StubAdapter("stub", VERSION, 0));
+        return channel(limits, drains, new StubAdapter("stub", VERSION));
     }
 
     private EmbeddedChannel channel(Session.Limits limits, Executor drains, GameProtocolAdapter adapter) {
@@ -669,8 +669,7 @@ class GamePipelineTest {
             GameProtocolAdapter adapter,
             Function<GameConnection, GameClient> clients,
             NetworkProperties properties) {
-        final GameProtocolRegistry protocols =
-                new GameProtocolRegistry(List.of(adapter), new GameProtocolProperties(false));
+        final GameProtocolRegistry protocols = new GameProtocolRegistry(List.of(adapter));
         return new GameChannelInitializer(properties, protocols, sessions, clients, KEY::clone);
     }
 

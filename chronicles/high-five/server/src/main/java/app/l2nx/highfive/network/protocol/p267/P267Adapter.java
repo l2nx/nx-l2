@@ -97,17 +97,14 @@ public final class P267Adapter implements GameProtocolAdapter {
         return inbound.routes();
     }
 
-    @Override
     public Set<Class<? extends ViewEvent>> mappedEvents() {
         return mappers.mapped();
     }
 
-    @Override
     public Set<Class<? extends ViewEvent>> droppedEvents() {
         return mappers.dropped();
     }
 
-    @Override
     public int legacyInboundCount() {
         return inbound.legacyCount();
     }

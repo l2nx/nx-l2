@@ -15,7 +15,6 @@ import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import java.util.List;
-import java.util.Set;
 
 public class StubAdapter implements GameProtocolAdapter {
     public static final int SERVER_CLOSE = 0x20;
@@ -32,7 +31,6 @@ public class StubAdapter implements GameProtocolAdapter {
 
     private final String id;
     private final int version;
-    private final int legacyCount;
     private final OpcodeTable table = OpcodeTable.builder(0xD0)
             .preAuthCommand(0x01, Probe.class, (frame, c) -> new Probe(frame.readIntLE()))
             .command(0x02, Probe.class, (frame, c) -> new Probe(frame.readIntLE()))
@@ -47,10 +45,9 @@ public class StubAdapter implements GameProtocolAdapter {
             .exCommand(0x10, Probe.class, (frame, c) -> new Probe(frame.readIntLE()))
             .build();
 
-    public StubAdapter(String id, int version, int legacyCount) {
+    public StubAdapter(String id, int version) {
         this.id = id;
         this.version = version;
-        this.legacyCount = legacyCount;
     }
 
     @Override
@@ -102,20 +99,5 @@ public class StubAdapter implements GameProtocolAdapter {
     @Override
     public List<OpcodeTable.Route> inboundRoutes() {
         return table.routes();
-    }
-
-    @Override
-    public Set<Class<? extends ViewEvent>> mappedEvents() {
-        return Set.of(Shown.class);
-    }
-
-    @Override
-    public Set<Class<? extends ViewEvent>> droppedEvents() {
-        return Set.of();
-    }
-
-    @Override
-    public int legacyInboundCount() {
-        return legacyCount;
     }
 }

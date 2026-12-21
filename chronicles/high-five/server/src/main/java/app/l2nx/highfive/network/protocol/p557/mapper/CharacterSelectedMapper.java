@@ -1,0 +1,49 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p557.mapper;
+
+import app.l2nx.highfive.character.view.CharacterSelected;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.protocol.game.p557.wire.SCharacterSelected;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Component;
+
+@Component
+public final class CharacterSelectedMapper implements OutboundMapper<CharacterSelected> {
+    @Override
+    public Class<CharacterSelected> eventType() {
+        return CharacterSelected.class;
+    }
+
+    @Override
+    public Object map(CharacterSelected event, GameClient viewer) {
+        return SCharacterSelected.builder()
+                .name(event.name())
+                .objectId(event.playerHandle())
+                .title(StringUtils.trimToNull(event.title()))
+                .playOk1(event.playOk1())
+                .clanId(event.clanId())
+                .sex(event.female() ? 1 : 0)
+                .race(event.race().ordinal())
+                .classId(event.classId())
+                .x(event.x())
+                .y(event.y())
+                .z(event.z())
+                .currentHp(event.currentHp())
+                .currentMp(event.currentMp())
+                .sp(event.sp())
+                .exp(event.exp())
+                .level(event.level())
+                .reputation(-event.karma())
+                .pkKills(event.pkKills())
+                .gameMinute(event.gameMinute())
+                .build();
+    }
+
+    @Override
+    public int sizeHint() {
+        return 256;
+    }
+}

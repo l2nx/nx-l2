@@ -36,6 +36,9 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -46,12 +49,16 @@ public class CharInfoTable {
     private static CharInfoTable instance;
 
     private final Int2ObjectMap<String> names = new Int2ObjectOpenHashMap<>();
+    /** Lower-case names: players look each other up whatever the case, and clients ask often. */
+    private final Object2IntMap<String> idsByName = new Object2IntOpenHashMap<>();
+
     private final Int2IntMap accessLevels = new Int2IntOpenHashMap();
 
     private final CharacterRepository characterRepository;
 
     public CharInfoTable(CharacterRepository characterRepository) {
         this.characterRepository = characterRepository;
+        idsByName.defaultReturnValue(-1);
         instance = this;
     }
 
@@ -68,7 +75,7 @@ public class CharInfoTable {
 
     public void add(CharacterAccess character) {
         WorldPartition.assertOwner();
-        names.put(character.objectId(), character.name());
+        addName(character.objectId(), character.name());
         accessLevels.put(character.objectId(), character.accessLevel());
     }
 
@@ -82,14 +89,23 @@ public class CharInfoTable {
 
     private void addName(int objectId, String name) {
         if ((name != null) && !name.equals(names.get(objectId))) {
+            dropName(objectId);
             names.put(objectId, name);
+            idsByName.put(name.toLowerCase(Locale.ROOT), objectId);
         }
     }
 
     public void removeName(int objId) {
         WorldPartition.assertOwner();
-        names.remove(objId);
+        dropName(objId);
         accessLevels.remove(objId);
+    }
+
+    private void dropName(int objectId) {
+        final String name = names.remove(objectId);
+        if (name != null) {
+            idsByName.remove(name.toLowerCase(Locale.ROOT), objectId);
+        }
     }
 
     public void setAccessLevel(int objectId, int accessLevel) {
@@ -99,16 +115,7 @@ public class CharInfoTable {
 
     public int getIdByName(String name) {
         WorldPartition.assertOwner();
-        if ((name == null) || name.isEmpty()) {
-            return -1;
-        }
-
-        for (Int2ObjectMap.Entry<String> entry : names.int2ObjectEntrySet()) {
-            if (entry.getValue().equalsIgnoreCase(name)) {
-                return entry.getIntKey();
-            }
-        }
-        return -1;
+        return (name == null) ? -1 : idsByName.getInt(name.toLowerCase(Locale.ROOT));
     }
 
     public String getNameById(int id) {

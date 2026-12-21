@@ -5,11 +5,13 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.character.view.CharacterNameChecked;
+import app.l2nx.highfive.character.view.StartingClassesShown;
+import app.l2nx.highfive.login.view.Authenticated;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
-import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import io.netty.buffer.ByteBuf;
@@ -23,7 +25,9 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class P267Mappers {
-    private static final Set<Class<? extends ViewEvent>> DROPPED = Set.of();
+    // Only the 557 client asks for or shows these.
+    private static final Set<Class<? extends ViewEvent>> DROPPED =
+            Set.of(Authenticated.class, CharacterNameChecked.class, StartingClassesShown.class);
 
     private final Map<Class<? extends ViewEvent>, OutboundMapper<?>> byType;
 
@@ -44,10 +48,7 @@ public final class P267Mappers {
         final OutboundMapper<ViewEvent> mapper = (OutboundMapper<ViewEvent>) byType.get(event.getClass());
         if (mapper == null) {
             if (!DROPPED.contains(event.getClass())) {
-                viewer.connection()
-                        .metrics()
-                        .unsupported(
-                                P267Adapter.ID, Direction.OUT, event.getClass().getName());
+                viewer.connection().metrics().unsupportedOutbound(P267Adapter.ID, event.getClass());
             }
             return null;
         }

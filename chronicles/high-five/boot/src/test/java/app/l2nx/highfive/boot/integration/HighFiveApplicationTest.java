@@ -27,9 +27,9 @@ import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
-import app.l2nx.highfive.network.protocol.GameProtocolProperties;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
@@ -176,18 +176,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         @Test
-        void protocolRegistry_shouldHoldOnlyTheP267Adapter_whileLegacyRoutesRemain() {
-            final List<GameProtocolAdapter> adapters = protocolRegistry.adapters();
-            final int legacyRoutes = adapters.stream()
-                    .filter(adapter -> P267Adapter.ID.equals(adapter.id()))
-                    .mapToInt(GameProtocolAdapter::legacyInboundCount)
-                    .sum();
-
-            assertThat(legacyRoutes).isPositive();
-            assertThat(adapters).extracting(GameProtocolAdapter::id).containsExactly(P267Adapter.ID);
-            assertThat(context.getBean(GameProtocolProperties.class).allowLegacyWithMultipleAdapters())
-                    .as("the production configuration never allows a second adapter beside legacy routes")
-                    .isFalse();
+        void protocolRegistry_shouldServeBothClients_untilP557ReplacesP267() {
+            assertThat(protocolRegistry.adapters())
+                    .extracting(GameProtocolAdapter::id)
+                    .containsExactlyInAnyOrder(P267Adapter.ID, P557Adapter.ID);
         }
     }
 

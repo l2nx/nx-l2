@@ -42,7 +42,7 @@ class GameClientAdapterTest {
         channel.pipeline().addLast(executor, outbound);
         final GameConnection connection =
                 new GameConnection(channel, GameFrameCipher.server(), outbound, metrics, NetworkProperties.defaults());
-        connection.accept(new StubAdapter("stub", 273, 0), 273);
+        connection.accept(new StubAdapter("stub", 273), 273);
         port = new GameClientAdapter(connection);
     }
 
