@@ -688,7 +688,7 @@
 			<height normal="8.5" />
 		</collision>
 	</npc>
-	<npc id="29117" level="83" type="L2Monster" name="Baylor's Treasure Chest">
+	<npc id="29117" level="83" type="Monster" name="Baylor's Treasure Chest">
 		<!-- Confirmed CT2.5 -->
 		<race>CONSTRUCT</race>
 		<sex>MALE</sex>
