@@ -7,5 +7,6 @@ package app.l2nx.highfive.character;
 public enum DeleteFailure {
     CLAN_MEMBER,
     CLAN_LEADER,
-    LOADED
+    LOADED,
+    SECONDARY_PASSWORD_MISSING
 }

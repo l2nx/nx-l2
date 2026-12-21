@@ -426,7 +426,8 @@ Delivery 1 adds what the High Five lobby does not have or still serves by a lega
 | `C_EX_CHECK_CHAR_NAME`  | `CheckCharacterName`     | `CharacterNameChecked`; the name rules are the ones of creation     |
 
 - **A refused selection** (the limits per address and of a faction) shows its page through the dialog event. The secondary
-  password comes with its slice: until then a 557 client cannot select a character on a server that has it switched on.
+  password comes with its slice: until then a 557 client on a server that has it switched on can neither select nor
+  delete a character, since the check sits in the command handlers and holds for every protocol.
 - **Karma stays karma in the game;** the mapper shows it as negative reputation.
 - **Character creation allows the looks the 557 client offers** (faces 0 to 4, hair styles 0 to 8 for men and 0 to 11 for
   women), more than High Five had: otherwise the client offers a look the server refuses. The High

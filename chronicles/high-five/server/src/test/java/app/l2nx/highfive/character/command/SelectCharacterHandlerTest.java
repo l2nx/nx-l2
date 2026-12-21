@@ -6,6 +6,7 @@ package app.l2nx.highfive.character.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -32,6 +34,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.time.Clock;
 import java.time.Duration;
@@ -111,6 +114,19 @@ class SelectCharacterHandlerTest {
 
     @Nested
     class Handle {
+        @Test
+        void handle_shouldSelectNothing_whileTheSecondaryPasswordIsMissing() {
+            final SecondaryPasswordAuth password = mock(SecondaryPasswordAuth.class);
+            when(secondaryAuth.isEnabled()).thenReturn(true);
+            when(client.getSecondaryAuth()).thenReturn(password);
+
+            WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));
+
+            verify(password).openDialog();
+            verify(client, never()).getCharSelection(anyInt());
+            verifyNoInteractions(loader);
+        }
+
         @Test
         void handle_shouldSelectAtOnce_whenNothingIsInFlight() {
             WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));
