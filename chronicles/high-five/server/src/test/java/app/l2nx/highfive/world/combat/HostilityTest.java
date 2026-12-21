@@ -303,9 +303,10 @@ class HostilityTest {
         return Stream.of(
                 rule("of a stranger at an innocent player", false),
                 rule("in the duel of its master", true, Fact.ONE_DUEL),
-                rule("of a party member at a killer", true, Fact.ONE_PARTY, Fact.KILLER),
-                rule("of a clan member at a killer", true, Fact.ONE_CLAN, Fact.KILLER),
-                rule("of an ally at a killer", true, Fact.TWO_CLANS, Fact.ONE_ALLIANCE, Fact.KILLER));
+                rule("before the match of its master starts", false, Fact.MATCH_NOT_STARTED, Fact.FLAGGED),
+                rule("of a party member at a killer", false, Fact.ONE_PARTY, Fact.KILLER),
+                rule("of a clan member at a killer", false, Fact.ONE_CLAN, Fact.KILLER),
+                rule("of an ally at a killer", false, Fact.TWO_CLANS, Fact.ONE_ALLIANCE, Fact.KILLER));
     }
 
     static Stream<Arguments> npcs() {
