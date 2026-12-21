@@ -77,7 +77,7 @@ public class RequestExMagicSkillUseGround extends ClientPacket {
             // Normally magicskilluse packet turns char client side but for these skills, it doesn't (even with correct
             // target).
             player.setHeading(LocationUtil.calculateHeadingFrom(player.getX(), player.getY(), x, y));
-            Audience.emit(PositionCorrected.of(player), player.observerPorts(false));
+            Audience.emit(PositionCorrected.of(player), player.viewerPorts(false));
             player.useMagic(skill, ctrlPressed, shiftPressed);
         } else {
             player.sendPacket(ActionFailed.STATIC_PACKET);

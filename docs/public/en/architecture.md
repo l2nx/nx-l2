@@ -77,7 +77,7 @@ its inbox, the next timer deadline, the next due periodic system.
 - **Why not a fixed tick.** A tick of 100 ms or 50 ms adds up to one period of latency to every player action and
   rounds combat timing to the tick. In the loop a packet is processed in the pass right after it is decoded. Work
   that arrives within a few milliseconds is still batched into one pass.
-- **Heavy work still runs on cadences.** Movement, visibility and AI do work for every entity regardless of input,
+- **Heavy work still runs on cadences.** Movement and AI do work for every entity regardless of input,
   so they run as periodic systems with their own intervals, expressed in time, never in ticks. No game logic counts
   ticks.
 - **Packets of one client run strictly in arrival order.** Each session has its own queue; the partition takes
@@ -127,18 +127,19 @@ sent once per pass instead of twenty times, which matters most in sieges.
 
 ## Replication
 
-Sending state to clients is a separate phase after the simulation. Simulation code never writes to sockets; it records
-what happened as view events, and the replication phase routes them to the sessions that see the object.
+Simulation code never writes to sockets. It emits view events, which go in order to the sessions that see the object
+and leave in the last phase of the pass. State that changes often, such as HP, is to be collected and sent by a
+separate replication phase after the simulation; that phase is in development.
 
 - **The game knows no protocol.** It takes commands and emits view events through ports. A client protocol is an
   adapter that maps packets to commands and view events to packets, so supporting another client version adds
   mappers, not game code.
 
 - **Exact client view.** Each session keeps the set of objects currently shown on its client, so a client can neither
-  keep a phantom object nor miss one. Visibility is recomputed only for entities that crossed a grid cell; objects
+  keep a phantom object nor miss one. A move costs a visibility check only when it crosses a grid cell; objects
   that stand still cost nothing.
-- **Coalescing and budgets.** Several HP changes in one pass become one update. Events are classed as critical
-  (always sent, in order), state (latest value per pass) and cosmetic (dropped first). A byte budget per connection,
+- **Coalescing and budgets (planned).** Several HP changes within a short interval become one update. Events are classed as critical
+  (always sent, in order), state (latest value per interval) and cosmetic (dropped first). A byte budget per connection,
   with priority for the player's target, party and attackers, keeps a siege with hundreds of players within network
   limits.
 

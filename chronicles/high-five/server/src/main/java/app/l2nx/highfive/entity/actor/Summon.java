@@ -159,12 +159,11 @@ public abstract class Summon extends Playable {
         setFollowStatus(true);
         updateAndBroadcastStatus(0);
         sendPacket(new RelationChanged(this, owner.getRelation(owner), false));
-        World.forEachVisibleObjectInRange(
-                getOwner(),
-                Player.class,
-                800,
-                player -> player.sendPacket(
-                        new RelationChanged(this, owner.getRelation(player), isAutoAttackable(player))));
+        forEachViewer(player -> {
+            if (player != owner) {
+                player.sendPacket(new RelationChanged(this, owner.getRelation(player), isAutoAttackable(player)));
+            }
+        });
         final Party party = owner.getParty();
         if (party != null) {
             party.broadcastToPartyMembers(owner, new ExPartyPetWindowAdd(this));
@@ -245,10 +244,7 @@ public abstract class Summon extends Playable {
                     .schedule(
                             () -> {
                                 if (isSpawned()) {
-                                    World.forEachVisibleObject(
-                                            this,
-                                            Player.class,
-                                            player -> player.sendPacket(new SummonInfo(this, player, 1)));
+                                    forEachViewer(player -> player.sendPacket(new SummonInfo(this, player, 1)));
                                 }
 
                                 abnormalEffectTask = null;

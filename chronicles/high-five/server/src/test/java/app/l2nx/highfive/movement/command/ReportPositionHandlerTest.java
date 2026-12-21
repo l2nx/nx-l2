@@ -90,7 +90,7 @@ class ReportPositionHandlerTest {
         void handle_shouldFollowAKeyboardMoveAndShowItToThePlayerAndItsObservers() {
             final ClientPort observer = mock(ClientPort.class);
             when(player.isCursorKeyMovement()).thenReturn(true);
-            when(player.observerPorts(true)).thenReturn(List.of(port, observer));
+            when(player.viewerPorts(true)).thenReturn(List.of(port, observer));
 
             handle(ReportPosition.builder().x(REAL_X + 10).y(20).z(30).build());
 

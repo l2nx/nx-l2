@@ -423,7 +423,7 @@ public class FeedableBeasts extends Script {
                 {
                     packet.addStringParameter(player.getName());
                 }
-                npc.broadcastPacket(packet);
+                nextNpc.broadcastPacket(packet);
             }
             // @formatter:off
             /*

@@ -139,7 +139,7 @@ exactly when one of them is due.
 **A hybrid, not anti-ECS.**
 
 - **Sparse things are event-driven:** effects, cooldowns, respawns and input run on the timer queue and the inbox.
-- **Dense things are ECS-style periodic systems:** AI think, movement and (planned) visibility iterate their
+- **Dense things are ECS-style periodic systems:** AI think and movement iterate their
   components at their own cadence, inside the same pass and on the same writer thread.
 - **The data is ECS-style:** state lives in components owned by systems, with data-oriented storage where the profiler
   points.

@@ -24,7 +24,6 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
@@ -64,13 +63,15 @@ public class Lang implements IVoicedCommandHandler {
             if (activeChar.setLang(lang)) {
                 msg.setFile(activeChar, "data/html/mods/Lang/Ok.htm");
                 activeChar.sendPacket(msg);
-                for (WorldObject obj : World.getVisibleObjects()) {
+                for (WorldObject obj : activeChar.clientView().objects()) {
                     if (obj.isNpc() && NpcNameLocalisationData.getInstance().hasLocalisation(obj.getId())) {
                         activeChar.sendPacket(new DeleteObject(obj));
                         WorldPartition.loop()
                                 .schedule(
                                         () -> {
-                                            activeChar.sendPacket(new NpcInfo(obj.asNpc(), activeChar));
+                                            if (activeChar.clientView().contains(obj)) {
+                                                activeChar.sendPacket(new NpcInfo(obj.asNpc(), activeChar));
+                                            }
                                         },
                                         1000,
                                         TimeUnit.MILLISECONDS);

@@ -596,7 +596,10 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         location.setHeading(newHeading);
     }
 
-    /** 0 is the global instance. */
+    /**
+     * 0 is the global instance. Only takes the object out of the views of the old instance: nearly every caller teleports
+     * next, and that shows it in the new one. A caller that does not calls {@link World#updateVisibility}.
+     */
     @Override
     public void setInstanceId(int instanceId) {
         WorldPartition.assertOwner();
@@ -627,10 +630,6 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
                     sendInstanceUpdate(newI, false);
                 }
             }
-
-            if (player.hasSummon()) {
-                player.getSummon().setInstanceId(instanceId);
-            }
         } else if (isNpc()) {
             final Npc npc = asNpc();
             if ((oldInstanceId > 0) && (oldI != null)) {
@@ -643,7 +642,11 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         }
 
         location.setInstanceId(instanceId);
-        World.updateVisibility(this);
+        if (isPlayer() && asPlayer().hasSummon()) {
+            // Before the views change, so the owner keeps seeing it.
+            asPlayer().getSummon().setInstanceId(instanceId);
+        }
+        World.hideUnseen(this);
     }
 
     private void sendInstanceUpdate(Instance instance, boolean hide) {

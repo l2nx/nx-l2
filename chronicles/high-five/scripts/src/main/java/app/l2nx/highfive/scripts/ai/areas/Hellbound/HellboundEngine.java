@@ -140,7 +140,7 @@ public class HellboundEngine extends Script {
                     }
 
                     if (!npc.isSpawned()) {
-                        npc.setSpawned(true);
+                        npc.spawnMe();
                         added++;
                     }
 

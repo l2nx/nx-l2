@@ -1816,6 +1816,11 @@ public class Player extends Playable {
     public void setParty(Party party) {
         WorldPartition.assertOwner();
         this.party = party;
+        // Party members see each other's traps.
+        World.updateVisibility(this);
+        if (trap != null) {
+            World.updateVisibility(trap);
+        }
     }
 
     public PartyDistributionType getPartyDistributionType() {
@@ -4519,32 +4524,29 @@ public class Player extends Playable {
                                 charInfo.sendInBroadcast();
                                 try {
                                     forEachViewer(player -> {
-                                        if (isVisibleFor(player)) {
-                                            if (isInvisible() && isGM()) {
-                                                player.sendPacket(new CharInfo(this, true));
-                                            } else {
-                                                player.sendPacket(charInfo);
-                                            }
+                                        if (isInvisible() && isGM()) {
+                                            player.sendPacket(new CharInfo(this, true));
+                                        } else {
+                                            player.sendPacket(charInfo);
+                                        }
 
-                                            player.sendPacket(new ExBrExtraUserInfo(this));
+                                        player.sendPacket(new ExBrExtraUserInfo(this));
 
-                                            final int relation = getRelation(player);
-                                            final boolean isAutoAttackable = isAutoAttackable(player);
-                                            final RelationCache oldrelation = getKnownRelation(player.getObjectId());
-                                            if ((oldrelation == null)
-                                                    || (oldrelation.relation() != relation)
-                                                    || (oldrelation.autoAttackable() != isAutoAttackable)) {
+                                        final int relation = getRelation(player);
+                                        final boolean isAutoAttackable = isAutoAttackable(player);
+                                        final RelationCache oldrelation = getKnownRelation(player.getObjectId());
+                                        if ((oldrelation == null)
+                                                || (oldrelation.relation() != relation)
+                                                || (oldrelation.autoAttackable() != isAutoAttackable)) {
+                                            player.sendPacket(new RelationChanged(this, relation, isAutoAttackable));
+                                            if (hasSummon()) {
                                                 player.sendPacket(
-                                                        new RelationChanged(this, relation, isAutoAttackable));
-                                                if (hasSummon()) {
-                                                    player.sendPacket(
-                                                            new RelationChanged(summon, relation, isAutoAttackable));
-                                                }
-
-                                                putKnownRelation(
-                                                        player.getObjectId(),
-                                                        new RelationCache(relation, isAutoAttackable));
+                                                        new RelationChanged(summon, relation, isAutoAttackable));
                                             }
+
+                                            putKnownRelation(
+                                                    player.getObjectId(),
+                                                    new RelationCache(relation, isAutoAttackable));
                                         }
                                     });
                                 } finally {
@@ -4603,7 +4605,7 @@ public class Player extends Playable {
         return clientView;
     }
 
-    public List<ClientPort> observerPorts(boolean includeSelf) {
+    public List<ClientPort> viewerPorts(boolean includeSelf) {
         WorldPartition.assertOwner();
         final List<ClientPort> ports = new ArrayList<>();
         if (includeSelf) {
@@ -6367,7 +6369,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if (party != null) {
             // Set first so Creature.updateEffectIcons() treats the player as in a party.
-            this.party = party;
+            setParty(party);
             party.addPartyMember(this);
         }
     }
