@@ -951,38 +951,24 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         }
     }
 
+    /** The four clans with the most War Decrees, the one registering now included, take the arenas. */
     private void registerClan(Clan clan, long count, boolean register) {
-        if (register) {
-            final SiegeClan sc = new SiegeClan(clan.getId(), SiegeClanType.ATTACKER);
-            addAttacker(sc);
-
-            final int spotLeft = 4;
-            for (int i = 0; i < spotLeft; i++) {
-                long counter = 0;
-                Clan fightclan = null;
-                for (int clanId : warDecreesCount.keySet()) {
-                    final Clan actingClan = ClanTable.getInstance().getClan(clanId);
-                    if ((actingClan == null) || (actingClan.getDissolvingExpiryTime() > 0)) {
-                        warDecreesCount.remove(clanId);
-                        continue;
-                    }
-
-                    final long counts = warDecreesCount.get(clanId);
-                    if (counts > counter) {
-                        counter = counts;
-                        fightclan = actingClan;
-                    }
-                }
-
-                if ((fightclan != null) && (acceptedClans.size() < 4)) {
-                    acceptedClans.add(clan);
-                }
-            }
-
-            warDecreesCount.put(clan.getId(), count);
-        } else {
+        if (!register) {
             warDecreesCount.remove(clan.getId());
+            return;
         }
+
+        addAttacker(new SiegeClan(clan.getId(), SiegeClanType.ATTACKER));
+        warDecreesCount.put(clan.getId(), count);
+        warDecreesCount.keySet().removeIf(clanId -> {
+            final Clan actingClan = ClanTable.getInstance().getClan(clanId);
+            return (actingClan == null) || (actingClan.getDissolvingExpiryTime() > 0);
+        });
+        acceptedClans.clear();
+        warDecreesCount.entrySet().stream()
+                .sorted(Map.Entry.<Integer, Long>comparingByValue().reversed())
+                .limit(4)
+                .forEach(entry -> acceptedClans.add(ClanTable.getInstance().getClan(entry.getKey())));
     }
 
     @Override
