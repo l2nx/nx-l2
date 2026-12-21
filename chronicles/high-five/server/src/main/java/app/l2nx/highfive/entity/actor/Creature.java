@@ -1103,7 +1103,7 @@ public abstract class Creature extends WorldObject {
         teleToLocation(MapRegionData.getInstance().getTeleToLocation(this, teleportWhere), true);
     }
 
-    private boolean canUseRangeWeapon() {
+    boolean canUseRangeWeapon() {
         if (isTransformed()) {
             return true;
         }
@@ -1114,7 +1114,7 @@ public abstract class Creature extends WorldObject {
                 return false;
             }
 
-            if (!checkAndEquipArrows()) {
+            if (!(weaponItem.isBow() ? checkAndEquipArrows() : checkAndEquipBolts())) {
                 getAI().setIntentionIdle();
                 sendPacket(ActionFailed.STATIC_PACKET);
                 sendPacket(

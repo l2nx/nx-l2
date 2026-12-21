@@ -45,6 +45,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
@@ -54,7 +55,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 // A real Player needs the static data and the database; a mock running the real methods has its constructor and field
@@ -424,19 +425,30 @@ class PlayerTest {
     }
 
     @Nested
-    class CheckAndEquipArrows {
-        @ParameterizedTest(name = "pending {0}")
-        @CsvSource({"true, false", "false, true"})
-        void checkAndEquipArrows_shouldAllowTheShotOnlyFromALiveStack(boolean pending, boolean expected) {
+    class CheckAndEquipAmmunition {
+        @ParameterizedTest(name = "{0}, pending {1}")
+        @MethodSource("cases")
+        void checkAndEquip_shouldAllowTheShotOnlyFromALiveStack(
+                Predicate<Player> checkAndEquip, boolean pending, boolean expected) {
             final PlayerInventory inventory = mock(PlayerInventory.class);
             install("inventory", inventory);
-            final Item arrows = mock(Item.class);
-            when(arrows.isPending()).thenReturn(pending);
-            when(inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND)).thenReturn(arrows);
+            final Item ammunition = mock(Item.class);
+            when(ammunition.isPending()).thenReturn(pending);
+            when(inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND)).thenReturn(ammunition);
 
-            final boolean actual = WorldLoopExtension.callInPass(player::checkAndEquipArrows);
+            final boolean actual = WorldLoopExtension.callInPass(() -> checkAndEquip.test(player));
 
             assertThat(actual).isEqualTo(expected);
+        }
+
+        static Stream<Arguments> cases() {
+            final Named<Predicate<Player>> arrows = Named.of("arrows", Player::checkAndEquipArrows);
+            final Named<Predicate<Player>> bolts = Named.of("bolts", Player::checkAndEquipBolts);
+            return Stream.of(
+                    Arguments.of(arrows, true, false),
+                    Arguments.of(arrows, false, true),
+                    Arguments.of(bolts, true, false),
+                    Arguments.of(bolts, false, true));
         }
     }
 

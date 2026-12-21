@@ -6071,8 +6071,7 @@ public class Player extends Playable {
             arrowItem = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         }
 
-        // A pending stack does not exist for gameplay: its last arrow could not be destroyed after the shot.
-        return (arrowItem != null) && !arrowItem.isPending();
+        return canShootFrom(arrowItem);
     }
 
     @Override
@@ -6088,7 +6087,12 @@ public class Player extends Playable {
             boltItem = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         }
 
-        return boltItem != null;
+        return canShootFrom(boltItem);
+    }
+
+    // A pending stack does not exist for gameplay: its last piece could not be destroyed after the shot.
+    private static boolean canShootFrom(Item ammunition) {
+        return (ammunition != null) && !ammunition.isPending();
     }
 
     public boolean disarmWeapons() {
