@@ -145,7 +145,7 @@ public class Auctioneer extends Npc {
             } else if (actualCommand.equalsIgnoreCase("confirmAuction")) {
                 try {
                     final ClanHallAuction a = pendingAuctions.get(clan.getHideoutId());
-                    a.confirmAuction();
+                    a.confirmAuction(player);
                     pendingAuctions.remove(clan.getHideoutId());
                 } catch (Exception e) {
                     player.sendMessage("Invalid auction");

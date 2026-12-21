@@ -28,11 +28,13 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
@@ -126,7 +128,7 @@ class ClanHallAuctionTest {
                     Named.of("endAuction (former synchronized)", ClanHallAuction::endAuction),
                     Named.of("cancelBid (former synchronized)", a -> a.cancelBid(BIDDER_CLAN)),
                     Named.of("cancelAuction (former synchronized)", ClanHallAuction::cancelAuction),
-                    Named.of("confirmAuction", ClanHallAuction::confirmAuction));
+                    Named.of("confirmAuction", a -> a.confirmAuction(null)));
         }
 
         @ParameterizedTest(name = "{0}")
@@ -228,7 +230,7 @@ class ClanHallAuctionTest {
                     });
 
             final List<ClanHallBid> actual = WorldLoopExtension.callInPass(() -> {
-                auction.confirmAuction();
+                auctions.addAuction(auction);
                 auction.setBid(bidder, BID);
                 return auctions.bidRows(HALL);
             });
@@ -251,7 +253,7 @@ class ClanHallAuctionTest {
                     .addItem(eq(ItemProcessType.REFUND), eq(ADENA_ID), anyLong(), any(), any());
 
             final List<ClanHallBid> actual = WorldLoopExtension.callInPass(() -> {
-                auction.confirmAuction();
+                auctions.addAuction(auction);
                 auction.setBid(bidder, BID);
                 auction.cancelBid(BIDDER_CLAN);
                 return auctions.bidRows(HALL);
@@ -259,6 +261,124 @@ class ClanHallAuctionTest {
 
             assertThat(refundedInMove).containsExactly(true);
             assertThat(actual).isEmpty();
+        }
+    }
+
+    @Nested
+    class ConfirmAuction {
+        private static final int SELLER = 268_435_458;
+        private static final long LEASE = 300;
+
+        private final Clan sellerClan = mock(Clan.class);
+        private final ItemContainer sellerWarehouse = mock(ItemContainer.class);
+        private final Player seller = mock(Player.class);
+        private final ClanHallTable halls = mock(ClanHallTable.class);
+        private final List<MockedStatic<?>> bridges = new ArrayList<>();
+        private final List<Long> taken = new ArrayList<>();
+        private final List<Long> given = new ArrayList<>();
+        private ClanHallAuction sale;
+
+        @BeforeEach
+        void bindBridges() {
+            final ClanTable clans = mock(ClanTable.class);
+            bind(ClanTable.class, ClanTable::getInstance, clans);
+            bind(ClanHallTable.class, ClanHallTable::getInstance, halls);
+            when(sellerClan.getId()).thenReturn(SELLER);
+            when(sellerClan.getWarehouse()).thenReturn(sellerWarehouse);
+            when(clans.getClan(SELLER)).thenReturn(sellerClan);
+            when(clans.getClan(BIDDER_CLAN)).thenReturn(bidderClan);
+            when(bidderClan.getLeader()).thenReturn(mock(ClanMember.class));
+            final AuctionableHall hall = mock(AuctionableHall.class);
+            when(hall.getLease()).thenReturn((int) LEASE);
+            when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
+            when(halls.loaded()).thenReturn(true);
+            for (ItemContainer container : List.of(sellerWarehouse, warehouse)) {
+                when(container.destroyItemByItemId(any(), eq(ADENA_ID), anyLong(), any(), any()))
+                        .thenAnswer(call -> {
+                            taken.add(call.<Long>getArgument(2));
+                            return null;
+                        });
+                when(container.addItem(any(), eq(ADENA_ID), anyLong(), any(), any()))
+                        .thenAnswer(call -> {
+                            given.add(call.<Long>getArgument(2));
+                            return null;
+                        });
+            }
+            sale = new ClanHallAuction(HALL, sellerClan, ClanHallAuction.AUCTION_LENGTH_MS, STARTING_BID, "Hall");
+        }
+
+        @AfterEach
+        void releaseBridges() {
+            bridges.forEach(MockedStatic::close);
+        }
+
+        private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
+            final MockedStatic<T> bridge = mockStatic(type);
+            bridge.when(getInstance).thenReturn(instance);
+            bridges.add(bridge);
+        }
+
+        @Test
+        void confirmAuction_shouldTakeTheDepositInTheMoveThatPutsTheHallOnSale() {
+            when(sellerWarehouse.getAdena()).thenReturn(LEASE);
+            final List<Boolean> takenInMove = new ArrayList<>();
+            when(sellerWarehouse.destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, LEASE, null, null))
+                    .thenAnswer(_ -> {
+                        takenInMove.add(WorldPartition.writeBehind().isMoving());
+                        return null;
+                    });
+
+            final ClanHallAuction actual = WorldLoopExtension.callInPass(() -> {
+                sale.confirmAuction(seller);
+                return auctions.getAuction(HALL);
+            });
+
+            assertThat(takenInMove).containsExactly(true);
+            assertThat(actual).isSameAs(sale);
+        }
+
+        @Test
+        void confirmAuction_shouldRefuseTheSale_whenTheWarehouseLacksTheDeposit() {
+            when(sellerWarehouse.getAdena()).thenReturn(LEASE - 1);
+
+            final ClanHallAuction actual = WorldLoopExtension.callInPass(() -> {
+                sale.confirmAuction(seller);
+                return auctions.getAuction(HALL);
+            });
+
+            assertThat(actual).isNull();
+            assertThat(taken).isEmpty();
+            verify(seller).sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+        }
+
+        @Test
+        void confirmAuction_shouldTakeNoSecondDeposit_whenTheHallIsOnSaleAlready() {
+            when(sellerWarehouse.getAdena()).thenReturn(2 * LEASE);
+            final ClanHallAuction second =
+                    new ClanHallAuction(HALL, sellerClan, ClanHallAuction.AUCTION_LENGTH_MS, STARTING_BID, "Hall");
+
+            WorldLoopExtension.runInPass(() -> {
+                sale.confirmAuction(seller);
+                second.confirmAuction(seller);
+            });
+
+            assertThat(taken).containsExactly(LEASE);
+        }
+
+        @Test
+        void endAuction_shouldGiveBackNoMoreAdenaThanTheSaleTook_whenTheHallIsSold() {
+            when(sellerWarehouse.getAdena()).thenReturn(LEASE);
+
+            WorldLoopExtension.runInPass(() -> {
+                sale.confirmAuction(seller);
+                sale.setBid(bidder, BID);
+                sale.endAuction();
+            });
+
+            assertThat(given.stream().mapToLong(Long::longValue).sum())
+                    .isLessThanOrEqualTo(
+                            taken.stream().mapToLong(Long::longValue).sum());
+            assertThat(given).contains(LEASE);
         }
     }
 

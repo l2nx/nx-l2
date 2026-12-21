@@ -497,8 +497,28 @@ public class ClanHallAuction {
         });
     }
 
-    public void confirmAuction() {
+    /**
+     * Puts the hall on sale in the move that takes the deposit, the hall's lease, from the seller's clan warehouse; a
+     * sold hall returns it with the price, a cancelled or unsold sale keeps it.
+     */
+    public void confirmAuction(Player player) {
         WorldPartition.assertOwner();
-        ClanHallAuctionManager.getInstance().addAuction(this);
+        final ClanHallAuctionManager manager = ClanHallAuctionManager.getInstance();
+        if (manager.getAuction(id) != null) {
+            return;
+        }
+        final Clan seller = ClanTable.getInstance().getClan(sellerClanId);
+        final long deposit =
+                ClanHallTable.getInstance().getAuctionableHallById(id).getLease();
+        if ((seller == null) || (seller.getWarehouse().getAdena() < deposit)) {
+            player.sendPacket(SystemMessageId.THERE_IS_NOT_ENOUGH_ADENA_IN_THE_CLAN_HALL_WAREHOUSE);
+            return;
+        }
+
+        WorldPartition.writeBehind().move(() -> {
+            seller.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, ADENA_ID, deposit, null, null);
+            manager.addAuction(this);
+            WorldPartition.writeBehind().join(persistentId);
+        });
     }
 }
