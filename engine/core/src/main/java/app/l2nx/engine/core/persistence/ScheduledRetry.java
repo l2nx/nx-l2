@@ -42,14 +42,17 @@ public final class ScheduledRetry {
      * Runs {@code attempt} after the next pause; a stopped scheduler ends the retries with an error in the log.
      *
      * @param cause {@code null} when the failure was logged where it happened
+     * @return {@code false} when the scheduler has stopped
      */
-    public void again(Runnable attempt, Throwable cause) {
+    public boolean again(Runnable attempt, Throwable cause) {
         final Duration pause = Duration.ofMillis(pauses.nextBackOff());
         log.warn("{} is tried again in {}", work, pause, cause);
         try {
             scheduler.schedule(attempt, scheduler.getClock().instant().plus(pause));
+            return true;
         } catch (TaskRejectedException e) {
             log.error("{} is not tried again: the scheduler has stopped", work, e);
+            return false;
         }
     }
 }

@@ -22,6 +22,7 @@ class PunishmentRepositoryTest extends RepositoryTest {
 
     private static Punishment.PunishmentBuilder punishment(PunishmentAffect affect) {
         return Punishment.builder()
+                .id(EntityIds.next())
                 .affect(affect)
                 .type(PunishmentType.CHAT_BAN)
                 .expiration(NOW)
@@ -29,9 +30,9 @@ class PunishmentRepositoryTest extends RepositoryTest {
                 .punishedBy("GM");
     }
 
-    private Punishment find(long id) {
+    private Punishment find(UUID id) {
         return repository.findAll().stream()
-                .filter(row -> row.id() == id)
+                .filter(row -> row.id().equals(id))
                 .findFirst()
                 .orElseThrow();
     }
@@ -41,13 +42,14 @@ class PunishmentRepositoryTest extends RepositoryTest {
         @Test
         void insert_shouldStoreCharacterUuid_whenAffectIsCharacter() {
             final UUID character = insertCharacter();
-
-            final long id = repository.insert(punishment(PunishmentAffect.CHARACTER)
+            final Punishment punishment = punishment(PunishmentAffect.CHARACTER)
                     .characterId(registry.handleOf(character))
-                    .build());
+                    .build();
+
+            repository.insert(punishment);
 
             assertThat(JDBC.sql("SELECT character_id FROM punishments WHERE id = ?")
-                            .param(id)
+                            .param(punishment.id())
                             .query(UUID.class)
                             .single())
                     .isEqualTo(character);
@@ -55,17 +57,34 @@ class PunishmentRepositoryTest extends RepositoryTest {
 
         @Test
         void insert_shouldStoreNullExpirationAndReason_whenPermanentWithBlankReason() {
-            final long id = repository.insert(punishment(PunishmentAffect.HWID)
+            final Punishment punishment = punishment(PunishmentAffect.HWID)
                     .hwid("00-11-22-33-44-55")
                     .expiration(null)
                     .reason(" ")
-                    .build());
+                    .build();
+
+            repository.insert(punishment);
 
             assertThat(JDBC.sql("SELECT expires_at IS NULL AND reason IS NULL FROM punishments WHERE id = ?")
-                            .param(id)
+                            .param(punishment.id())
                             .query(Boolean.class)
                             .single())
                     .isTrue();
+        }
+
+        @Test
+        void insert_shouldKeepOneRow_whenTheSamePunishmentIsInsertedAgain() {
+            final Punishment punishment =
+                    punishment(PunishmentAffect.IP).ip("10.0.0.9").build();
+            repository.insert(punishment);
+
+            repository.insert(punishment);
+
+            assertThat(JDBC.sql("SELECT count(*) FROM punishments WHERE id = ?")
+                            .param(punishment.id())
+                            .query(Integer.class)
+                            .single())
+                    .isOne();
         }
     }
 
@@ -86,15 +105,13 @@ class PunishmentRepositoryTest extends RepositoryTest {
                     .build();
             final Punishment ipBan =
                     punishment(PunishmentAffect.IP).ip("10.0.0.7").reason(null).build();
-            final long accountId = repository.insert(accountBan);
-            final long characterId = repository.insert(characterJail);
-            final long ipId = repository.insert(ipBan);
+            repository.insert(accountBan);
+            repository.insert(characterJail);
+            repository.insert(ipBan);
 
-            assertThat(find(accountId))
-                    .isEqualTo(accountBan.toBuilder().id(accountId).build());
-            assertThat(find(characterId))
-                    .isEqualTo(characterJail.toBuilder().id(characterId).build());
-            assertThat(find(ipId)).isEqualTo(ipBan.toBuilder().id(ipId).build());
+            assertThat(find(accountBan.id())).isEqualTo(accountBan);
+            assertThat(find(characterJail.id())).isEqualTo(characterJail);
+            assertThat(find(ipBan.id())).isEqualTo(ipBan);
         }
     }
 
@@ -102,15 +119,16 @@ class PunishmentRepositoryTest extends RepositoryTest {
     class UpdateExpiration {
         @Test
         void updateExpiration_shouldSetEndTime_whenPunishmentEndsEarly() {
-            final long id = repository.insert(punishment(PunishmentAffect.IP)
+            final Punishment punishment = punishment(PunishmentAffect.IP)
                     .ip("10.0.0.8")
                     .expiration(null)
-                    .build());
+                    .build();
+            repository.insert(punishment);
             final Instant end = NOW.plusSeconds(30);
 
-            repository.updateExpiration(id, end);
+            repository.updateExpiration(punishment.id(), end);
 
-            assertThat(find(id).expiration()).isEqualTo(end);
+            assertThat(find(punishment.id()).expiration()).isEqualTo(end);
         }
     }
 }

@@ -18,6 +18,7 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopGroup;
 import app.l2nx.engine.core.partition.PartitionRuntime;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.DrainScheduler;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionFactory;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.FakeLoginPort.Call;
 import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.login.repository.LoginCommandRepository;
 import app.l2nx.highfive.login.system.OnlineAccounts;
 import app.l2nx.highfive.login.system.ServerListing;
 import app.l2nx.highfive.login.view.AuthenticationFailed;
@@ -63,7 +65,8 @@ class AuthenticationResultHandlerTest {
 
     private final FakeLoginPort port = new FakeLoginPort();
     private final OnlineAccounts accounts = new OnlineAccounts();
-    private final LoginService loginService = new LoginService(port, accounts, new ServerListing());
+    private final LoginService loginService = new LoginService(
+            port, accounts, new ServerListing(), mock(LoginCommandRepository.class), mock(BackgroundQueries.class));
     private final AuthenticationResultHandler handler = new AuthenticationResultHandler(port, loginService, accounts);
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);

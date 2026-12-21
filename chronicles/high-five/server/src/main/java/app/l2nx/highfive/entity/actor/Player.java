@@ -6399,7 +6399,8 @@ public class Player extends Playable {
 
     public void setAccountAccesslevel(int level) {
         WorldPartition.assertOwner();
-        LoginService.getInstance().changeAccessLevel(getAccountId(), level);
+        final LoginService login = LoginService.getInstance();
+        login.issueCommand(login.accessLevel(getAccountId(), level));
     }
 
     @Override

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.data.holders;
 
+import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import java.util.Collections;
@@ -44,13 +45,13 @@ public class PunishmentHolder {
 
     /**
      * Removes previously stopped task from the Map.
-     * @param task
+     * @param lift as for {@link PunishmentTask#stopPunishment}
      */
-    public void stopPunishment(PunishmentTask task) {
+    public void stopPunishment(PunishmentTask task, LoginCommand lift) {
         final String key = String.valueOf(task.getKey());
         final Map<PunishmentType, PunishmentTask> punishments = holder.get(key);
         if (punishments != null) {
-            task.stopPunishment();
+            task.stopPunishment(lift);
             punishments.remove(task.getType());
             if (punishments.isEmpty()) {
                 holder.remove(key);

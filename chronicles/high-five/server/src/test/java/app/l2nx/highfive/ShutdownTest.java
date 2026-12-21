@@ -5,6 +5,7 @@
 package app.l2nx.highfive;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import app.l2nx.boot.ServerExit;
 import app.l2nx.boot.ServerExitCode;
@@ -12,10 +13,12 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.login.repository.LoginCommandRepository;
 import app.l2nx.highfive.login.system.OnlineAccounts;
 import app.l2nx.highfive.login.system.ServerListing;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -56,7 +59,12 @@ class ShutdownTest {
     @BeforeEach
     void setUp(Loop world) {
         Shutdown.bind(exit);
-        new LoginService(new FakeLoginPort(), new OnlineAccounts(), listing);
+        new LoginService(
+                new FakeLoginPort(),
+                new OnlineAccounts(),
+                listing,
+                mock(LoginCommandRepository.class),
+                mock(BackgroundQueries.class));
         listing.setStatus(ListingStatus.AUTO);
         shutdown = new RecordingShutdown(world);
         clock = (ManualGameClock) world.getClock();

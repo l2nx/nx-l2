@@ -23,11 +23,14 @@
  */
 package app.l2nx.highfive.mechanics.punishment;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.handler.PunishmentHandler;
+import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
@@ -37,7 +40,10 @@ import lombok.Getter;
  */
 public class PunishmentTask implements Runnable {
 
-    private long id;
+    // Given before the first insert attempt, so an attempt after a commit whose answer was lost inserts nothing.
+    @Getter
+    private final UUID id;
+
     private final Object key;
 
     @Getter
@@ -58,8 +64,11 @@ public class PunishmentTask implements Runnable {
     @Getter
     private boolean stored;
 
-    // Epoch ms of the end, 0 while active; written by stored(long) when the end preceded the insert.
+    // Epoch ms of the end, 0 while active; written by stored() when the end preceded the insert.
     private long endedAt;
+
+    // Stored with the end, null when the login server is not to hear of it.
+    private LoginCommand lift;
 
     private ScheduledFuture<?> task = null;
 
@@ -70,14 +79,15 @@ public class PunishmentTask implements Runnable {
             long expirationTime,
             String reason,
             String punishedBy) {
-        this(0, key, affect, type, expirationTime, reason, punishedBy, false);
+        this(EntityIds.next(), key, affect, type, expirationTime, reason, punishedBy, false);
     }
 
     /**
+     * @param id {@code null} for a punishment kept in memory only
      * @param key the key in any form {@link PunishmentManager#normalizeKey} accepts for the affect
      */
     public PunishmentTask(
-            long id,
+            UUID id,
             Object key,
             PunishmentAffect affect,
             PunishmentType type,
@@ -127,10 +137,11 @@ public class PunishmentTask implements Runnable {
     }
 
     /**
-     * Stops the punishment task.
+     * @param lift the command that lifts an account ban at the login server, {@code null} for none
      */
-    public void stopPunishment() {
+    public void stopPunishment(LoginCommand lift) {
         abortTask();
+        this.lift = lift;
         onEnd();
     }
 
@@ -169,7 +180,7 @@ public class PunishmentTask implements Runnable {
     private void onEnd() {
         endedAt = ClockBridge.wallMillis();
         if (stored) {
-            PunishmentManager.getInstance().updateExpiration(id, endedAt);
+            PunishmentManager.getInstance().updateExpiration(this, endedAt, lift);
         }
 
         final IPunishmentHandler handler = PunishmentHandler.getInstance().getHandler(type);
@@ -181,19 +192,15 @@ public class PunishmentTask implements Runnable {
     /**
      * On the world loop, once the row of a new punishment is stored.
      */
-    public void stored(long id) {
-        this.id = id;
+    public void stored() {
         stored = true;
         if (endedAt > 0) {
-            PunishmentManager.getInstance().updateExpiration(id, endedAt);
+            PunishmentManager.getInstance().updateExpiration(this, endedAt, lift);
         }
     }
 
-    /**
-     * Runs when punishment task ends in order to stop and remove it.
-     */
     @Override
     public void run() {
-        PunishmentManager.getInstance().stopPunishment(key, affect, type);
+        PunishmentManager.getInstance().expirePunishment(key, affect, type);
     }
 }

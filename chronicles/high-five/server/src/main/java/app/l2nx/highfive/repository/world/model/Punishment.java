@@ -19,7 +19,7 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record Punishment(
-        long id,
+        UUID id,
         PunishmentAffect affect,
         UUID accountId,
         Integer characterId,

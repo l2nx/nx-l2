@@ -33,8 +33,15 @@ public class AccountRepository {
     private static final String UPDATE_LAST_ACTIVE =
             "UPDATE accounts SET last_active_at = ?, last_ip = ?::inet WHERE id = ?";
     private static final String UPDATE_LAST_SERVER = "UPDATE accounts SET last_server_id = ? WHERE id = ?";
-    private static final String UPDATE_ACCESS_LEVEL = "UPDATE accounts SET access_level = ? WHERE id = ?";
-    private static final String UPDATE_BANNED_UNTIL = "UPDATE accounts SET banned_until = ? WHERE id = ?";
+    private static final String UPDATE_ACCESS_LEVEL = """
+        UPDATE accounts SET access_level = ?, access_level_issued_at = ?
+        WHERE id = ? AND (access_level_issued_at IS NULL OR access_level_issued_at < ?)\
+        """;
+    private static final String UPDATE_BANNED_UNTIL = """
+        UPDATE accounts SET banned_until = ?, banned_until_issued_at = ?
+        WHERE id = ? AND (banned_until_issued_at IS NULL OR banned_until_issued_at <= ?)\
+        """;
+    private static final String EXISTS = "SELECT EXISTS (SELECT 1 FROM accounts WHERE id = ?)";
     private static final String UPDATE_TRACERT = """
         UPDATE accounts
         SET pc_ip = ?::inet, hop1 = ?::inet, hop2 = ?::inet, hop3 = ?::inet, hop4 = ?::inet
@@ -88,19 +95,39 @@ public class AccountRepository {
         jdbcClient.sql(UPDATE_LAST_SERVER).param(serverId).param(id).update();
     }
 
-    /** @return {@code false} when the account does not exist */
-    public boolean updateAccessLevel(UUID id, int accessLevel) {
-        return jdbcClient.sql(UPDATE_ACCESS_LEVEL).param(accessLevel).param(id).update() > 0;
+    /**
+     * @return {@code false} when the account does not exist or a command issued no earlier set the level
+     */
+    public boolean updateAccessLevel(UUID id, int accessLevel, Instant issuedAt) {
+        return jdbcClient
+                        .sql(UPDATE_ACCESS_LEVEL)
+                        .param(accessLevel)
+                        .param(utc(issuedAt))
+                        .param(id)
+                        .param(utc(issuedAt))
+                        .update()
+                > 0;
     }
 
-    /** @return {@code false} when the account does not exist */
-    public boolean updateBannedUntil(UUID id, Instant bannedUntil) {
+    /**
+     * @param bannedUntil {@code null} clears the ban
+     * @param issuedAt as for {@link #updateAccessLevel}, except that the same command applies again: a repeat after a
+     *     lost answer must ban the address again, which the login server keeps in memory only
+     * @return {@code false} when the account does not exist or a command issued later set the ban
+     */
+    public boolean updateBannedUntil(UUID id, Instant bannedUntil, Instant issuedAt) {
         return jdbcClient
                         .sql(UPDATE_BANNED_UNTIL)
                         .param(utc(bannedUntil))
+                        .param(utc(issuedAt))
                         .param(id)
+                        .param(utc(issuedAt))
                         .update()
                 > 0;
+    }
+
+    public boolean exists(UUID id) {
+        return jdbcClient.sql(EXISTS).param(id).query(Boolean.class).single();
     }
 
     public void updateTracert(UUID id, String pcIp, String hop1, String hop2, String hop3, String hop4) {

@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.security;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AccountVariablesManager;
@@ -36,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import lombok.Getter;
@@ -170,12 +172,10 @@ public class SecondaryPasswordAuth {
                 activeClient.sendPacket(new Ex2ndPasswordVerify(Ex2ndPasswordVerify.PASSWORD_WRONG, wrongAttempts));
                 insertWrongAttempt(wrongAttempts);
             } else {
-                LoginService.getInstance()
-                        .requestTempBan(
-                                activeClient.getAccountId(),
-                                activeClient.getIp(),
-                                Duration.ofMinutes(
-                                        SecondaryAuthData.getInstance().getBanTime()));
+                final Instant bannedUntil = Instant.ofEpochMilli(ClockBridge.wallMillis())
+                        .plus(Duration.ofMinutes(SecondaryAuthData.getInstance().getBanTime()));
+                final LoginService login = LoginService.getInstance();
+                login.issueCommand(login.bannedUntil(activeClient.getAccountId(), bannedUntil, activeClient.getIp()));
                 log.warn(
                         "{} - ({}) has inputted the wrong password {} times in row.",
                         activeClient.getAccountName(),

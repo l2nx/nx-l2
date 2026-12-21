@@ -10,10 +10,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.FakeLoginPort.Call;
 import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.login.repository.LoginCommandRepository;
 import app.l2nx.highfive.login.system.OnlineAccounts;
 import app.l2nx.highfive.login.system.ServerListing;
 import app.l2nx.highfive.login.view.AuthenticationFailed;
@@ -35,7 +37,8 @@ class AuthenticateHandlerTest {
 
     private final FakeLoginPort port = new FakeLoginPort();
     private final OnlineAccounts accounts = new OnlineAccounts();
-    private final LoginService loginService = new LoginService(port, accounts, new ServerListing());
+    private final LoginService loginService = new LoginService(
+            port, accounts, new ServerListing(), mock(LoginCommandRepository.class), mock(BackgroundQueries.class));
     private final AuthenticateHandler handler = new AuthenticateHandler(loginService);
     private final GameClient client = mock(GameClient.class);
 

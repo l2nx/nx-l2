@@ -36,6 +36,7 @@ import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.tasks.player.IllegalPlayerActionTask;
+import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
@@ -44,6 +45,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.world.PunishmentRepository;
 import app.l2nx.highfive.repository.world.model.Punishment;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -53,6 +55,7 @@ import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Punishment keys are typed by affect: the account id ({@link UUID}) for {@link PunishmentAffect#ACCOUNT}, the
@@ -72,16 +75,22 @@ public class PunishmentManager {
     private final CharacterRepository characterRepository;
     private final CharacterAccessTable characterAccess;
     private final BackgroundQueries queries;
+    private final TransactionTemplate transactionTemplate;
+    private final LoginService login;
 
     public PunishmentManager(
             PunishmentRepository punishmentRepository,
             CharacterRepository characterRepository,
             CharacterAccessTable characterAccess,
-            BackgroundQueries queries) {
+            BackgroundQueries queries,
+            TransactionTemplate transactionTemplate,
+            LoginService login) {
         this.punishmentRepository = punishmentRepository;
         this.characterRepository = characterRepository;
         this.characterAccess = characterAccess;
         this.queries = queries;
+        this.transactionTemplate = transactionTemplate;
+        this.login = login;
         for (PunishmentAffect affect : PunishmentAffect.values()) {
             tasks.put(affect, new PunishmentHolder());
         }
@@ -145,6 +154,7 @@ public class PunishmentManager {
         final Object key = task.getKey();
         final PunishmentAffect affect = task.getAffect();
         final Punishment row = Punishment.builder()
+                .id(task.getId())
                 .affect(affect)
                 .accountId(affect == PunishmentAffect.ACCOUNT ? (UUID) key : null)
                 .characterId(affect == PunishmentAffect.CHARACTER ? (Integer) key : null)
@@ -155,25 +165,53 @@ public class PunishmentManager {
                 .reason(task.getReason())
                 .punishedBy(task.getPunishedBy())
                 .build();
-        queries.run(
-                () -> punishmentRepository.insert(row),
+        final LoginCommand command = isAccountBan(task) ? banCommand(task) : null;
+        // The command is sent only after the commit.
+        queries.runUntilCommitted(
+                "Store of punishment " + task.getId() + " (" + affect + " " + task.getType() + ")",
+                () -> transactionTemplate.execute(status -> {
+                    punishmentRepository.insert(row);
+                    return Optional.ofNullable(command).map(login::storeCommand);
+                }),
                 WorldPartition::offer,
-                task::stored,
-                failure -> log.warn("Couldn't store punishment task for: {} {}", affect, key, failure));
+                stored -> {
+                    task.stored();
+                    stored.ifPresent(login::sendCommand);
+                });
     }
 
     /**
      * @param expiration epoch milliseconds, the time the punishment ended
+     * @param lift stored with the end and sent once it commits, {@code null} for none
      */
-    public void updateExpiration(long id, long expiration) {
-        queries.run(
-                () -> {
+    public void updateExpiration(PunishmentTask task, long expiration, LoginCommand lift) {
+        final UUID id = task.getId();
+        queries.runUntilCommitted(
+                "End of punishment " + id,
+                () -> transactionTemplate.execute(status -> {
                     punishmentRepository.updateExpiration(id, instantOrNull(expiration));
-                    return id;
-                },
+                    return Optional.ofNullable(lift).map(login::storeCommand);
+                }),
                 WorldPartition::offer,
-                updated -> {},
-                failure -> log.warn("Couldn't update punishment task id: {}", id, failure));
+                stored -> stored.ifPresent(login::sendCommand));
+    }
+
+    private static boolean isAccountBan(PunishmentTask task) {
+        return (task.getAffect() == PunishmentAffect.ACCOUNT) && (task.getType() == PunishmentType.BAN);
+    }
+
+    private LoginCommand banCommand(PunishmentTask task) {
+        final UUID accountId = (UUID) task.getKey();
+        return task.getExpirationTime() > 0
+                ? login.bannedUntil(accountId, Instant.ofEpochMilli(task.getExpirationTime()), null)
+                : login.accessLevel(accountId, -1);
+    }
+
+    private LoginCommand liftCommand(PunishmentTask task) {
+        final UUID accountId = (UUID) task.getKey();
+        return task.getExpirationTime() > 0
+                ? login.bannedUntil(accountId, null, null)
+                : login.accessLevel(accountId, 0);
     }
 
     public void findAccountId(int objectId, Consumer<Optional<UUID>> found) {
@@ -182,42 +220,34 @@ public class PunishmentManager {
 
     public void startPunishment(PunishmentTask task) {
         final PunishmentAffect affect = task.getAffect();
-        if (task.getType() == PunishmentType.BAN) {
-            switch (affect) {
-                case ACCOUNT: {
-                    LoginService.getInstance().changeAccessLevel((UUID) task.getKey(), -1);
-                    break;
-                }
-                case CHARACTER: {
-                    changeCharAccessLevel((Integer) task.getKey(), -1);
-                    break;
-                }
-            }
+        if ((task.getType() == PunishmentType.BAN) && (affect == PunishmentAffect.CHARACTER)) {
+            changeCharAccessLevel((Integer) task.getKey(), -1);
         }
 
         tasks.get(affect).addPunishment(task);
     }
 
+    /** An explicit stop, an admin's unban among them: the login server lifts an account ban too. */
     public void stopPunishment(Object key, PunishmentAffect affect, PunishmentType type) {
+        end(key, affect, type, true);
+    }
+
+    /** The punishment ran out: the login server ends a timed account ban by its own time, so it is not told. */
+    public void expirePunishment(Object key, PunishmentAffect affect, PunishmentType type) {
+        end(key, affect, type, false);
+    }
+
+    private void end(Object key, PunishmentAffect affect, PunishmentType type, boolean stopped) {
         final PunishmentTask task = getPunishment(key, affect, type);
         if (task == null) {
             return;
         }
 
-        if (type == PunishmentType.BAN) {
-            switch (affect) {
-                case ACCOUNT: {
-                    LoginService.getInstance().changeAccessLevel((UUID) task.getKey(), 0);
-                    break;
-                }
-                case CHARACTER: {
-                    changeCharAccessLevel((Integer) task.getKey(), 0);
-                    break;
-                }
-            }
+        if ((type == PunishmentType.BAN) && (affect == PunishmentAffect.CHARACTER)) {
+            changeCharAccessLevel((Integer) task.getKey(), 0);
         }
 
-        tasks.get(affect).stopPunishment(task);
+        tasks.get(affect).stopPunishment(task, stopped && isAccountBan(task) ? liftCommand(task) : null);
     }
 
     private void changeCharAccessLevel(int objectId, int lvl) {

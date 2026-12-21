@@ -35,9 +35,11 @@ import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.ListingAttribute;
+import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.login.command.CommandApplied;
 import app.l2nx.highfive.login.command.KickAccount;
 import app.l2nx.highfive.login.command.LinkLost;
 import app.l2nx.highfive.login.command.PasswordChangeResult;
@@ -58,6 +60,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -115,6 +118,8 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     private boolean stopping;
     private ScheduledFuture<?> pendingOpen;
     private int desiredServerId;
+    // Insertion order is issue order, so resends go out oldest first.
+    private final Map<UUID, GameServerMessage> pendingCommands = new LinkedHashMap<>();
 
     // Set by start() before the first stream opens, read-only afterwards.
     private boolean acceptAlternate;
@@ -216,15 +221,6 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     }
 
     @Override
-    public void changeAccessLevel(UUID accountId, int level) {
-        send(GameServerMessage.newBuilder()
-                .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
-                        .setAccountId(accountId.toString())
-                        .setLevel(level))
-                .build());
-    }
-
-    @Override
     public void reportRoute(UUID accountId, List<String> route) {
         final GsLinkProto.ReportRoute.Builder report =
                 GsLinkProto.ReportRoute.newBuilder().setAccountId(accountId.toString());
@@ -235,16 +231,41 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     }
 
     @Override
-    public void requestTempBan(UUID accountId, String ip, Duration duration) {
-        final GsLinkProto.RequestTempBan.Builder ban = GsLinkProto.RequestTempBan.newBuilder()
-                .setAccountId(accountId.toString())
-                .setDuration(com.google.protobuf.Duration.newBuilder()
-                        .setSeconds(duration.getSeconds())
-                        .setNanos(duration.getNano()));
-        if (ip != null) {
-            ban.setIp(ip);
-        }
-        send(GameServerMessage.newBuilder().setRequestTempBan(ban).build());
+    public synchronized void sendCommand(LoginCommand command) {
+        final GameServerMessage message = message(command);
+        pendingCommands.put(command.commandId(), message);
+        send(message);
+    }
+
+    @Override
+    public synchronized void commandApplied(UUID commandId) {
+        pendingCommands.remove(commandId);
+    }
+
+    private static GameServerMessage message(LoginCommand command) {
+        return switch (command.kind()) {
+            case ACCESS_LEVEL ->
+                GameServerMessage.newBuilder()
+                        .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
+                                .setCommandId(command.commandId().toString())
+                                .setAccountId(command.accountId().toString())
+                                .setLevel(command.level())
+                                .setIssuedAt(timestamp(command.issuedAt())))
+                        .build();
+            case BANNED_UNTIL -> {
+                final GsLinkProto.SetBannedUntil.Builder ban = GsLinkProto.SetBannedUntil.newBuilder()
+                        .setCommandId(command.commandId().toString())
+                        .setAccountId(command.accountId().toString())
+                        .setIssuedAt(timestamp(command.issuedAt()));
+                if (command.bannedUntil() != null) {
+                    ban.setBannedUntil(timestamp(command.bannedUntil()));
+                }
+                if (command.ip() != null) {
+                    ban.setIp(command.ip());
+                }
+                yield GameServerMessage.newBuilder().setSetBannedUntil(ban).build();
+            }
+        };
     }
 
     @Override
@@ -317,6 +338,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         stub.connect(stream);
         stream.writer.send(
                 GameServerMessage.newBuilder().setRegister(registration()).build());
+        pendingCommands.values().forEach(stream.writer::send);
         current = stream;
         if (stream.ended.isDone()) {
             // The call ended before it was published, so its own end could not reopen it.
@@ -512,6 +534,10 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                                     .message(result.getMessage())
                                     .build());
                 }
+                case COMMAND_APPLIED ->
+                    commands.getObject()
+                            .submit(new CommandApplied(
+                                    UUID.fromString(message.getCommandApplied().getCommandId())));
                 case MESSAGE_NOT_SET -> log.warn("Ignored an empty message from the login server.");
             }
         }
@@ -524,7 +550,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                             : null;
                 case KICK_ACCOUNT -> message.getKickAccount().getAccountId();
                 case REPORT_CHARACTERS -> message.getReportCharacters().getAccountId();
-                case REGISTRATION_RESULT, PASSWORD_CHANGE_RESULT, MESSAGE_NOT_SET -> null;
+                case REGISTRATION_RESULT, PASSWORD_CHANGE_RESULT, COMMAND_APPLIED, MESSAGE_NOT_SET -> null;
             };
         }
 

@@ -599,7 +599,8 @@ service GsLink {
   order in both directions (a logout is never overtaken by the status that takes the server down), and the login
   server pushes its requests (kick, character count) on the same stream. Each direction is a `oneof` envelope; the
   message names are the commands and port calls of the `login` slice. The proto package carries the version
-  (`l2nx.gslink.v1`); a breaking change is a new package, not a revision field.
+  (`l2nx.gslink.v1`). Game and login servers of one release only work together, so until 1.0 the contract changes in
+  place; from 1.0 a breaking change is a new package, never a revision field.
 - **Registration:** the first message is `Register` with the hex id, the chronicle, the full listing and the accounts
   online on the game server; the login server applies the listing and the accounts before it answers
   `RegistrationResult`, so a registered server is never listed down and empty, nor an account of it free, for a round
@@ -646,7 +647,7 @@ service GsLink {
   messages written while the call is not ready, the next ready signal resets the count, and past a bound the stream
   ends (the login server closes it with `UNAVAILABLE`, a transient end; the game server cancels its call), so a
   stalled peer costs bounded memory and reconnects. The lane runs only work in memory: on the login server the messages that touch
-  the database or hash a password (`ChangeAccessLevel`, `RequestTempBan`, `ReportRoute`, `ChangePassword`) run on a
+  the database or hash a password (`ChangeAccessLevel`, `SetBannedUntil`, `ReportRoute`, `ChangePassword`) run on a
   second lane of the link, a `SerialExecutor` over the login's bounded blocking executor, in their order, and answer
   through the writer. What the lane accepted still runs after the link ends (a ban or access level the game server
   sent must not be lost with the stream), except a password change, whose answer could no longer reach the player;
@@ -693,12 +694,31 @@ service GsLink {
   proto lacks, a programming error rather than input.
 - **Account messages** apply the rules of `AccountService`; every refusal is logged with the game server's id, none
   is ignored silently:
-  - `ChangeAccessLevel` and `RequestTempBan` apply to any account, online or not, and are logged: the game server is
-    trusted through the secret and resolves the account from its own characters. A temporary ban with a length that is not positive
-    is refused with a warning. Otherwise the account ban and the address ban it carries apply independently, each
-    logging its own outcome: an unknown account or a failed store skips only the account ban, and an address that is
-    not an IP literal skips only the address ban. The address ban is kept in memory for the same length, and an
-    address already banned keeps the later expiry;
+  - `ChangeAccessLevel` and `SetBannedUntil` apply to any account, online or not, and are logged: the game server is
+    trusted through the secret and resolves the account from its own characters. They are durable commands: each
+    carries a `command_id`, its value is absolute (the level; the ban's end, unset to lift it), and `issued_at`, which
+    the game server's world loop makes strictly increasing. The login server stores a value only when its `issued_at`
+    is not older than the one stored with it (`access_level_issued_at`, `banned_until_issued_at`), so a stale command
+    that arrives after a newer one (a resend after a failed store, the lane of an ended link, two commits out of
+    order) changes nothing, and a repeat stores the same value again. The order holds within one game server; commands of two game servers for one account
+    are ordered by their wall clocks, which NTP keeps milliseconds apart against admin actions seconds apart, and a
+    game server's clock must not go back across a restart by more than its downtime. A repeat with the same
+    `issued_at` stores the same value again and bans the address again, so an address ban the login server lost on a
+    restart comes back. It answers `CommandApplied` with the id once the account row is stored, the command
+    was stale, or the account is unknown (nothing to retry); a failed store answers nothing, so the game server sends
+    it again. The address ban a `SetBannedUntil` carries is kept in memory until the same end, applies only while
+    that end is ahead, and an address already banned keeps the later expiry; an address that is not an IP literal
+    skips only the address ban;
+  - **The game server's outbox:** it writes each such command to `login_commands` in the transaction of the game
+    record it belongs to (a punishment and its end; a lone kick-ban or a second-password ban in a transaction of its
+    own) and sends it after the commit; it sends every row it still holds right after `Register` on each new stream,
+    in their order, and loads them at start, so a command outlives a link down, a lost stream, a login database
+    error and a game server restart; `CommandApplied` deletes the row. A game record that fails to store is retried
+    until it commits (`BackgroundQueries.runUntilCommitted`; the punishment's id is set before the first attempt, so a
+    retry after a lost commit answer inserts nothing twice), and its command goes out only then; a write the database
+    refuses for good (a CHECK, foreign key or unique violation) is not retried but logged as an error, as is every
+    retry the shutdown leaves unrun. A temporary account ban travels as its end, so the login
+    server lifts it itself, also while the game server is down; only an explicit lift (an admin unban) sends one;
   - `ReportRoute` and `ChangePassword` act for the player itself, so they apply only to an account on the game server
     that sent them; another one is refused with a warning (rate-limited for the route), and a refused password change
     answers with the failure text; a new password the client cannot send (§9) is refused with a warning and the

@@ -26,12 +26,18 @@
  */
 package app.l2nx.highfive.login;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.login.repository.LoginCommandRepository;
 import app.l2nx.highfive.login.system.OnlineAccounts;
 import app.l2nx.highfive.login.system.ServerListing;
 import app.l2nx.highfive.login.view.AuthenticationFailed;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.SessionKey;
-import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -48,11 +54,22 @@ public class LoginService {
     private final LoginPort port;
     private final OnlineAccounts accounts;
     private final ServerListing listing;
+    private final LoginCommandRepository commands;
+    private final BackgroundQueries queries;
+    // World loop only: the issue time of the last command built or loaded, null before the first.
+    private Instant lastIssuedAt;
 
-    public LoginService(LoginPort port, OnlineAccounts accounts, ServerListing listing) {
+    public LoginService(
+            LoginPort port,
+            OnlineAccounts accounts,
+            ServerListing listing,
+            LoginCommandRepository commands,
+            BackgroundQueries queries) {
         this.port = port;
         this.accounts = accounts;
         this.listing = listing;
+        this.commands = commands;
+        this.queries = queries;
         instance = this;
     }
 
@@ -132,16 +149,81 @@ public class LoginService {
         return accounts.requester(requestId);
     }
 
-    public void changeAccessLevel(UUID accountId, int level) {
-        port.changeAccessLevel(accountId, level);
-    }
-
     public void reportRoute(UUID accountId, List<String> route) {
         port.reportRoute(accountId, route);
     }
 
-    public void requestTempBan(UUID accountId, String ip, Duration duration) {
-        port.requestTempBan(accountId, ip, duration);
+    /** On the startup pass, before the link opens: the commands the login server has not confirmed go out first. */
+    public void loadCommands() {
+        WorldPartition.assertOwner();
+        for (LoginCommand command : commands.findAll()) {
+            if ((lastIssuedAt == null) || command.issuedAt().isAfter(lastIssuedAt)) {
+                lastIssuedAt = command.issuedAt();
+            }
+            port.sendCommand(command);
+        }
+    }
+
+    /** A level of -1 is the permanent ban. */
+    public LoginCommand accessLevel(UUID accountId, int level) {
+        WorldPartition.assertOwner();
+        return LoginCommand.builder()
+                .accountId(accountId)
+                .kind(LoginCommand.Kind.ACCESS_LEVEL)
+                .level(level)
+                .issuedAt(nextIssuedAt())
+                .build();
+    }
+
+    /**
+     * @param bannedUntil {@code null} lifts the ban
+     * @param ip {@code null} bans the account only
+     */
+    public LoginCommand bannedUntil(UUID accountId, Instant bannedUntil, String ip) {
+        WorldPartition.assertOwner();
+        return LoginCommand.builder()
+                .accountId(accountId)
+                .kind(LoginCommand.Kind.BANNED_UNTIL)
+                .bannedUntil(bannedUntil)
+                .ip(ip)
+                .issuedAt(nextIssuedAt())
+                .build();
+    }
+
+    // A pass has one wall time, and a clock set back must not issue a command before the last one.
+    private Instant nextIssuedAt() {
+        final Instant now = Instant.ofEpochMilli(ClockBridge.wallMillis());
+        if (lastIssuedAt == null) {
+            lastIssuedAt = now;
+        } else {
+            final Instant next = lastIssuedAt.plus(1, ChronoUnit.MICROS);
+            lastIssuedAt = now.isAfter(next) ? now : next;
+        }
+        return lastIssuedAt;
+    }
+
+    /**
+     * Off the loop, inside the transaction of the game record the command belongs to.
+     *
+     * @return the stored command under a fresh id per attempt: a retry after a lost commit answer stores a copy the
+     *     login server skips, instead of failing on the id
+     */
+    public LoginCommand storeCommand(LoginCommand command) {
+        return commands.save(command.toBuilder().commandId(EntityIds.next()).build());
+    }
+
+    /** After the commit of {@link #storeCommand}. */
+    public void sendCommand(LoginCommand command) {
+        port.sendCommand(command);
+    }
+
+    /** For a command that belongs to no game record: stored on its own, tried again until stored, then sent. */
+    public void issueCommand(LoginCommand command) {
+        queries.runUntilCommitted(
+                "Store of the " + command.kind() + " command of account " + command.accountId(),
+                () -> storeCommand(command),
+                WorldPartition::offer,
+                port::sendCommand);
     }
 
     public boolean changePassword(GameClient client, String characterName, String oldPassword, String newPassword) {

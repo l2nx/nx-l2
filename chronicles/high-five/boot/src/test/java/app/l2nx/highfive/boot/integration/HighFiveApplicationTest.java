@@ -24,6 +24,7 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.ListingAttribute;
+import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
@@ -451,13 +452,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 public void accountLeft(UUID accountId) {}
 
                 @Override
-                public void changeAccessLevel(UUID accountId, int level) {}
-
-                @Override
                 public void reportRoute(UUID accountId, List<String> route) {}
 
                 @Override
-                public void requestTempBan(UUID accountId, String ip, Duration duration) {}
+                public void sendCommand(LoginCommand command) {}
+
+                @Override
+                public void commandApplied(UUID commandId) {}
 
                 @Override
                 public boolean changePassword(

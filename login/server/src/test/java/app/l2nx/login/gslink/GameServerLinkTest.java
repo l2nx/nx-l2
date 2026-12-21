@@ -76,6 +76,7 @@ class GameServerLinkTest {
         """;
     private static final UUID ACCOUNT = UUID.fromString("0192f0a0-0000-7000-8000-000000000001");
     private static final UUID REQUEST = UUID.fromString("0192f0a0-0000-7000-8000-0000000000aa");
+    private static final UUID COMMAND = UUID.fromString("0192f0a0-0000-7000-8000-0000000000c1");
     private static final long VERIFY_MILLIS = 5_000;
 
     @TempDir
@@ -435,21 +436,59 @@ class GameServerLinkTest {
 
     @Nested
     class AccountRequests {
+        private static final UUID SECOND_COMMAND = UUID.fromString("0192f0a0-0000-7000-8000-0000000000c2");
+        private static final Instant BANNED_UNTIL = Instant.parse("2026-12-24T18:30:00Z");
+        private static final Instant ISSUED_AT = Instant.parse("2026-12-21T10:00:00.000001Z");
+
         @Test
-        void changeAccessLevel_shouldPassTheLevelAndTheServer() throws Exception {
+        void changeAccessLevel_shouldAckTheCommand_onceTheLevelIsStored() throws Exception {
             final GameServerLink link = registered();
+            when(accounts.changeAccessLevel(ACCOUNT, -1, ISSUED_AT, 1)).thenReturn(true);
 
-            link.onNext(GameServerMessage.newBuilder()
-                    .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
-                            .setAccountId(ACCOUNT.toString())
-                            .setLevel(-1))
-                    .build());
+            link.onNext(changeAccessLevel(COMMAND, -1));
 
-            verify(accounts, timeout(VERIFY_MILLIS)).changeAccessLevel(ACCOUNT, -1, 1);
+            assertThat(responses.next().getCommandApplied().getCommandId()).isEqualTo(COMMAND.toString());
         }
 
         @Test
-        void requestTempBan_shouldReachTheDatabaseBeforeTheLoginServerStops_whenItWaitsBehindARunningTask()
+        void setBannedUntil_shouldApplyARepeatAgain_andAckItAgain_whenTheFirstAckWasLost() throws Exception {
+            final GameServerLink link = registered();
+            when(accounts.setBannedUntil(ACCOUNT, BANNED_UNTIL, ISSUED_AT, "10.0.0.7", false, 1))
+                    .thenReturn(true);
+
+            link.onNext(setBannedUntil(COMMAND, BANNED_UNTIL, "10.0.0.7"));
+            link.onNext(setBannedUntil(COMMAND, BANNED_UNTIL, "10.0.0.7"));
+
+            assertThat(responses.next().getCommandApplied().getCommandId()).isEqualTo(COMMAND.toString());
+            assertThat(responses.next().getCommandApplied().getCommandId()).isEqualTo(COMMAND.toString());
+            verify(accounts, times(2)).setBannedUntil(ACCOUNT, BANNED_UNTIL, ISSUED_AT, "10.0.0.7", false, 1);
+        }
+
+        @Test
+        void setBannedUntil_shouldSendNoAck_whenTheBanIsNotStored() throws Exception {
+            final GameServerLink link = registered();
+            when(accounts.setBannedUntil(ACCOUNT, BANNED_UNTIL, ISSUED_AT, null, false, 1))
+                    .thenReturn(false);
+            when(accounts.changeAccessLevel(ACCOUNT, 0, ISSUED_AT, 1)).thenReturn(true);
+
+            link.onNext(setBannedUntil(COMMAND, BANNED_UNTIL, null));
+            link.onNext(changeAccessLevel(SECOND_COMMAND, 0));
+
+            // One lane runs both in order, so an ack of the ban would come first.
+            assertThat(responses.next().getCommandApplied().getCommandId()).isEqualTo(SECOND_COMMAND.toString());
+        }
+
+        @Test
+        void setBannedUntil_shouldPassNoTime_whenItIsUnset() throws Exception {
+            final GameServerLink link = registered();
+
+            link.onNext(setBannedUntil(COMMAND, null, null));
+
+            verify(accounts, timeout(VERIFY_MILLIS)).setBannedUntil(ACCOUNT, null, ISSUED_AT, null, false, 1);
+        }
+
+        @Test
+        void setBannedUntil_shouldReachTheDatabaseBeforeTheLoginServerStops_whenItWaitsBehindARunningTask()
                 throws Exception {
             final GameServerLink link = registered();
             final CountDownLatch running = new CountDownLatch(1);
@@ -457,17 +496,13 @@ class GameServerLinkTest {
             doAnswer(invocation -> {
                         running.countDown();
                         database.await();
-                        return null;
+                        return true;
                     })
                     .when(accounts)
-                    .changeAccessLevel(ACCOUNT, -1, 1);
-            link.onNext(GameServerMessage.newBuilder()
-                    .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
-                            .setAccountId(ACCOUNT.toString())
-                            .setLevel(-1))
-                    .build());
+                    .changeAccessLevel(ACCOUNT, -1, ISSUED_AT, 1);
+            link.onNext(changeAccessLevel(SECOND_COMMAND, -1));
             assertThat(running.await(VERIFY_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
-            link.onNext(tempBan("10.0.0.7", Duration.ofMinutes(30)));
+            link.onNext(setBannedUntil(COMMAND, BANNED_UNTIL, "10.0.0.7"));
             link.onError(Status.UNAVAILABLE.asRuntimeException());
 
             // The login server's stop order; the running task is released only once the stop waits.
@@ -483,30 +518,65 @@ class GameServerLinkTest {
             stopping.join(VERIFY_MILLIS);
 
             assertThat(stopping.isAlive()).isFalse();
-            verify(accounts).tempBan(ACCOUNT, Duration.ofMinutes(30), "10.0.0.7", false, 1);
+            verify(accounts).setBannedUntil(ACCOUNT, BANNED_UNTIL, ISSUED_AT, "10.0.0.7", false, 1);
         }
 
         @ParameterizedTest(name = "on the server: {0}")
         @ValueSource(booleans = {true, false})
-        void requestTempBan_shouldPassTheBan_andWhetherTheAccountIsOnTheServer(boolean onServer) throws Exception {
+        void setBannedUntil_shouldPassTheBan_andWhetherTheAccountIsOnTheServer(boolean onServer) throws Exception {
             final GameServerLink link = registered();
             if (onServer) {
                 link.onNext(accountsEntered(ACCOUNT));
             }
 
-            link.onNext(tempBan(" 10.0.0.7 ", Duration.ofMinutes(30)));
+            link.onNext(setBannedUntil(COMMAND, BANNED_UNTIL, " 10.0.0.7 "));
 
-            verify(accounts, timeout(VERIFY_MILLIS)).tempBan(ACCOUNT, Duration.ofMinutes(30), "10.0.0.7", onServer, 1);
+            verify(accounts, timeout(VERIFY_MILLIS))
+                    .setBannedUntil(ACCOUNT, BANNED_UNTIL, ISSUED_AT, "10.0.0.7", onServer, 1);
         }
 
         @ParameterizedTest(name = "\"{0}\"")
         @ValueSource(strings = {"", "  "})
-        void requestTempBan_shouldPassNoAddress_whenItIsBlank(String ip) throws Exception {
+        void setBannedUntil_shouldPassNoAddress_whenItIsBlank(String ip) throws Exception {
             final GameServerLink link = registered();
 
-            link.onNext(tempBan(ip, Duration.ofMinutes(30)));
+            link.onNext(setBannedUntil(COMMAND, BANNED_UNTIL, ip));
 
-            verify(accounts, timeout(VERIFY_MILLIS)).tempBan(ACCOUNT, Duration.ofMinutes(30), null, false, 1);
+            verify(accounts, timeout(VERIFY_MILLIS)).setBannedUntil(ACCOUNT, BANNED_UNTIL, ISSUED_AT, null, false, 1);
+        }
+
+        @Test
+        void onNext_shouldDropTheCommand_andKeepTheStream_whenTheCommandIdIsNotAUuid() throws Exception {
+            final GameServerLink link = registered();
+            when(accounts.changeAccessLevel(ACCOUNT, 0, ISSUED_AT, 1)).thenReturn(true);
+
+            link.onNext(GameServerMessage.newBuilder()
+                    .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
+                            .setCommandId("not-a-uuid")
+                            .setAccountId(ACCOUNT.toString())
+                            .setLevel(-1))
+                    .build());
+            link.onNext(changeAccessLevel(SECOND_COMMAND, 0));
+
+            assertThat(responses.next().getCommandApplied().getCommandId()).isEqualTo(SECOND_COMMAND.toString());
+            assertThat(responses.isEnded()).isFalse();
+            verify(accounts, never()).changeAccessLevel(ACCOUNT, -1, ISSUED_AT, 1);
+        }
+
+        @Test
+        void onNext_shouldDropTheCommand_andKeepTheStream_whenItHasNoIssueTime() throws Exception {
+            final GameServerLink link = registered();
+            when(accounts.changeAccessLevel(ACCOUNT, 0, ISSUED_AT, 1)).thenReturn(true);
+            final GameServerMessage ban = setBannedUntil(COMMAND, BANNED_UNTIL, null);
+
+            link.onNext(ban.toBuilder()
+                    .setSetBannedUntil(ban.getSetBannedUntil().toBuilder().clearIssuedAt())
+                    .build());
+            link.onNext(changeAccessLevel(SECOND_COMMAND, 0));
+
+            assertThat(responses.next().getCommandApplied().getCommandId()).isEqualTo(SECOND_COMMAND.toString());
+            assertThat(responses.isEnded()).isFalse();
+            verify(accounts, never()).setBannedUntil(any(), any(), any(), any(), anyBoolean(), anyInt());
         }
 
         @Test
@@ -590,14 +660,35 @@ class GameServerLinkTest {
             }
         }
 
-        private static GameServerMessage tempBan(String ip, Duration duration) {
+        private static GameServerMessage changeAccessLevel(UUID commandId, int level) {
             return GameServerMessage.newBuilder()
-                    .setRequestTempBan(GsLinkProto.RequestTempBan.newBuilder()
+                    .setChangeAccessLevel(GsLinkProto.ChangeAccessLevel.newBuilder()
+                            .setCommandId(commandId.toString())
                             .setAccountId(ACCOUNT.toString())
-                            .setIp(ip)
-                            .setDuration(com.google.protobuf.Duration.newBuilder()
-                                    .setSeconds(duration.getSeconds())
-                                    .setNanos(duration.getNano())))
+                            .setLevel(level)
+                            .setIssuedAt(timestamp(ISSUED_AT)))
+                    .build();
+        }
+
+        /** @param bannedUntil {@code null} for an unset time, @param ip {@code null} for an unset address */
+        private static GameServerMessage setBannedUntil(UUID commandId, Instant bannedUntil, String ip) {
+            final GsLinkProto.SetBannedUntil.Builder ban = GsLinkProto.SetBannedUntil.newBuilder()
+                    .setCommandId(commandId.toString())
+                    .setAccountId(ACCOUNT.toString())
+                    .setIssuedAt(timestamp(ISSUED_AT));
+            if (bannedUntil != null) {
+                ban.setBannedUntil(timestamp(bannedUntil));
+            }
+            if (ip != null) {
+                ban.setIp(ip);
+            }
+            return GameServerMessage.newBuilder().setSetBannedUntil(ban).build();
+        }
+
+        private static Timestamp timestamp(Instant time) {
+            return Timestamp.newBuilder()
+                    .setSeconds(time.getEpochSecond())
+                    .setNanos(time.getNano())
                     .build();
         }
     }

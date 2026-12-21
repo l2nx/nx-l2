@@ -76,7 +76,7 @@ public class BlockAction extends AbstractEffect {
         if (blockedActions.contains(BotReportTable.PARTY_ACTION_BLOCK_ID)) {
             PunishmentManager.getInstance()
                     .startPunishment(new PunishmentTask(
-                            0,
+                            null,
                             effected.getObjectId(),
                             PunishmentAffect.CHARACTER,
                             PunishmentType.PARTY_BAN,
@@ -89,7 +89,7 @@ public class BlockAction extends AbstractEffect {
         if (blockedActions.contains(BotReportTable.CHAT_BLOCK_ID)) {
             PunishmentManager.getInstance()
                     .startPunishment(new PunishmentTask(
-                            0,
+                            null,
                             effected.getObjectId(),
                             PunishmentAffect.CHARACTER,
                             PunishmentType.CHAT_BAN,

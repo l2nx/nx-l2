@@ -21,7 +21,7 @@ servers from MariaDB.
   own database or host is a configuration change.
 - **Accounts are addressed by UUID across the login↔game connection.** `PlayerAuthResponse` carries the account's
   UUID and login; every game→login packet that names an account (`PlayerInGame`, `PlayerLogout`, `ChangeAccessLevel`,
-  `RequestTempBan`, `PlayerTracert`, ...) addresses it by UUID. The game schema stores `account_id uuid` without a
+  `SetBannedUntil`, `PlayerTracert`, ...) addresses it by UUID. The game schema stores `account_id uuid` without a
   foreign key and does not store the login: a character is created only for the account of the session. An admin
   command acting on an account names one of its characters; the game server takes the account from
   `characters.account_id`, so it needs no lookup on the login server. The protocol changes together with the game
@@ -180,6 +180,9 @@ later, together with the module that owns them.
   character save with its subclasses) runs in the owning bean's `TransactionTemplate`. In-memory changes that follow
   such a write are applied after the commit, so a rollback leaves memory as it was. Item and currency transfers are
   value transactions ([persistence.md §3](003-engine-core/persistence.md#3-value-transactions)); mail is the first.
+  A command the login server must apply (a ban, an access level) is a row of `login_commands` written in the same
+  transaction as the game record it belongs to, and deleted when the login server confirms it
+  ([spec 008 §10](008-network.md#10-gs-link)).
 
 ## 6. Tests
 

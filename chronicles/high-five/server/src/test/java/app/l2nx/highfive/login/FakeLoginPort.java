@@ -5,7 +5,6 @@
 package app.l2nx.highfive.login;
 
 import app.l2nx.highfive.session.SessionKey;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -41,18 +40,18 @@ public final class FakeLoginPort implements LoginPort {
     }
 
     @Override
-    public void changeAccessLevel(UUID accountId, int level) {
-        calls.add(Call.of("changeAccessLevel", accountId, level));
-    }
-
-    @Override
     public void reportRoute(UUID accountId, List<String> route) {
         calls.add(Call.of("reportRoute", accountId, route));
     }
 
     @Override
-    public void requestTempBan(UUID accountId, String ip, Duration duration) {
-        calls.add(Call.of("requestTempBan", accountId, ip, duration));
+    public void sendCommand(LoginCommand command) {
+        calls.add(Call.of("sendCommand", command));
+    }
+
+    @Override
+    public void commandApplied(UUID commandId) {
+        calls.add(Call.of("commandApplied", commandId));
     }
 
     @Override

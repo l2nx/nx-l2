@@ -101,6 +101,7 @@ import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.spawns.AutoSpawnHandler;
 import app.l2nx.highfive.geoengine.GeoEngine;
 import app.l2nx.highfive.handler.EffectHandler;
+import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.BoatManager;
@@ -383,6 +384,7 @@ public class WorldLoader {
         }
 
         PunishmentManager.getInstance().load();
+        LoginService.getInstance().loadCommands();
 
         log.info("Object ids in use: {}", IdManager.getInstance().getAllocatedIdCount());
 

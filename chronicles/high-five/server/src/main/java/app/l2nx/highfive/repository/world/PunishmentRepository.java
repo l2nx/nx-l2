@@ -29,9 +29,9 @@ public class PunishmentRepository {
         """;
     private static final String INSERT = """
         INSERT INTO punishments (
-            affect, account_id, character_id, ip, hwid, punishment_type, expires_at, reason, punished_by)
-        VALUES (?, ?, ?, ?::inet, ?, ?, ?, ?, ?)
-        RETURNING id\
+            id, affect, account_id, character_id, ip, hwid, punishment_type, expires_at, reason, punished_by)
+        VALUES (?, ?, ?, ?, ?::inet, ?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO NOTHING\
         """;
     private static final String UPDATE_EXPIRATION = "UPDATE punishments SET expires_at = ? WHERE id = ?";
 
@@ -47,7 +47,7 @@ public class PunishmentRepository {
                 .query((rs, rowNum) -> {
                     final UUID characterId = rs.getObject("character_id", UUID.class);
                     return Punishment.builder()
-                            .id(rs.getLong("id"))
+                            .id(rs.getObject("id", UUID.class))
                             .affect(PunishmentAffect.valueOf(rs.getString("affect")))
                             .accountId(rs.getObject("account_id", UUID.class))
                             .characterId(characterId == null ? null : registry.handleOf(characterId))
@@ -62,12 +62,11 @@ public class PunishmentRepository {
                 .list();
     }
 
-    /**
-     * @return the id of the new punishment; {@code punishment.id()} is ignored, a blank reason is stored as none
-     */
-    public long insert(Punishment punishment) {
-        return jdbcClient
+    /** A punishment already stored under its id is left as it is; a blank reason is stored as none. */
+    public void insert(Punishment punishment) {
+        jdbcClient
                 .sql(INSERT)
+                .param(punishment.id())
                 .param(punishment.affect().name())
                 .param(punishment.accountId())
                 .param(
@@ -80,11 +79,10 @@ public class PunishmentRepository {
                 .param(JdbcTimes.utc(punishment.expiration()))
                 .param(StringUtils.isBlank(punishment.reason()) ? null : punishment.reason())
                 .param(punishment.punishedBy())
-                .query(Long.class)
-                .single();
+                .update();
     }
 
-    public void updateExpiration(long id, Instant expiration) {
+    public void updateExpiration(UUID id, Instant expiration) {
         jdbcClient
                 .sql(UPDATE_EXPIRATION)
                 .param(JdbcTimes.utc(expiration))

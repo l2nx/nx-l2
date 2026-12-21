@@ -130,57 +130,87 @@ public class AccountService implements InitializingBean {
         }
     }
 
-    /** Applies to any account, online or not: a level of -1 is the permanent ban. */
-    public void changeAccessLevel(UUID accountId, int level, int serverId) {
+    /**
+     * Applies to any account, online or not: a level of -1 is the permanent ban.
+     * @return whether the game server may forget the change: stored, or nothing to store for an unknown account or
+     *     after a later command
+     */
+    public boolean changeAccessLevel(UUID accountId, int level, Instant issuedAt, int serverId) {
         try {
-            if (repository.updateAccessLevel(accountId, level)) {
-                log.info("Game server {} set the access level of account {} to {}.", serverId, accountId, level);
-            } else {
-                log.warn("Game server {} set the access level of unknown account {}.", serverId, accountId);
+            switch (outcome(repository.updateAccessLevel(accountId, level, issuedAt), accountId)) {
+                case APPLIED ->
+                    log.info("Game server {} set the access level of account {} to {}.", serverId, accountId, level);
+                case STALE ->
+                    log.info(
+                            "Skipped the access level {} of account {} from game server {}: a command issued later"
+                                    + " set it.",
+                            level,
+                            accountId,
+                            serverId);
+                case UNKNOWN_ACCOUNT ->
+                    log.warn("Game server {} set the access level of unknown account {}.", serverId, accountId);
             }
+            return true;
         } catch (DataAccessException e) {
             log.warn("Could not set the access level of account {} from game server {}.", accountId, serverId, e);
+            return false;
         }
     }
 
     /**
      * Applies to any account, online or not, as {@link #changeAccessLevel} does.
-     * @param ip the address to ban for the same length, {@code null} for none
+     * @param bannedUntil {@code null} lifts the ban
+     * @param ip the address to ban until the same time, {@code null} for none; not banned when a later command set
+     *     the account's ban
      * @param onServer whether the account is on the requesting game server, for the log
+     * @return whether the game server may forget the ban, as for {@link #changeAccessLevel}
      */
-    public void tempBan(UUID accountId, Duration duration, String ip, boolean onServer, int serverId) {
-        if (!duration.isPositive()) {
-            log.warn(
-                    "Refused a temporary ban of account {} from game server {}: length {}.",
-                    accountId,
-                    serverId,
-                    duration);
-            return;
+    public boolean setBannedUntil(
+            UUID accountId, Instant bannedUntil, Instant issuedAt, String ip, boolean onServer, int serverId) {
+        final Outcome outcome = banAccount(accountId, bannedUntil, issuedAt, onServer, serverId);
+        if ((outcome != Outcome.STALE) && (ip != null) && (bannedUntil != null)) {
+            final Duration left = Duration.between(Instant.now(), bannedUntil);
+            if (left.isPositive()) {
+                banAddress(accountId, left, ip, serverId);
+            }
         }
-        banAccount(accountId, duration, onServer, serverId);
-        if (ip != null) {
-            banAddress(accountId, duration, ip, serverId);
+        return outcome != Outcome.FAILED;
+    }
+
+    private Outcome banAccount(UUID accountId, Instant bannedUntil, Instant issuedAt, boolean onServer, int serverId) {
+        try {
+            final Outcome outcome = outcome(repository.updateBannedUntil(accountId, bannedUntil, issuedAt), accountId);
+            switch (outcome) {
+                case APPLIED ->
+                    log.info(
+                            "Game server {} set the ban of account {} to end at {} (online there: {}).",
+                            serverId,
+                            accountId,
+                            (bannedUntil != null) ? bannedUntil : "none, lifted",
+                            onServer ? "yes" : "no");
+                case STALE ->
+                    log.info(
+                            "Skipped the ban of account {} from game server {}: a command issued later set it.",
+                            accountId,
+                            serverId);
+                case UNKNOWN_ACCOUNT ->
+                    log.warn(
+                            "Skipped the account part of a ban from game server {}: account {} does not exist.",
+                            serverId,
+                            accountId);
+            }
+            return outcome;
+        } catch (DataAccessException e) {
+            log.warn("Could not store the ban of account {} from game server {}.", accountId, serverId, e);
+            return Outcome.FAILED;
         }
     }
 
-    private void banAccount(UUID accountId, Duration duration, boolean onServer, int serverId) {
-        try {
-            if (repository.updateBannedUntil(accountId, Instant.now().plus(duration))) {
-                log.info(
-                        "Game server {} banned account {} for {} (online there: {}).",
-                        serverId,
-                        accountId,
-                        duration,
-                        onServer ? "yes" : "no");
-            } else {
-                log.warn(
-                        "Skipped the account part of a temporary ban from game server {}: account {} does not exist.",
-                        serverId,
-                        accountId);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Could not store the temporary ban of account {} from game server {}.", accountId, serverId, e);
+    private Outcome outcome(boolean updated, UUID accountId) {
+        if (updated) {
+            return Outcome.APPLIED;
         }
+        return repository.exists(accountId) ? Outcome.STALE : Outcome.UNKNOWN_ACCOUNT;
     }
 
     /** Applies whether or not the account ban did: the game server saw the address itself. */
@@ -307,5 +337,12 @@ public class AccountService implements InitializingBean {
 
     private boolean carriedByEveryVariant(String password) {
         return servedVariants.stream().allMatch(variant -> variant.carriesPassword(password));
+    }
+
+    private enum Outcome {
+        APPLIED,
+        STALE,
+        UNKNOWN_ACCOUNT,
+        FAILED
     }
 }

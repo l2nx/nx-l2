@@ -22,8 +22,10 @@ import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage.MessageCase;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.ListingStatus;
+import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.login.command.CommandApplied;
 import app.l2nx.highfive.login.command.KickAccount;
 import app.l2nx.highfive.login.command.LinkLost;
 import app.l2nx.highfive.login.command.PasswordChangeResult;
@@ -37,6 +39,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.google.protobuf.ByteString;
+import com.google.protobuf.Timestamp;
 import io.grpc.CallOptions;
 import io.grpc.Channel;
 import io.grpc.ClientCall;
@@ -85,6 +88,29 @@ class LoginServerLinkTest {
     private static final UUID SECOND = UUID.fromString("0192f0a0-0000-7000-8000-000000000012");
     private static final UUID FAILING = UUID.fromString("0192f0a0-0000-7000-8000-000000000013");
     private static final UUID REQUEST = UUID.fromString("0192f0a0-0000-7000-8000-0000000000aa");
+    private static final Instant BANNED_UNTIL = Instant.parse("2026-12-24T18:30:00Z");
+    private static final Instant ISSUED_AT = Instant.parse("2026-12-21T10:00:00.000001Z");
+    private static final LoginCommand PERMANENT_BAN = LoginCommand.builder()
+            .commandId(UUID.fromString("0192f0a0-0000-7000-8000-0000000000c1"))
+            .accountId(FIRST)
+            .kind(LoginCommand.Kind.ACCESS_LEVEL)
+            .level(-1)
+            .issuedAt(ISSUED_AT)
+            .build();
+    private static final LoginCommand TEMPORARY_BAN = LoginCommand.builder()
+            .commandId(UUID.fromString("0192f0a0-0000-7000-8000-0000000000c2"))
+            .accountId(SECOND)
+            .kind(LoginCommand.Kind.BANNED_UNTIL)
+            .bannedUntil(BANNED_UNTIL)
+            .ip("10.0.0.7")
+            .issuedAt(ISSUED_AT)
+            .build();
+    private static final LoginCommand LIFTED_BAN = LoginCommand.builder()
+            .commandId(UUID.fromString("0192f0a0-0000-7000-8000-0000000000c3"))
+            .accountId(SECOND)
+            .kind(LoginCommand.Kind.BANNED_UNTIL)
+            .issuedAt(ISSUED_AT)
+            .build();
     private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(5);
     private static final SessionKey KEY =
             SessionKey.builder().loginOk1(1).loginOk2(2).playOk1(3).playOk2(4).build();
@@ -277,8 +303,14 @@ class LoginServerLinkTest {
                                     .setMessage("You have successfully changed your password!")
                                     .setRequestId(SECOND.toString()))
                             .build());
+            connection
+                    .responses()
+                    .send(LoginServerMessage.newBuilder()
+                            .setCommandApplied(GsLinkProto.CommandApplied.newBuilder()
+                                    .setCommandId(PERMANENT_BAN.commandId().toString()))
+                            .build());
 
-            awaitCommands(6);
+            awaitCommands(7);
             assertThat(commands).contains(new KickAccount(FIRST));
             assertThat(commands)
                     .filteredOn(command -> !(command instanceof KickAccount))
@@ -301,7 +333,8 @@ class LoginServerLinkTest {
                             PasswordChangeResult.builder()
                                     .requestId(SECOND)
                                     .message("You have successfully changed your password!")
-                                    .build());
+                                    .build(),
+                            new CommandApplied(PERMANENT_BAN.commandId()));
         }
 
         @Test
@@ -361,7 +394,8 @@ class LoginServerLinkTest {
             "PASSWORD_CHANGE_RESULT, requestId, not-a-uuid",
             "KICK_ACCOUNT, accountId, ''",
             "KICK_ACCOUNT, accountId, not-a-uuid",
-            "REPORT_CHARACTERS, accountId, not-a-uuid"
+            "REPORT_CHARACTERS, accountId, not-a-uuid",
+            "COMMAND_APPLIED, commandId, not-a-uuid"
         })
         void onNext_shouldDropTheMessageWithOneWarn_whenAnIdIsNotAUuid(MessageCase type, String field, String value)
                 throws Exception {
@@ -390,6 +424,9 @@ class LoginServerLinkTest {
         private static LoginServerMessage message(MessageCase type, String field, String value) {
             final String requestId = "requestId".equals(field) ? value : REQUEST.toString();
             final String accountId = "accountId".equals(field) ? value : FIRST.toString();
+            final String commandId = "commandId".equals(field)
+                    ? value
+                    : PERMANENT_BAN.commandId().toString();
             return switch (type) {
                 case AUTHENTICATION_RESULT ->
                     LoginServerMessage.newBuilder()
@@ -414,6 +451,11 @@ class LoginServerLinkTest {
                     LoginServerMessage.newBuilder()
                             .setReportCharacters(
                                     GsLinkProto.ReportCharacters.newBuilder().setAccountId(accountId))
+                            .build();
+                case COMMAND_APPLIED ->
+                    LoginServerMessage.newBuilder()
+                            .setCommandApplied(
+                                    GsLinkProto.CommandApplied.newBuilder().setCommandId(commandId))
                             .build();
                 default -> throw new IllegalArgumentException(type.name());
             };
@@ -531,6 +573,68 @@ class LoginServerLinkTest {
             first.responses().fail(Status.UNAVAILABLE.withDescription("The login server is shutting down."));
 
             assertThat(loginServer.nextConnection().received().next().hasRegister())
+                    .isTrue();
+        }
+    }
+
+    @Nested
+    class SendCommand {
+        @Test
+        void sendCommand_shouldSendTheCommandsIssuedWhileTheLinkIsDown_rightAfterRegister_inOrder() throws Exception {
+            link.sendCommand(PERMANENT_BAN);
+            link.sendCommand(TEMPORARY_BAN);
+            link.sendCommand(LIFTED_BAN);
+
+            link.start(GAME_PORT);
+
+            final FakeLoginServer.Connection connection = loginServer.nextConnection();
+            assertThat(connection.received().next().hasRegister()).isTrue();
+            assertThat(connection.received().next().getChangeAccessLevel())
+                    .isEqualTo(GsLinkProto.ChangeAccessLevel.newBuilder()
+                            .setCommandId(PERMANENT_BAN.commandId().toString())
+                            .setAccountId(FIRST.toString())
+                            .setLevel(-1)
+                            .setIssuedAt(Timestamp.newBuilder()
+                                    .setSeconds(ISSUED_AT.getEpochSecond())
+                                    .setNanos(ISSUED_AT.getNano()))
+                            .build());
+            assertThat(connection.received().next().getSetBannedUntil())
+                    .isEqualTo(GsLinkProto.SetBannedUntil.newBuilder()
+                            .setCommandId(TEMPORARY_BAN.commandId().toString())
+                            .setAccountId(SECOND.toString())
+                            .setBannedUntil(Timestamp.newBuilder().setSeconds(BANNED_UNTIL.getEpochSecond()))
+                            .setIp("10.0.0.7")
+                            .setIssuedAt(Timestamp.newBuilder()
+                                    .setSeconds(ISSUED_AT.getEpochSecond())
+                                    .setNanos(ISSUED_AT.getNano()))
+                            .build());
+            final GsLinkProto.SetBannedUntil lifted =
+                    connection.received().next().getSetBannedUntil();
+            assertThat(lifted.getCommandId()).isEqualTo(LIFTED_BAN.commandId().toString());
+            assertThat(lifted.hasBannedUntil()).isFalse();
+            assertThat(lifted.hasIp()).isFalse();
+        }
+
+        @Test
+        void sendCommand_shouldSendAgainAfterTheNextRegister_onlyTheCommandsNotApplied() throws Exception {
+            link.start(GAME_PORT);
+            final FakeLoginServer.Connection first = loginServer.nextConnection();
+            first.received().next();
+            link.sendCommand(PERMANENT_BAN);
+            link.sendCommand(TEMPORARY_BAN);
+            assertThat(first.received().next().hasChangeAccessLevel()).isTrue();
+            assertThat(first.received().next().hasSetBannedUntil()).isTrue();
+
+            link.commandApplied(PERMANENT_BAN.commandId());
+            first.responses().fail(Status.UNAVAILABLE.withDescription("The login server is shutting down."));
+
+            final FakeLoginServer.Connection second = loginServer.nextConnection();
+            assertThat(second.received().next().hasRegister()).isTrue();
+            assertThat(second.received().next().getSetBannedUntil().getCommandId())
+                    .isEqualTo(TEMPORARY_BAN.commandId().toString());
+            link.publishListing(Map.of(ListingAttribute.MAX_PLAYERS, 250));
+            assertThat(second.received().next().hasPublishListing())
+                    .as("the applied command is not sent again")
                     .isTrue();
         }
     }

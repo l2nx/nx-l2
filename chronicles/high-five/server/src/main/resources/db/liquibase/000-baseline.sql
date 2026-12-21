@@ -1091,9 +1091,10 @@ CREATE TABLE global_variables (
     content text NOT NULL CHECK (content <> '')
 );
 
--- Exactly one target column is set, matching affect. Accounts live in another schema: no FK.
+-- Exactly one target column is set, matching affect. Accounts live in another schema: no FK. The game server gives
+-- the id before the first insert attempt, so an attempt after a commit whose answer was lost inserts nothing.
 CREATE TABLE punishments (
-    id              bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id              uuid        PRIMARY KEY,
     affect          text        NOT NULL CHECK (affect IN ('ACCOUNT', 'CHARACTER', 'IP', 'HWID')),
     account_id      uuid,
     character_id    uuid        REFERENCES characters (id) ON DELETE CASCADE,
@@ -1112,6 +1113,23 @@ CREATE TABLE punishments (
 );
 
 CREATE INDEX punishments_character_idx ON punishments (character_id);
+
+-- Commands the login server has not confirmed yet, written in the transaction of the game record they belong to and
+-- sent in seq order after every Register. Accounts live in another schema: no FK.
+CREATE TABLE login_commands (
+    seq          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    command_id   uuid        NOT NULL UNIQUE,
+    account_id   uuid        NOT NULL,
+    kind         text        NOT NULL CHECK (kind IN ('ACCESS_LEVEL', 'BANNED_UNTIL')),
+    level        integer,
+    -- NULL on BANNED_UNTIL lifts the ban.
+    banned_until timestamptz,
+    ip           text        CHECK (ip <> ''),
+    -- Strictly increasing per game server: the login server never applies a command over a later one.
+    issued_at    timestamptz NOT NULL,
+    CHECK ((kind = 'ACCESS_LEVEL') = (level IS NOT NULL)),
+    CHECK (kind = 'BANNED_UNTIL' OR (banned_until IS NULL AND ip IS NULL))
+);
 
 CREATE TABLE petition_feedbacks (
     id               bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

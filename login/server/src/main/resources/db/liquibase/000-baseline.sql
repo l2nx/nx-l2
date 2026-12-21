@@ -12,6 +12,9 @@ CREATE TABLE accounts (
     last_active_at timestamptz,
     access_level integer NOT NULL DEFAULT 0,
     banned_until timestamptz,
+    -- The issue time of the game server command that set the column last, NULL when none did.
+    access_level_issued_at timestamptz,
+    banned_until_issued_at timestamptz,
     last_ip inet,
     last_server_id integer,
     pc_ip inet,

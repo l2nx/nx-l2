@@ -316,7 +316,9 @@ docker build -t l2nx/login-server login/boot
   Docker default of 10 seconds is not enough. The login server waits up to 15 seconds for the GS-link streams to end,
   then one `shutdown-timeout` for its clients, writes to the database every ban and access level the game servers sent
   before the stop, then one `shutdown-timeout` for its blocking tasks and the event loops as above, so give it at
-  least 90 seconds.
+  least 90 seconds. A ban or access level the login server has not confirmed stays in the game database
+  (`login_commands`) and goes out again when the game server next registers, also after a restart; a write still
+  waiting to be retried when the game server stops is logged as an error.
 
 A container has no loopback that another container can reach, so the login server's gRPC server listens on the
 container's interface (`0.0.0.0`) and, as for any address other than loopback, requires TLS: without the SSL bundle

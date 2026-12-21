@@ -5,8 +5,8 @@
 package app.l2nx.login.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -26,7 +26,6 @@ import app.l2nx.login.session.AddressBans;
 import java.io.File;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +44,7 @@ class AccountServiceTest {
     private static final UUID ACCOUNT = UUID.fromString("0192f0a0-0000-7000-8000-000000000001");
     private static final int SERVER = 1;
     private static final Duration THIRTY_MINUTES = Duration.ofMinutes(30);
+    private static final Instant ISSUED = Instant.parse("2026-12-21T10:00:00Z");
     private static final PasswordEncoder ENCODER = TestPasswordEncoders.argon2();
 
     private final AccountRepository repository = mock(AccountRepository.class);
@@ -215,94 +215,125 @@ class AccountServiceTest {
     @Nested
     class ChangeAccessLevel {
         @Test
-        void changeAccessLevel_shouldStoreTheLevel() {
-            when(repository.updateAccessLevel(ACCOUNT, -1)).thenReturn(true);
+        void changeAccessLevel_shouldStoreTheLevel_andReportItCommitted() {
+            when(repository.updateAccessLevel(ACCOUNT, -1, ISSUED)).thenReturn(true);
 
-            service.changeAccessLevel(ACCOUNT, -1, SERVER);
+            final boolean actual = service.changeAccessLevel(ACCOUNT, -1, ISSUED, SERVER);
 
-            verify(repository).updateAccessLevel(ACCOUNT, -1);
+            assertThat(actual).isTrue();
+            verify(repository).updateAccessLevel(ACCOUNT, -1, ISSUED);
         }
 
         @Test
-        void changeAccessLevel_shouldChangeNothingElse_whenTheAccountIsUnknown() {
-            service.changeAccessLevel(ACCOUNT, -1, SERVER);
+        void changeAccessLevel_shouldReportItCommitted_andChangeNothingElse_whenTheAccountIsUnknown() {
+            final boolean actual = service.changeAccessLevel(ACCOUNT, -1, ISSUED, SERVER);
 
-            verify(repository).updateAccessLevel(ACCOUNT, -1);
+            assertThat(actual).as("nothing to try again").isTrue();
+            verify(repository).updateAccessLevel(ACCOUNT, -1, ISSUED);
             verifyNoInteractions(addressBans);
         }
 
         @Test
-        void changeAccessLevel_shouldNotThrow_whenTheStoreFails() {
-            when(repository.updateAccessLevel(ACCOUNT, -1)).thenThrow(new QueryTimeoutException("statement timeout"));
+        void changeAccessLevel_shouldReportItCommitted_whenACommandIssuedLaterSetTheLevel() {
+            when(repository.exists(ACCOUNT)).thenReturn(true);
 
-            service.changeAccessLevel(ACCOUNT, -1, SERVER);
+            final boolean actual = service.changeAccessLevel(ACCOUNT, -1, ISSUED, SERVER);
 
-            verify(repository).updateAccessLevel(ACCOUNT, -1);
+            assertThat(actual).as("the game server may forget it").isTrue();
+        }
+
+        @Test
+        void changeAccessLevel_shouldReportItNotCommitted_whenTheStoreFails() {
+            when(repository.updateAccessLevel(ACCOUNT, -1, ISSUED))
+                    .thenThrow(new QueryTimeoutException("statement timeout"));
+
+            final boolean actual = service.changeAccessLevel(ACCOUNT, -1, ISSUED, SERVER);
+
+            assertThat(actual).isFalse();
         }
     }
 
     @Nested
-    class TempBan {
-        @ParameterizedTest(name = "{0} minutes")
-        @ValueSource(longs = {0, -5})
-        void tempBan_shouldBeRefused_whenTheLengthIsNotPositive(long minutes) {
-            service.tempBan(ACCOUNT, Duration.ofMinutes(minutes), "10.0.0.7", true, SERVER);
-
-            verifyNoInteractions(repository, addressBans);
-        }
-
+    class SetBannedUntil {
         @ParameterizedTest(name = "online there: {0}")
         @ValueSource(booleans = {true, false})
-        void tempBan_shouldBanTheAccount_whetherItIsOnTheServerOrNot(boolean onServer) {
-            when(repository.updateBannedUntil(eq(ACCOUNT), any())).thenReturn(true);
-            final Instant before = Instant.now();
+        void setBannedUntil_shouldStoreTheGivenTime_whetherTheAccountIsOnTheServerOrNot(boolean onServer) {
+            final Instant until = Instant.now().plus(THIRTY_MINUTES);
+            when(repository.updateBannedUntil(ACCOUNT, until, ISSUED)).thenReturn(true);
 
-            service.tempBan(ACCOUNT, THIRTY_MINUTES, null, onServer, SERVER);
+            final boolean actual = service.setBannedUntil(ACCOUNT, until, ISSUED, null, onServer, SERVER);
 
-            final ArgumentCaptor<Instant> until = ArgumentCaptor.captor();
-            verify(repository).updateBannedUntil(eq(ACCOUNT), until.capture());
-            assertThat(until.getValue()).isCloseTo(before.plus(THIRTY_MINUTES), within(5, ChronoUnit.SECONDS));
+            assertThat(actual).isTrue();
+            verify(repository).updateBannedUntil(ACCOUNT, until, ISSUED);
             verifyNoInteractions(addressBans);
         }
 
         @Test
-        void tempBan_shouldBanTheAddressForTheSameLength() {
-            when(repository.updateBannedUntil(eq(ACCOUNT), any())).thenReturn(true);
-            when(addressBans.add("10.0.0.7", THIRTY_MINUTES.toMillis())).thenReturn(true);
+        void setBannedUntil_shouldClearTheBan_whenNoTimeIsGiven() {
+            when(repository.updateBannedUntil(ACCOUNT, null, ISSUED)).thenReturn(true);
 
-            service.tempBan(ACCOUNT, THIRTY_MINUTES, "10.0.0.7", false, SERVER);
+            final boolean actual = service.setBannedUntil(ACCOUNT, null, ISSUED, "10.0.0.7", false, SERVER);
 
-            verify(addressBans).add("10.0.0.7", THIRTY_MINUTES.toMillis());
+            assertThat(actual).isTrue();
+            verify(repository).updateBannedUntil(ACCOUNT, null, ISSUED);
+            verifyNoInteractions(addressBans);
         }
 
         @Test
-        void tempBan_shouldStillBanTheAddress_whenTheAccountIsUnknown() {
-            when(repository.updateBannedUntil(eq(ACCOUNT), any())).thenReturn(false);
+        void setBannedUntil_shouldBanTheAddressUntilTheSameTime() {
+            final Instant until = Instant.now().plus(THIRTY_MINUTES);
+            when(repository.updateBannedUntil(ACCOUNT, until, ISSUED)).thenReturn(true);
 
-            service.tempBan(ACCOUNT, THIRTY_MINUTES, "10.0.0.7", false, SERVER);
+            service.setBannedUntil(ACCOUNT, until, ISSUED, "10.0.0.7", false, SERVER);
 
-            verify(addressBans).add("10.0.0.7", THIRTY_MINUTES.toMillis());
+            final ArgumentCaptor<Long> millis = ArgumentCaptor.captor();
+            verify(addressBans).add(eq("10.0.0.7"), millis.capture());
+            assertThat(millis.getValue())
+                    .isLessThanOrEqualTo(THIRTY_MINUTES.toMillis())
+                    .isGreaterThan(THIRTY_MINUTES.minusSeconds(5).toMillis());
         }
 
         @Test
-        void tempBan_shouldStillBanTheAccount_whenTheAddressIsNotAnIpAddress() {
-            when(repository.updateBannedUntil(eq(ACCOUNT), any())).thenReturn(true);
-            when(addressBans.add("localhost", THIRTY_MINUTES.toMillis())).thenReturn(false);
+        void setBannedUntil_shouldBanNoAddress_whenTheTimeHasPassed() {
+            final Instant until = Instant.now().minus(THIRTY_MINUTES);
 
-            service.tempBan(ACCOUNT, THIRTY_MINUTES, "localhost", true, SERVER);
+            service.setBannedUntil(ACCOUNT, until, ISSUED, "10.0.0.7", false, SERVER);
 
-            verify(repository).updateBannedUntil(eq(ACCOUNT), any());
-            verify(addressBans).add("localhost", THIRTY_MINUTES.toMillis());
+            verify(repository).updateBannedUntil(ACCOUNT, until, ISSUED);
+            verifyNoInteractions(addressBans);
         }
 
         @Test
-        void tempBan_shouldStillBanTheAddress_whenStoringTheAccountBanFails() {
-            when(repository.updateBannedUntil(eq(ACCOUNT), any()))
+        void setBannedUntil_shouldReportItCommitted_andBanNoAddress_whenACommandIssuedLaterSetTheBan() {
+            final Instant until = Instant.now().plus(THIRTY_MINUTES);
+            when(repository.exists(ACCOUNT)).thenReturn(true);
+
+            final boolean actual = service.setBannedUntil(ACCOUNT, until, ISSUED, "10.0.0.7", false, SERVER);
+
+            assertThat(actual).as("the game server may forget it").isTrue();
+            verifyNoInteractions(addressBans);
+        }
+
+        @Test
+        void setBannedUntil_shouldReportItCommitted_andStillBanTheAddress_whenTheAccountIsUnknown() {
+            final Instant until = Instant.now().plus(THIRTY_MINUTES);
+
+            final boolean actual = service.setBannedUntil(ACCOUNT, until, ISSUED, "10.0.0.7", false, SERVER);
+
+            assertThat(actual).isTrue();
+            verify(addressBans).add(eq("10.0.0.7"), anyLong());
+        }
+
+        @Test
+        void setBannedUntil_shouldReportItNotCommitted_andStillBanTheAddress_whenTheStoreFails() {
+            final Instant until = Instant.now().plus(THIRTY_MINUTES);
+            when(repository.updateBannedUntil(ACCOUNT, until, ISSUED))
                     .thenThrow(new QueryTimeoutException("statement timeout"));
 
-            service.tempBan(ACCOUNT, THIRTY_MINUTES, "10.0.0.7", true, SERVER);
+            final boolean actual = service.setBannedUntil(ACCOUNT, until, ISSUED, "10.0.0.7", true, SERVER);
 
-            verify(addressBans).add("10.0.0.7", THIRTY_MINUTES.toMillis());
+            assertThat(actual).isFalse();
+            verify(addressBans).add(eq("10.0.0.7"), anyLong());
         }
     }
 

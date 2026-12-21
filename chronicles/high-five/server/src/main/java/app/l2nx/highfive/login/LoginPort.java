@@ -27,15 +27,14 @@
 package app.l2nx.highfive.login;
 
 import app.l2nx.highfive.session.SessionKey;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Messages sent while the link is down are dropped; a call that awaits an answer returns {@code false} when its
- * request did not go out.
+ * Messages sent while the link is down are dropped, commands excepted; a call that awaits an answer returns
+ * {@code false} when its request did not go out.
  */
 public interface LoginPort {
     /** The answer arrives as an {@code AuthenticationResult}. */
@@ -45,13 +44,13 @@ public interface LoginPort {
 
     void accountLeft(UUID accountId);
 
-    void changeAccessLevel(UUID accountId, int level);
-
     /** @param route the client's address, then the four hops it traced */
     void reportRoute(UUID accountId, List<String> route);
 
-    /** @param ip the address banned with the account, {@code null} for the account only */
-    void requestTempBan(UUID accountId, String ip, Duration duration);
+    /** Kept until {@link #commandApplied}: sent now while the link is up and again after every Register. */
+    void sendCommand(LoginCommand command);
+
+    void commandApplied(UUID commandId);
 
     /** The answer arrives as a {@code PasswordChangeResult}. */
     boolean changePassword(

@@ -12,18 +12,27 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.scheduling.TaskScheduler;
 
 class BackgroundQueriesTest {
@@ -183,6 +192,119 @@ class BackgroundQueriesTest {
             task.getValue().run();
 
             assertThat(delivered).containsExactly("rows");
+        }
+    }
+
+    @Nested
+    class RunUntilCommitted {
+        private final Logger queriesLog = (Logger) LoggerFactory.getLogger(BackgroundQueries.class);
+        private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        private final String work = "Store of punishment " + UUID.randomUUID();
+
+        @BeforeEach
+        void captureTheLog() {
+            logs.start();
+            queriesLog.addAppender(logs);
+        }
+
+        @AfterEach
+        void releaseTheLog() {
+            queriesLog.detachAppender(logs);
+            logs.stop();
+        }
+
+        @Test
+        void runUntilCommitted_shouldWriteAgainOnTheSchedulerAfterEachPause_untilTheWriteCommits() {
+            final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+            final AtomicInteger writes = new AtomicInteger();
+
+            queries.runUntilCommitted(
+                    work,
+                    () -> {
+                        if (writes.incrementAndGet() < 3) {
+                            throw new QueryTimeoutException("database down");
+                        }
+                        return "committed";
+                    },
+                    Runnable::run,
+                    delivered::add);
+            final List<Instant> starts = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                assertThat(delivered).isEmpty();
+                final ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
+                final ArgumentCaptor<Instant> start = ArgumentCaptor.forClass(Instant.class);
+                verify(scheduler, times(i + 1)).schedule(task.capture(), start.capture());
+                starts.add(start.getValue());
+                task.getValue().run();
+            }
+
+            assertThat(delivered).containsExactly("committed");
+            assertThat(starts)
+                    .containsExactly(
+                            Instant.EPOCH.plus(Duration.ofSeconds(1)), Instant.EPOCH.plus(Duration.ofSeconds(5)));
+        }
+
+        @Test
+        void runUntilCommitted_shouldLogAnErrorAndNotWriteAgain_whenTheDatabaseRefusesTheWriteByAConstraint() {
+            final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+
+            queries.<String>runUntilCommitted(
+                    work,
+                    () -> {
+                        throw new DataIntegrityViolationException("violates foreign key constraint");
+                    },
+                    Runnable::run,
+                    delivered::add);
+
+            assertThat(delivered).isEmpty();
+            verify(scheduler, never()).schedule(any(Runnable.class), any(Instant.class));
+            assertThat(logs.list)
+                    .filteredOn(event -> event.getFormattedMessage().contains(work))
+                    .singleElement()
+                    .satisfies(event -> {
+                        assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+                        assertThat(event.getThrowableProxy().getClassName())
+                                .isEqualTo(DataIntegrityViolationException.class.getName());
+                    });
+        }
+
+        @Test
+        void destroy_shouldLogAnErrorForTheWriteAndNotWriteAgain_whenItsRetryHasNotRun() {
+            final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+            final AtomicInteger writes = new AtomicInteger();
+            queries.<String>runUntilCommitted(
+                    work,
+                    () -> {
+                        writes.incrementAndGet();
+                        throw new QueryTimeoutException("database down");
+                    },
+                    Runnable::run,
+                    delivered::add);
+            final ArgumentCaptor<Runnable> retry = ArgumentCaptor.forClass(Runnable.class);
+            verify(scheduler).schedule(retry.capture(), any(Instant.class));
+
+            queries.destroy();
+            retry.getValue().run();
+
+            assertThat(writes)
+                    .as("the retry the shutdown reported runs no write")
+                    .hasValue(1);
+            assertThat(logs.list)
+                    .filteredOn(event -> event.getFormattedMessage().contains(work))
+                    .extracting(ILoggingEvent::getLevel)
+                    .containsExactly(Level.ERROR);
+        }
+
+        @Test
+        void destroy_shouldLogNothing_whenEveryWriteCommitted() {
+            final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+            queries.runUntilCommitted(work, () -> "committed", Runnable::run, delivered::add);
+
+            queries.destroy();
+
+            assertThat(logs.list)
+                    .filteredOn(event -> event.getFormattedMessage().contains(work))
+                    .isEmpty();
         }
     }
 }

@@ -13,6 +13,7 @@ import app.l2nx.login.account.AccountRepository;
 import app.l2nx.login.account.AccountRepository.IpRule;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +61,7 @@ class AccountRepositoryTest extends RepositoryTest {
         void findAccountInfo_shouldApplyTempBan(long banEndOffset, int expected) {
             final String login = uniqueLogin();
             final UUID id = insertAccount(login, PASSWORD, 3);
-            repository.updateBannedUntil(id, NOW.plusSeconds(banEndOffset));
+            repository.updateBannedUntil(id, NOW.plusSeconds(banEndOffset), NOW);
 
             final Optional<AccountInfo> actual = repository.findAccountInfo(login, NOW);
 
@@ -120,41 +121,6 @@ class AccountRepositoryTest extends RepositoryTest {
         }
 
         @Test
-        void updateAccessLevel_shouldSetAccessLevelOfAddressedAccountOnly() {
-            final String login = uniqueLogin();
-            final String other = uniqueLogin();
-            final UUID id = insertAccount(login, PASSWORD, 0);
-            insertAccount(other, PASSWORD, 0);
-
-            final boolean actual = repository.updateAccessLevel(id, -1);
-
-            assertThat(actual).isTrue();
-            assertThat(account(login)).containsEntry("access_level", -1);
-            assertThat(account(other)).containsEntry("access_level", 0);
-        }
-
-        @Test
-        void updateBannedUntil_shouldSetBanEnd() {
-            final String login = uniqueLogin();
-            final UUID id = insertAccount(login, PASSWORD, 0);
-
-            final boolean actual = repository.updateBannedUntil(id, NOW);
-
-            assertThat(actual).isTrue();
-            assertThat(account(login)).containsEntry("banned_until", NOW);
-        }
-
-        @Test
-        void updateAccessLevel_shouldReturnFalse_whenTheAccountDoesNotExist() {
-            assertThat(repository.updateAccessLevel(UUID.randomUUID(), -1)).isFalse();
-        }
-
-        @Test
-        void updateBannedUntil_shouldReturnFalse_whenTheAccountDoesNotExist() {
-            assertThat(repository.updateBannedUntil(UUID.randomUUID(), NOW)).isFalse();
-        }
-
-        @Test
         void updateTracert_shouldSetAddressAndHops() {
             final String login = uniqueLogin();
             final UUID id = insertAccount(login, PASSWORD, 0);
@@ -167,6 +133,123 @@ class AccountRepositoryTest extends RepositoryTest {
                     .containsEntry("hop2", "10.0.0.3")
                     .containsEntry("hop3", null)
                     .containsEntry("hop4", "10.0.0.5");
+        }
+    }
+
+    @Nested
+    class UpdateAccessLevel {
+        @Test
+        void updateAccessLevel_shouldSetTheLevelOfTheAddressedAccountOnly_whenNoCommandSetItBefore() {
+            final String login = uniqueLogin();
+            final String other = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
+            insertAccount(other, PASSWORD, 0);
+
+            final boolean actual = repository.updateAccessLevel(id, -1, NOW);
+
+            assertThat(actual).isTrue();
+            assertThat(account(login)).containsEntry("access_level", -1);
+            assertThat(account(other)).containsEntry("access_level", 0);
+        }
+
+        @Test
+        void updateAccessLevel_shouldSetTheLevel_whenTheCommandWasIssuedAfterTheLastOne() {
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
+            repository.updateAccessLevel(id, -1, NOW);
+
+            final boolean actual = repository.updateAccessLevel(id, 0, NOW.plus(1, ChronoUnit.MICROS));
+
+            assertThat(actual).isTrue();
+            assertThat(account(login)).containsEntry("access_level", 0);
+        }
+
+        @ParameterizedTest(name = "issued {0} µs after the last one")
+        @ValueSource(longs = {-1, 0})
+        void updateAccessLevel_shouldKeepTheLevel_whenTheCommandWasNotIssuedAfterTheLastOne(long micros) {
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
+            repository.updateAccessLevel(id, -1, NOW);
+
+            final boolean actual = repository.updateAccessLevel(id, 0, NOW.plus(micros, ChronoUnit.MICROS));
+
+            assertThat(actual).isFalse();
+            assertThat(account(login)).containsEntry("access_level", -1);
+        }
+
+        @Test
+        void updateAccessLevel_shouldReturnFalse_whenTheAccountDoesNotExist() {
+            assertThat(repository.updateAccessLevel(UUID.randomUUID(), -1, NOW)).isFalse();
+        }
+    }
+
+    @Nested
+    class UpdateBannedUntil {
+        @Test
+        void updateBannedUntil_shouldSetTheBanEnd_whenNoCommandSetItBefore() {
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
+
+            final boolean actual = repository.updateBannedUntil(id, NOW, NOW);
+
+            assertThat(actual).isTrue();
+            assertThat(account(login)).containsEntry("banned_until", NOW);
+        }
+
+        @Test
+        void updateBannedUntil_shouldClearTheBanEnd_whenNoTimeIsGiven() {
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
+            repository.updateBannedUntil(id, NOW, NOW);
+
+            final boolean actual = repository.updateBannedUntil(id, null, NOW.plusSeconds(1));
+
+            assertThat(actual).isTrue();
+            assertThat(account(login)).containsEntry("banned_until", null);
+        }
+
+        @Test
+        void updateBannedUntil_shouldKeepTheBanEnd_whenTheCommandWasIssuedBeforeTheLastOne() {
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
+            repository.updateBannedUntil(id, NOW, NOW);
+
+            final boolean actual = repository.updateBannedUntil(id, null, NOW.minus(1, ChronoUnit.MICROS));
+
+            assertThat(actual).isFalse();
+            assertThat(account(login)).containsEntry("banned_until", NOW);
+        }
+
+        @Test
+        void updateBannedUntil_shouldApplyTheSameEndAgain_whenTheSameCommandIsRepeated() {
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
+            final Instant until = NOW.plusSeconds(3600);
+            repository.updateBannedUntil(id, until, NOW);
+
+            final boolean actual = repository.updateBannedUntil(id, until, NOW);
+
+            assertThat(actual)
+                    .as("applied, so the address ban is applied again")
+                    .isTrue();
+            assertThat(account(login)).containsEntry("banned_until", until);
+        }
+
+        @Test
+        void updateBannedUntil_shouldReturnFalse_whenTheAccountDoesNotExist() {
+            assertThat(repository.updateBannedUntil(UUID.randomUUID(), NOW, NOW))
+                    .isFalse();
+        }
+    }
+
+    @Nested
+    class Exists {
+        @Test
+        void exists_shouldTellWhetherTheAccountIsStored() {
+            final UUID id = insertAccount(uniqueLogin(), PASSWORD, 0);
+
+            assertThat(List.of(repository.exists(id), repository.exists(UUID.randomUUID())))
+                    .containsExactly(true, false);
         }
     }
 

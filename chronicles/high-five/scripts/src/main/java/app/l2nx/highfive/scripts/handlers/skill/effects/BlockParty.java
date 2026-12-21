@@ -53,7 +53,7 @@ public class BlockParty extends AbstractEffect {
     public void onStart(Creature effector, Creature effected, Skill skill) {
         PunishmentManager.getInstance()
                 .startPunishment(new PunishmentTask(
-                        0,
+                        null,
                         effected.getObjectId(),
                         PunishmentAffect.CHARACTER,
                         PunishmentType.PARTY_BAN,

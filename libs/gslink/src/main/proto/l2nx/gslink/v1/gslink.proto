@@ -3,10 +3,10 @@
 
 syntax = "proto3";
 
-// A breaking change is a new package (v2), never a revision field.
+// Until 1.0 the contract changes in place: game and login servers of one release only work together. From 1.0 a
+// breaking change is a new package (v2), never a revision field.
 package l2nx.gslink.v1;
 
-import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
 option java_package = "app.l2nx.gslink.v1";
@@ -26,7 +26,7 @@ message GameServerMessage {
     AccountLeft account_left = 4;
     ChangeAccessLevel change_access_level = 5;
     ReportRoute report_route = 6;
-    RequestTempBan request_temp_ban = 7;
+    SetBannedUntil set_banned_until = 7;
     ChangePassword change_password = 8;
     CharacterReport character_report = 9;
     PublishListing publish_listing = 10;
@@ -40,6 +40,7 @@ message LoginServerMessage {
     KickAccount kick_account = 3;
     ReportCharacters report_characters = 4;
     PasswordChangeResult password_change_result = 5;
+    CommandApplied command_applied = 6;
   }
 }
 
@@ -103,9 +104,15 @@ message AccountLeft {
   string account_id = 1;
 }
 
+// Commands with a command_id are resent after every Register until answered with CommandApplied. The login server
+// sets a field only from a command issued after the one that set it last, so a repeat or late command changes nothing.
 message ChangeAccessLevel {
   string account_id = 1;
   int32 level = 2;
+  // A UUID, echoed in the CommandApplied.
+  string command_id = 3;
+  // Required. Strictly increasing per game server, in whole microseconds.
+  google.protobuf.Timestamp issued_at = 4;
 }
 
 message ReportRoute {
@@ -115,11 +122,18 @@ message ReportRoute {
   repeated string hops = 3;
 }
 
-message RequestTempBan {
+message SetBannedUntil {
   string account_id = 1;
-  // Unset bans the account only.
+  // Banned until banned_until as well; ignored when banned_until is unset or past, or a later command set the ban.
   optional string ip = 2;
-  google.protobuf.Duration duration = 3;
+  reserved 3;
+  reserved "duration";
+  // Unset lifts the ban.
+  optional google.protobuf.Timestamp banned_until = 4;
+  // A UUID, echoed in the CommandApplied.
+  string command_id = 5;
+  // As in ChangeAccessLevel.
+  google.protobuf.Timestamp issued_at = 6;
 }
 
 message ChangePassword {
@@ -165,6 +179,11 @@ message KickAccount {
 
 message ReportCharacters {
   string account_id = 1;
+}
+
+// Sent once the command is stored, or when it can never apply: an unknown account, or a later command set the field.
+message CommandApplied {
+  string command_id = 1;
 }
 
 message PasswordChangeResult {
