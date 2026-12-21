@@ -20,7 +20,7 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -196,7 +196,7 @@ public abstract class Vehicle extends Creature {
                             setHeading(LocationUtil.calculateHeadingFrom(getX(), getY(), point.getX(), point.getY()));
                         }
 
-                        m.moveStartTime = GameTime.ticks();
+                        m.moveStartTime = ClockBridge.gameMillis();
                         move = m;
                         Movement.register(this);
 
