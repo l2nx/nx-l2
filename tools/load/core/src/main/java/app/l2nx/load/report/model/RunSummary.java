@@ -19,6 +19,7 @@ import lombok.Builder;
  * @param cpuAffinity as the start script declared it, for the services {@code environment} cannot see from here
  * @param reachedFinalState counted over the whole run, not only the measured phase
  * @param inboundFrames {@code null} when the protocol reported no frame
+ * @param serverLists {@code null} when the protocol reported no server list, and in reports written before it
  * @param serverStartedAt {@code process_start_time_seconds} of each server by Prometheus job, read before the run;
  *     {@code null} when the run read no server meters
  * @param serverWindow {@code null} when the run read no server meters or has levels, whose rows carry their own
@@ -55,6 +56,7 @@ public record RunSummary(
         double notAtFinalStateShare,
         int loggedOut,
         FrameStats inboundFrames,
+        ServerListStats serverLists,
         Map<String, Instant> serverStartedAt,
         ServerWindow serverWindow,
         ServerStats server,

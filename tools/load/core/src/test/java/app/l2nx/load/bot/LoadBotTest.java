@@ -958,6 +958,31 @@ class LoadBotTest {
     }
 
     @Nested
+    class ServerLists {
+        @Test
+        void serverListed_shouldRecord_whenTheArrivalIsMeasured() {
+            final Harness harness = new Harness().ramp(RAMP);
+            harness.start(new FakeScenario(INTERVAL, Duration.ZERO).measuredPhase(MeasuredPhase.RAMP));
+            harness.runFor(Duration.ofMillis(10));
+
+            harness.listener.serverListed(1_000, false);
+
+            assertThat(harness.latencies.serverListStats().uncounted()).isEqualTo(1);
+        }
+
+        @Test
+        void serverListed_shouldRecordNothing_whenTheArrivalRunsBeforeTheMeasuredPhase() {
+            final Harness harness = new Harness();
+            harness.start(new FakeScenario(INTERVAL, Duration.ZERO));
+            harness.runFor(Duration.ofMillis(10));
+
+            harness.listener.serverListed(1_000, true);
+
+            assertThat(harness.latencies.serverListStats()).isNull();
+        }
+    }
+
+    @Nested
     class Determinism {
         @Test
         void act_shouldSendTheSameIntents_whenSeedAndIndexAreTheSame() {

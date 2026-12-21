@@ -41,7 +41,7 @@ final class P267Session implements ClientSession {
         this.network = network;
         this.loop = loop;
         this.listener = listener;
-        login = new LoginExchange(settings.serverId(), listener, this::loggedIn);
+        login = new LoginExchange(settings.serverId(), listener, this::loggedIn, System::nanoTime);
     }
 
     /** The connect runs as a later task, so no listener call and no connect failure lands inside {@code open}. */

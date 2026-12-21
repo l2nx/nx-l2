@@ -779,6 +779,13 @@ public final class LoadBot implements LoadBotView {
         }
     }
 
+    /** Part of the arrival, so gated like its steps. */
+    private void serverListed(long nanos, boolean counted) {
+        if (timeline.countsArrival(identity.index())) {
+            latencies.recordServerList(nanos, counted);
+        }
+    }
+
     private void fail(Throwable cause) {
         if (finished) {
             return;
@@ -859,6 +866,11 @@ public final class LoadBot implements LoadBotView {
         @Override
         public void frameHandled(long nanos) {
             LoadBot.this.frameHandled(nanos);
+        }
+
+        @Override
+        public void serverListed(long nanos, boolean counted) {
+            LoadBot.this.serverListed(nanos, counted);
         }
     }
 

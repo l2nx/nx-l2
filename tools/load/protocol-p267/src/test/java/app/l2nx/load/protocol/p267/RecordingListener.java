@@ -16,6 +16,7 @@ import java.util.function.LongConsumer;
 public final class RecordingListener implements SessionListener {
     private final List<String> events = new CopyOnWriteArrayList<>();
     private final List<Throwable> failures = new CopyOnWriteArrayList<>();
+    private final List<Long> serverListNanos = new CopyOnWriteArrayList<>();
     private Consumer<String> reaction = event -> {};
     private LongConsumer timing = nanos -> {};
 
@@ -35,6 +36,10 @@ public final class RecordingListener implements SessionListener {
 
     public List<Throwable> failures() {
         return failures;
+    }
+
+    public List<Long> serverListNanos() {
+        return serverListNanos;
     }
 
     @Override
@@ -71,6 +76,12 @@ public final class RecordingListener implements SessionListener {
     @Override
     public void frameHandled(long nanos) {
         timing.accept(nanos);
+    }
+
+    @Override
+    public void serverListed(long nanos, boolean counted) {
+        serverListNanos.add(nanos);
+        record("server list " + (counted ? "counted" : "uncounted"));
     }
 
     private void record(String event) {

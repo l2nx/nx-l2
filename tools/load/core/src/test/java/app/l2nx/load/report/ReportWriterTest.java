@@ -25,6 +25,7 @@ import app.l2nx.load.report.model.ProcessStats;
 import app.l2nx.load.report.model.RunEnvironment;
 import app.l2nx.load.report.model.RunSummary;
 import app.l2nx.load.report.model.RunValidity;
+import app.l2nx.load.report.model.ServerListStats;
 import app.l2nx.load.report.model.ServerStats;
 import app.l2nx.load.report.model.ServerWindow;
 import app.l2nx.load.report.model.StepStats;
@@ -309,6 +310,24 @@ class ReportWriterTest {
                     .contains("inbound frames 12, channelRead to handling p50 0.500 ms, p99 2.000 ms,"
                             + " p99.9 3.000 ms, max 4.000 ms");
             assertThat(writer.consoleTable(summary())).doesNotContain("inbound frames");
+        }
+
+        @Test
+        void consoleTable_shouldShowTheServerLists_whenTheProtocolReportedThem() {
+            var withLists = summary().toBuilder()
+                    .serverLists(ServerListStats.builder()
+                            .lists(40)
+                            .uncounted(3)
+                            .p50Millis(1.5)
+                            .p99Millis(12.0)
+                            .maxMillis(480.0)
+                            .build())
+                    .build();
+
+            assertThat(writer.consoleTable(withLists))
+                    .contains("server lists 40, 3 without character counts, RequestServerList to ServerList"
+                            + " p50 1.500 ms, p99 12.000 ms, max 480.000 ms");
+            assertThat(writer.consoleTable(summary())).doesNotContain("server lists");
         }
 
         @Test

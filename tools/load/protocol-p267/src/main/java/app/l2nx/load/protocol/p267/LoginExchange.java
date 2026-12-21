@@ -44,6 +44,7 @@ import java.net.UnknownHostException;
 import java.security.GeneralSecurityException;
 import java.security.PublicKey;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -60,6 +61,7 @@ public final class LoginExchange extends ChannelInboundHandlerAdapter {
     private final int serverId;
     private final SessionListener listener;
     private final Consumer<GameTicket> onPlayOk;
+    private final LongSupplier clock;
     private Channel channel;
     private Phase phase = Phase.AWAIT_INIT;
     private int sessionId;
@@ -69,14 +71,17 @@ public final class LoginExchange extends ChannelInboundHandlerAdapter {
     private String account;
     private InetSocketAddress gameServer;
     private boolean detached;
+    private boolean serverListRequested;
+    private long serverListRequestedAt;
 
     /**
      * @param onPlayOk takes over once the login server let the load bot in; the login connection is closed by then
      */
-    public LoginExchange(int serverId, SessionListener listener, Consumer<GameTicket> onPlayOk) {
+    public LoginExchange(int serverId, SessionListener listener, Consumer<GameTicket> onPlayOk, LongSupplier clock) {
         this.serverId = serverId;
         this.listener = listener;
         this.onPlayOk = onPlayOk;
+        this.clock = clock;
     }
 
     public void install(Channel channel, int maxFrame) {
@@ -268,6 +273,8 @@ public final class LoginExchange extends ChannelInboundHandlerAdapter {
         if (detached) {
             return;
         }
+        serverListRequested = true;
+        serverListRequestedAt = clock.getAsLong();
         write(RequestServerList.builder().loginOk1(loginOk1).loginOk2(loginOk2).build()::encode);
     }
 
@@ -288,6 +295,14 @@ public final class LoginExchange extends ChannelInboundHandlerAdapter {
             return;
         }
         phase = Phase.SERVER_LIST;
+        // Without LoginOk the list answers the login itself: there is no RequestServerList to measure from.
+        if (serverListRequested) {
+            final boolean counted = serverList.characters().stream().anyMatch(entry -> entry.serverId() == serverId);
+            listener.serverListed(clock.getAsLong() - serverListRequestedAt, counted);
+            if (detached) {
+                return;
+            }
+        }
         listener.stateChanged(LoadBotState.SERVER_LIST);
     }
 

@@ -129,6 +129,7 @@ class P267ProtocolTest {
                             "state LOGIN_CONNECT",
                             "state LOGIN_AUTH",
                             "ack LOGIN",
+                            "server list uncounted",
                             "state SERVER_LIST",
                             "ack SELECT_SERVER",
                             "state GAME_CONNECT");
@@ -155,6 +156,7 @@ class P267ProtocolTest {
                             "state LOGIN_CONNECT",
                             "state LOGIN_AUTH",
                             "ack LOGIN",
+                            "server list uncounted",
                             "state SERVER_LIST",
                             "reject SELECT_SERVER",
                             "state STOPPED");

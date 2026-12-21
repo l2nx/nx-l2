@@ -22,6 +22,7 @@ import app.l2nx.protocol.login.c621.serverpackets.LoginOk;
 import app.l2nx.protocol.login.c621.serverpackets.LoginServerPacket;
 import app.l2nx.protocol.login.c621.serverpackets.PlayFail;
 import app.l2nx.protocol.login.c621.serverpackets.PlayOk;
+import app.l2nx.protocol.login.c621.serverpackets.ServerList;
 import app.l2nx.protocol.login.c621.serverpackets.reason.AccountKickedReason;
 import app.l2nx.protocol.login.c621.serverpackets.reason.LoginFailReason;
 import app.l2nx.protocol.login.c621.serverpackets.reason.PlayFailReason;
@@ -32,6 +33,7 @@ import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -49,7 +51,9 @@ class LoginExchangeTest {
 
     private final RecordingListener listener = new RecordingListener();
     private final List<GameTicket> tickets = new ArrayList<>();
-    private final LoginExchange exchange = new LoginExchange(LoginServerSide.SERVER_ID, listener, tickets::add);
+    private final AtomicLong clock = new AtomicLong(1_000);
+    private final LoginExchange exchange =
+            new LoginExchange(LoginServerSide.SERVER_ID, listener, tickets::add, clock::get);
     private final EmbeddedChannel client = connect();
     private final EmbeddedChannel server = new EmbeddedChannel();
 
@@ -197,12 +201,29 @@ class LoginExchangeTest {
     @Nested
     class ServerListing {
         @Test
-        void serverList_shouldReportServerList_whenTheServerIsListed() {
+        void serverList_shouldReportTheTimeSinceTheRequest_thenServerList_whenItCountsTheServer() {
             requestServerList();
+            clock.addAndGet(3_000_000);
 
-            deliver(LoginServerSide.serverList(1, LoginServerSide.SERVER_ID));
+            deliver(LoginServerSide.serverList(1, LoginServerSide.SERVER_ID).toBuilder()
+                    .characters(List.of(characters(1), characters(LoginServerSide.SERVER_ID)))
+                    .build());
 
-            assertThat(listener.events()).endsWith("ack LOGIN", "state SERVER_LIST");
+            assertThat(listener.events()).endsWith("ack LOGIN", "server list counted", "state SERVER_LIST");
+            assertThat(listener.serverListNanos()).containsExactly(3_000_000L);
+        }
+
+        @Test
+        void serverList_shouldReportItUncounted_whenItCountsOnlyOtherServers() {
+            requestServerList();
+            clock.addAndGet(500);
+
+            deliver(LoginServerSide.serverList(1, LoginServerSide.SERVER_ID).toBuilder()
+                    .characters(List.of(characters(1)))
+                    .build());
+
+            assertThat(listener.events()).endsWith("ack LOGIN", "server list uncounted", "state SERVER_LIST");
+            assertThat(listener.serverListNanos()).containsExactly(500L);
         }
 
         @Test
@@ -212,6 +233,15 @@ class LoginExchangeTest {
             deliver(LoginServerSide.serverList(1, 3));
 
             assertFailedWith(IllegalStateException.class, "Game server 2 is not in the server list [1, 3]");
+            assertThat(listener.events()).noneMatch(event -> event.startsWith("server list"));
+        }
+
+        private static ServerList.Characters characters(int serverId) {
+            return ServerList.Characters.builder()
+                    .serverId(serverId)
+                    .count(0)
+                    .pendingDeletion(new int[0])
+                    .build();
         }
     }
 

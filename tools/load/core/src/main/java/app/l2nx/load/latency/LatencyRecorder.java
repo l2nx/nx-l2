@@ -8,6 +8,7 @@ import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.report.model.FrameStats;
 import app.l2nx.load.report.model.IntentStats;
+import app.l2nx.load.report.model.ServerListStats;
 import app.l2nx.load.report.model.StepStats;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -32,6 +33,9 @@ public final class LatencyRecorder {
     private final Map<LoadBotState, LongAdder> stepTimeouts = counters(LoadBotState.class);
     private final Recorder frames = new Recorder(SIGNIFICANT_DIGITS);
     private final Histogram frameTotal = new Histogram(SIGNIFICANT_DIGITS);
+    private final Recorder serverLists = new Recorder(SIGNIFICANT_DIGITS);
+    private final Histogram serverListTotal = new Histogram(SIGNIFICANT_DIGITS);
+    private final LongAdder uncountedServerLists = new LongAdder();
 
     public LatencyRecorder() {
         for (IntentKind kind : IntentKind.values()) {
@@ -91,6 +95,13 @@ public final class LatencyRecorder {
 
     public void recordFrame(long nanos) {
         frames.recordValue(Math.max(0, nanos));
+    }
+
+    public void recordServerList(long nanos, boolean counted) {
+        serverLists.recordValue(nanos);
+        if (!counted) {
+            uncountedServerLists.increment();
+        }
     }
 
     public Histogram histogram(IntentKind kind) {
@@ -179,6 +190,21 @@ public final class LatencyRecorder {
                 .p50Millis(percentileMillis(histogram, 50.0))
                 .p99Millis(percentileMillis(histogram, 99.0))
                 .p999Millis(percentileMillis(histogram, 99.9))
+                .maxMillis(histogram.getMaxValue() / NANOS_PER_MILLI)
+                .build();
+    }
+
+    /** @return {@code null} when the protocol reported no server list, such as the in-memory one */
+    public ServerListStats serverListStats() {
+        final Histogram histogram = accumulate(serverListTotal, serverLists);
+        if (histogram.getTotalCount() == 0) {
+            return null;
+        }
+        return ServerListStats.builder()
+                .lists(histogram.getTotalCount())
+                .uncounted(uncountedServerLists.sum())
+                .p50Millis(percentileMillis(histogram, 50.0))
+                .p99Millis(percentileMillis(histogram, 99.0))
                 .maxMillis(histogram.getMaxValue() / NANOS_PER_MILLI)
                 .build();
     }

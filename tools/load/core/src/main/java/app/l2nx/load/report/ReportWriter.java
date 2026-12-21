@@ -13,6 +13,7 @@ import app.l2nx.load.report.model.FrameStats;
 import app.l2nx.load.report.model.LevelStats;
 import app.l2nx.load.report.model.RunEnvironment;
 import app.l2nx.load.report.model.RunSummary;
+import app.l2nx.load.report.model.ServerListStats;
 import app.l2nx.load.report.model.ServerStats;
 import app.l2nx.load.report.model.ServerWindow;
 import app.l2nx.load.report.model.StepStats;
@@ -174,6 +175,7 @@ public final class ReportWriter {
                 summary.reachedFinalState(),
                 summary.notAtFinalStateShare() * 100);
         appendInboundFrames(out, summary.inboundFrames());
+        appendServerLists(out, summary.serverLists());
         out.append('\n');
         line(
                 out,
@@ -265,6 +267,20 @@ public final class ReportWriter {
                     frames.p99Millis(),
                     frames.p999Millis(),
                     frames.maxMillis());
+        }
+    }
+
+    private static void appendServerLists(StringBuilder out, ServerListStats lists) {
+        if (lists != null) {
+            line(
+                    out,
+                    "server lists %d, %d without character counts, RequestServerList to ServerList p50 %.3f ms,"
+                            + " p99 %.3f ms, max %.3f ms",
+                    lists.lists(),
+                    lists.uncounted(),
+                    lists.p50Millis(),
+                    lists.p99Millis(),
+                    lists.maxMillis());
         }
     }
 

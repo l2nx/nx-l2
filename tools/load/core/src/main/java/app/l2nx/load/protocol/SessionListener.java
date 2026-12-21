@@ -31,4 +31,10 @@ public interface SessionListener {
 
     /** One inbound frame was handled, {@code nanos} after {@code channelRead} of the bytes that carried it. */
     default void frameHandled(long nanos) {}
+
+    /**
+     * The server list arrived {@code nanos} after {@code RequestServerList} went out; {@code counted} when it carried
+     * a character count for the load bot's game server.
+     */
+    default void serverListed(long nanos, boolean counted) {}
 }

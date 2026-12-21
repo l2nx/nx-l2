@@ -311,6 +311,7 @@ public final class LoadRun {
                 .loggedOut(
                         (int) loadBots.stream().filter(LoadBot::logoutConfirmed).count())
                 .inboundFrames(latencies.frameStats())
+                .serverLists(latencies.serverListStats())
                 .serverStartedAt(serverStartedAt)
                 .serverWindow(serverWindow)
                 .server(server)

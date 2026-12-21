@@ -11,6 +11,7 @@ import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.report.model.FrameStats;
 import app.l2nx.load.report.model.IntentStats;
+import app.l2nx.load.report.model.ServerListStats;
 import app.l2nx.load.report.model.StepStats;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Nested;
@@ -35,6 +36,29 @@ class LatencyRecorderTest {
             final FrameStats actual = recorder.frameStats();
 
             assertThat(actual.frames()).isEqualTo(100);
+            assertThat(actual.p50Millis()).isCloseTo(50.0, within(0.1));
+            assertThat(actual.p99Millis()).isCloseTo(99.0, within(0.1));
+            assertThat(actual.maxMillis()).isCloseTo(100.0, within(0.1));
+        }
+    }
+
+    @Nested
+    class ServerLists {
+        @Test
+        void serverListStats_shouldBeNull_whenNoServerListArrived() {
+            assertThat(recorder.serverListStats()).isNull();
+        }
+
+        @Test
+        void serverListStats_shouldReportMillisecondsAndTheListsWithoutCounts() {
+            for (int millis = 1; millis <= 100; millis++) {
+                recorder.recordServerList(TimeUnit.MILLISECONDS.toNanos(millis), millis % 10 != 0);
+            }
+
+            final ServerListStats actual = recorder.serverListStats();
+
+            assertThat(actual.lists()).isEqualTo(100);
+            assertThat(actual.uncounted()).isEqualTo(10);
             assertThat(actual.p50Millis()).isCloseTo(50.0, within(0.1));
             assertThat(actual.p99Millis()).isCloseTo(99.0, within(0.1));
             assertThat(actual.maxMillis()).isCloseTo(100.0, within(0.1));
