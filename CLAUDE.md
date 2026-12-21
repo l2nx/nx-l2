@@ -35,14 +35,15 @@ recorded in the spec with its reason, not a silent choice.
 
 **Every bug found and not fixed in the current change is filed at once**, so it is not lost in a report: a GitHub
 issue in `l2nx/nx-l2` with issue type **Bug** (the org type, not a label), added to Project "L2NX" with status
-Backlog, plus its line in [docs/TODO.md](docs/TODO.md). This includes pre-existing Mobius bugs noticed in passing
+Backlog. This includes pre-existing Mobius bugs noticed in passing
 and review findings left out of scope. The issue holds the failure scenario with file and line. A flaky test is not
 filed: it is fixed at once, in the session that met it.
 
 ## Pointers
 
 - Design, module layout, stack, stages: [docs/specs/001-project-design.md](docs/specs/001-project-design.md).
-- Specs index: [docs/CLAUDE.md](docs/CLAUDE.md); deferred work: [docs/TODO.md](docs/TODO.md).
+- Specs index: [docs/CLAUDE.md](docs/CLAUDE.md); deferred work: [docs/TODO.md](docs/TODO.md), generated from the open
+  issues by `.github/scripts/todo.sh`, never edited by hand.
 - Developer runbooks (metrics queries, baselines, the Compose `load` stack): `docs/runbooks/`.
 - Database (schema per server, Liquibase baseline edited in place before 1.0, UUIDv7 keys): [docs/specs/006-database.md](docs/specs/006-database.md).
 - Import mapping from Mobius: [docs/provenance.md](docs/provenance.md).

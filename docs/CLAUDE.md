@@ -1,7 +1,7 @@
 # Specs index
 
 Feature specs live in `docs/specs/NNN-<feature>.md`. Any spec change updates this table in the same pass.
-Deferred work: a GitHub issue holds the details, [TODO.md](TODO.md) lists it in one line with the issue link.
+Deferred work: a GitHub issue holds the details, [TODO.md](TODO.md) is the generated list of open issues.
 Finished one-time specs are kept in [archive/](archive/).
 
 | #   | Feature             | Date       | File                                                           |
