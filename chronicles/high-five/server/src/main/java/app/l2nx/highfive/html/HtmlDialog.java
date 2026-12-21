@@ -22,6 +22,7 @@ package app.l2nx.highfive.html;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
+import java.util.regex.Matcher;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -123,7 +124,7 @@ public final class HtmlDialog {
     /** A {@code null} value renders as empty text. */
     public void replace(String pattern, String value) {
         final String text = value == null ? "" : value;
-        html = html.replaceAll(pattern, text.replaceAll("\\$", "\\\\\\$"));
+        html = html.replaceAll(pattern, Matcher.quoteReplacement(text));
     }
 
     public void replace(String pattern, CharSequence value) {

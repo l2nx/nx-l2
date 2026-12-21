@@ -38,6 +38,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.util.HtmlUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.Instant;
@@ -349,7 +350,7 @@ public class PetitionManager {
         html.replace("%type%", currPetition.getTypeAsString());
         html.replace("%petitioner%", currPetition.getPetitioner().getName());
         html.replace("%online%", currPetition.getPetitioner().isOnline() ? "00FF00" : "999999");
-        html.replace("%text%", currPetition.getContent());
+        html.replace("%text%", HtmlUtil.playerText(currPetition.getContent()));
         player.showHtml(html);
     }
 

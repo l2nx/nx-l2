@@ -304,6 +304,16 @@ public class HtmlUtil {
     }
 
     /**
+     * Makes a text a player wrote safe to put into a page: the page's actions are read from its finished html, so a raw
+     * text could add one of its own. No tag and no quoted attribute can start in the result.
+     */
+    public static String playerText(String text) {
+        return (text == null)
+                ? null
+                : text.replace("<", "&lt;").replace(">", "&gt;").replace('"', '\'');
+    }
+
+    /**
      * Caches HTML bypass actions found in the provided HTML content, allowing specific player actions to be executed when the associated bypass links are clicked.
      * @param player the player for whom the bypass actions are being cached
      * @param scope the HTML action scope, which defines the lifetime and context of the cached actions
@@ -334,12 +344,18 @@ public class HtmlUtil {
                 bypass = bypass.substring(0, firstParameterStart + 1);
             }
 
+            bypassStart = htmlLower.indexOf("=\"bypass ", bypassEnd);
+            // An action that is all input would admit every command.
+            if (bypass.isEmpty() || (bypass.charAt(0) == HtmlDialog.VAR_PARAM_START_CHAR)) {
+                log.warn("Html bypass without a command is refused");
+                continue;
+            }
+
             if (DevelopmentConfig.HTML_ACTION_CACHE_DEBUG) {
                 log.info("Cached html bypass({}): '{}'", scope, bypass);
             }
 
             player.addHtmlAction(scope, bypass);
-            bypassStart = htmlLower.indexOf("=\"bypass ", bypassEnd);
         }
     }
 

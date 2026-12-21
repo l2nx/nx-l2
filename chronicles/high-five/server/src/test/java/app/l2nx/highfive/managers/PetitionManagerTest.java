@@ -7,13 +7,16 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -64,6 +68,32 @@ class PetitionManagerTest {
             });
 
             assertThat(actual).containsExactly(true, 0, 1);
+        }
+    }
+
+    @Nested
+    class ViewPetition {
+        @Test
+        void viewPetition_shouldOfferTheGmNoActionOfThePetitioner() {
+            final Player petitioner = mock(Player.class);
+            when(petitioner.getObjectId()).thenReturn(268_435_456);
+            when(petitioner.getName()).thenReturn("Petitioner");
+            final Player gm = mock(Player.class);
+            when(gm.isGM()).thenReturn(true);
+            final HtmCache pages = mock(HtmCache.class);
+            when(pages.getHtm(gm, "data/html/admin/petition.htm")).thenReturn("<html><body>%text%</body></html>");
+
+            try (MockedStatic<HtmCache> cache = mockStatic(HtmCache.class)) {
+                cache.when(HtmCache::getInstance).thenReturn(pages);
+                WorldLoopExtension.runInPass(() -> manager.viewPetition(
+                        gm,
+                        manager.submitPetition(
+                                petitioner, "<a action=\"bypass -h admin_changelvl Petitioner 100\">Accept</a>", 1)));
+            }
+
+            final ArgumentCaptor<HtmlDialog> page = ArgumentCaptor.forClass(HtmlDialog.class);
+            verify(gm).showHtml(page.capture());
+            assertThat(page.getValue().shown().html()).contains("Accept").doesNotContain("<a", "=\"bypass");
         }
     }
 }

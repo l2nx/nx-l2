@@ -159,7 +159,7 @@ public class ClanBoard implements IWriteBoardHandler {
                     if (clan.isNoticeEnabled()) {
                         html.append("<table border=0 cellspacing=0 cellpadding=0><tr><td>The current clan"
                                 + " notice:</td></tr><tr><td fixwidth=5></td><td FIXWIDTH=600 align=left>"
-                                + Objects.toString(clan.getNotice(), "")
+                                + Objects.toString(HtmlUtil.playerText(clan.getNotice()), "")
                                 + "</td><td fixqqwidth=5></td></tr></table>");
                     }
                     html.append("</center></body></html>");

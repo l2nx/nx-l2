@@ -2625,17 +2625,21 @@ public class Player extends Playable {
         return quests;
     }
 
-    public void processScriptEvent(String scriptName, String event) {
+    /**
+     * @param origin the NPC whose page offered the event; {@code null} for a page of no NPC, whose event goes to the NPC
+     *     the player last turned to
+     */
+    public void processScriptEvent(String scriptName, String event, Npc origin) {
         WorldPartition.assertOwner();
         final Quest quest = ScriptManager.getInstance().getScript(scriptName);
         if ((quest == null) || (event == null) || event.isEmpty()) {
             return;
         }
 
-        final Npc target = lastFolkNPC;
+        final Npc target = (origin != null) ? origin : lastFolkNPC;
         if ((target != null) && isInsideRadius2D(target, Npc.INTERACTION_DISTANCE)) {
             quest.notifyEvent(event, target, this);
-        } else if (lastQuestNpcObject > 0) {
+        } else if ((origin == null) && (lastQuestNpcObject > 0)) {
             final WorldObject object = World.findObject(getLastQuestNpcObject());
             if ((object != null) && object.isNpc() && isInsideRadius2D(object, Npc.INTERACTION_DISTANCE)) {
                 final Npc npc = object.asNpc();

@@ -63,9 +63,22 @@ The server keeps the actions of every page it sends, per window, and runs a bypa
 like any other: its two packets look only at the tutorial's own actions (`Player.isTutorialAction`), so an NPC action
 cannot lose its range check by coming through them.
 
-*Before:* the tutorial packets passed any text to the scripts, so a client could call any event that listens to them.
+The event runs with the NPC whose page offered it (`Player.processScriptEvent`), not with the one the player clicked
+last. Only a page of no NPC (an item, the board) falls back to the last one clicked.
 
-### 3.5 An event that gives value checks what its page checked
+*Before:* the tutorial packets passed any text to the scripts, so a client could call any event that listens to them. An
+event got the last clicked NPC, so an action of one NPC's page could kill or remove another.
+
+### 3.5 A text a player wrote stays text
+
+The offered actions are read from the finished page, so whatever stands in it counts, a player's text included. Such a
+text goes through `HtmlUtil.playerText`, after which no tag and no quoted attribute can start in it. As a second line, an
+action without a command (all input) is never offered: its empty prefix would match every command.
+
+*Before:* a clan notice could add an action to the community board page of every member, and a petition to the page of
+the game master who read it.
+
+### 3.6 An event that gives value checks what its page checked
 
 An offered action stays valid until its window shows another page. A player can meet the conditions, open the page, get
 rid of the items and click; or click twice when the event answers in the other window (`.htm` opens the quest window,
@@ -91,3 +104,5 @@ tying a purchase to the list that was shown.
 - **One request slot per kind.** Lets several windows open at once, which the client does not show.
 - **A one-time token in every action.** Stops a repeated click but not a click after the conditions are gone, which is
   the larger half, and every page and script would have to carry it.
+- **Reading the actions with an HTML parser, so that only a real tag offers one.** It must agree with the client's parser
+  on every malformed page, and a player's text could still hold a whole tag. Keeping markup out of the text needs neither.

@@ -73,7 +73,8 @@ public class ScriptLink implements IBypassHandler {
             } else {
                 player.processScriptEvent(
                         scriptName.substring(0, scriptNameEnd),
-                        scriptName.substring(scriptNameEnd).trim());
+                        scriptName.substring(scriptNameEnd).trim(),
+                        (target == null) ? null : target.asNpc());
             }
         }
 

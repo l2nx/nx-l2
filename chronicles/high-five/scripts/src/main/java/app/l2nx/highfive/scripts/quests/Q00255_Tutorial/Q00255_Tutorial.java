@@ -201,7 +201,7 @@ public class Q00255_Tutorial extends Quest {
     private void enableTutorialEvent(QuestState qs, int eventStatus) {
         final Player player = qs.getPlayer();
         if (((eventStatus & (1048576 | 2097152)) != 0)) {
-            if (player.getLevel() < 6) {
+            if ((player.getLevel() < 6) && !player.hasListener(EventType.ON_PLAYER_ITEM_PICKUP)) {
                 player.addListener(new ConsumerEventListener(
                         player,
                         EventType.ON_PLAYER_ITEM_PICKUP,
@@ -233,7 +233,7 @@ public class Q00255_Tutorial extends Quest {
         }
 
         if ((eventStatus & 256) != 0) {
-            if (player.getLevel() < 6) {
+            if ((player.getLevel() < 6) && !player.hasListener(EventType.ON_CREATURE_ATTACKED)) {
                 player.addListener(new ConsumerEventListener(
                         player,
                         EventType.ON_CREATURE_ATTACKED,
