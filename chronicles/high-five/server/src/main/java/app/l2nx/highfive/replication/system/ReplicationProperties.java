@@ -5,15 +5,15 @@
 package app.l2nx.highfive.replication.system;
 
 import app.l2nx.engine.core.loop.Durations;
-import app.l2nx.highfive.replication.ReplicationIntervals;
+import app.l2nx.highfive.replication.Receivers;
 import java.time.Duration;
 import lombok.Builder;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * @param interval shortest time between two sends of one creature's state
- * @param appearanceInterval the same for its appearance, the largest packet
+ * @param interval shortest time between two sends of what one creature shows to a few: HP, own state, effect icons
+ * @param appearanceInterval the same for what every viewer sees, the largest packet
  * @param passBudget sends of one pass may take this long together; the rest waits for the next pass
  */
 @Builder(toBuilder = true)
@@ -28,10 +28,10 @@ public record ReplicationProperties(
         Durations.requireWholeMillis("l2nx.replication.pass-budget", passBudget);
     }
 
-    public ReplicationIntervals intervals() {
-        return ReplicationIntervals.builder()
-                .state(interval)
-                .appearance(appearanceInterval)
-                .build();
+    Duration interval(Receivers receivers) {
+        return switch (receivers) {
+            case FEW -> interval;
+            case VIEWERS -> appearanceInterval;
+        };
     }
 }

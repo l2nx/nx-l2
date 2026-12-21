@@ -53,6 +53,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.replication.Receivers;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
@@ -76,6 +78,8 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     // Null until the first viewer: most items never lie on the ground.
     private ReferenceLinkedOpenHashSet<Player> viewers;
+    // By receivers; null until the first change.
+    private ChangedState[] changedState;
 
     private HashMap<String, Object> scripts;
 
@@ -147,6 +151,14 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     void removeViewer(Player viewer) {
         viewers.remove(viewer);
+    }
+
+    public ChangedState changedState(Receivers receivers) {
+        WorldPartition.assertOwner();
+        if (changedState == null) {
+            changedState = new ChangedState[] {new ChangedState(), new ChangedState()};
+        }
+        return changedState[receivers.ordinal()];
     }
 
     /**

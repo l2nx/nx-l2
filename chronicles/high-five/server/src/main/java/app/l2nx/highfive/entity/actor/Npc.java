@@ -509,19 +509,6 @@ public class Npc extends Creature {
     }
 
     @Override
-    protected void sendAppearance() {
-        forEachViewer(player -> {
-            if (fakePlayer) {
-                player.sendPacket(new FakePlayerInfo(this));
-            } else if (getRunSpeed() == 0) {
-                player.sendPacket(new ServerObjectInfo(this, player));
-            } else {
-                player.sendPacket(new AbstractNpcInfo.NpcInfo(this, player));
-            }
-        });
-    }
-
-    @Override
     public boolean isAutoAttackable(Creature attacker) {
         WorldPartition.assertOwner();
         return autoAttackable;

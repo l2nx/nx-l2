@@ -22,6 +22,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -85,7 +86,8 @@ public class EffectListBenchmark {
                         .passBudget(Duration.ofMillis(10))
                         .build(),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
-                System::nanoTime));
+                System::nanoTime,
+                new P267StatePackets()));
         final SplittableRandom random = new SplittableRandom(42L);
         clockBinding = FixedClockBinding.bind(clock, () -> random);
 

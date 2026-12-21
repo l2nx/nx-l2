@@ -93,7 +93,7 @@ import java.util.Set;
 @SingleWriter
 public abstract class Summon extends Playable {
     private static final int SUMMONED = 0;
-    private static final int UPDATED = 1;
+    public static final int UPDATED = 1;
 
     private Player owner;
 
@@ -242,11 +242,6 @@ public abstract class Summon extends Playable {
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
         updateAndBroadcastStatus();
-    }
-
-    @Override
-    protected void sendAppearance() {
-        broadcastNpcInfo(UPDATED);
     }
 
     public boolean isMountable() {
@@ -432,12 +427,6 @@ public abstract class Summon extends Playable {
         Replication.markChanged(this, StateChange.STATUS);
         // The PetInfo packet of the status wipes the list of effect icons.
         Replication.markChanged(this, StateChange.EFFECTS);
-    }
-
-    @Override
-    protected void sendStatus() {
-        super.sendStatus();
-        sendToOwner(UPDATED);
     }
 
     public void deleteMe(Player owner) {
@@ -835,7 +824,8 @@ public abstract class Summon extends Playable {
         updateEffectIcons();
     }
 
-    private void sendToOwner(int animation) {
+    public void sendToOwner(int animation) {
+        WorldPartition.assertOwner();
         if (!isSpawned()) {
             return;
         }

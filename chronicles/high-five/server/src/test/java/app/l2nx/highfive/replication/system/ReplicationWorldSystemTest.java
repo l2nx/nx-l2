@@ -5,7 +5,6 @@
 package app.l2nx.highfive.replication.system;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -15,10 +14,13 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.replication.Receivers;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.StateSender;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -44,18 +46,18 @@ class ReplicationWorldSystemTest {
         @Test
         void install_shouldBindTheBridgeToAPhaseWithTheConfiguredInterval(Loop world) {
             final Creature creature = mock(Creature.class);
-            final ChangedState state = new ChangedState();
-            when(creature.changedState()).thenReturn(state);
+            final StateSender sender = mock(StateSender.class);
+            when(creature.changedState(Receivers.FEW)).thenReturn(new ChangedState());
             WorldLoopExtension.runInPass(
-                    () -> new ReplicationWorldSystem(PROPERTIES, new SimpleMeterRegistry()).install(world));
+                    () -> new ReplicationWorldSystem(PROPERTIES, new SimpleMeterRegistry(), sender).install(world));
 
             WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.STATUS));
             WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.STATUS));
             WorldLoopExtension.passAfter(INTERVAL.minusMillis(1));
-            verify(creature).sendState(any());
+            verify(sender).send(creature, Set.of(StateChange.STATUS));
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
-            verify(creature, times(2)).sendState(any());
+            verify(sender, times(2)).send(creature, Set.of(StateChange.STATUS));
         }
     }
 

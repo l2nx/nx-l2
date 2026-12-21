@@ -14,6 +14,7 @@ import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -196,7 +197,8 @@ public final class WorldLoopExtension
                         .passBudget(Duration.ofMillis(10))
                         .build(),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
-                () -> 0);
+                () -> 0,
+                new P267StatePackets());
         final Previous previous = Previous.builder()
                 .world(Optional.ofNullable(current))
                 .loop(Optional.ofNullable(WorldPartition.swap(world.loop())))

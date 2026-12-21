@@ -10,34 +10,50 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.ReplicationIntervals;
+import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.replication.Receivers;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.StateSender;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @SingleWriter
+@Slf4j
 public final class StateReplication {
     private static final long NO_WAKE_UP = Long.MAX_VALUE;
-    private static final long NOTHING_SENT = -1;
 
-    // Compared by identity, since an id can change; linked, so the order of a pass does not depend on it.
-    private final ReferenceLinkedOpenHashSet<Creature> waiting = new ReferenceLinkedOpenHashSet<>();
-    private final ReplicationIntervals intervals;
+    // In the order they are served.
+    private final List<Lane> lanes;
     private final long budgetNanos;
     private final ReplicationMetrics metrics;
     private final LongSupplier nanoClock;
+    private final StateSender sender;
     private long wakeUpAt = NO_WAKE_UP;
 
+    @RequiredArgsConstructor
+    private static final class Lane {
+        private final Receivers receivers;
+        private final Duration interval;
+        private final ReferenceLinkedOpenHashSet<Creature> waiting = new ReferenceLinkedOpenHashSet<>();
+    }
+
     /** @param nanoClock measures the budget of a pass */
-    public StateReplication(ReplicationProperties properties, ReplicationMetrics metrics, LongSupplier nanoClock) {
-        this.metrics = metrics;
-        intervals = properties.intervals();
+    public StateReplication(
+            ReplicationProperties properties, ReplicationMetrics metrics, LongSupplier nanoClock, StateSender sender) {
+        lanes = Arrays.stream(Receivers.values())
+                .map(receivers -> new Lane(receivers, properties.interval(receivers)))
+                .toList();
         budgetNanos = properties.passBudget().toNanos();
+        this.metrics = metrics;
         this.nanoClock = nanoClock;
+        this.sender = sender;
     }
 
     public void install(Loop world) {
@@ -47,78 +63,93 @@ public final class StateReplication {
 
     public void mark(Creature creature, StateChange change) {
         WorldPartition.assertOwner();
-        creature.changedState().add(change, WorldPartition.loop().gameNow());
-        waiting.add(creature);
+        creature.changedState(change.receivers())
+                .add(change, WorldPartition.loop().gameNow());
+        lane(change).waiting.add(creature);
     }
 
     public void sendStatus(Creature creature) {
         WorldPartition.assertOwner();
-        if (!creature.changedState()
-                .take(StateChange.STATUS, WorldPartition.loop().gameNow())) {
+        // A door shows its HP to every viewer.
+        final StateChange status = creature.isDoor() ? StateChange.APPEARANCE : StateChange.STATUS;
+        final ChangedState state = creature.changedState(status.receivers());
+        if (!state.take(status, WorldPartition.loop().gameNow())) {
             return;
         }
-        stopWaitingIfSent(creature);
-        send(creature, Set.of(StateChange.STATUS));
+        if (state.isEmpty()) {
+            lane(status).waiting.remove(creature);
+        }
+        send(creature, Set.of(status));
+    }
+
+    private Lane lane(StateChange change) {
+        return lanes.get(change.receivers().ordinal());
     }
 
     private void run(Loop world, long now) {
         if (now >= wakeUpAt) {
             wakeUpAt = NO_WAKE_UP;
         }
-        if (waiting.isEmpty()) {
-            return;
-        }
-
         final long start = nanoClock.getAsLong();
         long next = NO_WAKE_UP;
-        long longestWait = NOTHING_SENT;
-        // A send may mark this creature or another one again.
-        try (ScratchBuffers.Snapshot<Creature> walk = ScratchBuffers.snapshot(waiting)) {
-            for (int i = 0; i < walk.size(); i++) {
-                final Creature creature = walk.get(i);
-                if (creature.changedState().dueAt(intervals) <= now) {
-                    if (nanoClock.getAsLong() - start >= budgetNanos) {
-                        next = now + 1;
-                        break;
-                    }
-                    final Set<StateChange> due = creature.changedState().takeDue(now, intervals);
-                    longestWait =
-                            Math.max(longestWait, now - creature.changedState().waitingSince(due));
-                    // Behind the others, so a creature that changes all the time cannot spend the budget of the rest.
-                    waiting.addAndMoveToLast(creature);
-                    stopWaitingIfSent(creature);
-                    send(creature, due);
-                }
-                next = Math.min(next, creature.changedState().dueAt(intervals));
+        for (int i = 0; i < lanes.size(); i++) {
+            next = Math.min(next, serve(lanes.get(i), now, start));
+        }
+        // Whatever a send marked, in either queue.
+        for (int i = 0; i < lanes.size(); i++) {
+            final Lane lane = lanes.get(i);
+            if (!lane.waiting.isEmpty()) {
+                next = Math.min(next, now + lane.interval.toMillis());
             }
         }
-        metrics.waiting(waiting.size());
-        if (longestWait != NOTHING_SENT) {
-            metrics.sent(longestWait);
-        }
-        if (!waiting.isEmpty()) {
-            wakeUp(world, now, Math.min(next, now + intervals.appearance().toMillis()));
+        if (next < wakeUpAt) {
+            wakeUpAt = next;
+            // One timer for all who wait. It only makes the loop run a pass; the send is up to the phase.
+            world.schedule(() -> {}, next - now, TimeUnit.MILLISECONDS);
         }
     }
 
-    private void stopWaitingIfSent(Creature creature) {
-        if (creature.changedState().isEmpty()) {
-            waiting.remove(creature);
+    /** Returns the game time at which the first of those left may go. */
+    private long serve(Lane lane, long now, long start) {
+        if (lane.waiting.isEmpty()) {
+            return NO_WAKE_UP;
         }
-    }
 
-    // One timer for all who wait. It only makes the loop run a pass; the send is up to the phase.
-    private void wakeUp(Loop world, long now, long at) {
-        if (at < wakeUpAt) {
-            wakeUpAt = at;
-            world.schedule(() -> {}, at - now, TimeUnit.MILLISECONDS);
+        long next = NO_WAKE_UP;
+        long longestWait = -1;
+        // A send may mark this creature or another one again.
+        try (ScratchBuffers.Snapshot<Creature> walk = ScratchBuffers.snapshot(lane.waiting)) {
+            for (int i = 0; i < walk.size(); i++) {
+                final Creature creature = walk.get(i);
+                final ChangedState state = creature.changedState(lane.receivers);
+                final long dueAt = state.dueAt(lane.interval);
+                if (dueAt > now) {
+                    next = Math.min(next, dueAt);
+                    continue;
+                }
+                // At least one per pass, or a lane before it could starve this one.
+                if ((longestWait >= 0) && (nanoClock.getAsLong() - start >= budgetNanos)) {
+                    next = now + 1;
+                    break;
+                }
+                // A mark of the startup work is later than the time of its pass.
+                longestWait = Math.max(longestWait, Math.max(0, now - state.waitingSince()));
+                // Marked again during the send, it goes behind the others.
+                lane.waiting.remove(creature);
+                send(creature, state.takeAll(now));
+            }
         }
+        metrics.waiting(lane.receivers, lane.waiting.size());
+        if (longestWait >= 0) {
+            metrics.sent(lane.receivers, longestWait);
+        }
+        return next;
     }
 
     // A failure costs this creature its send, not the others and not the event that waits for it.
-    private static void send(Creature creature, Set<StateChange> changes) {
+    private void send(Creature creature, Set<StateChange> changes) {
         try {
-            creature.sendState(changes);
+            sender.send(creature, changes);
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.warn("Problem sending the state of {}", creature, e);
         }

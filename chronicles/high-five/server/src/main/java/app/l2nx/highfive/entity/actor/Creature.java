@@ -156,7 +156,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TeleportToLocation;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -300,9 +299,6 @@ public abstract class Creature extends WorldObject {
     protected ScheduledFuture<?> skillCast;
 
     protected ScheduledFuture<?> skillCast2;
-
-    // Null until the first change.
-    private ChangedState changedState;
 
     private final Int2ObjectOpenHashMap<RelationCache> knownRelations = new Int2ObjectOpenHashMap<>();
 
@@ -908,7 +904,8 @@ public abstract class Creature extends WorldObject {
         }
     }
 
-    protected boolean needHpUpdate() {
+    public boolean needHpUpdate() {
+        WorldPartition.assertOwner();
         final double currentHp = status.getCurrentHp();
         final double maxHp = stat.getMaxHp();
         if ((currentHp <= 1.0) || (maxHp < MAX_HP_BAR_PX)) {
@@ -932,50 +929,9 @@ public abstract class Creature extends WorldObject {
         return false;
     }
 
-    public ChangedState changedState() {
-        WorldPartition.assertOwner();
-        if (changedState == null) {
-            changedState = new ChangedState();
-        }
-        return changedState;
-    }
-
-    public void sendState(Set<StateChange> changes) {
-        WorldPartition.assertOwner();
-        if (changes.contains(StateChange.APPEARANCE)) {
-            sendAppearance();
-        } else if (changes.contains(StateChange.SPEED)) {
-            sendSpeed();
-        }
-        if (changes.contains(StateChange.STATUS)) {
-            sendStatus();
-        }
-    }
-
-    protected void sendAppearance() {}
-
-    private void sendSpeed() {
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.ATK_SPD, (int) stat.getPAtkSpd());
-        su.addAttribute(StatusUpdate.CAST_SPD, stat.getMAtkSpd());
-        su.sendTo(this::forEachViewer);
-    }
-
     public void broadcastStatusUpdate() {
         WorldPartition.assertOwner();
         Replication.markChanged(this, StateChange.STATUS);
-    }
-
-    /** HP only; neither MP nor CP is sent. */
-    protected void sendStatus() {
-        if (!status.hasStatusListeners() || !needHpUpdate()) {
-            return;
-        }
-
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.MAX_HP, stat.getMaxHp());
-        su.addAttribute(StatusUpdate.CUR_HP, (int) status.getCurrentHp());
-        su.sendTo(status::forEachStatusListener);
     }
 
     public void sendMessage(String text) {

@@ -75,29 +75,35 @@ knows, plus the routing of events to the clients that know the object.
 
 | Change          | Sent                                             | To                                                                                                                                  |
 | --------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `STATUS`        | HP, MP, CP of a player; HP of anyone else        | a player itself, its party, duel and olympiad windows; who targets an NPC or a summon; the owner of a summon; the viewers of a door |
+| `STATUS`        | HP, MP, CP of a player; HP of anyone else        | a player itself, its party, duel and olympiad windows; who targets an NPC or a summon; the owner of a summon                          |
 | `SPEED`         | attack and cast speed                            | the viewers; `APPEARANCE` covers it                                                                                                 |
 | `APPEARANCE`    | what others see of it, relation where it changed | the viewers                                                                                                                         |
 | `OWN_STATE`     | a player's own full state                        | the player                                                                                                                          |
 | `EFFECTS`       | effect icons                                     | the player, its party, the observers of an olympiad match; for a summon its owner and the party                                     |
 | `PARTY_EFFECTS` | effect icons                                     | the same without the player; `EFFECTS` covers it                                                                                    |
 
-- **When:** a throttle with a leading edge. If the interval (`l2nx.replication.interval`, 50 ms by default,
-  [#42](https://github.com/l2nx/nx-l2/issues/42)) has passed since the creature's last send, the change leaves in the
-  replication phase of the same pass; otherwise it waits until the interval has passed. So a first hit or a single buff
-  has no delay, and a creature under fire still sends at most once per interval. The appearance has an interval of its own
-  (`appearance-interval`, 100 ms): it is the largest packet, and every viewer gets it. The send waits for the replication
-  phase, since stats are final only after the side effects. While a creature waits, one loop timer at the earliest due
-  time wakes the loop. Rejected: a fixed 50 ms grid (up to 50 ms of delay on a single change, and the client takes the
-  speed of its cast animation from its own state); every pass (under load passes follow each other within milliseconds,
-  [execution.md §1](execution.md#1-partition-loop)); a timer per creature and kind.
-- **A pass has a budget** (`pass-budget`, 10 ms): a siege that starts changes thousands of appearances at once, each for
-  thousands of viewers. What does not fit waits for a pass one millisecond later, after the input that came meanwhile.
-  The longest waiting goes first, and a creature with something left after its send goes behind the others, so none is
-  starved. Meters: `l2nx.replication.waiting` (creatures) and `l2nx.replication.wait` (the longest wait of a pass, its
-  interval included).
-- **Order:** creatures in the order they were first marked, over a copy; a mark set while sending waits for its
-  interval. A creature that fails is logged and costs only its own send.
+- **Two queues by receivers:** changes for a few (`STATUS`, `OWN_STATE`, `EFFECTS`, `PARTY_EFFECTS`) and changes for every
+  viewer (`APPEARANCE`, `SPEED`). A pass serves the first queue, then the second: an appearance in a siege costs about 3 ms
+  of the loop, and 2,000 of them in one queue would hold everybody's HP for seconds. The HP of a door goes to all its
+  viewers, so a door marks its appearance.
+- **When:** a throttle with a leading edge, per creature and queue. If the interval of the queue (`l2nx.replication.interval`,
+  50 ms by default, [#42](https://github.com/l2nx/nx-l2/issues/42); for the viewers `appearance-interval`, 100 ms, since
+  the appearance is the largest packet and goes to the most clients) has passed since the last send, the change leaves
+  in the replication phase of the same pass; otherwise it waits until the interval has passed. So a first hit or a single
+  buff has no delay, and a creature under fire still sends at most once per interval. The send waits for the
+  replication phase, since stats are final only after the side effects. While a creature waits, one loop timer at the
+  earliest due time wakes the loop. Rejected: a fixed 50 ms grid (up to 50 ms of delay on a single change, and the client
+  takes the speed of its cast animation from its own state); every pass (under load passes follow each other within
+  milliseconds, [execution.md §1](execution.md#1-partition-loop)); a timer per creature and kind.
+- **A pass has a budget** (`pass-budget`, 10 ms) for both queues together: a siege that starts changes thousands of
+  appearances at once, each for thousands of viewers. What does not fit waits for a pass one millisecond later, after
+  the input that came meanwhile. A creature leaves its queue with its send and joins the end when it changes again, and
+  each queue sends at least one creature per pass, so none is starved. Meters, by `receivers` (`few`, `viewers`):
+  `l2nx.replication.waiting` (creatures) and `l2nx.replication.wait` (the longest wait of a pass, its interval included).
+- **Order:** within a queue, creatures in the order they were marked, over a copy; a mark set while sending waits for its
+  interval, or goes in the same pass when it falls into the queue served next. A creature that fails is logged and costs only its own send.
+- **What each kind of creature sends** is not in `Player` and `Creature` but behind `StateSender`, implemented by the p267 adapter
+  (`P267StatePackets`); the view events of P3 replace it.
 - **HP before the event that depends on it:** `Die` and `Revive` first send a pending `STATUS`, so no client shows a
   corpse with HP left or a revived character with none. Only the HP: the appearance already shows the death, and in
   front of `Die` it would take the fall away. No other event does: an attack that flushed the HP would undo the
