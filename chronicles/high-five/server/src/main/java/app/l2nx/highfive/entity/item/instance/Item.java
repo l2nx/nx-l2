@@ -1370,11 +1370,6 @@ public class Item extends WorldObject {
         return protectedItem;
     }
 
-    public boolean isNightLure() {
-        WorldPartition.assertOwner();
-        return (((id >= 8505) && (id <= 8513)) || (id == 8485));
-    }
-
     public boolean getCountDecrease() {
         WorldPartition.assertOwner();
         return countDecrease;

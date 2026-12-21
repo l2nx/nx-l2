@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -40,7 +44,7 @@ public class Fish implements Cloneable {
     private final String itemName;
 
     @Getter
-    private int fishGroup;
+    private FishGroup fishGroup;
 
     @Getter
     private final int fishLevel;
@@ -85,7 +89,9 @@ public class Fish implements Cloneable {
         fishId = set.getInt("fishId");
         itemId = set.getInt("itemId");
         itemName = set.getString("itemName");
-        fishGroup = getGroupId(set.getString("fishGroup"));
+        final String groupName = set.getString("fishGroup");
+        fishGroup = FishGroup.ofDatapackName(groupName)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown fish group: " + groupName));
         fishLevel = set.getInt("fishLevel");
         fishBiteRate = set.getDouble("fishBiteRate"); // TODO: Support needed.
         fishGuts = set.getDouble("fishGuts");
@@ -102,56 +108,13 @@ public class Fish implements Cloneable {
     }
 
     /** The fish data is shared static data, so a different group comes as a copy. */
-    public Fish withFishGroup(int group) {
+    public Fish withFishGroup(FishGroup group) {
         try {
             final Fish copy = (Fish) super.clone();
             copy.fishGroup = group;
             return copy;
         } catch (CloneNotSupportedException e) {
             throw new AssertionError(e);
-        }
-    }
-
-    /**
-     * @param name the Group Name.
-     * @return the fish Group Id.
-     */
-    private int getGroupId(String name) {
-        switch (name) {
-            case "swift": {
-                return 1;
-            }
-            case "ugly": {
-                return 2;
-            }
-            case "fish_box": {
-                return 3;
-            }
-            case "easy_wide": {
-                return 4;
-            }
-            case "easy_swift": {
-                return 5;
-            }
-            case "easy_ugly": {
-                return 6;
-            }
-            case "hard_wide": {
-                return 7;
-            }
-            case "hard_swift": {
-                return 8;
-            }
-            case "hard_ugly": {
-                return 9;
-            }
-            case "hs_fish": {
-                return 10; // FIXME: Verify the ID
-            }
-            case "wide":
-            default: {
-                return 0;
-            }
         }
     }
 
