@@ -48,8 +48,6 @@ public abstract class AbstractResidence extends ListenersContainer {
                 .toList();
     }
 
-    protected abstract void load();
-
     /** The exact class of this residence's zone, which the zone manager indexes by residence id. */
     protected abstract Class<? extends ResidenceZone> residenceZoneType();
 

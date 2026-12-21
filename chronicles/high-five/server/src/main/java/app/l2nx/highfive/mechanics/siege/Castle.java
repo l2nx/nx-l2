@@ -27,8 +27,10 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
+import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -57,6 +59,7 @@ import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
@@ -69,21 +72,29 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdat
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.CastleDoorUpgrade;
+import app.l2nx.highfive.repository.residence.model.CastleFunctionRow;
 import app.l2nx.highfive.repository.residence.model.CastleState;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
+import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @SingleWriter
 public class Castle extends AbstractResidence {
+    private final UUID persistentId;
 
     // Load order of the doors, which respawn and lose their upgrades in it.
     private final List<Door> doors = new ObjectArrayList<>();
+
+    // The hp ratio of every upgraded door by door id: the doors themselves are loaded only once the world activates.
+    private final Int2IntMap doorUpgrades = new Int2IntLinkedOpenHashMap();
 
     int ownerId = 0;
 
@@ -143,23 +154,24 @@ public class Castle extends AbstractResidence {
         }
 
         @Override
-        protected void save(ResidenceFunction function) {
-            CastleManager.getInstance().saveFunction(getResidenceId(), function);
-        }
-
-        @Override
         protected void removeUnpaid() {
             removeFunction(getType());
         }
     }
 
-    public Castle(int castleId) {
+    public Castle(int castleId, StoredCastle stored) {
         super(castleId);
-        load();
+        persistentId = AggregateIds.named(CastleAggregate.TYPE, castleId);
+        restore(stored.state());
         if (ownerId != 0) {
-            loadFunctions();
-            loadDoorUpgrade();
+            loadFunctions(stored.functions());
+            loadDoorUpgrade(stored.doorUpgrades());
         }
+    }
+
+    public UUID getPersistentId() {
+        WorldPartition.assertOwner();
+        return persistentId;
     }
 
     public CastleFunction getFunction(int type) {
@@ -308,7 +320,7 @@ public class Castle extends AbstractResidence {
             treasury += amount;
         }
 
-        CastleManager.getInstance().saveTreasury(getResidenceId(), treasury);
+        WorldPartition.writeBehind().join(persistentId);
         return true;
     }
 
@@ -415,11 +427,11 @@ public class Castle extends AbstractResidence {
             }
         }
 
-        updateOwnerInDB(clan);
+        applyOwner(clan);
         setShowNpcCrest(false);
 
         if ((clan != null) && (clan.getFortId() > 0)) {
-            FortManager.getInstance().getFortByOwner(clan).removeOwner(true);
+            FortManager.getInstance().getFortByOwner(clan).removeOwner();
         }
 
         if (getSiege().isInProgress()) {
@@ -453,7 +465,7 @@ public class Castle extends AbstractResidence {
             clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
         }
 
-        updateOwnerInDB(null);
+        applyOwner(null);
         if (getSiege().isInProgress()) {
             getSiege().midVictory();
         }
@@ -470,7 +482,6 @@ public class Castle extends AbstractResidence {
         WorldPartition.assertOwner();
         this.taxPercent = taxPercent;
         taxRate = this.taxPercent / 100.0;
-        CastleManager.getInstance().saveTaxPercent(getResidenceId(), taxPercent);
     }
 
     public void spawnDoor() {
@@ -494,32 +505,37 @@ public class Castle extends AbstractResidence {
         }
     }
 
-    @Override
-    protected void load() {
+    /** @param stored {@code null} for a castle without a state row, which has the initial state */
+    private void restore(CastleState stored) {
+        final CastleState state = stored != null
+                ? stored
+                : CastleState.builder()
+                        .castleId(getResidenceId())
+                        .registrationOver(true)
+                        .build();
         setName(CastleData.getInstance().getCastle(getResidenceId()).name());
-        final CastleState state = CastleManager.getInstance().findState(getResidenceId());
         // No scheduled siege reads as a date in the past, which makes the siege schedule the next one.
         siegeDate = ClockBridge.calendar();
-        siegeDate.setTimeInMillis(epochMillisOrZero(state.siegeDate()));
+        siegeDate.setTimeInMillis(epochMillisOrZero(state.siegeAt()));
         siegeTimeRegistrationEndDate = ClockBridge.calendar();
-        siegeTimeRegistrationEndDate.setTimeInMillis(epochMillisOrZero(state.registrationEndDate()));
+        siegeTimeRegistrationEndDate.setTimeInMillis(epochMillisOrZero(state.registrationEndsAt()));
         timeRegistrationOver = state.registrationOver();
         taxPercent = state.taxPercent();
         treasury = state.treasury();
         showNpcCrest = state.showNpcCrest();
         ticketBuyCount = state.ticketBuyCount();
         taxRate = taxPercent / 100.0;
-        ownerId = state.ownerClanId();
+        ownerId = state.ownerClanId() == null ? 0 : IdManager.getInstance().handleOf(state.ownerClanId());
     }
 
-    private void loadFunctions() {
-        for (ResidenceFunction stored : CastleManager.getInstance().findFunctions(getResidenceId())) {
+    private void loadFunctions(List<CastleFunctionRow> stored) {
+        for (CastleFunctionRow row : stored) {
             function.put(new CastleFunction(
-                    stored.type(),
-                    stored.level(),
-                    stored.lease(),
-                    stored.rate(),
-                    epochMillisOrZero(stored.endTime()),
+                    row.id().functionType(),
+                    row.functionLevel(),
+                    row.lease(),
+                    row.rateMs(),
+                    epochMillisOrZero(row.endsAt()),
                     true));
         }
     }
@@ -527,7 +543,6 @@ public class Castle extends AbstractResidence {
     public void removeFunction(int functionType) {
         WorldPartition.assertOwner();
         function.remove(functionType);
-        CastleManager.getInstance().deleteFunction(getResidenceId(), functionType);
     }
 
     public boolean updateFunctions(Player player, int type, int lvl, int lease, long rate, boolean addNew) {
@@ -566,9 +581,9 @@ public class Castle extends AbstractResidence {
         }
     }
 
-    private void loadDoorUpgrade() {
-        for (CastleDoorUpgrade upgrade : CastleManager.getInstance().findDoorUpgrades(getResidenceId())) {
-            setDoorUpgrade(upgrade.doorId(), upgrade.hpRatio(), false);
+    private void loadDoorUpgrade(List<CastleDoorUpgrade> stored) {
+        for (CastleDoorUpgrade upgrade : stored) {
+            setDoorUpgrade(upgrade.doorId(), upgrade.hpRatio());
         }
     }
 
@@ -580,10 +595,10 @@ public class Castle extends AbstractResidence {
             }
         }
 
-        CastleManager.getInstance().deleteDoorUpgrades(getResidenceId());
+        doorUpgrades.clear();
     }
 
-    public void setDoorUpgrade(int doorId, int ratio, boolean save) {
+    public void setDoorUpgrade(int doorId, int ratio) {
         WorldPartition.assertOwner();
         final Door door = doors.isEmpty() ? DoorData.getInstance().getDoor(doorId) : getDoor(doorId);
         if (door == null) {
@@ -592,27 +607,24 @@ public class Castle extends AbstractResidence {
 
         door.getStat().setUpgradeHpRatio(ratio);
         door.setCurrentHp(door.getMaxHp());
-
-        if (save) {
-            CastleManager.getInstance()
-                    .saveDoorUpgrade(
-                            getResidenceId(),
-                            CastleDoorUpgrade.builder()
-                                    .doorId(doorId)
-                                    .hpRatio(ratio)
-                                    .build());
-        }
+        doorUpgrades.put(doorId, ratio);
     }
 
-    private void updateOwnerInDB(Clan clan) {
+    private void applyOwner(Clan clan) {
         if (clan != null) {
+            final Castle held = CastleManager.getInstance().getCastleByOwner(clan);
+            if ((held != null) && (held != this)) {
+                // A clan holds one castle: winning another frees the one it held, in the same transaction, since the
+                // owner column is unique.
+                held.ownerId = 0;
+                WorldPartition.writeBehind().link(List.of(held.persistentId, persistentId), List.of());
+            }
+
             ownerId = clan.getId();
         } else {
             ownerId = 0;
             CastleManorManager.getInstance().resetManorData(getResidenceId());
         }
-
-        CastleManager.getInstance().saveOwner(getResidenceId(), ownerId);
 
         if (clan != null) {
             clan.setCastleId(getResidenceId());
@@ -678,10 +690,7 @@ public class Castle extends AbstractResidence {
 
     public void setShowNpcCrest(boolean showNpcCrest) {
         WorldPartition.assertOwner();
-        if (this.showNpcCrest != showNpcCrest) {
-            this.showNpcCrest = showNpcCrest;
-            updateShowNpcCrest();
-        }
+        this.showNpcCrest = showNpcCrest;
     }
 
     public void updateClansReputation() {
@@ -721,11 +730,6 @@ public class Castle extends AbstractResidence {
                                     .SINCE_YOUR_CLAN_EMERGED_VICTORIOUS_FROM_THE_SIEGE_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
                     .addInt(FeatureConfig.TAKE_CASTLE_POINTS));
         }
-    }
-
-    public void updateShowNpcCrest() {
-        WorldPartition.assertOwner();
-        CastleManager.getInstance().saveShowNpcCrest(getResidenceId(), showNpcCrest);
     }
 
     @Override
@@ -789,7 +793,6 @@ public class Castle extends AbstractResidence {
     public void setTicketBuyCount(int count) {
         WorldPartition.assertOwner();
         ticketBuyCount = count;
-        CastleManager.getInstance().saveTicketBuyCount(getResidenceId(), ticketBuyCount);
     }
 
     public int getTrapUpgradeLevel(int towerIndex) {
@@ -799,12 +802,8 @@ public class Castle extends AbstractResidence {
         return (spawn != null) ? spawn.getUpgradeLevel() : 0;
     }
 
-    public void setTrapUpgrade(int towerIndex, int level, boolean save) {
+    public void setTrapUpgrade(int towerIndex, int level) {
         WorldPartition.assertOwner();
-        if (save) {
-            SiegeManager.getInstance().saveTrapUpgrade(getResidenceId(), towerIndex, level);
-        }
-
         final TowerSpawn spawn =
                 SiegeManager.getInstance().getFlameTowers(getResidenceId()).get(towerIndex);
         if (spawn != null) {
@@ -816,8 +815,43 @@ public class Castle extends AbstractResidence {
         for (TowerSpawn ts : SiegeManager.getInstance().getFlameTowers(getResidenceId())) {
             ts.setUpgradeLevel(0);
         }
+    }
 
-        SiegeManager.getInstance().deleteTrapUpgrades(getResidenceId());
+    public List<CastleState> stateRows() {
+        WorldPartition.assertOwner();
+        return List.of(CastleState.builder()
+                .castleId(getResidenceId())
+                .ownerClanId(ClanTable.getInstance().findPersistentId(ownerId).orElse(null))
+                .taxPercent(taxPercent)
+                .treasury(treasury)
+                .siegeAt(instantOrNull(siegeDate.getTimeInMillis()))
+                .registrationEndsAt(instantOrNull(registrationEndDate().getTimeInMillis()))
+                .registrationOver(timeRegistrationOver)
+                .showNpcCrest(showNpcCrest)
+                .ticketBuyCount(ticketBuyCount)
+                .build());
+    }
+
+    public List<CastleFunctionRow> functionRows() {
+        WorldPartition.assertOwner();
+        return function.rows(castleFunction -> CastleFunctionRow.builder()
+                .id(new CastleFunctionRow.Key(getResidenceId(), castleFunction.getType()))
+                .functionLevel(castleFunction.getLevel())
+                .lease(castleFunction.getLease())
+                .rateMs(castleFunction.getRate())
+                .endsAt(instantOrNull(castleFunction.getEndTime()))
+                .build());
+    }
+
+    public List<CastleDoorUpgrade> doorUpgradeRows() {
+        WorldPartition.assertOwner();
+        final List<CastleDoorUpgrade> rows = new ArrayList<>(doorUpgrades.size());
+        doorUpgrades.forEach((doorId, ratio) -> rows.add(CastleDoorUpgrade.builder()
+                .doorId(doorId)
+                .castleId(getResidenceId())
+                .hpRatio(ratio)
+                .build()));
+        return rows;
     }
 
     @Override

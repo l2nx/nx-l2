@@ -394,8 +394,7 @@ CREATE TABLE clan_wars (
 
 CREATE INDEX clan_wars_enemy_clan_id_idx ON clan_wars (enemy_clan_id);
 
--- Defaults are the in-game initial values: a state row is created by the first upsert, which names only the
--- columns it writes.
+-- Defaults are the in-game initial values of a castle that has no row yet.
 CREATE TABLE castle_states (
     castle_id            integer PRIMARY KEY,
     owner_clan_id        uuid REFERENCES clans (id) ON DELETE SET NULL,
@@ -406,7 +405,8 @@ CREATE TABLE castle_states (
     registration_over    boolean NOT NULL DEFAULT true,
     show_npc_crest       boolean NOT NULL DEFAULT false,
     ticket_buy_count     integer NOT NULL DEFAULT 0 CHECK (ticket_buy_count >= 0),
-    CONSTRAINT castle_states_owner_clan_id_key UNIQUE (owner_clan_id)
+    -- Deferred: a clan winning a second castle frees the first one in the same transaction, in either order.
+    CONSTRAINT castle_states_owner_clan_id_key UNIQUE (owner_clan_id) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE castle_door_upgrades (
@@ -457,8 +457,9 @@ CREATE TABLE castle_manor_procurements (
 );
 
 -- Only mercenaries placed by the castle owner; the designer-placed siege guards live in the datapack.
+-- UUIDv7 ids generated in process: a hired mercenary is a row of its castle's aggregate before it is stored.
 CREATE TABLE castle_mercenaries (
-    id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id        uuid PRIMARY KEY,
     castle_id integer NOT NULL,
     npc_id    integer NOT NULL,
     x         integer NOT NULL,
@@ -487,7 +488,8 @@ CREATE TABLE fort_states (
     contract_state       integer NOT NULL DEFAULT 0 CHECK (contract_state IN (0, 1, 2)),
     contracted_castle_id integer,
     supply_level         integer NOT NULL DEFAULT 0 CHECK (supply_level >= 0),
-    CONSTRAINT fort_states_owner_clan_id_key UNIQUE (owner_clan_id),
+    -- Deferred: a clan taking a second fort frees the first one in the same transaction, in either order.
+    CONSTRAINT fort_states_owner_clan_id_key UNIQUE (owner_clan_id) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fort_states_contract_check CHECK (contract_state <> 2 OR contracted_castle_id IS NOT NULL)
 );
 

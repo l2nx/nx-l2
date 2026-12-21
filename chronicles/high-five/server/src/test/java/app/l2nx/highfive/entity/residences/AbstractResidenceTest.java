@@ -56,9 +56,6 @@ class AbstractResidenceTest {
     private static AbstractResidence residenceWithId(int residenceId) {
         return new AbstractResidence(residenceId) {
             @Override
-            protected void load() {}
-
-            @Override
             protected Class<ResidenceZone> residenceZoneType() {
                 return ResidenceZone.class;
             }

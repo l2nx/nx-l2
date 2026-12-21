@@ -142,7 +142,6 @@ public class AdminCHSiege implements IAdminCommandHandler {
                                 activeChar.sendMessage(hall.getName() + " siege: " + c.getTime());
                                 hall.setNextSiegeDate(c.getTimeInMillis());
                                 hall.getSiege().updateSiege();
-                                hall.updateDb();
                             } else {
                                 activeChar.sendSysMessage("The given time is in the past!");
                             }

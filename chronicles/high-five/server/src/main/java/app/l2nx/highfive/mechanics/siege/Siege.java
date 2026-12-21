@@ -58,7 +58,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.RelationChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.siege.model.CastleSiegeClan;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -332,7 +331,7 @@ public class Siege implements Siegable {
             inProgress = false; // Flag so that siege instance can be started.
             updatePlayerSiegeStateFlags(true);
             saveCastleSiege(); // Save castle specific data.
-            clearSiegeClan(); // Clear siege clan from db.
+            clearSiegeClan();
             removeTowers(); // Remove all towers from this castle.
             siegeGuardManager.unspawnSiegeGuard(); // Remove all spawned siege guard from this castle.
             if (castle.getOwnerId() > 0) {
@@ -390,7 +389,7 @@ public class Siege implements Siegable {
         if (inProgress) // Siege still in progress.
         {
             if (castle.getOwnerId() > 0) {
-                siegeGuardManager.removeMercs(); // Remove all merc entry from db.
+                siegeGuardManager.removeMercs();
             }
 
             if (defenders().isEmpty()
@@ -502,7 +501,7 @@ public class Siege implements Siegable {
 
             normalSide = true; // Atk is now atk.
             inProgress = true; // Flag so that same siege instance cannot be started again.
-            loadSiegeClan(); // Load siege clan from db.
+            loadSiegeClan();
             updatePlayerSiegeStateFlags(false);
             teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the closest town.
             controlTowerCount = 0;
@@ -717,7 +716,7 @@ public class Siege implements Siegable {
         return getDefenderWaitingClan(clan) != null;
     }
 
-    /** Clear all registered siege clans from database for castle */
+    /** Clear all registered siege clans of the castle */
     public void clearSiegeClan() {
         WorldPartition.assertOwner();
         SiegeManager.getInstance()
@@ -727,7 +726,7 @@ public class Siege implements Siegable {
         defenderWaitingClans.clear();
     }
 
-    /** Clear all siege clans waiting for approval from database for castle */
+    /** Clear all siege clans of the castle waiting for approval */
     public void clearSiegeWaitingClan() {
         WorldPartition.assertOwner();
         SiegeManager.getInstance().deleteSiegeClans(getCastle().getResidenceId(), SiegeClanType.DEFENDER_PENDING);
@@ -871,13 +870,13 @@ public class Siege implements Siegable {
             if (SiegeManager.getInstance().checkIsRegistered(clan, getCastle().getResidenceId())) {
                 player.sendPacket(SystemMessageId.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
             } else {
-                saveSiegeClan(clan, ATTACKER, false); // Save to database
+                saveSiegeClan(clan, ATTACKER, false);
             }
             return;
         }
 
         if (checkIfCanRegister(player, ATTACKER)) {
-            saveSiegeClan(clan, ATTACKER, false); // Save to database
+            saveSiegeClan(clan, ATTACKER, false);
         }
     }
 
@@ -903,13 +902,13 @@ public class Siege implements Siegable {
             if (SiegeManager.getInstance().checkIsRegistered(clan, getCastle().getResidenceId())) {
                 player.sendPacket(SystemMessageId.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
             } else {
-                saveSiegeClan(clan, DEFENDER_NOT_APPROVED, false); // Save to database
+                saveSiegeClan(clan, DEFENDER_NOT_APPROVED, false);
             }
             return;
         }
 
         if (checkIfCanRegister(player, DEFENDER_NOT_APPROVED)) {
-            saveSiegeClan(clan, DEFENDER_NOT_APPROVED, false); // Save to database
+            saveSiegeClan(clan, DEFENDER_NOT_APPROVED, false);
         }
     }
 
@@ -933,6 +932,7 @@ public class Siege implements Siegable {
      */
     public void removeDissolvedClan(int clanId) {
         WorldPartition.assertOwner();
+        SiegeManager.getInstance().deleteSiegeClan(getCastle().getResidenceId(), clanId);
         removeAttacker(getAttackerClan(clanId));
         removeDefender(getDefenderClan(clanId));
         final SiegeClan waiting = getDefenderWaitingClan(clanId);
@@ -1174,17 +1174,16 @@ public class Siege implements Siegable {
             addDefender(getCastle().getOwnerId(), SiegeClanType.OWNER);
         }
 
-        for (CastleSiegeClan siegeClan :
-                SiegeManager.getInstance().findSiegeClans(getCastle().getResidenceId())) {
-            switch (siegeClan.side()) {
-                case DEFENDER -> addDefender(siegeClan.clanId());
-                case ATTACKER -> addAttacker(siegeClan.clanId());
-                case DEFENDER_PENDING -> addDefenderWaiting(siegeClan.clanId());
+        SiegeManager.getInstance().getSiegeClans(getCastle().getResidenceId()).forEach((clanId, side) -> {
+            switch (side) {
+                case DEFENDER -> addDefender(clanId);
+                case ATTACKER -> addAttacker(clanId);
+                case DEFENDER_PENDING -> addDefenderWaiting(clanId);
                 case OWNER -> {
                     // The owner is added above from the castle itself.
                 }
             }
-        }
+        });
     }
 
     /** Remove all spawned towers. */
@@ -1225,7 +1224,7 @@ public class Siege implements Siegable {
         }
     }
 
-    /** Save castle siege related to database. */
+    /** Schedules the next siege and its registration. */
     private void saveCastleSiege() {
         setNextSiegeDate(); // Set the next set date for 2 weeks from now.
 
@@ -1239,7 +1238,7 @@ public class Siege implements Siegable {
         startAutoTask(); // Prepare auto start siege and end registration.
     }
 
-    /** Save siege date to database. */
+    /** Reschedules the start for a changed siege date; the castle's state holds the date. */
     public void saveSiegeDate() {
         WorldPartition.assertOwner();
         if (scheduledStartSiegeTask != null) {
@@ -1247,17 +1246,10 @@ public class Siege implements Siegable {
             scheduledStartSiegeTask = WorldPartition.loop()
                     .schedule(new ScheduleStartSiegeTask(getCastle()), 1000, TimeUnit.MILLISECONDS);
         }
-
-        CastleManager.getInstance()
-                .saveSiegeSchedule(
-                        getCastle().getResidenceId(),
-                        getSiegeDate().getTimeInMillis(),
-                        getTimeRegistrationOverDate().getTimeInMillis(),
-                        isTimeRegistrationOver());
     }
 
     /**
-     * Save registration to database.
+     * Registers the clan.
      * @param clan The Clan of player
      * @param typeId -1 = owner 0 = defender, 1 = attacker, 2 = defender waiting
      * @param isUpdateRegistration

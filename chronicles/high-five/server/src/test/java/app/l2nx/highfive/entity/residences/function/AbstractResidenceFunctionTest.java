@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.residences.function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -24,11 +23,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
@@ -57,10 +52,7 @@ class AbstractResidenceFunctionTest {
     static final class TestFunction extends AbstractResidenceFunction {
         private final boolean owned;
         private final ItemContainer warehouse;
-        final List<ResidenceFunction> saved = new ArrayList<>();
         int removals;
-        int failingSaves;
-        int saveAttempts;
         boolean failingRemoval;
 
         TestFunction(boolean owned, ItemContainer warehouse, long endTime, boolean fromWarehouse) {
@@ -83,17 +75,6 @@ class AbstractResidenceFunctionTest {
         @Override
         protected ItemContainer ownerWarehouse() {
             return warehouse;
-        }
-
-        @Override
-        protected void save(ResidenceFunction function) {
-            saveAttempts++;
-            if (failingSaves > 0) {
-                failingSaves--;
-                throw new DataAccessResourceFailureException("save failed");
-            }
-
-            saved.add(function);
         }
 
         @Override
@@ -155,8 +136,10 @@ class AbstractResidenceFunctionTest {
 
     @Nested
     class ChargeFee {
+        private final long start = ClockBridgeExtension.WALL_START.toEpochMilli();
+
         @Test
-        void chargeFee_shouldTakeTheLeaseRenewAndStore_whenTheWarehousePays() {
+        void chargeFee_shouldTakeTheLeaseAndRenew_whenTheWarehousePays() {
             whenTheWarehousePays();
             final TestFunction function =
                     WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0, true));
@@ -165,8 +148,7 @@ class AbstractResidenceFunctionTest {
             WorldLoopExtension.passAfter(Duration.ofMillis(RATE));
 
             verify(warehouse, times(2)).destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
-            assertThat(function.saved).hasSize(2);
-            assertThat(function.saved.getFirst().endTime()).isAfter(ClockBridgeExtension.WALL_START);
+            assertThat(endTime(function)).isGreaterThan(start);
             assertThat(function.removals).isZero();
         }
 
@@ -177,46 +159,9 @@ class AbstractResidenceFunctionTest {
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
 
-            assertThat(function.saved).hasSize(1);
+            assertThat(endTime(function)).isGreaterThan(start);
             assertThat(function.removals).isZero();
             verify(warehouse, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), any());
-        }
-
-        @Test
-        void chargeFee_shouldKeepTheRenewalInMemoryWithoutRetrying_whenTheSaveFails() {
-            whenTheWarehousePays();
-            final TestFunction function = WorldLoopExtension.callInPass(() -> {
-                final TestFunction created = new TestFunction(true, warehouse, 0, true);
-                created.failingSaves = 1;
-                return created;
-            });
-
-            WorldLoopExtension.passAfter(Duration.ofMillis(1));
-            WorldLoopExtension.passAfter(Duration.ofMinutes(5));
-
-            verify(warehouse, times(1)).destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
-            assertThat(function.saveAttempts).isOne();
-            assertThat(WorldLoopExtension.callInPass(function::getEndTime))
-                    .isGreaterThan(ClockBridgeExtension.WALL_START.toEpochMilli());
-        }
-
-        @Test
-        void chargeFee_shouldStoreTheNewerEndTimeOnTheNextCharge_whenTheSaveFailed() {
-            whenTheWarehousePays();
-            final TestFunction function = WorldLoopExtension.callInPass(() -> {
-                final TestFunction created = new TestFunction(true, warehouse, 0, true);
-                created.failingSaves = 1;
-                return created;
-            });
-            WorldLoopExtension.passAfter(Duration.ofMillis(1));
-
-            WorldLoopExtension.passAfter(Duration.ofMillis(RATE));
-
-            verify(warehouse, times(2)).destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
-            assertThat(function.saved)
-                    .singleElement()
-                    .extracting(ResidenceFunction::endTime)
-                    .isEqualTo(Instant.ofEpochMilli(WorldLoopExtension.callInPass(function::getEndTime)));
         }
 
         @Test
@@ -230,12 +175,12 @@ class AbstractResidenceFunctionTest {
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
 
-            assertThat(function.saved).isEmpty();
+            assertThat(endTime(function)).isZero();
 
             WorldLoopExtension.passAfter(Duration.ofMinutes(1));
 
             verify(warehouse, times(2)).destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
-            assertThat(function.saved).hasSize(1);
+            assertThat(endTime(function)).isGreaterThan(start);
             assertThat(function.removals).isZero();
         }
 
@@ -251,7 +196,7 @@ class AbstractResidenceFunctionTest {
             WorldLoopExtension.passAfter(Duration.ofMinutes(5));
 
             verify(warehouse, times(1)).destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
-            assertThat(function.saved).hasSize(1);
+            assertThat(endTime(function)).isGreaterThan(start);
             assertThat(function.removals).isZero();
         }
 
@@ -263,7 +208,7 @@ class AbstractResidenceFunctionTest {
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
 
             assertThat(function.removals).isEqualTo(1);
-            assertThat(function.saved).isEmpty();
+            assertThat(endTime(function)).isZero();
         }
 
         @Test
@@ -279,7 +224,6 @@ class AbstractResidenceFunctionTest {
             WorldLoopExtension.passAfter(Duration.ofMillis(RATE));
 
             assertThat(function.removals).isEqualTo(1);
-            assertThat(function.saved).isEmpty();
             verify(warehouse, times(1)).destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
         }
 
@@ -290,30 +234,18 @@ class AbstractResidenceFunctionTest {
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
 
-            assertThat(function.saved).hasSize(1);
+            assertThat(endTime(function)).isGreaterThan(start);
             assertThat(function.removals).isZero();
             verify(warehouse, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), any());
+        }
+
+        private long endTime(TestFunction function) {
+            return WorldLoopExtension.callInPass(function::getEndTime);
         }
 
         private void whenTheWarehousePays() {
             when(warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null))
                     .thenReturn(adena);
-        }
-    }
-
-    @Nested
-    class Change {
-        @Test
-        void change_shouldStoreTheNewLevelAndLease() {
-            final TestFunction function = WorldLoopExtension.callInPass(() -> {
-                final TestFunction changed = new TestFunction(false, warehouse, 0, false);
-                changed.change(4, 2_000);
-                return changed;
-            });
-
-            assertThat(function.saved)
-                    .extracting(ResidenceFunction::level, ResidenceFunction::lease)
-                    .containsExactly(tuple(4, 2_000));
         }
     }
 }

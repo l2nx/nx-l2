@@ -6,15 +6,14 @@ package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.FortTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -22,17 +21,16 @@ import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.StaticObjectData;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
-import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.residence.FortDoorUpgradeRepository;
-import app.l2nx.highfive.repository.residence.FortFunctionRepository;
-import app.l2nx.highfive.repository.residence.FortStateRepository;
+import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -55,12 +53,12 @@ import org.mockito.MockedStatic;
 class FortTest {
     private static final int FORT_ID = 101;
     private static final String FORT_NAME = "Shanty";
-    private static final int UNLOADED_CLAN = 268_435_456;
+    private static final UUID UNLOADED_CLAN = EntityIds.next();
     private static final int CONTRACTED_CASTLE = 1;
     private static final int SUPPLY_LEVEL = 5;
 
-    private final FortStateRepository states = mock(FortStateRepository.class);
-    private final FortFunctionRepository functions = mock(FortFunctionRepository.class);
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
 
     private MockedStatic<SkillTreeData> skillTreeData;
     private MockedStatic<FortData> fortData;
@@ -70,7 +68,7 @@ class FortTest {
 
     @BeforeEach
     void bindSingletons() {
-        new FortManager(states, functions, mock(FortDoorUpgradeRepository.class));
+        new IdManager(registry);
 
         final SkillTreeData skillTree = mock(SkillTreeData.class);
         when(skillTree.getAvailableResidentialSkills(anyInt())).thenReturn(List.of());
@@ -107,16 +105,23 @@ class FortTest {
         skillTreeData.close();
     }
 
-    private void storeState(int ownerClanId) {
-        when(states.findById(FORT_ID))
-                .thenReturn(Optional.of(FortState.builder()
+    private static StoredFort stored(UUID ownerClanId, List<FortFunctionRow> functions) {
+        return StoredFort.builder()
+                .state(FortState.builder()
                         .fortId(FORT_ID)
                         .ownerClanId(ownerClanId)
-                        .lastOwnedTime(ClockBridgeExtension.WALL_START.minusSeconds(3_600))
+                        .ownedSince(ClockBridgeExtension.WALL_START.minusSeconds(3_600))
                         .contractState(2)
                         .contractedCastleId(CONTRACTED_CASTLE)
                         .supplyLevel(SUPPLY_LEVEL)
-                        .build()));
+                        .build())
+                .functions(functions)
+                .doorUpgrades(List.of())
+                .build();
+    }
+
+    private static Fort unowned() {
+        return new Fort(FORT_ID, stored(null, List.of()));
     }
 
     @Nested
@@ -126,8 +131,7 @@ class FortTest {
         // After the outer stubs: the fort loads its state from them.
         @BeforeEach
         void createFort() {
-            storeState(0);
-            fort = WorldLoopExtension.callInPass(() -> new Fort(FORT_ID));
+            fort = WorldLoopExtension.callInPass(FortTest::unowned);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -158,7 +162,7 @@ class FortTest {
                     Named.of("removeFunction", f -> f.removeFunction(Fort.FUNC_TELEPORT)),
                     Named.of("updateFunctions", f -> f.updateFunctions(null, 1, 1, 0, 1, true)),
                     Named.of("setOwner", f -> f.setOwner(null, false)),
-                    Named.of("removeOwner", f -> f.removeOwner(false)),
+                    Named.of("removeOwner", Fort::removeOwner),
                     Named.of("endOfSiege", f -> f.endOfSiege(null)),
                     Named.of("resetDoors", Fort::resetDoors),
                     Named.of("upgradeDoor", f -> f.upgradeDoor(1, 1, 1, 1)),
@@ -171,7 +175,10 @@ class FortTest {
                     Named.of("spawnNpcCommanders", Fort::spawnNpcCommanders),
                     Named.of("despawnNpcCommanders", Fort::despawnNpcCommanders),
                     Named.of("spawnSpecialEnvoys", Fort::spawnSpecialEnvoys),
-                    Named.of("getResidenceZone (override)", Fort::getResidenceZone));
+                    Named.of("getResidenceZone (override)", Fort::getResidenceZone),
+                    Named.of("stateRows", Fort::stateRows),
+                    Named.of("functionRows", Fort::functionRows),
+                    Named.of("doorUpgradeRows", Fort::doorUpgradeRows));
         }
     }
 
@@ -179,9 +186,8 @@ class FortTest {
     class Ambassadors {
         @Test
         void getCastleIdByAmbassador_shouldBeMinusOne_whenTheNpcIsNoEnvoy() {
-            storeState(0);
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final Fort fort = new Fort(FORT_ID);
+                final Fort fort = unowned();
                 return Arrays.asList(fort.getCastleIdByAmbassador(1), fort.isBorderFortress());
             });
 
@@ -193,12 +199,11 @@ class FortTest {
     class SiegeDate {
         @Test
         void getSiegeDate_shouldHandOutACopy() {
-            storeState(0);
             final long siegeAt =
                     ClockBridgeExtension.WALL_START.plusSeconds(86_400).toEpochMilli();
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final Fort fort = new Fort(FORT_ID);
+                final Fort fort = unowned();
                 fort.setSiegeDate(siegeAt);
                 fort.getSiegeDate().setTimeInMillis(0);
                 return fort.getSiegeDate().getTimeInMillis();
@@ -209,12 +214,11 @@ class FortTest {
 
         @Test
         void setSiegeDate_shouldReplaceTheDate() {
-            storeState(0);
             final long siegeAt =
                     ClockBridgeExtension.WALL_START.plusSeconds(86_400).toEpochMilli();
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final Fort fort = new Fort(FORT_ID);
+                final Fort fort = unowned();
                 fort.setSiegeDate(siegeAt);
                 return fort.getSiegeDate().getTimeInMillis();
             });
@@ -226,11 +230,22 @@ class FortTest {
     @Nested
     class Load {
         @Test
-        void construct_shouldLeaveFortWithoutOwner_whenOwnerClanIsNotLoaded() {
-            storeState(UNLOADED_CLAN);
+        void construct_shouldStartUnownedWithoutContract_whenNoStateIsStored() {
+            final StoredFort none = StoredFort.builder()
+                    .functions(List.of())
+                    .doorUpgrades(List.of())
+                    .build();
 
+            final List<FortState> actual = WorldLoopExtension.callInPass(() -> new Fort(FORT_ID, none).stateRows());
+
+            assertThat(actual)
+                    .containsExactly(FortState.builder().fortId(FORT_ID).build());
+        }
+
+        @Test
+        void construct_shouldLeaveFortWithoutOwner_whenOwnerClanIsNotLoaded() {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final Fort fort = new Fort(FORT_ID);
+                final Fort fort = new Fort(FORT_ID, stored(UNLOADED_CLAN, List.of()));
                 return Arrays.asList(
                         fort.getOwnerClan(),
                         fort.getOwnedTime(),
@@ -243,30 +258,20 @@ class FortTest {
         }
 
         @Test
-        void construct_shouldPersistClearedOwner_whenOwnerClanIsNotLoaded() {
-            storeState(UNLOADED_CLAN);
-            when(functions.findByFort(FORT_ID))
-                    .thenReturn(List.of(ResidenceFunction.builder()
-                            .type(Fort.FUNC_TELEPORT)
-                            .level(1)
-                            .build()));
+        void construct_shouldStoreTheClearedOwner_whenOwnerClanIsNotLoaded() {
+            final FortFunctionRow teleport = FortFunctionRow.builder()
+                    .id(new FortFunctionRow.Key(FORT_ID, Fort.FUNC_TELEPORT))
+                    .functionLevel(1)
+                    .rateMs(1)
+                    .build();
 
-            WorldLoopExtension.runInPass(() -> new Fort(FORT_ID));
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final Fort fort = new Fort(FORT_ID, stored(UNLOADED_CLAN, List.of(teleport)));
+                return List.of(fort.stateRows(), fort.functionRows());
+            });
 
-            verify(states).updateOwner(FORT_ID, 0, null);
-            verify(states).updateSupplyLevel(FORT_ID, 0);
-            verify(functions).delete(FORT_ID, Fort.FUNC_TELEPORT);
-        }
-
-        @Test
-        void construct_shouldNotPersist_whenFortHasNoOwner() {
-            storeState(0);
-
-            WorldLoopExtension.runInPass(() -> new Fort(FORT_ID));
-
-            verify(states, never()).updateOwner(anyInt(), anyInt(), any());
-            verify(states, never()).updateSupplyLevel(anyInt(), anyInt());
-            verifyNoInteractions(functions);
+            assertThat(actual)
+                    .containsExactly(List.of(FortState.builder().fortId(FORT_ID).build()), List.of());
         }
     }
 }

@@ -4,47 +4,125 @@
  */
 package app.l2nx.highfive.managers;
 
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.residence.CastleTrapUpgradeRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeClan;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class SiegeManagerTest {
     private static final int CASTLE_ID = 3;
+    private static final int OTHER_CASTLE_ID = 4;
     private static final int OWNER_CLAN_ID = 268_435_460;
+    private static final int ATTACKER_CLAN_ID = 268_435_461;
 
     private final CastleSiegeClanRepository siegeClans = mock(CastleSiegeClanRepository.class);
-    private final SiegeManager manager = new SiegeManager(siegeClans, mock(CastleTrapUpgradeRepository.class));
+    private final ClanTable clans = mock(ClanTable.class);
+    private final SiegeManager manager =
+            new SiegeManager(siegeClans, mock(CastleTrapUpgradeRepository.class), mock(JdbcAggregateOperations.class));
+
+    private MockedStatic<ClanTable> clanTable;
+
+    @BeforeEach
+    void bindClanTable() {
+        clanTable = mockStatic(ClanTable.class);
+        clanTable.when(ClanTable::getInstance).thenReturn(clans);
+    }
+
+    @AfterEach
+    void releaseClanTable() {
+        clanTable.close();
+    }
+
+    @Nested
+    class CheckIsRegistered {
+        @Test
+        void checkIsRegistered_shouldAnswerFromMemory_whenTheClanRegistered() {
+            final Clan clan = mock(Clan.class);
+            when(clan.getId()).thenReturn(ATTACKER_CLAN_ID);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                manager.saveSiegeClan(CASTLE_ID, ATTACKER_CLAN_ID, SiegeClanType.ATTACKER);
+                return manager.checkIsRegistered(clan, CASTLE_ID);
+            });
+
+            assertThat(actual).isTrue();
+            verifyNoInteractions(siegeClans);
+        }
+    }
 
     @Nested
     class DeleteSiegeClans {
         @Test
         void deleteSiegeClans_shouldDropOwnerRegistrationsAtEveryCastle_whenCastleHasOwner() {
-            WorldLoopExtension.runInPass(() -> manager.deleteSiegeClans(CASTLE_ID, OWNER_CLAN_ID));
+            final List<Map<Integer, SiegeClanType>> actual = WorldLoopExtension.callInPass(() -> {
+                manager.saveSiegeClan(CASTLE_ID, ATTACKER_CLAN_ID, SiegeClanType.ATTACKER);
+                manager.saveSiegeClan(OTHER_CASTLE_ID, OWNER_CLAN_ID, SiegeClanType.ATTACKER);
+                manager.saveSiegeClan(OTHER_CASTLE_ID, ATTACKER_CLAN_ID, SiegeClanType.DEFENDER_PENDING);
+                manager.deleteSiegeClans(CASTLE_ID, OWNER_CLAN_ID);
+                return List.of(manager.getSiegeClans(CASTLE_ID), manager.getSiegeClans(OTHER_CASTLE_ID));
+            });
 
-            verify(siegeClans).deleteByCastle(CASTLE_ID);
-            verify(siegeClans).deleteByClan(OWNER_CLAN_ID);
+            assertThat(actual).containsExactly(Map.of(), Map.of(ATTACKER_CLAN_ID, SiegeClanType.DEFENDER_PENDING));
         }
 
         @Test
         void deleteSiegeClans_shouldKeepOtherCastlesRegistrations_whenCastleHasNoOwner() {
-            WorldLoopExtension.runInPass(() -> manager.deleteSiegeClans(CASTLE_ID, 0));
+            final Map<Integer, SiegeClanType> actual = WorldLoopExtension.callInPass(() -> {
+                manager.saveSiegeClan(OTHER_CASTLE_ID, OWNER_CLAN_ID, SiegeClanType.ATTACKER);
+                manager.deleteSiegeClans(CASTLE_ID, 0);
+                return manager.getSiegeClans(OTHER_CASTLE_ID);
+            });
 
-            verify(siegeClans).deleteByCastle(CASTLE_ID);
-            verify(siegeClans, never()).deleteByClan(anyInt());
+            assertThat(actual).containsExactly(Map.entry(OWNER_CLAN_ID, SiegeClanType.ATTACKER));
+        }
+    }
+
+    @Nested
+    class SiegeClanRows {
+        @Test
+        void siegeClanRows_shouldLeaveOutAClanNoLongerLoaded() {
+            final UUID attackerId = EntityIds.next();
+            when(clans.findPersistentId(ATTACKER_CLAN_ID)).thenReturn(Optional.of(attackerId));
+            when(clans.findPersistentId(OWNER_CLAN_ID)).thenReturn(Optional.empty());
+
+            final List<CastleSiegeClan> actual = WorldLoopExtension.callInPass(() -> {
+                manager.saveSiegeClan(CASTLE_ID, ATTACKER_CLAN_ID, SiegeClanType.ATTACKER);
+                manager.saveSiegeClan(CASTLE_ID, OWNER_CLAN_ID, SiegeClanType.DEFENDER);
+                return manager.siegeClanRows(CASTLE_ID);
+            });
+
+            assertThat(actual)
+                    .containsExactly(CastleSiegeClan.builder()
+                            .id(new CastleSiegeClan.Key(CASTLE_ID, attackerId))
+                            .side(SiegeClanType.ATTACKER)
+                            .build());
         }
     }
 }

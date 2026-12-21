@@ -6,18 +6,18 @@ package app.l2nx.highfive.entity.residences;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -29,12 +29,14 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
+import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.ClanHallState;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -49,6 +51,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -59,9 +62,6 @@ class AuctionableHallTest {
     private static final int UNLOADED_CLAN = 268_435_456;
     private static final long PAID_UNTIL = ClockBridgeExtension.WALL_START.toEpochMilli() + 86_400_000L;
 
-    private final ClanHallStateRepository states = mock(ClanHallStateRepository.class);
-    private final ClanHallFunctionRepository functions = mock(ClanHallFunctionRepository.class);
-
     private MockedStatic<ClanTable> clanTable;
 
     @BeforeEach
@@ -70,7 +70,10 @@ class AuctionableHallTest {
         when(clans.getClan(anyInt())).thenReturn(null);
         clanTable = mockStatic(ClanTable.class);
         clanTable.when(ClanTable::getInstance).thenReturn(clans);
-        new ClanHallTable(states, functions);
+        new ClanHallTable(
+                mock(ClanHallStateRepository.class),
+                mock(ClanHallFunctionRepository.class),
+                mock(JdbcAggregateOperations.class));
     }
 
     @AfterEach
@@ -94,7 +97,8 @@ class AuctionableHallTest {
 
     @Nested
     class OwnershipCheck {
-        private final AuctionableHall hall = WorldLoopExtension.callInPass(() -> new AuctionableHall(hallOwnedBy(0)));
+        private final AuctionableHall hall =
+                WorldLoopExtension.callInPass(() -> new AuctionableHall(hallOwnedBy(0), List.of()));
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("ownerCheckedCalls")
@@ -112,7 +116,7 @@ class AuctionableHallTest {
                     Named.of("getPaid", AuctionableHall::getPaid),
                     Named.of("free", AuctionableHall::free),
                     Named.of("setOwner", h -> h.setOwner(null)),
-                    Named.of("updateDb", AuctionableHall::updateDb));
+                    Named.of("stateRows", AuctionableHall::stateRows));
         }
     }
 
@@ -126,7 +130,7 @@ class AuctionableHallTest {
             when(second.getId()).thenReturn(268_435_458);
 
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
-                final AuctionableHall hall = new AuctionableHall(hallOwnedBy(0));
+                final AuctionableHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
                 final int base = world.timers(TimeBase.GAME).size();
                 hall.setOwner(first);
                 final int firstOwner = world.timers(TimeBase.GAME).size() - base;
@@ -142,53 +146,55 @@ class AuctionableHallTest {
     @Nested
     class ReleaseUnloadedOwner {
         @Test
-        void construct_shouldNotPersist_whenOwnerClanIsNotLoaded() {
-            WorldLoopExtension.runInPass(() -> new AuctionableHall(hallOwnedBy(UNLOADED_CLAN)));
-
-            verifyNoInteractions(states);
-        }
-
-        @Test
-        void releaseUnloadedOwner_shouldFreeHallAndPersistNoOwner_whenOwnerClanIsNotLoaded() {
+        void releaseUnloadedOwner_shouldFreeHallAndStoreNoOwner_whenOwnerClanIsNotLoaded() {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final AuctionableHall hall = new AuctionableHall(hallOwnedBy(UNLOADED_CLAN));
+                final AuctionableHall hall = new AuctionableHall(hallOwnedBy(UNLOADED_CLAN), List.of());
                 hall.releaseUnloadedOwner();
-                return List.of(hall.getOwnerId(), hall.isFree(), hall.getPaidUntil(), hall.getPaid());
+                return List.of(hall.getOwnerId(), hall.isFree(), hall.getPaidUntil(), hall.getPaid(), hall.stateRows());
             });
 
-            assertThat(actual).containsExactly(0, true, 0L, false);
-            verify(states).save(ClanHallState.builder().clanHallId(HALL).build());
+            assertThat(actual)
+                    .containsExactly(
+                            0,
+                            true,
+                            0L,
+                            false,
+                            List.of(ClanHallState.builder().clanHallId(HALL).build()));
         }
 
         @Test
-        void releaseUnloadedOwner_shouldDeleteStoredFunctions_whenOwnerClanIsNotLoaded() {
-            when(functions.findByClanHall(HALL))
-                    .thenReturn(List.of(ResidenceFunction.builder()
-                            .type(ClanHall.FUNC_TELEPORT)
-                            .level(1)
-                            .build()));
-            WorldLoopExtension.runInPass(() -> new AuctionableHall(hallOwnedBy(UNLOADED_CLAN)).releaseUnloadedOwner());
+        void releaseUnloadedOwner_shouldDropTheStoredFunctions_whenOwnerClanIsNotLoaded() {
+            final ClanHallFunctionRow teleport = ClanHallFunctionRow.builder()
+                    .id(new ClanHallFunctionRow.Key(HALL, ClanHall.FUNC_TELEPORT))
+                    .functionLevel(1)
+                    .rateMs(1)
+                    .build();
 
-            verify(functions).delete(HALL, ClanHall.FUNC_TELEPORT);
+            final List<ClanHallFunctionRow> actual = WorldLoopExtension.callInPass(() -> {
+                final AuctionableHall hall = new AuctionableHall(hallOwnedBy(UNLOADED_CLAN), List.of(teleport));
+                hall.releaseUnloadedOwner();
+                return hall.functionRows();
+            });
+
+            assertThat(actual).isEmpty();
         }
 
         @Test
         void releaseUnloadedOwner_shouldDoNothing_whenHallHasNoOwner() {
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final AuctionableHall hall = new AuctionableHall(hallOwnedBy(0));
+                final AuctionableHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
                 hall.releaseUnloadedOwner();
                 return hall.getPaidUntil();
             });
 
             assertThat(actual).isEqualTo(PAID_UNTIL);
-            verifyNoInteractions(states, functions);
         }
     }
 
     @Nested
     class ChargeFee {
         @Test
-        void chargeFee_shouldTakeTheLeaseAndMarkTheHallPaid_inOneMove() {
+        void chargeFee_shouldCommitThePaidHallWithTheLease_inOneLinkedSave() {
             final int clanId = 268_435_459;
             final Clan clan = mock(Clan.class);
             final ItemContainer warehouse = mock(ItemContainer.class);
@@ -196,26 +202,54 @@ class AuctionableHallTest {
             when(clan.getWarehouse()).thenReturn(warehouse);
             when(warehouse.getAdena()).thenReturn(200_000L);
             when(ClanTable.getInstance().getClan(clanId)).thenReturn(clan);
-            final List<String> actual = new ArrayList<>();
+            // The clan warehouse's side of the move: its rows commit with the hall.
             when(warehouse.destroyItemByItemId(
                             eq(ItemProcessType.FEE), eq(Inventory.ADENA_ID), eq(100_000L), any(), any()))
                     .thenAnswer(_ -> {
-                        actual.add("lease taken, moving "
-                                + WorldPartition.writeBehind().isMoving());
+                        WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
                         return null;
                     });
-            doAnswer(_ -> actual.add(
-                            "hall paid, moving " + WorldPartition.writeBehind().isMoving()))
-                    .when(states)
-                    .save(any());
-
+            final List<ClanHallState> actual = new ArrayList<>();
             final StatSet due = hallOwnedBy(clanId);
             due.set("paidUntil", ClockBridgeExtension.WALL_START.toEpochMilli());
 
-            WorldLoopExtension.runInPass(() -> new AuctionableHall(due));
+            WorldLoopExtension.runInPass(() -> {
+                final AuctionableHall hall = new AuctionableHall(due, List.of());
+                WorldPartition.writeBehind()
+                        .register(new ClanHallAggregate(
+                                hall.getPersistentId(),
+                                List.of(AggregatePart.keyed(
+                                        "clan_hall_states",
+                                        hall.stateRows(),
+                                        hall::stateRows,
+                                        ClanHallState::clanHallId,
+                                        recording(actual),
+                                        List::of))));
+            });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
-            assertThat(actual).containsExactly("lease taken, moving true", "hall paid, moving false");
+            assertThat(actual)
+                    .extracting(ClanHallState::paid, ClanHallState::paidUntil)
+                    .containsExactly(tuple(true, ClockBridgeExtension.WALL_START.plus(Duration.ofDays(7))));
+        }
+
+        private static PartWriter<ClanHallState> recording(List<ClanHallState> written) {
+            return new PartWriter<>() {
+                @Override
+                public List<ClanHallState> insert(List<ClanHallState> rows) {
+                    written.addAll(rows);
+                    return rows;
+                }
+
+                @Override
+                public List<ClanHallState> update(List<ClanHallState> rows) {
+                    written.addAll(rows);
+                    return rows;
+                }
+
+                @Override
+                public void delete(Collection<ClanHallState> rows) {}
+            };
         }
     }
 }

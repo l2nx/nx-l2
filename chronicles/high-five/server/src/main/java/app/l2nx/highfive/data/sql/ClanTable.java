@@ -95,6 +95,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -191,7 +192,9 @@ public class ClanTable {
                     .skills(skills.getOrDefault(row.id(), List.of()))
                     .wars(wars.getOrDefault(row.id(), List.of()))
                     .members(characterRepository.findClanMembers(handle))
-                    .castleId(castleStateRepository.findCastleIdByOwner(handle).orElse(0))
+                    .castleId(castleStateRepository
+                            .findCastleIdByOwnerClanId(row.id())
+                            .orElse(0))
                     .build();
             final Clan clan = new Clan(handle, stored);
             clans.put(handle, clan);
@@ -278,6 +281,14 @@ public class ClanTable {
     public Clan getClan(int clanId) {
         WorldPartition.assertOwner();
         return clans.get(clanId);
+    }
+
+    /**
+     * @return empty once the clan left the table: its row is about to be deleted, so no new row may reference it
+     */
+    public Optional<UUID> findPersistentId(int clanId) {
+        WorldPartition.assertOwner();
+        return Optional.ofNullable(clans.get(clanId)).map(Clan::getPersistentId);
     }
 
     public Clan getClanByName(String clanName) {
@@ -530,7 +541,7 @@ public class ClanTable {
 
         final Fort fort = FortManager.getInstance().getFortByOwner(clan);
         if (fort != null) {
-            fort.removeOwner(true);
+            fort.removeOwner();
         }
 
         final ClanHall hall = ClanHallTable.getInstance().getAbstractHallByOwner(clan);

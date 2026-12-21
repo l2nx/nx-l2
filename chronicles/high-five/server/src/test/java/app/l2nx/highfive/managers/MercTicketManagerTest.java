@@ -10,8 +10,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.siege.Castle;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -40,14 +43,59 @@ class MercTicketManagerTest {
 
     private final CastleMercenaryRepository repository = mock(CastleMercenaryRepository.class);
 
+    private static CastleMercenary mercenary(int npcId, int x) {
+        return CastleMercenary.builder()
+                .id(EntityIds.next())
+                .castleId(GLUDIO)
+                .npcId(npcId)
+                .x(x)
+                .y(Y)
+                .z(Z)
+                .build();
+    }
+
+    private MercTicketManager manager() {
+        return new MercTicketManager(repository, mock(JdbcAggregateOperations.class));
+    }
+
+    @Nested
+    class Mercenaries {
+        @Test
+        void findMercenaries_shouldAnswerFromMemory_whenAMercenaryWasHired() {
+            final CastleMercenary hired = mercenary(35_010, X);
+
+            final List<CastleMercenary> actual = WorldLoopExtension.callInPass(() -> {
+                final MercTicketManager manager = manager();
+                manager.saveMercenary(hired);
+                return manager.findMercenaries(GLUDIO);
+            });
+
+            assertThat(actual).containsExactly(hired);
+            verifyNoInteractions(repository);
+        }
+
+        @Test
+        void deleteMercenary_shouldRemoveTheMercenaryAtThatSpotOnly() {
+            final CastleMercenary kept = mercenary(35_010, X + 500);
+
+            final List<CastleMercenary> actual = WorldLoopExtension.callInPass(() -> {
+                final MercTicketManager manager = manager();
+                manager.saveMercenary(mercenary(35_010, X));
+                manager.saveMercenary(kept);
+                manager.deleteMercenary(35_010, X, Y, Z);
+                return manager.findMercenaries(GLUDIO);
+            });
+
+            assertThat(actual).containsExactly(kept);
+        }
+    }
+
     @Nested
     class Load {
         @Test
         void load_shouldDropNoMoreTicketsThanTheCastleLimit_whenTheLimitWasSetBefore() {
-            when(repository.findAll())
-                    .thenReturn(List.of(
-                            new CastleMercenary(GLUDIO, 35_010, X, Y, Z, 0),
-                            new CastleMercenary(GLUDIO, 35_011, X + 500, Y, Z, 0)));
+            when(repository.findAllInHiringOrder())
+                    .thenReturn(List.of(mercenary(35_010, X), mercenary(35_011, X + 500)));
             final Castle castle = mock(Castle.class);
             when(castle.getResidenceId()).thenReturn(GLUDIO);
             when(castle.getSiege()).thenReturn(mock(Siege.class));
@@ -62,7 +110,7 @@ class MercTicketManagerTest {
                 idBridge.when(IdManager::getInstance).thenReturn(mock(IdManager.class));
 
                 final int actual = WorldLoopExtension.callInPass(() -> {
-                    final MercTicketManager manager = new MercTicketManager(repository);
+                    final MercTicketManager manager = manager();
                     manager.setMaxAllowedMerc(GLUDIO, 1);
                     manager.load();
                     return manager.getMaxAllowedMerc(GLUDIO);
@@ -78,10 +126,8 @@ class MercTicketManagerTest {
     class DeleteTickets {
         @Test
         void deleteTickets_shouldDecayEveryTicketOfTheCastle_whenSeveralAreDropped() {
-            when(repository.findAll())
-                    .thenReturn(List.of(
-                            new CastleMercenary(GLUDIO, 35_010, X, Y, Z, 0),
-                            new CastleMercenary(GLUDIO, 35_011, X + 500, Y, Z, 0)));
+            when(repository.findAllInHiringOrder())
+                    .thenReturn(List.of(mercenary(35_010, X), mercenary(35_011, X + 500)));
             final Castle castle = mock(Castle.class);
             when(castle.getResidenceId()).thenReturn(GLUDIO);
             when(castle.getSiege()).thenReturn(mock(Siege.class));
@@ -103,7 +149,7 @@ class MercTicketManagerTest {
                 idBridge.when(IdManager::getInstance).thenReturn(ids);
 
                 final boolean actual = WorldLoopExtension.callInPass(() -> {
-                    final MercTicketManager manager = new MercTicketManager(repository);
+                    final MercTicketManager manager = manager();
                     manager.load();
                     manager.deleteTickets(GLUDIO);
                     return manager.isTooCloseToAnotherTicket(X, Y, Z);

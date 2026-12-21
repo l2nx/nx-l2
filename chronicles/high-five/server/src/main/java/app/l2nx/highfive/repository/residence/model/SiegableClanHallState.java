@@ -5,11 +5,15 @@
 package app.l2nx.highfive.repository.residence.model;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * @param ownerClanId clan handle, {@code 0} for none
- * @param nextSiege {@code null} when none is stored
+ * @param ownerClanId {@code null} for none
+ * @param nextSiegeAt {@code null} when none is stored
  */
+@Table("siegable_clan_hall_states")
 @Builder(toBuilder = true)
-public record SiegableClanHallState(int clanHallId, int ownerClanId, Instant nextSiege) {}
+public record SiegableClanHallState(@Id int clanHallId, UUID ownerClanId, Instant nextSiegeAt) {}

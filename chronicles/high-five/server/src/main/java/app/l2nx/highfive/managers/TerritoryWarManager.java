@@ -27,6 +27,9 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigReader;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -62,6 +65,7 @@ import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
+import app.l2nx.highfive.repository.territory.model.TerritoryState;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -75,10 +79,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -126,11 +132,15 @@ public class TerritoryWarManager implements Siegable {
 
     private final TerritoryRegistrationRepository registrationRepository;
     private final TerritoryStateRepository stateRepository;
+    private final JdbcAggregateOperations template;
 
     public TerritoryWarManager(
-            TerritoryRegistrationRepository registrationRepository, TerritoryStateRepository stateRepository) {
+            TerritoryRegistrationRepository registrationRepository,
+            TerritoryStateRepository stateRepository,
+            JdbcAggregateOperations template) {
         this.registrationRepository = registrationRepository;
         this.stateRepository = stateRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -339,7 +349,6 @@ public class TerritoryWarManager implements Siegable {
 
         registeredClans.putIfAbsent(castleId, new ArrayList<>());
         registeredClans.get(castleId).add(clan);
-        addRegistration(castleId, clan.getId(), TerritoryRegistrantType.CLAN);
     }
 
     public void registerMerc(int castleId, Player player) {
@@ -353,15 +362,12 @@ public class TerritoryWarManager implements Siegable {
 
         registeredMercenaries.putIfAbsent(castleId, new ArrayList<>());
         registeredMercenaries.get(castleId).add(player.getObjectId());
-        addRegistration(castleId, player.getObjectId(), TerritoryRegistrantType.MERCENARY);
     }
 
     public void removeClan(int castleId, Clan clan) {
         WorldPartition.assertOwner();
-        if ((clan != null)
-                && (registeredClans.get(castleId) != null)
-                && registeredClans.get(castleId).remove(clan)) {
-            removeRegistration(castleId, clan.getId());
+        if ((clan != null) && (registeredClans.get(castleId) != null)) {
+            registeredClans.get(castleId).remove(clan);
         }
     }
 
@@ -373,7 +379,6 @@ public class TerritoryWarManager implements Siegable {
             registeredMercenaries
                     .get(castleId)
                     .remove(registeredMercenaries.get(castleId).indexOf(player.getObjectId()));
-            removeRegistration(castleId, player.getObjectId());
         }
     }
 
@@ -428,8 +433,6 @@ public class TerritoryWarManager implements Siegable {
             final Territory terOld = territoryList.get(oldOwnerId);
             if (terOld != null) {
                 terOld.removeWard(territoryId);
-                updateTerritoryData(terOld);
-                updateTerritoryData(terNew);
                 if (broadcastMessage) {
                     final SystemMessage sm =
                             new SystemMessage(SystemMessageId.CLAN_S1_HAS_SUCCEEDED_IN_CAPTURING_S2_S_TERRITORY_WARD);
@@ -716,30 +719,35 @@ public class TerritoryWarManager implements Siegable {
         return null;
     }
 
-    private void addRegistration(int castleId, int registrantId, TerritoryRegistrantType registrantType) {
-        try {
-            registrationRepository.insert(castleId, registrantId, registrantType);
-        } catch (DataAccessException e) {
-            log.warn("Exception: Territory War registration: {}", e.getMessage(), e);
-        }
+    /** A mercenary whose character is no longer stored has no row. */
+    public List<TerritoryRegistration> registrationRows() {
+        WorldPartition.assertOwner();
+        final List<TerritoryRegistration> rows = new ArrayList<>();
+        registeredClans.forEach((castleId, clans) -> clans.forEach(
+                clan -> rows.add(registration(castleId, clan.getPersistentId(), TerritoryRegistrantType.CLAN))));
+        registeredMercenaries.forEach((castleId, mercenaries) -> mercenaries.forEach(objectId -> IdManager.getInstance()
+                .findId(objectId)
+                .ifPresent(id -> rows.add(registration(castleId, id, TerritoryRegistrantType.MERCENARY)))));
+        return rows;
     }
 
-    private void removeRegistration(int castleId, int registrantId) {
-        try {
-            registrationRepository.delete(castleId, registrantId);
-        } catch (DataAccessException e) {
-            log.warn("Exception: Territory War registration: {}", e.getMessage(), e);
-        }
+    private static TerritoryRegistration registration(int castleId, UUID registrantId, TerritoryRegistrantType type) {
+        return new TerritoryRegistration(new TerritoryRegistration.Key(castleId, registrantId), type);
     }
 
-    private void updateTerritoryData(Territory ter) {
-        try {
-            stateRepository.save(ter.getTerritoryId(), ter.getOwnedWardIds());
-        } catch (DataAccessException e) {
-            log.warn("Exception: Territory Data update: {}", e.getMessage(), e);
-        }
+    public List<TerritoryState> stateRows() {
+        WorldPartition.assertOwner();
+        final List<TerritoryState> rows = new ArrayList<>(territoryList.size());
+        territoryList
+                .values()
+                .forEach(territory -> rows.add(TerritoryState.builder()
+                        .territoryId(territory.getTerritoryId())
+                        .ownedWardTerritoryIds(territory.getOwnedWardIds())
+                        .build()));
+        return rows;
     }
 
+    /** Reads the territory tables once; the rows read become the first saved-rows of the territory war's aggregate. */
     public void load() {
         WorldPartition.assertOwner();
         final ConfigReader territoryWarConfig = new ConfigReader(TW_CONFIG_FILE);
@@ -782,13 +790,9 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
-        Map<Integer, List<Integer>> storedWards;
-        try {
-            storedWards = stateRepository.findAll();
-        } catch (DataAccessException e) {
-            log.warn("Territory list error(): {}", e.getMessage(), e);
-            storedWards = Map.of();
-        }
+        final List<TerritoryState> storedStates = stateRepository.findAll();
+        final Map<Integer, List<Integer>> storedWards = storedStates.stream()
+                .collect(Collectors.toMap(TerritoryState::territoryId, TerritoryState::ownedWardTerritoryIds));
 
         for (Territory t : territoryList.values()) {
             final int castleId = t.getCastleId();
@@ -808,17 +812,11 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
-        final List<TerritoryRegistration> registrations;
-        try {
-            registrations = registrationRepository.findAll();
-        } catch (DataAccessException e) {
-            log.warn("Registration list error: {}", e.getMessage(), e);
-            return;
-        }
-
+        final List<TerritoryRegistration> registrations = registrationRepository.findAll();
         for (TerritoryRegistration registration : registrations) {
-            final int castleId = registration.castleId();
-            final int registeredId = registration.registrantId();
+            final int castleId = registration.id().castleId();
+            final int registeredId =
+                    IdManager.getInstance().handleOf(registration.id().registrantId());
             if (registration.registrantType() == TerritoryRegistrantType.CLAN) {
                 final Clan clan = ClanTable.getInstance().getClan(registeredId);
                 if (clan != null) {
@@ -832,6 +830,25 @@ public class TerritoryWarManager implements Siegable {
                         .add(registeredId);
             }
         }
+
+        WorldPartition.writeBehind()
+                .register(new TerritoryWarAggregate(
+                        AggregateIds.named(TerritoryWarAggregate.TYPE),
+                        List.of(
+                                AggregatePart.keyed(
+                                        "territory_states",
+                                        storedStates,
+                                        this::stateRows,
+                                        TerritoryState::territoryId,
+                                        new TemplatePartWriter<>(template),
+                                        stateRepository::findAll),
+                                AggregatePart.keyed(
+                                        "territory_registrations",
+                                        registrations,
+                                        this::registrationRows,
+                                        TerritoryRegistration::id,
+                                        new TemplatePartWriter<>(template),
+                                        registrationRepository::findAll))));
     }
 
     protected void startTerritoryWar() {
@@ -997,17 +1014,8 @@ public class TerritoryWarManager implements Siegable {
 
         clanFlags.clear();
 
-        for (Integer castleId : registeredClans.keySet()) {
-            for (Clan clan : registeredClans.get(castleId)) {
-                removeRegistration(castleId, clan.getId());
-            }
-        }
-
-        for (Integer castleId : registeredMercenaries.keySet()) {
-            for (Integer plObjId : registeredMercenaries.get(castleId)) {
-                removeRegistration(castleId, plObjId);
-            }
-        }
+        registeredClans.clear();
+        registeredMercenaries.clear();
 
         setNextTWDate();
         World.broadcastToAllOnlinePlayers(new SystemMessage(SystemMessageId.TERRITORY_WAR_HAS_ENDED));

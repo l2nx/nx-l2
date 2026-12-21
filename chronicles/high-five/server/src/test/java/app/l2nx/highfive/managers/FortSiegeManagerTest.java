@@ -7,23 +7,90 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class FortSiegeManagerTest {
-    private final FortSiegeManager manager = new FortSiegeManager(mock(FortSiegeClanRepository.class));
+    private static final int FORT_ID = 101;
+    private static final int CLAN_ID = 268_435_460;
+    private static final int DISSOLVED_CLAN_ID = 268_435_461;
+
+    private final FortSiegeClanRepository siegeClans = mock(FortSiegeClanRepository.class);
+    private final ClanTable clans = mock(ClanTable.class);
+    private final FortSiegeManager manager = new FortSiegeManager(siegeClans, mock(JdbcAggregateOperations.class));
+
+    private MockedStatic<ClanTable> clanTable;
+
+    @BeforeEach
+    void bindClanTable() {
+        clanTable = mockStatic(ClanTable.class);
+        clanTable.when(ClanTable::getInstance).thenReturn(clans);
+    }
+
+    @AfterEach
+    void releaseClanTable() {
+        clanTable.close();
+    }
+
+    @Nested
+    class CheckIsRegistered {
+        @Test
+        void checkIsRegistered_shouldAnswerFromMemory_whenTheClanRegistered() {
+            final Clan clan = mock(Clan.class);
+            when(clan.getId()).thenReturn(CLAN_ID);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                manager.saveSiegeClan(FORT_ID, CLAN_ID);
+                return manager.checkIsRegistered(clan, FORT_ID);
+            });
+
+            assertThat(actual).isTrue();
+            verifyNoInteractions(siegeClans);
+        }
+    }
+
+    @Nested
+    class SiegeClanRows {
+        @Test
+        void siegeClanRows_shouldLeaveOutAClanNoLongerLoaded() {
+            final UUID clanId = EntityIds.next();
+            when(clans.findPersistentId(CLAN_ID)).thenReturn(Optional.of(clanId));
+            when(clans.findPersistentId(DISSOLVED_CLAN_ID)).thenReturn(Optional.empty());
+
+            final List<FortSiegeClan> actual = WorldLoopExtension.callInPass(() -> {
+                manager.saveSiegeClan(FORT_ID, CLAN_ID);
+                manager.saveSiegeClan(FORT_ID, DISSOLVED_CLAN_ID);
+                return manager.siegeClanRows(FORT_ID);
+            });
+
+            assertThat(actual).containsExactly(new FortSiegeClan(new FortSiegeClan.Key(FORT_ID, clanId)));
+        }
+    }
 
     @Nested
     class GetSieges {

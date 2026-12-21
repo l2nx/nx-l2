@@ -26,22 +26,27 @@ package app.l2nx.highfive.mechanics.siege.clanhalls;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
-import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.managers.ClanHallSiegeAggregate;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Calendar;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * @author BiggBoss
@@ -59,8 +64,12 @@ public class SiegableHall extends ClanHall {
 
     private ClanHallSiegeEngine siege;
 
-    public SiegableHall(StatSet set) {
+    private final UUID persistentId;
+
+    /** @param functions the stored functions of the hall, restored when an owner holds it */
+    public SiegableHall(StatSet set, List<ClanHallFunctionRow> functions) {
         super(set);
+        persistentId = AggregateIds.named(ClanHallSiegeAggregate.TYPE, getId());
         siegeLength = set.getLong("siegeLength");
         scheduleConfig = new int[] {
             set.getInt("scheduleDays"),
@@ -79,8 +88,14 @@ public class SiegableHall extends ClanHall {
         }
 
         if (!free) {
-            loadFunctions();
+            loadFunctions(functions);
         }
+    }
+
+    @Override
+    public UUID getPersistentId() {
+        WorldPartition.assertOwner();
+        return persistentId;
     }
 
     /**
@@ -134,15 +149,14 @@ public class SiegableHall extends ClanHall {
         }
     }
 
-    @Override
-    public void updateDb() {
+    public List<SiegableClanHallState> stateRows() {
         WorldPartition.assertOwner();
-        CHSiegeManager.getInstance()
-                .saveState(SiegableClanHallState.builder()
-                        .clanHallId(getId())
-                        .ownerClanId(getOwnerId())
-                        .nextSiege(instantOrNull(getNextSiegeTime()))
-                        .build());
+        return List.of(SiegableClanHallState.builder()
+                .clanHallId(getId())
+                .ownerClanId(
+                        ClanTable.getInstance().findPersistentId(getOwnerId()).orElse(null))
+                .nextSiegeAt(instantOrNull(getNextSiegeTime()))
+                .build());
     }
 
     public void setSiege(ClanHallSiegeEngine siegable) {
@@ -171,7 +185,6 @@ public class SiegableHall extends ClanHall {
         callendar.set(Calendar.MINUTE, scheduleConfig[4]);
         callendar.set(Calendar.SECOND, 0);
         siegeDate.setTimeInMillis(callendar.getTimeInMillis());
-        updateDb();
     }
 
     public void addAttacker(Clan clan) {

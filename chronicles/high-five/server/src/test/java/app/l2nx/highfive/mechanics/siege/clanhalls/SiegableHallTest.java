@@ -6,26 +6,16 @@ package app.l2nx.highfive.mechanics.siege.clanhalls;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
-import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
-import app.l2nx.highfive.repository.residence.SiegableClanHallStateRepository;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
-import app.l2nx.highfive.repository.siege.ClanHallSiegeAttackerRepository;
-import app.l2nx.highfive.repository.siege.FlagWarAttackerRepository;
-import app.l2nx.highfive.repository.siege.RainbowSpringsAttackerRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
 import java.util.List;
@@ -54,7 +44,6 @@ class SiegableHallTest {
     private static final int UNLOADED_CLAN = 268_435_456;
     private static final Instant NEXT_SIEGE = ClockBridgeExtension.WALL_START.plusSeconds(7 * 86_400);
 
-    private final SiegableClanHallStateRepository states = mock(SiegableClanHallStateRepository.class);
     private final Clan loadedClan = mock(Clan.class);
 
     private MockedStatic<ClanTable> clanTable;
@@ -65,12 +54,6 @@ class SiegableHallTest {
         when(clans.getClan(LOADED_CLAN)).thenReturn(loadedClan);
         clanTable = mockStatic(ClanTable.class);
         clanTable.when(ClanTable::getInstance).thenReturn(clans);
-        new ClanHallTable(mock(ClanHallStateRepository.class), mock(ClanHallFunctionRepository.class));
-        new CHSiegeManager(
-                states,
-                mock(ClanHallSiegeAttackerRepository.class),
-                mock(FlagWarAttackerRepository.class),
-                mock(RainbowSpringsAttackerRepository.class));
     }
 
     @AfterEach
@@ -102,7 +85,7 @@ class SiegableHallTest {
         // After the outer stubs: the hall reads its owner clan from them.
         @BeforeEach
         void createHall() {
-            hall = WorldLoopExtension.callInPass(() -> new SiegableHall(hallOwnedBy(0)));
+            hall = WorldLoopExtension.callInPass(() -> new SiegableHall(hallOwnedBy(0), List.of()));
         }
 
         @ParameterizedTest(name = "{0}")
@@ -122,7 +105,7 @@ class SiegableHallTest {
                     Named.of("getSiege", SiegableHall::getSiege),
                     Named.of("setSiege", h -> h.setSiege(null)),
                     Named.of("spawnDoor", SiegableHall::spawnDoor),
-                    Named.of("updateDb (override)", SiegableHall::updateDb),
+                    Named.of("stateRows", SiegableHall::stateRows),
                     Named.of("getNextSiegeTime", SiegableHall::getNextSiegeTime),
                     Named.of("setNextSiegeDate", h -> h.setNextSiegeDate(0L)),
                     Named.of("updateNextSiege", SiegableHall::updateNextSiege),
@@ -147,7 +130,7 @@ class SiegableHallTest {
             final long siegeAt = NEXT_SIEGE.plusSeconds(86_400).toEpochMilli();
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final SiegableHall hall = new SiegableHall(hallOwnedBy(0));
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(0), List.of());
                 hall.setNextSiegeDate(siegeAt);
                 hall.getSiegeDate().setTimeInMillis(0);
                 return hall.getSiegeDate().getTimeInMillis();
@@ -161,7 +144,7 @@ class SiegableHallTest {
             final long siegeAt = NEXT_SIEGE.plusSeconds(86_400).toEpochMilli();
 
             final List<Long> actual = WorldLoopExtension.callInPass(() -> {
-                final SiegableHall hall = new SiegableHall(hallOwnedBy(0));
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(0), List.of());
                 hall.setNextSiegeDate(siegeAt);
                 return List.of(hall.getSiegeDate().getTimeInMillis(), hall.getNextSiegeTime());
             });
@@ -173,39 +156,33 @@ class SiegableHallTest {
     @Nested
     class ReleaseUnloadedOwner {
         @Test
-        void construct_shouldNotPersist_whenOwnerClanIsNotLoaded() {
-            WorldLoopExtension.runInPass(() -> new SiegableHall(hallOwnedBy(UNLOADED_CLAN)));
-
-            verify(states, never()).save(any());
-        }
-
-        @Test
-        void releaseUnloadedOwner_shouldFreeHallAndPersistNoOwner_whenOwnerClanIsNotLoaded() {
+        void releaseUnloadedOwner_shouldFreeHallAndStoreNoOwner_whenOwnerClanIsNotLoaded() {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final SiegableHall hall = new SiegableHall(hallOwnedBy(UNLOADED_CLAN));
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(UNLOADED_CLAN), List.of());
                 hall.releaseUnloadedOwner();
-                return List.of(hall.getOwnerId(), hall.isFree());
+                return List.of(hall.getOwnerId(), hall.isFree(), hall.stateRows());
             });
 
-            assertThat(actual).containsExactly(0, true);
-            verify(states)
-                    .save(SiegableClanHallState.builder()
-                            .clanHallId(HALL)
-                            .nextSiege(NEXT_SIEGE)
-                            .build());
+            assertThat(actual)
+                    .containsExactly(
+                            0,
+                            true,
+                            List.of(SiegableClanHallState.builder()
+                                    .clanHallId(HALL)
+                                    .nextSiegeAt(NEXT_SIEGE)
+                                    .build()));
         }
 
         @Test
         void releaseUnloadedOwner_shouldKeepOwner_whenOwnerClanIsLoaded() {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final SiegableHall hall = new SiegableHall(hallOwnedBy(LOADED_CLAN));
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(LOADED_CLAN), List.of());
                 hall.releaseUnloadedOwner();
                 return List.of(hall.getOwnerId(), hall.isFree());
             });
 
             assertThat(actual).containsExactly(LOADED_CLAN, false);
             verify(loadedClan).setHideoutId(HALL);
-            verify(states, never()).save(any());
         }
     }
 }

@@ -5,6 +5,9 @@
 package app.l2nx.highfive.repository.residence.model;
 
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
+@Table("fort_door_upgrades")
 @Builder(toBuilder = true)
-public record FortDoorUpgrade(int doorId, int hp, int pDef, int mDef) {}
+public record FortDoorUpgrade(@Id int doorId, int fortId, int hp, int pDef, int mDef) {}

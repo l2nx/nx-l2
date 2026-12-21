@@ -113,14 +113,14 @@ class RequestProcureCropListTest {
                                 + WorldPartition.writeBehind().isMoving());
                         return true;
                     });
-            doAnswer(_ -> actual.add("stock saved, moving "
+            doAnswer(_ -> actual.add("stock joined, moving "
                             + WorldPartition.writeBehind().isMoving()))
                     .when(manor)
-                    .saveManor(MANOR_ID);
+                    .joinMove(MANOR_ID);
 
             WorldLoopExtension.runInPass(() -> sell(4));
 
-            assertThat(actual).containsExactly("crops taken, moving true", "stock saved, moving true");
+            assertThat(actual).containsExactly("crops taken, moving true", "stock joined, moving true");
         }
     }
 

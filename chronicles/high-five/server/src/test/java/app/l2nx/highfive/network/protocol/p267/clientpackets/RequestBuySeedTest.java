@@ -132,14 +132,14 @@ class RequestBuySeedTest {
                                 + WorldPartition.writeBehind().isMoving());
                         return true;
                     });
-            doAnswer(_ -> actual.add("stock saved, moving "
+            doAnswer(_ -> actual.add("stock joined, moving "
                             + WorldPartition.writeBehind().isMoving()))
                     .when(manor)
-                    .saveManor(MANOR_ID);
+                    .joinMove(MANOR_ID);
 
             WorldLoopExtension.runInPass(() -> buy(4));
 
-            assertThat(actual).containsExactly("price taken, moving true", "stock saved, moving true");
+            assertThat(actual).containsExactly("price taken, moving true", "stock joined, moving true");
         }
     }
 

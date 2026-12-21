@@ -76,7 +76,6 @@ public class FortUpdater implements Runnable {
                         }
                     }
 
-                    fort.saveFortVariables();
                     break;
                 }
                 case MAX_OWN_TIME: {
@@ -85,7 +84,7 @@ public class FortUpdater implements Runnable {
                     }
 
                     if (fort.getOwnedTime() > (FeatureConfig.FS_MAX_OWN_TIME * 3600)) {
-                        fort.removeOwner(true);
+                        fort.removeOwner();
                         fort.setFortState(0, 0);
                     }
                     break;

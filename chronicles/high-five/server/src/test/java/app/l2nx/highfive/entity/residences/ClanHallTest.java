@@ -25,11 +25,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -44,6 +46,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -54,7 +57,6 @@ class ClanHallTest {
     private static final int OWNER = 268_435_457;
     private static final long RATE = 86_400_000L;
 
-    private final ClanHallFunctionRepository functions = mock(ClanHallFunctionRepository.class);
     private final Clan owner = mock(Clan.class);
     private final Player member = mock(Player.class);
 
@@ -66,7 +68,10 @@ class ClanHallTest {
         when(clans.getClan(OWNER)).thenReturn(owner);
         clanTable = mockStatic(ClanTable.class);
         clanTable.when(ClanTable::getInstance).thenReturn(clans);
-        new ClanHallTable(mock(ClanHallStateRepository.class), functions);
+        new ClanHallTable(
+                mock(ClanHallStateRepository.class),
+                mock(ClanHallFunctionRepository.class),
+                mock(JdbcAggregateOperations.class));
         when(member.destroyItemByItemId(any(), anyInt(), anyLong(), any(), anyBoolean()))
                 .thenReturn(true);
     }
@@ -98,7 +103,8 @@ class ClanHallTest {
 
     @Nested
     class OwnershipCheck {
-        private final ClanHall hall = WorldLoopExtension.callInPass(() -> new AuctionableHall(hallOwnedBy(0)));
+        private final ClanHall hall =
+                WorldLoopExtension.callInPass(() -> new AuctionableHall(hallOwnedBy(0), List.of()));
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("ownerCheckedCalls")
@@ -137,7 +143,7 @@ class ClanHallTest {
                     Named.of("getLease", ClanHall::getLease),
                     Named.of("isSiegableHall", ClanHall::isSiegableHall),
                     Named.of("releaseUnloadedOwner", ClanHall::releaseUnloadedOwner),
-                    Named.of("updateDb (override)", ClanHall::updateDb));
+                    Named.of("functionRows", ClanHall::functionRows));
         }
     }
 
@@ -149,7 +155,7 @@ class ClanHallTest {
             final Door second = door(11);
 
             final List<Door> actual = WorldLoopExtension.callInPass(() -> {
-                final ClanHall hall = new AuctionableHall(hallOwnedBy(0));
+                final ClanHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
                 hall.addDoor(first);
                 hall.addDoor(second);
                 final List<Door> snapshot = hall.getDoors();
@@ -166,7 +172,7 @@ class ClanHallTest {
             final Door wanted = door(11);
 
             final List<Door> actual = WorldLoopExtension.callInPass(() -> {
-                final ClanHall hall = new AuctionableHall(hallOwnedBy(0));
+                final ClanHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
                 hall.addDoor(door(10));
                 hall.addDoor(wanted);
                 return Arrays.asList(hall.getDoor(11), hall.getDoor(12), hall.getDoor(0));
@@ -182,7 +188,7 @@ class ClanHallTest {
             final Door late = door(12);
 
             WorldLoopExtension.runInPass(() -> {
-                final ClanHall hall = new AuctionableHall(hallOwnedBy(0));
+                final ClanHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
                 doAnswer(_ -> {
                             hall.addDoor(late);
                             return null;
@@ -204,7 +210,7 @@ class ClanHallTest {
         @Test
         void free_shouldRemoveEveryFunctionAndItsFee(Loop world) {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final ClanHall hall = new AuctionableHall(hallOwnedBy(OWNER));
+                final ClanHall hall = new AuctionableHall(hallOwnedBy(OWNER), List.of());
                 hall.updateFunctions(member, ClanHall.FUNC_TELEPORT, 1, 0, RATE, true);
                 hall.updateFunctions(member, ClanHall.FUNC_RESTORE_HP, 1, 0, RATE, true);
                 final int before = world.timers(TimeBase.GAME).size();
@@ -213,12 +219,43 @@ class ClanHallTest {
                         before - world.timers(TimeBase.GAME).size(),
                         hall.getFunction(ClanHall.FUNC_TELEPORT),
                         hall.getFunction(ClanHall.FUNC_RESTORE_HP),
-                        hall.isFree());
+                        hall.isFree(),
+                        hall.functionRows());
             });
 
-            assertThat(actual).containsExactly(2, null, null, true);
-            verify(functions).delete(HALL, ClanHall.FUNC_TELEPORT);
-            verify(functions).delete(HALL, ClanHall.FUNC_RESTORE_HP);
+            assertThat(actual).containsExactly(2, null, null, true, List.of());
+        }
+    }
+
+    @Nested
+    class JoinMove {
+        @Test
+        void setOwner_shouldLinkTheHallToTheMove_whenMadeInsideOne() {
+            when(owner.getId()).thenReturn(OWNER);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final ClanHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
+                WorldPartition.writeBehind().move(() -> {
+                    WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
+                    hall.setOwner(owner);
+                });
+                return WorldPartition.writeBehind().isLinked(hall.getPersistentId());
+            });
+
+            assertThat(actual).isTrue();
+        }
+
+        @Test
+        void setOwner_shouldLeaveTheHallToItsWindow_whenMadeOutsideAMove() {
+            when(owner.getId()).thenReturn(OWNER);
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final ClanHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
+                hall.setOwner(owner);
+                return WorldPartition.writeBehind().isLinked(hall.getPersistentId());
+            });
+
+            assertThat(actual).isFalse();
         }
     }
 }

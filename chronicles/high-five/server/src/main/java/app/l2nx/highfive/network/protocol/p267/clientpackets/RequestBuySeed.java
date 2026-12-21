@@ -180,7 +180,7 @@ public class RequestBuySeed extends ClientPacket {
             final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
             sm.addLong(totalPrice);
             player.sendPacket(sm);
-            manor.saveManor(manorId);
+            manor.joinMove(manorId);
         }
     }
 }

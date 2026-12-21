@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.residences;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -39,8 +40,11 @@ import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.ClanHallState;
 import app.l2nx.highfive.util.StatSet;
+import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -61,16 +65,26 @@ public class AuctionableHall extends ClanHall {
     // One pending fee per hall: a new owner replaces the previous owner's fee instead of adding a second one.
     private ScheduledFuture<?> feeTask;
 
-    public AuctionableHall(StatSet set) {
+    private final UUID persistentId;
+
+    /** @param functions the stored functions of the hall, restored when an owner holds it */
+    public AuctionableHall(StatSet set, List<ClanHallFunctionRow> functions) {
         super(set);
+        persistentId = AggregateIds.named(ClanHallAggregate.TYPE, id);
         paidUntil = set.getLong("paidUntil");
         grade = set.getInt("grade");
         paid = set.getBoolean("paid");
         lease = set.getInt("lease");
         if (!free) {
             initialyzeTask(false);
-            loadFunctions();
+            loadFunctions(functions);
         }
+    }
+
+    @Override
+    public UUID getPersistentId() {
+        WorldPartition.assertOwner();
+        return persistentId;
     }
 
     @Override
@@ -99,7 +113,6 @@ public class AuctionableHall extends ClanHall {
     @Override
     public void free() {
         WorldPartition.assertOwner();
-        // Reset before the base persists the hall through updateDb.
         paidUntil = 0;
         paid = false;
         super.free();
@@ -163,7 +176,7 @@ public class AuctionableHall extends ClanHall {
                 WorldPartition.writeBehind().move(() -> {
                     clan.getWarehouse().destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, lease, null, null);
                     paid = true;
-                    updateDb();
+                    WorldPartition.writeBehind().join(getPersistentId());
                 });
                 scheduleFee(paidUntil - time);
             } else {
@@ -180,7 +193,6 @@ public class AuctionableHall extends ClanHall {
                         scheduleFee(3000);
                     }
                 } else {
-                    updateDb();
                     final SystemMessage sm = new SystemMessage(
                             SystemMessageId
                                     .PAYMENT_FOR_YOUR_CLAN_HALL_HAS_NOT_BEEN_MADE_PLEASE_MAKE_PAYMENT_TO_YOUR_CLAN_WAREHOUSE_BY_S1_TOMORROW);
@@ -198,15 +210,14 @@ public class AuctionableHall extends ClanHall {
         }
     }
 
-    @Override
-    public void updateDb() {
+    public List<ClanHallState> stateRows() {
         WorldPartition.assertOwner();
-        ClanHallTable.getInstance()
-                .saveState(ClanHallState.builder()
-                        .clanHallId(id)
-                        .ownerClanId(getOwnerId())
-                        .paidUntil(instantOrNull(paidUntil))
-                        .paid(paid)
-                        .build());
+        return List.of(ClanHallState.builder()
+                .clanHallId(id)
+                .ownerClanId(
+                        ClanTable.getInstance().findPersistentId(getOwnerId()).orElse(null))
+                .paidUntil(instantOrNull(paidUntil))
+                .paid(paid)
+                .build());
     }
 }

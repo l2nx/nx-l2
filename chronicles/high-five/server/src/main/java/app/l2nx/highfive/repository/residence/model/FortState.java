@@ -5,20 +5,25 @@
 package app.l2nx.highfive.repository.residence.model;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * @param ownerClanId clan handle, {@code 0} for none
- * @param lastOwnedTime when the owner took the fort, {@code null} for none
- * @param siegeDate {@code null} when no siege is scheduled
- * @param contractedCastleId {@code 0} for none
+ * @param ownerClanId {@code null} for none
+ * @param ownedSince when the owner took the fort, {@code null} for none
+ * @param siegeAt {@code null} when no siege is scheduled
+ * @param contractState 0 not decided, 1 independent, 2 contracted with {@code contractedCastleId}
+ * @param contractedCastleId {@code null} for none
  */
+@Table("fort_states")
 @Builder(toBuilder = true)
 public record FortState(
-        int fortId,
-        int ownerClanId,
-        Instant lastOwnedTime,
-        Instant siegeDate,
+        @Id int fortId,
+        UUID ownerClanId,
+        Instant ownedSince,
+        Instant siegeAt,
         int contractState,
-        int contractedCastleId,
+        Integer contractedCastleId,
         int supplyLevel) {}

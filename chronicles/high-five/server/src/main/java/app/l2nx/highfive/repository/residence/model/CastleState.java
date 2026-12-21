@@ -5,20 +5,25 @@
 package app.l2nx.highfive.repository.residence.model;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * @param ownerClanId clan handle, {@code 0} for none
- * @param siegeDate {@code null} when no siege is scheduled
+ * @param ownerClanId {@code null} for none
+ * @param siegeAt {@code null} when no siege is scheduled
+ * @param registrationEndsAt {@code null} for none
  */
+@Table("castle_states")
 @Builder(toBuilder = true)
 public record CastleState(
-        int castleId,
-        int ownerClanId,
+        @Id int castleId,
+        UUID ownerClanId,
         int taxPercent,
         long treasury,
-        Instant siegeDate,
-        Instant registrationEndDate,
+        Instant siegeAt,
+        Instant registrationEndsAt,
         boolean registrationOver,
         boolean showNpcCrest,
         int ticketBuyCount) {}

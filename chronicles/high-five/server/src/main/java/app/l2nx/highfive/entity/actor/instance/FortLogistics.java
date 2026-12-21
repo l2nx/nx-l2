@@ -113,7 +113,6 @@ public class FortLogistics extends Merchant {
                         box.setHeading(0);
                         box.spawnMe(getX() - 23, getY() + 41, getZ());
                         getFort().setSupplyLeveL(0);
-                        getFort().saveFortVariables();
 
                         html.setFile(player, "data/html/fortress/logistics-supply.htm");
                     } else {

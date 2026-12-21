@@ -27,8 +27,11 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
+import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
+import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.SpawnTable;
@@ -57,6 +60,7 @@ import app.l2nx.highfive.entity.zone.type.FortZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
@@ -64,14 +68,17 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdat
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
+import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Calendar;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -79,6 +86,10 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class Fort extends AbstractResidence {
+    private final UUID persistentId;
+
+    // Read again by every door reset: the doors exist only once the world activates.
+    private final Int2ObjectMap<FortDoorUpgrade> doorUpgrades = new Int2ObjectLinkedOpenHashMap<>();
 
     // Load order of the doors, which reset in it.
     private final List<Door> doors = new ObjectArrayList<>();
@@ -144,23 +155,20 @@ public class Fort extends AbstractResidence {
         }
 
         @Override
-        protected void save(ResidenceFunction function) {
-            FortManager.getInstance().saveFunction(getResidenceId(), function);
-        }
-
-        @Override
         protected void removeUnpaid() {
             removeFunction(getType());
         }
     }
 
-    public Fort(int fortId) {
+    public Fort(int fortId, StoredFort stored) {
         super(fortId);
-        load();
+        persistentId = AggregateIds.named(FortAggregate.TYPE, fortId);
+        restore(stored.state());
+        stored.doorUpgrades().forEach(upgrade -> doorUpgrades.put(upgrade.doorId(), upgrade));
         loadFlagPoles();
         if (ownerClan != null) {
             setVisibleFlag(true);
-            loadFunctions();
+            loadFunctions(stored.functions());
         }
 
         initNpcs(); // load and spawn npcs (Always spawned)
@@ -172,6 +180,11 @@ public class Fort extends AbstractResidence {
         if ((ownerClan != null) && (fortState == 0)) {
             spawnSpecialEnvoys();
         }
+    }
+
+    public UUID getPersistentId() {
+        WorldPartition.assertOwner();
+        return persistentId;
     }
 
     public FortFunction getFunction(int type) {
@@ -320,7 +333,7 @@ public class Fort extends AbstractResidence {
                 getSiege().updatePlayerSiegeStateFlags(true);
             }
 
-            removeOwner(true);
+            removeOwner();
         }
 
         setFortState(0, 0);
@@ -342,13 +355,15 @@ public class Fort extends AbstractResidence {
         spawnSpecialEnvoys();
 
         if (clan.getFortId() > 0) {
-            FortManager.getInstance().getFortByOwner(clan).removeOwner(true);
+            final Fort held = FortManager.getInstance().getFortByOwner(clan);
+            held.removeOwner();
+            // A clan holds one fort: the owner column is unique, so the release commits with the new owner.
+            WorldPartition.writeBehind().link(List.of(held.persistentId, persistentId), List.of());
         }
 
         setSupplyLeveL(0);
         setOwnerClan(clan);
-        updateOwnerInDB();
-        saveFortVariables();
+        applyOwner();
 
         if (getSiege().isInProgress()) {
             getSiege().endSiege();
@@ -362,7 +377,7 @@ public class Fort extends AbstractResidence {
         return true;
     }
 
-    public void removeOwner(boolean updateDB) {
+    public void removeOwner() {
         WorldPartition.assertOwner();
         final Clan clan = ownerClan;
         if (clan != null) {
@@ -375,11 +390,8 @@ public class Fort extends AbstractResidence {
             clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
             setOwnerClan(null);
             setSupplyLeveL(0);
-            saveFortVariables();
             removeAllFunctions();
-            if (updateDB) {
-                updateOwnerInDB();
-            }
+            applyOwner();
         }
     }
 
@@ -396,11 +408,6 @@ public class Fort extends AbstractResidence {
         if (value <= FeatureConfig.FS_MAX_SUPPLY_LEVEL) {
             supplyLeveL = value;
         }
-    }
-
-    public void saveFortVariables() {
-        WorldPartition.assertOwner();
-        FortManager.getInstance().saveSupplyLevel(getResidenceId(), supplyLeveL);
     }
 
     public void setVisibleFlag(boolean value) {
@@ -429,7 +436,9 @@ public class Fort extends AbstractResidence {
             }
         }
 
-        loadDoorUpgrade();
+        for (FortDoorUpgrade upgrade : List.copyOf(doorUpgrades.values())) {
+            upgradeDoor(upgrade.doorId(), upgrade.hp(), upgrade.pDef(), upgrade.mDef());
+        }
     }
 
     public void upgradeDoor(int doorId, int hp, int pDef, int mDef) {
@@ -437,24 +446,35 @@ public class Fort extends AbstractResidence {
         final Door door = getDoor(doorId);
         if (door != null) {
             door.setCurrentHp(door.getMaxHp() + hp);
-            saveDoorUpgrade(doorId, hp, pDef, mDef);
+            doorUpgrades.put(
+                    doorId,
+                    FortDoorUpgrade.builder()
+                            .doorId(doorId)
+                            .fortId(getResidenceId())
+                            .hp(hp)
+                            .pDef(pDef)
+                            .mDef(mDef)
+                            .build());
         }
     }
 
-    @Override
-    protected void load() {
+    /** @param stored {@code null} for a fort without a state row, which has the initial state */
+    private void restore(FortState stored) {
         final FortTemplate template = FortData.getInstance().getFort(getResidenceId());
         setName(template.name());
         fortType = template.type();
 
-        final FortState state = FortManager.getInstance().findState(getResidenceId());
+        final FortState state = stored != null
+                ? stored
+                : FortState.builder().fortId(getResidenceId()).build();
         siegeDate = ClockBridge.calendar();
         lastOwnedTime = ClockBridge.calendar();
-        siegeDate.setTimeInMillis(epochMillisOrZero(state.siegeDate()));
-        lastOwnedTime.setTimeInMillis(epochMillisOrZero(state.lastOwnedTime()));
-        final int ownerId = state.ownerClanId();
+        siegeDate.setTimeInMillis(epochMillisOrZero(state.siegeAt()));
+        lastOwnedTime.setTimeInMillis(epochMillisOrZero(state.ownedSince()));
+        final int ownerId =
+                state.ownerClanId() == null ? 0 : IdManager.getInstance().handleOf(state.ownerClanId());
         fortState = state.contractState();
-        contractedCastleId = state.contractedCastleId();
+        contractedCastleId = state.contractedCastleId() == null ? 0 : state.contractedCastleId();
         supplyLeveL = state.supplyLevel();
 
         final Clan clan = ownerId > 0 ? ClanTable.getInstance().getClan(ownerId) : null;
@@ -504,24 +524,17 @@ public class Fort extends AbstractResidence {
     private void releaseUnloadedOwner(int ownerId) {
         log.warn("Fort {}: owner clan {} is not loaded, the fort is left without an owner.", getResidenceId(), ownerId);
         supplyLeveL = 0;
-        FortManager.getInstance().saveSupplyLevel(getResidenceId(), supplyLeveL);
-        for (ResidenceFunction stored : FortManager.getInstance().findFunctions(getResidenceId())) {
-            FortManager.getInstance().deleteFunction(getResidenceId(), stored.type());
-        }
-
-        fortState = 0;
-        contractedCastleId = 0;
-        updateOwnerInDB();
+        applyOwner();
     }
 
-    private void loadFunctions() {
-        for (ResidenceFunction stored : FortManager.getInstance().findFunctions(getResidenceId())) {
+    private void loadFunctions(List<FortFunctionRow> stored) {
+        for (FortFunctionRow row : stored) {
             function.put(new FortFunction(
-                    stored.type(),
-                    stored.level(),
-                    stored.lease(),
-                    stored.rate(),
-                    epochMillisOrZero(stored.endTime()),
+                    row.id().functionType(),
+                    row.functionLevel(),
+                    row.lease(),
+                    row.rateMs(),
+                    epochMillisOrZero(row.endsAt()),
                     true));
         }
     }
@@ -529,7 +542,6 @@ public class Fort extends AbstractResidence {
     public void removeFunction(int functionType) {
         WorldPartition.assertOwner();
         function.remove(functionType);
-        FortManager.getInstance().deleteFunction(getResidenceId(), functionType);
     }
 
     private void removeAllFunctions() {
@@ -585,65 +597,43 @@ public class Fort extends AbstractResidence {
         }
     }
 
-    private void loadDoorUpgrade() {
-        for (FortDoorUpgrade upgrade : FortManager.getInstance().findDoorUpgrades(getResidenceId())) {
-            upgradeDoor(upgrade.doorId(), upgrade.hp(), upgrade.pDef(), upgrade.mDef());
-        }
-    }
-
     private void removeDoorUpgrade() {
-        FortManager.getInstance().deleteDoorUpgrades(getResidenceId());
+        doorUpgrades.clear();
     }
 
-    private void saveDoorUpgrade(int doorId, int hp, int pDef, int mDef) {
-        FortManager.getInstance()
-                .saveDoorUpgrade(
-                        getResidenceId(),
-                        FortDoorUpgrade.builder()
-                                .doorId(doorId)
-                                .hp(hp)
-                                .pDef(pDef)
-                                .mDef(mDef)
-                                .build());
-    }
-
-    private void updateOwnerInDB() {
+    /** A new owner, or none, starts without a castle contract. */
+    private void applyOwner() {
         final Clan clan = ownerClan;
-        int clanId = 0;
-        if (clan != null) {
-            clanId = clan.getId();
-            lastOwnedTime.setTimeInMillis(ClockBridge.wallMillis());
-        } else {
+        fortState = 0;
+        contractedCastleId = 0;
+        if (clan == null) {
             lastOwnedTime.setTimeInMillis(0);
+            cancelUpdates();
+            return;
         }
 
-        FortManager.getInstance().saveOwner(getResidenceId(), clanId, lastOwnedTime.getTimeInMillis());
-
-        if (clan != null) {
-            clan.setFortId(getResidenceId());
-            final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_VICTORIOUS_IN_THE_FORTRESS_BATTLE_OF_S2);
-            sm.addString(clan.getName());
-            sm.addCastleId(getResidenceId());
-            World.getPlayers().forEach(p -> p.sendPacket(sm));
-            clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
-            clan.broadcastToOnlineMembers(new PlaySound(1, "Siege_Victory", 0, 0, 0, 0, 0));
-            cancelUpdates();
-            periodicUpdate = WorldPartition.loop()
+        lastOwnedTime.setTimeInMillis(ClockBridge.wallMillis());
+        clan.setFortId(getResidenceId());
+        final SystemMessage sm = new SystemMessage(SystemMessageId.S1_IS_VICTORIOUS_IN_THE_FORTRESS_BATTLE_OF_S2);
+        sm.addString(clan.getName());
+        sm.addCastleId(getResidenceId());
+        World.getPlayers().forEach(p -> p.sendPacket(sm));
+        clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
+        clan.broadcastToOnlineMembers(new PlaySound(1, "Siege_Victory", 0, 0, 0, 0, 0));
+        cancelUpdates();
+        periodicUpdate = WorldPartition.loop()
+                .scheduleAtFixedRate(
+                        new FortUpdater(this, clan, FortUpdaterType.PERIODIC_UPDATE),
+                        TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
+                        TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
+                        TimeUnit.MILLISECONDS);
+        if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
+            maxOwnTimeUpdate = WorldPartition.loop()
                     .scheduleAtFixedRate(
-                            new FortUpdater(this, clan, FortUpdaterType.PERIODIC_UPDATE),
-                            TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
-                            TimeUnit.MINUTES.toMillis(FeatureConfig.FS_UPDATE_FRQ),
+                            new FortUpdater(this, clan, FortUpdaterType.MAX_OWN_TIME),
+                            3600000,
+                            3600000,
                             TimeUnit.MILLISECONDS);
-            if (FeatureConfig.FS_MAX_OWN_TIME > 0) {
-                maxOwnTimeUpdate = WorldPartition.loop()
-                        .scheduleAtFixedRate(
-                                new FortUpdater(this, clan, FortUpdaterType.MAX_OWN_TIME),
-                                3600000,
-                                3600000,
-                                TimeUnit.MILLISECONDS);
-            }
-        } else {
-            cancelUpdates();
         }
     }
 
@@ -754,7 +744,6 @@ public class Fort extends AbstractResidence {
         WorldPartition.assertOwner();
         fortState = state;
         contractedCastleId = castleId;
-        FortManager.getInstance().saveContract(getResidenceId(), fortState, contractedCastleId);
     }
 
     public int getCastleIdByAmbassador(int npcId) {
@@ -918,5 +907,34 @@ public class Fort extends AbstractResidence {
     @Override
     protected Class<FortZone> residenceZoneType() {
         return FortZone.class;
+    }
+
+    public List<FortState> stateRows() {
+        WorldPartition.assertOwner();
+        return List.of(FortState.builder()
+                .fortId(getResidenceId())
+                .ownerClanId(ownerClan == null ? null : ownerClan.getPersistentId())
+                .ownedSince(instantOrNull(lastOwnedTime.getTimeInMillis()))
+                .siegeAt(instantOrNull(siegeDate.getTimeInMillis()))
+                .contractState(fortState)
+                .contractedCastleId(nullIfZero(contractedCastleId))
+                .supplyLevel(supplyLeveL)
+                .build());
+    }
+
+    public List<FortFunctionRow> functionRows() {
+        WorldPartition.assertOwner();
+        return function.rows(fortFunction -> FortFunctionRow.builder()
+                .id(new FortFunctionRow.Key(getResidenceId(), fortFunction.getType()))
+                .functionLevel(fortFunction.getLevel())
+                .lease(fortFunction.getLease())
+                .rateMs(fortFunction.getRate())
+                .endsAt(instantOrNull(fortFunction.getEndTime()))
+                .build());
+    }
+
+    public List<FortDoorUpgrade> doorUpgradeRows() {
+        WorldPartition.assertOwner();
+        return List.copyOf(doorUpgrades.values());
     }
 }

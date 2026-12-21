@@ -4,4 +4,14 @@
  */
 package app.l2nx.highfive.repository.residence.model;
 
-public record ManorProduction(int seedId, long amount, long startAmount, long price) {}
+import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Embedded;
+import org.springframework.data.relational.core.mapping.Table;
+
+@Table("castle_manor_productions")
+@Builder(toBuilder = true)
+public record ManorProduction(@Id @Embedded.Nullable Key id, long amount, long startAmount, long price) {
+    @Builder(toBuilder = true)
+    public record Key(int castleId, int seedItemTemplateId, boolean nextPeriod) {}
+}

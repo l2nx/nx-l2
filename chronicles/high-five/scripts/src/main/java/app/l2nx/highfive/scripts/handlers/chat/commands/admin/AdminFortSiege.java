@@ -104,7 +104,7 @@ public class AdminFortSiege implements IAdminCommandHandler {
             } else if (command.equalsIgnoreCase("admin_removefort")) {
                 final Clan clan = fort.getOwnerClan();
                 if (clan != null) {
-                    fort.removeOwner(true);
+                    fort.removeOwner();
                 } else {
                     activeChar.sendSysMessage("Unable to remove fort");
                 }

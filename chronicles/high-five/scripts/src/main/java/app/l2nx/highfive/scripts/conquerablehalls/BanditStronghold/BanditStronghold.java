@@ -45,6 +45,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.type.ResidenceHallTeleportZone;
 import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
@@ -55,6 +56,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
+import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -203,7 +205,6 @@ public class BanditStronghold extends ClanHallSiegeEngine {
 
                     if ((id > 0) && ((htmltext = getAllyHtml(id)) != null)) {
                         BanditStronghold.data.get(clan.getId()).npc = id;
-                        saveNpc(id, clan.getId());
                     }
                 } else {
                     log.warn("Siege: Not enough parameters to save clan npc for clan: {}", clan.getName());
@@ -233,7 +234,6 @@ public class BanditStronghold extends ClanHallSiegeEngine {
                 final ClanData data = BanditStronghold.data.get(clan.getId());
                 if (!data.players.contains(player.getObjectId())) {
                     data.players.add(player.getObjectId());
-                    saveMember(clan.getId(), player.getObjectId());
                 }
 
                 if (data.npc == 0) {
@@ -497,8 +497,6 @@ public class BanditStronghold extends ClanHallSiegeEngine {
                 }
             }
         }
-
-        clearTables();
     }
 
     @Override
@@ -589,9 +587,6 @@ public class BanditStronghold extends ClanHallSiegeEngine {
         data.flag = ROYAL_FLAG + BanditStronghold.data.size();
         data.players.add(clan.getLeaderId());
         BanditStronghold.data.put(clanId, data);
-
-        saveClan(clanId, data.flag);
-        saveMember(clanId, clan.getLeaderId());
     }
 
     private void doUnSpawns(ClanData data) {
@@ -711,7 +706,7 @@ public class BanditStronghold extends ClanHallSiegeEngine {
     public void loadAttackers() {
         WorldPartition.assertOwner();
         for (FlagWarAttacker attacker : CHSiegeManager.getInstance().findFlagWarAttackers(hall.getId())) {
-            final int clanId = attacker.clanId();
+            final int clanId = IdManager.getInstance().handleOf(attacker.id().clanId());
             if (ClanTable.getInstance().getClan(clanId) == null) {
                 log.warn("Loaded an unexistent clan as attacker! Clan Id: {}", clanId);
                 continue;
@@ -722,27 +717,38 @@ public class BanditStronghold extends ClanHallSiegeEngine {
 
             final ClanData data = new ClanData();
             data.flag = attacker.flagNpcId();
-            data.npc = attacker.allyNpcId();
+            data.npc = attacker.allyNpcId() == null ? 0 : attacker.allyNpcId();
             BanditStronghold.data.put(clanId, data);
 
             data.players.addAll(CHSiegeManager.getInstance().findFlagWarMembers(hall.getId(), clanId));
         }
     }
 
-    private void saveClan(int clanId, int flag) {
-        CHSiegeManager.getInstance().saveFlagWarAttacker(hall.getId(), clanId, flag);
+    @Override
+    public List<FlagWarAttacker> flagWarAttackerRows() {
+        WorldPartition.assertOwner();
+        final List<FlagWarAttacker> rows = new ArrayList<>(data.size());
+        data.forEach((clanId, clanData) -> ClanTable.getInstance()
+                .findPersistentId(clanId)
+                .ifPresent(id -> rows.add(FlagWarAttacker.builder()
+                        .id(new FlagWarAttacker.Key(hall.getId(), id))
+                        .flagNpcId(clanData.flag)
+                        .allyNpcId(clanData.npc == 0 ? null : clanData.npc)
+                        .build())));
+        return rows;
     }
 
-    private void saveNpc(int npc, int clanId) {
-        CHSiegeManager.getInstance().saveFlagWarAllyNpc(hall.getId(), clanId, npc);
-    }
-
-    private void saveMember(int clanId, int objectId) {
-        CHSiegeManager.getInstance().saveFlagWarMember(hall.getId(), clanId, objectId);
-    }
-
-    private void clearTables() {
-        CHSiegeManager.getInstance().deleteFlagWarAttackers(hall.getId());
+    @Override
+    public List<FlagWarAttackerMember> flagWarMemberRows() {
+        WorldPartition.assertOwner();
+        final List<FlagWarAttackerMember> rows = new ArrayList<>();
+        data.forEach((clanId, clanData) -> ClanTable.getInstance()
+                .findPersistentId(clanId)
+                .ifPresent(id -> clanData.players.forEach(objectId -> IdManager.getInstance()
+                        .findId(objectId)
+                        .ifPresent(characterId -> rows.add(new FlagWarAttackerMember(
+                                new FlagWarAttackerMember.Key(hall.getId(), id, characterId)))))));
+        return rows;
     }
 
     protected class ClanData {

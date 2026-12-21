@@ -24,6 +24,9 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -37,11 +40,16 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleMercenaryRepository;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -181,10 +189,15 @@ public class MercTicketManager {
 
     private static final int GUARDIAN_TYPES_COUNT = 52;
 
-    private final CastleMercenaryRepository mercenaryRepository;
+    // The hired mercenaries per castle in hiring order; a castle without one has no entry.
+    private final Int2ObjectMap<List<CastleMercenary>> mercenaries = new Int2ObjectLinkedOpenHashMap<>();
 
-    public MercTicketManager(CastleMercenaryRepository mercenaryRepository) {
+    private final CastleMercenaryRepository mercenaryRepository;
+    private final JdbcAggregateOperations template;
+
+    public MercTicketManager(CastleMercenaryRepository mercenaryRepository, JdbcAggregateOperations template) {
         this.mercenaryRepository = mercenaryRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -206,14 +219,25 @@ public class MercTicketManager {
         return -1;
     }
 
+    /** Reads the hired mercenaries once; the rows read become the first saved-rows of each castle's aggregate. */
     public void load() {
         WorldPartition.assertOwner();
-        final List<CastleMercenary> mercenaries;
-        try {
-            mercenaries = mercenaryRepository.findAll();
-        } catch (DataAccessException e) {
-            log.warn("Exception: loadMercenaryData(): {}", e.getMessage(), e);
-            return;
+        final List<CastleMercenary> stored = mercenaryRepository.findAllInHiringOrder();
+        stored.forEach(mercenary -> hired(mercenary.castleId()).add(mercenary));
+        final Map<Integer, List<CastleMercenary>> storedByCastle =
+                stored.stream().collect(Collectors.groupingBy(CastleMercenary::castleId));
+        for (Castle castle : CastleManager.getInstance().getCastles()) {
+            final int castleId = castle.getResidenceId();
+            WorldPartition.writeBehind()
+                    .register(new CastleMercenariesAggregate(
+                            AggregateIds.named(CastleMercenariesAggregate.TYPE, castleId),
+                            List.of(AggregatePart.keyed(
+                                    "castle_mercenaries",
+                                    storedByCastle.getOrDefault(castleId, List.of()),
+                                    () -> findMercenaries(castleId),
+                                    CastleMercenary::id,
+                                    new TemplatePartWriter<>(template),
+                                    () -> mercenaryRepository.findAllByCastleId(castleId)))));
         }
 
         int itemId;
@@ -222,7 +246,7 @@ public class MercTicketManager {
         // Restricts the search to the castle's own tickets: other castles' tickets can spawn the same NPC.
         int startindex = 0;
 
-        for (CastleMercenary mercenary : mercenaries) {
+        for (CastleMercenary mercenary : stored) {
             final int x = mercenary.x();
             final int y = mercenary.y();
             final int z = mercenary.z();
@@ -258,39 +282,32 @@ public class MercTicketManager {
 
     public List<CastleMercenary> findMercenaries(int castleId) {
         WorldPartition.assertOwner();
-        try {
-            return mercenaryRepository.findByCastle(castleId);
-        } catch (DataAccessException e) {
-            log.warn("Error loading the mercenaries of castle {}: {}", castleId, e.getMessage(), e);
-            return List.of();
-        }
+        return List.copyOf(mercenaries.getOrDefault(castleId, List.of()));
+    }
+
+    private List<CastleMercenary> hired(int castleId) {
+        return mercenaries.computeIfAbsent(castleId, id -> new ArrayList<>());
     }
 
     public void saveMercenary(CastleMercenary mercenary) {
         WorldPartition.assertOwner();
-        try {
-            mercenaryRepository.insert(mercenary);
-        } catch (DataAccessException e) {
-            log.warn("Error adding a mercenary for castle {}: {}", mercenary.castleId(), e.getMessage(), e);
-        }
+        hired(mercenary.castleId()).add(mercenary);
     }
 
+    /** A picked-up ticket knows only its mercenary's npc and spot, so every mercenary hired there goes. */
     public void deleteMercenary(int npcId, int x, int y, int z) {
         WorldPartition.assertOwner();
-        try {
-            mercenaryRepository.delete(npcId, x, y, z);
-        } catch (DataAccessException e) {
-            log.warn("Error deleting hired siege guard at {},{},{}: {}", x, y, z, e.getMessage(), e);
-        }
+        mercenaries
+                .values()
+                .forEach(hired -> hired.removeIf(mercenary -> (mercenary.npcId() == npcId)
+                        && (mercenary.x() == x)
+                        && (mercenary.y() == y)
+                        && (mercenary.z() == z)));
     }
 
     public void deleteMercenaries(int castleId) {
         WorldPartition.assertOwner();
-        try {
-            mercenaryRepository.deleteByCastle(castleId);
-        } catch (DataAccessException e) {
-            log.warn("Error deleting hired siege guards for castle {}: {}", castleId, e.getMessage(), e);
-        }
+        hired(castleId).clear();
     }
 
     public boolean isAtTypeLimit(int itemId) {

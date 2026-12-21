@@ -24,31 +24,35 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHall;
+import app.l2nx.highfive.entity.residences.ClanHallAggregate;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.LegacyValues;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
+import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.ClanHallState;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -89,10 +93,15 @@ public class ClanHallTable {
 
     private final ClanHallStateRepository stateRepository;
     private final ClanHallFunctionRepository functionRepository;
+    private final JdbcAggregateOperations template;
 
-    public ClanHallTable(ClanHallStateRepository stateRepository, ClanHallFunctionRepository functionRepository) {
+    public ClanHallTable(
+            ClanHallStateRepository stateRepository,
+            ClanHallFunctionRepository functionRepository,
+            JdbcAggregateOperations template) {
         this.stateRepository = stateRepository;
         this.functionRepository = functionRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -100,35 +109,35 @@ public class ClanHallTable {
      * Runs after the clan hall auctions are loaded (a free hall without an auction gets its NPC auction) and before
      * the siegable halls (they load their functions).
      */
+    /** Reads the auctionable hall tables once; the rows read become the first saved-rows of each hall's aggregate. */
     public void load() {
         WorldPartition.assertOwner();
-        final Map<Integer, ClanHallState> states = new HashMap<>();
-        try {
-            // A hall left without an owner outside the game keeps no functions for the next owner.
-            functionRepository.deleteOfUnownedHalls();
-            for (ClanHallState state : stateRepository.findAll()) {
-                states.put(state.clanHallId(), state);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Exception: ClanHallManager.load(): {}", e.getMessage(), e);
-            return;
-        }
-
-        for (ClanHallTemplate template : ClanHallData.getInstance().getClanHalls()) {
-            final int id = template.id();
+        functionRepository.deleteOfUnownedHalls();
+        final Map<Integer, ClanHallState> states = stateRepository.findAll().stream()
+                .collect(Collectors.toMap(ClanHallState::clanHallId, Function.identity()));
+        final Map<Integer, List<ClanHallFunctionRow>> functions = functionRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().clanHallId()));
+        for (ClanHallTemplate hallTemplate : ClanHallData.getInstance().getClanHalls()) {
+            final int id = hallTemplate.id();
             final ClanHallState state = states.get(id);
             final StatSet set = new StatSet();
             set.set("id", id);
-            set.set("name", template.name());
-            set.set("ownerId", state == null ? 0 : state.ownerClanId());
-            set.set("lease", template.lease());
-            set.set("desc", template.description());
-            set.set("location", template.location());
+            set.set("name", hallTemplate.name());
+            set.set(
+                    "ownerId",
+                    (state == null) || (state.ownerClanId() == null)
+                            ? 0
+                            : IdManager.getInstance().handleOf(state.ownerClanId()));
+            set.set("lease", hallTemplate.lease());
+            set.set("desc", hallTemplate.description());
+            set.set("location", hallTemplate.location());
             set.set("paidUntil", state == null ? 0 : LegacyValues.epochMillisOrZero(state.paidUntil()));
-            set.set("grade", template.grade());
+            set.set("grade", hallTemplate.grade());
             set.set("paid", (state != null) && state.paid());
-            final AuctionableHall ch = new AuctionableHall(set);
+            final List<ClanHallFunctionRow> storedFunctions = functions.getOrDefault(id, List.of());
+            final AuctionableHall ch = new AuctionableHall(set, storedFunctions);
             ch.releaseUnloadedOwner();
+            WorldPartition.writeBehind().register(aggregate(ch, state, storedFunctions));
             allAuctionableClanHalls.put(id, ch);
             addClanHall(ch);
 
@@ -140,7 +149,7 @@ public class ClanHallTable {
             freeClanHalls.put(id, ch);
 
             if ((ClanHallAuctionManager.getInstance().getAuction(id) == null)
-                    && (template.auctionStartingBid() != null)) {
+                    && (hallTemplate.auctionStartingBid() != null)) {
                 ClanHallAuctionManager.getInstance().initNPC(id);
             }
         }
@@ -150,38 +159,26 @@ public class ClanHallTable {
         loaded = true;
     }
 
-    /** The paid lease is part of the state: inside a move it commits with the clan warehouse that paid it. */
-    public void saveState(ClanHallState state) {
-        WorldPartition.assertOwner();
-        LinkedRecord.write("clan hall", state.clanHallId(), () -> stateRepository.save(state));
-    }
-
-    public List<ResidenceFunction> findFunctions(int clanHallId) {
-        WorldPartition.assertOwner();
-        try {
-            return functionRepository.findByClanHall(clanHallId);
-        } catch (DataAccessException e) {
-            log.error("Exception: ClanHall.loadFunctions(): {}", e.getMessage(), e);
-            return List.of();
-        }
-    }
-
-    public void saveFunction(int clanHallId, ResidenceFunction function) {
-        WorldPartition.assertOwner();
-        try {
-            functionRepository.save(clanHallId, function);
-        } catch (DataAccessException e) {
-            log.error("Could not save function {} of clan hall {}: {}", function.type(), clanHallId, e.getMessage(), e);
-        }
-    }
-
-    public void deleteFunction(int clanHallId, int functionType) {
-        WorldPartition.assertOwner();
-        try {
-            functionRepository.delete(clanHallId, functionType);
-        } catch (DataAccessException e) {
-            log.error("Exception: ClanHall.removeFunctions(int functionType): {}", e.getMessage(), e);
-        }
+    private ClanHallAggregate aggregate(
+            AuctionableHall hall, ClanHallState state, List<ClanHallFunctionRow> functions) {
+        final int id = hall.getId();
+        return new ClanHallAggregate(
+                hall.getPersistentId(),
+                List.of(
+                        AggregatePart.keyed(
+                                "clan_hall_states",
+                                state == null ? List.of() : List.of(state),
+                                hall::stateRows,
+                                ClanHallState::clanHallId,
+                                new TemplatePartWriter<>(template),
+                                () -> stateRepository.findById(id).stream().toList()),
+                        AggregatePart.keyed(
+                                "clan_hall_functions",
+                                functions,
+                                hall::functionRows,
+                                ClanHallFunctionRow::id,
+                                new TemplatePartWriter<>(template),
+                                () -> functionRepository.findAllByClanHallId(id))));
     }
 
     public void addClanHall(ClanHall hall) {

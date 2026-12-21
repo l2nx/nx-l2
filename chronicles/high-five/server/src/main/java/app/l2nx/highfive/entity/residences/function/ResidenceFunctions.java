@@ -9,6 +9,9 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 
 /**
@@ -51,5 +54,12 @@ public final class ResidenceFunctions<F extends AbstractResidenceFunction> {
                 action.accept(types.getInt(i));
             }
         }
+    }
+
+    public <R> List<R> rows(Function<F, R> row) {
+        WorldPartition.assertOwner();
+        final List<R> rows = new ArrayList<>(byType.size());
+        byType.values().forEach(function -> rows.add(row.apply(function)));
+        return rows;
     }
 }

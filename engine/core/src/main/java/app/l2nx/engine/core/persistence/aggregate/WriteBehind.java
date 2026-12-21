@@ -188,6 +188,16 @@ public final class WriteBehind {
     }
 
     /**
+     * Inside a move the aggregate commits with the rest of it, as a state the move pays or buys (a treasury, a clan's
+     * reputation); outside one its own window saves it.
+     */
+    public void join(UUID aggregateId) {
+        if (move != null) {
+            move.members.add(aggregateId);
+        }
+    }
+
+    /**
      * Hands the write of a row no aggregate holds, with the holders it left, to the running move or to the uncommitted
      * group writing it: written apart, it could commit without the rest of its move or race that group.
      *

@@ -27,7 +27,11 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.config.ConfigReader;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -48,10 +52,15 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.StringTokenizer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -82,13 +91,21 @@ public class SiegeManager {
 
     private int bloodAllianceReward = 0;
 
+    // The side of every registered clan by clan handle, per castle, in registration order; a castle nobody registered
+    // for has no entry.
+    private final Int2ObjectMap<Map<Integer, SiegeClanType>> siegeClans = new Int2ObjectLinkedOpenHashMap<>();
+
     private final CastleSiegeClanRepository siegeClanRepository;
     private final CastleTrapUpgradeRepository trapUpgradeRepository;
+    private final JdbcAggregateOperations template;
 
     public SiegeManager(
-            CastleSiegeClanRepository siegeClanRepository, CastleTrapUpgradeRepository trapUpgradeRepository) {
+            CastleSiegeClanRepository siegeClanRepository,
+            CastleTrapUpgradeRepository trapUpgradeRepository,
+            JdbcAggregateOperations template) {
         this.siegeClanRepository = siegeClanRepository;
         this.trapUpgradeRepository = trapUpgradeRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -110,12 +127,7 @@ public class SiegeManager {
             return true;
         }
 
-        try {
-            return siegeClanRepository.exists(castleid, clan.getId());
-        } catch (DataAccessException e) {
-            log.warn("Exception: checkIsRegistered(): {}", e.getMessage(), e);
-            return false;
-        }
+        return getSiegeClans(castleid).containsKey(clan.getId());
     }
 
     public void removeSiegeSkills(Player character) {
@@ -126,8 +138,20 @@ public class SiegeManager {
         }
     }
 
+    /** Reads the siege tables once; the rows read become the first saved-rows of each castle's siege aggregate. */
     public void load() {
         WorldPartition.assertOwner();
+        final Map<Integer, List<CastleSiegeClan>> storedClans = siegeClanRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().castleId()));
+        final Map<Integer, List<CastleTrapUpgrade>> storedTraps = trapUpgradeRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().castleId()));
+        for (List<CastleSiegeClan> rows : storedClans.values()) {
+            for (CastleSiegeClan row : rows) {
+                registrations(row.id().castleId())
+                        .put(IdManager.getInstance().handleOf(row.id().clanId()), row.side());
+            }
+        }
+
         final ConfigReader siegeConfig = new ConfigReader(SIEGE_CONFIG_FILE);
 
         siegeCycle = siegeConfig.getInt("SiegeCycle", 2);
@@ -196,13 +220,40 @@ public class SiegeManager {
                             castle.getName() + "MaxMercenaries",
                             mercTickets.getMaxAllowedMerc(castle.getResidenceId())));
 
+            final List<CastleTrapUpgrade> traps = storedTraps.getOrDefault(castle.getResidenceId(), List.of());
             if (castle.getOwnerId() != 0) {
-                loadTrapUpgrade(castle.getResidenceId(), flameTowers);
+                for (CastleTrapUpgrade upgrade : traps) {
+                    flameTowers.get(upgrade.id().towerIndex()).setUpgradeLevel(upgrade.trapLevel());
+                }
             }
         }
 
         controlTowers = Int2ObjectMaps.unmodifiable(loadedControlTowers);
         flameTowers = Int2ObjectMaps.unmodifiable(loadedFlameTowers);
+        for (Castle castle : CastleManager.getInstance().getCastles()) {
+            final int castleId = castle.getResidenceId();
+            WorldPartition.writeBehind()
+                    .register(new CastleSiegeAggregate(
+                            AggregateIds.named(CastleSiegeAggregate.TYPE, castleId),
+                            List.of(
+                                    part(
+                                            "castle_siege_clans",
+                                            storedClans.getOrDefault(castleId, List.of()),
+                                            () -> siegeClanRows(castleId),
+                                            CastleSiegeClan::id,
+                                            () -> siegeClanRepository.findAllByCastleId(castleId)),
+                                    part(
+                                            "castle_trap_upgrades",
+                                            storedTraps.getOrDefault(castleId, List.of()),
+                                            () -> trapUpgradeRows(castleId),
+                                            CastleTrapUpgrade::id,
+                                            () -> trapUpgradeRepository.findAllByCastleId(castleId)))));
+        }
+    }
+
+    private <K, R> AggregatePart<K, R> part(
+            String table, List<R> loaded, Supplier<List<R>> current, Function<R, K> key, Supplier<List<R>> stored) {
+        return AggregatePart.keyed(table, loaded, current, key, new TemplatePartWriter<>(template), stored);
     }
 
     public int getSiegeCycle() {
@@ -286,99 +337,76 @@ public class SiegeManager {
         return sieges;
     }
 
-    private void loadTrapUpgrade(int castleId, List<TowerSpawn> flameTowers) {
-        try {
-            for (CastleTrapUpgrade upgrade : trapUpgradeRepository.findByCastle(castleId)) {
-                flameTowers.get(upgrade.towerIndex()).setUpgradeLevel(upgrade.trapLevel());
+    /** A clan no longer in the clan table has no row: its rows go with the clan's. */
+    public List<CastleSiegeClan> siegeClanRows(int castleId) {
+        WorldPartition.assertOwner();
+        final List<CastleSiegeClan> rows = new ArrayList<>();
+        getSiegeClans(castleId)
+                .forEach((clanId, side) -> ClanTable.getInstance()
+                        .findPersistentId(clanId)
+                        .ifPresent(id -> rows.add(CastleSiegeClan.builder()
+                                .id(new CastleSiegeClan.Key(castleId, id))
+                                .side(side)
+                                .build())));
+        return rows;
+    }
+
+    /** A flame tower without an upgrade has no row. */
+    public List<CastleTrapUpgrade> trapUpgradeRows(int castleId) {
+        WorldPartition.assertOwner();
+        final List<TowerSpawn> towers = flameTowers.get(castleId);
+        final List<CastleTrapUpgrade> rows = new ArrayList<>();
+        for (int i = 0; i < towers.size(); i++) {
+            if (towers.get(i).getUpgradeLevel() > 0) {
+                rows.add(CastleTrapUpgrade.builder()
+                        .id(new CastleTrapUpgrade.Key(castleId, i))
+                        .trapLevel(towers.get(i).getUpgradeLevel())
+                        .build());
             }
-        } catch (DataAccessException e) {
-            log.warn("Exception: loadTrapUpgrade(): {}", e.getMessage(), e);
         }
+
+        return rows;
     }
 
-    public void saveTrapUpgrade(int castleId, int towerIndex, int level) {
+    /** @return the side of every registered clan by clan handle, in registration order */
+    public Map<Integer, SiegeClanType> getSiegeClans(int castleId) {
         WorldPartition.assertOwner();
-        try {
-            trapUpgradeRepository.save(
-                    castleId,
-                    CastleTrapUpgrade.builder()
-                            .towerIndex(towerIndex)
-                            .trapLevel(level)
-                            .build());
-        } catch (DataAccessException e) {
-            log.warn("Could not save trap upgrade {} of castle {}: {}", towerIndex, castleId, e.getMessage(), e);
-        }
+        return new LinkedHashMap<>(siegeClans.getOrDefault(castleId, Map.of()));
     }
 
-    public void deleteTrapUpgrades(int castleId) {
-        WorldPartition.assertOwner();
-        try {
-            trapUpgradeRepository.deleteByCastle(castleId);
-        } catch (DataAccessException e) {
-            log.warn("Could not delete the trap upgrades of castle {}: {}", castleId, e.getMessage(), e);
-        }
+    private Map<Integer, SiegeClanType> registrations(int castleId) {
+        return siegeClans.computeIfAbsent(castleId, id -> new LinkedHashMap<>());
     }
 
-    public List<CastleSiegeClan> findSiegeClans(int castleId) {
-        WorldPartition.assertOwner();
-        try {
-            return siegeClanRepository.findByCastle(castleId);
-        } catch (DataAccessException e) {
-            log.warn("Could not load the siege clans of castle {}: {}", castleId, e.getMessage(), e);
-            return List.of();
-        }
-    }
-
+    /** @return {@code false} when the clan is registered for the castle already */
     public boolean saveSiegeClan(int castleId, int clanId, SiegeClanType side) {
         WorldPartition.assertOwner();
-        try {
-            siegeClanRepository.insert(castleId, clanId, side);
-            return true;
-        } catch (DataAccessException e) {
-            log.warn("Could not register clan {} for the siege of castle {}: {}", clanId, castleId, e.getMessage(), e);
-            return false;
-        }
+        return registrations(castleId).putIfAbsent(clanId, side) == null;
     }
 
+    /** @return {@code false} when the clan is not registered for the castle */
     public boolean updateSiegeClanSide(int castleId, int clanId, SiegeClanType side) {
         WorldPartition.assertOwner();
-        try {
-            siegeClanRepository.updateSide(castleId, clanId, side);
-            return true;
-        } catch (DataAccessException e) {
-            log.warn("Could not move clan {} in the siege of castle {}: {}", clanId, castleId, e.getMessage(), e);
-            return false;
-        }
+        return registrations(castleId).replace(clanId, side) != null;
     }
 
     public void deleteSiegeClan(int castleId, int clanId) {
         WorldPartition.assertOwner();
-        try {
-            siegeClanRepository.delete(castleId, clanId);
-        } catch (DataAccessException e) {
-            log.warn("Could not remove clan {} from the siege of castle {}: {}", clanId, castleId, e.getMessage(), e);
-        }
+        registrations(castleId).remove(clanId);
     }
 
+    /** @param clanId the castle owner, whose registrations at every castle go too; 0 for none */
     public void deleteSiegeClans(int castleId, int clanId) {
         WorldPartition.assertOwner();
-        try {
-            siegeClanRepository.deleteByCastle(castleId);
-            if (clanId > 0) {
-                siegeClanRepository.deleteByClan(clanId);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Could not clear the siege clans of castle {}: {}", castleId, e.getMessage(), e);
+        registrations(castleId).clear();
+        if (clanId > 0) {
+            siegeClans.values().forEach(clans -> clans.remove(clanId));
         }
     }
 
     public void deleteSiegeClans(int castleId, SiegeClanType side) {
         WorldPartition.assertOwner();
-        try {
-            siegeClanRepository.deleteByCastleAndSide(castleId, side);
-        } catch (DataAccessException e) {
-            log.warn("Could not clear the {} clans of castle {}: {}", side, castleId, e.getMessage(), e);
-        }
+        registrations(castleId).values().removeIf(registered -> registered == side);
     }
 
     // TODO: callers receive the bean through their constructor (#41).

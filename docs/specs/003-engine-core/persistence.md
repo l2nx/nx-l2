@@ -347,16 +347,27 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
 - **State a manager holds in memory is a world aggregate.** Clans, castles, forts, clan halls, sieges, Seven Signs,
   the olympiad, bosses and the other managers that load their tables and change them in play become aggregates on the
   write-behind of §4.1 to §4.4: parts built from the rows memory holds, registered when the manager loads, never
-  unregistered, saved by `saveAll` at shutdown. Their immediate writes go, and so does `LinkedRecord`: a move that
-  touches a character and a castle (tax into the treasury) links both aggregates (`WriteBehind.link`), the same
-  synchronous joint save an unheld row gets now.
+  unregistered, saved by `saveAll` at shutdown. Their immediate writes go, and so does `LinkedRecord`: a state a
+  move pays or buys (tax into a castle's treasury, a clan's reputation, a hall's lease, the manor's stock) joins the
+  running move (`WriteBehind.join`), the same synchronous joint save an unheld row got.
   - **One aggregate per entity a move or a value transaction may touch** (a clan, a castle, a fort, a clan hall): the
     in-flight registry admits one write per aggregate, so a shared aggregate would serialize unrelated clans. Every
     other manager is one aggregate for all its rows (Seven Signs, the olympiad, grand bosses): nothing contends
     for it, and one aggregate per row would only multiply registrations.
-  - **Id:** an entity with a UUIDv7 key (a clan) uses it; an entity keyed by its static data id (castle 5) uses a
-    name-based UUID of its type and id (`UUID.nameUUIDFromBytes`), since the aggregate id is only the key of the
-    write-behind and in-flight registries and is never stored.
+  - **Id:** an entity with a UUIDv7 key (a clan) uses it; an entity keyed by its static data id (castle 5) or alone
+    of its type (the territory war) uses a name-based UUID (`AggregateIds.named`), since the aggregate id is only the
+    key of the write-behind and in-flight registries and is never stored.
+  - **Residences** (E4 group G2) are one aggregate per owner and entity: a castle (state, functions, door upgrades),
+    its siege (registered clans, trap upgrades), its manor and its mercenaries; a fort and its siege; an auctionable
+    clan hall (state, functions); a siegable hall with its siege (state, functions, attackers, flag war attackers and
+    members, the Rainbow Springs attackers); the territory war. A mercenary gets a UUIDv7 key in memory, since it is a
+    row of its castle's mercenaries before it is stored.
+  - **A unique owner across aggregates is deferred:** a clan that takes a second castle or fort frees the first in
+    the same linked save, whose order of the two rows is not fixed, so `castle_states_owner_clan_id_key` and
+    `fort_states_owner_clan_id_key` are checked at commit.
+  - **Memory now carries what the old SQL did beside it:** the old immediate writes changed rows memory never saw (the
+    first castle freed by a second win, the fort contract reset on an owner change, territory registrations at the
+    war's end, Rainbow Springs decree counts); those changes are made in memory, which the save then writes.
 - **Rows memory never holds are written by `BackgroundQueries`.** An append-only row (a hero diary entry, an olympiad
   fight, petition feedback, a prime shop purchase) is a new key that nothing updates, so the order of its write
   against other writes does not matter; a failure is logged, as the synchronous write logged it. Holding them in an

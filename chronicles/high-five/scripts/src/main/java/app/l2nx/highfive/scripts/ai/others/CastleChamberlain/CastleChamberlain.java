@@ -548,7 +548,7 @@ public class CastleChamberlain extends Script {
                             } else if (player.getAdena() >= price) {
                                 takeItems(player, Inventory.ADENA_ID, price);
                                 for (int doorId : doors) {
-                                    castle.setDoorUpgrade(doorId, level, true);
+                                    castle.setDoorUpgrade(doorId, level);
                                 }
 
                                 htmltext = "chamberlain-16.html";
@@ -611,7 +611,7 @@ public class CastleChamberlain extends Script {
                             player.sendPacket(html);
                         } else if (player.getAdena() >= price) {
                             takeItems(player, Inventory.ADENA_ID, price);
-                            castle.setTrapUpgrade(trapIndex, level, true);
+                            castle.setTrapUpgrade(trapIndex, level);
                             htmltext = "chamberlain-20.html";
                         } else {
                             htmltext = "chamberlain-09.html";

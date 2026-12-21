@@ -27,9 +27,9 @@
 package app.l2nx.highfive.entity.residences;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
+import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -44,11 +44,12 @@ import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowInfoUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
+import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
@@ -106,11 +107,6 @@ public abstract class ClanHall {
         }
 
         @Override
-        protected void save(ResidenceFunction function) {
-            ClanHallTable.getInstance().saveFunction(id, function);
-        }
-
-        @Override
         protected void removeUnpaid() {
             removeFunction(getType());
         }
@@ -135,7 +131,7 @@ public abstract class ClanHall {
 
     /**
      * Frees a hall whose stored owner clan is not loaded. Called by the loader after construction, because freeing
-     * persists through the subclass {@link #updateDb()}, which needs state the subclass constructor sets.
+     * resets state the subclass constructor sets.
      */
     public final void releaseUnloadedOwner() {
         WorldPartition.assertOwner();
@@ -144,12 +140,11 @@ public abstract class ClanHall {
         }
 
         log.warn("Clan hall {}: owner clan {} is not loaded, the hall is freed.", id, ownerId);
-        for (ResidenceFunction stored : ClanHallTable.getInstance().findFunctions(id)) {
-            removeFunction(stored.type());
-        }
-
         free();
     }
+
+    /** The key of the hall's aggregate: an auctionable and a siegable hall are saved as different aggregates. */
+    public abstract UUID getPersistentId();
 
     public int getId() {
         WorldPartition.assertOwner();
@@ -231,8 +226,7 @@ public abstract class ClanHall {
         ownerId = 0;
         free = true;
         functions.forEachType(this::removeFunction);
-
-        updateDb();
+        WorldPartition.writeBehind().join(getPersistentId());
     }
 
     public void setOwner(Clan clan) {
@@ -246,7 +240,7 @@ public abstract class ClanHall {
         clan.setHideoutId(id);
 
         clan.broadcastToOnlineMembers(new PledgeShowInfoUpdate(clan));
-        updateDb();
+        WorldPartition.writeBehind().join(getPersistentId());
     }
 
     public void openCloseDoor(Player player, int doorId, boolean open) {
@@ -304,14 +298,14 @@ public abstract class ClanHall {
         }
     }
 
-    protected void loadFunctions() {
-        for (ResidenceFunction stored : ClanHallTable.getInstance().findFunctions(id)) {
+    protected void loadFunctions(List<ClanHallFunctionRow> stored) {
+        for (ClanHallFunctionRow row : stored) {
             functions.put(new ClanHallFunction(
-                    stored.type(),
-                    stored.level(),
-                    stored.lease(),
-                    stored.rate(),
-                    epochMillisOrZero(stored.endTime()),
+                    row.id().functionType(),
+                    row.functionLevel(),
+                    row.lease(),
+                    row.rateMs(),
+                    epochMillisOrZero(row.endsAt()),
                     true));
         }
     }
@@ -319,7 +313,17 @@ public abstract class ClanHall {
     public void removeFunction(int functionType) {
         WorldPartition.assertOwner();
         functions.remove(functionType);
-        ClanHallTable.getInstance().deleteFunction(id, functionType);
+    }
+
+    public List<ClanHallFunctionRow> functionRows() {
+        WorldPartition.assertOwner();
+        return functions.rows(function -> ClanHallFunctionRow.builder()
+                .id(new ClanHallFunctionRow.Key(id, function.getType()))
+                .functionLevel(function.getLevel())
+                .lease(function.getLease())
+                .rateMs(function.getRate())
+                .endsAt(instantOrNull(function.getEndTime()))
+                .build());
     }
 
     public boolean updateFunctions(Player player, int type, int level, int lease, long rate, boolean addNew) {
@@ -361,6 +365,4 @@ public abstract class ClanHall {
         WorldPartition.assertOwner();
         return false;
     }
-
-    public abstract void updateDb();
 }

@@ -27,6 +27,10 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -40,6 +44,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -47,11 +52,15 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -81,10 +90,15 @@ public class FortSiegeManager {
 
     private final List<FortSiege> sieges = new ArrayList<>();
 
-    private final FortSiegeClanRepository siegeClanRepository;
+    // The handles of the registered clans per fort, in registration order; a fort nobody registered for has no entry.
+    private final Int2ObjectMap<Set<Integer>> siegeClans = new Int2ObjectLinkedOpenHashMap<>();
 
-    public FortSiegeManager(FortSiegeClanRepository siegeClanRepository) {
+    private final FortSiegeClanRepository siegeClanRepository;
+    private final JdbcAggregateOperations template;
+
+    public FortSiegeManager(FortSiegeClanRepository siegeClanRepository, JdbcAggregateOperations template) {
         this.siegeClanRepository = siegeClanRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -100,12 +114,7 @@ public class FortSiegeManager {
             return false;
         }
 
-        try {
-            return siegeClanRepository.exists(fortid, clan.getId());
-        } catch (DataAccessException e) {
-            log.warn("Exception: checkIsRegistered(): {}", e.getMessage(), e);
-            return false;
-        }
+        return siegeClans.getOrDefault(fortid, Set.of()).contains(clan.getId());
     }
 
     public void removeSiegeSkills(Player character) {
@@ -114,8 +123,27 @@ public class FortSiegeManager {
         character.removeSkill(CommonSkill.BUILD_HEADQUARTERS.getSkill());
     }
 
+    /** Reads the fort siege clans once; the rows read become the first saved-rows of each fort's siege aggregate. */
     public void load() {
         WorldPartition.assertOwner();
+        final Map<Integer, List<FortSiegeClan>> stored = siegeClanRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().fortId()));
+        stored.forEach((fortId, rows) -> rows.forEach(row -> registrations(fortId)
+                .add(IdManager.getInstance().handleOf(row.id().clanId()))));
+        for (Fort fort : FortManager.getInstance().getForts()) {
+            final int fortId = fort.getResidenceId();
+            WorldPartition.writeBehind()
+                    .register(new FortSiegeAggregate(
+                            AggregateIds.named(FortSiegeAggregate.TYPE, fortId),
+                            List.of(AggregatePart.keyed(
+                                    "fort_siege_clans",
+                                    stored.getOrDefault(fortId, List.of()),
+                                    () -> siegeClanRows(fortId),
+                                    FortSiegeClan::id,
+                                    new TemplatePartWriter<>(template),
+                                    () -> siegeClanRepository.findAllByFortId(fortId)))));
+        }
+
         final Properties siegeSettings = new Properties();
         final File file = new File(FORTSIEGE_CONFIG_FILE);
         try (InputStream is = new FileInputStream(file)) {
@@ -323,43 +351,42 @@ public class FortSiegeManager {
 
     public List<Integer> findSiegeClanIds(int fortId) {
         WorldPartition.assertOwner();
-        try {
-            return siegeClanRepository.findClanIdsByFort(fortId);
-        } catch (DataAccessException e) {
-            log.warn("Exception: loadSiegeClan(): {}", e.getMessage(), e);
-            return List.of();
-        }
+        return List.copyOf(siegeClans.getOrDefault(fortId, Set.of()));
     }
 
+    /** A clan no longer in the clan table has no row: its rows go with the clan's. */
+    public List<FortSiegeClan> siegeClanRows(int fortId) {
+        WorldPartition.assertOwner();
+        final List<FortSiegeClan> rows = new ArrayList<>();
+        siegeClans
+                .getOrDefault(fortId, Set.of())
+                .forEach(clanId -> ClanTable.getInstance()
+                        .findPersistentId(clanId)
+                        .ifPresent(id -> rows.add(new FortSiegeClan(new FortSiegeClan.Key(fortId, id)))));
+        return rows;
+    }
+
+    private Set<Integer> registrations(int fortId) {
+        return siegeClans.computeIfAbsent(fortId, id -> new LinkedHashSet<>());
+    }
+
+    /** @return {@code false} when the clan is registered for the fort already */
     public boolean saveSiegeClan(int fortId, int clanId) {
         WorldPartition.assertOwner();
-        try {
-            siegeClanRepository.insert(fortId, clanId);
-            return true;
-        } catch (DataAccessException e) {
-            log.warn("Exception: saveSiegeClan(Pledge clan): {}", e.getMessage(), e);
-            return false;
-        }
+        return registrations(fortId).add(clanId);
     }
 
     public void deleteSiegeClan(int fortId, int clanId) {
         WorldPartition.assertOwner();
-        try {
-            siegeClanRepository.delete(fortId, clanId);
-        } catch (DataAccessException e) {
-            log.warn("Exception: removeSiegeClan(): {}", e.getMessage(), e);
-        }
+        registrations(fortId).remove(clanId);
     }
 
+    /** @param clanId the fort owner, whose registrations at every fort go too; 0 for none */
     public void deleteSiegeClans(int fortId, int clanId) {
         WorldPartition.assertOwner();
-        try {
-            siegeClanRepository.deleteByFort(fortId);
-            if (clanId > 0) {
-                siegeClanRepository.deleteByClan(clanId);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Exception: clearSiegeClan(): {}", e.getMessage(), e);
+        registrations(fortId).clear();
+        if (clanId > 0) {
+            siegeClans.values().forEach(clans -> clans.remove(clanId));
         }
     }
 

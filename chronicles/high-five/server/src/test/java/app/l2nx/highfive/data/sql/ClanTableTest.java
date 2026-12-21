@@ -98,7 +98,8 @@ class ClanTableTest {
     private final SiegeManager castleSieges = mock(SiegeManager.class);
     private final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
     private final ClanHallStateRepository hallStates = mock(ClanHallStateRepository.class);
-    private final ClanHallTable halls = new ClanHallTable(hallStates, mock(ClanHallFunctionRepository.class));
+    private final ClanHallTable halls =
+            new ClanHallTable(hallStates, mock(ClanHallFunctionRepository.class), mock(JdbcAggregateOperations.class));
     private final ClanTable table = new ClanTable(
             clanRepository,
             mock(ClanNoticeRepository.class),
@@ -182,8 +183,12 @@ class ClanTableTest {
                         .build()));
         bind(ClanHallData.class, ClanHallData::getInstance, hallData);
         when(hallStates.findAll())
-                .thenReturn(List.of(new ClanHallState(
-                        HALL, CLAN_ID, ClockBridgeExtension.WALL_START.plus(Duration.ofDays(1)), true)));
+                .thenReturn(List.of(ClanHallState.builder()
+                        .clanHallId(HALL)
+                        .ownerClanId(clanId)
+                        .paidUntil(ClockBridgeExtension.WALL_START.plus(Duration.ofDays(1)))
+                        .paid(true)
+                        .build()));
         return WorldLoopExtension.callInPass(() -> {
             halls.load();
             return halls.getAuctionableHallById(HALL);
@@ -264,7 +269,7 @@ class ClanTableTest {
             runQueries();
 
             final InOrder order = inOrder(fort, clanRepository);
-            order.verify(fort).removeOwner(true);
+            order.verify(fort).removeOwner();
             order.verify(clanRepository).deleteById(clanId);
         }
 
@@ -312,7 +317,7 @@ class ClanTableTest {
             runQueries();
 
             final InOrder order = inOrder(fort, siege);
-            order.verify(fort).removeOwner(true);
+            order.verify(fort).removeOwner();
             order.verify(siege).removeAttacker(clan);
         }
 

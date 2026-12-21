@@ -8,15 +8,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.siege.model.CastleSiegeClan;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,11 +55,11 @@ class SiegeTest {
         bind(SiegeManager.class, SiegeManager::getInstance, sieges);
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
         when(castle.getOwnerId()).thenReturn(OWNER);
-        when(sieges.findSiegeClans(CASTLE_ID))
-                .thenReturn(List.of(
-                        new CastleSiegeClan(ATTACKER, SiegeClanType.ATTACKER),
-                        new CastleSiegeClan(DEFENDER, SiegeClanType.DEFENDER),
-                        new CastleSiegeClan(PENDING, SiegeClanType.DEFENDER_PENDING)));
+        final Map<Integer, SiegeClanType> registered = new LinkedHashMap<>();
+        registered.put(ATTACKER, SiegeClanType.ATTACKER);
+        registered.put(DEFENDER, SiegeClanType.DEFENDER);
+        registered.put(PENDING, SiegeClanType.DEFENDER_PENDING);
+        when(sieges.getSiegeClans(CASTLE_ID)).thenReturn(registered);
         siege = WorldLoopExtension.callInPass(() -> {
             final Siege loaded = new Siege(castle);
             loaded.removeSiegeClan(UNREGISTERED);
@@ -97,6 +99,13 @@ class SiegeTest {
 
             assertThat(sideClanIds()).containsExactlyInAnyOrderElementsOf(expected);
         }
+
+        @Test
+        void removeDissolvedClan_shouldDropTheClansRegistration() {
+            WorldLoopExtension.runInPass(() -> siege.removeDissolvedClan(ATTACKER));
+
+            verify(sieges).deleteSiegeClan(CASTLE_ID, ATTACKER);
+        }
     }
 
     @Nested
@@ -104,10 +113,9 @@ class SiegeTest {
         @Test
         void getAttackerClans_shouldKeepTheLoadOrder() {
             final List<Integer> clanIds = List.of(268_435_470, 268_435_461, 268_435_490, 268_435_465, 268_435_480);
-            when(sieges.findSiegeClans(CASTLE_ID))
-                    .thenReturn(clanIds.stream()
-                            .map(clanId -> new CastleSiegeClan(clanId, SiegeClanType.ATTACKER))
-                            .toList());
+            final Map<Integer, SiegeClanType> registered = new LinkedHashMap<>();
+            clanIds.forEach(clanId -> registered.put(clanId, SiegeClanType.ATTACKER));
+            when(sieges.getSiegeClans(CASTLE_ID)).thenReturn(registered);
 
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
                 final Siege loaded = new Siege(castle);

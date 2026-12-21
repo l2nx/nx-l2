@@ -26,25 +26,31 @@
  */
 package app.l2nx.highfive.managers;
 
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
-
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.holders.FortTemplate;
 import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.FortAggregate;
+import app.l2nx.highfive.mechanics.siege.StoredFort;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.FortDoorUpgradeRepository;
 import app.l2nx.highfive.repository.residence.FortFunctionRepository;
 import app.l2nx.highfive.repository.residence.FortStateRepository;
 import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
+import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -59,14 +65,17 @@ public class FortManager {
     private final FortStateRepository stateRepository;
     private final FortFunctionRepository functionRepository;
     private final FortDoorUpgradeRepository doorUpgradeRepository;
+    private final JdbcAggregateOperations template;
 
     public FortManager(
             FortStateRepository stateRepository,
             FortFunctionRepository functionRepository,
-            FortDoorUpgradeRepository doorUpgradeRepository) {
+            FortDoorUpgradeRepository doorUpgradeRepository,
+            JdbcAggregateOperations template) {
         this.stateRepository = stateRepository;
         this.functionRepository = functionRepository;
         this.doorUpgradeRepository = doorUpgradeRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -188,16 +197,61 @@ public class FortManager {
         return forts;
     }
 
+    /** Reads every fort table once; the rows read become the first saved-rows of each fort's aggregate. */
     public void loadInstances() {
         WorldPartition.assertOwner();
+        final Map<Integer, FortState> states =
+                stateRepository.findAll().stream().collect(Collectors.toMap(FortState::fortId, Function.identity()));
+        final Map<Integer, List<FortFunctionRow>> functions = functionRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().fortId()));
+        final Map<Integer, List<FortDoorUpgrade>> doorUpgrades =
+                doorUpgradeRepository.findAll().stream().collect(Collectors.groupingBy(FortDoorUpgrade::fortId));
         final List<Fort> loaded = new ArrayList<>();
-        for (FortTemplate template : FortData.getInstance().getForts()) {
-            loaded.add(new Fort(template.id()));
+        for (FortTemplate fortTemplate : FortData.getInstance().getForts()) {
+            final int fortId = fortTemplate.id();
+            final StoredFort stored = StoredFort.builder()
+                    .state(states.get(fortId))
+                    .functions(functions.getOrDefault(fortId, List.of()))
+                    .doorUpgrades(doorUpgrades.getOrDefault(fortId, List.of()))
+                    .build();
+            final Fort fort = new Fort(fortId, stored);
+            loaded.add(fort);
+            WorldPartition.writeBehind().register(aggregate(fort, stored));
             // Published per fort: the NPCs a fort spawns may look up the forts built before it.
             forts = List.copyOf(loaded);
         }
 
         log.info("Loaded {} fortress", forts.size());
+    }
+
+    private FortAggregate aggregate(Fort fort, StoredFort stored) {
+        final int fortId = fort.getResidenceId();
+        return new FortAggregate(
+                fort.getPersistentId(),
+                List.of(
+                        part(
+                                "fort_states",
+                                stored.state() == null ? List.of() : List.of(stored.state()),
+                                fort::stateRows,
+                                FortState::fortId,
+                                () -> stateRepository.findById(fortId).stream().toList()),
+                        part(
+                                "fort_functions",
+                                stored.functions(),
+                                fort::functionRows,
+                                FortFunctionRow::id,
+                                () -> functionRepository.findAllByFortId(fortId)),
+                        part(
+                                "fort_door_upgrades",
+                                stored.doorUpgrades(),
+                                fort::doorUpgradeRows,
+                                FortDoorUpgrade::doorId,
+                                () -> doorUpgradeRepository.findAllByFortId(fortId))));
+    }
+
+    private <K, R> AggregatePart<K, R> part(
+            String table, List<R> loaded, Supplier<List<R>> current, Function<R, K> key, Supplier<List<R>> stored) {
+        return AggregatePart.keyed(table, loaded, current, key, new TemplatePartWriter<>(template), stored);
     }
 
     /**
@@ -211,124 +265,6 @@ public class FortManager {
 
         for (Fort fort : forts) {
             fort.getSiege().getSiegeGuardManager().loadSiegeGuard();
-        }
-    }
-
-    public FortState findState(int fortId) {
-        WorldPartition.assertOwner();
-        try {
-            return stateRepository.findById(fortId).orElseGet(() -> initialState(fortId));
-        } catch (DataAccessException e) {
-            log.warn("Exception: loadFortData(): {}", e.getMessage(), e);
-            return initialState(fortId);
-        }
-    }
-
-    private static FortState initialState(int fortId) {
-        return FortState.builder().fortId(fortId).build();
-    }
-
-    /**
-     * Sets the owner and resets the castle contract.
-     *
-     * @param clanId {@code 0} leaves the fort without an owner
-     * @param lastOwnedTime epoch milliseconds the owner took the fort, {@code 0} for none
-     */
-    public void saveOwner(int fortId, int clanId, long lastOwnedTime) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateOwner(fortId, clanId, instantOrNull(lastOwnedTime));
-        } catch (DataAccessException e) {
-            log.warn("Exception: updateOwnerInDB(Pledge clan): {}", e.getMessage(), e);
-        }
-    }
-
-    /**
-     * @param castleId {@code 0} for none
-     */
-    public void saveContract(int fortId, int state, int castleId) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateContract(fortId, state, castleId);
-        } catch (DataAccessException e) {
-            log.warn("Exception: setFortState(int state, int castleId): {}", e.getMessage(), e);
-        }
-    }
-
-    /**
-     * @param siegeDate epoch milliseconds
-     */
-    public void saveSiegeDate(int fortId, long siegeDate) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateSiegeDate(fortId, instantOrNull(siegeDate));
-        } catch (DataAccessException e) {
-            log.warn("Exception: saveSiegeDate(): {}", e.getMessage(), e);
-        }
-    }
-
-    public void saveSupplyLevel(int fortId, int supplyLevel) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateSupplyLevel(fortId, supplyLevel);
-        } catch (DataAccessException e) {
-            log.warn("Exception: saveFortVariables(): {}", e.getMessage(), e);
-        }
-    }
-
-    public List<ResidenceFunction> findFunctions(int fortId) {
-        WorldPartition.assertOwner();
-        try {
-            return functionRepository.findByFort(fortId);
-        } catch (DataAccessException e) {
-            log.error("Exception: Fort.loadFunctions(): {}", e.getMessage(), e);
-            return List.of();
-        }
-    }
-
-    public void saveFunction(int fortId, ResidenceFunction function) {
-        WorldPartition.assertOwner();
-        try {
-            functionRepository.save(fortId, function);
-        } catch (DataAccessException e) {
-            log.error("Could not save function {} of fort {}: {}", function.type(), fortId, e.getMessage(), e);
-        }
-    }
-
-    public void deleteFunction(int fortId, int functionType) {
-        WorldPartition.assertOwner();
-        try {
-            functionRepository.delete(fortId, functionType);
-        } catch (DataAccessException e) {
-            log.error("Exception: Fort.removeFunctions(int functionType): {}", e.getMessage(), e);
-        }
-    }
-
-    public List<FortDoorUpgrade> findDoorUpgrades(int fortId) {
-        WorldPartition.assertOwner();
-        try {
-            return doorUpgradeRepository.findByFort(fortId);
-        } catch (DataAccessException e) {
-            log.warn("Exception: loadFortDoorUpgrade(): {}", e.getMessage(), e);
-            return List.of();
-        }
-    }
-
-    public void saveDoorUpgrade(int fortId, FortDoorUpgrade upgrade) {
-        WorldPartition.assertOwner();
-        try {
-            doorUpgradeRepository.save(fortId, upgrade);
-        } catch (DataAccessException e) {
-            log.warn("Could not save door upgrade {} of fort {}: {}", upgrade.doorId(), fortId, e.getMessage(), e);
-        }
-    }
-
-    public void deleteDoorUpgrades(int fortId) {
-        WorldPartition.assertOwner();
-        try {
-            doorUpgradeRepository.deleteByFort(fortId);
-        } catch (DataAccessException e) {
-            log.warn("Exception: removeDoorUpgrade(): {}", e.getMessage(), e);
         }
     }
 

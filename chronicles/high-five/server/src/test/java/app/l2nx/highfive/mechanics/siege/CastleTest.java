@@ -16,6 +16,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -23,19 +26,29 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CastleData;
+import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Door;
+import app.l2nx.highfive.entity.actor.stat.DoorStat;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.residence.model.CastleDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.CastleState;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -57,8 +70,12 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class CastleTest {
     private static final int CASTLE_ID = 3;
-    private static final int OWNER_CLAN = 268_435_456;
+    private static final int OTHER_CASTLE_ID = 4;
 
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+    private final UUID ownerClanId = EntityIds.next();
+    private final int ownerClan = registry.handleOf(ownerClanId);
     private final CastleManager castles = mock(CastleManager.class);
     private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
     private final ClanTable clans = mock(ClanTable.class);
@@ -70,11 +87,8 @@ class CastleTest {
         when(skillTree.getAvailableResidentialSkills(anyInt())).thenReturn(List.of());
         final CastleData castleData = mock(CastleData.class);
         when(castleData.getCastle(CASTLE_ID)).thenReturn(new CastleTemplate(CASTLE_ID, "Giran", List.of()));
-        when(castles.findState(CASTLE_ID))
-                .thenReturn(CastleState.builder()
-                        .castleId(CASTLE_ID)
-                        .ownerClanId(OWNER_CLAN)
-                        .build());
+        when(castleData.getCastle(OTHER_CASTLE_ID)).thenReturn(new CastleTemplate(OTHER_CASTLE_ID, "Oren", List.of()));
+        new IdManager(registry);
 
         bind(SkillTreeData.class, SkillTreeData::getInstance, skillTree);
         bind(CastleData.class, CastleData::getInstance, castleData);
@@ -91,6 +105,22 @@ class CastleTest {
         bridges.forEach(MockedStatic::close);
     }
 
+    private StoredCastle owned(int castleId, UUID owner) {
+        return StoredCastle.builder()
+                .state(CastleState.builder()
+                        .castleId(castleId)
+                        .ownerClanId(owner)
+                        .registrationOver(true)
+                        .build())
+                .functions(List.of())
+                .doorUpgrades(List.of())
+                .build();
+    }
+
+    private Castle castle() {
+        return new Castle(CASTLE_ID, owned(CASTLE_ID, ownerClanId));
+    }
+
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
         final MockedStatic<T> bridge = mockStatic(type);
         bridge.when(getInstance).thenReturn(instance);
@@ -104,7 +134,7 @@ class CastleTest {
         // After the outer stubs: the castle loads its state from them.
         @BeforeEach
         void createCastle() {
-            castle = WorldLoopExtension.callInPass(() -> new Castle(CASTLE_ID));
+            castle = WorldLoopExtension.callInPass(CastleTest.this::castle);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -147,7 +177,7 @@ class CastleTest {
                     Named.of("setTaxPercent", c -> c.setTaxPercent(1)),
                     Named.of("spawnDoor", Castle::spawnDoor),
                     Named.of("activateInstance", Castle::activateInstance),
-                    Named.of("setDoorUpgrade", c -> c.setDoorUpgrade(1, 1, false)),
+                    Named.of("setDoorUpgrade", c -> c.setDoorUpgrade(1, 1)),
                     Named.of("openCloseDoor", c -> c.openCloseDoor(null, 1, true)),
                     Named.of("getSiege", Castle::getSiege),
                     Named.of("getZone", Castle::getZone),
@@ -160,7 +190,10 @@ class CastleTest {
                     Named.of("giveResidentialSkills (override)", c -> c.giveResidentialSkills(null)),
                     Named.of("removeResidentialSkills (override)", c -> c.removeResidentialSkills(null)),
                     Named.of("getTrapUpgradeLevel", c -> c.getTrapUpgradeLevel(0)),
-                    Named.of("setTrapUpgrade", c -> c.setTrapUpgrade(0, 1, false)));
+                    Named.of("setTrapUpgrade", c -> c.setTrapUpgrade(0, 1)),
+                    Named.of("stateRows", Castle::stateRows),
+                    Named.of("functionRows", Castle::functionRows),
+                    Named.of("doorUpgradeRows", Castle::doorUpgradeRows));
         }
     }
 
@@ -177,7 +210,7 @@ class CastleTest {
         @Test
         void removeOwner_shouldRemoveEveryFunctionAndItsFee(Loop world) {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final Castle castle = new Castle(CASTLE_ID);
+                final Castle castle = castle();
                 castle.updateFunctions(player, Castle.FUNC_TELEPORT, 1, 0, 86_400_000L, true);
                 castle.updateFunctions(player, Castle.FUNC_RESTORE_HP, 1, 0, 86_400_000L, true);
                 final int before = world.timers(TimeBase.GAME).size();
@@ -185,12 +218,11 @@ class CastleTest {
                 return Arrays.asList(
                         before - world.timers(TimeBase.GAME).size(),
                         castle.getFunction(Castle.FUNC_TELEPORT),
-                        castle.getFunction(Castle.FUNC_RESTORE_HP));
+                        castle.getFunction(Castle.FUNC_RESTORE_HP),
+                        castle.functionRows());
             });
 
-            assertThat(actual).containsExactly(2, null, null);
-            verify(castles).deleteFunction(CASTLE_ID, Castle.FUNC_TELEPORT);
-            verify(castles).deleteFunction(CASTLE_ID, Castle.FUNC_RESTORE_HP);
+            assertThat(actual).containsExactly(2, null, null, List.of());
         }
     }
 
@@ -202,7 +234,7 @@ class CastleTest {
                     ClockBridgeExtension.WALL_START.plusSeconds(86_400).toEpochMilli();
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final Castle castle = new Castle(CASTLE_ID);
+                final Castle castle = castle();
                 castle.setSiegeDate(siegeAt);
                 castle.getSiegeDate().setTimeInMillis(0);
                 return castle.getSiegeDate().getTimeInMillis();
@@ -217,7 +249,7 @@ class CastleTest {
                     ClockBridgeExtension.WALL_START.plusSeconds(86_400).toEpochMilli();
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final Castle castle = new Castle(CASTLE_ID);
+                final Castle castle = castle();
                 castle.setSiegeDate(siegeAt);
                 return castle.getSiege().getSiegeDate().getTimeInMillis();
             });
@@ -231,7 +263,7 @@ class CastleTest {
                     ClockBridgeExtension.WALL_START.plusSeconds(86_400).toEpochMilli();
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final Castle castle = new Castle(CASTLE_ID);
+                final Castle castle = castle();
                 castle.setTimeRegistrationOverDate(registrationEnd);
                 castle.getTimeRegistrationOverDate().setTimeInMillis(0);
                 return castle.getTimeRegistrationOverDate().getTimeInMillis();
@@ -246,7 +278,7 @@ class CastleTest {
                     ClockBridgeExtension.WALL_START.plusSeconds(86_400).toEpochMilli();
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final Castle castle = new Castle(CASTLE_ID);
+                final Castle castle = castle();
                 castle.setTimeRegistrationOverDate(registrationEnd);
                 return castle.getTimeRegistrationOverDate().getTimeInMillis();
             });
@@ -264,26 +296,24 @@ class CastleTest {
             final TerritoryWarManager.Territory territory = mock(TerritoryWarManager.Territory.class);
             when(territories.getTerritory(CASTLE_ID)).thenReturn(territory);
             final int actual = WorldLoopExtension.callInPass(() -> {
-                final Castle castle = new Castle(CASTLE_ID);
+                final Castle castle = castle();
                 castle.removeOwner(owner);
                 return castle.getOwnerId();
             });
 
             assertThat(actual).isZero();
             verify(territory).setOwnerClan(null);
-            verify(castles).saveOwner(CASTLE_ID, 0);
         }
 
         @Test
-        void removeOwner_shouldRemoveOwner_whenCastleHasNoTerritory() {
-            final int actual = WorldLoopExtension.callInPass(() -> {
-                final Castle castle = new Castle(CASTLE_ID);
+        void removeOwner_shouldStoreNoOwner_whenCastleHasNoTerritory() {
+            final UUID actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
                 castle.removeOwner(owner);
-                return castle.getOwnerId();
+                return castle.stateRows().getFirst().ownerClanId();
             });
 
-            assertThat(actual).isZero();
-            verify(castles).saveOwner(CASTLE_ID, 0);
+            assertThat(actual).isNull();
         }
     }
 
@@ -296,12 +326,12 @@ class CastleTest {
 
         @Test
         void updateClansReputation_shouldRewardWinnerInFull_whenFormerOwnerIsDissolved() {
-            when(dissolved.getId()).thenReturn(OWNER_CLAN);
+            when(dissolved.getId()).thenReturn(ownerClan);
             when(winner.getId()).thenReturn(WINNER_CLAN);
             when(clans.getClan(WINNER_CLAN)).thenReturn(winner);
             when(territories.getTerritory(CASTLE_ID)).thenReturn(mock(TerritoryWarManager.Territory.class));
             WorldLoopExtension.runInPass(() -> {
-                final Castle castle = new Castle(CASTLE_ID);
+                final Castle castle = castle();
                 castle.removeOwner(dissolved);
                 castle.setOwner(winner);
                 castle.updateClansReputation();
@@ -309,6 +339,126 @@ class CastleTest {
 
             verify(dissolved, never()).takeReputationScore(anyInt());
             verify(winner).addReputationScore(FeatureConfig.TAKE_CASTLE_POINTS);
+        }
+    }
+
+    @Nested
+    class StateRows {
+        @Test
+        void stateRows_shouldHoldTheInitialState_whenNoStateIsStored() {
+            final StoredCastle none = StoredCastle.builder()
+                    .functions(List.of())
+                    .doorUpgrades(List.of())
+                    .build();
+
+            final List<CastleState> actual =
+                    WorldLoopExtension.callInPass(() -> new Castle(CASTLE_ID, none).stateRows());
+
+            assertThat(actual)
+                    .containsExactly(CastleState.builder()
+                            .castleId(CASTLE_ID)
+                            .registrationOver(true)
+                            .build());
+        }
+
+        @Test
+        void stateRows_shouldHoldTheOwnerAndTheScheduleAsMemoryHoldsThem() {
+            when(clans.findPersistentId(ownerClan)).thenReturn(Optional.of(ownerClanId));
+            final long siegeAt =
+                    ClockBridgeExtension.WALL_START.plusSeconds(86_400).toEpochMilli();
+
+            final CastleState actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
+                castle.setSiegeDate(siegeAt);
+                castle.setTimeRegistrationOverDate(0);
+                castle.setTimeRegistrationOver(false);
+                return castle.stateRows().getFirst();
+            });
+
+            assertThat(actual)
+                    .isEqualTo(CastleState.builder()
+                            .castleId(CASTLE_ID)
+                            .ownerClanId(ownerClanId)
+                            .siegeAt(ClockBridgeExtension.WALL_START.plusSeconds(86_400))
+                            .registrationOver(false)
+                            .build());
+        }
+    }
+
+    @Nested
+    class DoorUpgrades {
+        @Test
+        void setDoorUpgrade_shouldGiveTheDoorARow() {
+            final Door door = mock(Door.class);
+            when(door.getStat()).thenReturn(mock(DoorStat.class));
+            final DoorData doorData = mock(DoorData.class);
+            when(doorData.getDoor(7)).thenReturn(door);
+            bind(DoorData.class, DoorData::getInstance, doorData);
+
+            final List<CastleDoorUpgrade> actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
+                castle.setDoorUpgrade(7, 3);
+                return castle.doorUpgradeRows();
+            });
+
+            assertThat(actual)
+                    .containsExactly(CastleDoorUpgrade.builder()
+                            .doorId(7)
+                            .castleId(CASTLE_ID)
+                            .hpRatio(3)
+                            .build());
+        }
+    }
+
+    @Nested
+    class JoinMove {
+        @Test
+        void addToTreasuryNoTax_shouldLinkTheCastleToTheMove_whenMadeInsideOne() {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
+                WorldPartition.writeBehind().move(() -> {
+                    WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
+                    castle.addToTreasuryNoTax(100);
+                });
+                return WorldPartition.writeBehind().isLinked(castle.getPersistentId());
+            });
+
+            assertThat(actual).isTrue();
+        }
+
+        @Test
+        void addToTreasuryNoTax_shouldLeaveTheCastleToItsWindow_whenMadeOutsideAMove() {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
+                castle.addToTreasuryNoTax(100);
+                return WorldPartition.writeBehind().isLinked(castle.getPersistentId());
+            });
+
+            assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class SetOwner {
+        @Test
+        void setOwner_shouldReleaseTheCastleTheClanHeldInOneSave_whenTheClanOwnsAnother() {
+            final UUID winnerId = EntityIds.next();
+            final Clan winner = mock(Clan.class);
+            when(winner.getId()).thenReturn(registry.handleOf(winnerId));
+            when(territories.getTerritory(CASTLE_ID)).thenReturn(mock(TerritoryWarManager.Territory.class));
+
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final Castle held = new Castle(OTHER_CASTLE_ID, owned(OTHER_CASTLE_ID, winnerId));
+                when(castles.getCastleByOwner(winner)).thenReturn(held);
+                final Castle castle = castle();
+                castle.setOwner(winner);
+                return List.of(
+                        held.getOwnerId(),
+                        WorldPartition.writeBehind().isLinked(held.getPersistentId()),
+                        WorldPartition.writeBehind().isLinked(castle.getPersistentId()));
+            });
+
+            assertThat(actual).containsExactly(0, true, true);
         }
     }
 }

@@ -4,4 +4,18 @@
  */
 package app.l2nx.highfive.repository.residence.model;
 
-public record ManorProcurement(int cropId, long amount, long startAmount, long price, int rewardType) {}
+import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Embedded;
+import org.springframework.data.relational.core.mapping.Table;
+
+/**
+ * @param rewardType 1 or 2, the kind of material the crop is exchanged for
+ */
+@Table("castle_manor_procurements")
+@Builder(toBuilder = true)
+public record ManorProcurement(
+        @Id @Embedded.Nullable Key id, long amount, long startAmount, long price, int rewardType) {
+    @Builder(toBuilder = true)
+    public record Key(int castleId, int cropItemTemplateId, boolean nextPeriod) {}
+}

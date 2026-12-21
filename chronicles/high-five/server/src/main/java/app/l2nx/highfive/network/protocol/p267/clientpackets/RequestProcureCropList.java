@@ -178,7 +178,7 @@ public class RequestProcureCropList extends ClientPacket {
         }
 
         for (int manorId : buyingManors) {
-            manor.saveManor(manorId);
+            manor.joinMove(manorId);
         }
     }
 

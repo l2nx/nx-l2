@@ -268,8 +268,8 @@ public class FortSiege implements Siegable {
         fort.getZone().updateZoneStatusForCharactersInside();
         fort.getZone().setSiegeInstance(null);
 
-        saveFortSiege(); // Save fort specific data.
-        clearSiegeClan(); // Clear siege clan from db.
+        clearSiegeDate();
+        clearSiegeClan();
         removeCommanders(); // Remove commander from this fort.
         fort.spawnNpcCommanders(); // Spawn NPC commanders
         getSiegeGuardManager().unspawnSiegeGuard(); // Remove all spawned siege guard from this fort.
@@ -279,7 +279,7 @@ public class FortSiege implements Siegable {
                         new ScheduleSuspiciousMerchantSpawn(),
                         FortSiegeManager.getInstance().getSuspiciousMerchantRespawnDelay() * 60 * 1000,
                         TimeUnit.MILLISECONDS); // Prepare 3hr task for suspicious merchant respawn.
-        setSiegeDateTime(true); // Store suspicious merchant spawn in DB.
+        setSiegeDateTime(true);
         if (siegeEnd != null) {
             siegeEnd.cancel(true);
             siegeEnd = null;
@@ -324,7 +324,7 @@ public class FortSiege implements Siegable {
         }
 
         inProgress = true; // Flag so that same siege instance cannot be started again.
-        loadSiegeClan(); // Load siege clan from db.
+        loadSiegeClan();
         updatePlayerSiegeStateFlags(false);
         teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN); // Teleport to the closest town.
         fort.despawnNpcCommanders(); // Despawn NPC commanders
@@ -346,7 +346,7 @@ public class FortSiege implements Siegable {
         final SystemMessage sm = new SystemMessage(SystemMessageId.THE_FORTRESS_BATTLE_S1_HAS_BEGUN);
         sm.addCastleId(fort.getResidenceId());
         announceToPlayer(sm);
-        saveFortSiege();
+        clearSiegeDate();
 
         log.info("Siege of {} fort started.", fort.getName());
 
@@ -489,7 +489,7 @@ public class FortSiege implements Siegable {
         return (clan != null) && (fort.getOwnerClan() == clan);
     }
 
-    /** Clear all registered siege clans from database for fort */
+    /** Clear all registered siege clans of the fort */
     public void clearSiegeClan() {
         WorldPartition.assertOwner();
         FortSiegeManager.getInstance()
@@ -510,7 +510,6 @@ public class FortSiege implements Siegable {
         }
     }
 
-    /** Set the date for the next siege. */
     private void clearSiegeDate() {
         fort.setSiegeDate(0);
     }
@@ -771,7 +770,7 @@ public class FortSiege implements Siegable {
             if (inProgress) {
                 endSiege();
             } else {
-                saveFortSiege(); // Clear siege time in DB.
+                clearSiegeDate();
             }
 
             if (siegeStartTask != null) {
@@ -793,7 +792,7 @@ public class FortSiege implements Siegable {
         final long delay = getFort().getSiegeDate().getTimeInMillis() - ClockBridge.wallMillis();
         if (delay < 0) {
             // siege time in past
-            saveFortSiege();
+            clearSiegeDate();
             clearSiegeClan(); // remove all clans
 
             // spawn suspicious merchant immediately
@@ -932,7 +931,6 @@ public class FortSiege implements Siegable {
         }
 
         fort.setSiegeDate(newDate.getTimeInMillis());
-        saveSiegeDate();
     }
 
     /** Load siege clans. */
@@ -965,20 +963,8 @@ public class FortSiege implements Siegable {
         }
     }
 
-    /** Save fort siege related to database. */
-    private void saveFortSiege() {
-        clearSiegeDate(); // clear siege date
-        saveSiegeDate(); // Save the new date.
-    }
-
-    /** Save siege date to database. */
-    private void saveSiegeDate() {
-        FortManager.getInstance()
-                .saveSiegeDate(fort.getResidenceId(), getFort().getSiegeDate().getTimeInMillis());
-    }
-
     /**
-     * Save registration to database.
+     * Registers the clan.
      * @param clan
      */
     private void saveSiegeClan(Clan clan) {

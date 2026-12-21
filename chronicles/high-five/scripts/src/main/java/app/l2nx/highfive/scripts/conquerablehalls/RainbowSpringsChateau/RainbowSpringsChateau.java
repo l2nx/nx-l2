@@ -56,6 +56,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Instant;
@@ -325,7 +326,6 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                                         npc,
                                         true);
                                 warDecreesCount.remove(clan.getId());
-                                updateAttacker(clan.getId(), 0, true);
                                 htmltext = "35604-14.htm";
                             } else {
                                 htmltext = "35604-16.htm";
@@ -792,7 +792,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         unSpawnGourds();
         unSpawnYetis();
         unSpawnChests();
-        clearTables();
+        warDecreesCount.clear();
     }
 
     protected void portToArena(Player leader, int arena) {
@@ -979,18 +979,23 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 }
             }
 
-            updateAttacker(clan.getId(), count, false);
+            warDecreesCount.put(clan.getId(), count);
         } else {
-            updateAttacker(clan.getId(), 0, true);
+            warDecreesCount.remove(clan.getId());
         }
     }
 
-    private void updateAttacker(int clanId, long count, boolean remove) {
-        if (remove) {
-            CHSiegeManager.getInstance().deleteRainbowSpringsAttacker(clanId);
-        } else {
-            CHSiegeManager.getInstance().saveRainbowSpringsAttacker(clanId, count);
-        }
+    @Override
+    public List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
+        WorldPartition.assertOwner();
+        final List<RainbowSpringsAttacker> rows = new ArrayList<>(warDecreesCount.size());
+        warDecreesCount.forEach((clanId, count) -> ClanTable.getInstance()
+                .findPersistentId(clanId)
+                .ifPresent(id -> rows.add(RainbowSpringsAttacker.builder()
+                        .clanId(id)
+                        .warDecreeCount(count)
+                        .build())));
+        return rows;
     }
 
     @Override
@@ -1003,10 +1008,6 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 acceptedClans.add(loadClan);
             }
         }
-    }
-
-    private void clearTables() {
-        CHSiegeManager.getInstance().deleteRainbowSpringsAttackers();
     }
 
     protected class ChestsSpawn implements Runnable {

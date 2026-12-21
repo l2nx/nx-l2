@@ -49,6 +49,10 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
+import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
+import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
+import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -92,6 +96,8 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     @Override
     public void onActivate() {
         WorldPartition.assertOwner();
+        // Before the hall takes this siege: the attackers come from the siege it replaces, or the stored rows.
+        loadAttackers();
         hall.setSiege(this);
 
         siegeTask = WorldPartition.loop()
@@ -103,7 +109,6 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
                 "{} siege scheduled for {}.",
                 hall.getName(),
                 hall.getSiegeDate().getTime());
-        loadAttackers();
     }
 
     @Override
@@ -141,14 +146,35 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         }
     }
 
-    public void saveAttackers() {
+    /** A clan no longer in the clan table has no row: its rows go with the clan's. */
+    public List<ClanHallSiegeAttacker> attackerRows() {
         WorldPartition.assertOwner();
-        final List<Integer> clanIds = new ArrayList<>(attackers.size());
-        for (SiegeClan clan : attackers.values()) {
-            clanIds.add(clan.getClanId());
-        }
+        final List<ClanHallSiegeAttacker> rows = new ArrayList<>(attackers.size());
+        attackers
+                .keySet()
+                .forEach(clanId -> ClanTable.getInstance()
+                        .findPersistentId(clanId)
+                        .ifPresent(id ->
+                                rows.add(new ClanHallSiegeAttacker(new ClanHallSiegeAttacker.Key(hall.getId(), id)))));
+        return rows;
+    }
 
-        CHSiegeManager.getInstance().saveSiegeAttackers(hall.getId(), clanIds);
+    /** The attackers of a flag war siege; a siege of another kind has none. */
+    public List<FlagWarAttacker> flagWarAttackerRows() {
+        WorldPartition.assertOwner();
+        return List.of();
+    }
+
+    /** The members the attackers of a flag war siege send; a siege of another kind has none. */
+    public List<FlagWarAttackerMember> flagWarMemberRows() {
+        WorldPartition.assertOwner();
+        return List.of();
+    }
+
+    /** The attackers of the Rainbow Springs Chateau siege; a siege of another hall has none. */
+    public List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
+        WorldPartition.assertOwner();
+        return List.of();
     }
 
     public void loadGuards() {

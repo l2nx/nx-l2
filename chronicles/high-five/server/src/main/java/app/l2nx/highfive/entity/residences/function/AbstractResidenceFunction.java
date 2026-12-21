@@ -26,15 +26,12 @@
  */
 package app.l2nx.highfive.entity.residences.function;
 
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
-
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -90,9 +87,6 @@ public abstract class AbstractResidenceFunction {
 
     protected abstract ItemContainer ownerWarehouse();
 
-    protected abstract void save(ResidenceFunction function);
-
-    /** Removes the function from its residence, from memory and the database. */
     protected abstract void removeUnpaid();
 
     private void scheduleFee(boolean fromWarehouse, long delay) {
@@ -128,7 +122,6 @@ public abstract class AbstractResidenceFunction {
         }
 
         endTime = ClockBridge.wallMillis() + rate;
-        storeRenewal();
         scheduleFee(true, rate);
     }
 
@@ -168,29 +161,6 @@ public abstract class AbstractResidenceFunction {
         }
     }
 
-    // Not retried: a second charge would take a second fee; the next save writes the renewed end time.
-    private void storeRenewal() {
-        try {
-            persist();
-        } catch (Exception e) {
-            log.error(
-                    "Could not store the renewal of function {} of residence {}, the next save stores it",
-                    type,
-                    residenceId(),
-                    e);
-        }
-    }
-
-    private void persist() {
-        save(ResidenceFunction.builder()
-                .type(type)
-                .level(level)
-                .lease(lease)
-                .rate(rate)
-                .endTime(instantOrNull(endTime))
-                .build());
-    }
-
     public int getType() {
         WorldPartition.assertOwner();
         return type;
@@ -220,6 +190,5 @@ public abstract class AbstractResidenceFunction {
         WorldPartition.assertOwner();
         this.level = level;
         this.lease = lease;
-        persist();
     }
 }

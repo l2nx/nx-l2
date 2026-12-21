@@ -824,35 +824,25 @@ public class Clan {
     public void increaseBloodAllianceCount() {
         WorldPartition.assertOwner();
         bloodAllianceCount += SiegeManager.getInstance().getBloodAllianceReward();
-        joinMove();
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     public void resetBloodAllianceCount() {
         WorldPartition.assertOwner();
         bloodAllianceCount = 0;
-        joinMove();
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     public void increaseBloodOathCount() {
         WorldPartition.assertOwner();
         bloodOathCount += FeatureConfig.FS_BLOOD_OATH_COUNT;
-        joinMove();
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     public void resetBloodOathCount() {
         WorldPartition.assertOwner();
         bloodOathCount = 0;
-        joinMove();
-    }
-
-    /**
-     * Inside a move, the clan commits with the rest of it: reputation, level, skills and blood counts are paid or
-     * bought by its other side.
-     */
-    private void joinMove() {
-        if (WorldPartition.writeBehind().isMoving()) {
-            WorldPartition.writeBehind().link(List.of(persistentId), List.of());
-        }
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     public UUID getPersistentId() {
@@ -1129,7 +1119,7 @@ public class Clan {
                 oldSkill = subunit.subPledgeSkills.put(newSkill.getId(), newSkill);
             }
 
-            joinMove();
+            WorldPartition.writeBehind().join(persistentId);
 
             final SystemMessage sm = new SystemMessage(SystemMessageId.THE_CLAN_SKILL_S1_HAS_BEEN_ADDED);
             sm.addSkillName(newSkill.getId());
@@ -1737,7 +1727,7 @@ public class Clan {
         }
 
         broadcastToOnlineMembers(new PledgeShowInfoUpdate(this));
-        joinMove();
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     private void switchOnlineMemberSkills(boolean disable) {
@@ -1757,7 +1747,7 @@ public class Clan {
     public void setAuctionBiddedAt(int id) {
         WorldPartition.assertOwner();
         auctionBiddedAt = id;
-        joinMove();
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     public boolean checkClanJoinCondition(Player player, Player target, int pledgeType) {
@@ -2240,7 +2230,7 @@ public class Clan {
     public void changeLevel(int level) {
         WorldPartition.assertOwner();
         setLevel(level);
-        joinMove();
+        WorldPartition.writeBehind().join(persistentId);
         setRank(ClanTable.getInstance().getClanRank(this));
 
         if (this.leader.isOnline()) {

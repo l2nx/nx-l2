@@ -38,8 +38,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
-import app.l2nx.highfive.managers.CHSiegeManager;
-import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
@@ -302,14 +300,6 @@ public class Shutdown {
 
         CursedWeaponsManager.getInstance().saveData();
         log.info("Cursed Weapons Manager: Data saved.");
-
-        if (!GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
-            CastleManorManager.getInstance().storeMe();
-            log.info("Castle Manor Manager: Data saved.");
-        }
-
-        CHSiegeManager.getInstance().onServerShutDown();
-        log.info("CHSiegeManager: Siegable hall attacker lists saved!");
 
         ScriptManager.getInstance().save();
         log.info("Script Manager: Data saved.");

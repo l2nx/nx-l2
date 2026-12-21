@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.xml.CastleData;
@@ -69,6 +70,7 @@ public class SiegeGuardManager {
         WorldPartition.assertOwner();
         MercTicketManager.getInstance()
                 .saveMercenary(CastleMercenary.builder()
+                        .id(EntityIds.next())
                         .castleId(castle.getResidenceId())
                         .npcId(npcId)
                         .x(x)

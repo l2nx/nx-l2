@@ -26,14 +26,13 @@
  */
 package app.l2nx.highfive.managers;
 
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
-
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.xml.CastleData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -42,23 +41,27 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.partition.LinkedRecord;
-import app.l2nx.highfive.partition.OfflineRows;
+import app.l2nx.highfive.mechanics.siege.CastleAggregate;
+import app.l2nx.highfive.mechanics.siege.StoredCastle;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.residence.CastleDoorUpgradeRepository;
 import app.l2nx.highfive.repository.residence.CastleFunctionRepository;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import app.l2nx.highfive.repository.residence.model.CastleDoorUpgrade;
+import app.l2nx.highfive.repository.residence.model.CastleFunctionRow;
 import app.l2nx.highfive.repository.residence.model.CastleState;
-import app.l2nx.highfive.repository.residence.model.ResidenceFunction;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -77,16 +80,22 @@ public class CastleManager {
     private final CastleFunctionRepository functionRepository;
     private final CastleDoorUpgradeRepository doorUpgradeRepository;
     private final ItemRepository itemRepository;
+    private final JdbcAggregateOperations template;
+    private final PlayerPersistenceManager persistence;
 
     public CastleManager(
             CastleStateRepository stateRepository,
             CastleFunctionRepository functionRepository,
             CastleDoorUpgradeRepository doorUpgradeRepository,
-            ItemRepository itemRepository) {
+            ItemRepository itemRepository,
+            JdbcAggregateOperations template,
+            PlayerPersistenceManager persistence) {
         this.stateRepository = stateRepository;
         this.functionRepository = functionRepository;
         this.doorUpgradeRepository = doorUpgradeRepository;
         this.itemRepository = itemRepository;
+        this.template = template;
+        this.persistence = persistence;
         instance = this;
     }
 
@@ -270,6 +279,7 @@ public class CastleManager {
         }
     }
 
+    /** An absent member's circlet is deleted from its rows as a write of that member. */
     public void removeCirclet(ClanMember member, int castleId) {
         WorldPartition.assertOwner();
         if (member == null) {
@@ -282,48 +292,79 @@ public class CastleManager {
         }
 
         final int memberId = member.getObjectId();
-        OfflineRows.whenSettled(memberId, () -> removeCirclet(World.getPlayer(memberId), member, circletId));
+        persistence.applyToCharacter(
+                memberId,
+                player -> removeCirclet(player, circletId),
+                id -> itemRepository.deleteByOwner(memberId, circletId));
     }
 
-    private void removeCirclet(Player player, ClanMember member, int circletId) {
-        if (player != null) {
-            try {
-                final Item circlet = player.getInventory().getItemByItemId(circletId);
-                if (circlet != null) {
-                    if (circlet.isEquipped()) {
-                        player.getInventory().unEquipItemInSlot(circlet.getLocationSlot());
-                    }
-
-                    player.destroyItemByItemId(ItemProcessType.DESTROY, circletId, 1, player, true);
-                }
-                return;
-            } catch (NullPointerException e) {
-                // Continue removing offline.
+    private static void removeCirclet(Player player, int circletId) {
+        final Item circlet = player.getInventory().getItemByItemId(circletId);
+        if (circlet != null) {
+            if (circlet.isEquipped()) {
+                player.getInventory().unEquipItemInSlot(circlet.getLocationSlot());
             }
-        }
-        try {
-            itemRepository.deleteByOwner(member.getObjectId(), circletId);
-        } catch (DataAccessException e) {
-            log.warn("Failed to remove castle circlets offline for player {}: {}", member.getName(), e.getMessage(), e);
+
+            player.destroyItemByItemId(ItemProcessType.DESTROY, circletId, 1, player, true);
         }
     }
 
+    /** Reads every castle table once; the rows read become the first saved-rows of each castle's aggregate. */
     public void loadInstances() {
         WorldPartition.assertOwner();
-        try {
-            // An owner clan deleted outside the game leaves its castle with the tax it set; the next owner starts at 0.
-            stateRepository.resetTaxOfUnownedCastles();
-        } catch (DataAccessException e) {
-            log.warn("Could not reset the tax of unowned castles: {}", e.getMessage(), e);
-        }
-
+        stateRepository.resetTaxOfUnownedCastles();
+        final Map<Integer, CastleState> states = stateRepository.findAll().stream()
+                .collect(Collectors.toMap(CastleState::castleId, Function.identity()));
+        final Map<Integer, List<CastleFunctionRow>> functions = functionRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().castleId()));
+        final Map<Integer, List<CastleDoorUpgrade>> doorUpgrades =
+                doorUpgradeRepository.findAll().stream().collect(Collectors.groupingBy(CastleDoorUpgrade::castleId));
         final List<Castle> loaded = new ArrayList<>();
-        for (CastleTemplate template : CastleData.getInstance().getCastles()) {
-            loaded.add(new Castle(template.id()));
+        for (CastleTemplate castleTemplate : CastleData.getInstance().getCastles()) {
+            final int castleId = castleTemplate.id();
+            final StoredCastle stored = StoredCastle.builder()
+                    .state(states.get(castleId))
+                    .functions(functions.getOrDefault(castleId, List.of()))
+                    .doorUpgrades(doorUpgrades.getOrDefault(castleId, List.of()))
+                    .build();
+            final Castle castle = new Castle(castleId, stored);
+            loaded.add(castle);
+            WorldPartition.writeBehind().register(aggregate(castle, stored));
         }
         castles = List.copyOf(loaded);
 
         log.info("Loaded {} castles", castles.size());
+    }
+
+    private CastleAggregate aggregate(Castle castle, StoredCastle stored) {
+        final int castleId = castle.getResidenceId();
+        return new CastleAggregate(
+                castle.getPersistentId(),
+                List.of(
+                        part(
+                                "castle_states",
+                                stored.state() == null ? List.of() : List.of(stored.state()),
+                                castle::stateRows,
+                                CastleState::castleId,
+                                () -> stateRepository.findById(castleId).stream()
+                                        .toList()),
+                        part(
+                                "castle_functions",
+                                stored.functions(),
+                                castle::functionRows,
+                                CastleFunctionRow::id,
+                                () -> functionRepository.findAllByCastleId(castleId)),
+                        part(
+                                "castle_door_upgrades",
+                                stored.doorUpgrades(),
+                                castle::doorUpgradeRows,
+                                CastleDoorUpgrade::doorId,
+                                () -> doorUpgradeRepository.findAllByCastleId(castleId))));
+    }
+
+    private <K, R> AggregatePart<K, R> part(
+            String table, List<R> loaded, Supplier<List<R>> current, Function<R, K> key, Supplier<List<R>> stored) {
+        return AggregatePart.keyed(table, loaded, current, key, new TemplatePartWriter<>(template), stored);
     }
 
     public void activateInstances() {
@@ -349,136 +390,6 @@ public class CastleManager {
         }
 
         return count;
-    }
-
-    /**
-     * @return the stored state, or the initial state of a castle that has none yet
-     */
-    public CastleState findState(int castleId) {
-        WorldPartition.assertOwner();
-        try {
-            return stateRepository.findById(castleId).orElseGet(() -> initialState(castleId));
-        } catch (DataAccessException e) {
-            log.warn("Could not load the state of castle {}: {}", castleId, e.getMessage(), e);
-            return initialState(castleId);
-        }
-    }
-
-    private static CastleState initialState(int castleId) {
-        return CastleState.builder().castleId(castleId).registrationOver(true).build();
-    }
-
-    /** Frees the castle the clan held before; {@code clanId} 0 leaves this castle without an owner. */
-    public void saveOwner(int castleId, int clanId) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateOwner(castleId, clanId);
-        } catch (DataAccessException e) {
-            log.warn("Could not save the owner of castle {}: {}", castleId, e.getMessage(), e);
-        }
-    }
-
-    /** The treasury takes and gives adena: inside a move it commits with the holders on the other end. */
-    public void saveTreasury(int castleId, long treasury) {
-        WorldPartition.assertOwner();
-        LinkedRecord.write("castle treasury", castleId, () -> stateRepository.updateTreasury(castleId, treasury));
-    }
-
-    public void saveTaxPercent(int castleId, int taxPercent) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateTaxPercent(castleId, taxPercent);
-        } catch (DataAccessException e) {
-            log.warn("Could not save the tax of castle {}: {}", castleId, e.getMessage(), e);
-        }
-    }
-
-    public void saveShowNpcCrest(int castleId, boolean showNpcCrest) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateShowNpcCrest(castleId, showNpcCrest);
-        } catch (DataAccessException e) {
-            log.warn("Could not save the NPC crest flag of castle {}: {}", castleId, e.getMessage(), e);
-        }
-    }
-
-    public void saveTicketBuyCount(int castleId, int ticketBuyCount) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateTicketBuyCount(castleId, ticketBuyCount);
-        } catch (DataAccessException e) {
-            log.warn("Could not save the ticket buy count of castle {}: {}", castleId, e.getMessage(), e);
-        }
-    }
-
-    /**
-     * @param siegeDate epoch milliseconds
-     * @param registrationEndDate epoch milliseconds
-     */
-    public void saveSiegeSchedule(int castleId, long siegeDate, long registrationEndDate, boolean registrationOver) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.updateSiegeSchedule(
-                    castleId, instantOrNull(siegeDate), instantOrNull(registrationEndDate), registrationOver);
-        } catch (DataAccessException e) {
-            log.warn("Could not save the siege date of castle {}: {}", castleId, e.getMessage(), e);
-        }
-    }
-
-    public List<ResidenceFunction> findFunctions(int castleId) {
-        WorldPartition.assertOwner();
-        try {
-            return functionRepository.findByCastle(castleId);
-        } catch (DataAccessException e) {
-            log.error("Could not load the functions of castle {}: {}", castleId, e.getMessage(), e);
-            return List.of();
-        }
-    }
-
-    public void saveFunction(int castleId, ResidenceFunction function) {
-        WorldPartition.assertOwner();
-        try {
-            functionRepository.save(castleId, function);
-        } catch (DataAccessException e) {
-            log.error("Could not save function {} of castle {}: {}", function.type(), castleId, e.getMessage(), e);
-        }
-    }
-
-    public void deleteFunction(int castleId, int functionType) {
-        WorldPartition.assertOwner();
-        try {
-            functionRepository.delete(castleId, functionType);
-        } catch (DataAccessException e) {
-            log.error("Could not delete function {} of castle {}: {}", functionType, castleId, e.getMessage(), e);
-        }
-    }
-
-    public List<CastleDoorUpgrade> findDoorUpgrades(int castleId) {
-        WorldPartition.assertOwner();
-        try {
-            return doorUpgradeRepository.findByCastle(castleId);
-        } catch (DataAccessException e) {
-            log.warn("Could not load the door upgrades of castle {}: {}", castleId, e.getMessage(), e);
-            return List.of();
-        }
-    }
-
-    public void saveDoorUpgrade(int castleId, CastleDoorUpgrade upgrade) {
-        WorldPartition.assertOwner();
-        try {
-            doorUpgradeRepository.save(castleId, upgrade);
-        } catch (DataAccessException e) {
-            log.warn("Could not save door upgrade {} of castle {}: {}", upgrade.doorId(), castleId, e.getMessage(), e);
-        }
-    }
-
-    public void deleteDoorUpgrades(int castleId) {
-        WorldPartition.assertOwner();
-        try {
-            doorUpgradeRepository.deleteByCastle(castleId);
-        } catch (DataAccessException e) {
-            log.warn("Could not delete the door upgrades of castle {}: {}", castleId, e.getMessage(), e);
-        }
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).

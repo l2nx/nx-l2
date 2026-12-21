@@ -24,9 +24,12 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.holders.SiegableHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegableHallData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -38,23 +41,34 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.LegacyValues;
+import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.SiegableClanHallStateRepository;
+import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
 import app.l2nx.highfive.repository.siege.ClanHallSiegeAttackerRepository;
+import app.l2nx.highfive.repository.siege.FlagWarAttackerMemberRepository;
 import app.l2nx.highfive.repository.siege.FlagWarAttackerRepository;
 import app.l2nx.highfive.repository.siege.RainbowSpringsAttackerRepository;
+import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
+import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
+import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
-import java.util.Collection;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -68,61 +82,167 @@ public class CHSiegeManager {
 
     private Map<Integer, SiegableHall> conquerableHalls = Map.of();
 
+    // The rows the load read, by hall: they answer for the parts a hall's siege engine holds until it has one.
+    private Map<Integer, StoredSiegableHall> stored = Map.of();
+
     private final SiegableClanHallStateRepository stateRepository;
+    private final ClanHallFunctionRepository functionRepository;
     private final ClanHallSiegeAttackerRepository attackerRepository;
     private final FlagWarAttackerRepository flagWarAttackerRepository;
+    private final FlagWarAttackerMemberRepository flagWarMemberRepository;
     private final RainbowSpringsAttackerRepository rainbowSpringsAttackerRepository;
+    private final JdbcAggregateOperations template;
 
     public CHSiegeManager(
             SiegableClanHallStateRepository stateRepository,
+            ClanHallFunctionRepository functionRepository,
             ClanHallSiegeAttackerRepository attackerRepository,
             FlagWarAttackerRepository flagWarAttackerRepository,
-            RainbowSpringsAttackerRepository rainbowSpringsAttackerRepository) {
+            FlagWarAttackerMemberRepository flagWarMemberRepository,
+            RainbowSpringsAttackerRepository rainbowSpringsAttackerRepository,
+            JdbcAggregateOperations template) {
         this.stateRepository = stateRepository;
+        this.functionRepository = functionRepository;
         this.attackerRepository = attackerRepository;
         this.flagWarAttackerRepository = flagWarAttackerRepository;
+        this.flagWarMemberRepository = flagWarMemberRepository;
         this.rainbowSpringsAttackerRepository = rainbowSpringsAttackerRepository;
+        this.template = template;
         instance = this;
     }
 
+    /** Reads the siegable hall tables once; the rows read become the first saved-rows of each hall's aggregate. */
     public void loadClanHalls() {
         WorldPartition.assertOwner();
-        final Map<Integer, SiegableClanHallState> states = new HashMap<>();
-        try {
-            for (SiegableClanHallState state : stateRepository.findAll()) {
-                states.put(state.clanHallId(), state);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Could not load siegable clan halls!:{}", e.getMessage());
-            return;
-        }
+        final Map<Integer, SiegableClanHallState> states = stateRepository.findAll().stream()
+                .collect(Collectors.toMap(SiegableClanHallState::clanHallId, Function.identity()));
+        final Map<Integer, List<ClanHallFunctionRow>> functions = functionRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().clanHallId()));
+        final Map<Integer, List<ClanHallSiegeAttacker>> attackers = attackerRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().clanHallId()));
+        final Map<Integer, List<FlagWarAttacker>> flagWarAttackers = flagWarAttackerRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().clanHallId()));
+        final Map<Integer, List<FlagWarAttackerMember>> flagWarMembers = flagWarMemberRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().clanHallId()));
+        final List<RainbowSpringsAttacker> rainbowSpringsAttackers = rainbowSpringsAttackerRepository.findAll();
 
         final Int2ObjectMap<SiegableHall> loaded = new Int2ObjectLinkedOpenHashMap<>();
-        for (SiegableHallTemplate template : SiegableHallData.getInstance().getHalls()) {
-            final int id = template.id();
+        final Map<Integer, StoredSiegableHall> loadedRows = new LinkedHashMap<>();
+        for (SiegableHallTemplate hallTemplate : SiegableHallData.getInstance().getHalls()) {
+            final int id = hallTemplate.id();
             final SiegableClanHallState state = states.get(id);
+            final StoredSiegableHall rows = StoredSiegableHall.builder()
+                    .state(state)
+                    .functions(functions.getOrDefault(id, List.of()))
+                    .attackers(attackers.getOrDefault(id, List.of()))
+                    .flagWarAttackers(flagWarAttackers.getOrDefault(id, List.of()))
+                    .flagWarMembers(flagWarMembers.getOrDefault(id, List.of()))
+                    .rainbowSpringsAttackers(
+                            id == ClanHallSiegeEngine.RAINBOW_SPRINGS ? rainbowSpringsAttackers : List.of())
+                    .build();
             final StatSet set = new StatSet();
             set.set("id", id);
-            set.set("name", template.name());
-            set.set("ownerId", state == null ? 0 : state.ownerClanId());
-            set.set("desc", template.description());
-            set.set("location", template.location());
-            set.set("nextSiege", state == null ? 0 : LegacyValues.epochMillisOrZero(state.nextSiege()));
-            set.set("siegeLength", template.siegeLength().toMillis());
-            set.set("scheduleDays", template.scheduleDays());
-            set.set("scheduleMonths", template.scheduleMonths());
-            set.set("scheduleYears", template.scheduleYears());
-            set.set("siegeHour", template.siegeHour());
-            set.set("siegeMinute", template.siegeMinute());
-            final SiegableHall hall = new SiegableHall(set);
+            set.set("name", hallTemplate.name());
+            set.set(
+                    "ownerId",
+                    (state == null) || (state.ownerClanId() == null)
+                            ? 0
+                            : IdManager.getInstance().handleOf(state.ownerClanId()));
+            set.set("desc", hallTemplate.description());
+            set.set("location", hallTemplate.location());
+            set.set("nextSiege", state == null ? 0 : LegacyValues.epochMillisOrZero(state.nextSiegeAt()));
+            set.set("siegeLength", hallTemplate.siegeLength().toMillis());
+            set.set("scheduleDays", hallTemplate.scheduleDays());
+            set.set("scheduleMonths", hallTemplate.scheduleMonths());
+            set.set("scheduleYears", hallTemplate.scheduleYears());
+            set.set("siegeHour", hallTemplate.siegeHour());
+            set.set("siegeMinute", hallTemplate.siegeMinute());
+            final SiegableHall hall = new SiegableHall(set, rows.functions());
             hall.releaseUnloadedOwner();
             loaded.put(id, hall);
+            loadedRows.put(id, rows);
             ClanHallTable.getInstance().addClanHall(hall);
         }
 
         conquerableHalls = Int2ObjectMaps.unmodifiable(loaded);
+        stored = Map.copyOf(loadedRows);
+        conquerableHalls.values().forEach(hall -> WorldPartition.writeBehind().register(aggregate(hall)));
 
         log.info("Loaded {} conquerable clan halls.", conquerableHalls.size());
+    }
+
+    /** Parts in parent-to-child order: the members reference their flag war attacker. */
+    private ClanHallSiegeAggregate aggregate(SiegableHall hall) {
+        final int id = hall.getId();
+        final StoredSiegableHall rows = stored.get(id);
+        final List<AggregatePart<?, ?>> parts = new ArrayList<>(List.of(
+                part(
+                        "siegable_clan_hall_states",
+                        rows.state() == null ? List.of() : List.of(rows.state()),
+                        hall::stateRows,
+                        SiegableClanHallState::clanHallId,
+                        () -> stateRepository.findById(id).stream().toList()),
+                part(
+                        "clan_hall_functions",
+                        rows.functions(),
+                        hall::functionRows,
+                        ClanHallFunctionRow::id,
+                        () -> functionRepository.findAllByClanHallId(id)),
+                part(
+                        "clan_hall_siege_attackers",
+                        rows.attackers(),
+                        () -> attackerRows(id),
+                        ClanHallSiegeAttacker::id,
+                        () -> attackerRepository.findAllByClanHallId(id)),
+                part(
+                        "siegable_hall_flag_war_attackers",
+                        rows.flagWarAttackers(),
+                        () -> findFlagWarAttackers(id),
+                        FlagWarAttacker::id,
+                        () -> flagWarAttackerRepository.findAllByClanHallId(id)),
+                part(
+                        "siegable_hall_flag_war_attacker_members",
+                        rows.flagWarMembers(),
+                        () -> flagWarMemberRows(id),
+                        FlagWarAttackerMember::id,
+                        () -> flagWarMemberRepository.findAllByClanHallId(id))));
+        if (id == ClanHallSiegeEngine.RAINBOW_SPRINGS) {
+            parts.add(part(
+                    "rainbow_springs_attackers",
+                    rows.rainbowSpringsAttackers(),
+                    this::rainbowSpringsAttackerRows,
+                    RainbowSpringsAttacker::clanId,
+                    rainbowSpringsAttackerRepository::findAll));
+        }
+
+        return new ClanHallSiegeAggregate(hall.getPersistentId(), parts);
+    }
+
+    private <K, R> AggregatePart<K, R> part(
+            String table, List<R> loaded, Supplier<List<R>> current, Function<R, K> key, Supplier<List<R>> stored) {
+        return AggregatePart.keyed(table, loaded, current, key, new TemplatePartWriter<>(template), stored);
+    }
+
+    /** What the hall's siege engine holds; a hall without one keeps the rows the load read. */
+    private <R> List<R> current(
+            int clanHallId, Function<StoredSiegableHall, List<R>> loaded, Function<ClanHallSiegeEngine, List<R>> held) {
+        final ClanHallSiegeEngine siege = conquerableHalls.get(clanHallId).getSiege();
+        return siege == null ? loaded.apply(stored.get(clanHallId)) : held.apply(siege);
+    }
+
+    private List<ClanHallSiegeAttacker> attackerRows(int clanHallId) {
+        return current(clanHallId, StoredSiegableHall::attackers, ClanHallSiegeEngine::attackerRows);
+    }
+
+    private List<FlagWarAttackerMember> flagWarMemberRows(int clanHallId) {
+        return current(clanHallId, StoredSiegableHall::flagWarMembers, ClanHallSiegeEngine::flagWarMemberRows);
+    }
+
+    private List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
+        return current(
+                ClanHallSiegeEngine.RAINBOW_SPRINGS,
+                StoredSiegableHall::rainbowSpringsAttackers,
+                ClanHallSiegeEngine::rainbowSpringsAttackerRows);
     }
 
     public Map<Integer, SiegableHall> getConquerableHalls() {
@@ -210,138 +330,36 @@ public class CHSiegeManager {
         return false;
     }
 
-    public void onServerShutDown() {
-        WorldPartition.assertOwner();
-        for (SiegableHall hall : conquerableHalls.values()) {
-            if (hall.getSiege() == null) {
-                continue;
-            }
-
-            hall.getSiege().saveAttackers();
-        }
-    }
-
-    public void saveState(SiegableClanHallState state) {
-        WorldPartition.assertOwner();
-        try {
-            stateRepository.save(state);
-        } catch (DataAccessException e) {
-            log.warn("Exception: SiegableHall.updateDb(): {}", e.getMessage(), e);
-        }
-    }
-
+    /** @return the handles of the clans registered to attack the hall */
     public List<Integer> findSiegeAttackers(int clanHallId) {
         WorldPartition.assertOwner();
-        try {
-            return attackerRepository.findClanIdsByHall(clanHallId);
-        } catch (DataAccessException e) {
-            log.warn("Could not load the siege attackers of clan hall {}: {}", clanHallId, e.getMessage(), e);
-            return List.of();
-        }
-    }
-
-    public void saveSiegeAttackers(int clanHallId, Collection<Integer> clanIds) {
-        WorldPartition.assertOwner();
-        try {
-            attackerRepository.replaceAll(clanHallId, clanIds);
-            log.info("Successfully saved the attackers of clan hall {}.", clanHallId);
-        } catch (DataAccessException e) {
-            log.warn("Couldn't save the attacker list of clan hall {}: {}", clanHallId, e.getMessage(), e);
-        }
+        return attackerRows(clanHallId).stream()
+                .map(row -> IdManager.getInstance().handleOf(row.id().clanId()))
+                .toList();
     }
 
     public List<FlagWarAttacker> findFlagWarAttackers(int clanHallId) {
         WorldPartition.assertOwner();
-        try {
-            return flagWarAttackerRepository.findByHall(clanHallId);
-        } catch (DataAccessException e) {
-            log.warn("loadAttackers() failed", e);
-            return List.of();
-        }
+        return current(clanHallId, StoredSiegableHall::flagWarAttackers, ClanHallSiegeEngine::flagWarAttackerRows);
     }
 
+    /** @return the handles of the members the clan sends into the hall's flag war */
     public List<Integer> findFlagWarMembers(int clanHallId, int clanId) {
         WorldPartition.assertOwner();
-        try {
-            return flagWarAttackerRepository.findMemberIds(clanHallId, clanId);
-        } catch (DataAccessException e) {
-            log.warn("loadAttackerMembers() failed", e);
-            return List.of();
-        }
+        final Optional<UUID> clan = ClanTable.getInstance().findPersistentId(clanId);
+        return flagWarMemberRows(clanHallId).stream()
+                .filter(row -> clan.isPresent() && row.id().clanId().equals(clan.get()))
+                .map(row -> IdManager.getInstance().handleOf(row.id().characterId()))
+                .toList();
     }
 
-    public void saveFlagWarAttacker(int clanHallId, int clanId, int flagNpcId) {
-        WorldPartition.assertOwner();
-        try {
-            flagWarAttackerRepository.insert(clanHallId, clanId, flagNpcId);
-        } catch (DataAccessException e) {
-            log.warn("saveClan() failed", e);
-        }
-    }
-
-    public void saveFlagWarAllyNpc(int clanHallId, int clanId, int allyNpcId) {
-        WorldPartition.assertOwner();
-        try {
-            flagWarAttackerRepository.updateAllyNpc(clanHallId, clanId, allyNpcId);
-        } catch (DataAccessException e) {
-            log.warn("saveNpc() failed", e);
-        }
-    }
-
-    public void saveFlagWarMember(int clanHallId, int clanId, int characterId) {
-        WorldPartition.assertOwner();
-        try {
-            flagWarAttackerRepository.insertMember(clanHallId, clanId, characterId);
-        } catch (DataAccessException e) {
-            log.warn("saveMember() failed", e);
-        }
-    }
-
-    public void deleteFlagWarAttackers(int clanHallId) {
-        WorldPartition.assertOwner();
-        try {
-            flagWarAttackerRepository.deleteByHall(clanHallId);
-        } catch (DataAccessException e) {
-            log.warn("clearTables() failed", e);
-        }
-    }
-
-    /** Clan id to war decree count. */
+    /** @return the War Decrees each clan handed in, by clan handle */
     public Map<Integer, Long> findRainbowSpringsAttackers() {
         WorldPartition.assertOwner();
-        try {
-            return rainbowSpringsAttackerRepository.findAll();
-        } catch (DataAccessException e) {
-            log.warn("loadAttackers() failed", e);
-            return Map.of();
-        }
-    }
-
-    public void saveRainbowSpringsAttacker(int clanId, long warDecreeCount) {
-        WorldPartition.assertOwner();
-        try {
-            rainbowSpringsAttackerRepository.insert(clanId, warDecreeCount);
-        } catch (DataAccessException e) {
-            log.warn("Problem with updateAttacker: {}", e.getMessage());
-        }
-    }
-
-    public void deleteRainbowSpringsAttacker(int clanId) {
-        WorldPartition.assertOwner();
-        try {
-            rainbowSpringsAttackerRepository.delete(clanId);
-        } catch (DataAccessException e) {
-            log.warn("Problem with updateAttacker: {}", e.getMessage());
-        }
-    }
-
-    public void deleteRainbowSpringsAttackers() {
-        WorldPartition.assertOwner();
-        try {
-            rainbowSpringsAttackerRepository.deleteAll();
-        } catch (DataAccessException e) {
-            log.warn("clearTables() failed", e);
-        }
+        final Map<Integer, Long> counts = new LinkedHashMap<>();
+        rainbowSpringsAttackerRows()
+                .forEach(row -> counts.put(IdManager.getInstance().handleOf(row.clanId()), row.warDecreeCount()));
+        return counts;
     }
 
     // TODO: callers receive the bean through their constructor (#41).
