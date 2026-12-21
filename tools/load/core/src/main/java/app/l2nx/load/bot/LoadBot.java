@@ -11,6 +11,7 @@ import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.Login;
 import app.l2nx.load.bot.intent.Logout;
+import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.SelectCharacter;
 import app.l2nx.load.bot.intent.SelectServer;
 import app.l2nx.load.bot.model.LoadBotIdentity;
@@ -119,6 +120,8 @@ public final class LoadBot implements LoadBotView {
     private int mp;
     private boolean dead;
     private int attackTarget;
+    // PROBE(flaky): temporary, removed before the fix.
+    private Position probeLastMoveTo;
 
     /** @param onStopped called once, on the event loop, when the load bot reached {@code STOPPED} */
     public LoadBot(
@@ -504,6 +507,9 @@ public final class LoadBot implements LoadBotView {
         if (intent instanceof Attack attack) {
             attackTarget = attack.targetObjectId();
         }
+        if (intent instanceof MoveTo move) {
+            probeLastMoveTo = move.destination();
+        }
         // Pending before the send: an adapter may acknowledge synchronously inside it.
         pending.computeIfAbsent(kind, k -> new ArrayDeque<>())
                 .addLast(new Pending(intended, counted, arrival, intent.correlation()));
@@ -553,6 +559,34 @@ public final class LoadBot implements LoadBotView {
 
     private void countTimeout(IntentKind kind, Pending waiting) {
         failedIntents[kind.ordinal()]++;
+        if (waiting.counted) {
+            final long now = timeline.now();
+            final ObjectSeen target = kind == IntentKind.ATTACK && waiting.correlation instanceof Integer id
+                    ? visible.get(id.intValue())
+                    : null;
+            log.warn(
+                    "PROBE timeout bot={} self={} kind={} correlation={} ageMs={} finished={} dead={} castLeftMs={}"
+                            + " hp={} mp={} position={} lastMoveTo={} attackTarget={} targetSeen={} targetDistance={}",
+                    identity.index(),
+                    selfObjectId,
+                    kind,
+                    waiting.correlation,
+                    TimeUnit.NANOSECONDS.toMillis(now - waiting.intended),
+                    finished,
+                    dead,
+                    TimeUnit.NANOSECONDS.toMillis(castEnd - now),
+                    hp,
+                    mp,
+                    position,
+                    probeLastMoveTo,
+                    attackTarget,
+                    target,
+                    target == null || position == null
+                            ? null
+                            : Math.round(Math.hypot(
+                                    target.position().x() - position.x(),
+                                    target.position().y() - position.y())));
+        }
         countInLevel(levelTimeouts, waiting.intended);
         if (waiting.counted) {
             latencies.recordTimeout(kind, intentTimeoutNanos);

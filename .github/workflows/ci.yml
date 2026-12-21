@@ -1,16 +1,24 @@
 name: CI
 
+# Temporary on gate/flaky: repeats ScenarioRunTest to catch the PVE timeout flake with the probe lines. Never on main.
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [gate/flaky]
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  scenario-flaky:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      RUNS: 6
+      TEST: app.l2nx.load.app.integration.run.ScenarioRunTest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -18,23 +26,45 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew build
-      - if: failure()
+      # The server logs every Action its flood protector drops: proves or rules out a dropped attack click.
+      - run: >
+          sed -i 's/^FloodProtectorPlayerActionLogFlooding = False$/FloodProtectorPlayerActionLogFlooding = True/'
+          chronicles/high-five/datapack/config/FloodProtector.ini
+          && grep -q '^FloodProtectorPlayerActionLogFlooding = True$' chronicles/high-five/datapack/config/FloodProtector.ini
+      - run: >
+          ./gradlew --no-daemon :tools:load:app:testClasses
+          :tools:load:app:gameScenarioDistribution :tools:load:app:loginScenarioDistribution
+      - name: ScenarioRunTest until the first failure
+        timeout-minutes: 48
+        run: |
+          out="$RUNNER_TEMP/flaky"
+          mkdir -p "$out"
+          nproc > "$out/runner.txt"
+          free -m >> "$out/runner.txt"
+          # The failing build ran other modules' tests beside this one: even shards run under the same CPU contention.
+          if [ $(( ${{ matrix.shard }} % 2 )) -eq 0 ]; then
+            for core in $(seq 1 "$(nproc)"); do yes > /dev/null & done
+            trap 'kill $(jobs -p)' EXIT
+          fi
+          for run in $(seq 1 "$RUNS"); do
+            dir="$out/run-$run"
+            mkdir -p "$dir/gc"
+            start=$(date +%s)
+            status=0
+            JAVA_TOOL_OPTIONS="-Xlog:gc*,safepoint:file=$dir/gc/gc-%p.log:time,uptime,level,tags" \
+              ./gradlew --no-daemon :tools:load:app:test --tests "$TEST" --rerun || status=$?
+            mv tools/load/app/build/scenario-run "$dir/" || true
+            cp -r tools/load/app/build/test-results/test "$dir/test-results" || true
+            grep -rh --include='*.xml' --include='*.log' 'PROBE\|ms budget\|after previous command' \
+              "$dir/test-results" "$dir/scenario-run" > "$dir/probe.txt" || true
+            echo "run $run exit $status seconds $(( $(date +%s) - start ))" | tee -a "$out/runs.txt"
+            if [ "$status" -ne 0 ]; then
+              exit "$status"
+            fi
+          done
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-reports
-          path: |
-            **/build/reports/tests/
-            **/build/test-results/
-          retention-days: 14
-
-  licenses:
-    runs-on: ubuntu-latest
-    env:
-      # renovate: datasource=pypi depName=reuse
-      REUSE_VERSION: 6.3.0
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Not fsfe/reuse-action: it runs an image by a floating tag.
-      - run: pipx run --spec "reuse==$REUSE_VERSION" reuse lint
-      - run: sh .github/scripts/gpl-report.sh
+          name: scenario-flaky-${{ matrix.shard }}
+          path: ${{ runner.temp }}/flaky
+          retention-days: 3

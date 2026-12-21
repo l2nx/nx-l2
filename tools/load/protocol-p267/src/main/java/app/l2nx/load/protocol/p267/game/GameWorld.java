@@ -44,6 +44,7 @@ import app.l2nx.protocol.game.p267.serverpackets.MyTargetSelected;
 import app.l2nx.protocol.game.p267.serverpackets.Revive;
 import app.l2nx.protocol.game.p267.serverpackets.StatusUpdate;
 import app.l2nx.protocol.game.p267.serverpackets.StopMove;
+import app.l2nx.protocol.game.p267.serverpackets.SystemMessage;
 import app.l2nx.protocol.game.p267.serverpackets.TeleportToLocation;
 import app.l2nx.protocol.game.p267.serverpackets.ValidateLocation;
 import app.l2nx.protocol.game.p267.serverpackets.head.CharInfoHead;
@@ -58,6 +59,7 @@ import java.util.Iterator;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Only the opcodes of {@link #frame} are decoded; broadcasts about other objects are dropped by the object id at their
@@ -66,6 +68,7 @@ import java.util.function.LongSupplier;
  * <p>{@code ActionFailed} is ignored: the server sends it after every click and every refusal, so it cannot be tied to
  * an intent. A refused request expires as a timeout.
  */
+@Slf4j
 final class GameWorld {
     /** An {@code Action} inside one flood protector tick of the last is dropped without an answer; a tick is 100 ms. */
     static final Duration CLICK_GAP = Duration.ofMillis(150);
@@ -92,6 +95,19 @@ final class GameWorld {
     private int clickingTarget;
     private ScheduledFuture<?> secondClick;
     private ScheduledFuture<?> validation;
+
+    // PROBE(flaky): temporary, removed before the fix.
+    private static final long PROBE_LOST_NANOS = Duration.ofSeconds(5).toNanos();
+    private static final int PROBE_MAX_EVENTS = 60;
+    private long probeSeq;
+    private int probeTarget = NO_TARGET;
+    private long probeSentAt;
+    private boolean probeAcked;
+    private boolean probeReported;
+    private boolean probeSingleClick;
+    private long probeCastEndAt;
+    private int probeEvents;
+    private final StringBuilder probeLog = new StringBuilder();
 
     GameWorld(
             int selfObjectId,
@@ -203,6 +219,8 @@ final class GameWorld {
             }
             case MY_TARGET_SELECTED ->
                 targetSelected(MyTargetSelected.read(body).objectId());
+            case ACTION_FAIL -> probeEvent("AF");
+            case SYSTEM_MESSAGE -> probeEvent("SM" + SystemMessage.read(body).messageId());
             default -> {}
         }
     }
@@ -226,6 +244,7 @@ final class GameWorld {
 
     /** A first click selects, a second click on the selected target attacks: {@code NpcClick}, {@code PlayerClick}. */
     private void attack(int target) {
+        probeStart(target);
         cancelClick();
         click(target);
         if (selectedTarget != target) {
@@ -234,6 +253,7 @@ final class GameWorld {
     }
 
     private void click(int target) {
+        probeEvent("CLICK" + target);
         final Position origin = own.current(clock.getAsLong());
         out.accept(Action.builder()
                 .objectId(target)
@@ -245,6 +265,7 @@ final class GameWorld {
     }
 
     private void targetSelected(int target) {
+        probeEvent("SEL" + target);
         selectedTarget = target;
         if (target == clickingTarget) {
             clickingTarget = NO_TARGET;
@@ -293,6 +314,9 @@ final class GameWorld {
 
     /** An object out of view stops being the server's target, and a monster comes back under the same object id. */
     private void gone(int objectId) {
+        if (objectId == probeTarget) {
+            probeEvent("GONE");
+        }
         if (objectId == selectedTarget) {
             clearTarget();
         }
@@ -303,6 +327,7 @@ final class GameWorld {
     private void approaching(MoveToPawn packet) {
         final Position target = position(packet.targetX(), packet.targetY(), packet.targetZ());
         if (packet.objectId() == selfObjectId) {
+            probeEvent("PAWN" + packet.targetObjectId());
             own.moveTo(position(packet.x(), packet.y(), packet.z()), target, clock.getAsLong());
             objectMoved(selfObjectId, target);
         } else {
@@ -313,6 +338,7 @@ final class GameWorld {
     private void moved(MoveToLocation packet) {
         final Position target = position(packet.targetX(), packet.targetY(), packet.targetZ());
         if (packet.objectId() == selfObjectId) {
+            probeEvent("MOVE");
             own.moveTo(position(packet.originX(), packet.originY(), packet.originZ()), target, clock.getAsLong());
             objectMoved(selfObjectId, target);
             acknowledgeMove(target);
@@ -342,6 +368,7 @@ final class GameWorld {
     private void stopped(StopMove packet) {
         final Position position = position(packet.x(), packet.y(), packet.z());
         if (packet.objectId() == selfObjectId) {
+            probeEvent("STOP");
             own.stop(position);
         }
         objectMoved(packet.objectId(), position);
@@ -377,10 +404,15 @@ final class GameWorld {
         final Position position = position(packet.x(), packet.y(), packet.z());
         own.stop(position);
         objectMoved(selfObjectId, position);
+        if (packet.hit().targetObjectId() == probeTarget) {
+            probeAcked = true;
+        }
         listener.acknowledged(IntentKind.ATTACK, packet.hit().targetObjectId());
     }
 
     private void cast(MagicSkillUse packet) {
+        probeEvent("CAST" + packet.hitTime());
+        probeCastEndAt = clock.getAsLong() + TimeUnit.MILLISECONDS.toNanos(packet.hitTime());
         own.stop(position(packet.x(), packet.y(), packet.z()));
         listener.observed(new CastStarted(Duration.ofMillis(packet.hitTime())));
         listener.acknowledged(IntentKind.USE_SKILL, packet.skillId());
@@ -392,6 +424,11 @@ final class GameWorld {
     }
 
     private void died(int objectId) {
+        if (objectId == probeTarget) {
+            probeEvent("DIE");
+        } else if (objectId == selfObjectId) {
+            probeEvent("SELFDIE");
+        }
         if (objectId == selfObjectId) {
             clearTarget();
             moves.clear();
@@ -434,6 +471,58 @@ final class GameWorld {
     private void objectMoved(int objectId, Position position) {
         listener.observed(
                 ObjectMoved.builder().objectId(objectId).position(position).build());
+    }
+
+    private void probeStart(int target) {
+        if (probeTarget != NO_TARGET && !probeAcked && !probeReported) {
+            log.warn(
+                    "PROBE attack-replaced self={} target={} singleClick={} {}",
+                    selfObjectId,
+                    probeTarget,
+                    probeSingleClick,
+                    probeLog);
+        }
+        final long now = clock.getAsLong();
+        final long seq = ++probeSeq;
+        probeTarget = target;
+        probeSentAt = now;
+        probeAcked = false;
+        probeReported = false;
+        probeSingleClick = selectedTarget == target;
+        probeEvents = 0;
+        probeLog.setLength(0);
+        probeLog.append("castLeftMs=")
+                .append(TimeUnit.NANOSECONDS.toMillis(probeCastEndAt - now))
+                .append(" selected=")
+                .append(selectedTarget)
+                .append(" own=")
+                .append(own.current(now))
+                .append(" events:");
+        loop.schedule(() -> probeCheck(seq), PROBE_LOST_NANOS, TimeUnit.NANOSECONDS);
+    }
+
+    private void probeEvent(String event) {
+        if (probeTarget == NO_TARGET || probeAcked || probeEvents >= PROBE_MAX_EVENTS) {
+            return;
+        }
+        probeEvents++;
+        probeLog.append(' ')
+                .append(event)
+                .append('@')
+                .append(TimeUnit.NANOSECONDS.toMillis(clock.getAsLong() - probeSentAt));
+    }
+
+    private void probeCheck(long seq) {
+        if (seq != probeSeq || probeAcked) {
+            return;
+        }
+        probeReported = true;
+        log.warn(
+                "PROBE attack-unacked self={} target={} singleClick={} {}",
+                selfObjectId,
+                probeTarget,
+                probeSingleClick,
+                probeLog);
     }
 
     private boolean concernsSelf(ByteBuf body) {
