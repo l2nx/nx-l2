@@ -32,8 +32,8 @@ final class EffectTiming {
         return (abnormalTime * 1000L) - (now - startedAt);
     }
 
-    boolean isExpired(long now) {
-        return (abnormalTime > 0) && (remainingMillis(now) <= 0);
+    long endsAt() {
+        return abnormalTime > 0 ? startedAt + (abnormalTime * 1000L) : Long.MAX_VALUE;
     }
 
     long firstTickDelay(long now, long periodMillis) {

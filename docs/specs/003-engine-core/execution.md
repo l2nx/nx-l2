@@ -116,7 +116,8 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   wall queue. A timer armed on the queue that is firing never fires in the same run: its deadline becomes
   `max(requested, now + 1)`, with `now` the time of the running queue, so it sorts after every entry already due, a
   handler re-arming at its own deadline cannot loop inside one pass, and a handler re-arming into the past cannot
-  starve the timers behind it under the time budget. The queue keeps no clock of its own: a wall clock set back only
+  starve the timers behind it under the time budget. `rearm` is the exception, for a handler that owes work at past
+  deadlines: the firing entry goes back at a later deadline and may fire in the same run, in order. The queue keeps no clock of its own: a wall clock set back only
   lowers `now`, and no deadline fires early.
 - **The earliest deadline is exact:** the head of the heap. An idle partition with timers minutes ahead runs no pass
   before the first of them.
@@ -708,9 +709,8 @@ costs nanoseconds next to the regeneration period of seconds, so this part has n
 follows. A stat calculator is an immutable value: adding or removing a function returns a new calculator, the creature
 swaps it in its own array, and the standard npc calculators are shared by every npc safely, so a stat read pays no check
 and no lock (JMH `CreatureBenchmark`, ns/op before and after: `statCalc` 11.7 and 11.6, `statFuncAddRemove` 395.8 and
-269.4). The buff finish timer, the channelized state of a creature and the channelizer are single writers over linked
-collections, so buffs end in the order they began (`BuffFinishBenchmark.walkNoneExpired`, a pass over 100 creatures with
-20 buffs each, 21362 and 20210 ns; `EffectListBenchmark.addRemove` 5107 and 4696 ns). A skill collects its effect types
+269.4). The buff timers ([effects.md §3](effects.md#3-timer-entries)), the channelized state of a creature and the
+channelizer are single writers (`EffectListBenchmark.addRemove` 5107 and 4696 ns). A skill collects its effect types
 as its effects attach during the load instead of in a lazy cache. The skill use event is a record built per cast for its
 listeners instead of one mutable holder reused per creature, with a copy of the target list; it is built only when a
 listener waits for it, which two scripts do, and replaces five setter calls under a lock, so it has no JMH A/B. A

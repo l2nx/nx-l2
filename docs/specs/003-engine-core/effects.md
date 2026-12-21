@@ -15,37 +15,51 @@ concurrent queues mutated from packets, AI, timers and combat on different threa
 
 ## 2. Time
 
-- **Absolute deadlines in game time:** an active effect has `endsAt`; a periodic effect has `nextTickAt` and its
-  period (`ticks × effect tick period` from the skill data).
+- **Absolute deadlines in game time:** a buff (one applied skill with its effects, `BuffInfo`) has an end; each of its
+  periodic effects has the time of its next tick and a period (`ticks × effect tick period` from the skill data).
 - **Durations are exact.** A 20-minute buff lasts 20 minutes, not "20 minutes plus up to a second".
-- **No per-effect tasks and no global scan.** Both deadlines are entries on the partition's game timer queue
+- **No per-effect tasks and no scan.** Both deadlines are one entry on the partition's game timer queue
   ([execution.md §4](execution.md#4-timers)).
 
 ## 3. Timer entries
 
-- An effect owns one entry at a time, `(creature handle, effect id, generation)`, at its next tick or its end,
-  whichever comes first.
-- **Cancellation is lazy:** removing an effect bumps its generation; a stale entry is dropped when it comes up. A
-  cleanse that removes twenty effects costs twenty generation bumps.
+- **A buff owns one entry at a time** (`BuffTimer`), at the next tick of its effects or at its end, whichever comes
+  first. One entry per buff rather than per effect: the effects of a skill start and end together, and one entry
+  orders the last tick against the end by itself.
+- **Cancellation is lazy:** removing a buff flags its entry, which the queue skips when it comes up. The queue's own
+  cancel does this in O(1), so no generation counter is kept.
 - **Insertion is O(log n)** on the queue's binary heap: an area buff on hundreds of players in a siege inserts
   hundreds of entries at a logarithmic cost each.
+- **Changing the duration of a running buff** moves its entry.
 
 ## 4. Last tick and end
 
-A tick and the end never compete for one deadline: the effect's single entry fires once, applies every tick due by
-then, and ends the effect when `endsAt` has come. The last damage tick of a poison is therefore applied before the
-poison ends. Across effects, `(deadline, sequence)` order applies.
+A tick and the end never compete for one deadline: the single entry fires once, applies every tick due by then, and ends
+the buff when its end has come. The last damage tick of a poison is therefore applied before the poison ends. Across
+buffs, `(deadline, sequence)` order applies.
 
 ## 5. Periodic ticks
 
-- **The next tick is `nextTickAt + period`,** so ticks do not drift with pass timing.
-- **Owed ticks are effect logic, not timer logic.** The effect arms a one-shot deadline at `nextTickAt`. When it fires
-  at `now`, the effect computes `owed = min(cap, (now - nextTickAt) / period + 1)`, applies that many ticks in order,
-  moves `nextTickAt` by `owed x period`, ends when `endsAt` is reached and otherwise arms the next deadline at
-  `min(nextTickAt, endsAt)`. Damage and healing owed by a late pass are applied, not lost; the cap bounds one firing.
-  The timer core has no notion of ticks: fixed-rate timers skip missed runs ([execution.md §4](execution.md#4-timers)).
-  Code lands with the E7 effects.
-- **Toggles and dances** consume MP per tick through the same mechanism; a tick that cannot pay ends the effect.
+- **The next tick is the last one plus the period,** so ticks do not drift with pass timing.
+- **A late pass applies every tick it owes at that tick's own deadline.** The entry fires at one deadline, applies what is
+  due then and arms itself again at the next one, which may be due in the same run (`TimerQueue.rearm`). A second poison
+  tick of a late pass therefore does not overtake a cure or a heal that came before it
+  ([execution.md §2](execution.md#2-pass-phases)). Owed damage and healing are applied, not lost, none after the end;
+  `deadline-budget` bounds the catch-up of a pass. A failed tick costs neither the next ticks nor the end.
+- **A creature that leaves the world stops its buff timers,** and a buff that lands on it afterwards gets none, so no
+  entry holds an object that is gone. If the same object spawns again, ticks go on on their old grid, the ones of the
+  time away are not owed, and the ends stay where they were.
+- **Toggles** consume MP per tick through the same mechanism; a tick that cannot pay ends the toggle.
+
+**What is standard and what is ours.** The queue is a JDK `PriorityQueue` ([execution.md §4](execution.md#4-timers)
+compares it with timer wheels). Ours is the rule for owed ticks: `ScheduledExecutorService.scheduleAtFixedRate` runs
+every missed execution back to back, unordered against other work and without an end, and our own fixed-rate timers skip
+missed runs. Neither can tie a last tick to an end.
+
+**Load at 10,000 players** (estimate from the datapack: 20 buffs of mostly 1,200 to 3,600 s and 12 dances of 120 s each,
+half of the players fighting): about 320,000 pending buff entries, but only about 1,200 buff insertions and 3,000 ticks
+per second of some 30,000 timers per second, most of which are hits and casts. The cost of a buff depends on its own
+ticks and end, never on how many players are online.
 
 ## 6. Stats once per pass
 
@@ -67,13 +81,13 @@ poison ends. Across effects, `(deadline, sequence)` order applies.
 ## 8. Partition transfer
 
 When a creature moves to another partition ([entities.md §6](entities.md#6-entity-transfer)), the effect list moves
-with it. Each `endsAt` and `nextTickAt` is converted to the remaining duration in the source clock and re-anchored to
+with it. Each buff's end and next ticks are converted to the remaining duration in the source clock and re-anchored to
 the target clock, and the entries are registered on the target partition's
 queue.
 
 ## 9. Persistence
 
-On save, an effect is stored with its remaining duration (`endsAt − now` in game time) and its tick phase; on load,
+On save, an effect is stored with its remaining duration (its end minus now, in game time) and its tick phase; on load,
 deadlines are rebuilt from them, so an effect does not run down while the player is offline. Effects that do not
 survive logout are not stored. Effects that must keep running in real time while their owner is offline:
 [#31](https://github.com/l2nx/nx-l2/issues/31).

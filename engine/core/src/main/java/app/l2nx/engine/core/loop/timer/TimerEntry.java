@@ -14,7 +14,7 @@ public final class TimerEntry implements Comparable<TimerEntry> {
 
     @Getter
     @ToString.Include
-    private final TimerSpec spec;
+    TimerSpec spec;
 
     @ToString.Include
     private final long sequence;

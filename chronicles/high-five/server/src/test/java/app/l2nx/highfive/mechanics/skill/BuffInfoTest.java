@@ -21,11 +21,13 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -126,24 +129,142 @@ class BuffInfoTest {
             PlayerConfig.EFFECT_TICK_RATIO = tickRatio;
         }
 
+        private BuffInfo started(TickEffect effect, int seconds) {
+            return WorldLoopExtension.callInPass(() -> {
+                final BuffInfo created = buffInfo();
+                when(created.getSkill().isDebuff()).thenReturn(true);
+                created.setAbnormalTime(seconds);
+                created.addEffect(effect);
+                created.getEffected().getEffectList().add(created);
+                return created;
+            });
+        }
+
+        private static boolean finished(BuffInfo info) {
+            return WorldLoopExtension.callInPass(info::isFinished);
+        }
+
         @Test
-        void stopTicks_shouldCancelTheScheduledTicksAndClearTheTasks() {
+        void onTimer_shouldEndTheBuffExactlyAtItsEnd_afterTheTickDueThen() {
+            final TickEffect effect = new TickEffect();
+            final BuffInfo info = started(effect, 3);
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(2_999));
+            final boolean finishedEarly = finished(info);
+            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+
+            assertThat(finishedEarly).isFalse();
+            assertThat(finished(info)).isTrue();
+            assertThat(effect.ticks).isEqualTo(3);
+        }
+
+        @ParameterizedTest(name = "buff of {0} s in a pass late by {1} s: {2} ticks")
+        @CsvSource({"60, 4, 4", "3, 8, 3"})
+        void onTimer_shouldApplyTheTicksOwedUpToTheEnd_whenThePassIsLate(int seconds, int late, int expected) {
+            final TickEffect effect = new TickEffect();
+            final BuffInfo info = started(effect, seconds);
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(late));
+
+            assertThat(effect.ticks).isEqualTo(expected);
+            assertThat(finished(info)).isEqualTo(late > seconds);
+        }
+
+        @Test
+        void onTimer_shouldNotOvertakeATimerBetweenTwoOwedTicks_whenThePassIsLate() {
+            final TickEffect effect = new TickEffect();
+            started(effect, 60);
+            final int[] ticksBeforeTheCure = new int[1];
+            WorldLoopExtension.runInPass(() -> WorldPartition.loop()
+                    .schedule(() -> ticksBeforeTheCure[0] = effect.ticks, 1_500, TimeUnit.MILLISECONDS));
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(4));
+
+            assertThat(ticksBeforeTheCure[0]).isEqualTo(1);
+            assertThat(effect.ticks).isEqualTo(4);
+        }
+
+        @Test
+        void stopTimers_shouldAlsoCoverABuffAddedAfterwards() {
             final TickEffect effect = new TickEffect();
             final BuffInfo info = WorldLoopExtension.callInPass(() -> {
                 final BuffInfo created = buffInfo();
+                when(created.getSkill().isDebuff()).thenReturn(true);
+                created.setAbnormalTime(1);
                 created.addEffect(effect);
-                created.initializeEffects();
+                created.getEffected().getEffectList().stopTimers();
+                created.getEffected().getEffectList().add(created);
                 return created;
             });
-            WorldLoopExtension.passAfter(Duration.ofMillis(TICK_RATIO));
-            final int ticksBeforeStop = effect.ticks;
 
-            WorldLoopExtension.runInPass(info::stopTicks);
-            WorldLoopExtension.passAfter(Duration.ofMillis(3 * TICK_RATIO));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(2));
 
-            assertThat(ticksBeforeStop).as("ticks before the stop").isEqualTo(1);
-            assertThat(effect.ticks).as("ticks after the stop").isEqualTo(1);
-            assertThat(info.toString()).contains("tasks={}");
+            assertThat(effect.ticks).isZero();
+            assertThat(finished(info)).isFalse();
+        }
+
+        @Test
+        void onTimer_shouldKeepTickingAndEndTheBuff_whenATickFails() {
+            final TickEffect effect = new TickEffect();
+            effect.failing = true;
+            final BuffInfo info = started(effect, 2);
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+            assertThat(effect.ticks).isEqualTo(2);
+            assertThat(finished(info)).isTrue();
+        }
+
+        @Test
+        void onTimer_shouldApplyTheLastTickOfTheOtherEffects_whenOneFailsAtTheEnd() {
+            final TickEffect failing = new TickEffect();
+            failing.failing = true;
+            final TickEffect other = new TickEffect();
+            final BuffInfo info = WorldLoopExtension.callInPass(() -> {
+                final BuffInfo created = buffInfo();
+                when(created.getSkill().isDebuff()).thenReturn(true);
+                created.setAbnormalTime(1);
+                created.addEffect(failing);
+                created.addEffect(other);
+                created.getEffected().getEffectList().add(created);
+                return created;
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+
+            assertThat(failing.ticks).isEqualTo(1);
+            assertThat(other.ticks).isEqualTo(1);
+            assertThat(finished(info)).isTrue();
+        }
+
+        @Test
+        void setAbnormalTime_shouldMoveTheEnd_whenTheBuffRuns() {
+            final BuffInfo info = started(new TickEffect(), 60);
+
+            WorldLoopExtension.runInPass(() -> info.setAbnormalTime(2));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+
+            assertThat(finished(info)).isTrue();
+        }
+
+        @Test
+        void resumeTimer_shouldTickOnTheOldGrid_withoutTheTicksOfTheTimeStopped() {
+            final TickEffect effect = new TickEffect();
+            final BuffInfo info = started(effect, 0);
+
+            WorldLoopExtension.runInPass(info::stopTimer);
+            WorldLoopExtension.passAfter(Duration.ofMillis(5_500));
+            final int stopped = effect.ticks;
+            WorldLoopExtension.runInPass(info::resumeTimer);
+            WorldLoopExtension.passAfter(Duration.ofMillis(499));
+            final int beforeTheGrid = effect.ticks;
+            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+
+            assertThat(stopped).isZero();
+            assertThat(beforeTheGrid).isZero();
+            assertThat(effect.ticks).isEqualTo(1);
         }
 
         @Test
@@ -189,6 +310,7 @@ class BuffInfoTest {
 
     private static final class TickEffect extends AbstractEffect {
         private int ticks;
+        private boolean failing;
 
         TickEffect() {
             super(null, null, new StatSet(Map.of("name", "tick", "ticks", 1)), null);
@@ -197,6 +319,9 @@ class BuffInfoTest {
         @Override
         public boolean onActionTime(Creature effector, Creature effected, Skill skill) {
             ticks++;
+            if (failing) {
+                throw new IllegalStateException("tick failed");
+            }
             return true;
         }
     }

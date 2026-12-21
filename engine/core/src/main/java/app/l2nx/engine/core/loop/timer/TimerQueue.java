@@ -18,6 +18,11 @@ import java.util.function.Predicate;
  * clock of its own, so a wall clock set back only means a smaller {@code now}. Owner thread only.
  */
 public final class TimerQueue {
+    // Replaces the spec of a cancelled entry, which may wait in the heap for an hour: its handler would keep a departed
+    // player in memory.
+    private static final TimerSpec CANCELLED =
+            TimerSpec.builder().handler((_, _) -> {}).build();
+
     private final PriorityQueue<TimerEntry> heap = new PriorityQueue<>();
     private final FailureHandler failures;
     private long nextSequence;
@@ -50,6 +55,19 @@ public final class TimerQueue {
         entry.queued = true;
         heap.add(entry);
         return entry;
+    }
+
+    /**
+     * Re-arms the firing one-shot entry at a later deadline. Unlike {@link #schedule} it is not floored: a deadline
+     * already due can fire in this same run, in order with the other timers.
+     */
+    public void rearm(TimerEntry entry, long deadline) {
+        if (entry != firing || entry.queued || entry.isPeriodic() || deadline <= entry.deadline) {
+            throw new IllegalArgumentException("Timer entry " + entry + " cannot be armed again at " + deadline);
+        }
+        entry.deadline = deadline;
+        entry.queued = true;
+        heap.add(entry);
     }
 
     /**
@@ -176,6 +194,7 @@ public final class TimerQueue {
 
     private void markCancelled(TimerEntry entry) {
         entry.cancelled = true;
+        entry.spec = CANCELLED;
         cancelledPending++;
     }
 

@@ -225,7 +225,7 @@ punishment manager и его holder ([#241](https://github.com/l2nx/nx-l2/issues
   read-only копию в конце каждой загрузки, а reload строит новую копию, поэтому читатель никогда не видит наполовину
   загруженную таблицу. Простые
   координаты — value types, которые отдаются копиями. Часть skills и статов тоже покрыта: stat calculator — immutable
-  значение (добавление или удаление функции возвращает новый), а buff finish timer, channelized state, channelizer и
+  значение (добавление или удаление функции возвращает новый), а buff timers, channelized state, channelizer и
   limited products buy list — single writers. Quests тоже покрыты: quest держит свои timers и зарегистрированные event
   listeners в single-writer holders, которыми владеет сам, поэтому сотням скриптов квестов, которые его расширяют,
   не нужна ни своя пометка, ни своя проверка. Quest timers, npc timer executor и event listeners — single writers
@@ -276,7 +276,6 @@ punishment manager и его holder ([#241](https://github.com/l2nx/nx-l2/issues
 | Обход 100 участников клана                    |    315 |           258 |
 | Чтение стата из calculator                    |   11.7 |          11.6 |
 | Добавление и удаление функции в calculator    |    396 |           269 |
-| Проход buff finish, 100 creatures по 20 бафов | 21 362 |        20 210 |
 | Добавление и удаление эффекта                 |  5 107 |         4 696 |
 | Число онлайн в клане из 100 участников        |    317 |           190 |
 | Смена региона, 500 объектов на регион         | 23 000 |        54 000 |

@@ -266,5 +266,5 @@ step is accepted by the bot crowd PvP [load run](/core/load-testing/), and an ov
 thread pools. Step 4 took the database calls off the world loop: state is saved write-behind, and the reads of play
 run off the loop.
 
-Step 7 has started: AI think and movement run as periodic systems, and a monster's drops and experience are side
+Step 7 has started: AI think and movement run as periodic systems, buffs tick and end on exact deadlines, and a monster's drops and experience are side
 effects of its death.

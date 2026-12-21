@@ -10235,7 +10235,7 @@ public class Player extends Playable {
             log.warn("Exception on leaveWorld() notifyFriends: {}", e.getMessage(), e);
         }
 
-        stopEffectTimers();
+        getEffectList().stopTimers();
     }
 
     /** @return whether the player has left the world for its logout and still holds its memory */

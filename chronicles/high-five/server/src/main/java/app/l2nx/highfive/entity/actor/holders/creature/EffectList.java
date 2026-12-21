@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -84,6 +88,8 @@ public class EffectList {
     private boolean hasDebuffsRemovedOnDamage = false;
     private int effectFlags;
     private boolean partyOnly = false;
+
+    private boolean timersStopped;
     private final Creature owner;
     private int hiddenBuffs;
 
@@ -692,6 +698,30 @@ public class EffectList {
         updateEffectList(true);
     }
 
+    /** Until {@link #resumeTimers}, no effect ticks or ends here, nor one added meanwhile (a cast in flight). */
+    public void stopTimers() {
+        WorldPartition.assertOwner();
+        timersStopped = true;
+        getEffects().forEach(BuffInfo::stopTimer);
+        getPassives().forEach(BuffInfo::stopTimer);
+    }
+
+    public boolean areTimersStopped() {
+        WorldPartition.assertOwner();
+        return timersStopped;
+    }
+
+    public void resumeTimers() {
+        WorldPartition.assertOwner();
+        if (!timersStopped) {
+            return;
+        }
+
+        timersStopped = false;
+        getEffects().forEach(BuffInfo::resumeTimer);
+        getPassives().forEach(BuffInfo::resumeTimer);
+    }
+
     public void add(BuffInfo info) {
         WorldPartition.assertOwner();
         if (info == null) {
@@ -718,7 +748,7 @@ public class EffectList {
                     if (b.getSkill().getId() == skill.getId()) {
                         b.setInUse(false);
                         b.removeStats();
-                        b.stopTicks();
+                        b.stopTimer();
                         passives.remove(b);
                     }
                 }

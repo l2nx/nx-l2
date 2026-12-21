@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.engine.core.clock.GameClock;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class EffectTimingTest {
     private static final long START = GameClock.ORIGIN_MILLIS + 5_000;
@@ -23,19 +25,12 @@ class EffectTimingTest {
             assertThat(timing.remainingSeconds(START + 2_500)).isEqualTo(1198);
         }
 
-        @Test
-        void isExpired_shouldBeTrue_onlyAfterTheDeadline() {
-            final EffectTiming timing = new EffectTiming(10, START);
+        @ParameterizedTest(name = "duration {0} s")
+        @CsvSource({"10, 10000", "-1, -1"})
+        void endsAt_shouldBeTheStartPlusTheDuration_orNever(int seconds, long expected) {
+            final EffectTiming timing = new EffectTiming(seconds, START);
 
-            assertThat(timing.isExpired(START + 9_999)).isFalse();
-            assertThat(timing.isExpired(START + 10_000)).isTrue();
-        }
-
-        @Test
-        void isExpired_shouldBeFalse_whenUntimed() {
-            final EffectTiming timing = new EffectTiming(-1, START);
-
-            assertThat(timing.isExpired(START + 86_400_000)).isFalse();
+            assertThat(timing.endsAt()).isEqualTo(expected < 0 ? Long.MAX_VALUE : START + expected);
         }
     }
 
@@ -80,8 +75,7 @@ class EffectTimingTest {
             assertThat(restored.remainingMillis(restoredAt)).isEqualTo(52_700);
             assertThat(restored.remainingSeconds(restoredAt)).isEqualTo(53);
             assertThat(restored.abnormalTime()).isEqualTo(53);
-            assertThat(restored.isExpired(restoredAt + 52_699)).isFalse();
-            assertThat(restored.isExpired(restoredAt + 52_700)).isTrue();
+            assertThat(restored.endsAt()).isEqualTo(restoredAt + 52_700);
         }
     }
 

@@ -116,7 +116,6 @@ import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
-import app.l2nx.highfive.mechanics.skill.BuffFinishTask;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
@@ -274,8 +273,6 @@ public abstract class Creature extends WorldObject {
     private SkillChannelizer channelizer = null;
 
     private SkillChannelized channelized = null;
-
-    private final BuffFinishTask buffFinishTask = new BuffFinishTask();
 
     private int abnormalVisualEffects;
 
@@ -791,7 +788,7 @@ public abstract class Creature extends WorldObject {
         WorldPartition.assertOwner();
         super.onSpawn();
 
-        buffFinishTask.start();
+        effectList.resumeTimers();
 
         revalidateZone(true);
 
@@ -2379,18 +2376,11 @@ public abstract class Creature extends WorldObject {
             seenCreatures.clear();
         }
 
-        buffFinishTask.stop();
+        effectList.stopTimers();
 
         setWorldRegion(null);
 
         return true;
-    }
-
-    /** Stops the timers that end the effects and run their ticks; the effects stay on with the time they have left. */
-    protected void stopEffectTimers() {
-        buffFinishTask.stop();
-        effectList.getEffects().forEach(BuffInfo::stopTicks);
-        effectList.getPassives().forEach(BuffInfo::stopTicks);
     }
 
     public void detachAI() {
@@ -5603,15 +5593,5 @@ public abstract class Creature extends WorldObject {
             move.xAccurate = x;
             move.yAccurate = y;
         }
-    }
-
-    public void addBuffInfoTime(BuffInfo info) {
-        WorldPartition.assertOwner();
-        buffFinishTask.addBuffInfo(info);
-    }
-
-    public void removeBuffInfoTime(BuffInfo info) {
-        WorldPartition.assertOwner();
-        buffFinishTask.removeBuffInfo(info);
     }
 }

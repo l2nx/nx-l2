@@ -6,6 +6,7 @@ package app.l2nx.engine.core.loop.timer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,37 @@ class TimerQueueTest {
     private int run(long now, int cap, long lateBefore) {
         final int[] fired = new int[1];
         return queue.runDue(null, now, now, lateBefore, _ -> ++fired[0] >= cap);
+    }
+
+    @Nested
+    class Rearm {
+        @Test
+        void rearm_shouldFireInTheSameRunInOrderWithTheOthers_whenTheDeadlineIsDue() {
+            final TimerHandler ticking = (loop, entry) -> {
+                handler.fired.add("tick@" + entry.getDeadline());
+                queue.rearm(entry, entry.getDeadline() + 10);
+            };
+            queue.schedule(10, TimerSpec.builder().handler(ticking).build());
+            queue.schedule(15, handler.spec(1));
+            queue.schedule(20, handler.spec(2));
+
+            run(25);
+
+            assertThat(handler.fired).containsExactly("tick@10", "1@15", "tick@20", "2@20");
+            assertThat(queue.nextDeadline()).isEqualTo(30);
+        }
+
+        @Test
+        void rearm_shouldReject_whenTheDeadlineIsNotLaterOrTheEntryIsNotFiring() {
+            final TimerHandler stuck = (loop, entry) -> queue.rearm(entry, entry.getDeadline());
+            queue.schedule(10, TimerSpec.builder().handler(stuck).build());
+            final TimerEntry pending = queue.schedule(20, handler.spec(1));
+
+            run(10);
+
+            assertThat(failures).singleElement().isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> queue.rearm(pending, 30)).isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Nested
@@ -259,6 +291,17 @@ class TimerQueueTest {
 
             run(20);
             assertThat(handler.fired).containsExactly("2@20");
+        }
+
+        @Test
+        void cancel_shouldLetGoOfTheHandler_whileTheEntryStillWaitsInTheHeap() {
+            queue.schedule(10, handler.spec(1));
+            final TimerEntry entry = queue.schedule(20, handler.spec(2));
+
+            queue.cancel(entry);
+
+            assertThat(queue.heapSize()).isEqualTo(2);
+            assertThat(entry.getSpec().handler()).isNotSameAs(handler);
         }
 
         @Test

@@ -147,7 +147,7 @@ ID: `skill.effects` · Shared: **partial**
 
 Effect handlers attached to skills: instant effects, continuous (abnormal) effects with ticks, pump/stat effects,
 effect flags (stun, root, silence…), effect start/exit hooks. Sub-features: handler registry · instant/continuous ·
-tick tasks · effect flags · stat-modifying effects.
+periodic ticks · effect flags · stat-modifying effects.
 
 | Chronicle | Present | Builds (evidence)                    | Difference                                                                                   |
 | --------- | ------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -157,7 +157,7 @@ tick tasks · effect flags · stat-modifying effects.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/effects/AbstractEffect.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/effects/EffectTickTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/effects/EffectFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/EffectHandler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/EffectMasterHandler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/effects/AbstractEffect.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/effects/EffectFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/EffectHandler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/EffectMasterHandler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/`
 - `mobius-il:java/org/l2jmobius/gameserver/handler/EffectHandler.java`, `mobius-il:dist/game/data/scripts/handlers/EffectMasterHandler.java`, `mobius-il:dist/game/data/scripts/handlers/skill/effects`
 - `mobius-ess:java/org/l2jmobius/gameserver/handler/EffectHandler.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects` (464 files), `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/EffectPoint.java`
 
@@ -250,7 +250,7 @@ cancel/steal · cancel return.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/creature/EffectList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/BuffInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/AbnormalType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestDispel.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/CancelReturnConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/CancelReturn.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/BuffFinishTask.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/creature/EffectList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/BuffInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/AbnormalType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestDispel.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/CancelReturnConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/CancelReturn.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/skill/BuffTimer.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/holders/creature/EffectList.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/skill/BuffInfo.java`, `mobius-il:java/org/l2jmobius/gameserver/config/custom/CancelReturnConfig.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/skill/BuffFinishTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/holders/creature/EffectList.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/skill/enums/DispelSlotType.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestDispel.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/skill/BuffFinishTask.java`
 

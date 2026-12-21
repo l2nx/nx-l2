@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -23,13 +27,10 @@
 package app.l2nx.highfive.mechanics.skill;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
-import app.l2nx.highfive.mechanics.effects.EffectTaskInfo;
-import app.l2nx.highfive.mechanics.effects.EffectTickTask;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -38,10 +39,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap;
 import java.util.List;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Buff Info.<br>
@@ -59,15 +57,15 @@ public class BuffInfo {
     // Filled before the buff joins an effect list and never changed after, so its own walks need no copy.
     private final ObjectArrayList<AbstractEffect> effects = new ObjectArrayList<>(1);
 
-    // Effects are shared skill templates, hence identity keys; linked for a stable cancel order.
-    private final Reference2ObjectLinkedOpenHashMap<AbstractEffect, EffectTaskInfo> tasks =
-            new Reference2ObjectLinkedOpenHashMap<>(1);
-
     private final EffectTiming timing;
+
+    private final BuffTimer timer = new BuffTimer(this);
 
     private SkillFinishType finishType = SkillFinishType.NORMAL;
 
     private boolean inUse = true;
+
+    private boolean started;
 
     private boolean finished;
 
@@ -75,7 +73,7 @@ public class BuffInfo {
         this.effector = effector;
         this.effected = effected;
         this.skill = skill;
-        timing = new EffectTiming(Formulas.calcEffectAbnormalTime(effector, effected, skill), ClockBridge.gameMillis());
+        timing = new EffectTiming(Formulas.calcEffectAbnormalTime(effector, effected, skill), gameNow());
     }
 
     public Creature getEffector() {
@@ -142,6 +140,13 @@ public class BuffInfo {
     public void setAbnormalTime(int abnormalTime) {
         WorldPartition.assertOwner();
         timing.setAbnormalTime(abnormalTime);
+        if (started) {
+            timer.endAt(timing.endsAt());
+        }
+    }
+
+    private static long gameNow() {
+        return WorldPartition.loop().gameNow();
     }
 
     public void addEffect(AbstractEffect effect) {
@@ -151,12 +156,7 @@ public class BuffInfo {
 
     public int getTime() {
         WorldPartition.assertOwner();
-        return timing.remainingSeconds(ClockBridge.gameMillis());
-    }
-
-    public boolean isExpired() {
-        WorldPartition.assertOwner();
-        return timing.isExpired(ClockBridge.gameMillis());
+        return timing.remainingSeconds(gameNow());
     }
 
     /** {@code null} when the effect has already run out and is waiting for removal. */
@@ -168,7 +168,7 @@ public class BuffInfo {
     /** Must be called before the buff is added to the effect list, which schedules its ticks. */
     public void restoreTiming(StoredEffect stored) {
         WorldPartition.assertOwner();
-        timing.restore(stored, ClockBridge.gameMillis());
+        timing.restore(stored, gameNow());
     }
 
     public boolean isRemoved() {
@@ -188,8 +188,6 @@ public class BuffInfo {
     public void stopAllEffects(SkillFinishType type, boolean broadcast) {
         WorldPartition.assertOwner();
         finishType = type;
-
-        effected.removeBuffInfoTime(this);
         finishEffects(broadcast);
     }
 
@@ -207,9 +205,12 @@ public class BuffInfo {
             effected.sendPacket(sm);
         }
 
-        if (timing.abnormalTime() > 0) {
-            effected.addBuffInfoTime(this);
+        // Before the starts: a start that throws must not leave a buff without an end.
+        started = true;
+        if (effected.getEffectList().areTimersStopped()) {
+            timer.stop();
         }
+        timer.endAt(timing.endsAt());
 
         boolean update = false;
         for (int i = 0, size = effects.size(); i < size; i++) {
@@ -220,7 +221,7 @@ public class BuffInfo {
 
             effect.onStart(effector, effected, skill);
 
-            // A start that stopped this buff already cleared tasks and stats; anything added now would never be
+            // A start that stopped this buff already cleared its timer and stats; anything added now would never be
             // removed.
             if (finished) {
                 return;
@@ -232,18 +233,9 @@ public class BuffInfo {
             }
 
             if (effect.getTicks() > 0) {
+                final long now = gameNow();
                 final long tickPeriod = (long) effect.getTicks() * PlayerConfig.EFFECT_TICK_RATIO;
-                final EffectTickTask effectTask = new EffectTickTask(this, effect);
-                tasks.put(
-                        effect,
-                        new EffectTaskInfo(
-                                effectTask,
-                                WorldPartition.loop()
-                                        .scheduleAtFixedRate(
-                                                effectTask,
-                                                timing.firstTickDelay(ClockBridge.gameMillis(), tickPeriod),
-                                                tickPeriod,
-                                                TimeUnit.MILLISECONDS)));
+                timer.tick(effect, now + timing.firstTickDelay(now, tickPeriod), tickPeriod);
             }
 
             effected.addStatFuncs(effect.getStatFuncs(effector, effected, skill));
@@ -269,18 +261,18 @@ public class BuffInfo {
         }
 
         if (!continueForever && skill.isToggle()) {
-            final EffectTaskInfo task = tasks.get(effect);
-            if (task != null) {
-                cancel(task);
-                effected.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, skill);
-            }
+            effected.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, skill);
         }
+    }
+
+    void expire() {
+        effected.getEffectList().remove(SkillFinishType.NORMAL, this);
     }
 
     public void finishEffects(boolean broadcast) {
         WorldPartition.assertOwner();
         finished = true;
-        cancelTasks();
+        timer.stop();
         removeStatsOfEffects();
 
         for (int i = 0, size = effects.size(); i < size; i++) {
@@ -315,25 +307,18 @@ public class BuffInfo {
         }
     }
 
-    /** Stops the effect ticks without exiting the effects: a replaced passive must not run its exit, which may clamp HP. */
-    public void stopTicks() {
+    /**
+     * Stops the ticks and the end without exiting the effects: a replaced passive must not run its exit, which may
+     * clamp HP. The duration keeps counting down.
+     */
+    public void stopTimer() {
         WorldPartition.assertOwner();
-        cancelTasks();
+        timer.stop();
     }
 
-    private void cancelTasks() {
-        for (EffectTaskInfo task : tasks.values()) {
-            cancel(task);
-        }
-
-        tasks.clear();
-    }
-
-    private static void cancel(EffectTaskInfo task) {
-        final ScheduledFuture<?> schedule = task.getScheduledFuture();
-        if ((schedule != null) && !schedule.isCancelled() && !schedule.isDone()) {
-            schedule.cancel(true);
-        }
+    public void resumeTimer() {
+        WorldPartition.assertOwner();
+        timer.resume(gameNow());
     }
 
     public boolean isAbnormalType(AbnormalType type) {
@@ -402,7 +387,7 @@ public class BuffInfo {
     @Override
     public String toString() {
         return "BuffInfo [effector=" + effector + ", effected=" + effected + ", skill=" + skill + ", effects=" + effects
-                + ", tasks=" + tasks + ", abnormalTime=" + timing.abnormalTime() + ", isRemoved="
+                + ", abnormalTime=" + timing.abnormalTime() + ", isRemoved="
                 + (finishType == SkillFinishType.REMOVED) + ", isInUse=" + inUse + "]";
     }
 }
