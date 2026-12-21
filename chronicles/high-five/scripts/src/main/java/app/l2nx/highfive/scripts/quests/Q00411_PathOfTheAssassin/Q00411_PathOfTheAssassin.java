@@ -83,6 +83,10 @@ public class Q00411_PathOfTheAssassin extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (player.getPlayerClass() == PlayerClass.DARK_FIGHTER) {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, IRON_HEART)) {

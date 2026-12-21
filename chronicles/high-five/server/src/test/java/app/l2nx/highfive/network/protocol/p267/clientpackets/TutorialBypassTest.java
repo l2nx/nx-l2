@@ -73,13 +73,6 @@ class TutorialBypassTest {
     @Nested
     class PassCommand {
         @Test
-        void run_shouldNotReachTheScripts_whenNoPageOfferedTheBypass() {
-            WorldLoopExtension.runInPass(() -> pass(BYPASS));
-
-            verify(scripts, never()).notifyEvent(any(), any(), any());
-        }
-
-        @Test
         void run_shouldNotReachTheScripts_whenOnlyAnNpcDialogOfferedTheBypass() {
             WorldLoopExtension.runInPass(() -> {
                 player.showHtml(new HtmlDialog(7, PAGE));
@@ -115,8 +108,23 @@ class TutorialBypassTest {
     @Nested
     class Link {
         @Test
-        void run_shouldNotReachTheScripts_whenNoPageOfferedTheLink() {
-            WorldLoopExtension.runInPass(() -> link(LINK));
+        void run_shouldNotReachTheScripts_whenOnlyAnNpcDialogOfferedTheLink() {
+            WorldLoopExtension.runInPass(() -> {
+                player.showHtml(new HtmlDialog(7, LINK_PAGE));
+                link(LINK);
+            });
+
+            verify(scripts, never()).notifyEvent(any(), any(), any());
+        }
+
+        @Test
+        void run_shouldNotReachTheScripts_whenTheClientFloods() {
+            when(flood.canUseServerBypass()).thenReturn(false);
+
+            WorldLoopExtension.runInPass(() -> {
+                player.showHtml(HtmlDialog.tutorial(LINK_PAGE));
+                link(LINK);
+            });
 
             verify(scripts, never()).notifyEvent(any(), any(), any());
         }

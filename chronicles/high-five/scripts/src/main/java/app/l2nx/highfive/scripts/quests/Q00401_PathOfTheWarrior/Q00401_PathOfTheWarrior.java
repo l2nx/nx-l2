@@ -104,6 +104,10 @@ public class Q00401_PathOfTheWarrior extends Quest {
                 break;
             }
             case "30010-06.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (!hasQuestItems(player, AURONS_LETTER)) {
                     qs.startQuest();
                     giveItems(player, AURONS_LETTER, 1);

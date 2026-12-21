@@ -52,6 +52,10 @@ public class Q00155_FindSirWindawood extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && event.equalsIgnoreCase("30042-03.htm")) {
+            if (!qs.isCreated()) {
+                return null;
+            }
+
             qs.startQuest();
             giveItems(player, OFFICIAL_LETTER, 1);
             return event;

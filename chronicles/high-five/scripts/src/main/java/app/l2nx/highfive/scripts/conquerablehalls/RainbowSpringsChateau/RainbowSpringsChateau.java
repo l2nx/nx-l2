@@ -347,7 +347,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 switch (event) {
                     case "GoToArena": {
                         final Party party = player.getParty();
-                        if (hall.isInSiege() || !hall.isWaitingBattle()) {
+                        if (!hall.isWaitingBattle()) {
                             htmltext = "35603-00.htm";
                         } else if (clan == null) {
                             htmltext = "35603-07.htm";

@@ -139,6 +139,10 @@ public class Q00066_CertifiedArbalester extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if ((player.getLevel() >= MIN_LEVEL)
                         && (player.getPlayerClass() == PlayerClass.WARDER)
                         && !hasQuestItems(player, KAMAEL_INQUISITOR_MARK)) {

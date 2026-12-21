@@ -83,6 +83,13 @@ class RequestBypassToServerTest {
         boardHandler.close();
     }
 
+    @Test
+    void run_shouldNotReachTheItem_whenNoPageOfferedTheItemBypass() {
+        WorldLoopExtension.runInPass(() -> bypass("item_268435456_Script Q00464_Oath"));
+
+        verify(player, never()).getInventory();
+    }
+
     @Nested
     class BoardBypass {
         @ParameterizedTest(name = "{0}")

@@ -69,7 +69,7 @@ public class Q10276_MutatedKaneusGludio extends Quest {
                 break;
             }
             case "30344-03.htm": {
-                if (!qs.isStarted() || !hasQuestItems(player, TISSUE_TK, TISSUE_OA)) {
+                if (!hasQuestItems(player, TISSUE_TK, TISSUE_OA)) {
                     return null;
                 }
 

@@ -79,6 +79,10 @@ public class Q00186_ContractExecution extends Quest {
         String htmltext = null;
         switch (event) {
             case "30673-03.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if ((player.getLevel() >= MIN_LEVEL) && hasQuestItems(player, LORAINES_CERTIFICATE)) {
                     qs.startQuest();
                     qs.setMemoState(1);

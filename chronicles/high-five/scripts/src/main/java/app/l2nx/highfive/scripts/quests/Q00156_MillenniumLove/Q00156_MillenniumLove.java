@@ -84,7 +84,7 @@ public class Q00156_MillenniumLove extends Quest {
                     break;
                 }
                 case "30369-03.html": {
-                    if ((qs.getCond() == 1) && hasQuestItems(player, LILITHS_LETTER)) {
+                    if (qs.isCond(1) && hasQuestItems(player, LILITHS_LETTER)) {
                         addExpAndSp(player, 3000, 0);
                         qs.exitQuest(false, true);
                         htmltext = event;

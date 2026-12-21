@@ -65,7 +65,7 @@ public class Q00010_IntoTheWorld extends Quest {
                 break;
             }
             case "30533-06.html": {
-                if (!qs.isStarted() || !qs.isCond(4)) {
+                if (!qs.isCond(4)) {
                     return null;
                 }
 

@@ -54,6 +54,10 @@ public class Q00249_PoisonedPlainsOfTheLizardmen extends Quest {
                 qs.startQuest();
             }
         } else if ((npc.getId() == JOHNNY) && event.equalsIgnoreCase("32744-03.htm")) {
+            if (!qs.isStarted()) {
+                return null;
+            }
+
             giveAdena(player, 83056, true);
             addExpAndSp(player, 477496, 58743);
             qs.exitQuest(false, true);

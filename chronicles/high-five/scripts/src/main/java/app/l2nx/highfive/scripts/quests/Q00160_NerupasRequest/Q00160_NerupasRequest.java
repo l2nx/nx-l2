@@ -60,6 +60,10 @@ public class Q00160_NerupasRequest extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && event.equals("30370-04.htm")) {
+            if (!qs.isCreated()) {
+                return null;
+            }
+
             qs.startQuest();
             if (!hasQuestItems(player, SILVERY_SPIDERSILK)) {
                 giveItems(player, SILVERY_SPIDERSILK, 1);

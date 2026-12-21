@@ -107,7 +107,10 @@ public class Q00406_PathOfTheElvenKnight extends Quest {
                 break;
             }
             case "30317-02.html": {
-                takeItems(player, SORIUS_LETTER, 1);
+                if (!takeItems(player, SORIUS_LETTER, 1)) {
+                    return null;
+                }
+
                 if (!hasQuestItems(player, KLUTO_MEMO)) {
                     giveItems(player, KLUTO_MEMO, 1);
                 }

@@ -97,6 +97,10 @@ public class Q00408_PathOfTheElvenWizard extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (player.getPlayerClass() != PlayerClass.ELVEN_MAGE) {
                     if (player.getPlayerClass() == PlayerClass.ELVEN_WIZARD) {
                         htmltext = "30414-02a.htm";

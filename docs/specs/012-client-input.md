@@ -58,10 +58,15 @@ Neither refusal punishes: the owner may have changed the store, or destroyed the
 
 ### 3.4 A dialog action runs only when the server offered it
 
-The server keeps the actions of every page it sends, per window, and runs a bypass or a link only when it finds it there
-(`Player.validateHtmlAction`); an action of an NPC page also needs that NPC within reach. The tutorial window is a window
-like any other: its two packets look only at the tutorial's own actions (`Player.isTutorialAction`), so an NPC action
-cannot lose its range check by coming through them.
+The server keeps the actions of every page it sends, per window, and runs a bypass or a link only when it finds it
+there (`Player.validateHtmlAction`); an action of an NPC page also needs that NPC within reach. The tutorial window is
+a window like any other: its two packets look only at the tutorial's own actions (`Player.isTutorialAction`), so an
+NPC action cannot lose its range check by coming through them.
+
+Commands the client builds itself have no page: `_match`, `_diary` and `_olympiad` (they read, or need an Olympiad
+manager near), `manor_menu_select` (needs the manor NPC near and checks the castle's owner), `report` (the captcha, only
+while one is pending) and the tabs of the community board (exact names). The tutorial's question mark and client events
+carry a number and only open pages.
 
 The event runs with the NPC whose page offered it (`Player.processScriptEvent`), not with the one the player clicked
 last. Only a page of no NPC (an item, the board) falls back to the last one clicked.
@@ -72,8 +77,8 @@ event got the last clicked NPC, so an action of one NPC's page could kill or rem
 ### 3.5 A text a player wrote stays text
 
 The offered actions are read from the finished page, so whatever stands in it counts, a player's text included. Such a
-text goes through `HtmlUtil.playerText`, after which no tag and no quoted attribute can start in it. As a second line, an
-action without a command (all input) is never offered: its empty prefix would match every command.
+text goes through `HtmlUtil.playerText`, after which no tag and no quoted attribute can start in it. As a second line,
+an action without a command (all input) is never offered: its empty prefix would match every command.
 
 *Before:* a clan notice could add an action to the community board page of every member, and a petition to the page of
 the game master who read it.
@@ -85,8 +90,11 @@ rid of the items and click; or click twice when the event answers in the other w
 `.html` the NPC window) or with no page. So an event that gives items, adena, experience, a class or a paid teleport:
 
 - repeats the condition of the page that offers it: step, items, class, clan leadership;
-- takes before it gives, and gives only when the take succeeded;
-- moves the quest on in the same event, so a second click finds another step.
+- gives only when the price is there: the take succeeded, or the whole amount was counted in the same event. A quest
+  item the player can only destroy needs no count when the step is checked: its absence costs the player, not the
+  server;
+- accepts a quest only from `isCreated()` and finishes it only when it is started, so a second click finds another
+  state.
 
 A finished quest has no step: `QuestState.exitQuest` resets it together with the variables. It used to stay until relog,
 so `isCond` of the last step held for a completed quest.
@@ -104,5 +112,6 @@ tying a purchase to the list that was shown.
 - **One request slot per kind.** Lets several windows open at once, which the client does not show.
 - **A one-time token in every action.** Stops a repeated click but not a click after the conditions are gone, which is
   the larger half, and every page and script would have to carry it.
-- **Reading the actions with an HTML parser, so that only a real tag offers one.** It must agree with the client's parser
-  on every malformed page, and a player's text could still hold a whole tag. Keeping markup out of the text needs neither.
+- **Reading the actions with an HTML parser, so that only a real tag offers one.** It must agree with the client's
+  parser on every malformed page, and a player's text could still hold a whole tag. Keeping markup out of the text
+  needs neither.

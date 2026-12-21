@@ -66,7 +66,7 @@ public class Q00250_WatchWhatYouEat extends Quest {
             if (event.equalsIgnoreCase("32743-03.htm")) {
                 qs.startQuest();
             } else if (event.equalsIgnoreCase("32743-end.htm")) {
-                if (!qs.isStarted() || !qs.isCond(2)) {
+                if (!qs.isCond(2)) {
                     return null;
                 }
 

@@ -332,6 +332,10 @@ public class Q00336_CoinsOfMagic extends Quest {
 
         final String htmltext = null;
         if (event.equals("QUEST_ACCEPTED")) {
+            if (!qs.isCreated()) {
+                return null;
+            }
+
             playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
             if (!hasQuestItems(player, Q_COIN_DIAGRAM)) {
                 giveItems(player, Q_COIN_DIAGRAM, 1);

@@ -62,10 +62,6 @@ public class Q00019_GoToThePastureland extends Quest {
             qs.startQuest();
             giveItems(player, VEAL, 1);
         } else if (event.equalsIgnoreCase("31537-02.html")) {
-            if (!qs.isStarted()) {
-                return null;
-            }
-
             if (hasQuestItems(player, YOUNG_WILD_BEAST_MEAT)) {
                 giveAdena(player, 50000, true);
                 addExpAndSp(player, 136766, 12688);

@@ -106,6 +106,10 @@ public class Q00413_PathOfTheShillienOracle extends Quest {
                 break;
             }
             case "30330-06.htm": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (!hasQuestItems(player, SIDRAS_LETTER)) {
                     giveItems(player, SIDRAS_LETTER, 1);
                 }

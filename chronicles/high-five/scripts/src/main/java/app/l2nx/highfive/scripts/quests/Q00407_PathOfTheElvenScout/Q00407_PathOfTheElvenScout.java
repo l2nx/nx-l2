@@ -91,6 +91,10 @@ public class Q00407_PathOfTheElvenScout extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (player.getPlayerClass() == PlayerClass.ELVEN_FIGHTER) {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, REISAS_RECOMMENDATION)) {

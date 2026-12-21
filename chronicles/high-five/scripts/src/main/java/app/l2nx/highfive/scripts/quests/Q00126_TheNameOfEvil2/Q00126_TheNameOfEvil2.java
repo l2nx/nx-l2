@@ -309,7 +309,7 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                 break;
             }
             case "32122-7.html": {
-                if (qs.getCond() != 17) {
+                if (!qs.isCond(17) || hasQuestItems(player, BONE_POWDER)) {
                     return null;
                 }
 

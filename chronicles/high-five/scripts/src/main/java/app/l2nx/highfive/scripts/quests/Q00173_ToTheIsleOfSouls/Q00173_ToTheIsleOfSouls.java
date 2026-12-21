@@ -68,7 +68,7 @@ public class Q00173_ToTheIsleOfSouls extends Quest {
                 break;
             }
             case "30097-06.html": {
-                if (!st.isStarted() || !st.isCond(2)) {
+                if (!st.isCond(2)) {
                     return null;
                 }
 

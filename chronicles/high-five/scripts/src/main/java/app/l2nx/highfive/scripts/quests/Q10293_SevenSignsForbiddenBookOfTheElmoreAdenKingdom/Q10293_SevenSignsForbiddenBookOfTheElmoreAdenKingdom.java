@@ -96,7 +96,7 @@ public class Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom extends Quest 
                 break;
             }
             case "REWARD": {
-                if (!qs.isStarted() || !qs.isCond(8)) {
+                if (!qs.isCond(8)) {
                     return null;
                 }
 

@@ -153,6 +153,10 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (getQuestItemsCount(player, Inventory.ADENA_ID) >= 2000) {
                     qs.startQuest();
                     takeItems(player, Inventory.ADENA_ID, 2000);

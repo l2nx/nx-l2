@@ -827,52 +827,8 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                             && !hasQuestItems(player, FIRST_CIRCLE_HUNTER_LICENSE)) {
                         htmltext = "30745-01a.html";
                     } else {
-                        final long requestCount = getQuestItemsCount(
-                                player,
-                                FIRST_CIRCLE_REQUEST_1C,
-                                FIRST_CIRCLE_REQUEST_2C,
-                                FIRST_CIRCLE_REQUEST_3C,
-                                FIRST_CIRCLE_REQUEST_4C,
-                                FIRST_CIRCLE_REQUEST_5C,
-                                FIRST_CIRCLE_REQUEST_6C,
-                                FIRST_CIRCLE_REQUEST_7C,
-                                FIRST_CIRCLE_REQUEST_8C,
-                                FIRST_CIRCLE_REQUEST_9C,
-                                FIRST_CIRCLE_REQUEST_10C,
-                                FIRST_CIRCLE_REQUEST_11C,
-                                FIRST_CIRCLE_REQUEST_12C,
-                                FIRST_CIRCLE_REQUEST_1B,
-                                FIRST_CIRCLE_REQUEST_2B,
-                                FIRST_CIRCLE_REQUEST_3B,
-                                FIRST_CIRCLE_REQUEST_4B,
-                                FIRST_CIRCLE_REQUEST_5B,
-                                FIRST_CIRCLE_REQUEST_6B,
-                                FIRST_CIRCLE_REQUEST_1A,
-                                FIRST_CIRCLE_REQUEST_2A,
-                                FIRST_CIRCLE_REQUEST_3A,
-                                SECOND_CIRCLE_REQUEST_1C,
-                                SECOND_CIRCLE_REQUEST_2C,
-                                SECOND_CIRCLE_REQUEST_3C,
-                                SECOND_CIRCLE_REQUEST_4C,
-                                SECOND_CIRCLE_REQUEST_5C,
-                                SECOND_CIRCLE_REQUEST_6C,
-                                SECOND_CIRCLE_REQUEST_7C,
-                                SECOND_CIRCLE_REQUEST_8C,
-                                SECOND_CIRCLE_REQUEST_9C,
-                                SECOND_CIRCLE_REQUEST_10C,
-                                SECOND_CIRCLE_REQUEST_11C,
-                                SECOND_CIRCLE_REQUEST_12C,
-                                SECOND_CIRCLE_REQUEST_1B,
-                                SECOND_CIRCLE_REQUEST_2B,
-                                SECOND_CIRCLE_REQUEST_3B,
-                                SECOND_CIRCLE_REQUEST_4B,
-                                SECOND_CIRCLE_REQUEST_5B,
-                                SECOND_CIRCLE_REQUEST_6B,
-                                SECOND_CIRCLE_REQUEST_1A,
-                                SECOND_CIRCLE_REQUEST_2A,
-                                SECOND_CIRCLE_REQUEST_3A);
                         if (hasQuestItems(player, FIRST_CIRCLE_HUNTER_LICENSE)) {
-                            if (requestCount == 0) {
+                            if (!hasRequest(player)) {
                                 if (player.getLevel() < MAX_LEVEL) {
                                     htmltext = "30745-01b.html";
                                 } else {
@@ -886,7 +842,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 htmltext = reward(player, qs, REWARDS);
                             }
                         } else if (hasQuestItems(player, SECOND_CIRCLE_HUNTER_LICENSE)) {
-                            if (requestCount == 0) {
+                            if (!hasRequest(player)) {
                                 htmltext = "30745-03b.html";
                             } else {
                                 htmltext = reward(player, qs, REWARDS);
@@ -2264,7 +2220,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
     }
 
     private static boolean hasRequest(Player player) {
-        // REWARDS has no entry for request 2C.
+        // TODO: drop the first line when REWARDS gets the missing row of request 2C (#346).
         return hasQuestItems(player, FIRST_CIRCLE_REQUEST_2C)
                 || Arrays.stream(REWARDS).anyMatch(reward -> hasQuestItems(player, reward[0]));
     }

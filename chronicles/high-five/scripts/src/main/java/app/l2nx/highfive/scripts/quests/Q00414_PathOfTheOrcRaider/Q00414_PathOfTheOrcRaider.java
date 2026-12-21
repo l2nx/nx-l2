@@ -87,6 +87,10 @@ public class Q00414_PathOfTheOrcRaider extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (player.getPlayerClass() == PlayerClass.ORC_FIGHTER) {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, MARK_OF_RAIDER)) {

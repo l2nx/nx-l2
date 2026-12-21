@@ -130,11 +130,7 @@ public class Q00417_PathOfTheScavenger extends Quest {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, RING_OF_RAVEN)) {
                             htmltext = "30524-04.htm";
-                        } else {
-                            if (!qs.isCreated()) {
-                                return null;
-                            }
-
+                        } else if (qs.isCreated()) {
                             qs.startQuest();
                             qs.setMemoStateEx(1, 0);
                             giveItems(player, PIPPIS_LETTER_OF_RECOMMENDATION, 1);

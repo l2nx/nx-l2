@@ -58,6 +58,10 @@ public class Q00159_ProtectTheWaterSource extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && event.equals("30154-04.htm")) {
+            if (!qs.isCreated()) {
+                return null;
+            }
+
             qs.startQuest();
             giveItems(player, HYACINTH_CHARM, 1);
             return event;

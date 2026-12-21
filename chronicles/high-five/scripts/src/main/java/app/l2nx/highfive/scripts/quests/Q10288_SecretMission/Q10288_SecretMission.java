@@ -82,7 +82,7 @@ public class Q10288_SecretMission extends Quest {
                 break;
             }
             case "32757-03.html": {
-                if (qs.isStarted() && qs.isCond(2) && hasQuestItems(player, LETTER)) {
+                if (qs.isCond(2) && hasQuestItems(player, LETTER)) {
                     giveAdena(player, 106583, true);
                     addExpAndSp(player, 417788, 46320);
                     qs.exitQuest(false, true);

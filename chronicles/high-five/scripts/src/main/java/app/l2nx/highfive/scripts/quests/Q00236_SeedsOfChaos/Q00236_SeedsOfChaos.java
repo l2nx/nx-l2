@@ -360,9 +360,8 @@ public class Q00236_SeedsOfChaos extends Quest {
                 break;
             }
             case "32237-17.html": {
-                if (qs.isMemoState(45)) {
+                if (qs.isMemoState(45) && takeItems(player, STAR_OF_DESTINY, 1)) {
                     giveItems(player, SCROLL_ENCHANT_WEAPON_A_GRADE, 1);
-                    takeItems(player, STAR_OF_DESTINY, 1);
                     qs.exitQuest(false, true);
                     htmltext = event;
                 }

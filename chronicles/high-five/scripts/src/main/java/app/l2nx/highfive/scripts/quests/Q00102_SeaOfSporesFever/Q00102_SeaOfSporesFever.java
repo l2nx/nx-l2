@@ -100,6 +100,10 @@ public class Q00102_SeaOfSporesFever extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && event.equals("30284-02.htm")) {
+            if (!qs.isCreated()) {
+                return null;
+            }
+
             qs.startQuest();
             giveItems(player, ALBERIUS_LETTER, 1);
             return event;

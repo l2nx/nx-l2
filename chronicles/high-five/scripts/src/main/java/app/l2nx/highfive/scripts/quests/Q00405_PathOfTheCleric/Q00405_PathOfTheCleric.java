@@ -92,6 +92,10 @@ public class Q00405_PathOfTheCleric extends Quest {
         String htmltext = null;
         switch (event) {
             case "ACCEPT": {
+                if (!qs.isCreated()) {
+                    return null;
+                }
+
                 if (player.getPlayerClass() == PlayerClass.MAGE) {
                     if (player.getLevel() >= MIN_LEVEL) {
                         if (hasQuestItems(player, MARK_OF_FAITH)) {

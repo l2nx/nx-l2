@@ -78,7 +78,7 @@ public class Q00002_WhatWomenWant extends Quest {
                 break;
             }
             case "30223-08.html": {
-                if (!qs.isStarted() || !qs.isCond(3)) {
+                if (!qs.isCond(3)) {
                     return null;
                 }
 
@@ -88,7 +88,7 @@ public class Q00002_WhatWomenWant extends Quest {
                 break;
             }
             case "30223-09.html": {
-                if (!qs.isStarted() || !qs.isCond(3)) {
+                if (!qs.isCond(3)) {
                     return null;
                 }
 

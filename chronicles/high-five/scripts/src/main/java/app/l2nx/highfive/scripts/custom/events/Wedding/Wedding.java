@@ -99,6 +99,7 @@ public class Wedding extends Script {
             }
             case "accept": {
                 if (!partner.isMarryAccepted()) {
+                    player.sendMessage("Your partner has to ask you again.");
                     return null;
                 }
 
