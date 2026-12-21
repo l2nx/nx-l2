@@ -171,6 +171,19 @@ class MailItemRepositoryTest extends RepositoryTest {
     @Nested
     class ToMail {
         @Test
+        void toMail_shouldKeepThePlatformIdOfAWholeRow_thereAndBack() throws ValueRefusal {
+            final UUID owner = insertCharacter();
+            final UUID sword = insertItem(owner, SWORD, 1);
+            final long before = platformId(sword);
+            final UUID mail = insertMail();
+
+            repository.toMail(mail, List.of(new ReservedItem(state(sword, owner, SWORD, 1), 1)));
+            repository.toCharacter(mail, Holder.inventory(insertCharacter()), List.of());
+
+            assertThat(platformId(sword)).isEqualTo(before);
+        }
+
+        @Test
         void toMail_shouldMoveAWholeRow_withItsCountFromMemory() {
             final UUID owner = insertCharacter();
             final UUID sword = insertItem(owner, SWORD, 1);
@@ -934,6 +947,13 @@ class MailItemRepositoryTest extends RepositoryTest {
             VALUES (?, ?, ?, 0, 'MAIL', ?, 0, 0)\
             """).param(id).param(itemTemplateId).param(count).param(mailId).update();
         return id;
+    }
+
+    private static long platformId(UUID item) {
+        return JDBC.sql("SELECT platform_id FROM items WHERE id = ?")
+                .param(item)
+                .query(Long.class)
+                .single();
     }
 
     private static UUID insertMail() {
