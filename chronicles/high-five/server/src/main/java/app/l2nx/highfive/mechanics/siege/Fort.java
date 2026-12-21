@@ -175,7 +175,7 @@ public class Fort extends AbstractResidence {
     }
 
     public FortFunction getFunction(int type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return function.get(type);
     }
 
@@ -183,12 +183,12 @@ public class Fort extends AbstractResidence {
      * @return a read-only snapshot of the fort doors in load order
      */
     public List<Door> getDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(doors));
     }
 
     public StaticObject getFlagPole() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return flagPole;
     }
 
@@ -196,84 +196,84 @@ public class Fort extends AbstractResidence {
      * @return a copy of the siege date; {@link #setSiegeDate} changes it
      */
     public Calendar getSiegeDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Calendar) siegeDate.clone();
     }
 
     public void setSiegeDate(long millis) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         siegeDate.setTimeInMillis(millis);
     }
 
     public Clan getOwnerClan() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ownerClan;
     }
 
     public int getFortType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fortType;
     }
 
     public int getFortState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fortState;
     }
 
     public int getContractedCastleId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return contractedCastleId;
     }
 
     public int getSupplyLeveL() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return supplyLeveL;
     }
 
     public void endOfSiege(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         WorldPartition.loop().execute(new endFortressSiege(this, clan));
     }
 
     public void banishForeigners() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getResidenceZone().banishForeigners(ownerClan.getId());
     }
 
     public boolean checkIfInZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SiegeZone zone = getZone();
         return (zone != null) && zone.isInsideZone(x, y, z);
     }
 
     public SiegeZone getZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ZoneManager.getInstance().getZoneByResidenceId(getResidenceId(), SiegeZone.class);
     }
 
     @Override
     public FortZone getResidenceZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (FortZone) super.getResidenceZone();
     }
 
     public double getDistance(WorldObject obj) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getZone().getDistanceToZone(obj);
     }
 
     public void closeDoor(Player player, int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         openCloseDoor(player, doorId, false);
     }
 
     public void openDoor(Player player, int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         openCloseDoor(player, doorId, true);
     }
 
     public void openCloseDoor(Player player, int doorId, boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.getClan() != ownerClan) {
             return;
         }
@@ -289,12 +289,12 @@ public class Fort extends AbstractResidence {
     }
 
     public void removeUpgrade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeDoorUpgrade();
     }
 
     public boolean setOwner(Clan clan, boolean updateClansReputation) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan == null) {
             log.warn("Updating Fort owner with null clan!!!");
             return false;
@@ -363,7 +363,7 @@ public class Fort extends AbstractResidence {
     }
 
     public void removeOwner(boolean updateDB) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Clan clan = ownerClan;
         if (clan != null) {
             for (Player member : clan.getOnlineMembers(0)) {
@@ -384,7 +384,7 @@ public class Fort extends AbstractResidence {
     }
 
     public void raiseSupplyLeveL() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         supplyLeveL++;
         if (supplyLeveL > FeatureConfig.FS_MAX_SUPPLY_LEVEL) {
             supplyLeveL = FeatureConfig.FS_MAX_SUPPLY_LEVEL;
@@ -392,19 +392,19 @@ public class Fort extends AbstractResidence {
     }
 
     public void setSupplyLeveL(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (value <= FeatureConfig.FS_MAX_SUPPLY_LEVEL) {
             supplyLeveL = value;
         }
     }
 
     public void saveFortVariables() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         FortManager.getInstance().saveSupplyLevel(getResidenceId(), supplyLeveL);
     }
 
     public void setVisibleFlag(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StaticObject flagPole = this.flagPole;
         if (flagPole != null) {
             flagPole.setMeshIndex(value ? 1 : 0);
@@ -412,7 +412,7 @@ public class Fort extends AbstractResidence {
     }
 
     public void resetDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors)) {
             for (Door door : walk) {
                 if (door.isOpen()) {
@@ -433,7 +433,7 @@ public class Fort extends AbstractResidence {
     }
 
     public void upgradeDoor(int doorId, int hp, int pDef, int mDef) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Door door = getDoor(doorId);
         if (door != null) {
             door.setCurrentHp(door.getMaxHp() + hp);
@@ -527,7 +527,7 @@ public class Fort extends AbstractResidence {
     }
 
     public void removeFunction(int functionType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         function.remove(functionType);
         FortManager.getInstance().deleteFunction(getResidenceId(), functionType);
     }
@@ -537,7 +537,7 @@ public class Fort extends AbstractResidence {
     }
 
     public boolean updateFunctions(Player player, int type, int level, int lease, long rate, boolean addNew) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return false;
         }
@@ -560,7 +560,7 @@ public class Fort extends AbstractResidence {
     }
 
     public void activateInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         loadDoor();
     }
 
@@ -660,13 +660,13 @@ public class Fort extends AbstractResidence {
     }
 
     public void setOwnerClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setVisibleFlag(clan != null);
         ownerClan = clan;
     }
 
     public Door getDoor(int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (doorId <= 0) {
             return null;
         }
@@ -681,7 +681,7 @@ public class Fort extends AbstractResidence {
     }
 
     public FortSiege getSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (siege == null) {
             siege = new FortSiege(this);
         }
@@ -690,14 +690,14 @@ public class Fort extends AbstractResidence {
     }
 
     public int getOwnedTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastOwnedTime.getTimeInMillis() == 0
                 ? 0
                 : (int) ((ClockBridge.wallMillis() - lastOwnedTime.getTimeInMillis()) / 1000);
     }
 
     public int getTimeTillRebelArmy() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastOwnedTime.getTimeInMillis() == 0
                 ? 0
                 : (int) (((lastOwnedTime.getTimeInMillis() + (FeatureConfig.FS_MAX_OWN_TIME * 3600000))
@@ -706,12 +706,12 @@ public class Fort extends AbstractResidence {
     }
 
     public long getTimeTillNextFortUpdate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return periodicUpdate == null ? 0 : periodicUpdate.getDelay(TimeUnit.SECONDS);
     }
 
     public void updateClansReputation(Clan owner, boolean removePoints) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner != null) {
             if (removePoints) {
                 owner.takeReputationScore(FeatureConfig.LOOSE_FORT_POINTS);
@@ -751,19 +751,19 @@ public class Fort extends AbstractResidence {
      * @param castleId the Id of the contracted castle (0 if no contract with any castle)
      */
     public void setFortState(int state, int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         fortState = state;
         contractedCastleId = castleId;
         FortManager.getInstance().saveContract(getResidenceId(), fortState, contractedCastleId);
     }
 
     public int getCastleIdByAmbassador(int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return envoyCastles.containsKey(npcId) ? envoyCastles.get(npcId) : -1;
     }
 
     public Castle getCastleByAmbassador(int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return CastleManager.getInstance().getCastleById(getCastleIdByAmbassador(npcId));
     }
 
@@ -771,22 +771,22 @@ public class Fort extends AbstractResidence {
      * @return the castle contracted with this fortress ({@code null} if no contract with any castle)
      */
     public Castle getContractedCastle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return CastleManager.getInstance().getCastleById(getContractedCastleId());
     }
 
     public boolean isBorderFortress() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return availableCastles.size() > 1;
     }
 
     public int getFortSize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fortType == 0 ? 3 : 5;
     }
 
     public void spawnSuspiciousMerchant() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (suspiciousMerchantSpawned) {
             return;
         }
@@ -796,7 +796,7 @@ public class Fort extends AbstractResidence {
     }
 
     public void despawnSuspiciousMerchant() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!suspiciousMerchantSpawned) {
             return;
         }
@@ -806,17 +806,17 @@ public class Fort extends AbstractResidence {
     }
 
     public void spawnNpcCommanders() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnAll(npcCommanders);
     }
 
     public void despawnNpcCommanders() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         despawnAll(npcCommanders);
     }
 
     public void spawnSpecialEnvoys() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnAll(specialEnvoys);
     }
 

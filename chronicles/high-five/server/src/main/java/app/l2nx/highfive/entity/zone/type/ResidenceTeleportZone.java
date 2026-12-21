@@ -41,13 +41,13 @@ public class ResidenceTeleportZone extends ZoneRespawn {
     }
 
     public int getResidenceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return residenceId;
     }
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("residenceId")) {
             residenceId = Integer.parseInt(value);
         } else {
@@ -67,7 +67,7 @@ public class ResidenceTeleportZone extends ZoneRespawn {
 
     @Override
     public void oustAllPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             for (Player player : players) {

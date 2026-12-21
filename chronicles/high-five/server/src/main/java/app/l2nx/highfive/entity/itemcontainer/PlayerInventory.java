@@ -85,42 +85,42 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public Item getAdenaInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return free(adenaInstance);
     }
 
     public Item getAdenaInstanceIncludingPending() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return adenaInstance;
     }
 
     public Item getAncientAdenaInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return free(ancientAdenaInstance);
     }
 
     public Item getAncientAdenaInstanceIncludingPending() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ancientAdenaInstance;
     }
 
     public int getBlockItemCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockItems == null ? 0 : blockItems.length;
     }
 
     public int getBlockItem(int index) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockItems[index];
     }
 
     public int getBlockMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockMode;
     }
 
@@ -136,18 +136,18 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public long getAdena() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item adena = free(adenaInstance);
         return adena != null ? adena.getCount() : 0;
     }
 
     public long getAdenaIncludingPending() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return adenaInstance != null ? adenaInstance.getCount() : 0;
     }
 
     public long getAncientAdena() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item ancientAdena = free(ancientAdenaInstance);
         return (ancientAdena != null) ? ancientAdena.getCount() : 0;
     }
@@ -157,7 +157,7 @@ public class PlayerInventory extends Inventory {
      */
     public List<Item> getUniqueItems(
             boolean allowAdena, boolean allowAncientAdena, boolean onlyAvailable, boolean checkSellable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(item -> (allowAdena || (item.getId() != ADENA_ID))
                 && (allowAncientAdena || (item.getId() != ANCIENT_ADENA_ID)))) {
@@ -184,7 +184,7 @@ public class PlayerInventory extends Inventory {
      */
     public List<Item> getUniqueItemsByEnchantLevel(
             boolean allowAdena, boolean allowAncientAdena, boolean onlyAvailable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(item -> (allowAdena || (item.getId() != ADENA_ID))
                 && (allowAncientAdena || (item.getId() != ANCIENT_ADENA_ID)))) {
@@ -208,7 +208,7 @@ public class PlayerInventory extends Inventory {
      * @return read-only, in inventory order
      */
     public List<Item> getAllItemsByItemId(int itemId, boolean includeEquipped) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(item -> (itemId == item.getId()) && (includeEquipped || !item.isEquipped()))) {
             result.add(item);
@@ -218,7 +218,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public List<Item> getAllItemsByItemId(int itemId, int enchantment) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getAllItemsByItemId(itemId, enchantment, true);
     }
 
@@ -226,7 +226,7 @@ public class PlayerInventory extends Inventory {
      * @return read-only, in inventory order
      */
     public List<Item> getAllItemsByItemId(int itemId, int enchantment, boolean includeEquipped) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(item -> (itemId == item.getId())
                 && (item.getEnchantLevel() == enchantment)
@@ -242,7 +242,7 @@ public class PlayerInventory extends Inventory {
      * everything. Returns the shortfall and leaves the plan untouched, {@code 0} once planned.
      */
     public long planTake(int itemId, long count, boolean includeEquipped, Reference2LongMap<Item> plan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         long available = 0;
         for (Item item : freeItems(item -> (item.getId() == itemId) && (includeEquipped || !item.isEquipped()))) {
             available += item.getCount() - plan.getLong(item);
@@ -282,7 +282,7 @@ public class PlayerInventory extends Inventory {
      * @return the items available for a transaction, read-only, in inventory order
      */
     public List<Item> getAvailableItems(boolean allowAdena, boolean allowNonTradeable, boolean feightable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(item ->
                 item.isAvailable(owner, allowAdena, allowNonTradeable) && canManipulateWithItemId(item.getId()))) {
@@ -300,7 +300,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public List<Item> getAugmentedItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(Item::isAugmented)) {
             result.add(item);
@@ -310,7 +310,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public List<Item> getElementItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(Item::hasElementals)) {
             result.add(item);
@@ -323,7 +323,7 @@ public class PlayerInventory extends Inventory {
      * @return the items available for a transaction adjusted by the trade list, read-only, in inventory order
      */
     public List<TradeItem> getAvailableItems(TradeList tradeList) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<TradeItem> result = new ObjectArrayList<>();
         for (Item item : freeItems(item -> item.isAvailable(owner, false, false))) {
             final TradeItem adjItem = tradeList.adjustAvailableItem(item);
@@ -336,7 +336,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public void adjustAvailableItem(TradeItem item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int itemId = item.getItem().getId();
         boolean notAllEquipped = false;
         for (Item adjItem : freeItems(adjItem -> adjItem.getId() == itemId)) {
@@ -364,14 +364,14 @@ public class PlayerInventory extends Inventory {
     }
 
     public void addAdena(ItemProcessType process, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (count > 0) {
             addItem(process, ADENA_ID, count, actor, reference);
         }
     }
 
     public boolean reduceAdena(ItemProcessType process, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (count > 0) {
             return destroyItemByItemId(process, ADENA_ID, count, actor, reference) != null;
         }
@@ -380,20 +380,20 @@ public class PlayerInventory extends Inventory {
     }
 
     public void addAncientAdena(ItemProcessType process, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (count > 0) {
             addItem(process, ANCIENT_ADENA_ID, count, actor, reference);
         }
     }
 
     public boolean reduceAncientAdena(ItemProcessType process, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (count > 0) && (destroyItemByItemId(process, ANCIENT_ADENA_ID, count, actor, reference) != null);
     }
 
     @Override
     public Item addItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item addedItem = super.addItem(process, item, actor, reference);
         if (addedItem != null) {
             if ((addedItem.getId() == ADENA_ID) && !addedItem.equals(adenaInstance)) {
@@ -412,7 +412,7 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public Item addItem(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = super.addItem(process, itemId, count, actor, reference);
         if (item != null) {
             if ((item.getId() == ADENA_ID) && !item.equals(adenaInstance)) {
@@ -447,7 +447,7 @@ public class PlayerInventory extends Inventory {
     @Override
     public Item transferItem(
             ItemProcessType process, int objectId, long count, ItemContainer target, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = super.transferItem(process, objectId, count, target, actor, reference);
         forgetGoneCurrencies();
 
@@ -480,13 +480,13 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public Item destroyItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return destroyItem(process, item, item.getCount(), actor, reference);
     }
 
     @Override
     public Item destroyItem(ItemProcessType process, Item item, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item destroyedItem = super.destroyItem(process, item, count, actor, reference);
 
         if ((adenaInstance != null) && (adenaInstance.getCount() <= 0)) {
@@ -509,7 +509,7 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public Item destroyItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = getItemByObjectId(objectId);
         return item == null ? null : destroyItem(process, item, count, actor, reference);
     }
@@ -519,7 +519,7 @@ public class PlayerInventory extends Inventory {
      */
     @Override
     public Item destroyItemByItemId(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Item> items = ScratchBuffers.empty()) {
             Item destroyItem = null;
             long unequipped = 0;
@@ -563,7 +563,7 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public Item dropItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item droppedItem = super.dropItem(process, item, actor, reference);
         forgetGoneCurrencies();
         notifyDropped(actor, droppedItem);
@@ -572,7 +572,7 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public Item dropItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = super.dropItem(process, objectId, count, actor, reference);
         forgetGoneCurrencies();
         notifyDropped(actor, item);
@@ -642,12 +642,12 @@ public class PlayerInventory extends Inventory {
     }
 
     public int getQuestSize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sizeOf(true);
     }
 
     public int getNonQuestSize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sizeOf(false);
     }
 
@@ -657,21 +657,21 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public void refreshWeight() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.refreshWeight();
         owner.refreshOverloaded();
     }
 
     @Override
     public void restore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.restore();
         findCurrencies();
     }
 
     @Override
     public void restore(List<ItemEntity> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.restore(stored);
         findCurrencies();
     }
@@ -683,7 +683,7 @@ public class PlayerInventory extends Inventory {
 
     public boolean checkInventorySlotsAndWeight(
             List<ItemTemplate> itemList, boolean sendMessage, boolean sendSkillMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int lootWeight = 0;
         int requiredSlots = 0;
         if (itemList != null) {
@@ -709,7 +709,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public boolean validateCapacity(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int slots = 0;
         if (!item.isStackable()
                 || ((getInventoryItemCount(item.getId(), -1) <= 0)
@@ -721,7 +721,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public boolean validateCapacityByItemId(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int slots = 0;
         final Item invItem = getItemByItemId(itemId);
         if ((invItem == null) || !invItem.isStackable()) {
@@ -734,12 +734,12 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public boolean validateCapacity(long slots) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return validateCapacity(slots, false);
     }
 
     public boolean validateCapacity(long slots, boolean questItem) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean questInventory = ((slots == 0) && !PlayerConfig.AUTO_LOOT_SLOT_LIMIT) || questItem;
         final int limit = questInventory ? owner.getQuestInventoryLimit() : owner.getInventoryLimit();
         return (sizeOf(questInventory) + slots) <= limit;
@@ -747,7 +747,7 @@ public class PlayerInventory extends Inventory {
 
     @Override
     public boolean validateWeight(long weight) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner.isGM() && owner.getDietMode() && owner.getAccessLevel().allowTransaction()) {
             return true;
         }
@@ -756,7 +756,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public void setInventoryBlock(int[] items, int mode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         blockMode = mode;
         blockItems = items;
 
@@ -764,7 +764,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public void unblock() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         blockMode = -1;
         blockItems = null;
 
@@ -772,18 +772,18 @@ public class PlayerInventory extends Inventory {
     }
 
     public boolean hasInventoryBlock() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (blockMode > -1) && (blockItems != null) && (blockItems.length > 0);
     }
 
     public void blockAllItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // An empty list means no block, so allow-only mode gets one id past the item table.
         setInventoryBlock(new int[] {(ItemData.getInstance().getArraySize() + 2)}, 1);
     }
 
     public boolean canManipulateWithItemId(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((blockMode != 0) || !ArrayUtil.contains(blockItems, itemId))
                 && ((blockMode != 1) || ArrayUtil.contains(blockItems, itemId));
     }
@@ -799,7 +799,7 @@ public class PlayerInventory extends Inventory {
      * @param fullList whether the whole list follows, so the client drops a stack it may still show twice
      */
     public void sendCommittedChanges(List<Item> changed, boolean fullList) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final InventoryUpdate update = new InventoryUpdate();
         update.addItems(changed);
         owner.sendInventoryUpdate(update);
@@ -813,7 +813,7 @@ public class PlayerInventory extends Inventory {
     }
 
     public void applyItemSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Item> items = ScratchBuffers.snapshot(liveItems())) {
             for (Item item : items) {
                 item.giveSkillsToOwner();

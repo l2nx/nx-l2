@@ -90,29 +90,29 @@ public class CommandChannel extends AbstractPlayerGroup {
     }
 
     public List<Party> getParties() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(parties));
     }
 
     /** Adds the parties to the target in joining order; a caller walking them passes a ScratchBuffers lease. */
     public void collectParties(List<? super Party> target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target.addAll(parties);
     }
 
     public int getPartyCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return parties.size();
     }
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return level;
     }
 
     public void addParty(Party party) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((party == null) || parties.contains(party)) {
             return;
         }
@@ -130,7 +130,7 @@ public class CommandChannel extends AbstractPlayerGroup {
     }
 
     public void removeParty(Party party) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (party == null) {
             return;
         }
@@ -154,7 +154,7 @@ public class CommandChannel extends AbstractPlayerGroup {
     }
 
     public void disbandChannel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Party> walk = ScratchBuffers.snapshot(parties)) {
             for (Party party : walk) {
                 // Removing the second last party disbands the channel from inside removeParty, which removes the rest.
@@ -169,7 +169,7 @@ public class CommandChannel extends AbstractPlayerGroup {
 
     @Override
     public void setLeader(Player leader) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.leader = leader;
         if (leader.getLevel() > level) {
             level = leader.getLevel();
@@ -177,7 +177,7 @@ public class CommandChannel extends AbstractPlayerGroup {
     }
 
     public boolean meetRaidWarCondition(WorldObject obj) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!(obj.isCreature() && obj.asCreature().isRaid())) {
             return false;
         }

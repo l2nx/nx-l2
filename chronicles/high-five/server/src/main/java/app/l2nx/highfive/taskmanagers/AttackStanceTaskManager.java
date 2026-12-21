@@ -49,7 +49,7 @@ public class AttackStanceTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attackStances.isEmpty()) {
             return;
         }
@@ -81,7 +81,7 @@ public class AttackStanceTaskManager implements Runnable {
     }
 
     public void addAttackStanceTask(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (creature == null) {
             return;
         }
@@ -98,7 +98,7 @@ public class AttackStanceTaskManager implements Runnable {
     }
 
     public void removeAttackStanceTask(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Creature actor = creature;
         if (actor != null) {
             if (actor.isSummon()) {
@@ -110,7 +110,7 @@ public class AttackStanceTaskManager implements Runnable {
     }
 
     public boolean hasAttackStanceTask(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Creature actor = creature;
         if (actor != null) {
             if (actor.isSummon()) {
@@ -124,7 +124,7 @@ public class AttackStanceTaskManager implements Runnable {
     }
 
     public static AttackStanceTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

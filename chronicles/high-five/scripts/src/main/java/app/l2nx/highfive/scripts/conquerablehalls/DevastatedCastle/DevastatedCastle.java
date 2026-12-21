@@ -60,7 +60,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
 
     @Override
     public void onSpawn(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (npc.getId() == MIKHAIL) {
             npc.broadcastSay(
                     ChatType.NPC_SHOUT,
@@ -72,7 +72,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -92,7 +92,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -104,7 +104,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
 
     @Override
     public Clan getWinner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (damageToGustav.isEmpty()) {
             return null;
         }
@@ -115,7 +115,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
     }
 
     public static void main(String[] args) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         new DevastatedCastle();
     }
 }

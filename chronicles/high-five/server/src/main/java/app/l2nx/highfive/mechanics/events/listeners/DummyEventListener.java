@@ -38,7 +38,7 @@ public class DummyEventListener extends AbstractEventListener {
 
     @Override
     public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 }

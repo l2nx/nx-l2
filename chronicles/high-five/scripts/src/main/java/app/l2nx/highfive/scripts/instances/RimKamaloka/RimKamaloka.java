@@ -323,177 +323,177 @@ public class RimKamaloka extends Script {
         public RimKamaWorld() {}
 
         public int getIndex() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return index;
         }
 
         public void setIndex(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.index = index;
         }
 
         public int getKanabion() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return kanabion;
         }
 
         public void setKanabion(int kanabion) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.kanabion = kanabion;
         }
 
         public int getDoppler() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return doppler;
         }
 
         public void setDoppler(int doppler) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.doppler = doppler;
         }
 
         public int getVoider() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return voider;
         }
 
         public void setVoider(int voider) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.voider = voider;
         }
 
         public int getKanabionsCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return kanabionsCount;
         }
 
         public void incrementKanabionsCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             kanabionsCount++;
         }
 
         public int getDopplersCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return dopplersCount;
         }
 
         public void incrementDopplersCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             dopplersCount++;
         }
 
         public int getVoidersCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return voidersCount;
         }
 
         public void incrementVoidersCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             voidersCount++;
         }
 
         public int getGrade() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return grade;
         }
 
         public void setGrade(int grade) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.grade = grade;
         }
 
         public boolean isFinished() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return finished;
         }
 
         public void setFinished(boolean finished) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.finished = finished;
         }
 
         public boolean isRewarded() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return rewarded;
         }
 
         public void setRewarded(boolean rewarded) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.rewarded = rewarded;
         }
 
         public ScheduledFuture<?> getFinishTask() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return finishTask;
         }
 
         public void setFinishTask(ScheduledFuture<?> finishTask) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.finishTask = finishTask;
         }
 
         public void collectSpawnedMobs(Collection<? super Monster> target) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             target.addAll(spawnedMobs);
         }
 
         public void addSpawnedMobs(Monster element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             spawnedMobs.add(element);
         }
 
         public void removeSpawnedMobs(Monster element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             spawnedMobs.remove(element);
         }
 
         public boolean isSpawnedMobsEmpty() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return spawnedMobs.isEmpty();
         }
 
         public void clearSpawnedMobs() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             spawnedMobs.clear();
         }
 
         public void putLastAttack(Integer key, Long value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             lastAttack.put(key, value);
         }
 
         public Long getLastAttack(Integer key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return lastAttack.get(key);
         }
 
         public void removeLastAttack(Integer key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             lastAttack.remove(key);
         }
 
         public boolean containsLastAttack(Integer key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return lastAttack.containsKey(key);
         }
 
         public boolean isLastAttackEmpty() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return lastAttack.isEmpty();
         }
 
         public void clearLastAttack() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             lastAttack.clear();
         }
 
         public ScheduledFuture<?> getDespawnTask() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return despawnTask;
         }
 
         public void setDespawnTask(ScheduledFuture<?> despawnTask) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.despawnTask = despawnTask;
         }
     }

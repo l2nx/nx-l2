@@ -66,7 +66,7 @@ public class ItemAuctionManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!GeneralConfig.ALT_ITEM_AUCTION_ENABLED) {
             log.info("Disabled.");
             return;
@@ -112,39 +112,39 @@ public class ItemAuctionManager {
     }
 
     public void shutdown() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (ItemAuctionInstance instance : managerInstances.values()) {
             instance.shutdown();
         }
     }
 
     public ItemAuctionInstance getManagerInstance(int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return managerInstances.get(instanceId);
     }
 
     public List<Integer> findAuctionIds(int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemAuctionRepository.findIdsByInstance(instanceId);
     }
 
     public Optional<ItemAuctionRow> findAuction(int auctionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemAuctionRepository.find(auctionId);
     }
 
     public List<ItemAuctionBidRow> findBids(int auctionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemAuctionRepository.findBids(auctionId);
     }
 
     public int createAuction(ItemAuctionRow auction) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemAuctionRepository.create(auction);
     }
 
     public void updateAuctionState(int auctionId, ItemAuctionState state) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             itemAuctionRepository.updateState(auctionId, state);
         } catch (DataAccessException e) {
@@ -154,7 +154,7 @@ public class ItemAuctionManager {
 
     /** A bid holds the bidder's adena: inside a move it commits with the bidder. */
     public void saveBid(int auctionId, ItemAuctionBidRow bid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         LinkedRecord.write(
                 "item auction bid",
                 List.of(auctionId, bid.characterId()),
@@ -162,7 +162,7 @@ public class ItemAuctionManager {
     }
 
     public void deleteBid(int auctionId, int characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         LinkedRecord.write(
                 "item auction bid",
                 List.of(auctionId, characterId),
@@ -170,7 +170,7 @@ public class ItemAuctionManager {
     }
 
     public void deleteAuction(int auctionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             itemAuctionRepository.delete(auctionId);
         } catch (DataAccessException e) {
@@ -180,7 +180,7 @@ public class ItemAuctionManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static ItemAuctionManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemAuctionManager current = instance;
         if (current == null) {
             throw new IllegalStateException("ItemAuctionManager is used before the Spring context created it.");

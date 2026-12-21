@@ -42,50 +42,50 @@ public class SiegeClan {
     }
 
     public int getClanId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanId;
     }
 
     /** The first flag placed, null when none stands. */
     public Npc getFirstFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return flag.isEmpty() ? null : flag.iterator().next();
     }
 
     public Set<Npc> getFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableSet(new LinkedHashSet<>(flag));
     }
 
     public SiegeClanType getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return type;
     }
 
     public void setType(SiegeClanType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.type = type;
     }
 
     public int getNumFlags() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return flag.size();
     }
 
     public void addFlag(Npc flag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.flag.add(flag);
     }
 
     public boolean removeFlag(Npc flag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean ret = this.flag.remove(flag);
         flag.deleteMe();
         return ret;
     }
 
     public void removeFlags() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Npc> planted = ScratchBuffers.snapshot(flag)) {
             flag.clear();
             for (Npc npc : planted) {

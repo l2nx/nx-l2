@@ -45,13 +45,13 @@ public class ResidenceHallTeleportZone extends ResidenceTeleportZone {
     }
 
     public int getResidenceZoneId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return residenceZoneId;
     }
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("residenceZoneId")) {
             residenceZoneId = Integer.parseInt(value);
         } else {
@@ -60,7 +60,7 @@ public class ResidenceHallTeleportZone extends ResidenceTeleportZone {
     }
 
     public void checkTeleportTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((teleTask == null) || teleTask.isDone()) {
             teleTask = WorldPartition.loop().schedule(new TeleportTask(), 30000, TimeUnit.MILLISECONDS);
         }

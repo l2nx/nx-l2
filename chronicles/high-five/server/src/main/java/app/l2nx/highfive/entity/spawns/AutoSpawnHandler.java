@@ -79,12 +79,12 @@ public class AutoSpawnHandler {
     }
 
     public int size() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registeredSpawns.size();
     }
 
     public void reload() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         unload();
 
         registeredSpawns.clear();
@@ -94,7 +94,7 @@ public class AutoSpawnHandler {
     }
 
     public void unload() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (ScheduledFuture<?> sf : runningSpawns.values()) {
             if (sf != null) {
                 sf.cancel(true);
@@ -140,7 +140,7 @@ public class AutoSpawnHandler {
     /** A negative delay selects the handler default; a zero {@code despawnDelay} disables despawning. */
     public AutoSpawnInstance registerSpawn(
             int npcId, int[][] spawnPoints, int initialDelay, int respawnDelay, int despawnDelay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AutoSpawnInstance newSpawn = new AutoSpawnInstance(
                 npcId,
                 initialDelay < 0 ? DEFAULT_INITIAL_SPAWN : initialDelay,
@@ -162,12 +162,12 @@ public class AutoSpawnHandler {
 
     /** Spawn locations must be added separately through {@code addSpawnLocation}. */
     public AutoSpawnInstance registerSpawn(int npcId, int initialDelay, int respawnDelay, int despawnDelay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registerSpawn(npcId, null, initialDelay, respawnDelay, despawnDelay);
     }
 
     public boolean removeSpawn(AutoSpawnInstance spawnInst) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isSpawnRegistered(spawnInst)) {
             return false;
         }
@@ -183,12 +183,12 @@ public class AutoSpawnHandler {
     }
 
     public void removeSpawn(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeSpawn(registeredSpawns.get(objectId));
     }
 
     public void setSpawnActive(AutoSpawnInstance spawnInst, boolean isActive) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (spawnInst == null) {
             return;
         }
@@ -227,7 +227,7 @@ public class AutoSpawnHandler {
     }
 
     public void setAllActive(boolean isActive) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (activeState == isActive) {
             return;
         }
@@ -243,7 +243,7 @@ public class AutoSpawnHandler {
 
     /** @return milliseconds to the next spawn; -1 when not registered, 0 when no task is scheduled */
     public long getTimeToNextSpawn(AutoSpawnInstance spawnInst) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int objectId = spawnInst.objectId;
         if (!registeredSpawns.containsKey(objectId)) {
             return -1;
@@ -255,7 +255,7 @@ public class AutoSpawnHandler {
 
     /** With {@code isObjectId} false, {@code id} is an NPC id and the first registered instance answers. */
     public AutoSpawnInstance getAutoSpawnInstance(int id, boolean isObjectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isObjectId) {
             return registeredSpawns.get(id);
         }
@@ -270,7 +270,7 @@ public class AutoSpawnHandler {
     }
 
     public List<AutoSpawnInstance> getAutoSpawnInstances(int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<AutoSpawnInstance> result = new ObjectArrayList<>();
         for (AutoSpawnInstance spawnInst : registeredSpawns.values()) {
             if (spawnInst.id == npcId) {
@@ -282,12 +282,12 @@ public class AutoSpawnHandler {
     }
 
     public boolean isSpawnRegistered(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registeredSpawns.containsKey(objectId);
     }
 
     public boolean isSpawnRegistered(AutoSpawnInstance spawnInst) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (spawnInst != null) && (registeredSpawns.get(spawnInst.objectId) == spawnInst);
     }
 
@@ -301,7 +301,7 @@ public class AutoSpawnHandler {
 
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             try {
                 final AutoSpawnInstance spawnInst = registeredSpawns.get(objectId);
 
@@ -409,7 +409,7 @@ public class AutoSpawnHandler {
 
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             try {
                 final AutoSpawnInstance spawnInst = registeredSpawns.get(objectId);
                 if (spawnInst == null) {
@@ -457,78 +457,78 @@ public class AutoSpawnHandler {
         }
 
         public int getObjectId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return objectId;
         }
 
         public int getId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return id;
         }
 
         public int getInitialDelay() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return initialDelay;
         }
 
         public int getRespawnDelay() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return respawnDelay;
         }
 
         public int getDespawnDelay() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return despawnDelay;
         }
 
         public int getSpawnCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return spawnCount;
         }
 
         public void setSpawnCount(int spawnCount) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.spawnCount = spawnCount;
         }
 
         public boolean isSpawnActive() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return spawnActive;
         }
 
         public boolean isRandomSpawn() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return randomSpawn;
         }
 
         public void setRandomSpawn(boolean randomSpawn) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.randomSpawn = randomSpawn;
         }
 
         public boolean isBroadcasting() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return broadcasting;
         }
 
         public void setBroadcast(boolean broadcastValue) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             broadcasting = broadcastValue;
         }
 
         public List<Npc> getNpcList() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return ObjectLists.unmodifiable(new ObjectArrayList<>(npcList));
         }
 
         /** @return the earliest spawned NPC still managed, {@code null} when none is */
         public Npc getFirstNpc() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return npcList.isEmpty() ? null : npcList.getFirst();
         }
 
         public List<Spawn> getSpawns() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             final List<Spawn> npcSpawns = new ObjectArrayList<>(npcList.size());
             for (Npc npcInst : npcList) {
                 npcSpawns.add(npcInst.getSpawn());
@@ -538,23 +538,23 @@ public class AutoSpawnHandler {
         }
 
         public boolean addSpawnLocation(int x, int y, int z, int heading) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return locationList.add(new Location(x, y, z, heading));
         }
 
         public boolean addSpawnLocation(int[] spawnLoc) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return (spawnLoc.length == 3) && addSpawnLocation(spawnLoc[0], spawnLoc[1], spawnLoc[2], -1);
         }
 
         public Location removeSpawnLocation(int locIndex) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return (locIndex >= 0) && (locIndex < locationList.size()) ? locationList.remove(locIndex) : null;
         }
     }
 
     public static AutoSpawnHandler getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

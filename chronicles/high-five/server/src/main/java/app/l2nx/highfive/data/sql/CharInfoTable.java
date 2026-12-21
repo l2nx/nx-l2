@@ -56,7 +56,7 @@ public class CharInfoTable {
 
     /** Must run before any lookup: a character missing from the table does not exist. */
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (CharacterAccess character : characterRepository.findAllAccess()) {
             add(character);
         }
@@ -65,13 +65,13 @@ public class CharInfoTable {
     }
 
     public void add(CharacterAccess character) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         names.put(character.objectId(), character.name());
         accessLevels.put(character.objectId(), character.accessLevel());
     }
 
     public void addName(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             addName(player.getObjectId(), player.getName());
             accessLevels.put(player.getObjectId(), player.getAccessLevel().getLevel());
@@ -85,18 +85,18 @@ public class CharInfoTable {
     }
 
     public void removeName(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         names.remove(objId);
         accessLevels.remove(objId);
     }
 
     public void setAccessLevel(int objectId, int accessLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         accessLevels.replace(objectId, accessLevel);
     }
 
     public int getIdByName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((name == null) || name.isEmpty()) {
             return -1;
         }
@@ -110,23 +110,23 @@ public class CharInfoTable {
     }
 
     public String getNameById(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return names.get(id);
     }
 
     public int getAccessLevelById(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return names.containsKey(objectId) ? accessLevels.get(objectId) : 0;
     }
 
     public boolean doesCharNameExist(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getIdByName(name) > 0;
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static CharInfoTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CharInfoTable current = instance;
         if (current == null) {
             throw new IllegalStateException("CharInfoTable is used before the Spring context created it.");

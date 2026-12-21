@@ -41,37 +41,37 @@ public class KrateiCubePlayer {
     }
 
     public Player getPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player;
     }
 
     public boolean isInside() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inside;
     }
 
     public boolean isRegister() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return register;
     }
 
     public int getPoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return points;
     }
 
     public void setIsRegister(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         register = value;
     }
 
     public void setIsInside(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         inside = value;
     }
 
     public void addPoints(int points) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.points = points;
     }
 }

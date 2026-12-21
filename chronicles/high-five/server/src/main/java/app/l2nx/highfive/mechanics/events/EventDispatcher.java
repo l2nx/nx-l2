@@ -77,7 +77,7 @@ public class EventDispatcher {
     public <T extends AbstractEventReturn> T notifyEvent(
             IBaseEvent event, ListenersContainer container, Class<T> callbackClass) {
         // Outside the try: an off-loop call must fail at its caller, not as a lost event in the log.
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return notifyEventImpl(event, container, callbackClass);
         } catch (Exception e) {

@@ -44,28 +44,28 @@ public class NoRestartZone extends ZoneType {
     }
 
     public int getRestartAllowedTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return restartAllowedTime;
     }
 
     public void setRestartAllowedTime(int restartAllowedTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.restartAllowedTime = restartAllowedTime;
     }
 
     public int getRestartTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return restartTime;
     }
 
     public void setRestartTime(int restartTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.restartTime = restartTime;
     }
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equalsIgnoreCase("restartAllowedTime")) {
             restartAllowedTime = Integer.parseInt(value) * 1000;
         } else if (name.equalsIgnoreCase("restartTime")) {
@@ -93,7 +93,7 @@ public class NoRestartZone extends ZoneType {
 
     @Override
     public void onPlayerLoginInside(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isEnabled()) {
             return;
         }

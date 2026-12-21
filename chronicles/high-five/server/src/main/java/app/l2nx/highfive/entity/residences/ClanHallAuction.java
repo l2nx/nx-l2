@@ -104,27 +104,27 @@ public class ClanHallAuction {
         }
 
         public int getClanId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return clanId;
         }
 
         public long getBid() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return bid;
         }
 
         public void setBid(long bid) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.bid = bid;
         }
 
         public long getTimeBid() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return timeBid;
         }
 
         public void setTimeBid(long timeBid) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.timeBid = timeBid;
         }
 
@@ -132,13 +132,13 @@ public class ClanHallAuction {
          * @return the leader of the bidding clan
          */
         public String getName() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             final Clan clan = ClanTable.getInstance().getClan(clanId);
             return clan == null ? null : clan.getLeaderName();
         }
 
         public String getClanName() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             final Clan clan = ClanTable.getInstance().getClan(clanId);
             return clan == null ? null : clan.getName();
         }
@@ -216,7 +216,7 @@ public class ClanHallAuction {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
@@ -224,59 +224,59 @@ public class ClanHallAuction {
      * @return the item id of the auctioned clan hall, which is the clan hall id
      */
     public int getItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public long getEndDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return endDate;
     }
 
     public int getHighestBidderId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return highestBidderId;
     }
 
     public long getHighestBidderMaxBid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return highestBidderMaxBid;
     }
 
     public String getItemName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemName;
     }
 
     public int getSellerClanId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sellerClanId;
     }
 
     public long getCurrentBid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentBid;
     }
 
     public long getStartingBid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return startingBid;
     }
 
     public String getSellerName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Clan seller = ClanTable.getInstance().getClan(sellerClanId);
         return seller == null ? NPC_SELLER_NAME : seller.getLeaderName();
     }
 
     public String getSellerClanName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Clan seller = ClanTable.getInstance().getClan(sellerClanId);
         return seller == null ? NPC_SELLER_CLAN_NAME : seller.getName();
     }
 
     public List<Bidder> getBidders() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(bidders.values()));
     }
 
@@ -284,18 +284,18 @@ public class ClanHallAuction {
      * @return the bidder of the clan, {@code null} when the clan has not bid
      */
     public Bidder getBidder(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bidders.get(clanId);
     }
 
     public int getBidderCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bidders.size();
     }
 
     /** One move: the adena taken from the clan warehouse and the stored bid commit together. */
     public void setBid(Player bidder, long bid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         WorldPartition.writeBehind().move(() -> placeBid(bidder, bid));
     }
 
@@ -404,14 +404,14 @@ public class ClanHallAuction {
     }
 
     public void deleteAuctionFromDB() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanHallAuctionManager.getInstance().removeAuction(this);
         ClanHallAuctionManager.getInstance().deleteAuction(id);
     }
 
     /** One move: the refunds, the sale's row and the new owner commit together. */
     public void endAuction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (cancelled) {
             return;
         }
@@ -453,7 +453,7 @@ public class ClanHallAuction {
     }
 
     public void cancelBid(int bidder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Bidder cancelledBid = bidders.get(bidder);
         if (cancelledBid == null) {
             return;
@@ -482,7 +482,7 @@ public class ClanHallAuction {
     }
 
     public void cancelAuction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         cancelled = true;
         if (endTask != null) {
             endTask.cancel(false);
@@ -495,7 +495,7 @@ public class ClanHallAuction {
     }
 
     public void confirmAuction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanHallAuctionManager.getInstance().addAuction(this);
         ClanHallAuctionManager.getInstance()
                 .saveAuction(ClanHallAuctionRow.builder()

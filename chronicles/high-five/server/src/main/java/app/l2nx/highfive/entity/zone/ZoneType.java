@@ -104,42 +104,42 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public ZoneForm getZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return zone;
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public void setName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.name = name;
     }
 
     public boolean isEnabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return enabled;
     }
 
     public void setEnabled(boolean enabled) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.enabled = enabled;
     }
 
     public InstanceType getTargetType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return targetType;
     }
 
     public AbstractZoneSettings getSettings() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return settings;
     }
 
@@ -149,27 +149,27 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public int getInstanceTemplateId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceTemplateId;
     }
 
     public void setInstanceTemplateId(int instanceTemplateId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.instanceTemplateId = instanceTemplateId;
     }
 
     public int getInstanceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceId;
     }
 
     public void setInstanceId(int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.instanceId = instanceId;
     }
 
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         checkAffected = true;
 
         if (name.equals("name")) {
@@ -300,7 +300,7 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public void setZone(ZoneForm zone) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (this.zone != null) {
             throw new IllegalStateException("Zone already set");
         }
@@ -309,17 +309,17 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public boolean isInsideZone(int x, int y) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return covers(x, y);
     }
 
     public boolean isInsideZone(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return zone.isInsideZone(loc.getX(), loc.getY(), loc.getZ());
     }
 
     public boolean isInsideZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return zone.isInsideZone(x, y, z);
     }
 
@@ -334,17 +334,17 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public double getDistanceToZone(int x, int y) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return zone.getDistanceToZone(x, y);
     }
 
     public double getDistanceToZone(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return zone.getDistanceToZone(object.getX(), object.getY());
     }
 
     public void revalidateInZone(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         revalidate(creature);
     }
 
@@ -368,7 +368,7 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public void removeCharacter(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         remove(creature);
     }
 
@@ -390,24 +390,24 @@ public abstract class ZoneType extends ListenersContainer {
      * with no exit and no enter: for them it is the same zone, and their zone flags already count it.
      */
     public void moveCharactersTo(ZoneType successor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         successor.characters.putAll(characters);
         characters.clear();
     }
 
     public boolean isCharacterInZone(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characters.containsKey(creature.getObjectId());
     }
 
     /** Whether this zone, parsed by a reload, takes over the runtime settings of {@code previous} with its id. */
     public boolean continues(ZoneType previous) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Objects.equals(previous.getName(), getName());
     }
 
     public void setSettings(AbstractZoneSettings settings) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (this.settings != null) {
             this.settings.clear();
         }
@@ -420,24 +420,24 @@ public abstract class ZoneType extends ListenersContainer {
     protected abstract void onExit(Creature creature);
 
     public void onDieInside(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void onReviveInside(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void onPlayerLoginInside(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void onPlayerLogoutInside(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     /** Read-only snapshot in entry order. */
     public List<Creature> getCharactersInside() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (characters.isEmpty()) {
             return List.of();
         }
@@ -447,19 +447,19 @@ public abstract class ZoneType extends ListenersContainer {
 
     /** Read-only snapshot of the players inside, in entry order. */
     public List<Player> getPlayersInside() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Player> players = new ObjectArrayList<>();
         collectPlayers(players);
         return ObjectLists.unmodifiable(players);
     }
 
     public void collectCharactersInside(List<? super Creature> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         into.addAll(characters.values());
     }
 
     public void collectPlayersInside(List<? super Player> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         collectPlayers(into);
     }
 
@@ -472,12 +472,12 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public boolean hasCharactersInside() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !characters.isEmpty();
     }
 
     public boolean hasPlayersInside() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Creature creature : characters.values()) {
             if (creature.isPlayer()) {
                 return true;
@@ -488,12 +488,12 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public int getCharacterCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characters.size();
     }
 
     public int getPlayerCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int count = 0;
         for (Creature creature : characters.values()) {
             if (creature.isPlayer()) {
@@ -505,7 +505,7 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public void broadcastPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (characters.isEmpty()) {
             return;
         }
@@ -519,13 +519,13 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public void setTargetType(InstanceType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         targetType = type;
         checkAffected = true;
     }
 
     public boolean getAllowStore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allowStore;
     }
 
@@ -535,12 +535,12 @@ public abstract class ZoneType extends ListenersContainer {
     }
 
     public void visualizeZone(int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         zone.visualizeZone(z);
     }
 
     public void oustAllPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // A teleport takes the player out of this zone, so the walk runs over a copy.
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayers(players);

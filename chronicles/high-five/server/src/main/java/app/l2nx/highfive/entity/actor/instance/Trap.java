@@ -97,33 +97,33 @@ public class Trap extends Npc {
     }
 
     public void setHasLifeTime(boolean hasLifeTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.hasLifeTime = hasLifeTime;
     }
 
     public boolean isTriggered() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return triggered;
     }
 
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public int getRemainingTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return remainingTime;
     }
 
     public void setRemainingTime(int remainingTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.remainingTime = remainingTime;
     }
 
     @Override
     public void broadcastPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.forEachVisibleObject(this, Player.class, player -> {
             if (triggered || canBeSeen(player)) {
                 player.sendPacket(packet);
@@ -132,7 +132,7 @@ public class Trap extends Npc {
     }
 
     public boolean canBeSeen(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((creature != null) && playersWhoDetectedMe.contains(creature.getObjectId())) {
             return true;
         }
@@ -171,7 +171,7 @@ public class Trap extends Npc {
     }
 
     public boolean checkTarget(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!target.isInsideRadius2D(this, 150)) {
             return false;
         }
@@ -212,7 +212,7 @@ public class Trap extends Npc {
 
     @Override
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner != null) {
             owner.setTrap(null);
             owner = null;
@@ -223,59 +223,59 @@ public class Trap extends Npc {
 
     @Override
     public Player asPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     @Override
     public Weapon getActiveWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public int getKarma() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner != null ? owner.getKarma() : 0;
     }
 
     public byte getPvpFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner != null ? owner.getPvpFlag() : 0;
     }
 
     @Override
     public Item getSecondaryWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getSecondaryWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Skill getSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skill.getSkill();
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !canBeSeen(attacker);
     }
 
     @Override
     public boolean isTrap() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
         inArena = isInsideZone(ZoneId.PVP) && !isInsideZone(ZoneId.SIEGE);
         playersWhoDetectedMe.clear();
@@ -283,7 +283,7 @@ public class Trap extends Npc {
 
     @Override
     public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (miss || (owner == null)) {
             return;
         }
@@ -308,14 +308,14 @@ public class Trap extends Npc {
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (triggered || canBeSeen(player)) {
             player.sendPacket(new TrapInfo(this, player));
         }
     }
 
     public void setDetected(Creature detector) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (inArena) {
             if (detector.isPlayable()) {
                 sendInfo(detector.asPlayer());
@@ -346,12 +346,12 @@ public class Trap extends Npc {
     }
 
     public void stopDecay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         DecayTaskManager.getInstance().cancel(this);
     }
 
     public void triggerTrap(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (trapTask != null) {
             trapTask.cancel(true);
             trapTask = null;
@@ -376,7 +376,7 @@ public class Trap extends Npc {
     }
 
     public void unSummon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (trapTask != null) {
             trapTask.cancel(true);
             trapTask = null;
@@ -395,16 +395,16 @@ public class Trap extends Npc {
 
     @Override
     public void updateAbnormalEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public boolean hasLifeTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hasLifeTime;
     }
 
     public int getLifeTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lifeTime;
     }
 }

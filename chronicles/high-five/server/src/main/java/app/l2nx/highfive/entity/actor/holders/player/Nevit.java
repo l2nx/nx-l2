@@ -98,7 +98,7 @@ public class Nevit {
     }
 
     public void addPoints(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getEffectTime() > 0) {
             setAdventPoints(0);
         } else {
@@ -134,7 +134,7 @@ public class Nevit {
     }
 
     public void startAdventTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((adventTask == null) && (getAdventTime() < PlayerConfig.NEVIT_ADVENT_TIME)) {
             adventTask = WorldPartition.loop().schedule(this::onAdventTick, 30000, TimeUnit.MILLISECONDS);
             player.sendPacket(new ExNevitAdventTimeChange(getAdventTime(), false));
@@ -157,7 +157,7 @@ public class Nevit {
     }
 
     public void stopAdventTask(boolean sendPacket) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (adventTask != null) {
             adventTask.cancel(true);
             adventTask = null;
@@ -169,7 +169,7 @@ public class Nevit {
     }
 
     public void startNevitEffect(int timeValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int time = timeValue;
         if (getEffectTime() > 0) {
             stopNevitEffectTask(false);
@@ -205,7 +205,7 @@ public class Nevit {
     }
 
     public void stopNevitEffectTask(boolean saveTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nevitEffectTask != null) {
             if (saveTime) {
                 final int time = getEffectTime();
@@ -222,7 +222,7 @@ public class Nevit {
     }
 
     public int getObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player.getObjectId();
     }
 
@@ -235,7 +235,7 @@ public class Nevit {
     }
 
     public boolean isAdventBlessingActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((nevitEffectTask != null) && (nevitEffectTask.getDelay(TimeUnit.MILLISECONDS) > 0));
     }
 
@@ -244,22 +244,22 @@ public class Nevit {
     }
 
     public void setAdventPoints(int points) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.getVariables().set("hunting_points", points);
     }
 
     public void setAdventTime(int time) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.getVariables().set("hunting_time", time);
     }
 
     public int getAdventPoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.NEVIT_ENABLED ? player.getVariables().getInt("hunting_points", 0) : 0;
     }
 
     public int getAdventTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.NEVIT_ENABLED ? player.getVariables().getInt("hunting_time", 0) : 0;
     }
 }

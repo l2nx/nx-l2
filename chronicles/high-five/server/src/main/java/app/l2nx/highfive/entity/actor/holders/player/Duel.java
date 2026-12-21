@@ -124,32 +124,32 @@ public class Duel {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public Player getPlayerA() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerA;
     }
 
     public Player getPlayerB() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerB;
     }
 
     public boolean isPartyDuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partyDuel;
     }
 
     public void setFinished(boolean finished) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.finished = finished;
     }
 
     public int getDueldInstanceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dueldInstanceId;
     }
 
@@ -185,12 +185,12 @@ public class Duel {
         }
 
         public Player getPlayer() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return player;
         }
 
         public void restoreCondition() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if (player == null) {
                 return;
             }
@@ -215,7 +215,7 @@ public class Duel {
         }
 
         public void registerDebuff(Skill debuff) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if (debuffs == null) {
                 debuffs = new ObjectLinkedOpenHashSet<>();
             }
@@ -224,7 +224,7 @@ public class Duel {
         }
 
         public void teleportBack() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if (paDuel) {
                 player.teleToLocation(x, y, z);
             }
@@ -388,7 +388,7 @@ public class Duel {
     }
 
     public boolean isDuelistInPvp(boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (partyDuel) {
             // Party duels take place in arenas - should be no other players there.
             return false;
@@ -406,7 +406,7 @@ public class Duel {
     }
 
     public void startDuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((playerA == null) || (playerB == null) || playerA.isInDuel() || playerB.isInDuel()) {
             playerConditions.clear();
             DuelManager.getInstance().removeDuel(this);
@@ -472,7 +472,7 @@ public class Duel {
     }
 
     public void savePlayerConditions() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (partyDuel) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerA.getParty().collectMembers(members);
@@ -494,7 +494,7 @@ public class Duel {
     }
 
     public void restorePlayerConditions(boolean abnormalDuelEnd) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (partyDuel) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerA.getParty().collectMembers(members);
@@ -534,17 +534,17 @@ public class Duel {
     }
 
     public int getRemainingTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) (duelEndTime - ClockBridge.gameMillis());
     }
 
     public boolean getFinished() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return finished;
     }
 
     public void teleportPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!partyDuel) {
             return;
         }
@@ -590,7 +590,7 @@ public class Duel {
     }
 
     public void broadcastToTeam1(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (playerA == null) {
             return;
         }
@@ -608,7 +608,7 @@ public class Duel {
     }
 
     public void broadcastToTeam2(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (playerB == null) {
             return;
         }
@@ -626,7 +626,7 @@ public class Duel {
     }
 
     public Player getWinner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!finished || (playerA == null) || (playerB == null)) {
             return null;
         }
@@ -643,7 +643,7 @@ public class Duel {
     }
 
     public Player getLooser() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!finished || (playerA == null) || (playerB == null)) {
             return null;
         }
@@ -658,7 +658,7 @@ public class Duel {
     }
 
     public void playKneelAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player looser = getLooser();
         if (looser == null) {
             return;
@@ -677,7 +677,7 @@ public class Duel {
     }
 
     public int countdown() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         countdown--;
 
         if (countdown > 3) {
@@ -699,7 +699,7 @@ public class Duel {
     }
 
     public void endDuel(DuelResult result) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((playerA == null) || (playerB == null)) {
             playerConditions.clear();
             DuelManager.getInstance().removeDuel(this);
@@ -765,7 +765,7 @@ public class Duel {
     }
 
     public DuelResult checkEndDuelCondition() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((playerA == null) || (playerB == null) || !playerA.isOnline() || !playerB.isOnline()) {
             return DuelResult.CANCELED;
         }
@@ -810,7 +810,7 @@ public class Duel {
     }
 
     public void doSurrender(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (surrenderRequest != 0) {
             return;
         }
@@ -862,7 +862,7 @@ public class Duel {
     }
 
     public void onPlayerDefeat(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.setDuelState(DUELSTATE_DEAD);
 
         if (partyDuel) {
@@ -900,7 +900,7 @@ public class Duel {
     }
 
     public void onRemoveFromParty(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!partyDuel) {
             return;
         }
@@ -926,7 +926,7 @@ public class Duel {
     }
 
     public void onBuff(Player player, Skill debuff) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PlayerCondition cond = playerConditions.get(player.getObjectId());
         if (cond != null) {
             cond.registerDebuff(debuff);

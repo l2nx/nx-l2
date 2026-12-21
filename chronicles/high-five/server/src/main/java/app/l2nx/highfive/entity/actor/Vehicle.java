@@ -77,42 +77,42 @@ public abstract class Vehicle extends Creature {
     }
 
     public int getDockId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dockId;
     }
 
     public Collection<Player> getPassengers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(passengers));
     }
 
     public void setOustLoc(Location oustLoc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.oustLoc = oustLoc;
     }
 
     public boolean isBoat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isAirShip() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean canBeControlled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return engine == null;
     }
 
     public void registerEngine(Runnable r) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         engine = r;
     }
 
     public void runEngine(int delay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (engine != null) {
             final Runnable scheduled = engine;
             // A run fires only while its engine is still set, so stopEngine silences every pending run.
@@ -129,12 +129,12 @@ public abstract class Vehicle extends Creature {
     }
 
     public void stopEngine() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         engine = null;
     }
 
     public void executePath(VehiclePathPoint[] path) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         runState = 0;
         currentPath = path;
         if ((currentPath != null) && (currentPath.length > 0)) {
@@ -156,7 +156,7 @@ public abstract class Vehicle extends Creature {
 
     @Override
     public boolean moveToNextRoutePoint() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         move = null;
         if (currentPath != null) {
             runState++;
@@ -241,33 +241,33 @@ public abstract class Vehicle extends Creature {
 
     @Override
     public VehicleStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (VehicleStat) uncheckedStat();
     }
 
     @Override
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStat(new VehicleStat(this, statAccess()));
     }
 
     public boolean isInDock() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dockId > 0;
     }
 
     public void setInDock(int d) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         dockId = d;
     }
 
     public Location getOustLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return oustLoc != null ? oustLoc : MapRegionData.getInstance().getTeleToLocation(this, TeleportWhereType.TOWN);
     }
 
     public void oustPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> ousted = ScratchBuffers.snapshot(passengers)) {
             for (Player player : ousted) {
                 oustPlayer(player);
@@ -278,14 +278,14 @@ public abstract class Vehicle extends Creature {
     }
 
     public void oustPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.setVehicle(null);
         player.setInVehiclePosition(null);
         removePassenger(player);
     }
 
     public boolean addPassenger(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null)
                 || passengers.contains(player)
                 || ((player.getVehicle() != null) && (player.getVehicle() != this))) {
@@ -297,17 +297,17 @@ public abstract class Vehicle extends Creature {
     }
 
     public void removePassenger(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         passengers.remove(player);
     }
 
     public boolean isEmpty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return passengers.isEmpty();
     }
 
     public void broadcastToPassengers(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.snapshot(passengers)) {
             for (Player player : receivers) {
                 if (player != null) {
@@ -318,7 +318,7 @@ public abstract class Vehicle extends Creature {
     }
 
     public void payForRide(int itemId, int count, int oustX, int oustY, int oustZ) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.forEachVisibleObjectInRange(this, Player.class, 1000, player -> {
             if (player.isInBoat() && (player.getBoat() == this)) {
                 if (itemId > 0) {
@@ -343,7 +343,7 @@ public abstract class Vehicle extends Creature {
 
     @Override
     public boolean updatePosition() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean result = super.updatePosition();
         try (ScratchBuffers.Snapshot<Player> aboard = ScratchBuffers.snapshot(passengers)) {
             for (Player player : aboard) {
@@ -359,7 +359,7 @@ public abstract class Vehicle extends Creature {
 
     @Override
     public void teleToLocation(ILocational loc, boolean allowRandomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isMoving()) {
             stopMove(null);
         }
@@ -389,7 +389,7 @@ public abstract class Vehicle extends Creature {
 
     @Override
     public void stopMove(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         move = null;
         if (loc != null) {
             setXYZ(loc);
@@ -400,7 +400,7 @@ public abstract class Vehicle extends Creature {
 
     @Override
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopEngine();
 
         try {
@@ -432,53 +432,53 @@ public abstract class Vehicle extends Creature {
 
     @Override
     public void updateAbnormalEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public Item getActiveWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getActiveWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Item getSecondaryWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getSecondaryWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public void detachAI() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public boolean isVehicle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 }

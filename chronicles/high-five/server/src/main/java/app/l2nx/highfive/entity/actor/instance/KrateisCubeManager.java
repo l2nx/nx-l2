@@ -42,7 +42,7 @@ public class KrateisCubeManager extends Folk {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (command.startsWith("Register")) {
             if ((player.getInventoryLimit() * 0.8) <= player.getInventory().getSize()) {
                 player.sendPacket(
@@ -127,7 +127,7 @@ public class KrateisCubeManager extends Folk {
 
     @Override
     public String getHtmlPath(int npcId, int val) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
 
         if (val == 0) {

@@ -44,27 +44,27 @@ public class ClanPrivileges {
     }
 
     public int getMask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mask;
     }
 
     public void setMask(int mask) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.mask = mask;
     }
 
     public void disableAll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         mask = 0;
     }
 
     public void enableAll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         mask = COMPLETE_MASK;
     }
 
     public static int getCompleteMask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return COMPLETE_MASK;
     }
 
@@ -78,7 +78,7 @@ public class ClanPrivileges {
     }
 
     public void setPrivileges(ClanAccess... privileges) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         mask = 0;
         for (ClanAccess access : privileges) {
             mask |= 1 << access.ordinal();
@@ -86,13 +86,13 @@ public class ClanPrivileges {
     }
 
     public void setMinimumPrivileges(ClanAccess minimum, ClanAccess... privileges) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         mask = 0;
         addMinimumPrivileges(minimum, privileges);
     }
 
     public void addMinimumPrivileges(ClanAccess minimum, ClanAccess... privileges) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         mask |= 1 << minimum.ordinal();
         for (ClanAccess access : privileges) {
             mask |= 1 << access.ordinal();
@@ -100,7 +100,7 @@ public class ClanPrivileges {
     }
 
     public void removeMinimumPrivileges(ClanAccess minimum, ClanAccess... privileges) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         mask &= ~(1 << minimum.ordinal());
         for (ClanAccess access : privileges) {
             mask &= ~(1 << access.ordinal());
@@ -108,7 +108,7 @@ public class ClanPrivileges {
     }
 
     public boolean hasMinimumPrivileges(ClanAccess minimum, ClanAccess... privileges) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((mask & (1 << minimum.ordinal())) == 0) {
             return false;
         }
@@ -124,7 +124,7 @@ public class ClanPrivileges {
 
     @Override
     public ClanPrivileges clone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return new ClanPrivileges(mask);
     }
 }

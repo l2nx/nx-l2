@@ -42,7 +42,7 @@ public class CreatureSeeTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Creature> toUpdate = ScratchBuffers.snapshot(creatures)) {
             for (Creature creature : toUpdate) {
                 if (creatures.contains(creature)) {
@@ -53,17 +53,17 @@ public class CreatureSeeTaskManager implements Runnable {
     }
 
     public void add(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         creatures.add(creature);
     }
 
     public void remove(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         creatures.remove(creature);
     }
 
     public static CreatureSeeTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

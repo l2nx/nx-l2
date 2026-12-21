@@ -44,32 +44,32 @@ public class UCBestTeam {
     }
 
     public int getArenaId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return arenaId;
     }
 
     public int getLeaderId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return leaderId;
     }
 
     public String getLeaderName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return leaderName;
     }
 
     public int getWins() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return wins;
     }
 
     public void setWins(int wins) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.wins = wins;
     }
 
     public void setLeader(int leaderId, String leaderName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.leaderId = leaderId;
         this.leaderName = leaderName;
     }

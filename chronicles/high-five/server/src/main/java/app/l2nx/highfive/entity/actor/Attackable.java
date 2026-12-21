@@ -155,35 +155,35 @@ public class Attackable extends Npc {
 
     @Override
     public boolean isRaid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return raid;
     }
 
     @Override
     public boolean isRaidMinion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return raidMinion;
     }
 
     @Override
     public boolean isChampion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return champion;
     }
 
     /** A read-only copy of the aggro list; its entries are the live {@link AggroInfo} objects. */
     public Map<Creature, AggroInfo> getAggroList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Object2ObjectMaps.unmodifiable(new Object2ObjectLinkedOpenHashMap<>(aggroList));
     }
 
     public AggroInfo getAggroInfo(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return aggroList.get(attacker);
     }
 
     public boolean isAggroListEmpty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return aggroList.isEmpty();
     }
 
@@ -192,7 +192,7 @@ public class Attackable extends Npc {
      * the damage it took itself.
      */
     public void addAggroFrom(Attackable source) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (source == this) {
             return;
         }
@@ -203,119 +203,119 @@ public class Attackable extends Npc {
     }
 
     public void setCanReturnToSpawnPoint(boolean canReturnToSpawnPoint) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.canReturnToSpawnPoint = canReturnToSpawnPoint;
     }
 
     public void setSeeThroughSilentMove(boolean seeThroughSilentMove) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.seeThroughSilentMove = seeThroughSilentMove;
     }
 
     public boolean isSeeded() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return seeded;
     }
 
     public Seed getSeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return seed;
     }
 
     public int getSeederId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return seederId;
     }
 
     public int getSpoilerObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spoilerObjectId;
     }
 
     public void setSpoilerObjectId(int spoilerObjectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.spoilerObjectId = spoilerObjectId;
     }
 
     public boolean isOverhit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return overhit;
     }
 
     public double getOverhitDamage() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return overhitDamage;
     }
 
     public Creature getOverhitAttacker() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return overhitAttacker;
     }
 
     public CommandChannel getFirstCommandChannelAttacked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return firstCommandChannelAttacked;
     }
 
     public void setFirstCommandChannelAttacked(CommandChannel firstCommandChannelAttacked) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.firstCommandChannelAttacked = firstCommandChannelAttacked;
     }
 
     public CommandChannelTimer getCommandChannelTimer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return commandChannelTimer;
     }
 
     public void setCommandChannelTimer(CommandChannelTimer commandChannelTimer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.commandChannelTimer = commandChannelTimer;
     }
 
     public long getCommandChannelLastAttack() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return commandChannelLastAttack;
     }
 
     public void setCommandChannelLastAttack(long commandChannelLastAttack) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.commandChannelLastAttack = commandChannelLastAttack;
     }
 
     public boolean isAbsorbed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return absorbed;
     }
 
     public AbsorberInfo getAbsorberInfo(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return absorbersList.get(objectId);
     }
 
     public long getSpawnTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnTime;
     }
 
     public int getOnKillDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return onKillDelay;
     }
 
     public void setOnKillDelay(int onKillDelay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.onKillDelay = onKillDelay;
     }
 
     @Override
     public AttackableStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (AttackableStatus) uncheckedStatus();
     }
 
     @Override
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStatus(new AttackableStatus(this));
     }
 
@@ -325,17 +325,17 @@ public class Attackable extends Npc {
     }
 
     public boolean canReturnToSpawnPoint() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return canReturnToSpawnPoint;
     }
 
     public boolean canSeeThroughSilentMove() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return seeThroughSilentMove;
     }
 
     public void useMagic(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((skill == null) || isAlikeDead() || skill.isPassive() || isCastingNow() || isSkillDisabled(skill)) {
             return;
         }
@@ -363,13 +363,13 @@ public class Attackable extends Npc {
 
     @Override
     public void reduceCurrentHp(double damage, Creature attacker, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         reduceCurrentHp(damage, attacker, true, false, skill);
     }
 
     @Override
     public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (raid
                 && !isMinion()
                 && (attacker != null)
@@ -411,18 +411,18 @@ public class Attackable extends Npc {
     }
 
     public void setMustRewardExpSp(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         mustGiveExpSp = value;
     }
 
     public boolean getMustRewardExpSP() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mustGiveExpSp && !isFakePlayer();
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -501,7 +501,7 @@ public class Attackable extends Npc {
                 .champion(champion)
                 .useVitalityRate(useVitalityRate())
                 .build();
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         WorldPartition.loop().defer(() -> distributeRewards(death));
     }
 
@@ -754,7 +754,7 @@ public class Attackable extends Npc {
 
     @Override
     public void addAttackerToAttackByList(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((creature == null) || (creature == this)) {
             return;
         }
@@ -763,7 +763,7 @@ public class Attackable extends Npc {
     }
 
     public Creature getMainDamageDealer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (aggroList.isEmpty()) {
             return null;
         }
@@ -783,7 +783,7 @@ public class Attackable extends Npc {
     }
 
     public void addDamage(Creature attacker, int damage, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker == null) {
             return;
         }
@@ -823,7 +823,7 @@ public class Attackable extends Npc {
 
     /** Hate multiplier from the AI parameters SetHateGroup, SetHateOccupation and SetHateRace. */
     public double getHateRatio(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!attacker.isPlayer()) {
             return 1;
         }
@@ -852,7 +852,7 @@ public class Attackable extends Npc {
     }
 
     public void addDamageHate(Creature attacker, long damage, long aggroValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((attacker == null) || (attacker == this)) {
             return;
         }
@@ -901,7 +901,7 @@ public class Attackable extends Npc {
     }
 
     public void reduceHate(Creature target, long amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((getAI() instanceof SiegeGuardAI) || (getAI() instanceof FortSiegeGuardAI)) {
             // TODO: this just prevents error until siege guards are handled properly
             stopHating(target);
@@ -949,7 +949,7 @@ public class Attackable extends Npc {
     }
 
     public void stopHating(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (target == null) {
             return;
         }
@@ -961,7 +961,7 @@ public class Attackable extends Npc {
     }
 
     public Creature getMostHated() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (aggroList.isEmpty() || isAlikeDead()) {
             return null;
         }
@@ -984,7 +984,7 @@ public class Attackable extends Npc {
     }
 
     public List<Creature> get2MostHated() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (aggroList.isEmpty() || isAlikeDead()) {
             return null;
         }
@@ -1021,7 +1021,7 @@ public class Attackable extends Npc {
      * @return a read-only list of the attackers, {@code null} when the aggro list is empty or this attackable is dead
      */
     public List<Creature> getHateList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (aggroList.isEmpty() || isAlikeDead()) {
             return null;
         }
@@ -1042,7 +1042,7 @@ public class Attackable extends Npc {
 
     /** Walks a copy of the aggro list, so the filter may call out and change it. */
     public void collectAttackers(Predicate<? super Creature> filter, List<? super Creature> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<AggroInfo> entries = ScratchBuffers.snapshot(aggroList.values())) {
             for (AggroInfo info : entries) {
                 if (filter.test(info.getAttacker())) {
@@ -1057,7 +1057,7 @@ public class Attackable extends Npc {
      * the first in aggro list order on a tie, {@code null} when the filter accepts none.
      */
     public Creature getMostHatedAttacker(Predicate<? super Creature> filter) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<AggroInfo> entries = ScratchBuffers.snapshot(aggroList.values())) {
             long maxHate = Long.MIN_VALUE;
             Creature mostHated = null;
@@ -1076,7 +1076,7 @@ public class Attackable extends Npc {
      * Negative {@code hate} lowers it.
      */
     public void addHateToAttackers(long hate) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Creature> attackers = ScratchBuffers.snapshot(aggroList.keySet())) {
             for (Creature attacker : attackers) {
                 addDamageHate(attacker, 0, hate);
@@ -1085,7 +1085,7 @@ public class Attackable extends Npc {
     }
 
     public long getHating(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (aggroList.isEmpty() || (target == null)) {
             return 0;
         }
@@ -1117,12 +1117,12 @@ public class Attackable extends Npc {
     }
 
     public void doItemDrop(Creature mainDamageDealer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doItemDrop(getTemplate(), mainDamageDealer);
     }
 
     public void doItemDrop(NpcTemplate npcTemplate, Creature mainDamageDealer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (mainDamageDealer == null) {
             return;
         }
@@ -1199,17 +1199,17 @@ public class Attackable extends Npc {
     }
 
     public Item getActiveWeapon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public boolean isInAggroList(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (creature != null) && aggroList.containsKey(creature);
     }
 
     public void clearAggroList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         aggroList.clear();
 
         overhit = false;
@@ -1219,12 +1219,12 @@ public class Attackable extends Npc {
 
     @Override
     public boolean isSweepActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sweepItems != null;
     }
 
     public List<ItemTemplate> getSpoilLootItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<ItemTemplate> lootItems = new ArrayList<>();
         if (sweepItems != null) {
             for (ItemHolder item : sweepItems) {
@@ -1236,21 +1236,21 @@ public class Attackable extends Npc {
     }
 
     public Collection<ItemHolder> takeSweep() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Collection<ItemHolder> items = sweepItems;
         sweepItems = null;
         return items;
     }
 
     public ItemHolder takeHarvest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemHolder item = harvestItem;
         harvestItem = null;
         return item;
     }
 
     public boolean isOldCorpse(Player attacker, int remainingTime, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isDead() || (DecayTaskManager.getInstance().getRemainingTime(this) >= remainingTime)) {
             return false;
         }
@@ -1263,7 +1263,7 @@ public class Attackable extends Npc {
     }
 
     public boolean checkSpoilOwner(Player sweeper, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((sweeper.getObjectId() == spoilerObjectId) || sweeper.isInLooterParty(spoilerObjectId)) {
             return true;
         }
@@ -1276,12 +1276,12 @@ public class Attackable extends Npc {
     }
 
     public void overhitEnabled(boolean status) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         overhit = status;
     }
 
     public void setOverhitValues(Creature attacker, double damage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Damage beyond the HP left: 10 HP left and 50 dealt is an over-hit of 40.
         final double overhitDmg = -(getCurrentHp() - damage);
         if (overhitDmg < 0) {
@@ -1298,12 +1298,12 @@ public class Attackable extends Npc {
     }
 
     public void absorbSoul() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         absorbed = true;
     }
 
     public void addAbsorber(Player attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AbsorberInfo ai = absorbersList.get(attacker.getObjectId());
 
         if (ai == null) {
@@ -1316,7 +1316,7 @@ public class Attackable extends Npc {
     }
 
     public void resetAbsorbList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         absorbed = false;
         absorbersList.clear();
     }
@@ -1386,13 +1386,13 @@ public class Attackable extends Npc {
 
     @Override
     public boolean canBeAttacked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnTime = ClockBridge.gameMillis();
 
         super.onSpawn();
@@ -1438,13 +1438,13 @@ public class Attackable extends Npc {
     }
 
     public boolean isSpoiled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spoilerObjectId != 0;
     }
 
     /** Needs the seed parameters set first, see {@link #setSeeded(Seed, Player)}. */
     public void setSeeded(Player seeder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((seed == null) || (seederId != seeder.getObjectId())) {
             return;
         }
@@ -1497,7 +1497,7 @@ public class Attackable extends Npc {
     }
 
     public void setSeeded(Seed seed, Player seeder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (seeded) {
             return;
         }
@@ -1509,14 +1509,14 @@ public class Attackable extends Npc {
     // Here because Monster and FriendlyMob both extend this class.
     @Override
     public boolean hasRandomAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((GeneralConfig.MAX_MONSTER_ANIMATION > 0)
                 && isRandomAnimationEnabled()
                 && !(this instanceof GrandBoss));
     }
 
     public void returnHome() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         clearAggroList();
 
         if (hasAI() && (getSpawn() != null)) {
@@ -1528,7 +1528,7 @@ public class Attackable extends Npc {
      * Return vitality points decrease (if positive) or increase (if negative) based on damage. Maximum for damage = maxHp.
      */
     public float getVitalityPoints(int level, long damage, int maxHp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (damage <= 0) {
             return 0;
         }
@@ -1545,34 +1545,34 @@ public class Attackable extends Npc {
     }
 
     public boolean useVitalityRate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !champion || ChampionMonstersConfig.CHAMPION_ENABLE_VITALITY;
     }
 
     public void setIsRaid(boolean isRaid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         raid = isRaid;
     }
 
     public void setIsRaidMinion(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         raid = value;
         raidMinion = value;
     }
 
     @Override
     public boolean isMinion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getLeader() != null;
     }
 
     public Attackable getLeader() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public void setChampion(boolean champ) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         champion = champ;
         if (ChampionMonstersConfig.SHOW_CHAMPION_AURA) {
             setTeam(champ ? Team.RED : Team.NONE);
@@ -1581,13 +1581,13 @@ public class Attackable extends Npc {
 
     @Override
     public boolean isAttackable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Attackable asAttackable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 }

@@ -42,13 +42,13 @@ public abstract class AbstractVariables extends Variables {
 
     /** Without {@code markAsChanged} the value is not written by the next save: for values just restored. */
     public void set(String name, String value, boolean markAsChanged) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         changed |= markAsChanged;
         super.put(name, value);
     }
 
     public boolean saveNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!changed) {
             return false;
         }
@@ -71,7 +71,7 @@ public abstract class AbstractVariables extends Variables {
     protected abstract String variablesKey();
 
     public boolean hasChanges() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return changed;
     }
 

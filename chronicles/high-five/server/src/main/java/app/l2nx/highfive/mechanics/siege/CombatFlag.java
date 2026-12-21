@@ -55,24 +55,24 @@ public class CombatFlag {
     }
 
     public int getPlayerObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerObjectId;
     }
 
     public Item getCombatFlagInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return combatFlagInstance;
     }
 
     public void spawnMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Init the dropped ItemInstance and add it in the world as a visible object at the position where mob was last.
         combatFlagInstance = ItemManager.createItem(ItemProcessType.QUEST, itemId, 1, null, null);
         combatFlagInstance.dropMe(null, location.getX(), location.getY(), location.getZ());
     }
 
     public void unSpawnMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             dropIt();
         }
@@ -83,7 +83,7 @@ public class CombatFlag {
     }
 
     public boolean activate(Player player, Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.isMounted()) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
             return false;
@@ -113,7 +113,7 @@ public class CombatFlag {
     }
 
     public void dropIt() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Reset player stats
         player.setCombatFlagEquipped(false);
         final BodyPart bodyPart = BodyPart.fromItem(item);

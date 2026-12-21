@@ -40,13 +40,13 @@ public class FlyTerrainObject extends Npc {
 
     @Override
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
     }
 
     @Override
     public void onActionShift(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.isGM()) {
             super.onActionShift(player);
         } else {

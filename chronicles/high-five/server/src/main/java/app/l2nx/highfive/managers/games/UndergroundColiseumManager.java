@@ -87,7 +87,7 @@ public class UndergroundColiseumManager implements IXmlReader {
 
     @Override
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         periodStartTime = GlobalVariablesManager.getInstance().getLong("UC_START_TIME", 0);
         periodEndTime = GlobalVariablesManager.getInstance().getLong("UC_STOP_TIME", 0);
 
@@ -116,7 +116,7 @@ public class UndergroundColiseumManager implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         NamedNodeMap map;
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
             if ("list".equalsIgnoreCase(n.getNodeName())) {
@@ -238,12 +238,12 @@ public class UndergroundColiseumManager implements IXmlReader {
     }
 
     public UCBestTeam getBestTeam(int arenaId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bestTeams.get(arenaId);
     }
 
     public void updateBestTeam(int arenaId, Player leader, int wins) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         UCBestTeam team = getBestTeam(arenaId);
         if (team == null) {
             team = new UCBestTeam(arenaId, leader.getObjectId(), leader.getName(), wins);
@@ -268,17 +268,17 @@ public class UndergroundColiseumManager implements IXmlReader {
     }
 
     public boolean isStarted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return started;
     }
 
     public UCArena getArena(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return arenas.get(id);
     }
 
     public void setStarted(boolean started) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.started = started;
         for (UCArena arena : getAllArenas()) {
             arena.switchStatus(started);
@@ -294,7 +294,7 @@ public class UndergroundColiseumManager implements IXmlReader {
     }
 
     public Collection<UCArena> getAllArenas() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return arenas.values();
     }
 
@@ -332,7 +332,7 @@ public class UndergroundColiseumManager implements IXmlReader {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static UndergroundColiseumManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final UndergroundColiseumManager current = instance;
         if (current == null) {
             throw new IllegalStateException("UndergroundColiseumManager is used before the Spring context created it.");

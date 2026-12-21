@@ -109,12 +109,12 @@ public class Spawn extends Location {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getId();
     }
 
     public void decreaseCount(Npc oldNpc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (currentCount <= 0) {
             return;
         }
@@ -142,7 +142,7 @@ public class Spawn extends Location {
     }
 
     public int init() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         while (currentCount < amount) {
             final int previousCount = currentCount;
             if ((doSpawn() == null) && (currentCount == previousCount)) {
@@ -157,22 +157,22 @@ public class Spawn extends Location {
     }
 
     public void stopRespawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         respawnEnabled = false;
     }
 
     public void startRespawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         respawnEnabled = true;
     }
 
     public Npc doSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respawnEnabled ? doSpawn(false) : null;
     }
 
     public Npc doSpawn(boolean isSummonSpawn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             if (template.isType("Pet") || template.isType("Decoy") || template.isType("Trap")) {
                 currentCount++;
@@ -329,12 +329,12 @@ public class Spawn extends Location {
     }
 
     public static void addSpawnListener(SevenSignsFestival listener) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         SPAWN_LISTENERS.add(listener);
     }
 
     public static void removeSpawnListener(SevenSignsFestival listener) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         SPAWN_LISTENERS.remove(listener);
     }
 
@@ -352,7 +352,7 @@ public class Spawn extends Location {
 
     /** Both arguments are seconds; the stored bounds are milliseconds. */
     public void setRespawnDelay(int delay, int randomInterval) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (delay != 0) {
             if (delay < 0) {
                 log.warn("respawn delay is negative for spawn:{}", this);
@@ -370,33 +370,33 @@ public class Spawn extends Location {
     }
 
     public void setRespawnDelay(int delay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setRespawnDelay(delay, 0);
     }
 
     public int getRespawnDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (respawnMinDelay + respawnMaxDelay) / 2;
     }
 
     public boolean hasRespawnRandom() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respawnMinDelay != respawnMaxDelay;
     }
 
     public boolean isTerritoryBased() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (spawnTerritory != null) && (getX() == 0) && (getY() == 0);
     }
 
     public Npc getLastSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnedNpcs.isEmpty() ? null : spawnedNpcs.get(spawnedNpcs.size() - 1);
     }
 
     /** Runs a respawn {@link #decreaseCount(Npc)} scheduled, which frees its slot whether or not the NPC comes back. */
     public void respawnNpc(Npc oldNpc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         scheduledCount--;
         if (respawnEnabled) {
             initializeNpc(oldNpc);
@@ -404,191 +404,191 @@ public class Spawn extends Location {
     }
 
     public boolean getRandomWalking() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return randomWalking;
     }
 
     public void setSpawnTemplateId(int npcSpawnTemplateId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.npcSpawnTemplateId = npcSpawnTemplateId;
     }
 
     public int getNpcSpawnTemplateId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return npcSpawnTemplateId;
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public void setName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.name = name;
     }
 
     public NpcTemplate getTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template;
     }
 
     public int getAmount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return amount;
     }
 
     public void setAmount(int amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.amount = amount;
     }
 
     public int getLocationId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return locationId;
     }
 
     public void setLocationId(int locationId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.locationId = locationId;
     }
 
     public NpcSpawnTerritory getSpawnTerritory() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnTerritory;
     }
 
     public void setSpawnTerritory(NpcSpawnTerritory spawnTerritory) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.spawnTerritory = spawnTerritory;
     }
 
     public int getRespawnMinDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respawnMinDelay;
     }
 
     public void setRespawnMinDelay(int respawnMinDelay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.respawnMinDelay = respawnMinDelay;
     }
 
     public int getRespawnMaxDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respawnMaxDelay;
     }
 
     public void setRespawnMaxDelay(int respawnMaxDelay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.respawnMaxDelay = respawnMaxDelay;
     }
 
     public int getChaseRange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return chaseRange;
     }
 
     public void setChaseRange(int chaseRange) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.chaseRange = chaseRange;
     }
 
     public boolean isRespawnEnabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respawnEnabled;
     }
 
     public List<Npc> getSpawnedNpcs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnedNpcs.isEmpty()
                 ? ObjectLists.emptyList()
                 : ObjectLists.unmodifiable(new ObjectArrayList<>(spawnedNpcs));
     }
 
     public void setRandomWalking(boolean randomWalking) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.randomWalking = randomWalking;
     }
 
     /** A copy; {@code null} until the first spawn. */
     public Location getSpawnLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnLocation == null ? null : spawnLocation.clone();
     }
 
     public SpawnGroup getGroup() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return group;
     }
 
     public void setGroup(SpawnGroup group) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.group = group;
     }
 
     @Override
     public int getX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getX();
     }
 
     @Override
     public int getY() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getY();
     }
 
     @Override
     public int getZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getZ();
     }
 
     @Override
     public int getHeading() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getHeading();
     }
 
     @Override
     public int getInstanceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getInstanceId();
     }
 
     @Override
     public IPositionable getLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getLocation();
     }
 
     @Override
     public Location clone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.clone();
     }
 
     @Override
     public void setXYZ(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setXYZ(x, y, z);
     }
 
     @Override
     public void setXYZ(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setXYZ(loc);
     }
 
     /** {@code -1} gives every spawned NPC a random heading; {@link #getHeading()} then answers 0. */
     @Override
     public void setHeading(int heading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         heading(heading);
     }
 
     public boolean isRandomHeading() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return randomHeading;
     }
 
@@ -599,13 +599,13 @@ public class Spawn extends Location {
 
     @Override
     public void setInstanceId(int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setInstanceId(instanceId);
     }
 
     @Override
     public void setLocation(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setLocation(loc);
         randomHeading = false;
     }

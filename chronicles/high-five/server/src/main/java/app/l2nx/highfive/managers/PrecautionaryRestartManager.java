@@ -169,17 +169,17 @@ public class PrecautionaryRestartManager {
     }
 
     public void restartEnabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         restarting = true;
     }
 
     public void restartAborted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         restarting = false;
     }
 
     public static PrecautionaryRestartManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

@@ -26,13 +26,13 @@ public class PetitionFeedbackManager {
     }
 
     public void save(PetitionFeedback feedback) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         feedbackRepository.insert(feedback);
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static PetitionFeedbackManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PetitionFeedbackManager current = instance;
         if (current == null) {
             throw new IllegalStateException("PetitionFeedbackManager is used before the Spring context created it.");

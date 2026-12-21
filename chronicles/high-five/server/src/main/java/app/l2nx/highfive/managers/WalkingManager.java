@@ -87,7 +87,7 @@ public class WalkingManager implements IXmlReader {
 
     @Override
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         loadingTargetedNpcIds = new IntOpenHashSet();
         loadingRoutes = new HashMap<>();
         loadingRoutesToAttach = new Int2ObjectOpenHashMap<>();
@@ -121,7 +121,7 @@ public class WalkingManager implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Node d = document.getFirstChild().getFirstChild(); d != null; d = d.getNextSibling()) {
             if (d.getNodeName().equals("route")) {
                 final String routeName = parseString(d.getAttributes(), "name");
@@ -221,7 +221,7 @@ public class WalkingManager implements IXmlReader {
     }
 
     public boolean isOnWalk(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Monster monster = npc.isMonster()
                 ? npc.asMonster().getLeader() == null
                         ? npc.asMonster()
@@ -237,12 +237,12 @@ public class WalkingManager implements IXmlReader {
     }
 
     public WalkRoute getRoute(String route) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return routes.get(route);
     }
 
     public boolean isTargeted(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return targetedNpcIds.contains(npc.getId());
     }
 
@@ -251,13 +251,13 @@ public class WalkingManager implements IXmlReader {
     }
 
     public String getRouteName(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final WalkInfo walk = activeRoutes.get(npc.getObjectId());
         return walk == null ? null : walk.getRouteName();
     }
 
     public void startMoving(Npc npc, String routeName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (routes.containsKey(routeName) && (npc != null) && !npc.isDead()) {
             if (!activeRoutes.containsKey(npc.getObjectId())) {
                 if ((npc.getAI().getIntention() == Intention.ACTIVE)
@@ -343,12 +343,12 @@ public class WalkingManager implements IXmlReader {
     }
 
     public void cancelMoving(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         cancelTasks(npc.getObjectId(), activeRoutes.remove(npc.getObjectId()));
     }
 
     boolean hasScheduledTasks(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return startMoveTasks.containsKey(npc.getObjectId()) || arriveTasks.containsKey(npc.getObjectId());
     }
 
@@ -367,7 +367,7 @@ public class WalkingManager implements IXmlReader {
     }
 
     public void resumeMoving(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final WalkInfo walk = activeRoutes.get(npc.getObjectId());
         if (walk != null) {
             walk.setSuspended(false);
@@ -378,7 +378,7 @@ public class WalkingManager implements IXmlReader {
 
     /** A suspended walk restarts only through {@link #resumeMoving}. */
     public void stopMoving(Npc npc, boolean suspend, boolean stoppedByAttack) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Monster monster = npc.isMonster()
                 ? npc.asMonster().getLeader() == null
                         ? npc.asMonster()
@@ -403,7 +403,7 @@ public class WalkingManager implements IXmlReader {
     }
 
     public void onArrived(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!activeRoutes.containsKey(npc.getObjectId())) {
             return;
         }
@@ -450,12 +450,12 @@ public class WalkingManager implements IXmlReader {
     }
 
     public void onDeath(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         cancelMoving(npc);
     }
 
     public void onSpawn(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (routesToAttach.containsKey(npc.getId())) {
             final String routeName = routesToAttach.get(npc.getId()).getRouteName(npc);
             if (!routeName.isEmpty()) {
@@ -465,7 +465,7 @@ public class WalkingManager implements IXmlReader {
     }
 
     public static WalkingManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

@@ -42,7 +42,7 @@ public class FriendlyMob extends Attackable {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker.isPlayer()) {
             return attacker.asPlayer().getKarma() > 0;
         }
@@ -52,7 +52,7 @@ public class FriendlyMob extends Attackable {
 
     @Override
     public boolean isAggressive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 }

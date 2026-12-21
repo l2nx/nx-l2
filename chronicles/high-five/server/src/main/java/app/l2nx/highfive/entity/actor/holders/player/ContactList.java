@@ -58,13 +58,13 @@ public class ContactList {
     }
 
     public List<String> getAllContacts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(contacts.values());
     }
 
     /** @param stored the names of the contacts by character id */
     public void restore(Map<UUID, String> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         contacts.clear();
         final String ownName = player.getName();
         stored.forEach((contactId, name) -> {
@@ -75,7 +75,7 @@ public class ContactList {
     }
 
     public List<CharacterContact> rows(UUID characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return contacts.keySet().stream()
                 .map(contactId -> new CharacterContact(CharacterContact.Key.builder()
                         .characterId(characterId)
@@ -86,12 +86,12 @@ public class ContactList {
 
     /** Without a message: the character was deleted. */
     public void forget(UUID characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         contacts.remove(characterId);
     }
 
     public boolean add(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (contacts.containsValue(name)) {
             player.sendPacket(SystemMessageId.THE_NAME_ALREADY_EXISTS_ON_THE_ADDED_LIST);
             return false;
@@ -135,7 +135,7 @@ public class ContactList {
     }
 
     public void remove(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!contacts.values().remove(name)) {
             player.sendPacket(SystemMessageId.THE_NAME_IS_NOT_CURRENTLY_REGISTERED);
             return;

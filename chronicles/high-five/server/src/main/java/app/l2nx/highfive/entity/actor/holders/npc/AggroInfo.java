@@ -48,22 +48,22 @@ public class AggroInfo {
     }
 
     public Creature getAttacker() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attacker;
     }
 
     public long getDamage() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return damage;
     }
 
     public long getHate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hate;
     }
 
     public void addDamage(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (value == 0) {
             return;
         }
@@ -78,7 +78,7 @@ public class AggroInfo {
     }
 
     public void addHate(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (value == 0) {
             return;
         }
@@ -93,12 +93,12 @@ public class AggroInfo {
     }
 
     public void stopHate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         hate = 0;
     }
 
     public long checkHate(Creature owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Creature attacker = this.attacker;
         if ((attacker == null) || (owner == null)) {
             hate = 0;

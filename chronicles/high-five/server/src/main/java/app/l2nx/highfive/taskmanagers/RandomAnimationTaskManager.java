@@ -44,7 +44,7 @@ public class RandomAnimationTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long currentTime = ClockBridge.gameMillis();
         try (ScratchBuffers.Snapshot<Npc> npcs = ScratchBuffers.snapshot(pendingAnimations.keySet())) {
             for (Npc npc : npcs) {
@@ -71,7 +71,7 @@ public class RandomAnimationTaskManager implements Runnable {
     }
 
     public void add(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (npc.hasRandomAnimation()) {
             pendingAnimations.putIfAbsent(npc, ClockBridge.gameMillis() + getAnimationDelay(npc));
         }
@@ -84,12 +84,12 @@ public class RandomAnimationTaskManager implements Runnable {
     }
 
     public void remove(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pendingAnimations.removeLong(npc);
     }
 
     public static RandomAnimationTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

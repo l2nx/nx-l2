@@ -57,42 +57,42 @@ public class TerritoryWard {
     }
 
     public Player getPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player;
     }
 
     public int getPlayerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerId;
     }
 
     public Npc getNpc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return npc;
     }
 
     public void setNpc(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.npc = npc;
     }
 
     public int getOwnerCastleId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ownerCastleId;
     }
 
     public void setOwnerCastleId(int ownerCastleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.ownerCastleId = ownerCastleId;
     }
 
     public int getTerritoryId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return territoryId;
     }
 
     public void spawnBack() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             dropIt();
         }
@@ -103,7 +103,7 @@ public class TerritoryWard {
     }
 
     public void spawnMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             dropIt();
         }
@@ -113,7 +113,7 @@ public class TerritoryWard {
     }
 
     public void unSpawnMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             dropIt();
         }
@@ -124,7 +124,7 @@ public class TerritoryWard {
     }
 
     public boolean activate(Player player, Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.isMounted()) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_MEET_THE_REQUIRED_CONDITION_TO_EQUIP_THAT_ITEM);
             player.destroyItem(ItemProcessType.DESTROY, item, null, true);
@@ -169,7 +169,7 @@ public class TerritoryWard {
     }
 
     public void dropIt() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Reset player stats
         player.setCombatFlagEquipped(false);
         final BodyPart bodyPart = BodyPart.fromItem(item);

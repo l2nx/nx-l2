@@ -89,7 +89,7 @@ public class DailyResetManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
         final ZonedDateTime todayResetTime = now.with(LocalTime.of(6, 30));
         final long nextResetTime = (todayResetTime.isBefore(now) ? todayResetTime.plusDays(1) : todayResetTime)
@@ -275,7 +275,7 @@ public class DailyResetManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static DailyResetManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final DailyResetManager current = instance;
         if (current == null) {
             throw new IllegalStateException("DailyResetManager is used before the Spring context created it.");

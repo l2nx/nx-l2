@@ -102,14 +102,14 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(messengerMsg);
         return null;
     }
 
     @Override
     public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -123,7 +123,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -138,7 +138,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
     @Override
     public Clan getWinner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int winnerId = 0;
         long counter = 0;
         for (Entry<Integer, Long> e : damageToNurka.entrySet()) {
@@ -163,7 +163,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
     }
 
     public static void main(String[] args) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         new FortressOfResistance();
     }
 }

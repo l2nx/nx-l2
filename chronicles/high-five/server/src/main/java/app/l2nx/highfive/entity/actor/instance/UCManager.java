@@ -52,7 +52,7 @@ public class UCManager extends Folk {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
         final StringTokenizer token = new StringTokenizer(command, " ");
         final String actualCommand = token.nextToken();
@@ -247,7 +247,7 @@ public class UCManager extends Folk {
 
     @Override
     public String getHtmlPath(int npcId, int val) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
 
         if (val == 0) {

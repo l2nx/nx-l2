@@ -40,62 +40,62 @@ public class AutoPlaySettingsHolder {
     public AutoPlaySettingsHolder() {}
 
     public int getOptions() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return options;
     }
 
     public void setOptions(int options) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.options = options;
     }
 
     public boolean doPickup() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pickup;
     }
 
     public void setPickup(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pickup = value;
     }
 
     public int getNextTargetMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nextTargetMode;
     }
 
     public void setNextTargetMode(int nextTargetMode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.nextTargetMode = nextTargetMode;
     }
 
     public boolean isShortRange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return shortRange;
     }
 
     public void setShortRange(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         shortRange = value;
     }
 
     public boolean isRespectfulHunting() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respectfulHunting;
     }
 
     public void setRespectfulHunting(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         respectfulHunting = value;
     }
 
     public int getAutoPotionPercent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return autoPotionPercent;
     }
 
     public void setAutoPotionPercent(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         autoPotionPercent = value;
     }
 }

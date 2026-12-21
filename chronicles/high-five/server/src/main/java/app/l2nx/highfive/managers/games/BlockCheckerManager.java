@@ -116,37 +116,37 @@ public class BlockCheckerManager {
     }
 
     public void updatePlayersOnStart(ArenaParticipantsHolder holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.holder = holder;
     }
 
     public ArenaParticipantsHolder getHolder() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return holder;
     }
 
     public long getStarterTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return starterTime;
     }
 
     public boolean isStarted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return started;
     }
 
     public int getRedPoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return redPoints;
     }
 
     public int getBluePoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bluePoints;
     }
 
     public int getPlayerPoints(Player player, boolean isRed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!redTeamPoints.containsKey(player) && !blueTeamPoints.containsKey(player)) {
             return 0;
         }
@@ -159,7 +159,7 @@ public class BlockCheckerManager {
     }
 
     public void increasePlayerPoints(Player player, int team) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -178,7 +178,7 @@ public class BlockCheckerManager {
     }
 
     public void addNewDrop(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (item != null) {
             drops.add(item);
         }
@@ -191,7 +191,7 @@ public class BlockCheckerManager {
     }
 
     public void endEventAbnormally() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             started = false;
             if (task != null) {

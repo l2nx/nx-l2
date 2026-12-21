@@ -25,7 +25,7 @@ public final class ScratchBuffers {
     private ScratchBuffers() {}
 
     public static <T> Snapshot<T> snapshot(Collection<? extends T> source) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Snapshot<T> buffer = lease();
         try {
             buffer.fill(source);
@@ -40,17 +40,17 @@ public final class ScratchBuffers {
     }
 
     public static <T> Snapshot<T> empty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lease();
     }
 
     public static IntSnapshot intEmpty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return INT_SNAPSHOTS.lease();
     }
 
     public static IntSnapshot intSnapshot(IntCollection source) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final IntSnapshot buffer = INT_SNAPSHOTS.lease();
         try {
             buffer.fill(source);
@@ -73,7 +73,7 @@ public final class ScratchBuffers {
         private Snapshot() {}
 
         public Snapshot<T> refill(Collection<? extends T> source) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             fill(source);
             return this;
         }
@@ -86,7 +86,7 @@ public final class ScratchBuffers {
 
         @Override
         public void close() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             SNAPSHOTS.release(this);
             clear();
         }
@@ -104,7 +104,7 @@ public final class ScratchBuffers {
 
         @Override
         public void close() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             INT_SNAPSHOTS.release(this);
             clear();
         }

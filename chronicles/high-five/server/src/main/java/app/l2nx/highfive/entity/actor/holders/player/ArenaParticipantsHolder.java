@@ -49,24 +49,24 @@ public class ArenaParticipantsHolder {
 
     /** @return a read-only snapshot of the red team in join order */
     public List<Player> getRedPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(redPlayers));
     }
 
     /** @return a read-only snapshot of the blue team in join order */
     public List<Player> getBluePlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(bluePlayers));
     }
 
     public BlockCheckerManager getEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return event;
     }
 
     /** @return a read-only snapshot of both teams, red first */
     public List<Player> getAllPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Player> all = new ObjectArrayList<>(redPlayers.size() + bluePlayers.size());
         all.addAll(redPlayers);
         all.addAll(bluePlayers);
@@ -74,7 +74,7 @@ public class ArenaParticipantsHolder {
     }
 
     public void addPlayer(Player player, int team) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (team == 0) {
             redPlayers.add(player);
         } else {
@@ -83,7 +83,7 @@ public class ArenaParticipantsHolder {
     }
 
     public void removePlayer(Player player, int team) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (team == 0) {
             redPlayers.remove(player);
         } else {
@@ -92,7 +92,7 @@ public class ArenaParticipantsHolder {
     }
 
     public int getPlayerTeam(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (redPlayers.contains(player)) {
             return 0;
         } else if (bluePlayers.contains(player)) {
@@ -103,34 +103,34 @@ public class ArenaParticipantsHolder {
     }
 
     public int getRedTeamSize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return redPlayers.size();
     }
 
     public int getBlueTeamSize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bluePlayers.size();
     }
 
     public void broadCastPacketToTeam(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcast(packet);
     }
 
     public void clearPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         redPlayers.clear();
         bluePlayers.clear();
     }
 
     public void updateEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         event.updatePlayersOnStart(this);
     }
 
     /** Moves players from the bigger team until the sizes differ by one at most. */
     public void checkAndShuffle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int difference = redPlayers.size() - bluePlayers.size();
         if (Math.abs(difference) < 2) {
             return;

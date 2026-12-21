@@ -42,22 +42,22 @@ public class EventMonster extends Monster {
     }
 
     public void eventSetBlockOffensiveSkills(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         blockSkillAttack = value;
     }
 
     public void eventSetDropOnGround(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         dropOnGround = value;
     }
 
     public boolean eventDropOnGround() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dropOnGround;
     }
 
     public boolean eventSkillAttackBlocked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockSkillAttack;
     }
 }

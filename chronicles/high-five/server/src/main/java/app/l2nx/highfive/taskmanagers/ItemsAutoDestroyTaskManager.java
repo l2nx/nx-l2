@@ -43,7 +43,7 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (items.isEmpty()) {
             return;
         }
@@ -85,13 +85,13 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
     }
 
     public void addItem(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         item.setDropTime(ClockBridge.wallMillis());
         items.add(item);
     }
 
     public static ItemsAutoDestroyTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

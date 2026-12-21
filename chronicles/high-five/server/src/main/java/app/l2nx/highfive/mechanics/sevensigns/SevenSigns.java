@@ -154,7 +154,7 @@ public class SevenSigns {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             restoreSevenSignsData();
         } catch (Exception e) {
@@ -223,7 +223,7 @@ public class SevenSigns {
      * Registers all random spawns and auto-chats for Seven Signs NPCs, along with spawns for the Preachers of Doom and Orators of Revelations at the beginning of the Seal Validation period.
      */
     public void spawnSevenSignsNPC() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AutoSpawnInstance merchantSpawn =
                 AutoSpawnHandler.getInstance().getAutoSpawnInstance(MAMMON_MERCHANT_ID, false);
         final AutoSpawnInstance blacksmithSpawn =
@@ -377,18 +377,18 @@ public class SevenSigns {
     }
 
     public int getCurrentPeriod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentPeriod;
     }
 
     public int getCurrentCycle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentCycle;
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static SevenSigns getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SevenSigns current = instance;
         if (current == null) {
             throw new IllegalStateException("SevenSigns is used before the Spring context created it.");
@@ -397,7 +397,7 @@ public class SevenSigns {
     }
 
     public static long calcContributionScore(long blueCount, long greenCount, long redCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         long contrib = blueCount * BLUE_CONTRIB_POINTS;
         contrib += greenCount * GREEN_CONTRIB_POINTS;
         contrib += redCount * RED_CONTRIB_POINTS;
@@ -405,7 +405,7 @@ public class SevenSigns {
     }
 
     public static long calcAncientAdenaReward(long blueCount, long greenCount, long redCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         long reward = blueCount * SEAL_STONE_BLUE_VALUE;
         reward += greenCount * SEAL_STONE_GREEN_VALUE;
         reward += redCount * SEAL_STONE_RED_VALUE;
@@ -413,7 +413,7 @@ public class SevenSigns {
     }
 
     public static String getCabalShortName(int cabal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (cabal) {
             case CABAL_DAWN: {
                 return "dawn";
@@ -427,7 +427,7 @@ public class SevenSigns {
     }
 
     public static String getCabalName(int cabal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (cabal) {
             case CABAL_DAWN: {
                 return "Lords of Dawn";
@@ -441,7 +441,7 @@ public class SevenSigns {
     }
 
     public static String getSealName(int seal, boolean shortName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String sealName = (!shortName) ? "Seal of " : "";
 
         switch (seal) {
@@ -472,7 +472,7 @@ public class SevenSigns {
     }
 
     public long getMilliToPeriodChange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (nextPeriodChange.getTimeInMillis() - ClockBridge.wallMillis());
     }
 
@@ -512,7 +512,7 @@ public class SevenSigns {
     }
 
     public String getCurrentPeriodName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String periodName = null;
 
         switch (currentPeriod) {
@@ -541,17 +541,17 @@ public class SevenSigns {
      * @return {@code true} if it's competition period, {@code false} otherwise
      */
     public boolean isCompetitionPeriod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (currentPeriod == PERIOD_COMPETITION);
     }
 
     public boolean isSealValidationPeriod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (currentPeriod == PERIOD_SEAL_VALIDATION);
     }
 
     public boolean isCompResultsPeriod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (currentPeriod == PERIOD_COMP_RESULTS);
     }
 
@@ -561,7 +561,7 @@ public class SevenSigns {
      * @return
      */
     public boolean isDateInSealValidPeriod(Calendar date) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long nextPeriodChange = getMilliToPeriodChange();
         long nextQuestStart = 0;
         long nextValidStart = 0;
@@ -606,7 +606,7 @@ public class SevenSigns {
     }
 
     public int getCurrentScore(int cabal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final double totalStoneScore = dawnStoneScore + duskStoneScore;
 
         switch (cabal) {
@@ -627,7 +627,7 @@ public class SevenSigns {
     }
 
     public double getCurrentStoneScore(int cabal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (cabal) {
             case CABAL_NULL: {
                 return 0;
@@ -644,7 +644,7 @@ public class SevenSigns {
     }
 
     public int getCurrentFestivalScore(int cabal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (cabal) {
             case CABAL_NULL: {
                 return 0;
@@ -661,7 +661,7 @@ public class SevenSigns {
     }
 
     public int getCabalHighestScore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getCurrentScore(CABAL_DUSK) == getCurrentScore(CABAL_DAWN)) {
             return CABAL_NULL;
         } else if (getCurrentScore(CABAL_DUSK) > getCurrentScore(CABAL_DAWN)) {
@@ -672,12 +672,12 @@ public class SevenSigns {
     }
 
     public int getSealOwner(int seal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return signsSealOwners.get(seal);
     }
 
     public int getSealProportion(int seal, int cabal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (cabal == CABAL_NULL) {
             return 0;
         } else if (cabal == CABAL_DUSK) {
@@ -688,7 +688,7 @@ public class SevenSigns {
     }
 
     public int getTotalMembers(int cabal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int cabalMembers = 0;
         final String cabalName = getCabalShortName(cabal);
         for (StatSet sevenDat : signsPlayerData.values()) {
@@ -701,7 +701,7 @@ public class SevenSigns {
     }
 
     public int getPlayerStoneContrib(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet currPlayer = signsPlayerData.get(objectId);
         if (currPlayer == null) {
             return 0;
@@ -715,7 +715,7 @@ public class SevenSigns {
     }
 
     public int getPlayerContribScore(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet currPlayer = signsPlayerData.get(objectId);
         if (currPlayer == null) {
             return 0;
@@ -725,7 +725,7 @@ public class SevenSigns {
     }
 
     public int getPlayerAdenaCollect(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet currPlayer = signsPlayerData.get(objectId);
         if (currPlayer == null) {
             return 0;
@@ -735,7 +735,7 @@ public class SevenSigns {
     }
 
     public int getPlayerSeal(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet currPlayer = signsPlayerData.get(objectId);
         if (currPlayer == null) {
             return SEAL_NULL;
@@ -745,7 +745,7 @@ public class SevenSigns {
     }
 
     public int getPlayerCabal(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet currPlayer = signsPlayerData.get(objectId);
         if (currPlayer == null) {
             return CABAL_NULL;
@@ -824,7 +824,7 @@ public class SevenSigns {
      * Should be called on period change and shutdown only.
      */
     public void saveSevenSignsData() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             participantRepository.saveAll(signsPlayerData.values().stream()
                     .map(SevenSigns::toParticipant)
@@ -835,7 +835,7 @@ public class SevenSigns {
     }
 
     public void saveSevenSignsData(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet sevenDat = signsPlayerData.get(objectId);
         if (sevenDat == null) {
             return;
@@ -849,7 +849,7 @@ public class SevenSigns {
     }
 
     public void saveSevenSignsStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Integer> accumulatedBonuses = new ArrayList<>();
         for (int i = 0; i < SevenSignsFestival.FESTIVAL_COUNT; i++) {
             accumulatedBonuses.add(SevenSignsFestival.getInstance().getAccumulatedBonus(i));
@@ -906,7 +906,7 @@ public class SevenSigns {
      * @return the cabal ID the player has joined.
      */
     public int setPlayerInfo(int objectId, int chosenCabal, int chosenSeal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         StatSet currPlayerData = signsPlayerData.get(objectId);
         if (currPlayerData != null) {
             // If the seal validation period has passed,
@@ -953,7 +953,7 @@ public class SevenSigns {
      * @return
      */
     public int getAncientAdenaReward(int objectId, boolean removeReward) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet currPlayer = signsPlayerData.get(objectId);
         final int rewardAmount = currPlayer.getInt("ancient_adena_amount");
         currPlayer.set("red_stones", 0);
@@ -982,7 +982,7 @@ public class SevenSigns {
      * @return
      */
     public long addPlayerStoneContrib(int objectId, long blueCount, long greenCount, long redCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet currPlayer = signsPlayerData.get(objectId);
         final long contribScore = calcContributionScore(blueCount, greenCount, redCount);
         final long totalContribScore = currPlayer.getLong("contribution_score") + contribScore;
@@ -1026,7 +1026,7 @@ public class SevenSigns {
      * @param amount
      */
     public void addFestivalScore(int cabal, int amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (cabal == CABAL_DUSK) {
             duskFestivalScore += amount;
 
@@ -1047,7 +1047,7 @@ public class SevenSigns {
      * @param player
      */
     public void sendCurrentPeriodMsg(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (currentPeriod) {
             case PERIOD_COMP_RECRUITING: {
                 player.sendPacket(SystemMessageId.SEVEN_SIGNS_PREPARATIONS_HAVE_BEGUN_FOR_THE_NEXT_QUEST_EVENT);
@@ -1077,7 +1077,7 @@ public class SevenSigns {
      * @param sysMsgId
      */
     public void sendMessageToAll(SystemMessageId sysMsgId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.broadcastToAllOnlinePlayers(new SystemMessage(sysMsgId));
     }
 
@@ -1419,7 +1419,7 @@ public class SevenSigns {
     }
 
     public boolean checkIsDawnPostingTicket(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // TODO: I think it should be some kind of a list in the datapack for compare.
         if ((itemId > 6114) && (itemId < 6175)) {
             return true;
@@ -1457,7 +1457,7 @@ public class SevenSigns {
     }
 
     public boolean checkIsRookiePostingTicket(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // TODO: I think it should be some kind of a list in the datapack for compare.
         if ((itemId > 6174) && (itemId < 6295)) {
             return true;
@@ -1479,7 +1479,7 @@ public class SevenSigns {
     }
 
     public void giveCPMult(int strifeOwner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Player player : World.getPlayers()) {
             // Gives "Victor of War" passive skill to all online characters with Cabal, which controls Seal of Strife
             final int cabal = getPlayerCabal(player.getObjectId());
@@ -1496,7 +1496,7 @@ public class SevenSigns {
     }
 
     public void removeCPMult() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Remove SevenSigns' buffs/debuffs.
         for (Player player : World.getPlayers()) {
             player.removeSkill(CommonSkill.THE_VICTOR_OF_WAR.getSkill());
@@ -1505,7 +1505,7 @@ public class SevenSigns {
     }
 
     public boolean checkSummonConditions(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return true;
         }

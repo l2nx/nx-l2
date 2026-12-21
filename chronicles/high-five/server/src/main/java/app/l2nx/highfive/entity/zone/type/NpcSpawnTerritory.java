@@ -46,12 +46,12 @@ public class NpcSpawnTerritory {
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public void addBannedTerritory(ZoneForm territory) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (bannedTerritories == null) {
             bannedTerritories = new ObjectArrayList<>(1);
         }
@@ -61,12 +61,12 @@ public class NpcSpawnTerritory {
 
     /** Drops the banned parts, which the spawn data declares again on each load of it. */
     public void clearBannedTerritories() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         bannedTerritories = null;
     }
 
     public Location getRandomPoint() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int count = 0; // Prevent infinite loop.
         Location location;
         int randomX;
@@ -130,7 +130,7 @@ public class NpcSpawnTerritory {
     }
 
     public boolean isInsideZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return territory.isInsideZone(x, y, z);
     }
 
@@ -139,7 +139,7 @@ public class NpcSpawnTerritory {
      * Banned territories are excluded, like getRandomPoint does.
      */
     public boolean isInsideZone(int x, int y) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int z = this.territory.getLowZ();
         if (!this.territory.isInsideZone(x, y, z)) {
             return false;
@@ -157,12 +157,12 @@ public class NpcSpawnTerritory {
     }
 
     public int getHighZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return territory.getHighZ();
     }
 
     public void visualizeZone(int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         territory.visualizeZone(z);
     }
 }

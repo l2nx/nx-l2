@@ -71,87 +71,87 @@ public class HallOfErosionAttack extends Script {
         private long startTime = 0;
 
         public void addTumorCount(int value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             tumorCount += value;
         }
 
         public List<Npc> getNpcList() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(npcList));
         }
 
         public void addNpcList(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             npcList.add(element);
         }
 
         public boolean isNpcListEmpty() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return npcList.isEmpty();
         }
 
         public void clearNpcList() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             npcList.clear();
         }
 
         public void addDeadTumors(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             deadTumors.add(element);
         }
 
         public Npc getDeadTumorsAt(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumors.get(index);
         }
 
         public int getDeadTumorsCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumors.size();
         }
 
         public int getTumorCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return tumorCount;
         }
 
         public Npc getCohemenes() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return cohemenes;
         }
 
         public void setCohemenes(Npc cohemenes) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.cohemenes = cohemenes;
         }
 
         public Npc getDeadTumor() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumor;
         }
 
         public void setDeadTumor(Npc deadTumor) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.deadTumor = deadTumor;
         }
 
         public boolean isBossAttacked() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return bossAttacked;
         }
 
         public void setBossAttacked(boolean bossAttacked) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.bossAttacked = bossAttacked;
         }
 
         public long getStartTime() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return startTime;
         }
 
         public void setStartTime(long startTime) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.startTime = startTime;
         }
     }

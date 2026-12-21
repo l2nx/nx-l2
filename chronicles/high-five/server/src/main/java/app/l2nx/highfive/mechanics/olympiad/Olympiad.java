@@ -141,7 +141,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (OlympiadConfig.OLYMPIAD_ENABLED) {
             loadData();
             AntiFeedManager.getInstance().registerEvent(AntiFeedManager.OLYMPIAD_ID);
@@ -279,7 +279,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public void loadNoblesRank() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         nobleRanks.clear();
         final Map<Integer, Integer> tmpPlace = new HashMap<>();
         try {
@@ -540,12 +540,12 @@ public class Olympiad extends ListenersContainer {
     }
 
     public long getMillisToOlympiadEnd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return olympiadEnd - ClockBridge.wallMillis();
     }
 
     public void manualSelectHeroes() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (scheduledOlympiadEnd != null) {
             scheduledOlympiadEnd.cancel(true);
         }
@@ -564,7 +564,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public boolean isOlympiadEnd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return period != 0;
     }
 
@@ -635,17 +635,17 @@ public class Olympiad extends ListenersContainer {
     }
 
     public boolean inCompPeriod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inCompPeriod;
     }
 
     public int getPeriod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return period;
     }
 
     public int getCurrentCycle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentCycle;
     }
 
@@ -717,7 +717,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public long getMillisToWeekChange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long currentTime = ClockBridge.wallMillis();
         if (nextWeeklyChange > currentTime) {
             return nextWeeklyChange - currentTime;
@@ -772,7 +772,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public boolean playerInStadia(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ZoneManager.getInstance().getOlympiadStadium(player) != null;
     }
 
@@ -811,7 +811,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public void saveOlympiadStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         saveNobleData();
 
         try {
@@ -828,7 +828,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public void saveFight(OlympiadFight fight) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             fightRepository.insert(fight);
         } catch (DataAccessException e) {
@@ -946,7 +946,7 @@ public class Olympiad extends ListenersContainer {
     }
 
     public List<String> getClassLeaderBoard(int classId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Integer> classIds = classId == PlayerClass.MALE_SOUL_HOUND.getId()
                 ? List.of(classId, PlayerClass.FEMALE_SOUL_HOUND.getId())
                 : List.of(classId);
@@ -1009,12 +1009,12 @@ public class Olympiad extends ListenersContainer {
     }
 
     public int getNoblePoints(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !nobleStats.containsKey(objId) ? 0 : nobleStats.get(objId).getInt(POINTS);
     }
 
     public int getLastNobleOlympiadPoints(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return nobleRepository.findSnapshotPoints(objId).orElse(0);
         } catch (DataAccessException e) {
@@ -1024,58 +1024,58 @@ public class Olympiad extends ListenersContainer {
     }
 
     public int getCompetitionDone(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE) : 0;
     }
 
     public int getCompetitionWon(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_WON) : 0;
     }
 
     public int getCompetitionLost(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_LOST) : 0;
     }
 
     public int getCompetitionDoneWeek(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE_WEEK) : 0;
     }
 
     public int getCompetitionDoneWeekClassed(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE_WEEK_CLASSED) : 0;
     }
 
     public int getCompetitionDoneWeekNonClassed(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE_WEEK_NON_CLASSED) : 0;
     }
 
     public int getCompetitionDoneWeekTeam(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nobleStats.containsKey(objId) ? nobleStats.get(objId).getInt(COMP_DONE_WEEK_TEAM) : 0;
     }
 
     public int getRemainingWeeklyMatches(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES - getCompetitionDoneWeek(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesClassed(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_CLASSED - getCompetitionDoneWeekClassed(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesNonClassed(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Math.max(
                 OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_NON_CLASSED - getCompetitionDoneWeekNonClassed(objId), 0);
     }
 
     public int getRemainingWeeklyMatchesTeam(int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Math.max(OlympiadConfig.OLYMPIAD_MAX_WEEKLY_MATCHES_TEAM - getCompetitionDoneWeekTeam(objId), 0);
     }
 
@@ -1096,7 +1096,7 @@ public class Olympiad extends ListenersContainer {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static Olympiad getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Olympiad current = instance;
         if (current == null) {
             throw new IllegalStateException("Olympiad is used before the Spring context created it.");

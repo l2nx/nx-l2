@@ -86,7 +86,7 @@ public class CHSiegeManager {
     }
 
     public void loadClanHalls() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Map<Integer, SiegableClanHallState> states = new HashMap<>();
         try {
             for (SiegableClanHallState state : stateRepository.findAll()) {
@@ -126,22 +126,22 @@ public class CHSiegeManager {
     }
 
     public Map<Integer, SiegableHall> getConquerableHalls() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return conquerableHalls;
     }
 
     public SiegableHall getSiegableHall(int clanHall) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return conquerableHalls.get(clanHall);
     }
 
     public SiegableHall getNearbyClanHall(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getNearbyClanHall(creature.getX(), creature.getY(), 10000);
     }
 
     public SiegableHall getNearbyClanHall(int x, int y, int maxDist) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanHallZone zone = null;
         for (Entry<Integer, SiegableHall> ch : conquerableHalls.entrySet()) {
             zone = ch.getValue().getZone();
@@ -154,13 +154,13 @@ public class CHSiegeManager {
     }
 
     public ClanHallSiegeEngine getSiege(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SiegableHall hall = getNearbyClanHall(creature);
         return hall == null ? null : hall.getSiege();
     }
 
     public void registerClan(Clan clan, SiegableHall hall, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan.getLevel() < ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL) {
             player.sendMessage("Only clans of level " + ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL
                     + " or higher may register for a castle siege");
@@ -191,7 +191,7 @@ public class CHSiegeManager {
     }
 
     public void unRegisterClan(Clan clan, SiegableHall hall) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hall.isRegistering()) {
             return;
         }
@@ -200,7 +200,7 @@ public class CHSiegeManager {
     }
 
     public boolean isClanParticipating(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SiegableHall hall : conquerableHalls.values()) {
             if ((hall.getSiege() != null) && hall.getSiege().checkIsAttacker(clan)) {
                 return true;
@@ -211,7 +211,7 @@ public class CHSiegeManager {
     }
 
     public void onServerShutDown() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SiegableHall hall : conquerableHalls.values()) {
             if (hall.getSiege() == null) {
                 continue;
@@ -222,7 +222,7 @@ public class CHSiegeManager {
     }
 
     public void saveState(SiegableClanHallState state) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             stateRepository.save(state);
         } catch (DataAccessException e) {
@@ -231,7 +231,7 @@ public class CHSiegeManager {
     }
 
     public List<Integer> findSiegeAttackers(int clanHallId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return attackerRepository.findClanIdsByHall(clanHallId);
         } catch (DataAccessException e) {
@@ -241,7 +241,7 @@ public class CHSiegeManager {
     }
 
     public void saveSiegeAttackers(int clanHallId, Collection<Integer> clanIds) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             attackerRepository.replaceAll(clanHallId, clanIds);
             log.info("Successfully saved the attackers of clan hall {}.", clanHallId);
@@ -251,7 +251,7 @@ public class CHSiegeManager {
     }
 
     public List<FlagWarAttacker> findFlagWarAttackers(int clanHallId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return flagWarAttackerRepository.findByHall(clanHallId);
         } catch (DataAccessException e) {
@@ -261,7 +261,7 @@ public class CHSiegeManager {
     }
 
     public List<Integer> findFlagWarMembers(int clanHallId, int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return flagWarAttackerRepository.findMemberIds(clanHallId, clanId);
         } catch (DataAccessException e) {
@@ -271,7 +271,7 @@ public class CHSiegeManager {
     }
 
     public void saveFlagWarAttacker(int clanHallId, int clanId, int flagNpcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             flagWarAttackerRepository.insert(clanHallId, clanId, flagNpcId);
         } catch (DataAccessException e) {
@@ -280,7 +280,7 @@ public class CHSiegeManager {
     }
 
     public void saveFlagWarAllyNpc(int clanHallId, int clanId, int allyNpcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             flagWarAttackerRepository.updateAllyNpc(clanHallId, clanId, allyNpcId);
         } catch (DataAccessException e) {
@@ -289,7 +289,7 @@ public class CHSiegeManager {
     }
 
     public void saveFlagWarMember(int clanHallId, int clanId, int characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             flagWarAttackerRepository.insertMember(clanHallId, clanId, characterId);
         } catch (DataAccessException e) {
@@ -298,7 +298,7 @@ public class CHSiegeManager {
     }
 
     public void deleteFlagWarAttackers(int clanHallId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             flagWarAttackerRepository.deleteByHall(clanHallId);
         } catch (DataAccessException e) {
@@ -308,7 +308,7 @@ public class CHSiegeManager {
 
     /** Clan id to war decree count. */
     public Map<Integer, Long> findRainbowSpringsAttackers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return rainbowSpringsAttackerRepository.findAll();
         } catch (DataAccessException e) {
@@ -318,7 +318,7 @@ public class CHSiegeManager {
     }
 
     public void saveRainbowSpringsAttacker(int clanId, long warDecreeCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             rainbowSpringsAttackerRepository.insert(clanId, warDecreeCount);
         } catch (DataAccessException e) {
@@ -327,7 +327,7 @@ public class CHSiegeManager {
     }
 
     public void deleteRainbowSpringsAttacker(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             rainbowSpringsAttackerRepository.delete(clanId);
         } catch (DataAccessException e) {
@@ -336,7 +336,7 @@ public class CHSiegeManager {
     }
 
     public void deleteRainbowSpringsAttackers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             rainbowSpringsAttackerRepository.deleteAll();
         } catch (DataAccessException e) {
@@ -346,7 +346,7 @@ public class CHSiegeManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static CHSiegeManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CHSiegeManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CHSiegeManager is used before the Spring context created it.");

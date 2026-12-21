@@ -72,7 +72,7 @@ public class AutoPlayTaskManager {
 
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if (players.isEmpty()) {
                 return;
             }
@@ -368,7 +368,7 @@ public class AutoPlayTaskManager {
     }
 
     public void startAutoPlay(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (ObjectLinkedOpenHashSet<Player> pool : pools) {
             if (pool.contains(player)) {
                 return;
@@ -393,7 +393,7 @@ public class AutoPlayTaskManager {
     }
 
     public void stopAutoPlay(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (ObjectLinkedOpenHashSet<Player> pool : pools) {
             if (pool.remove(player)) {
                 player.setAutoPlaying(false);
@@ -409,7 +409,7 @@ public class AutoPlayTaskManager {
     }
 
     public static AutoPlayTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

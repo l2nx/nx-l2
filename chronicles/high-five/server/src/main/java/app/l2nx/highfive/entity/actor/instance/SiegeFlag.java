@@ -102,30 +102,30 @@ public class SiegeFlag extends Npc {
     }
 
     public boolean isAdvancedHeadquarter() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return advancedHeadquarter;
     }
 
     void setCanTalk(boolean canTalk) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.canTalk = canTalk;
     }
 
     @Override
     public boolean canBeAttacked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !isInvul();
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !isInvul();
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -144,13 +144,13 @@ public class SiegeFlag extends Npc {
 
     @Override
     public void onForcedAttack(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         onAction(player);
     }
 
     @Override
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !canTarget(player)) {
             return;
         }
@@ -168,19 +168,19 @@ public class SiegeFlag extends Npc {
 
     @Override
     public SiegeFlagStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (SiegeFlagStatus) uncheckedStatus();
     }
 
     @Override
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStatus(new SiegeFlagStatus(this));
     }
 
     @Override
     public void reduceCurrentHp(double damage, Creature attacker, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.reduceCurrentHp(damage, attacker, skill);
         if (canTalk()
                 && (((getCastle() != null) && getCastle().getSiege().isInProgress())

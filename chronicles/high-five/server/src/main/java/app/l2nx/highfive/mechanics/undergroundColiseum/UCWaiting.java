@@ -39,22 +39,22 @@ public class UCWaiting {
     }
 
     public long getRegisterMillis() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registerMillis;
     }
 
     public UCArena getBaseArena() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return baseArena;
     }
 
     public void clean() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registerMillis = 0L;
     }
 
     public Party getParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((party != null) && (party.getLeader() == null)) {
             setParty(false);
         }
@@ -63,7 +63,7 @@ public class UCWaiting {
     }
 
     public void setParty(boolean isActive) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isActive) {
             party.setUCState(this);
         } else {
@@ -72,7 +72,7 @@ public class UCWaiting {
     }
 
     public void hasRegisterdNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registerMillis = ClockBridge.gameMillis();
     }
 }

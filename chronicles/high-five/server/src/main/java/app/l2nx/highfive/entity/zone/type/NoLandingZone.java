@@ -42,7 +42,7 @@ public class NoLandingZone extends ZoneType {
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("dismountDelay")) {
             dismountDelay = Integer.parseInt(value);
         } else {

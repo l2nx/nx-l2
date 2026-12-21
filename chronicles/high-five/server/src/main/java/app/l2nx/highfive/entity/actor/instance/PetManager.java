@@ -60,7 +60,7 @@ public class PetManager extends Merchant {
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
         if (value == 0) {
             pom = Integer.toString(npcId);
@@ -73,7 +73,7 @@ public class PetManager extends Merchant {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String filename = "data/html/petmanager/" + getId() + ".htm";
         if ((getId() == 36478) && player.hasSummon()) {
             filename = "data/html/petmanager/restore-unsummonpet.htm";
@@ -92,7 +92,7 @@ public class PetManager extends Merchant {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (command.startsWith("exchange")) {
             final String[] params = command.split(" ");
             final int val = Integer.parseInt(params[1]);
@@ -180,7 +180,7 @@ public class PetManager extends Merchant {
     }
 
     public void exchange(Player player, int itemIdtake, int itemIdgive) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
         if (player.destroyItemByItemId(null, itemIdtake, 1, this, true)) {
             player.addItem(ItemProcessType.NONE, itemIdgive, 1, this, true);
@@ -193,7 +193,7 @@ public class PetManager extends Merchant {
     }
 
     public static boolean doEvolve(Player player, Npc npc, int itemIdtake, int itemIdgive, int petminLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((itemIdtake == 0) || (itemIdgive == 0) || (petminLevel == 0)) {
             return false;
         }
@@ -281,7 +281,7 @@ public class PetManager extends Merchant {
     }
 
     public static boolean doRestore(Player player, Npc npc, int itemIdtake, int itemIdgive, int petminLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((itemIdtake == 0) || (itemIdgive == 0) || (petminLevel == 0)) {
             return false;
         }

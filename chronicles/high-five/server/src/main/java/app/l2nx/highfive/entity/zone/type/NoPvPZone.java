@@ -75,7 +75,7 @@ public class NoPvPZone extends ZoneType {
 
     @Override
     public void setEnabled(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setEnabled(value);
         if (value) {
             for (Player player : World.getPlayers()) {

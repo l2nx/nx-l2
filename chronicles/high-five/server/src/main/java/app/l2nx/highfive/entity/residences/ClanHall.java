@@ -138,7 +138,7 @@ public abstract class ClanHall {
      * persists through the subclass {@link #updateDb()}, which needs state the subclass constructor sets.
      */
     public final void releaseUnloadedOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!free || (ownerId <= 0)) {
             return;
         }
@@ -152,32 +152,32 @@ public abstract class ClanHall {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ownerId;
     }
 
     public String getDesc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return desc;
     }
 
     public String getLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return location;
     }
 
     public ClanHallZone getZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ZoneManager.getInstance().getZoneByResidenceId(id, zoneType());
     }
 
@@ -187,22 +187,22 @@ public abstract class ClanHall {
     }
 
     public boolean isFree() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return free;
     }
 
     public List<Door> getDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(doors));
     }
 
     public void addDoor(Door door) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doors.add(door);
     }
 
     public Door getDoor(int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (doorId <= 0) {
             return null;
         }
@@ -217,17 +217,17 @@ public abstract class ClanHall {
     }
 
     public ClanHallFunction getFunction(int type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return functions.get(type);
     }
 
     public boolean checkIfInZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getZone().isInsideZone(x, y, z);
     }
 
     public void free() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ownerId = 0;
         free = true;
         functions.forEachType(this::removeFunction);
@@ -236,7 +236,7 @@ public abstract class ClanHall {
     }
 
     public void setOwner(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((ownerId > 0) || (clan == null)) {
             return;
         }
@@ -250,19 +250,19 @@ public abstract class ClanHall {
     }
 
     public void openCloseDoor(Player player, int doorId, boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player != null) && (player.getClanId() == ownerId)) {
             openCloseDoor(getDoor(doorId), open);
         }
     }
 
     public void openCloseDoor(int doorId, boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         openCloseDoor(getDoor(doorId), open);
     }
 
     public void openCloseDoor(Door door, boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (door != null) {
             if (open) {
                 door.openMe();
@@ -273,14 +273,14 @@ public abstract class ClanHall {
     }
 
     public void openCloseDoors(Player player, boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player != null) && (player.getClanId() == ownerId)) {
             openCloseDoors(open);
         }
     }
 
     public void openCloseDoors(boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors)) {
             for (Door door : walk) {
                 if (door != null) {
@@ -295,7 +295,7 @@ public abstract class ClanHall {
     }
 
     public void banishForeigners() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ClanHallZone zone = getZone();
         if (zone != null) {
             zone.banishForeigners(ownerId);
@@ -317,13 +317,13 @@ public abstract class ClanHall {
     }
 
     public void removeFunction(int functionType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         functions.remove(functionType);
         ClanHallTable.getInstance().deleteFunction(id, functionType);
     }
 
     public boolean updateFunctions(Player player, int type, int level, int lease, long rate, boolean addNew) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null)
                 || ((lease > 0) && !player.destroyItemByItemId(null, Inventory.ADENA_ID, lease, null, true))) {
             return false;
@@ -343,22 +343,22 @@ public abstract class ClanHall {
     }
 
     public int getGrade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public long getPaidUntil() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public int getLease() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public boolean isSiegableHall() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 

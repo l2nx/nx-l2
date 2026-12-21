@@ -64,58 +64,58 @@ public class MagicUseTask implements Runnable {
 
     /** Read-only, or {@code null} when the cast has no target list. */
     public List<WorldObject> getTargets() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return targets;
     }
 
     public void setTargets(List<WorldObject> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.targets = readOnly(targets);
     }
 
     public Skill getSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skill;
     }
 
     public int getCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return count;
     }
 
     public void setCount(int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.count = count;
     }
 
     public int getSkillTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skillTime;
     }
 
     public void setSkillTime(int skillTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.skillTime = skillTime;
     }
 
     public int getPhase() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return phase;
     }
 
     public void setPhase(int phase) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.phase = phase;
     }
 
     public boolean isSimultaneous() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return simultaneous;
     }
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (creature == null) {
             return;
         }

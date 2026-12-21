@@ -50,20 +50,20 @@ public class Merchant extends Folk {
     }
 
     public MerchantPriceConfig getMpc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mpc;
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
         mpc = MerchantPriceConfigTable.getInstance().getMerchantPriceConfig(this);
     }
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
         if (value == 0) {
             pom = Integer.toString(npcId);
@@ -75,12 +75,12 @@ public class Merchant extends Folk {
     }
 
     public void showBuyWindow(Player player, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         showBuyWindow(player, value, true);
     }
 
     public void showBuyWindow(Player player, int value, boolean applyTax) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final BuyListHolder buyList = BuyListData.getInstance().getBuyList(value);
         if (buyList == null) {
             log.warn("BuyList not found! BuyListId:{}", value);

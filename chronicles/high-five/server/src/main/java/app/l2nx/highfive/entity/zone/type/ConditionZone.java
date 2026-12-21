@@ -39,7 +39,7 @@ public class ConditionZone extends ZoneType {
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equalsIgnoreCase("NoBookmark")) {
             NO_BOOKMARK = Boolean.parseBoolean(value);
         } else if (name.equalsIgnoreCase("NoItemDrop")) {

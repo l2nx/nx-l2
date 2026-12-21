@@ -75,13 +75,13 @@ public class Decoy extends Creature {
     }
 
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -118,7 +118,7 @@ public class Decoy extends Creature {
     }
 
     public void unSummon(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hateSpam != null) {
             hateSpam.cancel(true);
             hateSpam = null;
@@ -138,14 +138,14 @@ public class Decoy extends Creature {
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
         sendPacket(new CharInfo(this, false));
     }
 
     @Override
     public void updateAbnormalEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.forEachVisibleObject(this, Player.class, player -> {
             if (isVisibleFor(player)) {
                 player.sendPacket(new CharInfo(this, false));
@@ -154,85 +154,85 @@ public class Decoy extends Creature {
     }
 
     public void stopDecay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         DecayTaskManager.getInstance().cancel(this);
     }
 
     @Override
     public void onDecay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         deleteMe(owner);
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner.isAutoAttackable(attacker);
     }
 
     @Override
     public Item getActiveWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getActiveWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Item getSecondaryWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getSecondaryWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getId();
     }
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((NpcTemplate) uncheckedTemplate()).getLevel();
     }
 
     public void deleteMe(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         decayMe();
         owner.setDecoy(null);
     }
 
     @Override
     public Player asPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     @Override
     public NpcTemplate getTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (NpcTemplate) uncheckedTemplate();
     }
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(new CharInfo(this, false));
     }
 
     @Override
     public void sendPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner != null) {
             owner.sendPacket(packet);
         }
@@ -240,7 +240,7 @@ public class Decoy extends Creature {
 
     @Override
     public void sendPacket(SystemMessageId id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner != null) {
             owner.sendPacket(id);
         }

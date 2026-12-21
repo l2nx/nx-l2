@@ -42,7 +42,7 @@ public class ListenersContainer {
     private EnumMap<EventType, ObjectArrayList<AbstractEventListener>> listeners;
 
     public AbstractEventListener addListener(AbstractEventListener listener) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A listener added outside the quest registration");
         if (listener == null) {
             throw new NullPointerException("Listener cannot be null!");
@@ -66,7 +66,7 @@ public class ListenersContainer {
 
     /** Empties this container into {@code successor}, which replaces it (a reloaded zone); listeners are rebound. */
     public void moveListenersTo(ListenersContainer successor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (listeners == null) {
             return;
         }
@@ -81,7 +81,7 @@ public class ListenersContainer {
     }
 
     public AbstractEventListener removeListener(AbstractEventListener listener) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (listener == null) {
             throw new NullPointerException("Listener cannot be null!");
         }
@@ -105,7 +105,7 @@ public class ListenersContainer {
     }
 
     public void removeListenerIf(EventType type, Predicate<? super AbstractEventListener> filter) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Own listeners only: template and global listeners are shared with other creatures.
         try (Snapshot<AbstractEventListener> copy = ScratchBuffers.empty()) {
             collectOwn(type, copy);
@@ -118,7 +118,7 @@ public class ListenersContainer {
     }
 
     public void removeListenerIf(Predicate<? super AbstractEventListener> filter) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (listeners == null) {
             return;
         }
@@ -137,13 +137,13 @@ public class ListenersContainer {
     }
 
     public boolean hasListener(EventType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (listeners != null) && listeners.containsKey(type);
     }
 
     /** Read-only snapshot in notification order. */
     public List<AbstractEventListener> getListeners(EventType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hasListener(type)) {
             return List.of();
         }
@@ -154,7 +154,7 @@ public class ListenersContainer {
     }
 
     public void collectListeners(EventType type, List<? super AbstractEventListener> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         collectOwn(type, into);
     }
 

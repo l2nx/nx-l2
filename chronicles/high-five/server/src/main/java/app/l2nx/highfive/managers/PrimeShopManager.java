@@ -24,19 +24,19 @@ public class PrimeShopManager {
     }
 
     public void recordPurchase(int characterId, int productId, int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         transactionRepository.insert(
                 characterId, productId, count, ClockBridge.wallClock().instant());
     }
 
     public List<Integer> findPurchasedProductIds(int characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return transactionRepository.findProductIds(characterId);
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static PrimeShopManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PrimeShopManager current = instance;
         if (current == null) {
             throw new IllegalStateException("PrimeShopManager is used before the Spring context created it.");

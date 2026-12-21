@@ -64,20 +64,20 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
         @Override
         public void clear() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             olympiadTask = null;
         }
     }
 
     /** Read-only snapshot of copies; {@code null} without any. */
     public List<Location> getSpectatorSpawns() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Location.copiesOf(spectatorSpawns);
     }
 
     @Override
     public Settings getSettings() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return settings();
     }
 
@@ -86,12 +86,12 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     }
 
     public void registerTask(OlympiadGameTask task) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         settings().olympiadTask = task;
     }
 
     public void openDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Door door :
                 InstanceManager.getInstance().getInstance(getInstanceId()).getDoors()) {
             if ((door != null) && !door.isOpen()) {
@@ -101,7 +101,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     }
 
     public void closeDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Door door :
                 InstanceManager.getInstance().getInstance(getInstanceId()).getDoors()) {
             if ((door != null) && door.isOpen()) {
@@ -111,7 +111,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     }
 
     public void spawnBuffers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Npc buffer :
                 InstanceManager.getInstance().getInstance(getInstanceId()).getNpcs()) {
             if ((buffer instanceof OlympiadManager) && !buffer.isSpawned()) {
@@ -121,7 +121,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     }
 
     public void deleteBuffers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Npc buffer :
                 InstanceManager.getInstance().getInstance(getInstanceId()).getNpcs()) {
             if ((buffer instanceof OlympiadManager) && buffer.isSpawned()) {
@@ -131,7 +131,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     }
 
     public void broadcastStatusUpdate(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ExOlympiadUserInfo packet = new ExOlympiadUserInfo(player);
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
@@ -145,7 +145,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     }
 
     public void broadcastPacketToObservers(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int instanceId = getInstanceId();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
@@ -159,7 +159,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
     @Override
     public void broadcastPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int instanceId = getInstanceId();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
@@ -224,7 +224,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     }
 
     public void updateZoneStatusForCharactersInside() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (settings().olympiadTask == null) {
             return;
         }
@@ -284,7 +284,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
     @Override
     public void parseLoc(int x, int y, int z, String type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((type != null) && type.equals("spectatorSpawn")) {
             if (spectatorSpawns == null) {
                 spectatorSpawns = new ObjectArrayList<>();

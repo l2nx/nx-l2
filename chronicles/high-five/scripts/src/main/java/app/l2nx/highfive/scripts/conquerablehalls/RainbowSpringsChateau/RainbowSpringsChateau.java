@@ -266,7 +266,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String htmltext = event;
         final Clan clan = player.getClan();
 
@@ -534,7 +534,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
         final int npcId = npc.getId();
 
@@ -583,7 +583,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (targets.contains(npc)) {
             final Clan clan = caster.getClan();
             if ((clan == null) || !acceptedClans.contains(clan)) {
@@ -645,7 +645,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Clan clan = killer.getClan();
         if ((clan == null) || !acceptedClans.contains(clan)) {
             return;
@@ -730,7 +730,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public void onSpawn(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (npc.getId() == ENRAGED_YETI) {
             npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.OOOH_WHO_POURED_NECTAR_ON_MY_HEAD_WHILE_I_WAS_SLEEPING);
         }
@@ -743,7 +743,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public void startSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((acceptedClans == null) || acceptedClans.isEmpty() || (acceptedClans.size() < 2)) {
             onSiegeEnds();
             acceptedClans.clear();
@@ -762,7 +762,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public void prepareOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
             registerClan(ClanTable.getInstance().getClan(hall.getOwnerId()), 10000, true);
         }
@@ -777,7 +777,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public void endSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
             final Clan clan = ClanTable.getInstance().getClan(hall.getOwnerId());
             clan.setHideoutId(0);
@@ -995,7 +995,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public void loadAttackers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         warDecreesCount.putAll(CHSiegeManager.getInstance().findRainbowSpringsAttackers());
         for (int clanId : warDecreesCount.keySet()) {
             final Clan loadClan = ClanTable.getInstance().getClan(clanId);
@@ -1126,12 +1126,12 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
 
     @Override
     public Clan getWinner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return winner;
     }
 
     public static void main(String[] args) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         new RainbowSpringsChateau();
     }
 }

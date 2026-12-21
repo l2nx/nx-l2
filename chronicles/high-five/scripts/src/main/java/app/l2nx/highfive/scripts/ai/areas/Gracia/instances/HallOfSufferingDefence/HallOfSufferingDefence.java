@@ -65,57 +65,57 @@ public class HallOfSufferingDefence extends Script {
         private long[] storeTime = {0, 0}; // 0: instance start, 1: finish time
 
         public Map<Npc, Boolean> getNpcList() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableMap(new LinkedHashMap<>(npcList));
         }
 
         public void putNpcList(Npc key, Boolean value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             npcList.put(key, value);
         }
 
         public boolean containsNpcList(Npc key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return npcList.containsKey(key);
         }
 
         public Npc getKlodekus() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return klodekus;
         }
 
         public void setKlodekus(Npc klodekus) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.klodekus = klodekus;
         }
 
         public Npc getKlanikus() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return klanikus;
         }
 
         public void setKlanikus(Npc klanikus) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.klanikus = klanikus;
         }
 
         public boolean isBossesAttacked() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return bossesAttacked;
         }
 
         public void setBossesAttacked(boolean bossesAttacked) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.bossesAttacked = bossesAttacked;
         }
 
         public long getStoreTime(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return storeTime[index];
         }
 
         public void setStoreTime(int index, long value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             storeTime[index] = value;
         }
     }

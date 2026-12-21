@@ -52,35 +52,35 @@ public abstract class AbstractEventListener {
     }
 
     public int getPriority() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return priority;
     }
 
     public ListenersContainer getContainer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return container;
     }
 
     public EventType getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return type;
     }
 
     public Object getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public abstract <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass);
 
     public AbstractEventListener rebind(ListenersContainer successor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         container = successor;
         return this;
     }
 
     public void unregisterMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         container.removeListener(this);
     }
 }

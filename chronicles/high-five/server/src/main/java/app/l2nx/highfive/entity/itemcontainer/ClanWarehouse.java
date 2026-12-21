@@ -46,37 +46,37 @@ public class ClanWarehouse extends Warehouse {
 
     @Override
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return "ClanWarehouse";
     }
 
     @Override
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan.getId();
     }
 
     @Override
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan.getLeader().getPlayer();
     }
 
     @Override
     public ItemLocation getBaseLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ItemLocation.CLANWH;
     }
 
     @Override
     public boolean validateCapacity(long slots) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (liveItems().size() + slots) <= PlayerConfig.WAREHOUSE_SLOTS_CLAN;
     }
 
     @Override
     public Item addItem(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = super.addItem(process, itemId, count, actor, reference);
 
         if ((item != null)
@@ -97,7 +97,7 @@ public class ClanWarehouse extends Warehouse {
 
     @Override
     public Item addItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // A stackable item merges into the stack already held, so the event carries the warehouse's item.
         final Item added = super.addItem(process, item, actor, reference);
         if ((added != null)
@@ -118,7 +118,7 @@ public class ClanWarehouse extends Warehouse {
 
     @Override
     public Item destroyItem(ItemProcessType process, Item item, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item destroyed = super.destroyItem(process, item, count, actor, reference);
         if ((destroyed != null)
                 && EventDispatcher.getInstance()
@@ -140,7 +140,7 @@ public class ClanWarehouse extends Warehouse {
     @Override
     public Item transferItem(
             ItemProcessType process, int objectId, long count, ItemContainer target, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = getItemByObjectId(objectId);
         if (item == null) {
             return null;

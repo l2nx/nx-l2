@@ -67,7 +67,7 @@ public class Defender extends Attackable {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!attacker.isPlayable()) {
             return false;
         }
@@ -95,13 +95,13 @@ public class Defender extends Attackable {
 
     @Override
     public boolean hasRandomAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public void returnHome() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getWalkSpeed() <= 0) {
             return;
         }
@@ -121,7 +121,7 @@ public class Defender extends Attackable {
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
 
         fort = FortManager.getInstance().getFort(getX(), getY(), getZ());
@@ -140,7 +140,7 @@ public class Defender extends Attackable {
     // Does not call super: guards must decide between interact and attack on click.
     @Override
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!canTarget(player)) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -163,7 +163,7 @@ public class Defender extends Attackable {
 
     @Override
     public void addDamageHate(Creature attacker, long damage, long aggro) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker == null) {
             return;
         }

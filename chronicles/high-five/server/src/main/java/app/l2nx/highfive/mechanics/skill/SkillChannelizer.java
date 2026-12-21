@@ -55,12 +55,12 @@ public class SkillChannelizer implements Runnable {
     }
 
     public boolean hasChannelized() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return channelized != null;
     }
 
     public void startChanneling(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Verify for same status.
         if (isChanneling()) {
             log.warn("Character: {} is attempting to channel skill but he already does!", channelizer);
@@ -81,7 +81,7 @@ public class SkillChannelizer implements Runnable {
     }
 
     public void stopChanneling() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Verify for same status.
         if (!isChanneling()) {
             log.warn("Character: {} is attempting to stop channel skill but he does not!", channelizer);
@@ -123,13 +123,13 @@ public class SkillChannelizer implements Runnable {
     }
 
     public boolean isChanneling() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return task != null;
     }
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isChanneling()) {
             return;
         }

@@ -42,20 +42,20 @@ public class Chest extends Monster {
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
         specialDrop = false;
         setMustRewardExpSp(true);
     }
 
     public void setSpecialDrop() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         specialDrop = true;
     }
 
     @Override
     public void doItemDrop(NpcTemplate npcTemplate, Creature lastAttacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int id = getTemplate().getId();
         if (!specialDrop) {
             if ((id >= 18265) && (id <= 18286)) {
@@ -80,13 +80,13 @@ public class Chest extends Monster {
 
     @Override
     public boolean isMovementDisabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public boolean hasRandomAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 }

@@ -56,13 +56,13 @@ public class PlayerStatus extends PlayableStatus {
 
     @Override
     public double getCurrentCp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentCp;
     }
 
     @Override
     public void reduceCp(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setCurrentCp(currentCp > value ? currentCp - value : 0);
     }
 
@@ -73,7 +73,7 @@ public class PlayerStatus extends PlayableStatus {
 
     public void reduceHp(
             double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption, boolean ignoreCP) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doReduceHp(value, attacker, awake, isDOT, isHPConsumption, ignoreCP);
     }
 
@@ -311,12 +311,12 @@ public class PlayerStatus extends PlayableStatus {
 
     @Override
     public void setCurrentCp(double newCp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setCurrentCp(newCp, true);
     }
 
     public void setCurrentCp(double value, boolean broadcastPacket) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int currentCp = (int) this.currentCp;
         final Player player = player();
         final int maxCp = player.getStat().getMaxCp();
@@ -367,7 +367,7 @@ public class PlayerStatus extends PlayableStatus {
 
     @Override
     public Player getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player();
     }
 

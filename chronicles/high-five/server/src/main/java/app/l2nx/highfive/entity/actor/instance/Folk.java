@@ -53,23 +53,23 @@ public class Folk extends Npc {
 
     @Override
     public FolkStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (FolkStatus) uncheckedStatus();
     }
 
     @Override
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStatus(new FolkStatus(this));
     }
 
     public List<PlayerClass> getClassesToTeach() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getTeachInfo();
     }
 
     public static void showSkillList(Player player, Npc npc, PlayerClass playerClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int npcId = npc.getTemplate().getId();
         if (npcId == 32611) // Tolonis (Officer)
         {

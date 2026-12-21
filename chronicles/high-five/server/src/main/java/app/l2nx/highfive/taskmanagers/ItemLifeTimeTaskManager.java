@@ -43,7 +43,7 @@ public class ItemLifeTimeTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (items.isEmpty()) {
             return;
         }
@@ -60,17 +60,17 @@ public class ItemLifeTimeTaskManager implements Runnable {
     }
 
     public void add(Item item, long endTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         items.putIfAbsent(item, endTime);
     }
 
     public void remove(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         items.removeLong(item);
     }
 
     public static ItemLifeTimeTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

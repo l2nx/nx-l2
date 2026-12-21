@@ -42,17 +42,17 @@ public class VehicleStat extends CreatureStat {
     }
 
     public void setMoveSpeed(float value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         moveSpeed = value;
     }
 
     public double getRotationSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rotationSpeed;
     }
 
     public void setRotationSpeed(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         rotationSpeed = value;
     }
 }

@@ -62,38 +62,38 @@ public class PartyMatchRoom {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public String getTitle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return title;
     }
 
     public int getLootType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lootType;
     }
 
     public int getMinLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minLevel;
     }
 
     public int getMaxLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxLevel;
     }
 
     public int getMaxMembers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxMembers;
     }
 
     /** @return a read-only snapshot of the members, the owner first */
     public List<Player> getPartyMembers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(partyMembers));
     }
 
@@ -103,7 +103,7 @@ public class PartyMatchRoom {
      */
     public boolean changeSettings(
             Player editor, int maxMembers, int minLevel, int maxLevel, int lootType, String title) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (editor != getOwner()) {
             return false;
         }
@@ -118,22 +118,22 @@ public class PartyMatchRoom {
 
     /** Adds the members to the target, the owner first; a caller walking them passes a ScratchBuffers lease. */
     public void collectMembers(List<? super Player> target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target.addAll(partyMembers);
     }
 
     public boolean containsMember(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partyMembers.contains(player);
     }
 
     public void addMember(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         partyMembers.add(player);
     }
 
     public void deleteMember(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != partyMembers.get(0)) {
             partyMembers.remove(player);
             notifyMembersAboutExit(player);
@@ -146,7 +146,7 @@ public class PartyMatchRoom {
     }
 
     public void notifyMembersAboutExit(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(partyMembers)) {
             for (Player member : walk) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_LEFT_THE_PARTY_ROOM);
@@ -158,7 +158,7 @@ public class PartyMatchRoom {
     }
 
     public void changeLeader(Player newLeader) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player oldLeader = partyMembers.get(0);
         if ((newLeader == oldLeader) || !partyMembers.contains(newLeader)) {
             return;
@@ -199,13 +199,13 @@ public class PartyMatchRoom {
      * </ul>
      */
     public int getLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return MapRegionData.getInstance().getBBs(partyMembers.get(0));
     }
 
     /** @return {@code true} for a room whose owner left, logged off or moved to another room */
     public boolean isAbandoned() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (partyMembers.isEmpty()) {
             return true;
         }
@@ -215,12 +215,12 @@ public class PartyMatchRoom {
     }
 
     public int getMembers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partyMembers.size();
     }
 
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partyMembers.get(0);
     }
 }

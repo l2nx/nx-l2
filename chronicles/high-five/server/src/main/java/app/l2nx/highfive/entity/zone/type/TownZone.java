@@ -42,18 +42,18 @@ public class TownZone extends ZoneType {
     }
 
     public int getTownId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return townId;
     }
 
     public int getTaxById() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return taxById;
     }
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("townId")) {
             townId = Integer.parseInt(value);
         } else if (name.equals("taxById")) {

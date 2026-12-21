@@ -70,7 +70,7 @@ public class FortManager extends Merchant {
 
     @Override
     public boolean isWarehouse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
@@ -82,7 +82,7 @@ public class FortManager extends Merchant {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.getLastFolkNPC().getObjectId() != getObjectId()) {
             return;
         }
@@ -1024,7 +1024,7 @@ public class FortManager extends Merchant {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
         String filename = "data/html/fortress/foreman-no.htm";
 

@@ -45,7 +45,7 @@ public class CharacterBirthdayManager {
      * The selection runs off the loop; the mails are submitted from the world loop.
      */
     public void sendGifts(Instant now) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         queries.run(() -> characterRepository.findBirthdays(now), WorldPartition::offer, this::send);
     }
 
@@ -89,7 +89,7 @@ public class CharacterBirthdayManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static CharacterBirthdayManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CharacterBirthdayManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CharacterBirthdayManager is used before the Spring context created it.");

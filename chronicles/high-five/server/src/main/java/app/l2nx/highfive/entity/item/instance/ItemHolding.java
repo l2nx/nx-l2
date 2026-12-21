@@ -40,7 +40,7 @@ public final class ItemHolding {
 
     /** {@code null} until the character is loaded. */
     public UUID characterId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characterId.get();
     }
 
@@ -51,7 +51,7 @@ public final class ItemHolding {
      * @param from {@code null} for a container no loaded character holds, as {@code to}
      */
     public static void link(ItemHolding from, ItemHolding to) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         WorldPartition.writeBehind()
                 .link(
                         Stream.of(from, to)
@@ -64,29 +64,29 @@ public final class ItemHolding {
 
     /** The ids of destroyed items; the character's items part forgets the ones it has no row of. */
     public Set<UUID> destroyed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return destroyed.keySet();
     }
 
     public Item destroyedItem(UUID itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return destroyed.get(itemId);
     }
 
     /** An item without an id was never written, so it has no row to delete. */
     public void destroyed(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         IdManager.getInstance().findId(item.getObjectId()).ifPresent(itemId -> destroyed.put(itemId, item));
     }
 
     public void dropped(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         dropped.add(item);
     }
 
     /** The dropped items still on the ground under this holder; a picked up or decayed one is forgotten. */
     public List<Item> onGround() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Item> onGround = new ArrayList<>(dropped.size());
         for (Iterator<Item> items = dropped.iterator(); items.hasNext(); ) {
             final Item item = items.next();
@@ -101,7 +101,7 @@ public final class ItemHolding {
 
     /** The character leaves memory: the items it dropped lie on without a holder. */
     public void release() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Item item : onGround()) {
             item.setHolder(null);
         }

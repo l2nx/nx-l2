@@ -54,7 +54,7 @@ public abstract class AbstractPlayerGroup {
 
     /** @return a read-only snapshot of the members, the leader first */
     public final List<Player> getMembers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Player> members = new ObjectArrayList<>(memberCount());
         addMembersTo(members);
         return ObjectLists.unmodifiable(members);
@@ -65,19 +65,19 @@ public abstract class AbstractPlayerGroup {
      * {@link ScratchBuffers} lease, which spares the copy {@link #getMembers()} allocates.
      */
     public final void collectMembers(List<? super Player> target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         addMembersTo(target);
     }
 
     public final Player getLeader() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return leader();
     }
 
     public abstract void setLeader(Player leader);
 
     public final int getLeaderObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player leader = leader();
         if (leader == null) {
             return 0;
@@ -87,7 +87,7 @@ public abstract class AbstractPlayerGroup {
     }
 
     public final boolean isLeader(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return false;
         }
@@ -101,14 +101,14 @@ public abstract class AbstractPlayerGroup {
     }
 
     public final int getMemberCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return memberCount();
     }
 
     public abstract int getLevel();
 
     public final void broadcastPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             addMembersTo(members);
             for (Player member : members) {
@@ -120,17 +120,17 @@ public abstract class AbstractPlayerGroup {
     }
 
     public final void broadcastMessage(SystemMessageId message) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastPacket(new SystemMessage(message));
     }
 
     public final void broadcastString(String text) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastPacket(new SystemMessage(text));
     }
 
     public final void broadcastChat(ChatMessage message, Player sender) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty();
                 ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.empty()) {
             addMembersTo(members);
@@ -145,12 +145,12 @@ public abstract class AbstractPlayerGroup {
     }
 
     public final boolean containsPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hasMember(player);
     }
 
     public final Player getRandomPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             addMembersTo(members);
             return members.get(ClockBridge.random().nextInt(members.size()));
@@ -159,7 +159,7 @@ public abstract class AbstractPlayerGroup {
 
     /** The procedure returns {@code false} to stop the walk; the result is {@code false} when it did. */
     public final boolean forEachMember(Function<Player, Boolean> procedure) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             addMembersTo(members);
             for (Player member : members) {

@@ -56,92 +56,92 @@ public class PlayerAppearance {
     }
 
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public void setOwner(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.owner = owner;
     }
 
     public byte getFace() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return face;
     }
 
     public byte getHairColor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hairColor;
     }
 
     public byte getHairStyle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hairStyle;
     }
 
     public boolean isFemale() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return female;
     }
 
     public String getVisibleName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return visibleName == null ? owner.getName() : visibleName;
     }
 
     public void setVisibleName(String visibleName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.visibleName = visibleName;
     }
 
     public String getVisibleTitle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return visibleTitle == null ? owner.getTitle() : visibleTitle;
     }
 
     public void setVisibleTitle(String visibleTitle) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.visibleTitle = visibleTitle;
     }
 
     public int getNameColor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nameColor;
     }
 
     public int getTitleColor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return titleColor;
     }
 
     public void setFace(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         face = (byte) value;
     }
 
     public void setHairColor(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         hairColor = (byte) value;
     }
 
     public void setHairStyle(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         hairStyle = (byte) value;
     }
 
     public void setFemale() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         female = true;
     }
 
     public void setMale() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         female = false;
     }
 
     public void setNameColor(int nameColor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nameColor < 0) {
             return;
         }
@@ -150,12 +150,12 @@ public class PlayerAppearance {
     }
 
     public void setNameColor(int red, int green, int blue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         nameColor = (red & 0xFF) + ((green & 0xFF) << 8) + ((blue & 0xFF) << 16);
     }
 
     public void setTitleColor(int titleColor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (titleColor < 0) {
             return;
         }
@@ -164,7 +164,7 @@ public class PlayerAppearance {
     }
 
     public void setTitleColor(int red, int green, int blue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         titleColor = (red & 0xFF) + ((green & 0xFF) << 8) + ((blue & 0xFF) << 16);
     }
 }

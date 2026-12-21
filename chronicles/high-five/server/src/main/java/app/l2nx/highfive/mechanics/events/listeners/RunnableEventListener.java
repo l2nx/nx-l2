@@ -41,7 +41,7 @@ public class RunnableEventListener extends AbstractEventListener {
 
     @Override
     public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         callback.run();
         return null;
     }

@@ -88,13 +88,13 @@ public class OlympiadGameManager implements Runnable {
     }
 
     protected boolean isBattleStarted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return battleStarted;
     }
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (Olympiad.getInstance().isOlympiadEnd()) {
             return;
         }
@@ -163,7 +163,7 @@ public class OlympiadGameManager implements Runnable {
     }
 
     public boolean isAllTasksFinished() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (OlympiadGameTask task : tasks) {
             if (task.isRunning()) {
                 return false;
@@ -174,17 +174,17 @@ public class OlympiadGameManager implements Runnable {
     }
 
     public OlympiadGameTask getOlympiadTask(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (id < 0) || (id >= tasks.length) ? null : tasks[id];
     }
 
     public int getNumberOfStadiums() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return tasks.length;
     }
 
     public void notifyCompetitorDamage(Player player, int damage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -201,7 +201,7 @@ public class OlympiadGameManager implements Runnable {
     }
 
     public static OlympiadGameManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

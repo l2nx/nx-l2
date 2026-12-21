@@ -138,47 +138,47 @@ public class Cubic {
     }
 
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public Creature getTarget() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return target;
     }
 
     public void setTarget(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.target = target;
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public CubicTemplate getTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template;
     }
 
     public int getCubicPower() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cubicPower;
     }
 
     public int getCubicMaxCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cubicMaxCount;
     }
 
     public List<CubicSkill> getCubicSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cubicSkills;
     }
 
     public void doAction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((actionTask == null) && (template != null) && !cubicSkills.isEmpty()) {
             if (template.getTargetType() == CubicTargetType.HEAL) {
                 actionTask = WorldPartition.loop()
@@ -192,7 +192,7 @@ public class Cubic {
     }
 
     public CubicSkill getCubicSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getNormalCubicSkillCount() == 0) {
             return null;
         }
@@ -283,7 +283,7 @@ public class Cubic {
     }
 
     public void stopAction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target = null;
         if (actionTask != null) {
             actionTask.cancel(true);
@@ -292,7 +292,7 @@ public class Cubic {
     }
 
     public void cancelDisappear() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (disappearTask != null) {
             disappearTask.cancel(true);
             disappearTask = null;
@@ -300,7 +300,7 @@ public class Cubic {
     }
 
     public void getCubicTarget() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             this.target = null;
             final WorldObject ownerTarget = owner.getTarget();
@@ -484,7 +484,7 @@ public class Cubic {
     }
 
     public void useCubicContinuous(Skill skill, List<Creature> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Creature target : targets) {
             if ((target == null) || target.isDead()) {
                 continue;
@@ -511,7 +511,7 @@ public class Cubic {
     }
 
     public void useCubicMdam(Skill skill, List<Creature> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Creature target : targets) {
             if (target == null) {
                 continue;
@@ -546,7 +546,7 @@ public class Cubic {
     }
 
     public void useCubicDrain(Skill skill, List<Creature> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Creature target : targets) {
             if (target.isAlikeDead()) {
                 continue;
@@ -577,7 +577,7 @@ public class Cubic {
     }
 
     public void useCubicDisabler(Skill skill, List<Creature> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Creature target : targets) {
             if ((target == null) || target.isDead()) {
                 continue;
@@ -608,7 +608,7 @@ public class Cubic {
     }
 
     public static boolean isInCubicRange(Creature owner, Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((owner == null) || (target == null)) {
             return false;
         }
@@ -622,7 +622,7 @@ public class Cubic {
     }
 
     public void cubicTargetForHeal() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Creature target = null;
         double percentleft = 100.0;
         Party party = owner.getParty();
@@ -686,7 +686,7 @@ public class Cubic {
     }
 
     public boolean givenByOther() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return givenByOther;
     }
 }

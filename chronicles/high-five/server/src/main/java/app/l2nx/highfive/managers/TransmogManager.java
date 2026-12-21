@@ -27,13 +27,13 @@ public class TransmogManager {
      * Stores the unlocks; the ones already stored stay as they are.
      */
     public void addForAccount(UUID accountId, Collection<Integer> itemTemplateIds) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         transmogRepository.addForAccount(accountId, itemTemplateIds);
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static TransmogManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final TransmogManager current = instance;
         if (current == null) {
             throw new IllegalStateException("TransmogManager is used before the Spring context created it.");

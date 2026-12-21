@@ -45,19 +45,19 @@ public class Boat extends Vehicle {
 
     @Override
     public boolean isBoat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     @Override
     public boolean moveToNextRoutePoint() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean result = super.moveToNextRoutePoint();
         if (result) {
             broadcastPacket(new VehicleDeparture(this));
@@ -68,7 +68,7 @@ public class Boat extends Vehicle {
 
     @Override
     public void oustPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.oustPlayer(player);
 
         final Location loc = getOustLoc();
@@ -81,7 +81,7 @@ public class Boat extends Vehicle {
 
     @Override
     public void stopMove(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.stopMove(loc);
 
         broadcastPacket(new VehicleStarted(this, 0));
@@ -90,7 +90,7 @@ public class Boat extends Vehicle {
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(new VehicleInfo(this));
     }
 }

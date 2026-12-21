@@ -210,167 +210,167 @@ public class Clan {
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public void setName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.name = name;
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public void setClanId(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         id = clanId;
     }
 
     public ClanMember getLeader() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return leader;
     }
 
     public String getAllyName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allyName;
     }
 
     public void setAllyName(String allyName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.allyName = allyName;
     }
 
     public int getAllyId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allyId;
     }
 
     public void setAllyId(int allyId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.allyId = allyId;
     }
 
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return level;
     }
 
     public int getCastleId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return castleId;
     }
 
     public void setCastleId(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.castleId = castleId;
     }
 
     public int getFortId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fortId;
     }
 
     public void setFortId(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.fortId = fortId;
     }
 
     public int getHideoutId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hideoutId;
     }
 
     public void setHideoutId(int hideoutId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.hideoutId = hideoutId;
     }
 
     public int getHiredGuards() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hiredGuards;
     }
 
     public int getCrestId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return crestId;
     }
 
     public void setCrestId(int crestId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.crestId = crestId;
     }
 
     public int getCrestLargeId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return crestLargeId;
     }
 
     public void setCrestLargeId(int crestLargeId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.crestLargeId = crestLargeId;
     }
 
     public int getAllyCrestId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allyCrestId;
     }
 
     public void setAllyCrestId(int allyCrestId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.allyCrestId = allyCrestId;
     }
 
     public int getAuctionBiddedAt() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return auctionBiddedAt;
     }
 
     public long getAllyPenaltyExpiryTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allyPenaltyExpiryTime;
     }
 
     public int getAllyPenaltyType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allyPenaltyType;
     }
 
     public long getCharPenaltyExpiryTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return charPenaltyExpiryTime;
     }
 
     public void setCharPenaltyExpiryTime(long charPenaltyExpiryTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.charPenaltyExpiryTime = charPenaltyExpiryTime;
     }
 
     public long getDissolvingExpiryTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dissolvingExpiryTime;
     }
 
     public void setDissolvingExpiryTime(long dissolvingExpiryTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.dissolvingExpiryTime = dissolvingExpiryTime;
     }
 
     public int getBloodAllianceCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bloodAllianceCount;
     }
 
     public int getBloodOathCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bloodOathCount;
     }
 
     public ItemContainer getWarehouse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return warehouse;
     }
 
@@ -379,7 +379,7 @@ public class Clan {
      * {@link ScratchBuffers#intEmpty()} lease.
      */
     public void collectWarList(IntCollection target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target.addAll(warList);
     }
 
@@ -388,43 +388,43 @@ public class Clan {
      * {@link ScratchBuffers#intEmpty()} lease.
      */
     public void collectAttackerList(IntCollection target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target.addAll(attackerList);
     }
 
     public int getReputationScore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return reputationScore;
     }
 
     public int getRank() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rank;
     }
 
     public boolean isNoticeEnabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return noticeEnabled;
     }
 
     public int getNewLeaderId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return newLeaderId;
     }
 
     public int getLeaderId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return leader != null ? leader.getObjectId() : 0;
     }
 
     public void setLeader(ClanMember leader) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.leader = leader;
         members.put(leader.getObjectId(), leader);
     }
 
     public void setNewLeader(ClanMember member) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player newLeader = member.getPlayer();
         final ClanMember exMember = leader;
         final Player exLeader = exMember.getPlayer();
@@ -521,7 +521,7 @@ public class Clan {
      * @return the clan leader's name, or {@code null} for a clan restored without its leader.
      */
     public String getLeaderName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (leader == null) {
             log.warn("Clan {} has no leader", this);
             return null;
@@ -535,7 +535,7 @@ public class Clan {
     }
 
     public void addClanMember(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ClanMember member = new ClanMember(this, player);
         member.setPlayer(player);
         addClanMember(member);
@@ -552,7 +552,7 @@ public class Clan {
     }
 
     public void updateClanMember(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ClanMember member = new ClanMember(player.getClan(), player);
         if (player.isClanLeader()) {
             setLeader(member);
@@ -562,7 +562,7 @@ public class Clan {
     }
 
     public ClanMember getClanMember(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (ClanMember temp : members.values()) {
             if (temp.getName().equals(name)) {
                 return temp;
@@ -573,12 +573,12 @@ public class Clan {
     }
 
     public ClanMember getClanMember(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return members.get(objectId);
     }
 
     public void removeClanMember(int objectId, long clanJoinExpiryTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ClanMember exMember = members.remove(objectId);
         if (exMember == null) {
             log.warn("Member Object ID: {} not found in clan while trying to remove", objectId);
@@ -689,7 +689,7 @@ public class Clan {
 
     /** A read-only snapshot in member order; {@link #getClanMember(int)} and the counts copy nothing. */
     public List<ClanMember> getMembers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return members.isEmpty()
                 ? ObjectLists.emptyList()
                 : ObjectLists.unmodifiable(new ObjectArrayList<>(members.values()));
@@ -700,17 +700,17 @@ public class Clan {
      * lease, which spares the copy {@link #getMembers()} allocates.
      */
     public void collectMembers(List<? super ClanMember> target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target.addAll(members.values());
     }
 
     public int getMembersCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return members.size();
     }
 
     public int getSubPledgeMembersCount(int subpl) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int result = 0;
         for (ClanMember temp : members.values()) {
             if (temp.getPledgeType() == subpl) {
@@ -722,7 +722,7 @@ public class Clan {
     }
 
     public int getMaxNrOfMembers(int pledgeType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int limit = 0;
 
         switch (pledgeType) {
@@ -796,7 +796,7 @@ public class Clan {
     }
 
     public List<Player> getOnlineMembers(int exclude) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Player> onlineMembers = new ObjectArrayList<>();
         collectOnlineMembers(onlineMembers, exclude);
         return onlineMembers;
@@ -811,7 +811,7 @@ public class Clan {
     }
 
     public int getOnlineMembersCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int count = 0;
         for (ClanMember member : members.values()) {
             if (member.isOnline()) {
@@ -837,51 +837,51 @@ public class Clan {
     }
 
     public boolean isMember(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (id != 0) && members.containsKey(id);
     }
 
     public void increaseBloodAllianceCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         bloodAllianceCount += SiegeManager.getInstance().getBloodAllianceReward();
         updateBloodAllianceCountInDB();
     }
 
     public void resetBloodAllianceCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         bloodAllianceCount = 0;
         updateBloodAllianceCountInDB();
     }
 
     public void updateBloodAllianceCountInDB() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanTable.getInstance().updateBloodAllianceCount(id, bloodAllianceCount);
     }
 
     public void increaseBloodOathCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         bloodOathCount += FeatureConfig.FS_BLOOD_OATH_COUNT;
         updateBloodOathCountInDB();
     }
 
     public void resetBloodOathCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         bloodOathCount = 0;
         updateBloodOathCountInDB();
     }
 
     public void updateBloodOathCountInDB() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanTable.getInstance().updateBloodOathCount(id, bloodOathCount);
     }
 
     public void updateClanInDB() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanTable.getInstance().updateClan(this);
     }
 
     public void store() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanTable.getInstance().insertClan(this);
     }
 
@@ -956,12 +956,12 @@ public class Clan {
     }
 
     public void setNoticeEnabled(boolean enabled) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         storeNotice(getNotice(), enabled);
     }
 
     public void setNotice(String notice) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         storeNotice(notice, noticeEnabled);
     }
 
@@ -969,7 +969,7 @@ public class Clan {
      * @return the notice without tags, or {@code null} when the clan has none or it carries a bypass action.
      */
     public String getNotice() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (notice == null) {
             return null;
         }
@@ -1009,7 +1009,7 @@ public class Clan {
     }
 
     public List<Skill> getAllSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skills.isEmpty()
                 ? ObjectLists.emptyList()
                 : ObjectLists.unmodifiable(new ObjectArrayList<>(skills.values()));
@@ -1019,23 +1019,23 @@ public class Clan {
      * @return the clan skill of the main clan with the given id, or {@code null} if the clan has none.
      */
     public Skill getSkill(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skills.get(skillId);
     }
 
     public Skill addSkill(Skill newSkill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return newSkill != null ? skills.put(newSkill.getId(), newSkill) : null;
     }
 
     public Skill addNewSkill(Skill newSkill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return addNewSkill(newSkill, -2);
     }
 
     /** Persists the skill and sends it to the online members entitled to it; returns the replaced skill, if any. */
     public Skill addNewSkill(Skill newSkill, int subType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Skill oldSkill = null;
         if (newSkill != null) {
             if (subType == -2) {
@@ -1081,7 +1081,7 @@ public class Clan {
     }
 
     public void addSkillEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Skill> clanSkills = ScratchBuffers.snapshot(skills.values());
                 Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
@@ -1096,7 +1096,7 @@ public class Clan {
     }
 
     public void addSkillEffects(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -1145,7 +1145,7 @@ public class Clan {
     }
 
     public void removeSkillEffects(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -1169,7 +1169,7 @@ public class Clan {
     }
 
     public void skillsStatus(Player player, boolean disable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -1207,14 +1207,14 @@ public class Clan {
     }
 
     public void broadcastToOnlineAllyMembers(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Clan clan : ClanTable.getInstance().getClanAllies(allyId)) {
             clan.broadcastToOnlineMembers(packet);
         }
     }
 
     public void broadcastToOnlineMembers(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
             for (Player member : online) {
@@ -1224,7 +1224,7 @@ public class Clan {
     }
 
     public void broadcastChatToOnlineMembers(ChatMessage message, Player sender) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> receivers = ScratchBuffers.empty()) {
             collectOnlineMembersAccepting(receivers, sender);
             ChatService.getInstance().deliverAll(receivers, message);
@@ -1232,7 +1232,7 @@ public class Clan {
     }
 
     public void broadcastChatToOnlineAllyMembers(ChatMessage message, Player sender) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> receivers = ScratchBuffers.empty()) {
             for (Clan clan : ClanTable.getInstance().getClanAllies(allyId)) {
                 clan.collectOnlineMembersAccepting(receivers, sender);
@@ -1251,7 +1251,7 @@ public class Clan {
     }
 
     public void broadcastToOtherOnlineMembers(ServerPacket packet, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
             for (Player member : online) {
@@ -1268,72 +1268,72 @@ public class Clan {
     }
 
     public boolean isAtWarWith(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return warList.contains(id);
     }
 
     public boolean isAtWarWith(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return warList.contains(clan.id);
     }
 
     public boolean isAtWarAttacker(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackerList.contains(id);
     }
 
     public void setEnemyClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         warList.add(clan.id);
     }
 
     public void setEnemyClan(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         warList.add(id);
     }
 
     public void setAttackerClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackerList.add(clan.id);
     }
 
     public void setAttackerClan(int clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackerList.add(clan);
     }
 
     public void deleteEnemyClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         warList.remove(clan.id);
     }
 
     public void deleteEnemyClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         warList.remove(clanId);
     }
 
     public void deleteAttackerClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackerList.remove(clan.id);
     }
 
     public void deleteAttackerClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackerList.remove(clanId);
     }
 
     public void incrementHiredGuards() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         hiredGuards++;
     }
 
     public boolean isAtWar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !warList.isEmpty();
     }
 
     public void broadcastClanStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
             for (Player member : online) {
@@ -1369,45 +1369,45 @@ public class Clan {
         }
 
         public int getId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return id;
         }
 
         public String getName() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return name;
         }
 
         public void setName(String name) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.name = name;
         }
 
         public int getLeaderId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return leaderId;
         }
 
         public void setLeaderId(int leaderId) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.leaderId = leaderId;
         }
 
         public Skill addNewSkill(Skill skill) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return subPledgeSkills.put(skill.getId(), skill);
         }
 
         /** A read-only snapshot in the order the skills were learned. */
         public List<Skill> getSkills() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return subPledgeSkills.isEmpty()
                     ? ObjectLists.emptyList()
                     : ObjectLists.unmodifiable(new ObjectArrayList<>(subPledgeSkills.values()));
         }
 
         public Skill getSkill(int id) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return subPledgeSkills.get(id);
         }
     }
@@ -1433,22 +1433,22 @@ public class Clan {
         }
 
         public int getRank() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return rank;
         }
 
         public int getParty() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return party;
         }
 
         public ClanPrivileges getPrivs() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return privs;
         }
 
         public void setPrivs(int privs) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.privs.setMask(privs);
         }
     }
@@ -1460,12 +1460,12 @@ public class Clan {
     }
 
     public SubPledge getSubPledge(int pledgeType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return subPledges.get(pledgeType);
     }
 
     public SubPledge getSubPledge(String pledgeName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SubPledge sp : subPledges.values()) {
             if (sp.name.equalsIgnoreCase(pledgeName)) {
                 return sp;
@@ -1477,14 +1477,14 @@ public class Clan {
 
     /** A read-only snapshot in the order the sub-units were created. */
     public List<SubPledge> getAllSubPledges() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return subPledges.isEmpty()
                 ? ObjectLists.emptyList()
                 : ObjectLists.unmodifiable(new ObjectArrayList<>(subPledges.values()));
     }
 
     public SubPledge createSubPledge(Player player, int pledgeTypeValue, int leaderId, String subPledgeName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int pledgeType = getAvailablePledgeTypes(pledgeTypeValue);
         if (pledgeType == 0) {
             if (pledgeTypeValue == SUBUNIT_ACADEMY) {
@@ -1529,7 +1529,7 @@ public class Clan {
     }
 
     public int getAvailablePledgeTypes(int pledgeType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (subPledges.get(pledgeType) != null) {
             switch (pledgeType) {
                 case SUBUNIT_ACADEMY: {
@@ -1560,7 +1560,7 @@ public class Clan {
     }
 
     public void updateSubPledgeInDB(int pledgeType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SubPledge subPledge = subPledges.get(pledgeType);
         ClanTable.getInstance().updateSubPledge(id, pledgeType, subPledge.name, subPledge.leaderId);
     }
@@ -1578,7 +1578,7 @@ public class Clan {
     }
 
     public ClanPrivileges getRankPrivs(int rank) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final RankPrivs rankPrivs = privs.get(rank);
         return rankPrivs != null ? rankPrivs.privs : new ClanPrivileges();
     }
@@ -1587,7 +1587,7 @@ public class Clan {
      * @param rank the power grade from the client; any value outside 1 to 9 is ignored
      */
     public void setRankPrivs(int rank, int privs) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((rank < MIN_POWER_GRADE) || (rank > MAX_POWER_GRADE)) {
             return;
         }
@@ -1612,12 +1612,12 @@ public class Clan {
      * Adds the nine power grades to the target, in grade order. A caller passes a {@link ScratchBuffers} lease.
      */
     public void collectRankPrivs(List<? super RankPrivs> target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target.addAll(privs.values());
     }
 
     public int getLeaderSubPledge(int leaderId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int id = 0;
         for (SubPledge sp : subPledges.values()) {
             if (sp.leaderId == 0) {
@@ -1633,12 +1633,12 @@ public class Clan {
     }
 
     public void addReputationScore(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setReputationScore(reputationScore + value);
     }
 
     public void takeReputationScore(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setReputationScore(reputationScore - value);
     }
 
@@ -1679,12 +1679,12 @@ public class Clan {
     }
 
     public void setRank(int rank) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.rank = rank;
     }
 
     public void setAuctionBiddedAt(int id, boolean storeInDb) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         auctionBiddedAt = id;
         if (storeInDb) {
             ClanTable.getInstance().updateBidClanHall(this.id, id);
@@ -1692,7 +1692,7 @@ public class Clan {
     }
 
     public boolean checkClanJoinCondition(Player player, Player target, int pledgeType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return false;
         }
@@ -1765,7 +1765,7 @@ public class Clan {
     }
 
     public boolean checkAllyJoinCondition(Player player, Player target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return false;
         }
@@ -1854,13 +1854,13 @@ public class Clan {
     }
 
     public void setAllyPenaltyExpiryTime(long expiryTime, int penaltyType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         allyPenaltyExpiryTime = expiryTime;
         allyPenaltyType = penaltyType;
     }
 
     public void createAlly(Player player, String allyName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -1918,7 +1918,7 @@ public class Clan {
     }
 
     public void dissolveAlly(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (allyId == 0) {
             player.sendPacket(SystemMessageId.YOU_ARE_NOT_CURRENTLY_ALLIED_WITH_ANY_CLANS);
             return;
@@ -1959,7 +1959,7 @@ public class Clan {
 
     /** One move: what the leader pays and the reputation spent commit with the new level. */
     public boolean levelUpClan(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return WorldPartition.writeBehind().move(() -> raiseLevel(player));
     }
 
@@ -2171,7 +2171,7 @@ public class Clan {
     }
 
     public void changeLevel(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanTable.getInstance().updateLevel(id, level);
 
         setLevel(level);
@@ -2195,7 +2195,7 @@ public class Clan {
 
     /** A {@code crestId} of 0 removes the crest. */
     public void changeClanCrest(int crestId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (this.crestId != 0) {
             CrestTable.getInstance().removeCrest(getCrestId());
         }
@@ -2208,7 +2208,7 @@ public class Clan {
 
     /** A {@code crestId} of 0 removes the crest. */
     public void changeAllyCrest(int crestId, boolean onlyThisClan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (onlyThisClan) {
             ClanTable.getInstance().updateAllyCrest(id, crestId);
         } else {
@@ -2232,7 +2232,7 @@ public class Clan {
 
     /** A {@code crestId} of 0 removes the crest. */
     public void changeLargeCrest(int crestId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (crestLargeId != 0) {
             CrestTable.getInstance().removeCrest(getCrestLargeId());
         }
@@ -2244,7 +2244,7 @@ public class Clan {
     }
 
     public boolean isLearnableSubSkill(int skillId, int skillLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Skill current = subPledgeSkills.get(skillId);
 
         if ((current != null) && ((current.getLevel() + 1) == skillLevel)) {
@@ -2276,7 +2276,7 @@ public class Clan {
     }
 
     public boolean isLearnableSubPledgeSkill(Skill skill, int subType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (subType == -1) {
             return false;
         }
@@ -2307,7 +2307,7 @@ public class Clan {
     }
 
     public List<SubPledgeSkill> getAllSubSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<SubPledgeSkill> list = new ObjectArrayList<>();
         for (Skill skill : subPledgeSkills.values()) {
             list.add(new SubPledgeSkill(0, skill.getId(), skill.getLevel()));
@@ -2323,7 +2323,7 @@ public class Clan {
     }
 
     public void setNewLeaderId(int objectId, boolean storeInDb) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         newLeaderId = objectId;
         if (storeInDb) {
             updateClanInDB();
@@ -2331,42 +2331,42 @@ public class Clan {
     }
 
     public Player getNewLeader() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return World.getPlayer(newLeaderId);
     }
 
     public String getNewLeaderName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return CharInfoTable.getInstance().getNameById(newLeaderId);
     }
 
     public int getSiegeKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeKills;
     }
 
     public int getSiegeDeaths() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeDeaths;
     }
 
     public int addSiegeKill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ++siegeKills;
     }
 
     public int addSiegeDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ++siegeDeaths;
     }
 
     public void clearSiegeKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         siegeKills = 0;
     }
 
     public void clearSiegeDeaths() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         siegeDeaths = 0;
     }
 }

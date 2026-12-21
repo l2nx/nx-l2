@@ -112,38 +112,38 @@ public class Door extends Creature {
     }
 
     public ClanHall getClanHall() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanHall;
     }
 
     public void setClanHall(ClanHall clanHall) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clanHall = clanHall;
     }
 
     public boolean isOpen() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return open;
     }
 
     public boolean isAttackableDoor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackableDoor;
     }
 
     @Override
     public boolean isTargetable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return targetable;
     }
 
     public int getMeshIndex() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return meshIndex;
     }
 
     public void setMeshIndex(int meshIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.meshIndex = meshIndex;
     }
 
@@ -163,73 +163,73 @@ public class Door extends Creature {
 
     @Override
     public DoorTemplate getTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (DoorTemplate) uncheckedTemplate();
     }
 
     @Override
     public DoorStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (DoorStatus) uncheckedStatus();
     }
 
     @Override
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStatus(new DoorStatus(this));
     }
 
     @Override
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStat(new DoorStat(this, statAccess()));
     }
 
     @Override
     public DoorStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (DoorStat) uncheckedStat();
     }
 
     public boolean isOpenableBySkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getTemplate().getOpenType() & OPEN_BY_SKILL) == OPEN_BY_SKILL;
     }
 
     public boolean isOpenableByItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getTemplate().getOpenType() & OPEN_BY_ITEM) == OPEN_BY_ITEM;
     }
 
     public boolean isOpenableByClick() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getTemplate().getOpenType() & OPEN_BY_CLICK) == OPEN_BY_CLICK;
     }
 
     public boolean isOpenableByTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getTemplate().getOpenType() & OPEN_BY_TIME) == OPEN_BY_TIME;
     }
 
     public boolean isOpenableByCycle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getTemplate().getOpenType() & OPEN_BY_CYCLE) == OPEN_BY_CYCLE;
     }
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((DoorTemplate) uncheckedTemplate()).getLevel();
     }
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getId();
     }
 
     public void setOpen(boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.open = open;
         if (getChildId() > 0) {
             final Door sibling = getSiblingDoor(getChildId());
@@ -242,17 +242,17 @@ public class Door extends Creature {
     }
 
     public boolean isShowHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().isShowHp();
     }
 
     public void setIsAttackableDoor(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackableDoor = value;
     }
 
     public int getDamage() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int dmg = 6 - (int) Math.ceil((getCurrentHp() / getMaxHp()) * 6);
         if (dmg > 6) {
             return 6;
@@ -266,7 +266,7 @@ public class Door extends Creature {
     }
 
     public Castle getCastle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (castleIndex < 0) {
             castleIndex = CastleManager.getInstance().getCastleIndex(this);
         }
@@ -279,7 +279,7 @@ public class Door extends Creature {
     }
 
     public Fort getFort() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (fortIndex < 0) {
             fortIndex = FortManager.getInstance().getFortIndex(this);
         }
@@ -292,7 +292,7 @@ public class Door extends Creature {
     }
 
     public boolean isEnemy() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((getCastle() != null)
                 && (getCastle().getResidenceId() > 0)
                 && getCastle().getZone().isActive()
@@ -319,7 +319,7 @@ public class Door extends Creature {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!attacker.isPlayable()) {
             return false;
         }
@@ -376,36 +376,36 @@ public class Door extends Creature {
 
     @Override
     public void updateAbnormalEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public Item getActiveWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getActiveWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Item getSecondaryWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getSecondaryWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public void broadcastStatusUpdate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StaticObjectInfo su = new StaticObjectInfo(this, false);
         final StaticObjectInfo targetableSu = new StaticObjectInfo(this, true);
         final DoorStatusUpdate dsu = new DoorStatusUpdate(this);
@@ -432,7 +432,7 @@ public class Door extends Creature {
     }
 
     public void openMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getGroupName() != null) {
             manageGroupOpen(true, getGroupName());
             return;
@@ -446,7 +446,7 @@ public class Door extends Creature {
     }
 
     public void closeMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ScheduledFuture<?> oldTask = autoCloseTask;
         if (oldTask != null) {
             autoCloseTask = null;
@@ -495,53 +495,53 @@ public class Door extends Creature {
     }
 
     public String getDoorName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getName();
     }
 
     public int getX(int i) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getNodeX()[i];
     }
 
     public int getY(int i) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getNodeY()[i];
     }
 
     public int getZMin() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getNodeZ();
     }
 
     public int getZMax() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getNodeZ() + getTemplate().getHeight();
     }
 
     public int getEmitter() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getEmmiter();
     }
 
     public boolean isWall() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().isWall();
     }
 
     public String getGroupName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getGroupName();
     }
 
     public int getChildId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getChildDoorId();
     }
 
     @Override
     public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isWall() && !isInInstance()) {
             if (!attacker.isServitor()) {
                 return;
@@ -557,13 +557,13 @@ public class Door extends Creature {
 
     @Override
     public void reduceCurrentHpByDOT(double i, Creature attacker, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // doors can't be damaged by DOTs
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -585,27 +585,27 @@ public class Door extends Creature {
 
     @Override
     public void moveToLocation(int x, int y, int z, int offset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void stopMove(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void doAttack(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void doCast(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isVisibleFor(player)) {
             player.sendPacket(new StaticObjectInfo(this, player.isGM()));
             player.sendPacket(new DoorStatusUpdate(this));
@@ -616,13 +616,13 @@ public class Door extends Creature {
     }
 
     public void setTargetable(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         targetable = value;
         broadcastStatusUpdate();
     }
 
     public boolean checkCollision() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().isCheckCollision();
     }
 
@@ -689,13 +689,13 @@ public class Door extends Creature {
 
     @Override
     public boolean isDoor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Door asDoor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 

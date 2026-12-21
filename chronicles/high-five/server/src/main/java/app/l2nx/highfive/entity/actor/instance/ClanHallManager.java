@@ -68,13 +68,13 @@ public class ClanHallManager extends Merchant {
 
     @Override
     public boolean isWarehouse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getClanHall().isSiegableHall() && ((SiegableHall) getClanHall()).isInSiege()) {
             return;
         }
@@ -1770,7 +1770,7 @@ public class ClanHallManager extends Merchant {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
         String fileName = "data/html/clanHallManager/chamberlain-no.htm";
 
@@ -1813,7 +1813,7 @@ public class ClanHallManager extends Merchant {
     }
 
     public ClanHall getClanHall() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clanHallId < 0) {
             ClanHall temp = ClanHallTable.getInstance().getNearbyClanHall(getX(), getY(), 500);
             if (temp == null) {

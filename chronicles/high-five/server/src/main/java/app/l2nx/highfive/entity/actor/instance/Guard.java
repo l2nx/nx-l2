@@ -49,7 +49,7 @@ public class Guard extends Attackable {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker.isMonster() && !attacker.isFakePlayer()) {
             return true;
         }
@@ -69,7 +69,7 @@ public class Guard extends Attackable {
 
     @Override
     public void addDamage(Creature attacker, int damage, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.addDamage(attacker, damage, skill);
         getAI().startFollow(attacker);
         addDamageHate(attacker, 0, 10);
@@ -81,7 +81,7 @@ public class Guard extends Attackable {
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setRandomWalking(false);
         super.onSpawn();
 
@@ -90,7 +90,7 @@ public class Guard extends Attackable {
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
         if (value == 0) {
             pom = Integer.toString(npcId);
@@ -103,7 +103,7 @@ public class Guard extends Attackable {
 
     @Override
     public void onAction(Player player, boolean interactValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!canTarget(player)) {
             return;
         }

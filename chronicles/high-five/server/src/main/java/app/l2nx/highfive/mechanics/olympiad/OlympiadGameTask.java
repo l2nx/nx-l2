@@ -58,38 +58,38 @@ public class OlympiadGameTask implements Runnable {
     }
 
     public AbstractOlympiadGame getGame() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return game;
     }
 
     public OlympiadStadiumZone getZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ZoneManager.getInstance().getZoneById(zoneId, OlympiadStadiumZone.class);
     }
 
     public boolean isRunning() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return state != OlympiadGameState.IDLE;
     }
 
     public boolean isGameStarted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (state.ordinal() >= OlympiadGameState.GAME_STARTED.ordinal())
                 && (state.ordinal() <= OlympiadGameState.CLEANUP.ordinal());
     }
 
     public boolean isBattleStarted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return state == OlympiadGameState.BATTLE_IN_PROGRESS;
     }
 
     public boolean isBattleFinished() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return state == OlympiadGameState.TELEPORT_TO_TOWN;
     }
 
     public boolean needAnnounce() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (needAnnounce) {
             needAnnounce = false;
             return true;
@@ -99,7 +99,7 @@ public class OlympiadGameTask implements Runnable {
     }
 
     public void attachGame(AbstractOlympiadGame game) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((game != null) && (state != OlympiadGameState.IDLE)) {
             log.warn("Attempt to overwrite non-finished game in state {}", state);
             return;
@@ -113,7 +113,7 @@ public class OlympiadGameTask implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             int delay = 1; // Schedule next call after 1s.
             switch (state) {

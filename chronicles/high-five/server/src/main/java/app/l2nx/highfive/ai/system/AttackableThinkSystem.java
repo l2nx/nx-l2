@@ -49,7 +49,7 @@ public class AttackableThinkSystem {
 
     /** The singleton outlives a world loop: a restarted world starts without the attackables of the previous one. */
     void install(Loop world, Duration cadence) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackables.clear();
         world.addSystem(SYSTEM, cadence, think);
     }
@@ -70,12 +70,12 @@ public class AttackableThinkSystem {
     }
 
     public void add(Attackable attackable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackables.add(attackable);
     }
 
     public void remove(Attackable attackable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackables.remove(attackable);
     }
 

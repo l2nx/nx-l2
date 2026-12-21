@@ -135,54 +135,54 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public Player getMember(int index) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return members.get(index);
     }
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return level;
     }
 
     public PartyDistributionType getDistributionType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return distributionType;
     }
 
     public CommandChannel getCommandChannel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return commandChannel;
     }
 
     public void setCommandChannel(CommandChannel commandChannel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.commandChannel = commandChannel;
     }
 
     public DimensionalRift getDimensionalRift() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dimensionalRift;
     }
 
     public void setDimensionalRift(DimensionalRift dimensionalRift) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.dimensionalRift = dimensionalRift;
     }
 
     public boolean getPendingInvitation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pendingInvitation;
     }
 
     public void setPendingInvitation(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pendingInvitation = value;
         pendingInviteTimeout = GameTime.ticks() + (Player.REQUEST_TIMEOUT * GameTime.TICKS_PER_SECOND);
     }
 
     public boolean isInvitationRequestExpired() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pendingInviteTimeout <= GameTime.ticks();
     }
 
@@ -247,7 +247,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void broadcastToPartyMembersNewLeader() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(members)) {
             for (Player member : walk) {
                 if (member != null) {
@@ -260,7 +260,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void broadcastToPartyMembers(Player player, ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(members)) {
             for (Player member : walk) {
                 if ((member != null) && (member.getObjectId() != player.getObjectId())) {
@@ -271,7 +271,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void addPartyMember(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (members.contains(player)) {
             return;
         }
@@ -356,12 +356,12 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void removePartyMember(String name, PartyMessageType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removePartyMember(getPlayerByName(name), type);
     }
 
     public void removePartyMember(Player player, PartyMessageType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (members.contains(player)) {
             final boolean isLeader = isLeader(player);
             if (!disbanding
@@ -467,7 +467,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void disbandParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         disbanding = true;
         ledChannelWhenDisbanding = (commandChannel != null) && members.contains(commandChannel.getLeader());
         broadcastPacket(new SystemMessage(SystemMessageId.THE_PARTY_HAS_DISPERSED));
@@ -481,13 +481,13 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void changePartyLeader(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setLeader(getPlayerByName(name));
     }
 
     @Override
     public void setLeader(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player != null) && !player.isInDuel()) {
             if (members.contains(player)) {
                 if (isLeader(player)) {
@@ -534,7 +534,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public Player getPlayerByName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Player member : members) {
             if (member.getName().equalsIgnoreCase(name)) {
                 return member;
@@ -545,7 +545,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void distributeItem(Player player, Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (item.getId() == Inventory.ADENA_ID) {
             distributeAdena(player, item.getCount(), player);
             ItemManager.destroyItem(ItemProcessType.LOOT, item, player, null);
@@ -570,7 +570,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void distributeItem(Player player, int itemId, long itemCount, boolean spoil, Attackable target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (itemId == Inventory.ADENA_ID) {
             distributeAdena(player, itemCount, target);
             return;
@@ -598,12 +598,12 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void distributeItem(Player player, ItemHolder item, boolean spoil, Attackable target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         distributeItem(player, item.getId(), item.getCount(), spoil, target);
     }
 
     public void distributeAdena(Player player, long adena, Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (adena <= 0) {
             return;
         }
@@ -642,7 +642,7 @@ public class Party extends AbstractPlayerGroup {
             Attackable target,
             int targetMaxHp,
             boolean useVitalityRate) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> validMembers = ScratchBuffers.empty()) {
             collectValidMembers(rewardedMembers, topLvl, target, validMembers);
             distributeXpAndSp(
@@ -743,7 +743,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void recalculatePartyLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int newLevel = 0;
         for (Player member : members) {
             if (member.getLevel() > newLevel) {
@@ -852,17 +852,17 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public boolean isInCommandChannel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return commandChannel != null;
     }
 
     public boolean isInDimensionalRift() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dimensionalRift != null;
     }
 
     public void requestLootChange(PartyDistributionType partyDistributionType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (changeRequestDistributionType != null) {
             return;
         }
@@ -883,7 +883,7 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public void answerLootChangeRequest(Player member, boolean answer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((changeRequestDistributionType == null) || changeDistributionTypeAnswers.contains(member.getObjectId())) {
             return;
         }
@@ -925,12 +925,12 @@ public class Party extends AbstractPlayerGroup {
     }
 
     public Object getUCState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ucState;
     }
 
     public void setUCState(Object uc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ucState = uc;
     }
 }

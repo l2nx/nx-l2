@@ -42,22 +42,22 @@ public class DayNightSpawnManager {
     protected DayNightSpawnManager() {}
 
     public void addDayCreature(Spawn spawnDat) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         dayCreatures.add(spawnDat);
     }
 
     public void addNightCreature(Spawn spawnDat) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         nightCreatures.add(spawnDat);
     }
 
     public void spawnDayCreatures() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnCreatures(nightCreatures, dayCreatures, "night", "day");
     }
 
     public void spawnNightCreatures() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnCreatures(dayCreatures, nightCreatures, "day", "night");
     }
 
@@ -116,14 +116,14 @@ public class DayNightSpawnManager {
     }
 
     public DayNightSpawnManager trim() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         nightCreatures.trimToSize();
         dayCreatures.trimToSize();
         return this;
     }
 
     public void notifyChangeMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             changeMode(GameTimeTaskManager.getInstance().isNight() ? 1 : 0);
         } catch (Exception e) {
@@ -132,13 +132,13 @@ public class DayNightSpawnManager {
     }
 
     public void cleanUp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         nightCreatures.clear();
         dayCreatures.clear();
     }
 
     public static DayNightSpawnManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

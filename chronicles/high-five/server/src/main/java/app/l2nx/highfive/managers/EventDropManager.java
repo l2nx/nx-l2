@@ -48,17 +48,17 @@ public class EventDropManager {
     private final Map<LongTimeEvent, List<EventDropHolder>> eventDrops = new LinkedHashMap<>();
 
     public void addDrops(LongTimeEvent longTimeEvent, List<EventDropHolder> dropList) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         eventDrops.put(longTimeEvent, dropList);
     }
 
     public void removeDrops(LongTimeEvent longTimeEvent) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         eventDrops.remove(longTimeEvent);
     }
 
     public void doEventDrop(Creature attacker, Attackable attackable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (eventDrops.isEmpty()) {
             return;
         }
@@ -110,7 +110,7 @@ public class EventDropManager {
     }
 
     public static EventDropManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

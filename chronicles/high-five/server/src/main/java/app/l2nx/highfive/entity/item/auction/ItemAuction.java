@@ -109,57 +109,57 @@ public class ItemAuction {
     }
 
     public int getAuctionId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return auctionId;
     }
 
     public int getInstanceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceId;
     }
 
     public long getStartingTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return startingTime;
     }
 
     public long getEndingTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return endingTime;
     }
 
     public ItemAuctionExtendState getScheduledAuctionEndingExtendState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return scheduledAuctionEndingExtendState;
     }
 
     public void setScheduledAuctionEndingExtendState(ItemAuctionExtendState scheduledAuctionEndingExtendState) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.scheduledAuctionEndingExtendState = scheduledAuctionEndingExtendState;
     }
 
     public ItemAuctionExtendState getAuctionEndingExtendState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return auctionEndingExtendState;
     }
 
     public ItemInfo getItemInfo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemInfo;
     }
 
     public ItemAuctionBid getHighestBid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return highestBid;
     }
 
     public ItemAuctionState getAuctionState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return auctionState;
     }
 
     public boolean setAuctionState(ItemAuctionState expected, ItemAuctionState wanted) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (auctionState != expected) {
             return false;
         }
@@ -170,17 +170,17 @@ public class ItemAuction {
     }
 
     public Item createNewItemInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return auctionItem.createNewItemInstance();
     }
 
     public long getAuctionInitBid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return auctionItem.getAuctionInitBid();
     }
 
     public long getFinishingTimeRemaining() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Math.max(endingTime - ClockBridge.wallMillis(), 0);
     }
 
@@ -206,7 +206,7 @@ public class ItemAuction {
 
     /** One move: the adena paid and the bid row commit together. */
     public void registerBid(Player player, long newBid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             throw new NullPointerException();
         }
@@ -335,7 +335,7 @@ public class ItemAuction {
     }
 
     public void broadcastToAllBidders(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<ItemAuctionBid> walk = ScratchBuffers.snapshot(auctionBids)) {
             for (int i = walk.size(); i-- > 0; ) {
                 final ItemAuctionBid bid = walk.get(i);
@@ -350,7 +350,7 @@ public class ItemAuction {
     }
 
     public boolean cancelBid(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             throw new NullPointerException();
         }
@@ -406,7 +406,7 @@ public class ItemAuction {
     }
 
     public void clearCanceledBids() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (auctionState != ItemAuctionState.FINISHED) {
             throw new IllegalStateException("Attempt to clear canceled bids for non-finished auction");
         }
@@ -435,13 +435,13 @@ public class ItemAuction {
 
     /** The last bid of the player, or -1 if none. */
     public long getLastBid(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemAuctionBid bid = findBid(player.getObjectId());
         return bid != null ? bid.getLastBid() : -1L;
     }
 
     public ItemAuctionBid getBidFor(int playerObjId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findBid(playerObjId);
     }
 

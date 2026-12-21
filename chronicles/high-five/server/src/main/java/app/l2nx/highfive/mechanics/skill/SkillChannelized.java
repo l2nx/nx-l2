@@ -35,14 +35,14 @@ public class SkillChannelized {
             new Int2ObjectLinkedOpenHashMap<>();
 
     public void addChannelizer(int skillId, Creature channelizer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         channelizers
                 .computeIfAbsent(skillId, _ -> new Int2ObjectLinkedOpenHashMap<>())
                 .put(channelizer.getObjectId(), channelizer);
     }
 
     public void removeChannelizer(int skillId, Creature channelizer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Int2ObjectLinkedOpenHashMap<Creature> ofSkill = channelizers.get(skillId);
         if (ofSkill != null) {
             ofSkill.remove(channelizer.getObjectId());
@@ -50,14 +50,14 @@ public class SkillChannelized {
     }
 
     public int getChannerlizersSize(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Int2ObjectLinkedOpenHashMap<Creature> ofSkill = channelizers.get(skillId);
         return ofSkill == null ? 0 : ofSkill.size();
     }
 
     // Aborting a cast removes its channelizer from this map, so the aborts walk a copy.
     public void abortChannelization() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Creature> all = ScratchBuffers.empty()) {
             for (Int2ObjectLinkedOpenHashMap<Creature> ofSkill : channelizers.values()) {
                 all.addAll(ofSkill.values());
@@ -72,7 +72,7 @@ public class SkillChannelized {
     }
 
     public boolean isChannelized() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Int2ObjectLinkedOpenHashMap<Creature> ofSkill : channelizers.values()) {
             if (!ofSkill.isEmpty()) {
                 return true;

@@ -47,19 +47,19 @@ public class EffectPoint extends Npc {
 
     @Override
     public Player asPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     @Override
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
     }
 
     @Override
     public void onActionShift(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }

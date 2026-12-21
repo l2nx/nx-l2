@@ -94,7 +94,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public CompetitionType getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return CompetitionType.TEAMS;
     }
 
@@ -115,7 +115,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public boolean containsParticipant(int playerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = teamOneSize; --i >= 0; ) {
             if (teamOne[i].getObjectId() == playerId) {
                 return true;
@@ -133,7 +133,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public void sendOlympiadInfo(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < MAX_TEAM_SIZE; i++) {
             creature.sendPacket(new ExOlympiadUserInfo(teamOne[i]));
         }
@@ -145,7 +145,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public void broadcastOlympiadInfo(OlympiadStadiumZone stadium) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < MAX_TEAM_SIZE; i++) {
             stadium.broadcastPacket(new ExOlympiadUserInfo(teamOne[i]));
         }
@@ -898,13 +898,13 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public String[] getPlayerNames() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return new String[] {teamOne[0].getName(), teamTwo[0].getName()};
     }
 
     @Override
     public boolean checkDefaulted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             SystemMessage reason = null;
             Participant par;
@@ -951,7 +951,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     public void resetDamage() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         damageT1 = 0;
         damageT2 = 0;
     }

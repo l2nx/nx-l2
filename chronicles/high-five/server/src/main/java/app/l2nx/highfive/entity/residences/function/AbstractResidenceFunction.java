@@ -192,32 +192,32 @@ public abstract class AbstractResidenceFunction {
     }
 
     public int getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return type;
     }
 
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return level;
     }
 
     public int getLease() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lease;
     }
 
     public long getRate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rate;
     }
 
     public long getEndTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return endTime;
     }
 
     public void change(int level, int lease) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.level = level;
         this.lease = lease;
         persist();

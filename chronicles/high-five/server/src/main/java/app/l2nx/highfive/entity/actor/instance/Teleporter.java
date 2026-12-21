@@ -53,13 +53,13 @@ public class Teleporter extends Merchant {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attacker.isMonster() || super.isAutoAttackable(attacker);
     }
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (CommonSkill skill : FORBIDDEN_TRANSFORM) {
             if (player.isAffectedBySkill(skill.getId())) {
                 sendHtmlMessage(player, "data/html/teleporter/epictransformed.htm");
@@ -130,7 +130,7 @@ public class Teleporter extends Merchant {
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom;
         if (value == 0) {
             pom = String.valueOf(npcId);
@@ -143,7 +143,7 @@ public class Teleporter extends Merchant {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (CastleManager.getInstance().getCastle(this) == null) {
             super.showChatWindow(player);
             return;

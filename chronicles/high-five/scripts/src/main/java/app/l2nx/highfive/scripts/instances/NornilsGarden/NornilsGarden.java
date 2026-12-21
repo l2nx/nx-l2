@@ -60,52 +60,52 @@ public class NornilsGarden extends InstanceScript {
         private boolean spawned4 = false;
 
         public Npc getFirstNpc() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return firstNpc;
         }
 
         public void setFirstNpc(Npc firstNpc) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.firstNpc = firstNpc;
         }
 
         public boolean isSpawned1() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return spawned1;
         }
 
         public void setSpawned1(boolean spawned1) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.spawned1 = spawned1;
         }
 
         public boolean isSpawned2() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return spawned2;
         }
 
         public void setSpawned2(boolean spawned2) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.spawned2 = spawned2;
         }
 
         public boolean isSpawned3() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return spawned3;
         }
 
         public void setSpawned3(boolean spawned3) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.spawned3 = spawned3;
         }
 
         public boolean isSpawned4() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return spawned4;
         }
 
         public void setSpawned4(boolean spawned4) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.spawned4 = spawned4;
         }
     }

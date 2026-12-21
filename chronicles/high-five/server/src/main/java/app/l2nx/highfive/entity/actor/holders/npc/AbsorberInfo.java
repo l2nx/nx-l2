@@ -36,22 +36,22 @@ public class AbsorberInfo {
     }
 
     public int getObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return objectId;
     }
 
     public void setObjectId(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.objectId = objectId;
     }
 
     public double getAbsorbedHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return absorbedHp;
     }
 
     public void setAbsorbedHp(double absorbedHp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.absorbedHp = absorbedHp;
     }
 

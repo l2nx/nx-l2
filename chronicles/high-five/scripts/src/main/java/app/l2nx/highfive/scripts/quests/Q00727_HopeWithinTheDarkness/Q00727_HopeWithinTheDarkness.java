@@ -70,22 +70,22 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
         private boolean allMonstersDead = true;
 
         public boolean isUnderAttack() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return underAttack;
         }
 
         public void setUnderAttack(boolean underAttack) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.underAttack = underAttack;
         }
 
         public boolean isAllMonstersDead() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return allMonstersDead;
         }
 
         public void setAllMonstersDead(boolean allMonstersDead) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.allMonstersDead = allMonstersDead;
         }
     }

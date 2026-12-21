@@ -43,7 +43,7 @@ public class RespawnZone extends ZoneType {
 
     /** Read-only view: the zone loader adds the points, nothing changes them afterwards. */
     public Map<Race, String> getAllRespawnPoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableMap(allRespawnPoints);
     }
 
@@ -54,12 +54,12 @@ public class RespawnZone extends ZoneType {
     protected void onExit(Creature creature) {}
 
     public void addRaceRespawnPoint(String race, String point) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         allRespawnPoints.put(Race.valueOf(race), point);
     }
 
     public String getRespawnPoint(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allRespawnPoints.get(player.getRace());
     }
 }

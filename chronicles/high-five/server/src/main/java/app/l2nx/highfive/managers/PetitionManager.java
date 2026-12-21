@@ -60,21 +60,21 @@ public class PetitionManager {
     protected PetitionManager() {}
 
     public void clearCompletedPetitions() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int numPetitions = completedPetitions.size();
         completedPetitions.clear();
         log.info("Completed petition data cleared. {} petitions removed.", numPetitions);
     }
 
     public void clearPendingPetitions() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int numPetitions = pendingPetitions.size();
         pendingPetitions.clear();
         log.info("Pending petition queue cleared. {} petitions removed.", numPetitions);
     }
 
     public boolean acceptPetition(Player respondingAdmin, int petitionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isValidPetition(petitionId)) {
             return false;
         }
@@ -105,7 +105,7 @@ public class PetitionManager {
     }
 
     public boolean cancelActivePetition(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Petition petition = findPending(p -> isPetitioner(p, player) || isResponder(p, player));
         if (petition == null) {
             return false;
@@ -116,7 +116,7 @@ public class PetitionManager {
     }
 
     public void checkPetitionMessages(Player petitioner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (petitioner == null) {
             return;
         }
@@ -130,7 +130,7 @@ public class PetitionManager {
     }
 
     public boolean endActivePetition(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!player.isGM()) {
             return false;
         }
@@ -141,7 +141,7 @@ public class PetitionManager {
 
     /** @return whether the petition was pending */
     public boolean completePetition(int petitionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Petition petition = pendingPetitions.remove(petitionId);
         if (petition == null) {
             return false;
@@ -152,12 +152,12 @@ public class PetitionManager {
     }
 
     public int getPendingPetitionCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pendingPetitions.size();
     }
 
     public int getPlayerTotalPetitionCount(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return 0;
         }
@@ -179,17 +179,17 @@ public class PetitionManager {
     }
 
     public boolean isPetitionInProcess() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findPending(p -> p.getState() == PetitionState.IN_PROCESS) != null;
     }
 
     public boolean isPetitionInProcess(int petitionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isValidPetition(petitionId) && (pendingPetitions.get(petitionId).getState() == PetitionState.IN_PROCESS);
     }
 
     public boolean isPlayerInConsultation(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return false;
         }
@@ -200,12 +200,12 @@ public class PetitionManager {
     }
 
     public boolean isPetitioningAllowed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.PETITIONING_ALLOWED;
     }
 
     public boolean isPlayerPetitionPending(Player petitioner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (petitioner != null) && (findPending(p -> isPetitioner(p, petitioner)) != null);
     }
 
@@ -214,7 +214,7 @@ public class PetitionManager {
     }
 
     public boolean rejectPetition(Player respondingAdmin, int petitionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isValidPetition(petitionId)) {
             return false;
         }
@@ -229,7 +229,7 @@ public class PetitionManager {
     }
 
     public boolean sendActivePetitionMessage(Player player, String messageText) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Petition petition = findPending(p -> isPetitioner(p, player) || isResponder(p, player));
         if (petition == null) {
             return false;
@@ -263,7 +263,7 @@ public class PetitionManager {
     }
 
     public void sendPendingPetitionList(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StringBuilder htmlContent = new StringBuilder(600 + (pendingPetitions.size() * 300));
         htmlContent.append(
                 "<html><body><center><table width=270><tr><td width=45><button value=\"Main\" action=\"bypass admin_admin\" width=45 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td width=180><center>Petition Menu</center></td><td width=45><button value=\"Back\" action=\"bypass admin_admin7\" width=45 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr></table><br><table width=\"270\"><tr><td><table width=\"270\"><tr><td><button value=\"Reset\" action=\"bypass -h admin_reset_petitions\" width=\"80\" height=\"21\" back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td align=right><button value=\"Refresh\" action=\"bypass -h admin_view_petitions\" width=\"80\" height=\"21\" back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr></table><br></td></tr>");
@@ -320,7 +320,7 @@ public class PetitionManager {
     }
 
     public int submitPetition(Player petitioner, String petitionText, int petitionType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Petition newPetition = new Petition(petitioner, petitionText, petitionType);
         final int newPetitionId = newPetition.getId();
         pendingPetitions.put(newPetitionId, newPetition);
@@ -332,7 +332,7 @@ public class PetitionManager {
     }
 
     public void viewPetition(Player player, int petitionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!player.isGM() || !isValidPetition(petitionId)) {
             return;
         }
@@ -353,7 +353,7 @@ public class PetitionManager {
     }
 
     public static PetitionManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

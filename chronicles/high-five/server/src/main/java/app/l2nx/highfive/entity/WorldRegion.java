@@ -132,22 +132,22 @@ public class WorldRegion {
     }
 
     public void incrementActiveNeighbors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         activeNeighbors++;
     }
 
     public void decrementActiveNeighbors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         activeNeighbors--;
     }
 
     public boolean areNeighborsActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return GeneralConfig.GRIDS_ALWAYS_ON || (activeNeighbors > 0);
     }
 
     public boolean areNeighborsEmpty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < surroundingRegions.length; i++) {
             final WorldRegion worldRegion = surroundingRegions[i];
             if (worldRegion.isActive()) {
@@ -168,7 +168,7 @@ public class WorldRegion {
     }
 
     public void setActive(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (active == value) {
             return;
         }
@@ -230,7 +230,7 @@ public class WorldRegion {
     }
 
     public void addVisibleObject(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (object == null) {
             return;
         }
@@ -253,7 +253,7 @@ public class WorldRegion {
     }
 
     public void removeVisibleObject(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (object == null) {
             return;
         }
@@ -280,7 +280,7 @@ public class WorldRegion {
     }
 
     public Collection<WorldObject> getVisibleObjects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(visibleObjects);
     }
 
@@ -290,7 +290,7 @@ public class WorldRegion {
     }
 
     public void addDoor(Door door) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doors.add(door);
     }
 
@@ -299,24 +299,24 @@ public class WorldRegion {
     }
 
     public boolean hasDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !doors.isEmpty();
     }
 
     /** The predicate runs on a copy, never during a live walk, so it may change game state. */
     public boolean anyDoor(Predicate<Door> test) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return anyOf(doors, test);
     }
 
     public boolean hasFences() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !fences.isEmpty();
     }
 
     /** The predicate runs on a copy, never during a live walk, so it may change game state. */
     public boolean anyFence(Predicate<Fence> test) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return anyOf(fences, test);
     }
 
@@ -333,7 +333,7 @@ public class WorldRegion {
     }
 
     public void addFence(Fence fence) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         fences.add(fence);
     }
 
@@ -342,7 +342,7 @@ public class WorldRegion {
     }
 
     public void setSurroundingRegions(WorldRegion[] regions) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         surroundingRegions = regions.clone();
 
         // Self first, so bulk operations update this region first.
@@ -358,7 +358,7 @@ public class WorldRegion {
     }
 
     public boolean isSurroundingRegion(WorldRegion region) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (region == null) {
             return false;
         }
@@ -369,7 +369,7 @@ public class WorldRegion {
     }
 
     public List<WorldRegion> getSurroundingRegions() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return surroundingRegionList;
     }
 
@@ -379,22 +379,22 @@ public class WorldRegion {
     }
 
     public int getRegionX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return regionX;
     }
 
     public int getRegionY() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return regionY;
     }
 
     public int getRegionZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return regionZ;
     }
 
     public boolean isActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return active;
     }
 

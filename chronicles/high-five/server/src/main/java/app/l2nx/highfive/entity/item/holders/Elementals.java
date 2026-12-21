@@ -80,35 +80,35 @@ public class Elementals {
 
     /** The highest attribute value a weapon reaches with stones of the given maximum level. */
     public static int weaponValue(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return WEAPON_VALUES[level];
     }
 
     /** The highest attribute value an armor reaches with stones of the given maximum level. */
     public static int armorValue(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ARMOR_VALUES[level];
     }
 
     public static byte getItemElement(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ElementalItemHolder item = ElementalAttributeData.getInstance().getElementalItem(itemId);
         return item != null ? item.getElementId() : NONE;
     }
 
     public static ElementalItemHolder getItemElemental(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ElementalAttributeData.getInstance().getElementalItem(itemId);
     }
 
     public static int getMaxElementLevel(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ElementalItemHolder item = ElementalAttributeData.getInstance().getElementalItem(itemId);
         return item != null ? item.getType().getMaxLevel() : -1;
     }
 
     public static String getElementName(byte element) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return elementName(element);
     }
 
@@ -138,7 +138,7 @@ public class Elementals {
     }
 
     public static byte getElementId(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final String tmp = name.toLowerCase();
         if (tmp.equals("fire")) {
             return FIRE;
@@ -168,7 +168,7 @@ public class Elementals {
     }
 
     public static byte getOppositeElement(byte element) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (byte) (((element % 2) == 0) ? (element + 1) : (element - 1));
     }
 
@@ -184,22 +184,22 @@ public class Elementals {
     }
 
     public byte getElement() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return element;
     }
 
     public int getValue() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return value;
     }
 
     public void setElement(byte type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         element = type;
     }
 
     public void setValue(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.value = value;
     }
 
@@ -209,17 +209,17 @@ public class Elementals {
     }
 
     public void applyBonus(Player player, boolean isArmor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         apply(player, isArmor);
     }
 
     public void removeBonus(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         remove(player);
     }
 
     public void updateBonus(Player player, boolean isArmor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         remove(player);
         apply(player, isArmor);
     }

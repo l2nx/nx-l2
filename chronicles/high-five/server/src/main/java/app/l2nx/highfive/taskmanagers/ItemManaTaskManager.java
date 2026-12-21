@@ -46,7 +46,7 @@ public class ItemManaTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (items.isEmpty()) {
             return;
         }
@@ -71,12 +71,12 @@ public class ItemManaTaskManager implements Runnable {
     }
 
     public void add(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         items.putIfAbsent(item, ClockBridge.gameMillis() + MANA_CONSUMPTION_RATE);
     }
 
     public static ItemManaTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

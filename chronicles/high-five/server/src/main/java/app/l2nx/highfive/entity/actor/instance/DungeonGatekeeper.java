@@ -49,7 +49,7 @@ public class DungeonGatekeeper extends Npc {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
 
         final StringTokenizer st = new StringTokenizer(command, " ");
@@ -151,7 +151,7 @@ public class DungeonGatekeeper extends Npc {
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
         if (value == 0) {
             pom = Integer.toString(npcId);

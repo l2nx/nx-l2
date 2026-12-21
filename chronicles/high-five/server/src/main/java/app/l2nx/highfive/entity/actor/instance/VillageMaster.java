@@ -121,7 +121,7 @@ public class VillageMaster extends Folk {
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
         if (value == 0) {
             pom = Integer.toString(npcId);
@@ -134,7 +134,7 @@ public class VillageMaster extends Folk {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final String[] commandStr = command.split(" ");
         final String actualCommand = commandStr[0];
         String cmdParams = "";
@@ -686,7 +686,7 @@ public class VillageMaster extends Folk {
     }
 
     public Set<PlayerClass> getSubclasses(Player player, int classId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Set<PlayerClass> subclasses = null;
         final PlayerClass pClass = PlayerClass.getPlayerClass(classId);
         if (CategoryData.getInstance().isInCategory(CategoryType.THIRD_CLASS_GROUP, classId)
@@ -801,12 +801,12 @@ public class VillageMaster extends Folk {
     }
 
     public boolean checkVillageMaster(int classId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return checkVillageMaster(PlayerClass.getPlayerClass(classId));
     }
 
     public boolean checkVillageMaster(PlayerClass pclass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE) {
             return true;
         }
@@ -1056,7 +1056,7 @@ public class VillageMaster extends Folk {
     }
 
     public static void showPledgeSkillList(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!player.isClanLeader()) {
             final NpcHtmlMessage html = new NpcHtmlMessage();
             html.setFile(player, "data/html/villagemaster/NotClanLeader.htm");

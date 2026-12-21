@@ -79,27 +79,27 @@ public class BuffInfo {
     }
 
     public Creature getEffector() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effector;
     }
 
     public Creature getEffected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effected;
     }
 
     public Skill getSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skill;
     }
 
     public List<AbstractEffect> getEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(effects);
     }
 
     public boolean hasEffectType(EffectType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0, size = effects.size(); i < size; i++) {
             if (effects.get(i).getEffectType() == type) {
                 return true;
@@ -110,7 +110,7 @@ public class BuffInfo {
     }
 
     public int getEffectFlags() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int flags = 0;
         for (int i = 0, size = effects.size(); i < size; i++) {
             flags |= effects.get(i).getEffectFlags();
@@ -120,64 +120,64 @@ public class BuffInfo {
     }
 
     public void setFinishType(SkillFinishType finishType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.finishType = finishType;
     }
 
     public boolean isInUse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inUse;
     }
 
     public void setInUse(boolean inUse) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.inUse = inUse;
     }
 
     public int getAbnormalTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return timing.abnormalTime();
     }
 
     public void setAbnormalTime(int abnormalTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         timing.setAbnormalTime(abnormalTime);
     }
 
     public void addEffect(AbstractEffect effect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         effects.add(effect);
     }
 
     public int getTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return timing.remainingSeconds(ClockBridge.gameMillis());
     }
 
     public boolean isExpired() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return timing.isExpired(ClockBridge.gameMillis());
     }
 
     /** {@code null} when the effect has already run out and is waiting for removal. */
     public StoredEffect toStoredEffect(long now) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return timing.toStored(now);
     }
 
     /** Must be called before the buff is added to the effect list, which schedules its ticks. */
     public void restoreTiming(StoredEffect stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         timing.restore(stored, ClockBridge.gameMillis());
     }
 
     public boolean isRemoved() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return finishType == SkillFinishType.REMOVED;
     }
 
     public boolean isFinished() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return finished;
     }
 
@@ -186,7 +186,7 @@ public class BuffInfo {
      * {@link EffectList#stopSkillEffects(SkillFinishType, Skill)} for that.
      */
     public void stopAllEffects(SkillFinishType type, boolean broadcast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         finishType = type;
 
         effected.removeBuffInfoTime(this);
@@ -194,7 +194,7 @@ public class BuffInfo {
     }
 
     public void initializeEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((effected == null) || (skill == null)) {
             return;
         }
@@ -261,7 +261,7 @@ public class BuffInfo {
     }
 
     public void onTick(AbstractEffect effect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         boolean continueForever = false;
 
         if (inUse) {
@@ -278,7 +278,7 @@ public class BuffInfo {
     }
 
     public void finishEffects(boolean broadcast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         finished = true;
         cancelTasks();
         removeStatsOfEffects();
@@ -317,7 +317,7 @@ public class BuffInfo {
 
     /** Stops the effect ticks without exiting the effects: a replaced passive must not run its exit, which may clamp HP. */
     public void stopTicks() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         cancelTasks();
     }
 
@@ -337,7 +337,7 @@ public class BuffInfo {
     }
 
     public boolean isAbnormalType(AbnormalType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skill.getAbnormalType() == type;
     }
 
@@ -380,14 +380,14 @@ public class BuffInfo {
     }
 
     public void addStats() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0, size = effects.size(); i < size; i++) {
             effected.addStatFuncs(effects.get(i).getStatFuncs(effector, effected, skill));
         }
     }
 
     public void removeStats() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeStatsOfEffects();
     }
 

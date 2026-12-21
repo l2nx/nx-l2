@@ -45,7 +45,7 @@ public class PetStat extends SummonStat {
     }
 
     public boolean addExp(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Pet pet = pet();
         if (pet.isUncontrollable() || !super.addExp(value)) {
             return false;
@@ -60,7 +60,7 @@ public class PetStat extends SummonStat {
     }
 
     public boolean addExpAndSp(double addToExp, double addToSp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long finalExp = Math.round(addToExp);
         final Pet pet = pet();
         if (pet.isUncontrollable() || !addExp(finalExp)) {
@@ -76,7 +76,7 @@ public class PetStat extends SummonStat {
 
     @Override
     public boolean addLevel(byte value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((getLevel() + value) > (getMaxLevel() - 1)) {
             return false;
         }
@@ -104,7 +104,7 @@ public class PetStat extends SummonStat {
 
     @Override
     public long getExpForLevel(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Pet pet = pet();
         try {
             return PetDataTable.getInstance()
@@ -125,23 +125,23 @@ public class PetStat extends SummonStat {
 
     @Override
     public Pet getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pet();
     }
 
     public int getFeedBattle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pet().getPetLevelData().getPetFeedBattle();
     }
 
     public int getFeedNormal() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pet().getPetLevelData().getPetFeedNormal();
     }
 
     @Override
     public void setLevel(byte value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Pet pet = pet();
         pet.setPetData(
                 PetDataTable.getInstance().getPetLevelData(pet.getTemplate().getId(), value));
@@ -161,7 +161,7 @@ public class PetStat extends SummonStat {
     }
 
     public int getMaxFeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pet().getPetLevelData().getPetMaxFeed();
     }
 
@@ -177,25 +177,25 @@ public class PetStat extends SummonStat {
 
     @Override
     public double getMAtk(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calc(Stat.MAGIC_ATTACK, pet().getPetLevelData().getPetMAtk(), target, skill);
     }
 
     @Override
     public double getMDef(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calc(Stat.MAGIC_DEFENCE, pet().getPetLevelData().getPetMDef(), target, skill);
     }
 
     @Override
     public double getPAtk(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calc(Stat.POWER_ATTACK, pet().getPetLevelData().getPetPAtk(), target, null);
     }
 
     @Override
     public double getPDef(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Pet pet = pet();
         if (target != null) {
             if (target.isPlayable()) {
@@ -224,7 +224,7 @@ public class PetStat extends SummonStat {
 
     @Override
     public int getMaxLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ExperienceData.getInstance().getMaxPetLevel();
     }
 

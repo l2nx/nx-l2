@@ -48,7 +48,7 @@ public class FortUpdater implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             switch (updaterType) {
                 case PERIODIC_UPDATE: {

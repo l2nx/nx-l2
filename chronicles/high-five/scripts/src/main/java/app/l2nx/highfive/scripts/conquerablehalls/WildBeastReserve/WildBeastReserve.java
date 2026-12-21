@@ -143,7 +143,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String htmltext = event;
         final Clan clan = player.getClan();
 
@@ -296,7 +296,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (npc.getId() == MESSENGER) {
             if (!checkIsAttacker(player.getClan())) {
                 final Clan clan = ClanTable.getInstance().getClan(hall.getOwnerId());
@@ -322,7 +322,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hall.isInSiege()) {
             final int npcId = npc.getId();
             try (Snapshot<Integer> clanIds = ScratchBuffers.snapshot(WildBeastReserve.data.keySet())) {
@@ -388,13 +388,13 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public void onSpawn(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         npc.getAI().setIntentionMoveTo(CENTER);
     }
 
     @Override
     public void prepareOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
             registerClan(ClanTable.getInstance().getClan(hall.getOwnerId()));
         }
@@ -410,7 +410,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public void startSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getAttackerCount() < 2) {
             onSiegeEnds();
             clearAttackers();
@@ -478,7 +478,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public void endSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
             final Clan clan = ClanTable.getInstance().getClan(hall.getOwnerId());
             clan.setHideoutId(0);
@@ -503,7 +503,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public Location getInnerSpawnLoc(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Location loc = null;
         if (player.getId() == hall.getOwnerId()) {
             loc = hall.getZone().getSpawns().get(0);
@@ -524,13 +524,13 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public boolean canPlantFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public boolean doorIsAutoAttackable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
@@ -638,7 +638,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     }
 
     public boolean canPayRegistration() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
@@ -650,7 +650,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     }
 
     public String getFlagHtml(int flag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String result = "35627-15a.htm";
         switch (flag) {
             case 35607: {
@@ -679,7 +679,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
     }
 
     public String getAllyHtml(int ally) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String result = null;
         switch (ally) {
             case 35618: {
@@ -709,7 +709,7 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public void loadAttackers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (FlagWarAttacker attacker : CHSiegeManager.getInstance().findFlagWarAttackers(hall.getId())) {
             final int clanId = attacker.clanId();
             if (ClanTable.getInstance().getClan(clanId) == null) {
@@ -756,12 +756,12 @@ public class WildBeastReserve extends ClanHallSiegeEngine {
 
     @Override
     public Clan getWinner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return winner;
     }
 
     public static void main(String[] args) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         new WildBeastReserve();
     }
 }

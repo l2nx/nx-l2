@@ -133,23 +133,23 @@ public abstract class Summon extends Playable {
     }
 
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public void setOwner(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.owner = owner;
     }
 
     public int getAttackRange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackRange;
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
 
         if (PlayerConfig.SUMMON_STORE_SKILL_COOLTIME && !isTeleporting()) {
@@ -183,25 +183,25 @@ public abstract class Summon extends Playable {
 
     @Override
     public SummonStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (SummonStat) uncheckedStat();
     }
 
     @Override
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStat(new SummonStat(this, statAccess()));
     }
 
     @Override
     public SummonStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (SummonStatus) uncheckedStatus();
     }
 
     @Override
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStatus(new SummonStatus(this));
     }
 
@@ -212,7 +212,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public NpcTemplate getTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (NpcTemplate) uncheckedTemplate();
     }
 
@@ -225,21 +225,21 @@ public abstract class Summon extends Playable {
 
     @Override
     public void stopAllEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.stopAllEffects();
         updateAndBroadcastStatus(1);
     }
 
     @Override
     public void stopAllEffectsExceptThoseThatLastThroughDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.stopAllEffectsExceptThoseThatLastThroughDeath();
         updateAndBroadcastStatus(1);
     }
 
     @Override
     public void updateAbnormalEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (abnormalEffectTask == null) {
             abnormalEffectTask = WorldPartition.loop()
                     .schedule(
@@ -259,12 +259,12 @@ public abstract class Summon extends Playable {
     }
 
     public boolean isMountable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public long getExpForThisLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getLevel() >= ExperienceData.getInstance().getMaxPetLevel()) {
             return 0;
         }
@@ -273,7 +273,7 @@ public abstract class Summon extends Playable {
     }
 
     public long getExpForNextLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getLevel() >= (ExperienceData.getInstance().getMaxPetLevel() - 1)) {
             return 0;
         }
@@ -283,30 +283,30 @@ public abstract class Summon extends Playable {
 
     @Override
     public int getKarma() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner != null ? owner.getKarma() : 0;
     }
 
     @Override
     public byte getPvpFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner != null ? owner.getPvpFlag() : 0;
     }
 
     @Override
     public Team getTeam() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner != null ? owner.getTeam() : Team.NONE;
     }
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getId();
     }
 
     public short getSoulShotsPerHit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getTemplate().getSoulShot() > 0) {
             return (short) getTemplate().getSoulShot();
         }
@@ -315,7 +315,7 @@ public abstract class Summon extends Playable {
     }
 
     public short getSpiritShotsPerHit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getTemplate().getSpiritShot() > 0) {
             return (short) getTemplate().getSpiritShot();
         }
@@ -324,7 +324,7 @@ public abstract class Summon extends Playable {
     }
 
     public void followOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setFollowStatus(true);
     }
 
@@ -369,7 +369,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isNoblesseBlessedAffected()) {
             stopEffects(EffectType.NOBLESSE_BLESSING);
             storeEffect(true);
@@ -401,7 +401,7 @@ public abstract class Summon extends Playable {
     }
 
     public boolean doDie(Creature killer, boolean decayed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -425,25 +425,25 @@ public abstract class Summon extends Playable {
     }
 
     public void stopDecay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         DecayTaskManager.getInstance().cancel(this);
     }
 
     @Override
     public void onDecay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         deleteMe(owner);
     }
 
     @Override
     public void broadcastStatusUpdate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.broadcastStatusUpdate();
         updateAndBroadcastStatus(1);
     }
 
     public void deleteMe(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner != null) {
             owner.sendPacket(new PetDelete(getSummonType(), getObjectId()));
             final Party party = owner.getParty();
@@ -465,7 +465,7 @@ public abstract class Summon extends Playable {
     }
 
     public void unSummon(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isSpawned() && !isDead()) {
             stopHpMpRegeneration();
 
@@ -515,12 +515,12 @@ public abstract class Summon extends Playable {
     }
 
     public void setAttackRange(int range) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackRange = (range < 36) ? 36 : range;
     }
 
     public void setFollowStatus(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         followStatus = value;
         if (followStatus) {
             getAI().setIntentionFollow(owner);
@@ -530,69 +530,69 @@ public abstract class Summon extends Playable {
     }
 
     public boolean getFollowStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return followStatus;
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (owner != null) && owner.isAutoAttackable(attacker);
     }
 
     public int getControlObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public Weapon getActiveWeapon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public PetInventory getInventory() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public void setRestoreSummon(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public Item getActiveWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getActiveWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Item getSecondaryWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getSecondaryWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public boolean isInvul() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.isInvul() || owner.isSpawnProtected();
     }
 
     @Override
     public Party getParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner == null) {
             return null;
         }
@@ -602,13 +602,13 @@ public abstract class Summon extends Playable {
 
     @Override
     public boolean isInParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (owner != null) && owner.isInParty();
     }
 
     @Override
     public boolean useMagic(Skill skill, boolean forceUse, boolean dontMove) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((skill == null) || isDead() || (owner == null)) {
             return false;
         }
@@ -741,7 +741,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public void setImmobilized(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setImmobilized(value);
 
         if (value) {
@@ -757,7 +757,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (miss || (owner == null)) {
             return;
         }
@@ -795,7 +795,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public void reduceCurrentHp(double damage, Creature attacker, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.reduceCurrentHp(damage, attacker, skill);
         if ((owner != null) && (attacker != null)) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_RECEIVED_S3_DAMAGE_FROM_C2);
@@ -808,7 +808,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public void doCast(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player actingPlayer = getOwner();
         if (!actingPlayer.checkPvpSkill(getTarget(), skill)
                 && !actingPlayer.getAccessLevel().allowPeaceAttack()) {
@@ -823,18 +823,18 @@ public abstract class Summon extends Playable {
 
     @Override
     public boolean isInCombat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (owner != null) && owner.isInCombat();
     }
 
     @Override
     public Player asPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public void updateAndBroadcastStatus(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner == null) {
             return;
         }
@@ -854,7 +854,7 @@ public abstract class Summon extends Playable {
     }
 
     public void broadcastNpcInfo(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.forEachVisibleObject(this, Player.class, player -> {
             if (player == owner) {
                 return;
@@ -865,23 +865,23 @@ public abstract class Summon extends Playable {
     }
 
     public boolean isHungry() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public int getWeapon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public int getArmor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == owner) {
             player.sendPacket(new PetInfo(this, 0));
 
@@ -897,30 +897,30 @@ public abstract class Summon extends Playable {
 
     @Override
     public void onTeleported() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onTeleported();
         sendPacket(new TeleportToLocation(this, getX(), getY(), getZ(), getHeading()));
     }
 
     @Override
     public boolean isUndead() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getRace() == Race.UNDEAD;
     }
 
     public void switchMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void cancelAction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isMovementDisabled()) {
             getAI().setIntentionActive();
         }
     }
 
     public void doSummonAttack(WorldObject target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((owner != null) && (target != null)) {
             setTarget(target);
             getAI().setIntentionAttack(target);
@@ -931,7 +931,7 @@ public abstract class Summon extends Playable {
     }
 
     public boolean canAttack(boolean ctrlPressed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner == null) {
             return false;
         }
@@ -1016,7 +1016,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public void sendPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner != null) {
             owner.sendPacket(packet);
         }
@@ -1024,7 +1024,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public void sendPacket(SystemMessageId id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner != null) {
             owner.sendPacket(id);
         }
@@ -1032,25 +1032,25 @@ public abstract class Summon extends Playable {
 
     @Override
     public boolean isSummon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Summon asSummon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 
     @Override
     public boolean isChargedShot(ShotType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (shotsMask & type.getMask()) == type.getMask();
     }
 
     @Override
     public void setChargedShot(ShotType type, boolean charged) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (charged) {
             shotsMask |= type.getMask();
         } else {
@@ -1060,25 +1060,25 @@ public abstract class Summon extends Playable {
 
     @Override
     public void rechargeShots(boolean physical, boolean magic) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         owner.chargeAutoShots(
                 physical ? ActionType.SUMMON_SOULSHOT : null, magic ? ActionType.SUMMON_SPIRITSHOT : null);
     }
 
     @Override
     public int getClanId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (owner != null) ? owner.getClanId() : 0;
     }
 
     @Override
     public int getAllyId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (owner != null) ? owner.getAllyId() : 0;
     }
 
     public int getFormId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int formId = 0;
         final int npcId = getId();
         if ((npcId == 16041) || (npcId == 16042)) {
@@ -1104,7 +1104,7 @@ public abstract class Summon extends Playable {
 
     @Override
     public boolean isOnEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (owner != null) && owner.isOnEvent();
     }
 

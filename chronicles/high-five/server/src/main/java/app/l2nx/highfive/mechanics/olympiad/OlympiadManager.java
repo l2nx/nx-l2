@@ -56,17 +56,17 @@ public class OlympiadManager {
     protected OlympiadManager() {}
 
     public static OlympiadManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 
     public int getRegisteredNonClassedCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registeredNonClassBased.size();
     }
 
     public int getRegisteredClassedCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int count = 0;
         for (List<Integer> classed : registeredClassBased.values()) {
             count += classed.size();
@@ -76,12 +76,12 @@ public class OlympiadManager {
     }
 
     public int getRegisteredTeamCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registeredTeamsBased.size();
     }
 
     IntList getReadyClassIds() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final IntList result = new IntArrayList();
         for (Int2ObjectMap.Entry<List<Integer>> classed : registeredClassBased.int2ObjectEntrySet()) {
             if (classed.getValue().size() >= OlympiadConfig.OLYMPIAD_CLASSED) {
@@ -93,13 +93,13 @@ public class OlympiadManager {
     }
 
     Participant[] takeClassedOpponents(int classId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Integer> classed = registeredClassBased.get(classId);
         return classed == null ? null : takeOpponents(classed);
     }
 
     Participant[] takeNonClassedOpponents() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return takeOpponents(registeredNonClassBased);
     }
 
@@ -132,7 +132,7 @@ public class OlympiadManager {
     }
 
     Participant[][] takeTeamOpponents() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         List<Integer> teamOne = null;
         List<Integer> teamTwo = null;
         Player player;
@@ -219,7 +219,7 @@ public class OlympiadManager {
     }
 
     public boolean isRegistered(Player noble) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isRegistered(noble, noble, false);
     }
 
@@ -269,7 +269,7 @@ public class OlympiadManager {
     }
 
     public boolean isRegisteredInComp(Player noble) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isRegistered(noble, noble, false) || isInCompetition(noble, noble, false);
     }
 
@@ -324,7 +324,7 @@ public class OlympiadManager {
     }
 
     public boolean registerNoble(Player player, CompetitionType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!Olympiad.getInstance().inCompPeriod()) {
             player.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
@@ -461,7 +461,7 @@ public class OlympiadManager {
     }
 
     public boolean unRegisterNoble(Player noble) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!Olympiad.getInstance().inCompPeriod()) {
             noble.sendPacket(SystemMessageId.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
@@ -519,7 +519,7 @@ public class OlympiadManager {
     }
 
     public void removeDisconnectedCompetitor(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final OlympiadGameTask task = OlympiadGameManager.getInstance().getOlympiadTask(player.getOlympiadGameId());
         if ((task != null) && task.isGameStarted()) {
             task.getGame().handleDisconnect(player);
@@ -668,7 +668,7 @@ public class OlympiadManager {
     }
 
     public int getCountOpponents() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registeredNonClassBased.size() + getRegisteredClassedCount() + registeredTeamsBased.size();
     }
 

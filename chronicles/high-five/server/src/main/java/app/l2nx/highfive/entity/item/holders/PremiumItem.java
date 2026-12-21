@@ -38,22 +38,22 @@ public class PremiumItem {
     }
 
     public int getItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemId;
     }
 
     public long getCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return count;
     }
 
     public String getSender() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sender;
     }
 
     public void updateCount(long newcount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         count = newcount;
     }
 }

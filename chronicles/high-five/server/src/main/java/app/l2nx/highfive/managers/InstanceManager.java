@@ -76,7 +76,7 @@ public class InstanceManager implements IXmlReader {
 
     @Override
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // A reload keeps the running universes and their objects.
         if (!instances.containsKey(0)) {
             instances.put(-1, new Instance(-1));
@@ -107,39 +107,39 @@ public class InstanceManager implements IXmlReader {
 
     /** @return the wall-clock reenter time in epoch milliseconds, {@code -1} when the instance has none */
     public long getInstanceTime(Player player, int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player.getInstanceTimes().getOrDefault(id, -1L);
     }
 
     /** @return a read-only copy of the wall-clock reenter times in epoch milliseconds by instance template */
     public Map<Integer, Long> getAllInstanceTimes(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableMap(new LinkedHashMap<>(player.getInstanceTimes()));
     }
 
     public void setInstanceTime(Player player, int id, long time) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.getInstanceTimes().put(id, time);
     }
 
     public void deleteInstanceTime(Player player, int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.getInstanceTimes().remove(id);
     }
 
     public String getInstanceIdName(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceIdNames.getOrDefault(id, "UnknownInstance");
     }
 
     public List<StringStringHolder> getInstanceTemplateNames() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceTemplateNames;
     }
 
     @Override
     public void parseDocument(Document document, File file) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
             switch (n.getNodeName()) {
                 case "list": {
@@ -168,22 +168,22 @@ public class InstanceManager implements IXmlReader {
     }
 
     public void addWorld(InstanceWorld world) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         instanceWorlds.put(world.getInstanceId(), world);
     }
 
     public InstanceWorld getWorld(int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceWorlds.get(instanceId);
     }
 
     public InstanceWorld getWorld(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceWorlds.get(object.getInstanceId());
     }
 
     public InstanceWorld getPlayerWorld(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (InstanceWorld temp : instanceWorlds.values()) {
             if (temp.isAllowed(player)) {
                 return temp;
@@ -194,7 +194,7 @@ public class InstanceManager implements IXmlReader {
     }
 
     public void destroyInstance(int instanceid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (instanceid <= 0) {
             return;
         }
@@ -211,17 +211,17 @@ public class InstanceManager implements IXmlReader {
     }
 
     public Instance getInstance(int instanceid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instances.get(instanceid);
     }
 
     public Map<Integer, Instance> getInstances() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(instances));
     }
 
     public int getPlayer(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Instance temp : instances.values()) {
             if (temp.containsPlayer(objectId)) {
                 return temp.getId();
@@ -233,7 +233,7 @@ public class InstanceManager implements IXmlReader {
     }
 
     public boolean createInstanceFromTemplate(int id, int templateId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (instances.containsKey(id)) {
             return false;
         }
@@ -248,7 +248,7 @@ public class InstanceManager implements IXmlReader {
 
     /** @param templateId {@code 0} or less creates an empty instance */
     public Instance createDynamicInstance(int templateId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         while (instances.containsKey(dynamic)) {
             dynamic++;
             if (dynamic == Integer.MAX_VALUE) {
@@ -270,13 +270,13 @@ public class InstanceManager implements IXmlReader {
 
     /** @return the template file path, {@code null} when the template is unknown */
     public String getInstanceTemplateFileName(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceTemplates.get(id);
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static InstanceManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final InstanceManager current = instance;
         if (current == null) {
             throw new IllegalStateException("InstanceManager is used before the Spring context created it.");

@@ -34,7 +34,7 @@ public class StaticObjectStatus extends CreatureStatus {
 
     @Override
     public StaticObject getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (StaticObject) creature();
     }
 }

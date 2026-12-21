@@ -67,14 +67,14 @@ public class MinionList {
     }
 
     public Collection<Monster> getSpawnedMinions() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnedMinions.isEmpty()
                 ? ObjectLists.emptyList()
                 : ObjectLists.unmodifiable(new ObjectArrayList<>(spawnedMinions));
     }
 
     public void spawnMinions(Collection<MinionHolder> minions) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (master.isAlikeDead() || (minions == null)) {
             return;
         }
@@ -95,12 +95,12 @@ public class MinionList {
     }
 
     public void onMinionSpawn(Monster minion) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnedMinions.add(minion);
     }
 
     public void onMasterDie(boolean force) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (master.isRaid() || force || NpcConfig.FORCE_DELETE_MINIONS) {
             if (!spawnedMinions.isEmpty()) {
                 try (ScratchBuffers.Snapshot<Monster> walk = ScratchBuffers.snapshot(spawnedMinions)) {
@@ -129,7 +129,7 @@ public class MinionList {
 
     /** {@code respawnTime} is in milliseconds; -1 uses the default, 0 disables respawn. */
     public void onMinionDie(Monster minion, int respawnTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Prevent memory leaks.
         if (respawnTime == NO_RESPAWN) {
             minion.setLeader(null);
@@ -148,7 +148,7 @@ public class MinionList {
     }
 
     public void onAssist(Creature caller, Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker == null) {
             return;
         }
@@ -173,7 +173,7 @@ public class MinionList {
     }
 
     public void onMasterTeleported() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int spawnRadius = SPAWN_OFFSET_RADIUS;
         final int minimumRadius = (int) master.getCollisionRadius() + MINIMUM_SPAWN_RADIUS;
         final RandomGenerator random = ClockBridge.random();
@@ -222,7 +222,7 @@ public class MinionList {
 
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             // A finished respawn leaves the list, so the tasks of a master that never dies do not pile up.
             respawnTasks.remove(future);
 
@@ -242,7 +242,7 @@ public class MinionList {
     }
 
     public static Monster spawnMinion(Monster master, int minionTemplateId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcTemplate minionTemplate = NpcData.getInstance().getTemplate(minionTemplateId);
         if (minionTemplate == null) {
             return null;
@@ -312,7 +312,7 @@ public class MinionList {
     }
 
     public int getSpawnedMinionCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnedMinions.size();
     }
 }

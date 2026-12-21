@@ -81,117 +81,117 @@ public class SeedOfDestruction extends Script {
         }
 
         public Map<Npc, Boolean> getNpcList() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableMap(new LinkedHashMap<>(npcList));
         }
 
         public void putNpcList(Npc key, Boolean value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             npcList.put(key, value);
         }
 
         public boolean containsNpcList(Npc key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return npcList.containsKey(key);
         }
 
         public void clearNpcList() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             npcList.clear();
         }
 
         public int getKilledDevice() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return killedDevice;
         }
 
         public void setKilledDevice(int killedDevice) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.killedDevice = killedDevice;
         }
 
         public void incrementKilledDevice() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             killedDevice++;
         }
 
         public int getDeviceSpawnedMobCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deviceSpawnedMobCount;
         }
 
         public void setDeviceSpawnedMobCount(int deviceSpawnedMobCount) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.deviceSpawnedMobCount = deviceSpawnedMobCount;
         }
 
         public void incrementDeviceSpawnedMobCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             deviceSpawnedMobCount++;
         }
 
         public boolean isZoneWaitForTP() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return zoneWaitForTP;
         }
 
         public void setZoneWaitForTP(boolean zoneWaitForTP) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.zoneWaitForTP = zoneWaitForTP;
         }
 
         public void addMags(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             mags.add(element);
         }
 
         public Npc getTiat() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return tiat;
         }
 
         public void setTiat(Npc tiat) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.tiat = tiat;
         }
 
         public Npc getNaezdTR1() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return naezdTR1;
         }
 
         public void setNaezdTR1(Npc naezdTR1) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.naezdTR1 = naezdTR1;
         }
 
         public Npc getNaezdTR2() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return naezdTR2;
         }
 
         public void setNaezdTR2(Npc naezdTR2) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.naezdTR2 = naezdTR2;
         }
 
         public Npc getNaezdTL1() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return naezdTL1;
         }
 
         public void setNaezdTL1(Npc naezdTL1) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.naezdTL1 = naezdTL1;
         }
 
         public Npc getNaezdTL2() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return naezdTL2;
         }
 
         public void setNaezdTL2(Npc naezdTL2) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.naezdTL2 = naezdTL2;
         }
     }

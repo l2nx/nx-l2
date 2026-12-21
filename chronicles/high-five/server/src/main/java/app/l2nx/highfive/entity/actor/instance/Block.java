@@ -48,12 +48,12 @@ public class Block extends Monster {
 
     @Override
     public int getColorEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return colorEffect;
     }
 
     public void changeColor(Player attacker, ArenaParticipantsHolder holder, int team) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final BlockCheckerManager event = holder.getEvent();
         if (colorEffect == 0x53) {
             colorEffect = 0x00;
@@ -77,13 +77,13 @@ public class Block extends Monster {
     }
 
     public void setRed(boolean isRed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         colorEffect = isRed ? 0x53 : 0x00;
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker.isPlayer()) {
             return attacker.isPlayer() && (attacker.asPlayer().getBlockCheckerArena() > -1);
         }
@@ -93,13 +93,13 @@ public class Block extends Monster {
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!canTarget(player)) {
             return;
         }

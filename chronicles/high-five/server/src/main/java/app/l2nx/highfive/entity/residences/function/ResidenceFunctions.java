@@ -22,13 +22,13 @@ public final class ResidenceFunctions<F extends AbstractResidenceFunction> {
      * @return the function of the type, {@code null} for none
      */
     public F get(int type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return byType.get(type);
     }
 
     /** Adds the function, replacing the one of its type. */
     public void put(F function) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final F replaced = byType.put(function.getType(), function);
         if (replaced != null) {
             replaced.cancelFee();
@@ -36,7 +36,7 @@ public final class ResidenceFunctions<F extends AbstractResidenceFunction> {
     }
 
     public void remove(int type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final F removed = byType.remove(type);
         if (removed != null) {
             removed.cancelFee();
@@ -45,7 +45,7 @@ public final class ResidenceFunctions<F extends AbstractResidenceFunction> {
 
     /** Walks a copy of the types, so the action may remove functions. */
     public void forEachType(IntConsumer action) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (IntSnapshot types = ScratchBuffers.intSnapshot(byType.keySet())) {
             for (int i = 0; i < types.size(); i++) {
                 action.accept(types.getInt(i));

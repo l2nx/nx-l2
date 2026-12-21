@@ -61,12 +61,12 @@ public class MacroList {
     }
 
     public int getRevision() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return revision;
     }
 
     public int getMacroCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return macros.size();
     }
 
@@ -74,7 +74,7 @@ public class MacroList {
      * @return whether a macro other than {@code exceptId} already has this name, ignoring case
      */
     public boolean isNameTaken(String name, int exceptId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Macro macro : macros.values()) {
             if ((macro.getId() != exceptId) && macro.getName().equalsIgnoreCase(name)) {
                 return true;
@@ -85,7 +85,7 @@ public class MacroList {
     }
 
     public void registerMacro(Macro macro) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Macro registered = macro;
         if (registered.getId() == 0) {
             while (macros.containsKey(macroId)) {
@@ -100,7 +100,7 @@ public class MacroList {
     }
 
     public void deleteMacro(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         macros.remove(id);
 
         for (Shortcut sc : owner.getAllShortcuts()) {
@@ -113,7 +113,7 @@ public class MacroList {
     }
 
     public void sendUpdate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         revision++;
         if (macros.isEmpty()) {
             owner.sendPacket(new SendMacroList(revision, 0, null));
@@ -129,7 +129,7 @@ public class MacroList {
 
     /** The rows of the macros as stored: an empty text is {@code null}. */
     public List<CharacterMacro> rows(UUID characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterMacro> rows = new ArrayList<>(macros.size());
         for (Macro macro : macros.values()) {
             rows.add(CharacterMacro.builder()
@@ -161,7 +161,7 @@ public class MacroList {
     }
 
     public void restore(List<CharacterMacro> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         macros.clear();
         for (CharacterMacro macro : stored) {
             final List<MacroCmd> commands = new ArrayList<>();

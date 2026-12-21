@@ -189,7 +189,7 @@ public class MercTicketManager {
     }
 
     public int getTicketCastleId(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < 9; i++) {
             for (int i2 = 0; i2 < 50; i2 += 10) {
                 if ((itemId >= ITEM_IDS[i2 + (i * GUARDIAN_TYPES_COUNT)])
@@ -207,7 +207,7 @@ public class MercTicketManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CastleMercenary> mercenaries;
         try {
             mercenaries = mercenaryRepository.findAll();
@@ -257,7 +257,7 @@ public class MercTicketManager {
     }
 
     public List<CastleMercenary> findMercenaries(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return mercenaryRepository.findByCastle(castleId);
         } catch (DataAccessException e) {
@@ -267,7 +267,7 @@ public class MercTicketManager {
     }
 
     public void saveMercenary(CastleMercenary mercenary) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             mercenaryRepository.insert(mercenary);
         } catch (DataAccessException e) {
@@ -276,7 +276,7 @@ public class MercTicketManager {
     }
 
     public void deleteMercenary(int npcId, int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             mercenaryRepository.delete(npcId, x, y, z);
         } catch (DataAccessException e) {
@@ -285,7 +285,7 @@ public class MercTicketManager {
     }
 
     public void deleteMercenaries(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             mercenaryRepository.deleteByCastle(castleId);
         } catch (DataAccessException e) {
@@ -294,7 +294,7 @@ public class MercTicketManager {
     }
 
     public boolean isAtTypeLimit(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int limit = -1;
 
         for (int i = 0; i < ITEM_IDS.length; i++) {
@@ -319,7 +319,7 @@ public class MercTicketManager {
     }
 
     public boolean isAtCasleLimit(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int castleId = getTicketCastleId(itemId);
         if (castleId <= 0) {
             return true;
@@ -341,17 +341,17 @@ public class MercTicketManager {
     }
 
     public int getMaxAllowedMerc(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mercsMaxPerCastle[castleId - 1];
     }
 
     public void setMaxAllowedMerc(int castleId, int max) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         mercsMaxPerCastle[castleId - 1] = max;
     }
 
     public boolean isTooCloseToAnotherTicket(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Item item : droppedTickets) {
             final double dx = x - item.getX();
             final double dy = y - item.getY();
@@ -366,7 +366,7 @@ public class MercTicketManager {
 
     /** Returns the hired mercenary NPC id, or -1 when the item is not a ticket or the player is outside a castle. */
     public int addTicket(int itemId, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Castle castle = CastleManager.getInstance().getCastle(player);
         if (castle == null) {
             return -1;
@@ -413,7 +413,7 @@ public class MercTicketManager {
     }
 
     public void deleteTickets(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Item> tickets = ScratchBuffers.snapshot(droppedTickets)) {
             for (Item item : tickets) {
                 if ((getTicketCastleId(item.getId()) == castleId) && droppedTickets.remove(item)) {
@@ -424,7 +424,7 @@ public class MercTicketManager {
     }
 
     public void removeTicket(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int itemId = item.getId();
         int npcId = -1;
 
@@ -445,7 +445,7 @@ public class MercTicketManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static MercTicketManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MercTicketManager current = instance;
         if (current == null) {
             throw new IllegalStateException("MercTicketManager is used before the Spring context created it.");

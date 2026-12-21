@@ -458,97 +458,97 @@ public class Kamaloka extends InstanceScript {
         private Npc boss = null;
 
         public int getIndex() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return index;
         }
 
         public void setIndex(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.index = index;
         }
 
         public int getShaman() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return shaman;
         }
 
         public void setShaman(int shaman) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.shaman = shaman;
         }
 
         public List<Spawn> getFirstRoom() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return firstRoom == null ? null : Collections.unmodifiableList(new ArrayList<>(firstRoom));
         }
 
         public void setFirstRoom(List<Spawn> firstRoom) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.firstRoom = firstRoom;
         }
 
         public void addFirstRoom(Spawn element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             firstRoom.add(element);
         }
 
         public void clearFirstRoom() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             firstRoom.clear();
         }
 
         public List<Integer> getSecondRoom() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return secondRoom == null ? null : Collections.unmodifiableList(new ArrayList<>(secondRoom));
         }
 
         public void setSecondRoom(List<Integer> secondRoom) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.secondRoom = secondRoom;
         }
 
         public void addSecondRoom(Integer element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             secondRoom.add(element);
         }
 
         public Integer getSecondRoomAt(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return secondRoom.get(index);
         }
 
         public int getSecondRoomCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return secondRoom.size();
         }
 
         public void clearSecondRoom() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             secondRoom.clear();
         }
 
         public int getMiniBoss() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return miniBoss;
         }
 
         public void setMiniBoss(int miniBoss) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.miniBoss = miniBoss;
         }
 
         public Npc getBoss() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return boss;
         }
 
         public void setBoss(Npc boss) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.boss = boss;
         }
 
         public void setSecondRoomAt(int index, Integer element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             secondRoom.set(index, element);
         }
     }

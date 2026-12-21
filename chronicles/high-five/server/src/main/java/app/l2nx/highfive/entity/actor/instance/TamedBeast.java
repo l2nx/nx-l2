@@ -104,32 +104,32 @@ public class TamedBeast extends FeedableBeast {
     }
 
     public int getFoodType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return foodType;
     }
 
     public int getRemainingTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return remainingTime;
     }
 
     public void setRemainingTime(int remainingTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.remainingTime = remainingTime;
     }
 
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public boolean isFreyaBeast() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return freyaBeast;
     }
 
     public void onReceiveFood() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         remainingTime += DURATION_INCREASE_INTERVAL;
         if (remainingTime > MAX_DURATION) {
             remainingTime = MAX_DURATION;
@@ -137,24 +137,24 @@ public class TamedBeast extends FeedableBeast {
     }
 
     public Location getHome() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return new Location(homeX, homeY, homeZ);
     }
 
     public void setHome(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         homeX = x;
         homeY = y;
         homeZ = z;
     }
 
     public void setHome(Creature c) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setHome(c.getX(), c.getY(), c.getZ());
     }
 
     public void setFoodType(int foodItemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (foodItemId > 0) {
             foodType = foodItemId;
 
@@ -173,7 +173,7 @@ public class TamedBeast extends FeedableBeast {
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -201,12 +201,12 @@ public class TamedBeast extends FeedableBeast {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !freyaBeast;
     }
 
     public void addBeastSkill(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (beastSkills == null) {
             // Skill has identity equality: insertion order keeps the cast sequence the same on every run.
             beastSkills = new LinkedHashSet<>();
@@ -216,7 +216,7 @@ public class TamedBeast extends FeedableBeast {
     }
 
     public void castBeastSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((owner == null) || (beastSkills == null)) {
             return;
         }
@@ -248,7 +248,7 @@ public class TamedBeast extends FeedableBeast {
     }
 
     public void setOwner(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner != null) {
             this.owner = owner;
             setTitle(owner.getName());
@@ -283,13 +283,13 @@ public class TamedBeast extends FeedableBeast {
     }
 
     public boolean isTooFarFromHome() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !isInsideRadius3D(homeX, homeY, homeZ, MAX_DISTANCE_FROM_HOME);
     }
 
     @Override
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (buffTask != null) {
             buffTask.cancel(true);
         }
@@ -312,7 +312,7 @@ public class TamedBeast extends FeedableBeast {
     }
 
     public void onOwnerGotAttacked(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((owner == null) || !owner.isOnline()) {
             deleteMe();
             return;
@@ -482,7 +482,7 @@ public class TamedBeast extends FeedableBeast {
 
     @Override
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !canTarget(player)) {
             return;
         }

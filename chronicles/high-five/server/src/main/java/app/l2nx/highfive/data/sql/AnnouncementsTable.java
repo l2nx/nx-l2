@@ -61,7 +61,7 @@ public class AnnouncementsTable {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         announcements.clear();
         try {
             for (AnnouncementRow row : announcementRepository.findAll()) {
@@ -90,17 +90,17 @@ public class AnnouncementsTable {
     }
 
     public int insert(AnnouncementRow announcement) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return announcementRepository.insert(announcement);
     }
 
     public void update(AnnouncementRow announcement) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         announcementRepository.update(announcement);
     }
 
     public void delete(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         announcementRepository.delete(id);
     }
 
@@ -109,7 +109,7 @@ public class AnnouncementsTable {
      * @param player
      */
     public void showAnnouncements(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sendAnnouncements(player, AnnouncementType.NORMAL);
         sendAnnouncements(player, AnnouncementType.CRITICAL);
         sendAnnouncements(player, AnnouncementType.EVENT);
@@ -137,7 +137,7 @@ public class AnnouncementsTable {
      * @param announce
      */
     public void addAnnouncement(IAnnouncement announce) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (announce.storeMe()) {
             announcements.put(announce.getId(), announce);
         }
@@ -149,7 +149,7 @@ public class AnnouncementsTable {
      * @return {@code true} if announcement exists and was deleted successfully, {@code false} otherwise.
      */
     public boolean deleteAnnouncement(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final IAnnouncement announce = announcements.remove(id);
         return (announce != null) && announce.deleteMe();
     }
@@ -159,18 +159,18 @@ public class AnnouncementsTable {
      * @return {@link IAnnouncement} by id
      */
     public IAnnouncement getAnnounce(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return announcements.get(id);
     }
 
     public List<IAnnouncement> getAllAnnouncements() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(announcements.values());
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static AnnouncementsTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AnnouncementsTable current = instance;
         if (current == null) {
             throw new IllegalStateException("AnnouncementsTable is used before the Spring context created it.");

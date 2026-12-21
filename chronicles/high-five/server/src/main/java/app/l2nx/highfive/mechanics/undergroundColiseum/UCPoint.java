@@ -43,12 +43,12 @@ public class UCPoint {
     }
 
     public void clearPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.clear();
     }
 
     public void teleportPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -68,7 +68,7 @@ public class UCPoint {
     }
 
     public void actionDoors(boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (doors.isEmpty()) {
             return;
         }
@@ -83,7 +83,7 @@ public class UCPoint {
     }
 
     public boolean checkPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (players.contains(player)) {
             actionDoors(true);
             for (Player pl : players) {

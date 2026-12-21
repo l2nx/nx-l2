@@ -54,34 +54,34 @@ public abstract class AbstractResidence extends ListenersContainer {
     protected abstract Class<? extends ResidenceZone> residenceZoneType();
 
     public int getResidenceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return residenceId;
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public void setName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.name = name;
     }
 
     public ResidenceZone getResidenceZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ZoneManager.getInstance().getZoneByResidenceId(residenceId, residenceZoneType());
     }
 
     public void giveResidentialSkills(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SkillHolder sh : residentialSkills) {
             player.addSkill(sh.getSkill(), false);
         }
     }
 
     public void removeResidentialSkills(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SkillHolder sh : residentialSkills) {
             player.removeSkill(sh.getSkill(), false);
         }

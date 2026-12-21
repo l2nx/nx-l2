@@ -57,7 +57,7 @@ public class CrestTable {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         crests.clear();
         final Set<Integer> crestsInUse = new HashSet<>();
         for (Clan clan : ClanTable.getInstance().getClans()) {
@@ -122,7 +122,7 @@ public class CrestTable {
      * @return {@code Crest} if crest is found, {@code null} if crest was not found.
      */
     public Crest getCrest(int crestId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return crests.get(crestId);
     }
 
@@ -133,7 +133,7 @@ public class CrestTable {
      * @return {@code Crest} on success, {@code null} on failure.
      */
     public Crest createCrest(byte[] data, CrestType crestType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             final Crest crest = crestRepository.create(data, crestType);
             crests.put(crest.getId(), crest);
@@ -150,7 +150,7 @@ public class CrestTable {
      * @param crestId the id of crest to be removed.
      */
     public void removeCrest(int crestId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         crests.remove(crestId);
         try {
             crestRepository.delete(crestId);
@@ -161,7 +161,7 @@ public class CrestTable {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static CrestTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CrestTable current = instance;
         if (current == null) {
             throw new IllegalStateException("CrestTable is used before the Spring context created it.");

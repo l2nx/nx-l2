@@ -61,18 +61,18 @@ public class ScriptManager {
     }
 
     public Map<String, Quest> getScripts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableMap(new LinkedHashMap<>(scripts));
     }
 
     /** Walks the registered scripts; one unregistered by an earlier script's code meanwhile is skipped. */
     public void forEachScript(Consumer<Quest> action) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         forEachRegistered(scripts, action);
     }
 
     public void reload(String questFolder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Quest q = getScript(questFolder);
         if (q != null) {
             q.reload();
@@ -80,7 +80,7 @@ public class ScriptManager {
     }
 
     public void reload(int questId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Quest q = getQuest(questId);
         if (q != null) {
             q.reload();
@@ -88,7 +88,7 @@ public class ScriptManager {
     }
 
     public void reloadAllScripts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         log.info("Loading all server scripts.");
         final Staged loaded = stage(() -> ScriptEngine.getInstance().executeScriptList());
         unloadAllScripts();
@@ -98,7 +98,7 @@ public class ScriptManager {
 
     /** Each script the construction creates replaces its live namesake; the other live scripts stay. */
     public void load(Construction construction) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Staged loaded = stage(construction);
         loaded.quests().keySet().forEach(name -> unloadReplaced(quests, name));
         loaded.scripts().keySet().forEach(name -> unloadReplaced(scripts, name));
@@ -110,7 +110,7 @@ public class ScriptManager {
      * load fails even when script code swallows the exception.
      */
     public void checkNotStaging(String effect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (staged != null) {
             final IllegalStateException refused =
                     new IllegalStateException(effect + " while scripts are staged: it belongs in onActivate");
@@ -187,7 +187,7 @@ public class ScriptManager {
     }
 
     public void unloadAllScripts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         log.info("Unloading all server scripts.");
         forEachRegistered(quests, quest -> quest.unload(false));
         quests.clear();
@@ -207,26 +207,26 @@ public class ScriptManager {
     }
 
     public void report() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         log.info("Loaded {} quests.", quests.size());
         log.info("Loaded {} scripts.", scripts.size());
     }
 
     public void save() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         forEachRegistered(quests, Quest::onSave);
         forEachRegistered(scripts, Quest::onSave);
     }
 
     /** Looks in the quests first, then the scripts; {@code null} when in neither. */
     public Quest getScript(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Quest quest = quests.get(name);
         return (quest != null) ? quest : scripts.get(name);
     }
 
     public Quest getQuest(int questId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Quest q : quests.values()) {
             if (q.getId() == questId) {
                 return q;
@@ -237,7 +237,7 @@ public class ScriptManager {
     }
 
     public void addQuest(Quest quest) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (quest == null) {
             throw new IllegalArgumentException("Quest argument cannot be null");
         }
@@ -252,13 +252,13 @@ public class ScriptManager {
     }
 
     public boolean removeScript(Quest script) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // By instance: a replaced quest unloads after its replacement took its name.
         return quests.remove(script.getName(), script) || scripts.remove(script.getName(), script);
     }
 
     public void addScript(Quest script) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         loading().add(loading().scripts(), script.getClass().getSimpleName(), script);
         if (DevelopmentConfig.SHOW_SCRIPT_LOAD_IN_LOGS) {
             log.info("Loaded script {}.", separateWords(script.getClass().getSimpleName()));
@@ -302,7 +302,7 @@ public class ScriptManager {
     }
 
     public static ScriptManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

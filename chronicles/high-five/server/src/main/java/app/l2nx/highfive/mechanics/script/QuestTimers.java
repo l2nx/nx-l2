@@ -27,7 +27,7 @@ public class QuestTimers {
     }
 
     public void start(String name, long time, Npc npc, Player player, boolean repeating) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (find(name, npc, player) == null) {
             final QuestTimer timer = new QuestTimer(quest, this, name, time, npc, player, repeating);
             timers.computeIfAbsent(name, _ -> new ArrayList<>()).add(timer);
@@ -38,18 +38,18 @@ public class QuestTimers {
     }
 
     public void register() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registered = true;
         timers.values().forEach(named -> named.forEach(QuestTimer::schedule));
     }
 
     public QuestTimer get(String name, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return find(name, npc, player);
     }
 
     public void cancel(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<QuestTimer> named = timers.remove(name);
         if (named != null) {
             named.forEach(QuestTimer::cancel);
@@ -57,7 +57,7 @@ public class QuestTimers {
     }
 
     public void cancel(String name, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final QuestTimer timer = find(name, npc, player);
         if (timer != null) {
             timer.cancel();
@@ -65,7 +65,7 @@ public class QuestTimers {
     }
 
     public void cancelAll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<QuestTimer> running = ScratchBuffers.empty()) {
             timers.values().forEach(running::addAll);
             timers.clear();
@@ -74,7 +74,7 @@ public class QuestTimers {
     }
 
     public List<QuestTimer> getAll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<QuestTimer> all = new ArrayList<>();
         timers.values().forEach(all::addAll);
         return List.copyOf(all);

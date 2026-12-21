@@ -116,13 +116,13 @@ public class MonsterRaceManager {
 
     /** Null when no race of that id was run. */
     public HistoryInfo getHistoryInfo(int raceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (raceId >= 1) && (raceId <= history.size()) ? history.get(raceId - 1) : null;
     }
 
     /** The last {@code count} races, newest first. */
     public List<HistoryInfo> getRecentHistory(int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<HistoryInfo> recent = new ArrayList<>(Math.min(count, history.size()));
         for (int i = history.size() - 1; i >= Math.max(0, history.size() - count); i--) {
             recent.add(history.get(i));
@@ -131,27 +131,27 @@ public class MonsterRaceManager {
     }
 
     public List<Double> getOdds() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(odds);
     }
 
     public int getRaceNumber() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return raceNumber;
     }
 
     public RaceState getCurrentRaceState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentRaceState;
     }
 
     public Npc[] getMonsters() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return monsters.clone();
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!GeneralConfig.ALLOW_RACE) {
             return;
         }
@@ -379,7 +379,7 @@ public class MonsterRaceManager {
     }
 
     public void newRace() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         history.add(new HistoryInfo(raceNumber, 0, 0, 0));
 
         Collections.shuffle(npcTemplates, ClockBridge.random());
@@ -397,7 +397,7 @@ public class MonsterRaceManager {
     }
 
     public void newSpeeds() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         speeds = new int[8][20];
 
         int total = 0;
@@ -494,7 +494,7 @@ public class MonsterRaceManager {
     }
 
     public void setBetOnLane(int lane, long amount, boolean saveOnDb) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long sum = betsPerLane.get(lane) + amount;
 
         betsPerLane.put(lane, sum);
@@ -546,7 +546,7 @@ public class MonsterRaceManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static MonsterRaceManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MonsterRaceManager current = instance;
         if (current == null) {
             throw new IllegalStateException("MonsterRaceManager is used before the Spring context created it.");

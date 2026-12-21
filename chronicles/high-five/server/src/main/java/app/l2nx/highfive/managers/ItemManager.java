@@ -123,7 +123,7 @@ public class ItemManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static ItemManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemManager current = instance;
         if (current == null) {
             throw new IllegalStateException("ItemManager is used before the Spring context created it.");
@@ -132,7 +132,7 @@ public class ItemManager {
     }
 
     public static Item createItem(ItemProcessType process, int itemId, long count, Creature actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = new Item(IdManager.getInstance().getNextId(), itemId);
         if ((process == ItemProcessType.LOOT) && !PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(itemId)) {
             ScheduledFuture<?> itemLootShedule;
@@ -220,7 +220,7 @@ public class ItemManager {
     }
 
     public static void destroyItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long old = item.getCount();
         // Marked while the handle still resolves to the item's id: the holder's next save deletes the row.
         final ItemHolding holder = item.getHolder();
@@ -292,12 +292,12 @@ public class ItemManager {
      * @return the items of both locations, in slot order
      */
     public List<ItemRow> findItems(int ownerId, ItemLocation baseLocation, ItemLocation equipLocation) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemRepository.findByOwner(ownerId, baseLocation, equipLocation);
     }
 
     public List<ItemRow> findItems(int ownerId, ItemLocation location) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemRepository.findByOwner(ownerId, location);
     }
 
@@ -305,12 +305,12 @@ public class ItemManager {
      * @return the owner of any stored item of the template; an item attached to a mail has none
      */
     public Optional<Integer> findAnyOwner(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemRepository.findAnyOwner(itemId);
     }
 
     public List<LotteryTicket> findLotteryTickets(int ticketItemId, int lotteryId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemRepository.findLotteryTickets(ticketItemId, lotteryId);
     }
 
@@ -320,7 +320,7 @@ public class ItemManager {
      * @throws OptimisticLockingFailureException when another write moved the row since this item read it
      */
     public long saveItem(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final UUID itemId = registry.idOf(item.getObjectId());
         return itemRepository
                 .save(item.toEntity(itemId, References.required(registry, item.getOwnerId())))
@@ -334,7 +334,7 @@ public class ItemManager {
      * @return empty for an item destroyed already
      */
     public Optional<UnheldRow> unheldRow(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // A destroyed item's handle has no id left: the destroy linked its delete before it released the handle.
         final Optional<UUID> itemId = item.keepsNoRow()
                 ? registry.findId(item.getObjectId())
@@ -348,7 +348,7 @@ public class ItemManager {
      * @throws OptimisticLockingFailureException when another write moved the row since this item read it
      */
     public void deleteItem(int objectId, long version) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         itemRepository.delete(ItemEntity.builder()
                 .id(References.required(registry, objectId))
                 .version(version)
@@ -357,7 +357,7 @@ public class ItemManager {
 
     /** As {@link #deleteItem}, on the task executor; a failure is logged. */
     public void deleteInBackground(int objectId, long version) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemEntity item = ItemEntity.builder()
                 .id(References.required(registry, objectId))
                 .version(version)
@@ -372,7 +372,7 @@ public class ItemManager {
     }
 
     public int deleteItems(int ownerId, int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemRepository.deleteByOwner(ownerId, itemId);
     }
 
@@ -382,7 +382,7 @@ public class ItemManager {
      * flight is cleaned once it ends, and the mail purge waits for the last such character.
      */
     public void destroyItemsOfTemplates(List<Integer> itemIds) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Integer> templates = List.copyOf(itemIds);
         forEachTemplate(templates, this::destroyItemsOfTemplate);
 
@@ -520,17 +520,17 @@ public class ItemManager {
     }
 
     public Optional<Integer> findAugmentation(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return augmentationRepository.find(objectId);
     }
 
     public List<ItemElemental> findElementals(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return elementalRepository.findAll(objectId);
     }
 
     public Map<String, String> findVariables(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return variableRepository.findAll(objectId);
     }
 

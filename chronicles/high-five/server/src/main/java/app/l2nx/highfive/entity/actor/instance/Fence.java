@@ -74,61 +74,61 @@ public class Fence extends WorldObject {
     }
 
     public int getXMin() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return xMin;
     }
 
     public int getXMax() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return xMax;
     }
 
     public int getYMin() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return yMin;
     }
 
     public int getYMax() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return yMax;
     }
 
     @Override
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public int getWidth() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return width;
     }
 
     public int getLength() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return length;
     }
 
     public FenceState getState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return state;
     }
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getObjectId();
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(new ExColosseumFenceInfo(this));
         if (heightFences != null) {
             for (int objId : heightFences) {
@@ -139,7 +139,7 @@ public class Fence extends WorldObject {
 
     @Override
     public boolean decayMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (heightFences != null) {
             final DeleteObject[] deleteObjects = new DeleteObject[heightFences.length];
             for (int i = 0; i < heightFences.length; i++) {
@@ -157,7 +157,7 @@ public class Fence extends WorldObject {
     }
 
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         decayMe();
 
         FenceData.getInstance().removeFence(this);
@@ -165,14 +165,14 @@ public class Fence extends WorldObject {
     }
 
     public void setState(FenceState type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         state = type;
         broadcastInfo();
     }
 
     @Override
     public boolean isFence() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 }

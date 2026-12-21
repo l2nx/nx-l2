@@ -35,18 +35,18 @@ public class DoorStat extends CreatureStat {
     }
 
     public int getUpgradeHpRatio() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return upgradeHpRatio;
     }
 
     public void setUpgradeHpRatio(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         upgradeHpRatio = value;
     }
 
     @Override
     public Door getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Door) creature();
     }
 

@@ -59,7 +59,7 @@ public class DimensionalRiftManager {
     private static final int DIMENSIONAL_FRAGMENT_ITEM_ID = 7079;
 
     public static DimensionalRiftManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 
@@ -68,7 +68,7 @@ public class DimensionalRiftManager {
     }
 
     public DimensionalRiftRoom getRoom(byte type, byte room) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rooms.get(type) == null ? null : rooms.get(type).get(room);
     }
 
@@ -124,7 +124,7 @@ public class DimensionalRiftManager {
     }
 
     public boolean checkIfInRiftZone(int x, int y, int z, boolean ignorePeaceZone) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ignorePeaceZone) {
             return rooms.get((byte) 0).get((byte) 1).checkIfInZone(x, y, z);
         }
@@ -134,17 +134,17 @@ public class DimensionalRiftManager {
     }
 
     public boolean checkIfInPeaceZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rooms.get((byte) 0).get((byte) 0).checkIfInZone(x, y, z);
     }
 
     public void teleportToWaitingRoom(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.teleToLocation(getRoom((byte) 0, (byte) 0).getTeleportCoorinates());
     }
 
     public void start(Player player, byte type, Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         boolean canPass = true;
         if (!player.isInParty()) {
             showHtmlFile(player, "data/html/seven_signs/rift/NoParty.htm", npc);
@@ -274,7 +274,7 @@ public class DimensionalRiftManager {
     }
 
     public void showHtmlFile(Player player, String file, Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
         html.setFile(player, file);
         html.replace("%npc_name%", npc.getName());
@@ -282,7 +282,7 @@ public class DimensionalRiftManager {
     }
 
     public void handleCheat(Player player, Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         showHtmlFile(player, "data/html/seven_signs/rift/Cheater.htm", npc);
         if (!player.isGM()) {
             log.warn("{} was cheating in dimension rift area!", player);
@@ -294,7 +294,7 @@ public class DimensionalRiftManager {
     }
 
     public boolean isAllowedEnter(byte type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int count = 0;
         for (DimensionalRiftRoom room : rooms.get(type).values()) {
             if (room.isPartyInside()) {
@@ -306,7 +306,7 @@ public class DimensionalRiftManager {
     }
 
     public List<Byte> getFreeRooms(byte type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Byte> list = new ArrayList<>();
         for (DimensionalRiftRoom room : rooms.get(type).values()) {
             if (!room.isPartyInside()) {

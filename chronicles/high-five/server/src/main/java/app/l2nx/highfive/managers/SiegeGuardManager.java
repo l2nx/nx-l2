@@ -52,12 +52,12 @@ public class SiegeGuardManager {
     }
 
     public List<Spawn> getSiegeGuardSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeGuardSpawn;
     }
 
     public void hireMerc(Player player, int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -66,7 +66,7 @@ public class SiegeGuardManager {
     }
 
     public void hireMerc(int x, int y, int z, int heading, int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         MercTicketManager.getInstance()
                 .saveMercenary(CastleMercenary.builder()
                         .castleId(castle.getResidenceId())
@@ -79,17 +79,17 @@ public class SiegeGuardManager {
     }
 
     public void removeMerc(int npcId, int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         MercTicketManager.getInstance().deleteMercenary(npcId, x, y, z);
     }
 
     public void removeMercs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         MercTicketManager.getInstance().deleteMercenaries(castle.getResidenceId());
     }
 
     public void spawnSiegeGuard() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             int hiredCount = 0;
             final int hiredMax = MercTicketManager.getInstance().getMaxAllowedMerc(castle.getResidenceId());
@@ -118,7 +118,7 @@ public class SiegeGuardManager {
     }
 
     public void unspawnSiegeGuard() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Spawn> spawns = siegeGuardSpawn;
         siegeGuardSpawn = List.of();
         for (Spawn spawn : spawns) {

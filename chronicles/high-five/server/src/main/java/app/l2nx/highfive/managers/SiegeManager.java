@@ -93,7 +93,7 @@ public class SiegeManager {
     }
 
     public void addSiegeSkills(Player character) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Skill sk : SkillData.getInstance()
                 .getSiegeSkills(character.isNoble(), character.getClan().getCastleId() > 0)) {
             character.addSkill(sk, false);
@@ -101,7 +101,7 @@ public class SiegeManager {
     }
 
     public boolean checkIsRegistered(Clan clan, int castleid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan == null) {
             return false;
         }
@@ -119,7 +119,7 @@ public class SiegeManager {
     }
 
     public void removeSiegeSkills(Player character) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Skill sk : SkillData.getInstance()
                 .getSiegeSkills(character.isNoble(), character.getClan().getCastleId() > 0)) {
             character.removeSkill(sk);
@@ -127,7 +127,7 @@ public class SiegeManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ConfigReader siegeConfig = new ConfigReader(SIEGE_CONFIG_FILE);
 
         siegeCycle = siegeConfig.getInt("SiegeCycle", 2);
@@ -206,67 +206,67 @@ public class SiegeManager {
     }
 
     public int getSiegeCycle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeCycle;
     }
 
     public int getAttackerMaxClans() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackerMaxClans;
     }
 
     public int getAttackerRespawnDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackerRespawnDelay;
     }
 
     public int getDefenderMaxClans() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return defenderMaxClans;
     }
 
     public int getFlagMaxCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return flagMaxCount;
     }
 
     public int getSiegeClanMinLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeClanMinLevel;
     }
 
     public int getSiegeLength() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeLength;
     }
 
     public int getBloodAllianceReward() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bloodAllianceReward;
     }
 
     public List<TowerSpawn> getControlTowers(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return controlTowers.get(castleId);
     }
 
     public List<TowerSpawn> getFlameTowers(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return flameTowers.get(castleId);
     }
 
     public Siege getSiege(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getSiege(loc.getX(), loc.getY(), loc.getZ());
     }
 
     public Siege getSiege(WorldObject activeObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getSiege(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public Siege getSiege(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Castle castle : CastleManager.getInstance().getCastles()) {
             if (castle.getSiege().checkIfInZone(x, y, z)) {
                 return castle.getSiege();
@@ -277,7 +277,7 @@ public class SiegeManager {
     }
 
     public List<Siege> getSieges() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Siege> sieges = new ArrayList<>();
         for (Castle castle : CastleManager.getInstance().getCastles()) {
             sieges.add(castle.getSiege());
@@ -297,7 +297,7 @@ public class SiegeManager {
     }
 
     public void saveTrapUpgrade(int castleId, int towerIndex, int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             trapUpgradeRepository.save(
                     castleId,
@@ -311,7 +311,7 @@ public class SiegeManager {
     }
 
     public void deleteTrapUpgrades(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             trapUpgradeRepository.deleteByCastle(castleId);
         } catch (DataAccessException e) {
@@ -320,7 +320,7 @@ public class SiegeManager {
     }
 
     public List<CastleSiegeClan> findSiegeClans(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return siegeClanRepository.findByCastle(castleId);
         } catch (DataAccessException e) {
@@ -330,7 +330,7 @@ public class SiegeManager {
     }
 
     public boolean saveSiegeClan(int castleId, int clanId, SiegeClanType side) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             siegeClanRepository.insert(castleId, clanId, side);
             return true;
@@ -341,7 +341,7 @@ public class SiegeManager {
     }
 
     public boolean updateSiegeClanSide(int castleId, int clanId, SiegeClanType side) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             siegeClanRepository.updateSide(castleId, clanId, side);
             return true;
@@ -352,7 +352,7 @@ public class SiegeManager {
     }
 
     public void deleteSiegeClan(int castleId, int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             siegeClanRepository.delete(castleId, clanId);
         } catch (DataAccessException e) {
@@ -361,7 +361,7 @@ public class SiegeManager {
     }
 
     public void deleteSiegeClans(int castleId, int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             siegeClanRepository.deleteByCastle(castleId);
             if (clanId > 0) {
@@ -373,7 +373,7 @@ public class SiegeManager {
     }
 
     public void deleteSiegeClans(int castleId, SiegeClanType side) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             siegeClanRepository.deleteByCastleAndSide(castleId, side);
         } catch (DataAccessException e) {
@@ -383,7 +383,7 @@ public class SiegeManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static SiegeManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SiegeManager current = instance;
         if (current == null) {
             throw new IllegalStateException("SiegeManager is used before the Spring context created it.");

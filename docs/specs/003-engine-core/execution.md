@@ -273,20 +273,28 @@ shutdown hooks, and the server exits with code 1 so that its supervisor restarts
 
 A thread that is not the owner of a partition never reads or writes its mutable state. Two checks enforce it:
 
-- **Always on, in game state without locks.** Every public method of a migrated class (§7.2), constructors and
-  `toString`/`equals`/`hashCode` aside, first checks that the calling thread owns the loop of the object: the world
-  partition in E6, the service loop for a party or clan once E9 moves them out. Reads are checked as well as writes:
-  a read of a plain collection while the owner writes it is a data race too. A violation throws at the caller,
-  so the write does not happen, counts `l2nx.engine.ownership.violations` and logs the stack, at most once per call
-  site and minute so a load run cannot flood the log. Without locks a missed second writer would corrupt state
-  silently (duplicated or lost items); a failed task with a loud log is the lesser harm. This is the thread
-  confinement check of the UI toolkits (Android `View.checkThread`, JavaFX `checkFxUserThread`); Netty's
-  `inEventLoop()` is the same test, used there to hop threads instead of failing. The check is one reference
-  comparison against `Thread.currentThread()`, a JIT intrinsic; its cost is measured by JMH. An ArchUnit rule
-  reads the bytecode of every public method of a migrated class and requires the check as its first instruction,
-  before any load, branch, allocation, call or field access. An abstract method has no body to check: its
+- **In game state without locks.** Every public method of a migrated class (§7.2), constructors and
+  `toString`/`equals`/`hashCode` aside, first checks that the calling thread owns the loop of the object. Reads are
+  checked as well as writes: a read of a plain collection while the owner writes it is a data race too. A violation
+  throws at the caller, so the write does not happen, counts `l2nx.engine.ownership.violations` and logs the stack,
+  at most once per call site and minute so a load run cannot flood the log. Without locks a missed second writer
+  would corrupt state silently (duplicated or lost items); a failed task with a loud log is the lesser harm. This is
+  the thread confinement check of the UI toolkits (Android `View.checkThread`, JavaFX `checkFxUserThread`) and
+  Netty's `inEventLoop()`. Two strengths:
+  - `WorldPartition.checkOwner()`, always on, where another thread can reach game state: the `World` registry,
+    through which any lookup starts, and the partition bridges (write-behind marks, linked records).
+  - `WorldPartition.assertOwner()` in every other method, on only with `-ea`: tests, load runs and the test server
+    run with it, production does not. Always on, the per-method check cost 35-54% on the stat and skill paths
+    ([#146](https://github.com/l2nx/nx-l2/issues/146)) and 7-21% on the hate list
+    ([#164](https://github.com/l2nx/nx-l2/issues/164)), and it bred checked and unchecked API pairs to win it back;
+    production is guarded by the entry checks and the build gates below, as Netty asserts inside its event loop and
+    Unreal compiles `check(IsInGameThread())` out of shipping builds ([#261](https://github.com/l2nx/nx-l2/issues/261)).
+
+  An ArchUnit rule reads the bytecode of every public method of a migrated class and requires one of the two as its
+  first instruction, before any load, branch, allocation, call or field access. An abstract method has no body to check: its
   implementations carry it, since a subclass of a migrated class is migrated too (§7.2). A migrated class has no Lombok accessors, since a
   generated method cannot carry the check; they are written out.
+
 - **Debug only, on the loop's own hot path.** The loop's owner-only methods (timers, systems, deferred work) assert
   the owner with Java `assert`, enabled (`-ea`) in tests and local runs.
 

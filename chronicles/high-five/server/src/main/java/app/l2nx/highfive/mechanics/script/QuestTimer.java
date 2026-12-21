@@ -68,22 +68,22 @@ public class QuestTimer {
     }
 
     public Npc getNpc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return npc;
     }
 
     public Player getPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player;
     }
 
     public boolean isRepeating() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return repeating;
     }
 
     public void cancel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         cancelTask();
 
         if (npc != null) {
@@ -96,7 +96,7 @@ public class QuestTimer {
     }
 
     public void cancelTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((scheduler != null) && !scheduler.isDone() && !scheduler.isCancelled()) {
             scheduler.cancel(false);
             scheduler = null;
@@ -111,7 +111,7 @@ public class QuestTimer {
     }
 
     public boolean isActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (scheduler != null) && !scheduler.isCancelled() && !scheduler.isDone();
     }
 

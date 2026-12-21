@@ -47,7 +47,7 @@ public class TerritoryWard extends Attackable {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInvul()) {
             return false;
         }
@@ -75,13 +75,13 @@ public class TerritoryWard extends Attackable {
 
     @Override
     public boolean hasRandomAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
 
         if (getCastle() == null) {
@@ -91,7 +91,7 @@ public class TerritoryWard extends Attackable {
 
     @Override
     public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((skill != null) || !TerritoryWarManager.getInstance().isTWInProgress()) {
             return;
         }
@@ -123,12 +123,12 @@ public class TerritoryWard extends Attackable {
 
     @Override
     public void reduceCurrentHpByDOT(double i, Creature attacker, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)
                 || (getCastle() == null)
                 || !TerritoryWarManager.getInstance().isTWInProgress()) {
@@ -160,13 +160,13 @@ public class TerritoryWard extends Attackable {
 
     @Override
     public void onForcedAttack(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         onAction(player);
     }
 
     @Override
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !canTarget(player)) {
             return;
         }

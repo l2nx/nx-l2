@@ -47,23 +47,23 @@ public class QuestGuard extends Guard {
 
     @Override
     public void setAutoAttackable(boolean autoAttackable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.autoAttackable = autoAttackable;
     }
 
     public boolean isPassive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return passive;
     }
 
     public void setPassive(boolean passive) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.passive = passive;
     }
 
     @Override
     public void addDamage(Creature attacker, int damage, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.addDamage(attacker, damage, skill);
 
         if (attacker.isAttackable()
@@ -99,7 +99,7 @@ public class QuestGuard extends Guard {
 
     @Override
     public void addDamageHate(Creature attacker, long damage, long aggro) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!passive && !attacker.isPlayer()) {
             super.addDamageHate(attacker, damage, aggro);
         }
@@ -107,7 +107,7 @@ public class QuestGuard extends Guard {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return autoAttackable && !attacker.isPlayer();
     }
 }

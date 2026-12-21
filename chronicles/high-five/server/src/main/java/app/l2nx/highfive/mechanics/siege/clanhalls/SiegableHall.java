@@ -87,37 +87,37 @@ public class SiegableHall extends ClanHall {
      * @return a copy of the next siege date; {@link #setNextSiegeDate} changes it
      */
     public Calendar getSiegeDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Calendar) siegeDate.clone();
     }
 
     public long getSiegeLength() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeLength;
     }
 
     public SiegeStatus getSiegeStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeStatus;
     }
 
     public SiegeZone getSiegeZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ZoneManager.getInstance().getZoneByResidenceId(getId(), SiegeZone.class);
     }
 
     public ClanHallSiegeEngine getSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siege;
     }
 
     public void spawnDoor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnDoor(false);
     }
 
     public void spawnDoor(boolean isDoorWeak) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Door door : getDoors()) {
             if (door.isDead()) {
                 door.doRevive();
@@ -136,7 +136,7 @@ public class SiegableHall extends ClanHall {
 
     @Override
     public void updateDb() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         CHSiegeManager.getInstance()
                 .saveState(SiegableClanHallState.builder()
                         .clanHallId(getId())
@@ -146,23 +146,23 @@ public class SiegableHall extends ClanHall {
     }
 
     public void setSiege(ClanHallSiegeEngine siegable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         siege = siegable;
         getSiegeZone().setSiegeInstance(siegable);
     }
 
     public long getNextSiegeTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeDate.getTimeInMillis();
     }
 
     public void setNextSiegeDate(long date) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         siegeDate.setTimeInMillis(date);
     }
 
     public void updateNextSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Calendar callendar = ClockBridge.calendar();
         callendar.add(Calendar.DAY_OF_YEAR, scheduleConfig[0]);
         callendar.add(Calendar.MONTH, scheduleConfig[1]);
@@ -175,63 +175,63 @@ public class SiegableHall extends ClanHall {
     }
 
     public void addAttacker(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (siege != null) {
             siege.addAttacker(new SiegeClan(clan.getId(), SiegeClanType.ATTACKER));
         }
     }
 
     public void removeAttacker(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (siege != null) {
             siege.removeAttacker(clan.getId());
         }
     }
 
     public boolean isRegistered(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (siege != null) && siege.checkIsAttacker(clan);
     }
 
     public boolean isRegistering() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeStatus == SiegeStatus.REGISTERING;
     }
 
     public boolean isInSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeStatus == SiegeStatus.RUNNING;
     }
 
     public boolean isWaitingBattle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeStatus == SiegeStatus.WAITING_BATTLE;
     }
 
     public void updateSiegeStatus(SiegeStatus status) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         siegeStatus = status;
     }
 
     public void updateSiegeZone(boolean active) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getSiegeZone().setActive(active);
     }
 
     public void showSiegeInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(new SiegeInfo(this, player));
     }
 
     @Override
     public boolean isSiegableHall() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public SiegableHallZone getZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (SiegableHallZone) super.getZone();
     }
 

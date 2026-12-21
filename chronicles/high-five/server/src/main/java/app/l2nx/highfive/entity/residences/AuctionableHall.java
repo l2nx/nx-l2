@@ -75,30 +75,30 @@ public class AuctionableHall extends ClanHall {
 
     @Override
     public long getPaidUntil() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return paidUntil;
     }
 
     @Override
     public int getGrade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return grade;
     }
 
     @Override
     public int getLease() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lease;
     }
 
     public boolean getPaid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return paid;
     }
 
     @Override
     public void free() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Reset before the base persists the hall through updateDb.
         paidUntil = 0;
         paid = false;
@@ -107,7 +107,7 @@ public class AuctionableHall extends ClanHall {
 
     @Override
     public void setOwner(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setOwner(clan);
         paidUntil = ClockBridge.wallMillis();
         initialyzeTask(true);
@@ -200,7 +200,7 @@ public class AuctionableHall extends ClanHall {
 
     @Override
     public void updateDb() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanHallTable.getInstance()
                 .saveState(ClanHallState.builder()
                         .clanHallId(id)

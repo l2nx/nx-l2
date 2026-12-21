@@ -56,52 +56,52 @@ public class Petition {
     }
 
     public long getSubmitTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return submitTime;
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public PetitionState getState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return state;
     }
 
     public void setState(PetitionState state) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.state = state;
     }
 
     public String getContent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return content;
     }
 
     public List<CreatureSay> getLogMessages() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(logMessages);
     }
 
     public Player getPetitioner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return petitioner;
     }
 
     public Player getResponder() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return responder;
     }
 
     public void addLogMessage(CreatureSay cs) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         logMessages.add(cs);
     }
 
     public boolean endPetitionConsultation(PetitionState endState) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setState(endState);
 
         if ((responder != null) && responder.isOnline()) {
@@ -131,12 +131,12 @@ public class Petition {
     }
 
     public String getTypeAsString() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return type.toString().replace('_', ' ');
     }
 
     public void sendPetitionerPacket(ServerPacket responsePacket) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((petitioner == null) || !petitioner.isOnline()) {
             return;
         }
@@ -145,7 +145,7 @@ public class Petition {
     }
 
     public void sendResponderPacket(ServerPacket responsePacket) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((responder == null) || !responder.isOnline()) {
             endPetitionConsultation(PetitionState.RESPONDER_MISSING);
             return;
@@ -155,7 +155,7 @@ public class Petition {
     }
 
     public void setResponder(Player respondingAdmin) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (responder != null) {
             return;
         }

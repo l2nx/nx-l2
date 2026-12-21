@@ -81,7 +81,7 @@ public abstract class AbstractOlympiadGame {
     }
 
     public int getStadiumId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stadiumId;
     }
 
@@ -413,7 +413,7 @@ public abstract class AbstractOlympiadGame {
     }
 
     public static void rewardParticipant(Player player, int[][] reward) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !player.isOnline() || (reward == null)) {
             return;
         }

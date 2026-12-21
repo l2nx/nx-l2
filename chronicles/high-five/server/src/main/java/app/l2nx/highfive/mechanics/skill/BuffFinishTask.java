@@ -43,7 +43,7 @@ public class BuffFinishTask {
     private boolean stopped = false;
 
     public void removeBuffInfo(BuffInfo info) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         buffInfos.remove(info);
         if (buffInfos.isEmpty()) {
             cancel();
@@ -51,7 +51,7 @@ public class BuffFinishTask {
     }
 
     public void addBuffInfo(BuffInfo info) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         buffInfos.add(info);
         if (!stopped) {
             schedule();
@@ -59,7 +59,7 @@ public class BuffFinishTask {
     }
 
     public void start() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopped = false;
         if (!buffInfos.isEmpty()) {
             schedule();
@@ -67,7 +67,7 @@ public class BuffFinishTask {
     }
 
     public void stop() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopped = true;
         cancel();
     }

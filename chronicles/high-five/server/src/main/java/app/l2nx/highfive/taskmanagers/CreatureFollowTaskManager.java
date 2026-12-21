@@ -50,7 +50,7 @@ public class CreatureFollowTaskManager {
     protected class CreatureFollowNormalTask implements Runnable {
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             followAll(normalFollowCreatures);
         }
     }
@@ -59,7 +59,7 @@ public class CreatureFollowTaskManager {
     protected class CreatureFollowAttackTask implements Runnable {
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             followAll(attackFollowCreatures);
         }
     }
@@ -124,30 +124,30 @@ public class CreatureFollowTaskManager {
     }
 
     public boolean isFollowing(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return normalFollowCreatures.containsKey(creature) || attackFollowCreatures.containsKey(creature);
     }
 
     public void addNormalFollow(Creature creature, int range) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         normalFollowCreatures.putIfAbsent(creature, range);
         follow(creature, range);
     }
 
     public void addAttackFollow(Creature creature, int range) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackFollowCreatures.putIfAbsent(creature, range);
         follow(creature, range);
     }
 
     public void remove(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         normalFollowCreatures.removeInt(creature);
         attackFollowCreatures.removeInt(creature);
     }
 
     public static CreatureFollowTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

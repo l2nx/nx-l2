@@ -45,18 +45,18 @@ public class ZoneRegion {
     }
 
     public int getRegionX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return regionX;
     }
 
     public int getRegionY() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return regionY;
     }
 
     /** Adds the zone, or replaces the zone of the same id in its place. */
     public void addZone(ZoneType zone) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int index = indexOf(zone.getId());
         if (index < 0) {
             zones.add(zone);
@@ -66,12 +66,12 @@ public class ZoneRegion {
     }
 
     public void clearZones() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         zones.clear();
     }
 
     public boolean containsZone(int zoneId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return indexOf(zoneId) >= 0;
     }
 
@@ -86,7 +86,7 @@ public class ZoneRegion {
     }
 
     public void collectZones(int x, int y, List<? super ZoneType> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
             if (zone.covers(x, y)) {
@@ -96,7 +96,7 @@ public class ZoneRegion {
     }
 
     public void collectZones(int x, int y, int z, List<? super ZoneType> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
             if (zone.covers(x, y, z)) {
@@ -106,7 +106,7 @@ public class ZoneRegion {
     }
 
     public <T extends ZoneType> T getZone(int x, int y, int z, Class<T> type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
             if (type.isInstance(zone) && zone.covers(x, y, z)) {
@@ -118,7 +118,7 @@ public class ZoneRegion {
     }
 
     public void revalidateZones(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Revalidation runs once the teleport completes, not mid-teleport.
         if (creature.isTeleporting()) {
             return;
@@ -130,14 +130,14 @@ public class ZoneRegion {
     }
 
     public void removeFromZones(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             zones.get(i).remove(creature);
         }
     }
 
     public boolean checkEffectRangeInsidePeaceZone(Skill skill, int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int range = skill.getEffectRange();
         final int up = y + range;
         final int down = y - range;
@@ -172,7 +172,7 @@ public class ZoneRegion {
     }
 
     public void onDeath(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
             if (zone.covers(creature.getX(), creature.getY(), creature.getZ())) {
@@ -182,7 +182,7 @@ public class ZoneRegion {
     }
 
     public void onRevive(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
             if (zone.covers(creature.getX(), creature.getY(), creature.getZ())) {

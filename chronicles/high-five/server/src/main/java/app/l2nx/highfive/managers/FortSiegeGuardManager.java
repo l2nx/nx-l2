@@ -50,7 +50,7 @@ public class FortSiegeGuardManager {
     }
 
     public void spawnSiegeGuard() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             for (Spawn spawnDat : siegeGuardSpawn) {
                 spawnDat.doSpawn(false);
@@ -66,7 +66,7 @@ public class FortSiegeGuardManager {
     }
 
     public void unspawnSiegeGuard() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             for (Spawn spawnDat : siegeGuardSpawn) {
                 spawnDat.stopRespawn();
@@ -80,7 +80,7 @@ public class FortSiegeGuardManager {
     }
 
     void loadSiegeGuard() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Spawn> siegeGuardSpawns = new ArrayList<>();
         try {
             for (SiegeGuardSpawn guard :

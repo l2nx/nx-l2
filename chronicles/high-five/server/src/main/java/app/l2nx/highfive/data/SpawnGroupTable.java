@@ -39,17 +39,17 @@ public class SpawnGroupTable {
     protected SpawnGroupTable() {}
 
     public List<SpawnGroup> getGroups() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(groups);
     }
 
     public void addGroup(SpawnGroup group) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         groups.add(group);
     }
 
     public void clear() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         groups.clear();
     }
 
@@ -57,14 +57,14 @@ public class SpawnGroupTable {
      * Stops the unit replacement of every group, used by the unspawn admin commands.
      */
     public void deactivateAll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SpawnGroup group : groups) {
             group.setActive(false);
         }
     }
 
     public static SpawnGroupTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

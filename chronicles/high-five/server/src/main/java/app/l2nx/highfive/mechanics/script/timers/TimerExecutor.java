@@ -73,7 +73,7 @@ public class TimerExecutor<T> {
      */
     public boolean addTimer(
             T event, StatSet params, long time, Npc npc, Player player, IEventTimerEvent<T> eventTimer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return addTimer(new TimerHolder<>(event, params, time, npc, player, false, eventTimer, cancelListener, this));
     }
 
@@ -85,7 +85,7 @@ public class TimerExecutor<T> {
      * @return {@code true} if timer were successfully added, {@code false} in case it exists already
      */
     public boolean addTimer(T event, long time, IEventTimerEvent<T> eventTimer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return addTimer(new TimerHolder<>(event, null, time, null, null, false, eventTimer, cancelListener, this));
     }
 
@@ -99,7 +99,7 @@ public class TimerExecutor<T> {
      * @return {@code true} if timer were successfully added, {@code false} in case it exists already
      */
     public boolean addTimer(T event, StatSet params, long time, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return addTimer(
                 new TimerHolder<>(event, params, time, npc, player, false, eventListener, cancelListener, this));
     }
@@ -113,7 +113,7 @@ public class TimerExecutor<T> {
      * @return {@code true} if timer were successfully added, {@code false} in case it exists already
      */
     public boolean addTimer(T event, long time, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return addTimer(new TimerHolder<>(event, null, time, npc, player, false, eventListener, cancelListener, this));
     }
 
@@ -126,7 +126,7 @@ public class TimerExecutor<T> {
      * @return {@code true} if timer were successfully added, {@code false} in case it exists already
      */
     public boolean addRepeatingTimer(T event, long time, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return addTimer(new TimerHolder<>(event, null, time, npc, player, true, eventListener, cancelListener, this));
     }
 
@@ -135,7 +135,7 @@ public class TimerExecutor<T> {
      * @param holder
      */
     public void onTimerPostExecute(TimerHolder<T> holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Remove non repeating timer upon execute.
         if (!holder.isRepeating()) {
             final List<TimerHolder<T>> timers = this.timers.get(holder.getEvent());
@@ -157,7 +157,7 @@ public class TimerExecutor<T> {
      * Cancels and removes all timers from the timers map
      */
     public void cancelAllTimers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<TimerHolder<T>> all = ScratchBuffers.empty()) {
             timers.values().forEach(all::addAll);
             timers.clear();
@@ -172,7 +172,7 @@ public class TimerExecutor<T> {
      * @return {@code true} if there is a timer with the given event npc and player parameters, {@code false} otherwise
      */
     public boolean hasTimer(T event, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<TimerHolder<T>> timers = this.timers.get(event);
         if ((timers == null) || timers.isEmpty()) {
             return false;
@@ -192,7 +192,7 @@ public class TimerExecutor<T> {
      * @return {@code true} if at least one timer for the given event were stopped, {@code false} otherwise
      */
     public boolean cancelTimers(T event) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<TimerHolder<T>> timers = this.timers.remove(event);
         if ((timers == null) || timers.isEmpty()) {
             return false;
@@ -209,7 +209,7 @@ public class TimerExecutor<T> {
      * @return {@code true} if timer for the given event, npc, player were stopped, {@code false} otheriwse
      */
     public boolean cancelTimer(T event, Npc npc, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<TimerHolder<T>> timers = this.timers.get(event);
         if ((timers == null) || timers.isEmpty()) {
             return false;
@@ -224,7 +224,7 @@ public class TimerExecutor<T> {
      * @param npc
      */
     public void cancelTimersOf(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<List<TimerHolder<T>>> all = ScratchBuffers.snapshot(timers.values())) {
             for (List<TimerHolder<T>> timers : all) {
                 removeAndCancelTimers(timers, timer -> timer.getNpc() == npc);

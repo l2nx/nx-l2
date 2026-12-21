@@ -93,48 +93,48 @@ public class TimeStamp {
     }
 
     public int getItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id1;
     }
 
     public int getItemObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id2;
     }
 
     public int getSkillId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id1;
     }
 
     public int getSkillLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id2;
     }
 
     public long getReuse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return reuse;
     }
 
     public long getStamp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stamp;
     }
 
     /** @return the wall-clock instant the reuse ends at, {@code null} for a reuse of no time */
     public Instant getEndsAt() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return endsAt;
     }
 
     public int getSharedReuseGroup() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sharedReuseGroup;
     }
 
     public long getRemaining() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (stamp == 0) {
             return 0;
         }
@@ -149,7 +149,7 @@ public class TimeStamp {
     }
 
     public boolean hasNotPassed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (stamp == 0) {
             return false;
         }

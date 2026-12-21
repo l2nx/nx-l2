@@ -52,13 +52,13 @@ public class PlayerVariables extends Variables {
     private final UUID characterId;
 
     public PlayerVariables(UUID characterId, Map<String, String> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.characterId = characterId;
         stored.forEach(this::load);
     }
 
     public List<CharacterVariable> rows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allValues().entrySet().stream()
                 .map(variable -> CharacterVariable.builder()
                         .id(new CharacterVariable.Key(characterId, variable.getKey()))

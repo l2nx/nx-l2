@@ -62,12 +62,12 @@ public class Shortcuts {
     }
 
     public Collection<Shortcut> getAllShortcuts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return shortcuts.isEmpty() ? List.of() : ObjectLists.unmodifiable(new ObjectArrayList<>(shortcuts.values()));
     }
 
     public Shortcut getShortcut(int slot, int page) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Shortcut sc = shortcuts.get(slot + (page * MAX_SHORTCUTS_PER_BAR));
 
         if ((sc != null)
@@ -81,7 +81,7 @@ public class Shortcuts {
     }
 
     public void registerShortcut(Shortcut shortcut) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (shortcut.getType() == ShortcutType.ITEM) {
             final Item item = owner.getInventory().getItemIncludingPending(shortcut.getId());
             if (item == null) {
@@ -95,7 +95,7 @@ public class Shortcuts {
     }
 
     public void deleteShortcut(int slot, int page) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Shortcut old = shortcuts.remove(slot + (page * MAX_SHORTCUTS_PER_BAR));
         if ((old == null) || (owner == null)) {
             return;
@@ -116,7 +116,7 @@ public class Shortcuts {
     }
 
     public void deleteShortcutByObjectId(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Shortcut found = null;
         for (Shortcut shortcut : shortcuts.values()) {
             if ((shortcut.getType() == ShortcutType.ITEM) && (shortcut.getId() == objectId)) {
@@ -131,25 +131,25 @@ public class Shortcuts {
     }
 
     public void keepClass(int classIndex, List<CharacterShortcut> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         otherClasses.put(classIndex, shortcutsOf(stored));
     }
 
     public void forgetClass(int classIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         otherClasses.remove(classIndex);
     }
 
     /** Keeps the shortcuts of the class left and takes those of the class switched to, all in memory. */
     public void switchClass(int leftClassIndex, int classIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         otherClasses.put(leftClassIndex, List.copyOf(shortcuts.values()));
         final List<Shortcut> taken = otherClasses.remove(classIndex);
         apply(taken == null ? List.of() : taken);
     }
 
     public void restore(List<CharacterShortcut> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         apply(shortcutsOf(stored));
     }
 
@@ -158,7 +158,7 @@ public class Shortcuts {
      *     the item's row is gone or another holder's
      */
     public List<CharacterShortcut> rows(UUID characterId, int activeClassIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterShortcut> rows = new ArrayList<>();
         addRows(rows, characterId, activeClassIndex, shortcuts.values());
         otherClasses.forEach((classIndex, classShortcuts) -> addRows(rows, characterId, classIndex, classShortcuts));
@@ -225,7 +225,7 @@ public class Shortcuts {
     }
 
     public void updateShortcuts(int skillId, int skillLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Shortcut> current = ScratchBuffers.snapshot(shortcuts.values())) {
             for (Shortcut sc : current) {
                 if ((sc.getId() == skillId) && (sc.getType() == ShortcutType.SKILL)) {

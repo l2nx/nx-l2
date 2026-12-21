@@ -39,12 +39,12 @@ public class DuelManager {
     protected DuelManager() {}
 
     public Duel getDuel(int duelId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return duels.get(duelId);
     }
 
     public void addDuel(Player playerA, Player playerB, int partyDuel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((playerA == null) || (playerB == null)) {
             return;
         }
@@ -103,12 +103,12 @@ public class DuelManager {
     }
 
     public void removeDuel(Duel duel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         duels.remove(duel.getId());
     }
 
     public void doSurrender(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !player.isInDuel()) {
             return;
         }
@@ -118,7 +118,7 @@ public class DuelManager {
     }
 
     public void onPlayerDefeat(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !player.isInDuel()) {
             return;
         }
@@ -131,7 +131,7 @@ public class DuelManager {
 
     /** Registers a buff that is removed when the duel ends. */
     public void onBuff(Player player, Skill buff) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !player.isInDuel() || (buff == null)) {
             return;
         }
@@ -143,7 +143,7 @@ public class DuelManager {
     }
 
     public void onRemoveFromParty(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !player.isInDuel()) {
             return;
         }
@@ -155,7 +155,7 @@ public class DuelManager {
     }
 
     public void broadcastToOppositTeam(Player player, ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !player.isInDuel()) {
             return;
         }
@@ -185,7 +185,7 @@ public class DuelManager {
     }
 
     public static DuelManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

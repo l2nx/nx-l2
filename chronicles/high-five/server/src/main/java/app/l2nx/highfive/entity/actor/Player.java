@@ -985,363 +985,363 @@ public class Player extends Playable {
     }
 
     public int getPcCafePoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pcCafePoints;
     }
 
     public GameClient getClient() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return client;
     }
 
     public UUID getAccountId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return accountId;
     }
 
     public long getDeleteTimer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return deleteTimer;
     }
 
     public void setDeleteTimer(long deleteTimer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.deleteTimer = deleteTimer;
     }
 
     public Calendar getCreateDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return createDate;
     }
 
     public void setCreateDate(Calendar createDate) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.createDate = createDate;
     }
 
     public String getLang() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lang;
     }
 
     public boolean isOnline() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return online;
     }
 
     public boolean isOfflinePlay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return offlinePlay;
     }
 
     public void setOfflinePlay(boolean offlinePlay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.offlinePlay = offlinePlay;
     }
 
     public long getLastAccess() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastAccess;
     }
 
     protected void setLastAccess(long lastAccess) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastAccess = lastAccess;
     }
 
     public void setUptime(long uptime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.uptime = uptime;
     }
 
     public boolean isChangingClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return changingClass;
     }
 
     public int getBaseClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return baseClass;
     }
 
     public int getActiveClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeClass;
     }
 
     public int getClassIndex() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return classIndex;
     }
 
     public int getCurrentFeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentFeed;
     }
 
     public Map<Integer, SubClassHolder> getSubClasses() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectSortedMaps.unmodifiable(new Int2ObjectRBTreeMap<>(subClasses));
     }
 
     /** @return the sub-class of the given class index, {@code null} for none */
     public SubClassHolder getSubClass(int classIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return subClasses.get(classIndex);
     }
 
     public boolean hasSubClass(int classIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return subClasses.containsKey(classIndex);
     }
 
     public boolean hasSubClasses() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !subClasses.isEmpty();
     }
 
     public PlayerAppearance getAppearance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return appearance;
     }
 
     public long getExpBeforeDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return expBeforeDeath;
     }
 
     public void setExpBeforeDeath(long expBeforeDeath) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.expBeforeDeath = expBeforeDeath;
     }
 
     public int getPvpKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pvpKills;
     }
 
     public int getPkKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pkKills;
     }
 
     public byte getPvpFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pvpFlag;
     }
 
     public int getFame() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fame;
     }
 
     public byte getSiegeState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeState;
     }
 
     public void setSiegeState(byte siegeState) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.siegeState = siegeState;
     }
 
     public int getSiegeSide() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeSide;
     }
 
     public void setSiegeSide(int siegeSide) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.siegeSide = siegeSide;
     }
 
     public boolean isIn7sDungeon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return in7sDungeon;
     }
 
     public void setIn7sDungeon(boolean in7sDungeon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.in7sDungeon = in7sDungeon;
     }
 
     public ContactList getContactList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return contactList;
     }
 
     public int getBookmarkSlot() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bookmarkSlot;
     }
 
     public boolean isInSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inSiege;
     }
 
     public void setInSiege(boolean inSiege) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.inSiege = inSiege;
     }
 
     public boolean isInHideoutSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inHideoutSiege;
     }
 
     public void setInHideoutSiege(boolean inHideoutSiege) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.inHideoutSiege = inHideoutSiege;
     }
 
     public boolean isInOlympiadMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inOlympiadMode;
     }
 
     public void setInOlympiadMode(boolean inOlympiadMode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.inOlympiadMode = inOlympiadMode;
     }
 
     public boolean isOlympiadStart() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return olympiadStart;
     }
 
     public void setOlympiadStart(boolean olympiadStart) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.olympiadStart = olympiadStart;
     }
 
     public int getOlympiadGameId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return olympiadGameId;
     }
 
     public void setOlympiadGameId(int olympiadGameId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.olympiadGameId = olympiadGameId;
     }
 
     public int getOlympiadSide() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return olympiadSide;
     }
 
     public void setOlympiadSide(int olympiadSide) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.olympiadSide = olympiadSide;
     }
 
     public int getOlympiadBuffCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return olympiadBuffCount;
     }
 
     public void setOlympiadBuffCount(int olympiadBuffCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.olympiadBuffCount = olympiadBuffCount;
     }
 
     public boolean isInDuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inDuel;
     }
 
     public int getDuelState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return duelState;
     }
 
     public void setDuelState(int duelState) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.duelState = duelState;
     }
 
     public int getDuelId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return duelId;
     }
 
     public Vehicle getVehicle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return vehicle;
     }
 
     public Location getInVehiclePosition() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inVehiclePosition;
     }
 
     public void setInVehiclePosition(Location inVehiclePosition) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.inVehiclePosition = inVehiclePosition;
     }
 
     public MountType getMountType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mountType;
     }
 
     public int getMountNpcId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mountNpcId;
     }
 
     public int getMountLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mountLevel;
     }
 
     public int getMountObjectID() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mountObjectID;
     }
 
     public void setMountObjectID(int mountObjectID) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.mountObjectID = mountObjectID;
     }
 
     public int getTeleMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return teleMode;
     }
 
     public void setTeleMode(int teleMode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.teleMode = teleMode;
     }
 
     public boolean isInCrystallize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inCrystallize;
     }
 
     public void setInCrystallize(boolean inCrystallize) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.inCrystallize = inCrystallize;
     }
 
     public boolean isCrafting() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return crafting;
     }
 
     public void setCrafting(boolean crafting) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.crafting = crafting;
     }
 
     public long getOfflineStartTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return offlineStartTime;
     }
 
     public void setOfflineStartTime(long offlineStartTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.offlineStartTime = offlineStartTime;
     }
 
@@ -1351,63 +1351,63 @@ public class Player extends Playable {
     }
 
     public Map<Integer, PremiumItem> getPremiumItemList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(premiumItemList));
     }
 
     /** @return the premium item of the given number, {@code null} for none */
     public PremiumItem getPremiumItem(int itemNum) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return premiumItemList.get(itemNum);
     }
 
     public boolean hasPremiumItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !premiumItemList.isEmpty();
     }
 
     public boolean isSitting() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sitting;
     }
 
     public Location getLastLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastLocation;
     }
 
     public Location getLastServerPosition() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastServerPosition;
     }
 
     public int getRecomHave() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return recomHave;
     }
 
     public int getRecomLeft() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return recomLeft;
     }
 
     public boolean isRecoTwoHoursGiven() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return recoTwoHoursGiven;
     }
 
     public void setRecoTwoHoursGiven(boolean recoTwoHoursGiven) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.recoTwoHoursGiven = recoTwoHoursGiven;
     }
 
     public PlayerInventory getInventory() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventory;
     }
 
     public PlayerFreight getFreight() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return freight;
     }
 
@@ -1416,7 +1416,7 @@ public class Player extends Playable {
      * ones included. A summoned pet first puts its state on its control item, so the save writes the pet as it is.
      */
     public List<Item> containerItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Item> items = new ArrayList<>();
         inventory.collectItemsIncludingPending(items, _ -> true);
         warehouse.collectItemsIncludingPending(items, _ -> true);
@@ -1431,835 +1431,835 @@ public class Player extends Playable {
 
     /** The pet items, for the pet inventory of a summon; the master holds none of them until they come back. */
     public List<Item> takePetItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Item> taken = List.copyOf(keptPetItems);
         keptPetItems.clear();
         return taken;
     }
 
     public void keepPetItems(Collection<Item> items) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         keptPetItems.addAll(items);
     }
 
     public ItemHolding getItemHolding() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemHolding;
     }
 
     public PlayerWarehouse getWarehouse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return warehouse;
     }
 
     public PrivateStoreType getPrivateStoreType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return privateStoreType;
     }
 
     public TradeList getActiveTradeList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeTradeList;
     }
 
     public void setActiveTradeList(TradeList activeTradeList) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.activeTradeList = activeTradeList;
     }
 
     public ItemContainer getActiveWarehouse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeWarehouse;
     }
 
     public void setActiveWarehouse(ItemContainer activeWarehouse) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.activeWarehouse = activeWarehouse;
     }
 
     public String getStoreName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return storeName;
     }
 
     public PreparedListContainer getMultiSell() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return multiSell;
     }
 
     public void setMultiSell(PreparedListContainer multiSell) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.multiSell = multiSell;
     }
 
     public int getNewbie() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return newbie;
     }
 
     public void setNewbie(int newbie) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.newbie = newbie;
     }
 
     public boolean isNoble() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return noble;
     }
 
     public boolean isHero() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hero;
     }
 
     public void setPremiumStatus(boolean premiumStatus) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.premiumStatus = premiumStatus;
     }
 
     public boolean isGood() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return good;
     }
 
     public boolean isEvil() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return evil;
     }
 
     public Npc getLastFolkNPC() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastFolkNPC;
     }
 
     public void setLastFolkNPC(Npc lastFolkNPC) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastFolkNPC = lastFolkNPC;
     }
 
     public int getLastQuestNpcObject() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastQuestNpcObject;
     }
 
     public void setLastQuestNpcObject(int lastQuestNpcObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastQuestNpcObject = lastQuestNpcObject;
     }
 
     public MacroList getMacros() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return macros;
     }
 
     /** @return a copy of the three henna slots, {@code null} for an empty slot */
     public Henna[] getHennaList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hennaList.clone();
     }
 
     public int getHennaStatSTR() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hennaStatSTR;
     }
 
     public int getHennaStatINT() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hennaStatINT;
     }
 
     public int getHennaStatDEX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hennaStatDEX;
     }
 
     public int getHennaStatMEN() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hennaStatMEN;
     }
 
     public int getHennaStatWIT() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hennaStatWIT;
     }
 
     public int getHennaStatCON() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hennaStatCON;
     }
 
     public Decoy getDecoy() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return decoy;
     }
 
     public void setDecoy(Decoy decoy) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.decoy = decoy;
     }
 
     public Trap getTrap() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return trap;
     }
 
     public void setTrap(Trap trap) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.trap = trap;
     }
 
     public int getAgathionId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return agathionId;
     }
 
     public void setAgathionId(int agathionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.agathionId = agathionId;
     }
 
     /** @return a snapshot of the tamed beasts, {@code null} when the player never had one */
     public Collection<TamedBeast> getTrainedBeasts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return trainedBeasts == null ? null : ObjectSets.unmodifiable(new ObjectLinkedOpenHashSet<>(trainedBeasts));
     }
 
     public void removeTrainedBeast(TamedBeast tamedBeast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (trainedBeasts != null) {
             trainedBeasts.remove(tamedBeast);
         }
     }
 
     public boolean isMinimapAllowed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minimapAllowed;
     }
 
     public void setMinimapAllowed(boolean minimapAllowed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.minimapAllowed = minimapAllowed;
     }
 
     public Radar getRadar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return radar;
     }
 
     public int getPartyRoom() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partyRoom;
     }
 
     public void setPartyRoom(int partyRoom) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.partyRoom = partyRoom;
     }
 
     public int getClanId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanId;
     }
 
     public Clan getClan() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan;
     }
 
     public int getApprentice() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return apprentice;
     }
 
     public void setApprentice(int apprentice) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.apprentice = apprentice;
     }
 
     public int getSponsor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sponsor;
     }
 
     public void setSponsor(int sponsor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.sponsor = sponsor;
     }
 
     public long getClanJoinExpiryTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanJoinExpiryTime;
     }
 
     public void setClanJoinExpiryTime(long clanJoinExpiryTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clanJoinExpiryTime = clanJoinExpiryTime;
     }
 
     public long getClanCreateExpiryTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanCreateExpiryTime;
     }
 
     public void setClanCreateExpiryTime(long clanCreateExpiryTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clanCreateExpiryTime = clanCreateExpiryTime;
     }
 
     public int getPowerGrade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return powerGrade;
     }
 
     public void setPowerGrade(int powerGrade) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.powerGrade = powerGrade;
     }
 
     public ClanPrivileges getClanPrivileges() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanPrivileges;
     }
 
     public int getPledgeClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pledgeClass;
     }
 
     public int getPledgeType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pledgeType;
     }
 
     public void setPledgeType(int pledgeType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.pledgeType = pledgeType;
     }
 
     public int getLvlJoinedAcademy() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lvlJoinedAcademy;
     }
 
     public void setLvlJoinedAcademy(int lvlJoinedAcademy) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lvlJoinedAcademy = lvlJoinedAcademy;
     }
 
     public int getWantsPeace() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return wantsPeace;
     }
 
     public void setWantsPeace(int wantsPeace) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.wantsPeace = wantsPeace;
     }
 
     public int getDeathPenaltyBuffLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return deathPenaltyBuffLevel;
     }
 
     public void setDeathPenaltyBuffLevel(int deathPenaltyBuffLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.deathPenaltyBuffLevel = deathPenaltyBuffLevel;
     }
 
     public int getChargedSouls() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return chargedSouls;
     }
 
     public Location getCurrentSkillWorldPosition() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentSkillWorldPosition;
     }
 
     public void setCurrentSkillWorldPosition(Location currentSkillWorldPosition) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.currentSkillWorldPosition = currentSkillWorldPosition;
     }
 
     public boolean isSilenceMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return silenceMode;
     }
 
     public void setDietMode(boolean dietMode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.dietMode = dietMode;
     }
 
     public void setTradeRefusal(boolean tradeRefusal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.tradeRefusal = tradeRefusal;
     }
 
     public void setExchangeRefusal(boolean exchangeRefusal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.exchangeRefusal = exchangeRefusal;
     }
 
     public Party getParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return party;
     }
 
     public void setParty(Party party) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.party = party;
     }
 
     public PartyDistributionType getPartyDistributionType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partyDistributionType;
     }
 
     public void setPartyDistributionType(PartyDistributionType partyDistributionType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.partyDistributionType = partyDistributionType;
     }
 
     public void setActiveRequester(Player activeRequester) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.activeRequester = activeRequester;
     }
 
     public RequestPartner getRequest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return request;
     }
 
     public boolean isFakeDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fakeDeath;
     }
 
     public void setFakeDeath(boolean fakeDeath) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.fakeDeath = fakeDeath;
     }
 
     public Weapon getFistsWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fistsWeaponItem;
     }
 
     public void setFistsWeaponItem(Weapon fistsWeaponItem) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.fistsWeaponItem = fistsWeaponItem;
     }
 
     /** @return the other characters of the account by object id, in the order of the character list */
     public Map<Integer, String> getAccountChars() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(accountChars));
     }
 
     public int getExpertiseArmorPenalty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return expertiseArmorPenalty;
     }
 
     public int getExpertiseWeaponPenalty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return expertiseWeaponPenalty;
     }
 
     public int getExpertisePenaltyBonus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return expertisePenaltyBonus;
     }
 
     public void setExpertisePenaltyBonus(int expertisePenaltyBonus) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.expertisePenaltyBonus = expertisePenaltyBonus;
     }
 
     public boolean isEnchanting() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return enchanting;
     }
 
     public void setEnchanting(boolean enchanting) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.enchanting = enchanting;
     }
 
     public int getActiveEnchantItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeEnchantItemId;
     }
 
     public int getActiveEnchantSupportItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeEnchantSupportItemId;
     }
 
     public void setActiveEnchantSupportItemId(int activeEnchantSupportItemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.activeEnchantSupportItemId = activeEnchantSupportItemId;
     }
 
     public int getActiveEnchantAttrItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeEnchantAttrItemId;
     }
 
     public void setActiveEnchantAttrItemId(int activeEnchantAttrItemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.activeEnchantAttrItemId = activeEnchantAttrItemId;
     }
 
     public long getActiveEnchantTimestamp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeEnchantTimestamp;
     }
 
     public void setActiveEnchantTimestamp(long activeEnchantTimestamp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.activeEnchantTimestamp = activeEnchantTimestamp;
     }
 
     public boolean isInventoryDisabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventoryDisabled;
     }
 
     public Set<Integer> getAutoSoulShot() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return IntSets.unmodifiable(new IntLinkedOpenHashSet(autoSoulShot));
     }
 
     public boolean hasAutoSoulShot(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return autoSoulShot.contains(itemId);
     }
 
     public boolean hasAutoSoulShots() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !autoSoulShot.isEmpty();
     }
 
     public void setRegisteredOnEvent(boolean registeredOnEvent) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.registeredOnEvent = registeredOnEvent;
     }
 
     public boolean isOnSoloEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return onSoloEvent;
     }
 
     public void setOnSoloEvent(boolean onSoloEvent) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.onSoloEvent = onSoloEvent;
     }
 
     public boolean isOnEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return onEvent;
     }
 
     public void setOnEvent(boolean onEvent) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.onEvent = onEvent;
     }
 
     public void setBlockCheckerArena(byte blockCheckerArena) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.blockCheckerArena = blockCheckerArena;
     }
 
     public KrateiArena getKrateiArena() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return krateiArena;
     }
 
     public void setKrateiArena(KrateiArena krateiArena) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.krateiArena = krateiArena;
     }
 
     public BlockList getBlockList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockList;
     }
 
     public Item getLure() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lure;
     }
 
     public void setLure(Item lure) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lure = lure;
     }
 
     public Fishing getFishCombat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fishCombat;
     }
 
     public boolean isFishing() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fishing;
     }
 
     public void setFishing(boolean fishing) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.fishing = fishing;
     }
 
     public int getFishX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fishX;
     }
 
     public int getFishY() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fishY;
     }
 
     public int getFishZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fishZ;
     }
 
     public int getLastHtmlActionOriginId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastHtmlActionOriginId;
     }
 
     public SkillUseHolder getCurrentSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentSkill;
     }
 
     public SkillUseHolder getCurrentPetSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentPetSkill;
     }
 
     public SkillUseHolder getQueuedSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return queuedSkill;
     }
 
     public int getCursedWeaponEquippedId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cursedWeaponEquippedId;
     }
 
     public void setCursedWeaponEquippedId(int cursedWeaponEquippedId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.cursedWeaponEquippedId = cursedWeaponEquippedId;
     }
 
     public boolean isCombatFlagEquipped() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return combatFlagEquipped;
     }
 
     public void setCombatFlagEquipped(boolean combatFlagEquipped) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.combatFlagEquipped = combatFlagEquipped;
     }
 
     public void setCanRevive(boolean canRevive) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.canRevive = canRevive;
     }
 
     public boolean isRevivingPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return revivingPet;
     }
 
     public int getClientX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clientX;
     }
 
     public void setClientX(int clientX) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clientX = clientX;
     }
 
     public int getClientY() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clientY;
     }
 
     public void setClientY(int clientY) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clientY = clientY;
     }
 
     public int getClientZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clientZ;
     }
 
     public void setClientZ(int clientZ) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clientZ = clientZ;
     }
 
     public int getClientHeading() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clientHeading;
     }
 
     public void setClientHeading(int clientHeading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clientHeading = clientHeading;
     }
 
     public int getMultiSocialTarget() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return multiSocialTarget;
     }
 
     public int getMultiSociaAction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return multiSociaAction;
     }
 
     public MovieHolder getMovieHolder() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return movieHolder;
     }
 
     public void setMovieHolder(MovieHolder movieHolder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.movieHolder = movieHolder;
     }
 
     public String getAdminConfirmCmd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return adminConfirmCmd;
     }
 
     public void setAdminConfirmCmd(String adminConfirmCmd) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.adminConfirmCmd = adminConfirmCmd;
     }
 
     public long getPvpFlagLasts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pvpFlagLasts;
     }
 
     public void setPvpFlagLasts(long pvpFlagLasts) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.pvpFlagLasts = pvpFlagLasts;
     }
 
     public long getNotMoveUntil() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return notMoveUntil;
     }
 
     public void setServitorShare(Map<Stat, Double> servitorShare) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.servitorShare = servitorShare;
     }
 
     public boolean isMarried() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return married;
     }
 
     public void setMarried(boolean married) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.married = married;
     }
 
     public int getPartnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partnerId;
     }
 
     public void setPartnerId(int partnerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.partnerId = partnerId;
     }
 
     public long getCoupleId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return coupleId;
     }
 
     public void setCoupleId(long coupleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.coupleId = coupleId;
     }
 
     public boolean isEngageRequest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return engageRequest;
     }
 
     public int getEngageId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return engageId;
     }
 
     public boolean isMarryRequest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return marryRequest;
     }
 
     public void setMarryRequest(boolean marryRequest) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.marryRequest = marryRequest;
     }
 
     public boolean isMarryAccepted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return marryAccepted;
     }
 
     public void setMarryAccepted(boolean marryAccepted) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.marryAccepted = marryAccepted;
     }
 
     public int getLastPetitionGmId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastPetitionGmId;
     }
 
     public void setLastPetitionGmId(int lastPetitionGmId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastPetitionGmId = lastPetitionGmId;
     }
 
     public AutoPlaySettingsHolder getAutoPlaySettings() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return autoPlaySettings;
     }
 
     public AutoUseSettingsHolder getAutoUseSettings() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return autoUseSettings;
     }
 
     public void startPvPFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         updatePvPFlag(1);
         PvpFlagTaskManager.getInstance().add(this);
     }
 
     public void stopPvpRegTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         PvpFlagTaskManager.getInstance().remove(this);
     }
 
     public void stopPvPFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopPvpRegTask();
         updatePvPFlag(0);
     }
@@ -2299,32 +2299,32 @@ public class Player extends Playable {
     private final ObjectArrayList<SellBuffHolder> sellBuffs = new ObjectArrayList<>();
 
     public boolean isSellingBuffs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sellingBuffs;
     }
 
     public void setSellingBuffs(boolean sellingBuffs) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.sellingBuffs = sellingBuffs;
     }
 
     public List<SellBuffHolder> getSellingBuffs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(sellBuffs));
     }
 
     public boolean hasSellingBuffs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !sellBuffs.isEmpty();
     }
 
     public int getSellingBuffCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sellBuffs.size();
     }
 
     public SellBuffHolder getSellingBuff(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SellBuffHolder holder : sellBuffs) {
             if (holder.getSkillId() == skillId) {
                 return holder;
@@ -2335,18 +2335,18 @@ public class Player extends Playable {
     }
 
     public void addSellingBuff(SellBuffHolder holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sellBuffs.add(holder);
     }
 
     public boolean removeSellingBuff(SellBuffHolder holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sellBuffs.remove(holder);
     }
 
     /** A new character in memory only: {@link #insertRow()} is inserted before it is used. */
     public static Player create(PlayerTemplate template, UUID accountId, String name, PlayerAppearance app) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = new Player(template, accountId, app);
 
         // Not setName: the name is registered once the insert committed, a refused one never.
@@ -2365,7 +2365,7 @@ public class Player extends Playable {
     }
 
     public CharacterEntity insertRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characterRow().toBuilder()
                 .onlineStatus(getOnlineStatus())
                 .lastAccessAt(ClockBridge.wallClock().instant())
@@ -2374,12 +2374,12 @@ public class Player extends Playable {
 
     /** @return {@code null} for a player without a client (an offline trader restored at start) */
     public String getAccountName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return client == null ? null : client.getAccountName();
     }
 
     public int getRelation(Player target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int result = 0;
         if (clan != null) {
             result |= RelationChanged.RELATION_CLAN_MEMBER;
@@ -2501,41 +2501,41 @@ public class Player extends Playable {
 
     @Override
     public PlayerStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (PlayerStat) uncheckedStat();
     }
 
     @Override
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStat(new PlayerStat(this, statAccess()));
     }
 
     @Override
     public PlayerStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (PlayerStatus) uncheckedStatus();
     }
 
     @Override
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStatus(new PlayerStatus(this));
     }
 
     public PlayerTemplate getBaseTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerTemplateData.getInstance().getTemplate(baseClass);
     }
 
     @Override
     public PlayerTemplate getTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (PlayerTemplate) uncheckedTemplate();
     }
 
     public void setTemplate(PlayerClass newclass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setTemplate(PlayerTemplateData.getInstance().getTemplate(newclass));
     }
 
@@ -2546,13 +2546,13 @@ public class Player extends Playable {
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return uncheckedStat().getLevel();
     }
 
     @Override
     public double getLevelMod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isTransformed()) {
             final double levelMod = transformation.getLevelMod(this);
             if (levelMod > -1) {
@@ -2564,57 +2564,57 @@ public class Player extends Playable {
     }
 
     public void setBaseClass(int baseClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.baseClass = baseClass;
     }
 
     public void setBaseClass(PlayerClass playerClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         baseClass = playerClass.getId();
     }
 
     public boolean isInStoreMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return privateStoreType != PrivateStoreType.NONE;
     }
 
     public Collection<RecipeList> getCommonRecipeBook() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(commonRecipeBook.values()));
     }
 
     public Collection<RecipeList> getDwarvenRecipeBook() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(dwarvenRecipeBook.values()));
     }
 
     public int getCommonRecipeCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return commonRecipeBook.size();
     }
 
     public int getDwarvenRecipeCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dwarvenRecipeBook.size();
     }
 
     public void registerCommonRecipeList(RecipeList recipe) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         commonRecipeBook.put(recipe.getId(), recipe);
     }
 
     public void registerDwarvenRecipeList(RecipeList recipe) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         dwarvenRecipeBook.put(recipe.getId(), recipe);
     }
 
     public boolean hasRecipeList(int recipeId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dwarvenRecipeBook.containsKey(recipeId) || commonRecipeBook.containsKey(recipeId);
     }
 
     public void unregisterRecipeList(int recipeId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((dwarvenRecipeBook.remove(recipeId) == null) && (commonRecipeBook.remove(recipeId) == null)) {
             log.warn("Attempted to remove unknown RecipeList: {}", recipeId);
         }
@@ -2628,7 +2628,7 @@ public class Player extends Playable {
 
     /** @return the common recipes under class index 0, the dwarven ones under the class that learned them */
     public List<CharacterRecipe> recipeRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterRecipe> rows = new ArrayList<>();
         commonRecipeBook.keySet().forEach(recipeId -> rows.add(recipeRow(0, recipeId, false)));
         dwarvenRecipeBook.keySet().forEach(recipeId -> rows.add(recipeRow(classIndex, recipeId, true)));
@@ -2649,27 +2649,27 @@ public class Player extends Playable {
     }
 
     public QuestState getQuestState(String quest) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return quests.get(quest);
     }
 
     public void setQuestState(QuestState qs) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         quests.put(qs.getQuestName(), qs);
     }
 
     public boolean hasQuestState(String quest) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return quests.containsKey(quest);
     }
 
     public void delQuestState(String quest) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         quests.remove(quest);
     }
 
     public List<Quest> getAllActiveQuests() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Quest> quests = new ArrayList<>();
         for (QuestState qs : this.quests.values()) {
             if ((qs == null) || (qs.getQuest() == null) || !qs.isStarted()) {
@@ -2688,7 +2688,7 @@ public class Player extends Playable {
     }
 
     public void processScriptEvent(String scriptName, String event) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Quest quest = ScriptManager.getInstance().getScript(scriptName);
         if ((quest == null) || (event == null) || event.isEmpty()) {
             return;
@@ -2709,12 +2709,12 @@ public class Player extends Playable {
     private final ObjectLinkedOpenHashSet<QuestState> notifyQuestOfDeath = new ObjectLinkedOpenHashSet<>();
 
     public Collection<QuestState> getNotifyQuestOfDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectSets.unmodifiable(new ObjectLinkedOpenHashSet<>(notifyQuestOfDeath));
     }
 
     public void addNotifyQuestOfDeath(QuestState qs) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (qs == null) {
             return;
         }
@@ -2723,7 +2723,7 @@ public class Player extends Playable {
     }
 
     public void removeNotifyQuestOfDeath(QuestState qs) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (qs == null) {
             return;
         }
@@ -2732,52 +2732,52 @@ public class Player extends Playable {
     }
 
     public boolean isNotifyQuestOfDeathEmpty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return notifyQuestOfDeath.isEmpty();
     }
 
     public Collection<Shortcut> getAllShortcuts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return shortcuts.getAllShortcuts();
     }
 
     public Shortcut getShortcut(int slot, int page) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return shortcuts.getShortcut(slot, page);
     }
 
     public void registerShortcut(Shortcut shortcut) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         shortcuts.registerShortcut(shortcut);
     }
 
     public void updateShortcuts(int skillId, int skillLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         shortcuts.updateShortcuts(skillId, skillLevel);
     }
 
     public void deleteShortcut(int slot, int page) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         shortcuts.deleteShortcut(slot, page);
     }
 
     public void registerMacro(Macro macro) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         macros.registerMacro(macro);
     }
 
     public void deleteMacro(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         macros.deleteMacro(id);
     }
 
     public boolean isRegisteredOnThisSiegeField(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (siegeSide == value) || ((siegeSide >= 81) && (siegeSide <= 89));
     }
 
     public boolean isSiegeFriend(WorldObject target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((siegeState == 0) || !isInsideZone(ZoneId.SIEGE)) {
             return false;
         }
@@ -2808,13 +2808,13 @@ public class Player extends Playable {
     }
 
     public void setPvpFlag(int pvpFlag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.pvpFlag = (byte) pvpFlag;
     }
 
     @Override
     public void updatePvPFlag(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (pvpFlag == value) {
             return;
         }
@@ -2837,7 +2837,7 @@ public class Player extends Playable {
 
     @Override
     public void revalidateZone(boolean force) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Cannot validate if not in a world region (happens during teleport).
         if (getWorldRegion() == null) {
             return;
@@ -2913,27 +2913,27 @@ public class Player extends Playable {
     }
 
     public boolean hasDwarvenCraft() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getSkillLevel(CommonSkill.CREATE_DWARVEN.getId()) >= 1;
     }
 
     public int getDwarvenCraft() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getSkillLevel(CommonSkill.CREATE_DWARVEN.getId());
     }
 
     public boolean hasCommonCraft() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getSkillLevel(CommonSkill.CREATE_COMMON.getId()) >= 1;
     }
 
     public int getCommonCraft() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getSkillLevel(CommonSkill.CREATE_COMMON.getId());
     }
 
     public void setPkKills(int pkKills) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PK_CHANGED, this)) {
             EventDispatcher.getInstance()
                     .notifyEventAsync(
@@ -2955,12 +2955,12 @@ public class Player extends Playable {
     }
 
     public void setRecomHave(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         recomHave = Math.clamp(value, 0, 255);
     }
 
     public void setRecomLeft(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         recomLeft = Math.clamp(value, 0, 255);
     }
 
@@ -2971,14 +2971,14 @@ public class Player extends Playable {
     }
 
     public void giveRecom(Player target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target.incRecomHave();
         decRecomLeft();
     }
 
     @Override
     public void setKarma(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_KARMA_CHANGED, this)) {
             EventDispatcher.getInstance()
                     .notifyEventAsync(
@@ -3010,12 +3010,12 @@ public class Player extends Playable {
     }
 
     public int getWeightPenalty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dietMode ? 0 : curWeightPenalty;
     }
 
     public void refreshOverloaded() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int maxLoad = getMaxLoad();
         if (maxLoad > 0) {
             final long weightproc = ((getCurrentLoad() - getBonusWeightPenalty()) * 1000) / getMaxLoad();
@@ -3049,7 +3049,7 @@ public class Player extends Playable {
     }
 
     public void refreshExpertisePenalty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!PlayerConfig.EXPERTISE_PENALTY) {
             return;
         }
@@ -3112,7 +3112,7 @@ public class Player extends Playable {
     }
 
     public void useEquippableItem(Item item, boolean abortAttack) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (item == null) {
             return;
         }
@@ -3194,7 +3194,7 @@ public class Player extends Playable {
     }
 
     public void setPvpKills(int pvpKills) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_PVP_CHANGED, this)) {
             EventDispatcher.getInstance()
                     .notifyEventAsync(
@@ -3210,7 +3210,7 @@ public class Player extends Playable {
     }
 
     public void setFame(int fame) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int newFame = fame;
         if (fame > PlayerConfig.MAX_PERSONAL_FAME_POINTS) {
             newFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
@@ -3233,12 +3233,12 @@ public class Player extends Playable {
     }
 
     public PlayerClass getPlayerClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().getPlayerClass();
     }
 
     public void setPlayerClass(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (changingClass) {
             return;
         }
@@ -3321,22 +3321,22 @@ public class Player extends Playable {
     private PlayerClass learningClass = getPlayerClass();
 
     public PlayerClass getLearningClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return learningClass;
     }
 
     public void setLearningClass(PlayerClass learningClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.learningClass = learningClass;
     }
 
     public long getExp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return uncheckedStat().getExp();
     }
 
     public void setActiveEnchantItemId(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (objectId == ID_NONE) {
             setActiveEnchantSupportItemId(ID_NONE);
             setActiveEnchantTimestamp(0);
@@ -3347,7 +3347,7 @@ public class Player extends Playable {
     }
 
     public Weapon findFistsWeaponItem(int classId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Weapon weaponItem;
 
         if ((classId >= 0x00) && (classId <= 0x09)) {
@@ -3376,7 +3376,7 @@ public class Player extends Playable {
     }
 
     public void rewardSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PlayerConfig.AUTO_LEARN_SKILLS) {
             giveAvailableSkills(PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
         } else {
@@ -3410,7 +3410,7 @@ public class Player extends Playable {
     }
 
     public void regiveTemporarySkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Do not call this on enterworld or char load.
 
         if (noble) {
@@ -3453,7 +3453,7 @@ public class Player extends Playable {
     }
 
     public int giveAvailableSkills(boolean includeByFs, boolean includeAutoGet, boolean includeRequiredItems) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int skillCounter = 0;
 
         final Collection<Skill> skills = SkillTreeData.getInstance()
@@ -3491,7 +3491,7 @@ public class Player extends Playable {
     }
 
     public void giveAvailableAutoGetSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<SkillLearn> autoGetSkills = SkillTreeData.getInstance().getAvailableAutoGetSkills(this);
         final SkillData st = SkillData.getInstance();
         Skill skill;
@@ -3506,13 +3506,13 @@ public class Player extends Playable {
     }
 
     public void setExp(long exp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getStat().setExp(Math.max(0, exp));
     }
 
     @Override
     public Race getRace() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isSubClassActive()) {
             return getTemplate().getRace();
         }
@@ -3521,17 +3521,17 @@ public class Player extends Playable {
     }
 
     public long getSp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return uncheckedStat().getSp();
     }
 
     public void setSp(long sp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         uncheckedStat().setSp(Math.max(0, sp));
     }
 
     public boolean isCastleLord(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((clan != null) && (clan.getLeader().getPlayer() == this)) {
             final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);
             if ((castle != null) && (castle == CastleManager.getInstance().getCastleById(castleId))) {
@@ -3543,12 +3543,12 @@ public class Player extends Playable {
     }
 
     public int getClanCrestId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan != null ? clan.getCrestId() : 0;
     }
 
     public int getClanCrestLargeId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((clan != null) && ((clan.getCastleId() != 0) || (clan.getHideoutId() != 0))) {
             return clan.getCrestLargeId();
         }
@@ -3557,23 +3557,23 @@ public class Player extends Playable {
     }
 
     public void setOnlineTime(long time) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         onlineTime = time;
         onlineBeginTime = ClockBridge.gameMillis();
     }
 
     public int getOnlineTimeMillis() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) (ClockBridge.gameMillis() - onlineBeginTime);
     }
 
     public void removeItemFromShortcut(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         shortcuts.deleteShortcutByObjectId(objectId);
     }
 
     public void setSitting(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (value) {
             if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SIT, this)) {
                 EventDispatcher.getInstance().notifyEventAsync(new OnPlayerSit(this), this);
@@ -3584,17 +3584,17 @@ public class Player extends Playable {
     }
 
     public void setSittingProgress(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sittingInProgress = value;
     }
 
     public void sitDown() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sitDown(true);
     }
 
     public void sitDown(boolean checkCast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (sittingInProgress) {
             return;
         }
@@ -3619,7 +3619,7 @@ public class Player extends Playable {
     }
 
     public void standUp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (sittingInProgress) {
             return;
         }
@@ -3638,12 +3638,12 @@ public class Player extends Playable {
     }
 
     public boolean hasRefund() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (refund != null) && (refund.getSize() > 0) && GeneralConfig.ALLOW_REFUND;
     }
 
     public PlayerRefund getRefund() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (refund == null) {
             refund = new PlayerRefund(this);
         }
@@ -3652,7 +3652,7 @@ public class Player extends Playable {
     }
 
     public void clearRefund() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (refund != null) {
             refund.deleteMe();
         }
@@ -3661,17 +3661,17 @@ public class Player extends Playable {
     }
 
     public long getAdena() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventory.getAdena();
     }
 
     public long getAncientAdena() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventory.getAncientAdena();
     }
 
     public void addAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long currentAdena = inventory.getAdenaIncludingPending();
         final long limitRemaining = PlayerConfig.MAX_ADENA - currentAdena;
         final long amountToAdd = count;
@@ -3710,7 +3710,7 @@ public class Player extends Playable {
     }
 
     public boolean reduceAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (count > inventory.getAdena()) {
             if (sendMessage) {
                 sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
@@ -3746,7 +3746,7 @@ public class Player extends Playable {
     }
 
     public void addAncientAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (sendMessage) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S2_S1_S);
             sm.addItemName(Inventory.ANCIENT_ADENA_ID);
@@ -3766,7 +3766,7 @@ public class Player extends Playable {
     }
 
     public boolean reduceAncientAdena(ItemProcessType process, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (count > inventory.getAncientAdena()) {
             if (sendMessage) {
                 sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
@@ -3804,7 +3804,7 @@ public class Player extends Playable {
     }
 
     public void addItem(ItemProcessType process, Item item, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (item.getCount() > 0) {
             if (sendMessage) {
                 final SystemMessage sm;
@@ -3857,7 +3857,7 @@ public class Player extends Playable {
     }
 
     public Item addItem(ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return addItem(process, itemId, count, -1, reference, sendMessage);
     }
 
@@ -3868,7 +3868,7 @@ public class Player extends Playable {
             int enchantLevel,
             WorldObject reference,
             boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (count > 0) {
             final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
             if (item == null) {
@@ -3943,18 +3943,18 @@ public class Player extends Playable {
     }
 
     public void addItem(ItemProcessType process, ItemHolder item, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         addItem(process, item.getId(), item.getCount(), reference, sendMessage);
     }
 
     public boolean destroyItem(ItemProcessType process, Item item, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return destroyItem(process, item, item.getCount(), reference, sendMessage);
     }
 
     public boolean destroyItem(
             ItemProcessType process, Item item, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean wasEquipped = item.isEquipped();
         final Item destoyedItem = inventory.destroyItem(process, item, count, this, reference);
         if (destoyedItem == null) {
@@ -4000,7 +4000,7 @@ public class Player extends Playable {
     @Override
     public boolean destroyItem(
             ItemProcessType process, int objectId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = inventory.getItemByObjectId(objectId);
         if ((item == null) || (item.getCount() < count)) {
             if (sendMessage) {
@@ -4016,7 +4016,7 @@ public class Player extends Playable {
     @Override
     public boolean destroyItemByItemId(
             ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (itemId == Inventory.ADENA_ID) {
             return reduceAdena(process, count, reference, sendMessage);
         }
@@ -4069,7 +4069,7 @@ public class Player extends Playable {
 
     public Item transferItem(
             ItemProcessType process, int objectId, long count, Inventory target, WorldObject reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item oldItem = checkItemManipulation(objectId, count, "transfer");
         if (oldItem == null) {
             return null;
@@ -4130,7 +4130,7 @@ public class Player extends Playable {
             int rewardId,
             long count,
             boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!inventory.validateCapacityByItemId(rewardId, count)) {
             if (sendMessage) {
                 sendPacket(SystemMessageId.YOUR_INVENTORY_IS_FULL);
@@ -4157,7 +4157,7 @@ public class Player extends Playable {
 
     public boolean dropItem(
             ItemProcessType process, Item item, WorldObject reference, boolean sendMessage, boolean protectItem) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item droppedItem = inventory.dropItem(process, item, this, reference);
         if (droppedItem == null) {
             if (sendMessage) {
@@ -4209,7 +4209,7 @@ public class Player extends Playable {
     }
 
     public boolean dropItem(ItemProcessType process, Item item, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dropItem(process, item, reference, sendMessage, false);
     }
 
@@ -4223,7 +4223,7 @@ public class Player extends Playable {
             WorldObject reference,
             boolean sendMessage,
             boolean protectItem) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item invitem = inventory.getItemByObjectId(objectId);
         final Item item = inventory.dropItem(process, objectId, count, this, reference);
         if (item == null) {
@@ -4271,7 +4271,7 @@ public class Player extends Playable {
     }
 
     public Item checkItemManipulation(int objectId, long count, String action) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // TODO: if we remove objects that are not visible from the World, we'll have to remove this check
         if (World.findObject(objectId) == null) {
             log.trace("{}: player tried to {} item not available in World", getObjectId(), action);
@@ -4311,46 +4311,46 @@ public class Player extends Playable {
     }
 
     public boolean isSpawnProtected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (spawnProtectEndTime != 0) && (spawnProtectEndTime > ClockBridge.gameMillis());
     }
 
     public boolean isTeleportProtected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (teleportProtectEndTime != 0) && (teleportProtectEndTime > ClockBridge.gameMillis());
     }
 
     public void setSpawnProtection(boolean protect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnProtectEndTime = protect ? ClockBridge.gameMillis() + (PlayerConfig.PLAYER_SPAWN_PROTECTION * 1000) : 0;
     }
 
     public void setTeleportProtection(boolean protect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleportProtectEndTime =
                 protect ? ClockBridge.gameMillis() + (PlayerConfig.PLAYER_TELEPORT_PROTECTION * 1000) : 0;
     }
 
     public void setRecentFakeDeath(boolean protect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         recentFakeDeathEndTime = protect
                 ? GameTime.ticks() + (PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION * GameTime.TICKS_PER_SECOND)
                 : 0;
     }
 
     public boolean isRecentFakeDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return recentFakeDeathEndTime > GameTime.ticks();
     }
 
     @Override
     public boolean isAlikeDead() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.isAlikeDead() || fakeDeath;
     }
 
     public void setClient(GameClient client) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.client = client;
         if ((this.client != null) && (this.client.getIp() != null)) {
             ipAddress = this.client.getIp();
@@ -4358,20 +4358,20 @@ public class Player extends Playable {
     }
 
     public String getIPAddress() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ipAddress;
     }
 
     @Override
     public void enableSkill(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.enableSkill(skill);
         removeTimeStamp(skill);
     }
 
     @Override
     public boolean checkDoCastConditions(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.checkDoCastConditions(skill) || observerMode) {
             return false;
         }
@@ -4441,7 +4441,7 @@ public class Player extends Playable {
     // The party gets HP, MP and level only; the status listeners get no HP or MP from here.
     @Override
     public void broadcastStatusUpdate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (broadcastStatusUpdateTask == null) {
             broadcastStatusUpdateTask = WorldPartition.loop()
                     .schedule(
@@ -4486,20 +4486,20 @@ public class Player extends Playable {
 
     // UserInfo carries private data (max HP, STR, DEX), so other players only get CharInfo.
     public void broadcastUserInfo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         updateUserInfo();
 
         broadcastCharInfo();
     }
 
     public void updateUserInfo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sendPacket(new UserInfo(this));
         sendPacket(new ExBrExtraUserInfo(this));
     }
 
     public void broadcastCharInfo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isOnlineInt() == 0) {
             return;
         }
@@ -4551,7 +4551,7 @@ public class Player extends Playable {
     }
 
     public void broadcastTitleInfo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         updateUserInfo();
 
         broadcastPacket(new NicknameChanged(this));
@@ -4559,7 +4559,7 @@ public class Player extends Playable {
 
     @Override
     public void broadcastPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         packet.sendInBroadcast();
         try {
             final boolean isCharInfo = packet instanceof CharInfo;
@@ -4596,7 +4596,7 @@ public class Player extends Playable {
     }
 
     public List<ClientPort> observerPorts(boolean includeSelf) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<ClientPort> ports = new ArrayList<>();
         if (includeSelf) {
             ports.add(getPort());
@@ -4611,18 +4611,18 @@ public class Player extends Playable {
 
     @Override
     public int getAllyId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan == null ? 0 : clan.getAllyId();
     }
 
     public int getAllyCrestId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getAllyId() == 0 ? 0 : clan.getAllyCrestId();
     }
 
     @Override
     public void sendPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (client != null) {
             client.sendPacket(packet);
         }
@@ -4630,18 +4630,18 @@ public class Player extends Playable {
 
     /** {@link ClientPort#DETACHED} without a connected client: offline trade and offline play write nothing. */
     public ClientPort getPort() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((client == null) || client.isDetached()) ? ClientPort.DETACHED : client.port();
     }
 
     @Override
     public void sendPacket(SystemMessageId id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sendPacket(new SystemMessage(id));
     }
 
     public void doInteract(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (target == null) {
             return;
         }
@@ -4664,7 +4664,7 @@ public class Player extends Playable {
     }
 
     public void doAutoLoot(Attackable target, int itemId, long itemCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInParty() && !ItemData.getInstance().getTemplate(itemId).hasExImmediateEffect()) {
             party.distributeItem(this, itemId, itemCount, false, target);
         } else if (itemId == Inventory.ADENA_ID) {
@@ -4675,7 +4675,7 @@ public class Player extends Playable {
     }
 
     public void doAutoLoot(Attackable target, ItemHolder item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doAutoLoot(target, item.getId(), item.getCount());
     }
 
@@ -4685,7 +4685,7 @@ public class Player extends Playable {
      */
     @Override
     public void doPickupItem(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         WorldPartition.writeBehind().move(() -> pickUp(object));
     }
 
@@ -4827,7 +4827,7 @@ public class Player extends Playable {
 
     @Override
     public void doAttack(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.doAttack(target);
         setRecentFakeDeath(false);
         if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
@@ -4837,7 +4837,7 @@ public class Player extends Playable {
 
     @Override
     public void doCast(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((currentSkill != null)
                 && !checkUseMagicConditions(skill, currentSkill.isCtrlPressed(), currentSkill.isShiftPressed())) {
             setCastingNow(false);
@@ -4850,7 +4850,7 @@ public class Player extends Playable {
     }
 
     public boolean canOpenPrivateStore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_NPC > 0)
                 || (PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_PLAYER > 0)) {
             if (World.getFirstVisibleObject(
@@ -4869,12 +4869,12 @@ public class Player extends Playable {
 
     @Override
     public int getMinShopDistance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sitting ? PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_PLAYER : 0;
     }
 
     public void tryOpenPrivateBuyStore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (canOpenPrivateStore()) {
             if ((privateStoreType == PrivateStoreType.BUY) || (privateStoreType == PrivateStoreType.BUY_MANAGE)) {
                 setPrivateStoreType(PrivateStoreType.NONE);
@@ -4898,7 +4898,7 @@ public class Player extends Playable {
     }
 
     public void tryOpenPrivateSellStore(boolean isPackageSale) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (canOpenPrivateStore()) {
             if ((privateStoreType == PrivateStoreType.SELL)
                     || (privateStoreType == PrivateStoreType.SELL_MANAGE)
@@ -4933,17 +4933,17 @@ public class Player extends Playable {
 
     @Override
     public boolean isTransformed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (transformation != null) && !transformation.isStance();
     }
 
     public boolean isInStance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (transformation != null) && transformation.isStance();
     }
 
     public void transform(Transform transformation) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (transformation.isFlying() && (getX() > World.GRACIA_MAX_X)) {
             return;
         }
@@ -4976,7 +4976,7 @@ public class Player extends Playable {
 
     @Override
     public void untransform() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (transformation == null) {
             return;
         }
@@ -4996,18 +4996,18 @@ public class Player extends Playable {
 
     /** A transformation from a picked-up cursed weapon wins over any earlier one (Zariche over Buffalo). */
     public int getTransformationId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isTransformed() ? transformation.getId() : 0;
     }
 
     public int getTransformationDisplayId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isTransformed() ? transformation.getDisplayId() : 0;
     }
 
     @Override
     public void setTarget(WorldObject worldObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         WorldObject newTarget = worldObject;
         if (newTarget != null) {
             final boolean isInParty = newTarget.isPlayer() && isInParty() && party.containsPlayer(newTarget.asPlayer());
@@ -5067,41 +5067,41 @@ public class Player extends Playable {
 
     @Override
     public Item getActiveWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventory.getPaperdollItem(Inventory.PAPERDOLL_RHAND);
     }
 
     @Override
     public Weapon getActiveWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item weapon = getActiveWeaponInstance();
         return weapon == null ? fistsWeaponItem : (Weapon) weapon.getTemplate();
     }
 
     public Item getChestArmorInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventory.getPaperdollItem(Inventory.PAPERDOLL_CHEST);
     }
 
     public Item getLegsArmorInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventory.getPaperdollItem(Inventory.PAPERDOLL_LEGS);
     }
 
     public Armor getActiveChestArmorItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item armor = getChestArmorInstance();
         return armor == null ? null : (Armor) armor.getTemplate();
     }
 
     public Armor getActiveLegsArmorItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item legs = getLegsArmorInstance();
         return legs == null ? null : (Armor) legs.getTemplate();
     }
 
     public boolean isWearingHeavyArmor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item legs = getLegsArmorInstance();
         final Item armor = getChestArmorInstance();
         if ((armor != null)
@@ -5125,7 +5125,7 @@ public class Player extends Playable {
     }
 
     public boolean isWearingLightArmor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item legs = getLegsArmorInstance();
         final Item armor = getChestArmorInstance();
         if ((armor != null)
@@ -5149,7 +5149,7 @@ public class Player extends Playable {
     }
 
     public boolean isWearingMagicArmor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item legs = getLegsArmorInstance();
         final Item armor = getChestArmorInstance();
         if ((armor != null)
@@ -5173,13 +5173,13 @@ public class Player extends Playable {
     }
 
     public void setEngageRequest(boolean state, int playerid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         engageRequest = state;
         engageId = playerid;
     }
 
     public void engageAnswer(int answer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!engageRequest || (engageId == 0)) {
             return;
         }
@@ -5198,20 +5198,20 @@ public class Player extends Playable {
 
     @Override
     public Item getSecondaryWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
     }
 
     @Override
     public ItemTemplate getSecondaryWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         return item != null ? item.getTemplate() : null;
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -5523,7 +5523,7 @@ public class Player extends Playable {
     }
 
     public void onKillUpdatePvPKarma(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((target == null) || !target.isPlayable()) {
             return;
         }
@@ -5595,7 +5595,7 @@ public class Player extends Playable {
     }
 
     public void increasePvpKills(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (target.isPlayer() && AntiFeedManager.getInstance().check(this, target)) {
             setPvpKills(pvpKills + 1);
             updatePvpTitleAndColor(true);
@@ -5605,7 +5605,7 @@ public class Player extends Playable {
     }
 
     public void increasePkKillsAndKarma(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Only playables can increase karma/pk.
         if ((target == null) || !target.isPlayable()) {
             return;
@@ -5622,7 +5622,7 @@ public class Player extends Playable {
     }
 
     public void updatePvpTitleAndColor(boolean broadcastInfo) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PvpTitleColorConfig.PVP_COLOR_SYSTEM_ENABLED
                 && !FactionSystemConfig.FACTION_SYSTEM_ENABLED) // Faction system uses title colors.
         {
@@ -5650,7 +5650,7 @@ public class Player extends Playable {
     }
 
     public void updatePvPStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInsideZone(ZoneId.PVP)) {
             return;
         }
@@ -5662,7 +5662,7 @@ public class Player extends Playable {
     }
 
     public void updatePvPStatus(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player targetPlayer = target.asPlayer();
         if (targetPlayer == null) {
             return;
@@ -5696,12 +5696,12 @@ public class Player extends Playable {
     }
 
     public boolean isLucky() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getLevel() <= 9) && isAffectedBySkill(CommonSkill.LUCKY.getId());
     }
 
     public void restoreExp(double restorePercent) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (expBeforeDeath > 0) {
             getStat().addExp(Math.round(((expBeforeDeath - getExp()) * restorePercent) / 100));
             setExpBeforeDeath(0);
@@ -5709,7 +5709,7 @@ public class Player extends Playable {
     }
 
     public void calculateDeathExpPenalty(Creature killer, boolean atWar) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int level = getLevel();
         double percentLost = ExperienceLossData.getInstance().getPercentLost(getLevel());
 
@@ -5759,17 +5759,17 @@ public class Player extends Playable {
     }
 
     public boolean isPartyWaiting() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PartyMatchWaitingList.getInstance().contains(this);
     }
 
     public boolean isInPartyMatchRoom() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partyRoom > 0;
     }
 
     public void stopAllTimers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopHpMpRegeneration();
         stopWarnUserTakeBreak();
         stopWaterTask();
@@ -5786,32 +5786,32 @@ public class Player extends Playable {
     }
 
     public boolean hasSummon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return summon != null;
     }
 
     public boolean hasPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (summon != null) && summon.isPet();
     }
 
     public boolean hasServitor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (summon != null) && summon.isServitor();
     }
 
     public Summon getSummon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return summon;
     }
 
     public void setPet(Summon summon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.summon = summon;
     }
 
     public void addTrainedBeast(TamedBeast tamedBeast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (trainedBeasts == null) {
             trainedBeasts = new ObjectLinkedOpenHashSet<>();
         }
@@ -5820,7 +5820,7 @@ public class Player extends Playable {
     }
 
     public Player getActiveRequester() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((activeRequester != null) && activeRequester.isRequestExpired() && (activeTradeList == null)) {
             activeRequester = null;
         }
@@ -5829,33 +5829,33 @@ public class Player extends Playable {
     }
 
     public boolean isProcessingRequest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getActiveRequester() != null) || (requestExpireTime > GameTime.ticks());
     }
 
     public boolean isProcessingTransaction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getActiveRequester() != null) || (activeTradeList != null) || (requestExpireTime > GameTime.ticks());
     }
 
     public void onTransactionRequest(Player partner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         requestExpireTime = GameTime.ticks() + (REQUEST_TIMEOUT * GameTime.TICKS_PER_SECOND);
         partner.setActiveRequester(this);
     }
 
     public boolean isRequestExpired() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return requestExpireTime <= GameTime.ticks();
     }
 
     public void onTransactionResponse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         requestExpireTime = 0;
     }
 
     public void onTradeStart(Player partner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         activeTradeList = new TradeList(this);
         activeTradeList.setPartner(partner);
 
@@ -5866,7 +5866,7 @@ public class Player extends Playable {
     }
 
     public void onTradeConfirm(Player partner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SystemMessage msg = new SystemMessage(SystemMessageId.C1_HAS_CONFIRMED_THE_TRADE);
         msg.addPcName(partner);
         sendPacket(msg);
@@ -5874,7 +5874,7 @@ public class Player extends Playable {
     }
 
     public void onTradeCancel(Player partner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (activeTradeList == null) {
             return;
         }
@@ -5888,7 +5888,7 @@ public class Player extends Playable {
     }
 
     public void onTradeFinish(boolean successfull) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         activeTradeList = null;
         sendPacket(new TradeDone(1));
         if (successfull) {
@@ -5897,13 +5897,13 @@ public class Player extends Playable {
     }
 
     public void startTrade(Player partner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         onTradeStart(partner);
         partner.onTradeStart(this);
     }
 
     public void cancelActiveTrade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (activeTradeList == null) {
             return;
         }
@@ -5917,34 +5917,34 @@ public class Player extends Playable {
     }
 
     public boolean hasManufactureShop() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !manufactureItems.isEmpty();
     }
 
     /** @return the manufacture items by recipe id, in the order they were set */
     public Map<Integer, ManufactureItem> getManufactureItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(manufactureItems));
     }
 
     /** @return the manufacture item of the given recipe, {@code null} for none */
     public ManufactureItem getManufactureItem(int recipeId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return manufactureItems.get(recipeId);
     }
 
     public void addManufactureItem(ManufactureItem item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         manufactureItems.put(item.getRecipeId(), item);
     }
 
     public void clearManufactureItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         manufactureItems.clear();
     }
 
     public void removeManufactureItemsIf(Predicate<ManufactureItem> filter) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<ManufactureItem> items = ScratchBuffers.snapshot(manufactureItems.values())) {
             for (ManufactureItem item : items) {
                 if (filter.test(item)) {
@@ -5955,12 +5955,12 @@ public class Player extends Playable {
     }
 
     public void setStoreName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         storeName = name == null ? "" : name;
     }
 
     public TradeList getSellList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (sellList == null) {
             sellList = new TradeList(this);
         }
@@ -5969,7 +5969,7 @@ public class Player extends Playable {
     }
 
     public TradeList getBuyList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (buyList == null) {
             buyList = new TradeList(this);
         }
@@ -5978,7 +5978,7 @@ public class Player extends Playable {
     }
 
     public void setPrivateStoreType(PrivateStoreType privateStoreType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.privateStoreType = privateStoreType;
         if (OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED
                 && (privateStoreType == PrivateStoreType.NONE)
@@ -5988,7 +5988,7 @@ public class Player extends Playable {
     }
 
     public void setClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clan = clan;
         if (clan == null) {
             setTitle(null);
@@ -6012,7 +6012,7 @@ public class Player extends Playable {
     }
 
     public boolean isClanLeader() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (clan != null) && (getObjectId() == clan.getLeaderId());
     }
 
@@ -6086,7 +6086,7 @@ public class Player extends Playable {
     }
 
     public boolean disarmWeapons() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item wpn = inventory.getPaperdollItem(Inventory.PAPERDOLL_RHAND);
         if (wpn == null) {
             return true;
@@ -6135,7 +6135,7 @@ public class Player extends Playable {
     }
 
     public boolean disarmShield() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item sld = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         if (sld != null) {
             final Collection<Item> unequipped =
@@ -6170,7 +6170,7 @@ public class Player extends Playable {
     }
 
     public boolean mount(Summon pet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!FeatureConfig.ALLOW_MOUNTS_DURING_SIEGE && isInsideZone(ZoneId.SIEGE)) {
             final MountType type = MountType.findByNpcId(pet.getId());
 
@@ -6203,7 +6203,7 @@ public class Player extends Playable {
     }
 
     public boolean mount(int npcId, int controlItemObjId, boolean useFood) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!disarmWeapons() || !disarmShield() || isTransformed()) {
             return false;
         }
@@ -6222,7 +6222,7 @@ public class Player extends Playable {
     }
 
     public boolean mountPlayer(Summon pet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((pet != null) && pet.isMountable() && !isMounted() && !isBetrayed()) {
             if (isDead()) {
                 sendPacket(ActionFailed.STATIC_PACKET);
@@ -6289,7 +6289,7 @@ public class Player extends Playable {
     }
 
     public boolean dismount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ZoneManager.getInstance().getZone(getX(), getY(), getZ() - 300, WaterZone.class) == null) {
             if (!isGM() && !isInWater() && (getZ() > 10000)) {
                 sendPacket(SystemMessageId.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
@@ -6335,24 +6335,24 @@ public class Player extends Playable {
     }
 
     public long getUptime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ClockBridge.gameMillis() - uptime;
     }
 
     @Override
     public boolean isInvul() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.isInvul() || isTeleportProtected();
     }
 
     @Override
     public boolean isInParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return party != null;
     }
 
     public void joinParty(Party party) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (party != null) {
             // Set first so Creature.updateEffectIcons() treats the player as in a party.
             this.party = party;
@@ -6361,7 +6361,7 @@ public class Player extends Playable {
     }
 
     public void leaveParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInParty()) {
             party.removePartyMember(this, PartyMessageType.DISCONNECTED);
             party = null;
@@ -6370,12 +6370,12 @@ public class Player extends Playable {
 
     @Override
     public boolean isGM() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getAccessLevel().isGm();
     }
 
     public void setAccessLevel(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         accessLevel = AdminData.getInstance().getAccessLevel(level);
         appearance.setNameColor(accessLevel.getNameColor());
         appearance.setTitleColor(accessLevel.getTitleColor());
@@ -6397,13 +6397,13 @@ public class Player extends Playable {
     }
 
     public void setAccountAccesslevel(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         LoginService.getInstance().changeAccessLevel(getAccountId(), level);
     }
 
     @Override
     public AccessLevel getAccessLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (GeneralConfig.EVERYBODY_HAS_ADMIN_RIGHTS) {
             return AdminData.getInstance().getMasterAccessLevel();
         }
@@ -6416,7 +6416,7 @@ public class Player extends Playable {
     }
 
     public void updateAndBroadcastStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (updateAndBroadcastStatusTask == null) {
             updateAndBroadcastStatusTask = WorldPartition.loop()
                     .schedule(
@@ -6434,7 +6434,7 @@ public class Player extends Playable {
     }
 
     public void setKarmaFlag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         updateUserInfo();
         World.forEachVisibleObject(this, Player.class, player -> {
             player.sendPacket(new RelationChanged(this, getRelation(player), isAutoAttackable(player)));
@@ -6445,7 +6445,7 @@ public class Player extends Playable {
     }
 
     public void broadcastKarma() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatusUpdate su = new StatusUpdate(this);
         su.addAttribute(StatusUpdate.KARMA, getKarma());
         sendPacket(su);
@@ -6459,7 +6459,7 @@ public class Player extends Playable {
     }
 
     public void setOnlineStatus(boolean isOnline, boolean updateInDb) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (online != isOnline) {
             online = isOnline;
         }
@@ -6470,7 +6470,7 @@ public class Player extends Playable {
     }
 
     public void updateOnlineStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         PlayerPersistenceManager.getInstance()
                 .markOnlineStatus(
                         characterId, getOnlineStatus(), ClockBridge.wallClock().instant());
@@ -6485,13 +6485,13 @@ public class Player extends Playable {
     }
 
     public UUID getCharacterId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characterId;
     }
 
     /** The row of memory, without the online status and the last access: the login and logout marks write those. */
     public CharacterEntity characterRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long savedAt = saveTime();
         long totalOnlineTime = onlineTime;
         if (onlineBeginTime > 0) {
@@ -6572,7 +6572,7 @@ public class Player extends Playable {
     }
 
     public static Player load(StoredCharacter stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CharacterEntity character = stored.character();
         final boolean female = character.sex() != Sex.MALE;
         final PlayerTemplate template = PlayerTemplateData.getInstance().getTemplate(character.classId());
@@ -6846,7 +6846,7 @@ public class Player extends Playable {
     }
 
     public List<CharacterSkill> skillRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterSkill> rows = new ArrayList<>();
         classSkills.forEach((index, levels) -> levels.forEach((skillId, level) -> rows.add(CharacterSkill.builder()
                 .id(CharacterSkill.Key.builder()
@@ -6871,33 +6871,33 @@ public class Player extends Playable {
 
     /** @return the wall-clock reenter times in epoch milliseconds by instance template, kept by the instance manager */
     public Map<Integer, Long> getInstanceTimes() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceTimes;
     }
 
     /** @return the stored state of the servitor of the summon skill, {@code null} when none is stored */
     public CharacterSummon getStoredServitor(int summonSkillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return storedServitors.get(summonSkillId);
     }
 
     public void keepStoredServitor(CharacterSummon servitor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         storedServitors.put(servitor.id().summonSkillId(), servitor);
     }
 
     public List<CharacterSummon> summonRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(storedServitors.values());
     }
 
     public List<CharacterSummonSkillSave> summonSkillSaveRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SummonEffectTable.getInstance().rows(this, characterId);
     }
 
     public List<CharacterInstanceTime> instanceTimeRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterInstanceTime> rows = new ArrayList<>(instanceTimes.size());
         instanceTimes.forEach((instanceTemplateId, reenterAt) -> rows.add(CharacterInstanceTime.builder()
                 .id(new CharacterInstanceTime.Key(characterId, instanceTemplateId))
@@ -6911,7 +6911,7 @@ public class Player extends Playable {
      *     of quests no script holds
      */
     public List<CharacterQuestVariable> questRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!questsEntered) {
             return storedQuestRows;
         }
@@ -6922,24 +6922,24 @@ public class Player extends Playable {
 
     /** @param kept the stored rows of quests no script holds, which stay with the character */
     public void enteredQuests(List<CharacterQuestVariable> kept) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         questsEntered = true;
         keptQuestRows = List.copyOf(kept);
         storedQuestRows = List.of();
     }
 
     public List<CharacterVariable> variableRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getVariables().rows();
     }
 
     public List<CharacterContact> contactRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return contactList.rows(characterId);
     }
 
     public List<CharacterRelation> relationRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterRelation> rows = new ArrayList<>();
         friendList.forEach((int handle) -> rows.add(relation(handle, RelationType.FRIEND)));
         blockList.handles().forEach((int handle) -> rows.add(relation(handle, RelationType.BLOCK)));
@@ -6957,7 +6957,7 @@ public class Player extends Playable {
 
     /** A deleted character leaves the friends, the blocked and the contacts: its rows are gone with it. */
     public void forgetCharacter(int handle, UUID deletedId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         friendList.remove(handle);
         blockList.forget(handle);
         contactList.forget(deletedId);
@@ -6965,27 +6965,27 @@ public class Player extends Playable {
 
     /** @return when the character's own premium ends, {@code null} for none */
     public Instant getPremiumEndsAt() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return premiumEndsAt;
     }
 
     public void setPremiumEndsAt(Instant premiumEndsAt) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.premiumEndsAt = premiumEndsAt;
     }
 
     public Optional<CharacterPremium> premiumRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Optional.ofNullable(premiumEndsAt).map(endsAt -> new CharacterPremium(characterId, endsAt));
     }
 
     public void unlockTransmog(int itemTemplateId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         transmogItemIds.add(itemTemplateId);
     }
 
     public List<CharacterTransmog> transmogRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterTransmog> rows = new ArrayList<>(transmogItemIds.size());
         transmogItemIds.forEach((int itemTemplateId) ->
                 rows.add(new CharacterTransmog(new CharacterTransmog.Key(characterId, itemTemplateId))));
@@ -6994,7 +6994,7 @@ public class Player extends Playable {
 
     /** @return the rebirth of the character, empty while it was never reborn and chose no skill */
     public Optional<CharacterRebirth> rebirthRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((rebirthCount == 0) && rebirthSkillIds.isEmpty()) {
             return Optional.empty();
         }
@@ -7007,7 +7007,7 @@ public class Player extends Playable {
 
     /** @return the automatic play to restore after a restart: present while the character plays offline */
     public List<CharacterOfflinePlaySetting> offlinePlaySettingRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS || !offlinePlay || !autoPlaying) {
             return List.of();
         }
@@ -7047,7 +7047,7 @@ public class Player extends Playable {
 
     /** @return the group to restore after a restart: present while both this member and its leader play automatically */
     public Optional<CharacterOfflinePlayPartyMember> offlinePlayPartyMemberRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS || !AutoPlayConfig.ENABLE_AUTO_ASSIST || !autoPlaying) {
             return Optional.empty();
         }
@@ -7066,27 +7066,27 @@ public class Player extends Playable {
     }
 
     public void forgetStoredServitors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         storedServitors.clear();
     }
 
     public int getRebirthCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rebirthCount;
     }
 
     public void setRebirthCount(int rebirthCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.rebirthCount = rebirthCount;
     }
 
     public List<Integer> getRebirthSkillIds() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rebirthSkillIds;
     }
 
     public void setRebirthSkillIds(List<Integer> rebirthSkillIds) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.rebirthSkillIds = List.copyOf(rebirthSkillIds);
     }
 
@@ -7096,17 +7096,17 @@ public class Player extends Playable {
 
     /** @return the rows of the world entry; {@code null} for a character created in this session or once it entered */
     public StoredCharacter.WorldEntry getStoredWorldEntry() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return storedWorldEntry;
     }
 
     public void clearStoredWorldEntry() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         storedWorldEntry = null;
     }
 
     public Forum getMail() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (forumMail == null) {
             final Forum root = ForumsBBSManager.getInstance().getForumByName("MailRoot");
             setMail(root.getChildByOwner(getObjectId()));
@@ -7120,12 +7120,12 @@ public class Player extends Playable {
     }
 
     public void setMail(Forum forum) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         forumMail = forum;
     }
 
     public Forum getMemo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (forumMemo == null) {
             final Forum root = ForumsBBSManager.getInstance().getForumByName("MemoRoot");
             setMemo(root.getChildByAccount(accountId));
@@ -7138,7 +7138,7 @@ public class Player extends Playable {
     }
 
     public void setMemo(Forum forum) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         forumMemo = forum;
     }
 
@@ -7183,17 +7183,17 @@ public class Player extends Playable {
     }
 
     public void updatePremiumItem(int itemNum, long newcount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         premiumItemList.get(itemNum).updateCount(newcount);
     }
 
     public void deletePremiumItem(int itemNum) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         premiumItemList.remove(itemNum);
     }
 
     public List<CharacterPremiumItem> premiumItemRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterPremiumItem> rows = new ArrayList<>(premiumItemList.size());
         premiumItemList.forEach((itemNum, item) -> rows.add(CharacterPremiumItem.builder()
                 .id(new CharacterPremiumItem.Key(characterId, itemNum))
@@ -7205,7 +7205,7 @@ public class Player extends Playable {
     }
 
     public List<CharacterSubclass> subclassRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterSubclass> rows = new ArrayList<>(subClasses.size());
         for (SubClassHolder subClass : subClasses.values()) {
             rows.add(CharacterSubclass.builder()
@@ -7224,7 +7224,7 @@ public class Player extends Playable {
      * effects are restored, then its live ones.
      */
     public List<CharacterSkillSave> skillSaveRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterSkillSave> rows = new ArrayList<>();
         classSkillSaves.values().forEach(rows::addAll);
         rows.addAll(runningSkillSaves(saveTime()));
@@ -7357,7 +7357,7 @@ public class Player extends Playable {
 
     /** @return the reuses still running of the items the character holds */
     public List<CharacterItemReuse> itemReuseRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterItemReuse> rows = new ArrayList<>();
         final long now = saveTime();
         for (TimeStamp ts : getItemReuseTimeStamps().values()) {
@@ -7379,7 +7379,7 @@ public class Player extends Playable {
 
     /** @return the id of the item while one of the character's containers holds it, a reserved item included */
     public Optional<UUID> findHeldItemId(int itemHandle) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((inventory.getItemIncludingPending(itemHandle) == null)
                 && (warehouse.getItemIncludingPending(itemHandle) == null)
                 && (freight.getItemIncludingPending(itemHandle) == null)) {
@@ -7389,13 +7389,13 @@ public class Player extends Playable {
     }
 
     public List<CharacterShortcut> shortcutRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return shortcuts.rows(characterId, classIndex);
     }
 
     /** @return the store the character keeps open offline, empty while it runs none */
     public Optional<OfflineTrade> offlineTradeRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isOfflineTrader()) {
             return Optional.empty();
         }
@@ -7414,7 +7414,7 @@ public class Player extends Playable {
 
     /** @return the list of the store the character keeps open offline, of a sell list only the items it holds */
     public List<OfflineTradeItem> offlineTradeItemRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<OfflineTradeItem> rows = new ArrayList<>();
         if (!isOfflineTrader()) {
             return rows;
@@ -7466,7 +7466,7 @@ public class Player extends Playable {
     }
 
     public int isOnlineInt() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (online && (client != null)) {
             return client.isDetached() ? 2 : 1;
         }
@@ -7475,7 +7475,7 @@ public class Player extends Playable {
     }
 
     public void startOfflinePlay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hasPremiumStatus()
                 && (DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP > 0)
                 && !AntiFeedManager.getInstance()
@@ -7521,30 +7521,30 @@ public class Player extends Playable {
     }
 
     public void setEnteredWorld() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         enteredWorld = true;
     }
 
     public boolean hasEnteredWorld() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return enteredWorld;
     }
 
     public boolean isInOfflineMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (client == null) || client.isDetached();
     }
 
     @Override
     public Skill addSkill(Skill newSkill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         addCustomSkill(newSkill);
         return super.addSkill(newSkill);
     }
 
     /** @return the skill replaced, or {@code null} when the skill is new */
     public Skill addSkill(Skill newSkill, boolean store) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Skill oldSkill = addSkill(newSkill);
 
         if (store) {
@@ -7556,19 +7556,19 @@ public class Player extends Playable {
 
     @Override
     public Skill removeSkill(Skill skill, boolean store) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeCustomSkill(skill);
         return store ? removeSkill(skill) : super.removeSkill(skill, true);
     }
 
     public Skill removeSkill(Skill skill, boolean store, boolean cancelEffect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeCustomSkill(skill);
         return store ? removeSkill(skill) : super.removeSkill(skill, cancelEffect);
     }
 
     public Skill removeSkill(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeCustomSkill(skill);
 
         final Skill oldSkill = super.removeSkill(skill, true);
@@ -7643,7 +7643,7 @@ public class Player extends Playable {
     /** Applies the saves of the active class once; from then on its effects and reuses are the live ones. */
     @Override
     public void restoreEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterSkillSave> stored = classSkillSaves.remove(classIndex);
         if (stored != null) {
             restoreEffects(stored);
@@ -7729,7 +7729,7 @@ public class Player extends Playable {
     }
 
     public int getHennaEmptySlots() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int totalSlots = 0;
         if (getPlayerClass().level() == 1) {
             totalSlots = 2;
@@ -7751,7 +7751,7 @@ public class Player extends Playable {
     }
 
     public boolean removeHenna(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((slot < 1) || (slot > 3)) {
             return false;
         }
@@ -7786,7 +7786,7 @@ public class Player extends Playable {
     }
 
     public boolean addHenna(Henna henna) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < 3; i++) {
             if (hennaList[i] == null) {
                 hennaList[i] = henna;
@@ -7830,12 +7830,12 @@ public class Player extends Playable {
     }
 
     public Henna getHenna(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (slot < 1) || (slot > 3) ? null : hennaList[slot - 1];
     }
 
     public boolean hasHennas() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Henna henna : hennaList) {
             if (henna != null) {
                 return true;
@@ -7846,7 +7846,7 @@ public class Player extends Playable {
     }
 
     public boolean canLogout() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (changingClass) {
             log.warn("Player {} tried to restart/logout during class change.", getName());
             return false;
@@ -7884,7 +7884,7 @@ public class Player extends Playable {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker == null) {
             return false;
         }
@@ -8013,7 +8013,7 @@ public class Player extends Playable {
 
     @Override
     public boolean useMagic(Skill skill, boolean forceUse, boolean dontMove) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skill.isPassive()) {
             sendPacket(ActionFailed.STATIC_PACKET);
             return false;
@@ -8369,7 +8369,7 @@ public class Player extends Playable {
     }
 
     public boolean isInLooterParty(int looterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player looter = World.getPlayer(looterId);
 
         if (isInParty() && party.isInCommandChannel() && (looter != null)) {
@@ -8380,7 +8380,7 @@ public class Player extends Playable {
     }
 
     public boolean checkPvpSkill(WorldObject target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((skill == null) || (target == null)) {
             return false;
         }
@@ -8456,17 +8456,17 @@ public class Player extends Playable {
     }
 
     public boolean isMageClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getPlayerClass().isMage();
     }
 
     public boolean isMounted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mountType != MountType.NONE;
     }
 
     public boolean checkLandingState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInsideZone(ZoneId.NO_LANDING)) {
             return true;
         } else
@@ -8483,7 +8483,7 @@ public class Player extends Playable {
     }
 
     public void setMount(int npcId, int npcLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MountType type = MountType.findByNpcId(npcId);
         switch (type) {
             case NONE: {
@@ -8509,26 +8509,26 @@ public class Player extends Playable {
 
     @Override
     public void stopAllEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.stopAllEffects();
         updateAndBroadcastStatus();
     }
 
     @Override
     public void stopAllEffectsExceptThoseThatLastThroughDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.stopAllEffectsExceptThoseThatLastThroughDeath();
         updateAndBroadcastStatus();
     }
 
     public void stopAllEffectsNotStayOnSubclassChange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getEffectList().stopAllEffectsNotStayOnSubclassChange();
         updateAndBroadcastStatus();
     }
 
     public void stopCubics() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (cubics.isEmpty()) {
             return;
         }
@@ -8546,7 +8546,7 @@ public class Player extends Playable {
     }
 
     public void stopCubicsByOthers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (cubics.isEmpty()) {
             return;
         }
@@ -8568,12 +8568,12 @@ public class Player extends Playable {
 
     @Override
     public void updateAbnormalEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastUserInfo();
     }
 
     public void setInventoryBlockingStatus(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         inventoryDisabled = value;
         if (value) {
             WorldPartition.loop().schedule(new InventoryEnableTask(this), 1500, TimeUnit.MILLISECONDS);
@@ -8590,7 +8590,7 @@ public class Player extends Playable {
             int cubicMaxCount,
             int cubicDuration,
             boolean givenByOther) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Cubic cubic = new Cubic(
                 this,
                 cubicId,
@@ -8608,7 +8608,7 @@ public class Player extends Playable {
     }
 
     public Cubic removeCubic(int cubicId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Cubic cubic = cubics.remove(cubicId);
         cubicOrder.remove(cubicId);
         if (cubic != null) {
@@ -8619,7 +8619,7 @@ public class Player extends Playable {
     }
 
     public Cubic removeFirstCubic() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         while (!cubicOrder.isEmpty()) {
             final Cubic cubic = cubics.remove(cubicOrder.removeFirstInt());
             if (cubic != null) {
@@ -8632,50 +8632,50 @@ public class Player extends Playable {
     }
 
     public Map<Integer, Cubic> getCubics() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectSortedMaps.unmodifiable(new Int2ObjectRBTreeMap<>(cubics));
     }
 
     public int getCubicCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cubics.size();
     }
 
     /** @return a copy of the cubic ids in ascending order, as the user and char info packets list them */
     public int[] getCubicIds() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cubics.isEmpty() ? IntArrays.EMPTY_ARRAY : cubics.keySet().toIntArray();
     }
 
     public Cubic getCubicById(int cubicId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cubics.get(cubicId);
     }
 
     public int getEnchantEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item wpn = getActiveWeaponInstance();
         return wpn == null ? 0 : Math.min(127, wpn.getEnchantLevel());
     }
 
     public boolean isFestivalParticipant() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SevenSignsFestival.getInstance().isParticipant(this);
     }
 
     public void addAutoSoulShot(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         autoSoulShot.add(itemId);
     }
 
     public boolean removeAutoSoulShot(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return autoSoulShot.remove(itemId);
     }
 
     @Override
     public void rechargeShots(boolean physical, boolean magic) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         chargeAutoShots(physical ? ActionType.SOULSHOT : null, magic ? ActionType.SPIRITSHOT : null);
     }
 
@@ -8710,7 +8710,7 @@ public class Player extends Playable {
     }
 
     public void disableAutoShotByCrystalType(int crystalType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         disableAutoShots(itemId ->
                 ItemData.getInstance().getTemplate(itemId).getCrystalType().getLevel() == crystalType);
     }
@@ -8729,7 +8729,7 @@ public class Player extends Playable {
     }
 
     public boolean disableAutoShot(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (autoSoulShot.contains(itemId)) {
             removeAutoSoulShot(itemId);
             sendPacket(new ExAutoSoulShot(itemId, 0));
@@ -8744,7 +8744,7 @@ public class Player extends Playable {
     }
 
     public void disableAutoShotsAll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (IntSnapshot shots = ScratchBuffers.intSnapshot(autoSoulShot)) {
             for (int i = 0; i < shots.size(); i++) {
                 final int itemId = shots.getInt(i);
@@ -8760,30 +8760,30 @@ public class Player extends Playable {
     }
 
     public void setClanPrivileges(ClanPrivileges clanPrivileges) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.clanPrivileges = clanPrivileges.clone();
     }
 
     public boolean hasAccess(ClanAccess access) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanPrivileges.hasMinimumPrivileges(access);
     }
 
     public void setPledgeClass(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pledgeClass = id;
         checkItemRestriction();
     }
 
     @Override
     public void sendMessage(String message) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sendPacket(new SystemMessage(SendMessageLocalisationData.getLocalisation(this, message)));
     }
 
     /** With the GM startup builder-hide config enabled the message goes out as a localized say packet. */
     public void sendSysMessage(String message) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (GeneralConfig.GM_STARTUP_BUILDER_HIDE) {
             sendPacket(new CreatureSay(
                     null, ChatType.GENERAL, "SYS", SendMessageLocalisationData.getLocalisation(this, message)));
@@ -8794,7 +8794,7 @@ public class Player extends Playable {
 
     /** Hiding means invisible, invulnerable and silenced; applies to GMs only. */
     public boolean setHiding(boolean hide) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isGM()) {
             return false;
         }
@@ -8826,7 +8826,7 @@ public class Player extends Playable {
     }
 
     public void enterObserverMode(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setLastLocation();
 
         getEffectList().stopSkillEffects(SkillFinishType.REMOVED, AbnormalType.HIDE);
@@ -8842,17 +8842,17 @@ public class Player extends Playable {
     }
 
     public void setLastLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         lastLocation.setXYZ(getX(), getY(), getZ());
     }
 
     public void unsetLastLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         lastLocation.setXYZ(0, 0, 0);
     }
 
     public void enterOlympiadObserverMode(Location loc, int id, int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hasSummon()) {
             summon.unSummon(this);
         }
@@ -8893,7 +8893,7 @@ public class Player extends Playable {
     }
 
     public void leaveObserverMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setTarget(null);
 
         teleToLocation(lastLocation, false);
@@ -8915,7 +8915,7 @@ public class Player extends Playable {
     }
 
     public void leaveOlympiadObserverMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (olympiadGameId == -1) {
             return;
         }
@@ -8940,58 +8940,58 @@ public class Player extends Playable {
     }
 
     public boolean inObserverMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return observerMode;
     }
 
     public void setLoto(int i, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         loto[i] = value;
     }
 
     public int getLoto(int i) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return loto[i];
     }
 
     public void setRaceTicket(int i, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         raceTickets[i] = value;
     }
 
     public int getRaceTicket(int i) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return raceTickets[i];
     }
 
     public boolean getMessageRefusal() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return messageRefusal;
     }
 
     public void setMessageRefusal(boolean mode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         messageRefusal = mode;
         sendPacket(new EtcStatusUpdate(this));
     }
 
     public boolean getDietMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dietMode;
     }
 
     public boolean getTradeRefusal() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return tradeRefusal;
     }
 
     public boolean getExchangeRefusal() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return exchangeRefusal;
     }
 
     public void setHero(boolean hero) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hero && (baseClass == activeClass)) {
             for (Skill skill : SkillTreeData.getInstance().getHeroSkillTree().values()) {
                 addSkill(skill, false); // Don't persist hero skills into database.
@@ -9007,13 +9007,13 @@ public class Player extends Playable {
     }
 
     public void setStartingDuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         startingDuel = true;
     }
 
     /** @param duelId 0 for not in a duel */
     public void setInDuel(int duelId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (duelId > 0) {
             inDuel = true;
             duelState = Duel.DUELSTATE_DUELLING;
@@ -9033,7 +9033,7 @@ public class Player extends Playable {
     }
 
     public SystemMessage getNoDuelReason() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SystemMessage sm = new SystemMessage(noDuelReason);
         sm.addPcName(this);
         noDuelReason = SystemMessageId.THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL;
@@ -9042,7 +9042,7 @@ public class Player extends Playable {
 
     /** On {@code false}, {@link #getNoDuelReason()} gives the reason. */
     public boolean canDuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInCombat() || isJailed()) {
             noDuelReason = SystemMessageId.C1_CANNOT_DUEL_BECAUSE_C1_IS_CURRENTLY_ENGAGED_IN_BATTLE;
             return false;
@@ -9097,7 +9097,7 @@ public class Player extends Playable {
     }
 
     public void setNoble(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Collection<Skill> nobleSkillTree =
                 SkillTreeData.getInstance().getNobleSkillTree().values();
         if (value) {
@@ -9116,13 +9116,13 @@ public class Player extends Playable {
 
     @Override
     public boolean isAcademyMember() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lvlJoinedAcademy > 0;
     }
 
     @Override
     public void setTeam(Team team) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setTeam(team);
         broadcastUserInfo();
         if (hasSummon()) {
@@ -9131,7 +9131,7 @@ public class Player extends Playable {
     }
 
     public void sendSkillList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skillListTask == null) {
             skillListTask = WorldPartition.loop()
                     .schedule(
@@ -9221,7 +9221,7 @@ public class Player extends Playable {
     }
 
     public boolean addSubClass(int classId, int classIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (changingClass) {
             return false;
         }
@@ -9273,7 +9273,7 @@ public class Player extends Playable {
 
     /** On an exception the player is reverted to the base class. */
     public boolean modifySubClass(int classIndex, int newClassId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SubClassHolder subClass = subClasses.get(classIndex);
         if (subClass == null) {
             return false;
@@ -9303,12 +9303,12 @@ public class Player extends Playable {
     }
 
     public boolean isSubClassActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return classIndex > 0;
     }
 
     public int getTotalSubClasses() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return subClasses.size();
     }
 
@@ -9337,7 +9337,7 @@ public class Player extends Playable {
 
     /** Index 0 is the base class, 1-3 the sub-classes. */
     public void setActiveClass(int classIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (changingClass) {
             return;
         }
@@ -9465,7 +9465,7 @@ public class Player extends Playable {
     }
 
     public List<CharacterHenna> hennaRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterHenna> rows = new ArrayList<>(activeHennas(classIndex));
         classHennas.values().forEach(rows::addAll);
         return rows;
@@ -9499,7 +9499,7 @@ public class Player extends Playable {
     }
 
     public void stopWarnUserTakeBreak() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (taskWarnUserTakeBreak == null) {
             return;
         }
@@ -9509,7 +9509,7 @@ public class Player extends Playable {
     }
 
     public void startWarnUserTakeBreak() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (taskWarnUserTakeBreak == null) {
             taskWarnUserTakeBreak = WorldPartition.loop()
                     .scheduleAtFixedRate(new WarnUserTakeBreakTask(this), 7200000, 7200000, TimeUnit.MILLISECONDS);
@@ -9517,7 +9517,7 @@ public class Player extends Playable {
     }
 
     public void stopRentPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (taskRentPet != null) {
             // If the rent of a wyvern expires while over a flying zone, tp to down before unmounting.
             if (checkLandingState() && (mountType == MountType.WYVERN)) {
@@ -9532,7 +9532,7 @@ public class Player extends Playable {
     }
 
     public void startRentPet(int seconds) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (taskRentPet == null) {
             taskRentPet = WorldPartition.loop()
                     .scheduleAtFixedRate(new RentPetTask(this), seconds * 1000, seconds * 1000, TimeUnit.MILLISECONDS);
@@ -9540,12 +9540,12 @@ public class Player extends Playable {
     }
 
     public boolean isRentedPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return taskRentPet != null;
     }
 
     public void stopWaterTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (taskWater == null) {
             return;
         }
@@ -9556,7 +9556,7 @@ public class Player extends Playable {
     }
 
     public void startWaterTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isDead() || (taskWater != null)) {
             return;
         }
@@ -9574,12 +9574,12 @@ public class Player extends Playable {
     }
 
     public boolean isInWater() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return taskWater != null;
     }
 
     public void checkWaterState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInsideZone(ZoneId.WATER)) {
             startWaterTask();
         } else {
@@ -9588,7 +9588,7 @@ public class Player extends Playable {
     }
 
     public void onPlayerEnter() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         startWarnUserTakeBreak();
 
         if (SevenSigns.getInstance().isSealValidationPeriod()
@@ -9664,7 +9664,7 @@ public class Player extends Playable {
 
     @Override
     public void fullRestore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setCurrentHp(getMaxHp());
         setCurrentMp(getMaxMp());
         setCurrentCp(getMaxCp());
@@ -9672,7 +9672,7 @@ public class Player extends Playable {
 
     @Override
     public void doRevive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.doRevive();
 
         DecayTaskManager.getInstance().cancel(this);
@@ -9707,7 +9707,7 @@ public class Player extends Playable {
 
     @Override
     public void setName(String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setName(value);
         CharInfoTable.getInstance().addName(this);
     }
@@ -9718,13 +9718,13 @@ public class Player extends Playable {
 
     @Override
     public void doRevive(double revivePower) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doRevive();
         restoreExp(revivePower);
     }
 
     public void reviveRequest(Player reviver, boolean pet, int power) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isResurrectionBlocked()) {
             return;
         }
@@ -9767,7 +9767,7 @@ public class Player extends Playable {
     }
 
     public void reviveAnswer(int answer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((reviveRequested != 1) || (!isDead() && !revivingPet) || (revivingPet && hasPet() && !summon.isDead())) {
             return;
         }
@@ -9794,18 +9794,18 @@ public class Player extends Playable {
     }
 
     public boolean isReviveRequested() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return reviveRequested == 1;
     }
 
     public void removeReviving() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         reviveRequested = 0;
         revivePower = 0;
     }
 
     public void onActionRequest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isSpawnProtected()) {
             setSpawnProtection(false);
             if (!isInsideZone(ZoneId.PEACE)) {
@@ -9835,13 +9835,13 @@ public class Player extends Playable {
 
     /** 0=none, 1=D, 2=C, 3=B, 4=A, 5=S, 6=S80, 7=S84. */
     public int getExpertiseLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getSkillLevel(239);
     }
 
     @Override
     public void teleToLocation(ILocational loc, boolean allowRandomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((vehicle != null) && !vehicle.isTeleporting()) {
             setVehicle(null);
         }
@@ -9855,7 +9855,7 @@ public class Player extends Playable {
 
     @Override
     public void onTeleported() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onTeleported();
 
         if (isInAirShip()) {
@@ -9905,12 +9905,12 @@ public class Player extends Playable {
 
     @Override
     public void setTeleporting(boolean teleport) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setTeleporting(teleport, true);
     }
 
     public void setTeleporting(boolean teleport, boolean useWatchDog) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setTeleporting(teleport);
         if (!useWatchDog) {
             return;
@@ -9931,44 +9931,44 @@ public class Player extends Playable {
     }
 
     public void setLastServerPosition(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         lastServerPosition.setXYZ(x, y, z);
     }
 
     public void setBlinkActive(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         blinkActive = value;
     }
 
     public boolean isBlinkActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blinkActive;
     }
 
     @Override
     public void addExpAndSp(double addToExp, double addToSp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getStat().addExpAndSp(addToExp, addToSp, false);
     }
 
     public void addExpAndSp(double addToExp, double addToSp, boolean useVitality) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getStat().addExpAndSp(addToExp, addToSp, useVitality);
     }
 
     public void removeExpAndSp(long removeExp, long removeSp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getStat().removeExpAndSp(removeExp, removeSp, true);
     }
 
     public void removeExpAndSp(long removeExp, long removeSp, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getStat().removeExpAndSp(removeExp, removeSp, sendMessage);
     }
 
     @Override
     public void reduceCurrentHp(double value, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skill != null) {
             getStatus().reduceHp(value, attacker, awake, isDOT, skill.isToggle(), skill.getDmgDirectlyToHP());
         } else {
@@ -9985,14 +9985,14 @@ public class Player extends Playable {
     }
 
     public void broadcastSnoop(ChatType type, String name, String text, CreatureSay cs) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!snoopListener.isEmpty()) {
             snoop(new Snoop(getObjectId(), getName(), type, name, text), port -> port.legacy(cs));
         }
     }
 
     public void broadcastSnoop(ChatMessage message) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!snoopListener.isEmpty()) {
             snoop(new Snoop(getObjectId(), getName(), message), port -> port.emit(message));
         }
@@ -10010,37 +10010,37 @@ public class Player extends Playable {
     }
 
     public void addSnooper(Player pci) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         snoopListener.add(pci);
     }
 
     public void removeSnooper(Player pci) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         snoopListener.remove(pci);
     }
 
     public void addSnooped(Player pci) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         snoopedPlayer.add(pci);
     }
 
     public void removeSnooped(Player pci) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         snoopedPlayer.remove(pci);
     }
 
     public void addHtmlAction(HtmlActionScope scope, String action) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         htmlActionCaches[scope.ordinal()].add(action);
     }
 
     public void clearHtmlActions(HtmlActionScope scope) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         htmlActionCaches[scope.ordinal()].clear();
     }
 
     public void setHtmlActionOriginObjectId(HtmlActionScope scope, int npcObjId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (npcObjId < 0) {
             throw new IllegalArgumentException();
         }
@@ -10065,7 +10065,7 @@ public class Player extends Playable {
 
     /** @return -1 if the action was not sent in an html packet, 0 if not bound to an NPC (no range check), else the NPC object id */
     public int validateHtmlAction(String action) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < htmlActionCaches.length; ++i) {
             if (validateHtmlAction(htmlActionCaches[i], action)) {
                 lastHtmlActionOriginId = htmlActionOriginObjectIds[i];
@@ -10077,7 +10077,7 @@ public class Player extends Playable {
     }
 
     public boolean validateItemManipulation(int objectId, ItemProcessType itemProcessType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = inventory.getItemByObjectId(objectId);
         if ((item == null) || (item.getOwnerId() != getObjectId())) {
             log.trace("{}: player tried to {} item he is not owner of.", getObjectId(), itemProcessType);
@@ -10100,27 +10100,27 @@ public class Player extends Playable {
     }
 
     public boolean isInBoat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (vehicle != null) && vehicle.isBoat();
     }
 
     public Boat getBoat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Boat) vehicle;
     }
 
     public boolean isInAirShip() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (vehicle != null) && vehicle.isAirShip();
     }
 
     public AirShip getAirShip() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (AirShip) vehicle;
     }
 
     public void setVehicle(Vehicle v) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((v == null) && (vehicle != null)) {
             vehicle.removePassenger(this);
         }
@@ -10129,7 +10129,7 @@ public class Player extends Playable {
     }
 
     public boolean isInVehicle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return vehicle != null;
     }
 
@@ -10138,7 +10138,7 @@ public class Player extends Playable {
      * whole so the logout save reads the state it left with; {@link #deleteMe()} drops it.
      */
     public void leaveWorld() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         leftWorldAt = ClockBridge.gameMillis();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOGOUT, this)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLogout(this), this);
@@ -10392,7 +10392,7 @@ public class Player extends Playable {
 
     /** @return whether the player has left the world for its logout and still holds its memory */
     public boolean hasLeftWorld() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return leftWorldAt != 0;
     }
 
@@ -10402,7 +10402,7 @@ public class Player extends Playable {
      */
     @Override
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (leftWorldAt == 0) {
             leaveWorld();
         }
@@ -10441,7 +10441,7 @@ public class Player extends Playable {
     }
 
     public void startFishing(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopMove(null);
         setImmobilized(true);
         fishing = true;
@@ -10473,7 +10473,7 @@ public class Player extends Playable {
     }
 
     public void stopLookingForFishTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (taskForFish == null) {
             return;
         }
@@ -10483,7 +10483,7 @@ public class Player extends Playable {
     }
 
     public void startLookingForFishTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isDead() && (taskForFish == null)) {
             int checkDelay = 0;
             boolean isNoob = false;
@@ -10771,13 +10771,13 @@ public class Player extends Playable {
     }
 
     public void startFishCombat(boolean isNoob, boolean isUpperGrade) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Every night lure fights like a night catch, the fish turns deceptive and reverses reeling and pumping.
         fishCombat = new Fishing(this, fish, isNoob, isUpperGrade || lure.isNightLure(), lure.getId());
     }
 
     public void endFishing(boolean win) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         fishing = false;
         fishX = 0;
         fishY = 0;
@@ -10797,7 +10797,7 @@ public class Player extends Playable {
     }
 
     public int getInventoryLimit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int ivlim;
         if (isGM()) {
             ivlim = PlayerConfig.INVENTORY_MAXIMUM_GM;
@@ -10811,13 +10811,13 @@ public class Player extends Playable {
     }
 
     public int getWareHouseLimit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getRace() == Race.DWARF ? PlayerConfig.WAREHOUSE_SLOTS_DWARF : PlayerConfig.WAREHOUSE_SLOTS_NO_DWARF)
                 + (int) calcStat(Stat.WH_LIM, 0, null, null);
     }
 
     public int getPrivateSellStoreLimit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getRace() == Race.DWARF
                         ? PlayerConfig.MAX_PVTSTORESELL_SLOTS_DWARF
                         : PlayerConfig.MAX_PVTSTORESELL_SLOTS_OTHER)
@@ -10825,7 +10825,7 @@ public class Player extends Playable {
     }
 
     public int getPrivateBuyStoreLimit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getRace() == Race.DWARF
                         ? PlayerConfig.MAX_PVTSTOREBUY_SLOTS_DWARF
                         : PlayerConfig.MAX_PVTSTOREBUY_SLOTS_OTHER)
@@ -10833,17 +10833,17 @@ public class Player extends Playable {
     }
 
     public int getDwarfRecipeLimit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.DWARF_RECIPE_LIMIT + (int) calcStat(Stat.REC_D_LIM, 0, null, null);
     }
 
     public int getCommonRecipeLimit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.COMMON_RECIPE_LIMIT + (int) calcStat(Stat.REC_C_LIM, 0, null, null);
     }
 
     public void setCurrentSkill(Skill currentSkill, boolean ctrlPressed, boolean shiftPressed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (currentSkill == null) {
             this.currentSkill = null;
             return;
@@ -10853,7 +10853,7 @@ public class Player extends Playable {
     }
 
     public void setCurrentPetSkill(Skill currentSkill, boolean ctrlPressed, boolean shiftPressed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (currentSkill == null) {
             currentPetSkill = null;
             return;
@@ -10863,7 +10863,7 @@ public class Player extends Playable {
     }
 
     public void setQueuedSkill(Skill queuedSkill, boolean ctrlPressed, boolean shiftPressed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (queuedSkill == null) {
             this.queuedSkill = null;
             return;
@@ -10873,7 +10873,7 @@ public class Player extends Playable {
     }
 
     public boolean isJailed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PunishmentManager.getInstance()
                         .hasPunishment(getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.JAIL) //
                 || PunishmentManager.getInstance()
@@ -10890,7 +10890,7 @@ public class Player extends Playable {
     }
 
     public boolean isChatBanned() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PunishmentManager.getInstance()
                         .hasPunishment(getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN) //
                 || PunishmentManager.getInstance()
@@ -10907,7 +10907,7 @@ public class Player extends Playable {
     }
 
     public void startFameTask(long delay, int fameFixRate) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!PlayerConfig.FAME_SYSTEM_ENABLED) {
             return;
         }
@@ -10923,7 +10923,7 @@ public class Player extends Playable {
     }
 
     public void stopFameTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (fameTask == null) {
             return;
         }
@@ -10933,7 +10933,7 @@ public class Player extends Playable {
     }
 
     public void startVitalityTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PlayerConfig.ENABLE_VITALITY && (vitalityTask == null)) {
             vitalityTask = WorldPartition.loop()
                     .scheduleAtFixedRate(new VitalityTask(this), 1000, 60000, TimeUnit.MILLISECONDS);
@@ -10941,7 +10941,7 @@ public class Player extends Playable {
     }
 
     public void stopVitalityTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (vitalityTask != null) {
             vitalityTask.cancel(false);
             vitalityTask = null;
@@ -10949,12 +10949,12 @@ public class Player extends Playable {
     }
 
     public boolean isCursedWeaponEquipped() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cursedWeaponEquippedId != 0;
     }
 
     public void increaseSouls(int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         chargedSouls += count;
         final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_SOUL_COUNT_HAS_INCREASED_BY_S1_IT_IS_NOW_AT_S2);
         sm.addInt(count);
@@ -10965,7 +10965,7 @@ public class Player extends Playable {
     }
 
     public boolean decreaseSouls(int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         chargedSouls -= count;
         if (chargedSouls < 0) {
             chargedSouls = 0;
@@ -10982,7 +10982,7 @@ public class Player extends Playable {
     }
 
     public void clearSouls() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         chargedSouls = 0;
         stopSoulTask();
         sendPacket(new EtcStatusUpdate(this));
@@ -10998,7 +10998,7 @@ public class Player extends Playable {
     }
 
     public void stopSoulTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (soulTask == null) {
             return;
         }
@@ -11008,7 +11008,7 @@ public class Player extends Playable {
     }
 
     public void calculateDeathPenaltyBuffLevel(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (killer == null) {
             log.warn("{} called calculateDeathPenaltyBuffLevel with killer null!", this);
             return;
@@ -11039,7 +11039,7 @@ public class Player extends Playable {
     }
 
     public void increaseDeathPenaltyBuffLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (deathPenaltyBuffLevel >= 15) {
             return;
         }
@@ -11060,7 +11060,7 @@ public class Player extends Playable {
     }
 
     public void reduceDeathPenaltyBuffLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (deathPenaltyBuffLevel <= 0) {
             return;
         }
@@ -11085,7 +11085,7 @@ public class Player extends Playable {
     }
 
     public void restoreDeathPenaltyBuffLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (deathPenaltyBuffLevel > 0) {
             addSkill(SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel()), false);
         }
@@ -11093,7 +11093,7 @@ public class Player extends Playable {
 
     @Override
     public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (miss) {
             if (target.isPlayer()) {
                 final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_EVADED_C2_S_ATTACK);
@@ -11151,27 +11151,27 @@ public class Player extends Playable {
     }
 
     public int getVitalityPoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((PlayerStat) uncheckedStat()).getVitalityPoints();
     }
 
     public int getVitalityLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((PlayerStat) uncheckedStat()).getVitalityLevel();
     }
 
     public void setVitalityPoints(int points, boolean quiet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getStat().setVitalityPoints(points, quiet);
     }
 
     public void updateVitalityPoints(float points, boolean useRates, boolean quiet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getStat().updateVitalityPoints(points, useRates, quiet);
     }
 
     public void checkItemRestriction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < Inventory.PAPERDOLL_TOTALSLOTS; i++) {
             final Item equippedItem = inventory.getPaperdollItem(i);
             if ((equippedItem != null) && !equippedItem.getTemplate().checkCondition(this, this, false)) {
@@ -11203,7 +11203,7 @@ public class Player extends Playable {
     }
 
     public void addTransformSkill(Skill sk) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         transformSkills.put(sk.getId(), sk);
         if (sk.isPassive()) {
             addSkill(sk, false);
@@ -11211,17 +11211,17 @@ public class Player extends Playable {
     }
 
     public Skill getTransformSkill(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return transformSkills.get(id);
     }
 
     public boolean hasTransformSkill(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return transformSkills.containsKey(id);
     }
 
     public void removeAllTransformSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         transformSkills.clear();
     }
 
@@ -11258,7 +11258,7 @@ public class Player extends Playable {
     }
 
     public void stopFeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (mountFeedTask == null) {
             return;
         }
@@ -11276,7 +11276,7 @@ public class Player extends Playable {
     }
 
     public int getFeedConsume() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isAttackingNow()) {
             return getPetLevelData(mountNpcId).getPetFeedBattle();
         }
@@ -11285,7 +11285,7 @@ public class Player extends Playable {
     }
 
     public void setCurrentFeed(int num) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean lastHungryState = isHungry();
         currentFeed = num > getMaxFeed() ? getMaxFeed() : num;
         sendPacket(new SetupGauge(
@@ -11301,7 +11301,7 @@ public class Player extends Playable {
     }
 
     public boolean isHungry() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return canFeed
                 && (getCurrentFeed()
                         < ((PetDataTable.getInstance()
@@ -11312,12 +11312,12 @@ public class Player extends Playable {
     }
 
     public void enteredNoLanding(int delay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         dismountTask = WorldPartition.loop().schedule(new DismountTask(this), delay * 1000, TimeUnit.MILLISECONDS);
     }
 
     public void exitedNoLanding() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (dismountTask == null) {
             return;
         }
@@ -11327,7 +11327,7 @@ public class Player extends Playable {
     }
 
     public void storePetFood(int petId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((controlItemId == 0) || (petId == 0)) {
             return;
         }
@@ -11340,17 +11340,17 @@ public class Player extends Playable {
     }
 
     public boolean isFlyingMounted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isTransformed() && transformation.isFlying();
     }
 
     public int getCharges() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return charges;
     }
 
     public void increaseCharges(int count, int max) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (charges >= max) {
             sendPacket(SystemMessageId.YOUR_FORCE_HAS_REACHED_MAXIMUM_CAPACITY);
             return;
@@ -11372,7 +11372,7 @@ public class Player extends Playable {
     }
 
     public boolean decreaseCharges(int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (charges < count) {
             return false;
         }
@@ -11389,7 +11389,7 @@ public class Player extends Playable {
     }
 
     public void clearCharges() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         charges = 0;
         sendPacket(new EtcStatusUpdate(this));
     }
@@ -11403,7 +11403,7 @@ public class Player extends Playable {
     }
 
     public void stopChargeTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (chargeTask == null) {
             return;
         }
@@ -11413,7 +11413,7 @@ public class Player extends Playable {
     }
 
     public void teleportBookmarkModify(int id, int icon, String tag, String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (StringUtils.isBlank(name)) {
             return;
         }
@@ -11429,7 +11429,7 @@ public class Player extends Playable {
     }
 
     public void teleportBookmarkDelete(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (tpbookmarks.remove(id) == null) {
             return;
         }
@@ -11438,7 +11438,7 @@ public class Player extends Playable {
     }
 
     public void teleportBookmarkGo(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!teleportBookmarkCondition(0)) {
             return;
         }
@@ -11462,7 +11462,7 @@ public class Player extends Playable {
     }
 
     public boolean teleportBookmarkCondition(int type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInCombat()) {
             sendPacket(SystemMessageId.YOU_CANNOT_USE_MY_TELEPORTS_DURING_A_BATTLE);
             return false;
@@ -11517,7 +11517,7 @@ public class Player extends Playable {
     }
 
     public void teleportBookmarkAdd(int x, int y, int z, int icon, String tag, String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (StringUtils.isBlank(name) || !teleportBookmarkCondition(1)) {
             return;
         }
@@ -11562,7 +11562,7 @@ public class Player extends Playable {
     }
 
     public List<CharacterTeleportBookmark> bookmarkRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterTeleportBookmark> rows = new ArrayList<>(tpbookmarks.size());
         for (TeleportBookmark bookmark : tpbookmarks.values()) {
             rows.add(CharacterTeleportBookmark.builder()
@@ -11595,7 +11595,7 @@ public class Player extends Playable {
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInBoat()) {
             setXYZ(getBoat().getLocation());
             player.sendPacket(new CharInfo(this, isInvisible() && player.isGM()));
@@ -11649,7 +11649,7 @@ public class Player extends Playable {
     }
 
     public void playMovie(MovieHolder holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (movieHolder != null) {
             return;
         }
@@ -11665,12 +11665,12 @@ public class Player extends Playable {
     }
 
     public void stopMovie() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setMovieHolder(null);
     }
 
     public boolean isAllowedToEnchantSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (changingClass) {
             return false;
         }
@@ -11695,7 +11695,7 @@ public class Player extends Playable {
     }
 
     public int checkBirthDay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Calendar now = ClockBridge.calendar();
 
         // "Characters with a February 29 creation date will receive a gift on February 28."
@@ -11726,27 +11726,27 @@ public class Player extends Playable {
     private final IntLinkedOpenHashSet friendList = new IntLinkedOpenHashSet();
 
     public Set<Integer> getFriendList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return IntSets.unmodifiable(new IntLinkedOpenHashSet(friendList));
     }
 
     public boolean isFriend(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return friendList.contains(objectId);
     }
 
     public int getFriendCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return friendList.size();
     }
 
     public void addFriend(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         friendList.add(objectId);
     }
 
     public void removeFriend(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         friendList.remove(objectId);
     }
 
@@ -11772,7 +11772,7 @@ public class Player extends Playable {
     }
 
     public boolean isSilenceMode(int playerObjId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PlayerConfig.SILENCE_MODE_EXCLUDE && silenceMode && (silenceModeExcluded != null)) {
             return !silenceModeExcluded.contains(playerObjId);
         }
@@ -11781,7 +11781,7 @@ public class Player extends Playable {
     }
 
     public void setSilenceMode(boolean mode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         silenceMode = mode;
         if (silenceModeExcluded != null) {
             silenceModeExcluded.clear();
@@ -11791,7 +11791,7 @@ public class Player extends Playable {
     }
 
     public void addSilenceModeExcluded(int playerObjId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (silenceModeExcluded == null) {
             silenceModeExcluded = new ArrayList<>(1);
         }
@@ -11801,7 +11801,7 @@ public class Player extends Playable {
 
     /** @return the recipe shop in its order, empty when the config keeps no shop over a logout */
     public List<CharacterRecipeShopItem> recipeShopRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!PlayerConfig.STORE_RECIPE_SHOPLIST) {
             return List.of();
         }
@@ -11825,7 +11825,7 @@ public class Player extends Playable {
     }
 
     public float getCollisionRadius() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isMounted() && (mountNpcId > 0)) {
             return NpcData.getInstance().getTemplate(getMountNpcId()).getFCollisionRadius();
         }
@@ -11840,7 +11840,7 @@ public class Player extends Playable {
     }
 
     public float getCollisionHeight() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isMounted() && (mountNpcId > 0)) {
             return NpcData.getInstance().getTemplate(getMountNpcId()).getFCollisionHeight();
         }
@@ -11856,7 +11856,7 @@ public class Player extends Playable {
 
     /** @return {@code true} while falling, but {@code false} on the first tick of a fall, for correct coordinate sync */
     public boolean isFalling(int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isDead() || isFlying() || isFlyingMounted() || isInsideZone(ZoneId.WATER)) {
             return false;
         }
@@ -11910,34 +11910,34 @@ public class Player extends Playable {
     }
 
     public void setFalling() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         fallingTimestamp = ClockBridge.gameMillis() + FALLING_VALIDATION_DELAY;
     }
 
     public void updateLastItemAuctionRequest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         lastItemAuctionInfoRequest = ClockBridge.gameMillis();
     }
 
     /** @return {@code true} when the last item auction request was less than 2 seconds ago */
     public boolean isItemAuctionPolling() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (ClockBridge.gameMillis() - lastItemAuctionInfoRequest) < 2000;
     }
 
     @Override
     public boolean isMovementDisabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.isMovementDisabled() || (movieHolder != null);
     }
 
     public String getHtmlPrefix() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return MultilingualSupportConfig.MULTILANG_ENABLE ? htmlPrefix : "";
     }
 
     public boolean setLang(String lang) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         boolean result = false;
         if (MultilingualSupportConfig.MULTILANG_ENABLE) {
             if (MultilingualSupportConfig.MULTILANG_ALLOWED.contains(lang)) {
@@ -11957,12 +11957,12 @@ public class Player extends Playable {
     }
 
     public void setPcCafePoints(int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pcCafePoints = count < PremiumSystemConfig.PC_CAFE_MAX_POINTS ? count : PremiumSystemConfig.PC_CAFE_MAX_POINTS;
     }
 
     public void removeFromBossZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             for (BossZone zone : GrandBossManager.getInstance().getZones()) {
                 zone.removePlayer(this);
@@ -11974,7 +11974,7 @@ public class Player extends Playable {
 
     /** Lowers a skill to the next possible level once player level falls below its learn level - 9. */
     public void checkPlayerSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Entry<Integer, Skill> e : getSkills().entrySet()) {
             final SkillLearn learn = SkillTreeData.getInstance()
                     .getClassSkill(e.getKey(), e.getValue().getLevel() % 100, getPlayerClass());
@@ -12009,7 +12009,7 @@ public class Player extends Playable {
     }
 
     public boolean canMakeSocialAction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (privateStoreType == PrivateStoreType.NONE)
                 && (getActiveRequester() == null)
                 && !isAlikeDead()
@@ -12020,29 +12020,29 @@ public class Player extends Playable {
     }
 
     public void setMultiSocialAction(int id, int targetId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         multiSociaAction = id;
         multiSocialTarget = targetId;
     }
 
     public Collection<TeleportBookmark> getTeleportBookmarks() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(tpbookmarks.values()));
     }
 
     public void setBookmarkSlot(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         bookmarkSlot = slot;
         sendPacket(new ExGetBookMarkInfoPacket(this));
     }
 
     public int getQuestInventoryLimit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.INVENTORY_MAXIMUM_QUEST_ITEMS;
     }
 
     public boolean canAttackCreature(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (creature == null) {
             return false;
         }
@@ -12099,22 +12099,22 @@ public class Player extends Playable {
     }
 
     public boolean isInventoryUnder90(boolean includeQuestInv) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (includeQuestInv ? inventory.getSize() : inventory.getNonQuestSize()) <= (getInventoryLimit() * 0.9);
     }
 
     public boolean isInventoryUnder80(boolean includeQuestInv) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (includeQuestInv ? inventory.getSize() : inventory.getNonQuestSize()) <= (getInventoryLimit() * 0.8);
     }
 
     public boolean havePetInvItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return petItems;
     }
 
     public void setPetInvItems(boolean haveit) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         petItems = haveit;
     }
 
@@ -12128,7 +12128,7 @@ public class Player extends Playable {
 
     /** Stops the hourglass countdown and keeps the bonus time it had left. */
     public void pauseNevitHourglassTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nevitHourglassTask == null) {
             return;
         }
@@ -12146,7 +12146,7 @@ public class Player extends Playable {
     }
 
     public CharacterRecommendation recommendationRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return CharacterRecommendation.builder()
                 .characterId(characterId)
                 .received(recomHave)
@@ -12156,12 +12156,12 @@ public class Player extends Playable {
     }
 
     public void setRecoBonusTimeLeftMs(long recoBonusTimeLeftMs) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.recoBonusTimeLeftMs = recoBonusTimeLeftMs;
     }
 
     public void checkRecoBonusTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         startNevitHourglassTask();
 
         recoGiveTask = WorldPartition.loop()
@@ -12169,7 +12169,7 @@ public class Player extends Playable {
     }
 
     public void startNevitHourglassTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nevitHourglassTask == null) {
             final long taskTime = recoBonusTimeLeftMs;
             if (taskTime > 0) {
@@ -12182,7 +12182,7 @@ public class Player extends Playable {
     }
 
     public void stopNevitHourglassTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nevitHourglassTask != null) {
             nevitHourglassTask.cancel(false);
             nevitHourglassTask = null;
@@ -12190,7 +12190,7 @@ public class Player extends Playable {
     }
 
     public void stopRecoGiveTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (recoGiveTask != null) {
             recoGiveTask.cancel(false);
             recoGiveTask = null;
@@ -12198,7 +12198,7 @@ public class Player extends Playable {
     }
 
     public int getNevitHourglassTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nevitHourglassTask != null) {
             return (int) Math.max(0, nevitHourglassTask.getDelay(TimeUnit.SECONDS));
         }
@@ -12207,12 +12207,12 @@ public class Player extends Playable {
     }
 
     public boolean isNevitHourglassActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getNevitHourglassTime() > 0) || getStat().hasPausedNevitHourglass();
     }
 
     public int getNevitHourglassStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getStat().hasPausedNevitHourglass()) {
             return NEVIT_HOURGLASS_PAUSED;
         } else if (getNevitHourglassTime() > 0) {
@@ -12223,7 +12223,7 @@ public class Player extends Playable {
     }
 
     public int getNevitHourglassBonus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (online && (recomHave != 0) && isNevitHourglassActive()) {
             final int lvl = getLevel() / 10;
             final int exp = (Math.min(100, recomHave) - 1) / 10;
@@ -12234,7 +12234,7 @@ public class Player extends Playable {
     }
 
     public double getNevitHourglassMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         double multiplier = 1.0;
         if (online && (recomHave != 0) && isNevitHourglassActive()) {
             final double bonus = getNevitHourglassBonus();
@@ -12247,37 +12247,37 @@ public class Player extends Playable {
     }
 
     public boolean hasPremiumStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && premiumStatus;
     }
 
     public void updateNotMoveUntil() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         notMoveUntil = ClockBridge.gameMillis() + PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME;
     }
 
     @Override
     public boolean isPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Player asPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 
     @Override
     public boolean isChargedShot(ShotType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item weapon = getActiveWeaponInstance();
         return (weapon != null) && weapon.isChargedShot(type);
     }
 
     @Override
     public void setChargedShot(ShotType type, boolean charged) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item weapon = getActiveWeaponInstance();
         if (weapon != null) {
             weapon.setChargedShot(type, charged);
@@ -12285,7 +12285,7 @@ public class Player extends Playable {
     }
 
     public Skill getCustomSkill(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (customSkills != null) ? customSkills.get(skillId) : null;
     }
 
@@ -12310,78 +12310,78 @@ public class Player extends Playable {
     /** Whether the death dialog offers the 'To Village' button. */
     @Override
     public boolean canRevive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return canRevive;
     }
 
     public boolean isRegisteredOnEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registeredOnEvent || onEvent;
     }
 
     public int getBlockCheckerArena() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockCheckerArena;
     }
 
     public int getUCKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ucKills;
     }
 
     public void addKillCountUC() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ucKills++;
     }
 
     public int getUCDeaths() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ucDeaths;
     }
 
     public void addDeathCountUC() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ucDeaths++;
     }
 
     public void cleanUCStats() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ucDeaths = 0;
         ucKills = 0;
     }
 
     public void setUCState(int state) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setRegisteredOnEvent(state != UC_STATE_NONE);
         ucState = state;
     }
 
     public int getUCState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ucState;
     }
 
     public void setOriginalCpHpMp(double cp, double hp, double mp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         originalCp = cp;
         originalHp = hp;
         originalMp = mp;
     }
 
     public boolean hasVariables() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getScript(PlayerVariables.class) != null;
     }
 
     public PlayerVariables getVariables() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PlayerVariables vars = getScript(PlayerVariables.class);
         return vars != null ? vars : addScript(new PlayerVariables(characterId, Map.of()));
     }
 
     /** Attached by the load from {@link LoadedGameAccounts}; a created character never loaded has none. */
     public AccountVariables getAccountVariables() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AccountVariables vars = getScript(AccountVariables.class);
         if (vars == null) {
             throw new IllegalStateException("Account variables of " + this + " are attached by its load");
@@ -12391,18 +12391,18 @@ public class Player extends Playable {
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getPlayerClass().getId();
     }
 
     public boolean isPartyBanned() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PunishmentManager.getInstance()
                 .hasPunishment(getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN);
     }
 
     public boolean addAction(PlayerAction act) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hasAction(act)) {
             actionMask |= act.getMask();
             return true;
@@ -12412,7 +12412,7 @@ public class Player extends Playable {
     }
 
     public boolean removeAction(PlayerAction act) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hasAction(act)) {
             actionMask &= ~act.getMask();
             return true;
@@ -12422,41 +12422,41 @@ public class Player extends Playable {
     }
 
     public boolean hasAction(PlayerAction act) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (actionMask & act.getMask()) == act.getMask();
     }
 
     private final Nevit nevitSystem = new Nevit(this);
 
     public Nevit getNevitSystem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nevitSystem;
     }
 
     public void setCharmOfCourage(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         hasCharmOfCourage = value;
     }
 
     public boolean hasCharmOfCourage() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hasCharmOfCourage;
     }
 
     public void setGood() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         good = true;
         evil = false;
     }
 
     public void setEvil() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         good = false;
         evil = true;
     }
 
     public boolean isAtWarWith(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (target == null) {
             return false;
         }
@@ -12469,14 +12469,14 @@ public class Player extends Playable {
     }
 
     public boolean isInPartyWith(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isInParty()
                 && target.isInParty()
                 && (getParty().getLeaderObjectId() == target.getParty().getLeaderObjectId());
     }
 
     public boolean isInCommandChannelWith(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isInParty()
                 && target.isInParty()
                 && getParty().isInCommandChannel()
@@ -12486,22 +12486,22 @@ public class Player extends Playable {
     }
 
     public boolean isInClanWith(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getClanId() != 0) && (target.getClanId() != 0) && (getClanId() == target.getClanId());
     }
 
     public boolean isInAllyWith(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getAllyId() != 0) && (target.getAllyId() != 0) && (getAllyId() == target.getAllyId());
     }
 
     public boolean isInDuelWith(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isInDuel() && target.isInDuel() && (getDuelId() == target.getDuelId());
     }
 
     public boolean isOnSameSiegeSideWith(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getSiegeState() > 0)
                 && isInsideZone(ZoneId.SIEGE)
                 && (getSiegeState() == target.getSiegeState())
@@ -12509,12 +12509,12 @@ public class Player extends Playable {
     }
 
     public long getGamePoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getAccountVariables().getInt(GAME_POINTS_VAR, 0);
     }
 
     public void setGamePoints(long points) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AccountVariables vars = getAccountVariables();
         vars.set(GAME_POINTS_VAR, Math.max(points, 0));
     }
@@ -12528,18 +12528,18 @@ public class Player extends Playable {
     }
 
     public void disableExpGain() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         addListener(new FunctionEventListener(
                 this, EventType.ON_PLAYABLE_EXP_CHANGED, (OnPlayableExpChanged _) -> onExperienceReceived(), this));
     }
 
     public void enableExpGain() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeListenerIf(EventType.ON_PLAYABLE_EXP_CHANGED, listener -> listener.getOwner() == this);
     }
 
     public void sendInventoryUpdate(InventoryUpdate iu) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (inventoryUpdateTask != null) {
             inventoryUpdateTask.cancel(false);
         }
@@ -12557,7 +12557,7 @@ public class Player extends Playable {
 
     /** Sends the pending inventory update now instead of waiting for the scheduled task. */
     public void flushInventoryUpdate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (inventoryUpdateTask != null) {
             inventoryUpdateTask.cancel(false);
             inventoryUpdateTask = null;
@@ -12567,7 +12567,7 @@ public class Player extends Playable {
     }
 
     public void sendItemList(boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (itemListTask != null) {
             itemListTask.cancel(false);
         }
@@ -12582,7 +12582,7 @@ public class Player extends Playable {
     }
 
     public void stopAllTasks() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((mountFeedTask != null) && !mountFeedTask.isDone() && !mountFeedTask.isCancelled()) {
             mountFeedTask.cancel(false);
             mountFeedTask = null;
@@ -12664,27 +12664,27 @@ public class Player extends Playable {
     }
 
     public void addQuestTimer(QuestTimer questTimer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         questTimers.add(questTimer);
     }
 
     public void removeQuestTimer(QuestTimer questTimer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         questTimers.remove(questTimer);
     }
 
     public void addTimerHolder(TimerHolder<?> timer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         timerHolders.add(timer);
     }
 
     public void removeTimerHolder(TimerHolder<?> timer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         timerHolders.remove(timer);
     }
 
     public double getServitorShareBonus(Stat stat) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (servitorShare == null) {
             return 1.0d;
         }
@@ -12698,12 +12698,12 @@ public class Player extends Playable {
     }
 
     public void setAutoPlaying(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         autoPlaying = value;
     }
 
     public boolean isAutoPlaying() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return autoPlaying;
     }
 }

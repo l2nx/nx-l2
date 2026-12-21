@@ -138,7 +138,7 @@ public class Hero {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (OlympiadConfig.OLYMPIAD_ENABLED) {
             init();
         }
@@ -227,7 +227,7 @@ public class Hero {
     }
 
     public void loadMessage(int charId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             heroRepository.findMessage(charId).ifPresent(message -> heroMessages.put(charId, message));
         } catch (DataAccessException e) {
@@ -236,7 +236,7 @@ public class Hero {
     }
 
     public void loadDiary(int charId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<StatSet> diary = new ArrayList<>();
         int diaryentries = 0;
         try {
@@ -278,7 +278,7 @@ public class Hero {
     }
 
     public void loadFights(int charId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<StatSet> fights = new ArrayList<>();
         final StatSet heroCountData = new StatSet();
         final Calendar data = ClockBridge.calendar();
@@ -376,12 +376,12 @@ public class Hero {
     }
 
     public Map<Integer, StatSet> getHeroes() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableMap(new LinkedHashMap<>(heroes));
     }
 
     public int getHeroByClass(int classid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Entry<Integer, StatSet> e : heroes.entrySet()) {
             if (e.getValue().getInt(Olympiad.CLASS_ID) == classid) {
                 return e.getKey();
@@ -392,7 +392,7 @@ public class Hero {
     }
 
     public void resetData() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         heroDiary.clear();
         fightHistory.clear();
         heroCounts.clear();
@@ -400,7 +400,7 @@ public class Hero {
     }
 
     public void showHeroDiary(Player player, int heroclass, int charid, int page) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int perpage = 10;
         final List<StatSet> mainList = heroDiary.get(charid);
         if (mainList != null) {
@@ -477,7 +477,7 @@ public class Hero {
     }
 
     public void showHeroFights(Player player, int heroclass, int charid, int page) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int perpage = 20;
         int win = 0;
         int loss = 0;
@@ -567,7 +567,7 @@ public class Hero {
     }
 
     public void computeNewHeroes(List<StatSet> newHeroes) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         updateHeroes(true);
 
         try (ScratchBuffers.Snapshot<Integer> formerHeroes = ScratchBuffers.snapshot(heroes.keySet())) {
@@ -614,7 +614,7 @@ public class Hero {
     }
 
     public void updateHeroes(boolean setDefault) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             if (setDefault) {
                 heroRepository.resetPlayed();
@@ -641,12 +641,12 @@ public class Hero {
     }
 
     public void setHeroGained(int charId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setDiaryData(charId, ACTION_HERO_GAINED, 0);
     }
 
     public void setRBkilled(int charId, int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setDiaryData(charId, ACTION_RAID_KILLED, npcId);
 
         final NpcTemplate template = NpcData.getInstance().getTemplate(npcId);
@@ -665,7 +665,7 @@ public class Hero {
     }
 
     public void setCastleTaken(int charId, int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setDiaryData(charId, ACTION_CASTLE_TAKEN, castleId);
 
         final Castle castle = CastleManager.getInstance().getCastleById(castleId);
@@ -684,7 +684,7 @@ public class Hero {
     }
 
     public void setDiaryData(int charId, int action, int param) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             diaryRepository.insert(charId, ClockBridge.wallClock().instant(), action, param);
         } catch (DataAccessException e) {
@@ -693,7 +693,7 @@ public class Hero {
     }
 
     public void setHeroMessage(Player player, String message) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (StringUtils.isBlank(message)) {
             clearHeroMessage(player.getObjectId());
         } else {
@@ -711,7 +711,7 @@ public class Hero {
     }
 
     public void saveHeroMessage(int charId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!heroMessages.containsKey(charId)) {
             return;
         }
@@ -777,22 +777,22 @@ public class Hero {
     }
 
     public void shutdown() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         heroMessages.keySet().forEach(this::saveHeroMessage);
     }
 
     public boolean isHero(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return heroes.containsKey(objectId) && heroes.get(objectId).getBoolean(CLAIMED);
     }
 
     public boolean isUnclaimedHero(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return heroes.containsKey(objectId) && !heroes.get(objectId).getBoolean(CLAIMED);
     }
 
     public void claimHero(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         StatSet hero = heroes.get(player.getObjectId());
         if (hero == null) {
             hero = new StatSet();
@@ -825,7 +825,7 @@ public class Hero {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static Hero getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Hero current = instance;
         if (current == null) {
             throw new IllegalStateException("Hero is used before the Spring context created it.");

@@ -135,7 +135,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public int getRegisteredTerritoryId(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !twChannelOpen || (player.getLevel() < playerMinLevel)) {
             return 0;
         }
@@ -163,7 +163,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public boolean isAllyField(Player player, int fieldId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || (player.getSiegeSide() == 0)) {
             return false;
         } else if ((player.getSiegeSide() - 80) == fieldId) {
@@ -178,7 +178,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public boolean checkIsRegistered(int castleId, Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan == null) {
             return false;
         }
@@ -201,7 +201,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public boolean checkIsRegistered(int castleId, int objId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (castleId == -1) {
             for (int cId : registeredMercenaries.keySet()) {
                 if (registeredMercenaries.get(cId).contains(objId)) {
@@ -216,12 +216,12 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public Territory getTerritory(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return territoryList.get(castleId);
     }
 
     public List<Territory> getAllTerritories() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Territory> ret = new ArrayList<>();
         for (Territory t : territoryList.values()) {
             if (t.getOwnerClan() != null) {
@@ -236,18 +236,18 @@ public class TerritoryWarManager implements Siegable {
      * @return a read-only copy, {@code null} when no clan ever registered for the castle
      */
     public List<Clan> getRegisteredClans(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Clan> clans = registeredClans.get(castleId);
         return clans == null ? null : List.copyOf(clans);
     }
 
     public void addDisguisedPlayer(int playerObjId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         disguisedPlayers.add(playerObjId);
     }
 
     public boolean isDisguised(int playerObjId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return disguisedPlayers.contains(playerObjId);
     }
 
@@ -255,58 +255,58 @@ public class TerritoryWarManager implements Siegable {
      * @return a read-only copy, {@code null} when no mercenary ever registered for the castle
      */
     public List<Integer> getRegisteredMercenaries(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Integer> mercenaries = registeredMercenaries.get(castleId);
         return mercenaries == null ? null : List.copyOf(mercenaries);
     }
 
     public long getTWStartTimeInMillis() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return twStart.getTimeInMillis();
     }
 
     public Calendar getTWStart() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Calendar) twStart.clone();
     }
 
     public Collection<TerritoryWard> getAllTerritoryWards() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(allTerritoryWards);
     }
 
     public boolean isRegistrationOver() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registrationOver;
     }
 
     public int getMinTwBadgeForNobless() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minTwBadgeForNobless;
     }
 
     public int getMinTwBadgeForStriders() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minTwBadgeForStriders;
     }
 
     public int getMinTwBadgeForBigStrider() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minTwBadgeForBigStrider;
     }
 
     public long getWarLength() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return warLength;
     }
 
     public boolean canPlayerWithWardBeKilledInPeaceZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerWithWardCanBeKilledInPeaceZone;
     }
 
     public void setTWStartTimeInMillis(long time) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         twStart.setTimeInMillis(time);
         if (twInProgress) {
             if (scheduledEndTWTask != null) {
@@ -325,12 +325,12 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public boolean isTWChannelOpen() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return twChannelOpen;
     }
 
     public void registerClan(int castleId, Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((clan == null)
                 || ((registeredClans.get(castleId) != null)
                         && registeredClans.get(castleId).contains(clan))) {
@@ -343,7 +343,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void registerMerc(int castleId, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null)
                 || (player.getLevel() < playerMinLevel)
                 || ((registeredMercenaries.get(castleId) != null)
@@ -357,7 +357,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void removeClan(int castleId, Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((clan != null)
                 && (registeredClans.get(castleId) != null)
                 && registeredClans.get(castleId).remove(clan)) {
@@ -366,7 +366,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void removeMerc(int castleId, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player != null)
                 && (registeredMercenaries.get(castleId) != null)
                 && registeredMercenaries.get(castleId).contains(player.getObjectId())) {
@@ -378,12 +378,12 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public boolean isTWInProgress() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return twInProgress;
     }
 
     public void territoryCatapultDestroyed(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (territoryList.get(castleId) != null) {
             territoryList.get(castleId).changeNPCsSpawn(2, false);
         }
@@ -394,7 +394,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public Npc addTerritoryWard(int territoryId, int newOwnerId, int oldOwnerId, boolean broadcastMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Npc ret = null;
         final Territory terNew = territoryList.get(newOwnerId);
         if (terNew != null) {
@@ -475,7 +475,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public SiegeFlag getHQForClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan.getCastleId() > 0) {
             return territoryList.get(clan.getCastleId()).getHQ();
         }
@@ -484,39 +484,39 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public SiegeFlag getHQForTerritory(int territoryId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return territoryList.get(territoryId - 80).getHQ();
     }
 
     public void setHQForClan(Clan clan, SiegeFlag hq) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan.getCastleId() > 0) {
             territoryList.get(clan.getCastleId()).setHQ(hq);
         }
     }
 
     public void addClanFlag(Clan clan, SiegeFlag flag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         clanFlags.put(clan, flag);
     }
 
     public boolean isClanHasFlag(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanFlags.containsKey(clan);
     }
 
     public SiegeFlag getFlagForClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanFlags.get(clan);
     }
 
     public void removeClanFlag(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         clanFlags.remove(clan);
     }
 
     public TerritoryWard getTerritoryWardForOwner(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (TerritoryWard twWard : allTerritoryWards) {
             if (twWard.getTerritoryId() == castleId) {
                 return twWard;
@@ -527,7 +527,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public TerritoryWard getTerritoryWard(int territoryId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (TerritoryWard twWard : allTerritoryWards) {
             if (twWard.getTerritoryId() == territoryId) {
                 return twWard;
@@ -538,7 +538,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public TerritoryWard getTerritoryWard(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (TerritoryWard twWard : allTerritoryWards) {
             if (twWard.getPlayerId() == player.getObjectId()) {
                 return twWard;
@@ -549,7 +549,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void dropCombatFlag(Player player, boolean isKilled, boolean isSpawnBack) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<TerritoryWard> wards = ScratchBuffers.snapshot(allTerritoryWards)) {
             for (TerritoryWard twWard : wards) {
                 if (!allTerritoryWards.contains(twWard) || (twWard.getPlayerId() != player.getObjectId())) {
@@ -585,13 +585,13 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void giveTWQuestPoint(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         participantPoints.putIfAbsent(player.getObjectId(), new Integer[] {player.getSiegeSide(), 0, 0, 0, 0, 0, 0});
         participantPoints.get(player.getObjectId())[2]++;
     }
 
     public void giveTWPoint(Player killer, int victimSide, int type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (victimSide == 0) {
             return;
         }
@@ -623,7 +623,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public int[] calcReward(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (participantPoints.containsKey(player.getObjectId())) {
             final int[] reward = new int[2];
             final Integer[] temp = participantPoints.get(player.getObjectId());
@@ -669,7 +669,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void debugReward(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendMessage("Registred TerrId: " + player.getSiegeSide());
         if (participantPoints.containsKey(player.getObjectId())) {
             final Integer[] temp = participantPoints.get(player.getObjectId());
@@ -694,14 +694,14 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void resetReward(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (participantPoints.containsKey(player.getObjectId())) {
             participantPoints.get(player.getObjectId())[6] = 0;
         }
     }
 
     public Npc spawnNPC(int npcId, Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             final Spawn spawnDat = new Spawn(npcId);
             spawnDat.setAmount(1);
@@ -741,7 +741,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ConfigReader territoryWarConfig = new ConfigReader(TW_CONFIG_FILE);
 
         playerMinLevel = territoryWarConfig.getInt("PlayerMinLevel", 40);
@@ -1014,7 +1014,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void setNextTWDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Calendar cal = ClockBridge.calendar();
         final long nextSiegeDate = GlobalVariablesManager.getInstance().getLong(GLOBAL_VARIABLE, 0);
         if (nextSiegeDate > ClockBridge.wallMillis()) {
@@ -1272,7 +1272,7 @@ public class TerritoryWarManager implements Siegable {
     }
 
     public void announceToParticipants(ServerPacket sm, int exp, int sp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Territory ter : territoryList.values()) {
             if (ter.getOwnerClan() != null) {
                 for (Player member : ter.getOwnerClan().getOnlineMembers(0)) {
@@ -1329,32 +1329,32 @@ public class TerritoryWarManager implements Siegable {
         }
 
         public Location getLocation() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return location;
         }
 
         public int getId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return id;
         }
 
         public int getCastleId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return castleId;
         }
 
         public int getType() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return type;
         }
 
         public Npc getNpc() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return npc;
         }
 
         public void setNPC(Npc npc) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if (this.npc != null) {
                 this.npc.deleteMe();
             }
@@ -1392,52 +1392,52 @@ public class TerritoryWarManager implements Siegable {
         }
 
         public int getTerritoryId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return territoryId;
         }
 
         public int getCastleId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return castleId;
         }
 
         public int getFortId() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return fortId;
         }
 
         public Clan getOwnerClan() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return ownerClan;
         }
 
         public void setOwnerClan(Clan ownerClan) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.ownerClan = ownerClan;
         }
 
         public List<TerritoryNPCSpawn> getSpawnList() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return spawnList;
         }
 
         public TerritoryNPCSpawn[] getOwnedWard() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return ownedWard;
         }
 
         public boolean isInProgress() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return inProgress;
         }
 
         public void setInProgress(boolean inProgress) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.inProgress = inProgress;
         }
 
         public int[] getQuestDone() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return questDone;
         }
 
@@ -1512,17 +1512,17 @@ public class TerritoryWarManager implements Siegable {
         }
 
         public void setHQ(SiegeFlag hq) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.hq = hq;
         }
 
         public SiegeFlag getHQ() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return hq;
         }
 
         public List<Integer> getOwnedWardIds() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             final List<Integer> ret = new ArrayList<>();
             for (TerritoryNPCSpawn wardSpawn : ownedWard) {
                 if (wardSpawn.getId() > 0) {
@@ -1536,108 +1536,108 @@ public class TerritoryWarManager implements Siegable {
 
     @Override
     public void startSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public void endSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public SiegeClan getAttackerClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public SiegeClan getAttackerClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public List<SiegeClan> getAttackerClans() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public List<Player> getAttackersInZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public boolean checkIsAttacker(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public SiegeClan getDefenderClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public SiegeClan getDefenderClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public List<SiegeClan> getDefenderClans() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public boolean checkIsDefender(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public Set<Npc> getFlag(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public Calendar getSiegeDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         throw new UnsupportedOperationException();
     }
 
     @Override
     public boolean giveFame() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public int getFameFrequency() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY;
     }
 
     @Override
     public int getFameAmount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS;
     }
 
     @Override
     public void updateSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static TerritoryWarManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final TerritoryWarManager current = instance;
         if (current == null) {
             throw new IllegalStateException("TerritoryWarManager is used before the Spring context created it.");

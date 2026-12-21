@@ -36,7 +36,7 @@ public class FortZone extends ResidenceZone {
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("fortId")) {
             setResidenceId(Integer.parseInt(value));
         } else {

@@ -40,7 +40,7 @@ public class NpcStat extends CreatureStat {
 
     @Override
     public Npc getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return npc();
     }
 

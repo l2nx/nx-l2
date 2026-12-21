@@ -180,17 +180,17 @@ public class ItemAuctionInstance {
     }
 
     public ItemAuction getCurrentAuction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentAuction;
     }
 
     public ItemAuction getNextAuction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nextAuction;
     }
 
     public void shutdown() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (stateTask != null) {
             stateTask.cancel(false);
         }
@@ -314,7 +314,7 @@ public class ItemAuctionInstance {
     }
 
     public ItemAuction getAuction(int auctionId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return auctions.get(auctionId);
     }
 
@@ -322,7 +322,7 @@ public class ItemAuctionInstance {
      * @return the started and finished auctions the player bid on, in load and creation order
      */
     public List<ItemAuction> getAuctionsByBidder(int bidderObjId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<ItemAuction> stack = new ArrayList<>();
         for (ItemAuction auction : auctions.values()) {
             if ((auction.getAuctionState() != ItemAuctionState.CREATED) && (auction.getBidFor(bidderObjId) != null)) {

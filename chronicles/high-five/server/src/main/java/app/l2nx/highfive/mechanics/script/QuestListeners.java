@@ -25,7 +25,7 @@ public class QuestListeners {
     private boolean registered;
 
     public AbstractEventListener add(AbstractEventListener listener) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         listeners.add(listener);
         if (registered) {
             listener.getContainer().addListener(listener);
@@ -34,30 +34,30 @@ public class QuestListeners {
     }
 
     public void register() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registered = true;
         listeners.forEach(listener -> listener.getContainer().addListener(listener));
     }
 
     public void addIds(ListenerRegisterType type, Collection<Integer> ids) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registeredIds.computeIfAbsent(type, _ -> new LinkedHashSet<>()).addAll(ids);
     }
 
     public Set<Integer> getIds(ListenerRegisterType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Set<Integer> ids = registeredIds.get(type);
         return ids == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(ids));
     }
 
     public List<AbstractEventListener> getListeners() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(listeners);
     }
 
     /** Unregisters every listener; the registered ids stay. */
     public void unregisterAll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<AbstractEventListener> snapshot = List.copyOf(listeners);
         listeners.clear();
         snapshot.forEach(AbstractEventListener::unregisterMe);

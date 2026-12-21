@@ -48,13 +48,13 @@ public class FortCommander extends Defender {
     }
 
     void setCanTalk(boolean canTalk) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.canTalk = canTalk;
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((attacker == null) || !attacker.isPlayer()) {
             return false;
         }
@@ -69,7 +69,7 @@ public class FortCommander extends Defender {
 
     @Override
     public void addDamageHate(Creature attacker, long damage, long aggro) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker == null) {
             return;
         }
@@ -81,7 +81,7 @@ public class FortCommander extends Defender {
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -95,7 +95,7 @@ public class FortCommander extends Defender {
 
     @Override
     public void returnHome() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isInsideRadius2D(getSpawn(), 200)) {
             clearAggroList();
 
@@ -107,7 +107,7 @@ public class FortCommander extends Defender {
 
     @Override
     public void addDamage(Creature creature, int damage, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Creature attacker = creature;
         final Spawn spawn = getSpawn();
         if ((spawn != null) && canTalk()) {
@@ -167,7 +167,7 @@ public class FortCommander extends Defender {
 
     @Override
     public boolean hasRandomAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 }

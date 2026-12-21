@@ -50,12 +50,12 @@ public abstract class ZoneRespawn extends ZoneType {
 
     /** Copies, so a caller that adjusts a spawn leaves the zone's own; {@code null} without any. */
     public List<Location> getSpawns() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Location.copiesOf(spawns);
     }
 
     public void parseLoc(int x, int y, int z, String type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((type == null) || type.isEmpty()) {
             addSpawn(x, y, z);
         } else {
@@ -80,7 +80,7 @@ public abstract class ZoneRespawn extends ZoneType {
     }
 
     public void addSpawn(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (spawns == null) {
             spawns = new ObjectArrayList<>();
         }
@@ -89,7 +89,7 @@ public abstract class ZoneRespawn extends ZoneType {
     }
 
     public void addOtherSpawn(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (otherSpawnLocs == null) {
             otherSpawnLocs = new ObjectArrayList<>();
         }
@@ -98,7 +98,7 @@ public abstract class ZoneRespawn extends ZoneType {
     }
 
     public void addChaoticSpawn(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (chaoticSpawnLocs == null) {
             chaoticSpawnLocs = new ObjectArrayList<>();
         }
@@ -107,7 +107,7 @@ public abstract class ZoneRespawn extends ZoneType {
     }
 
     public void addBanishSpawn(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (banishSpawnLocs == null) {
             banishSpawnLocs = new ObjectArrayList<>();
         }
@@ -116,22 +116,22 @@ public abstract class ZoneRespawn extends ZoneType {
     }
 
     public Location getSpawnLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pick(spawns);
     }
 
     public Location getOtherSpawnLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pick(otherSpawnLocs != null ? otherSpawnLocs : spawns);
     }
 
     public Location getChaoticSpawnLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pick(chaoticSpawnLocs != null ? chaoticSpawnLocs : spawns);
     }
 
     public Location getBanishSpawnLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pick(banishSpawnLocs != null ? banishSpawnLocs : spawns);
     }
 

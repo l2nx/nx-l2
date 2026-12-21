@@ -73,21 +73,21 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public boolean containsParticipant(int playerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((playerOne != null) && (playerOne.getObjectId() == playerId))
                 || ((playerTwo != null) && (playerTwo.getObjectId() == playerId));
     }
 
     @Override
     public void sendOlympiadInfo(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         creature.sendPacket(new ExOlympiadUserInfo(playerOne));
         creature.sendPacket(new ExOlympiadUserInfo(playerTwo));
     }
 
     @Override
     public void broadcastOlympiadInfo(OlympiadStadiumZone stadium) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stadium.broadcastPacket(new ExOlympiadUserInfo(playerOne));
         stadium.broadcastPacket(new ExOlympiadUserInfo(playerTwo));
     }
@@ -786,13 +786,13 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public String[] getPlayerNames() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return new String[] {playerOne.getName(), playerTwo.getName()};
     }
 
     @Override
     public boolean checkDefaulted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         SystemMessage reason;
         playerOne.updatePlayer();
         playerTwo.updatePlayer();
@@ -818,7 +818,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public void resetDamage() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         damageP1 = 0;
         damageP2 = 0;
     }
@@ -840,7 +840,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public void makePlayersInvul() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (playerOne.getPlayer() != null) {
             playerOne.getPlayer().setInvul(true);
         }
@@ -852,7 +852,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
     @Override
     public void removePlayersInvul() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (playerOne.getPlayer() != null) {
             playerOne.getPlayer().setInvul(false);
         }

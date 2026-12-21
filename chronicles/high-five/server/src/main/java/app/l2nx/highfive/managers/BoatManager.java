@@ -49,14 +49,14 @@ public class BoatManager {
     private final Int2IntMap heldDocks = new Int2IntOpenHashMap();
 
     public static BoatManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 
     protected BoatManager() {}
 
     public Boat getNewBoat(int boatId, int x, int y, int z, int heading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!GeneralConfig.ALLOW_BOAT) {
             return null;
         }
@@ -106,39 +106,39 @@ public class BoatManager {
     }
 
     public void deleteBoat(Boat boat) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         releaseDock(boat);
         boats.remove(boat.getObjectId());
         boat.deleteMe();
     }
 
     public Boat getBoat(int boatId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return boats.get(boatId);
     }
 
     public void holdDock(Boat boat, int harbor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         heldDocks.put(boat.getObjectId(), harbor);
     }
 
     public void releaseDock(Boat boat) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         heldDocks.remove(boat.getObjectId());
     }
 
     public boolean dockBusy(int h) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return heldDocks.containsValue(h);
     }
 
     public void broadcastPacket(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastPacketsToPlayers(point1, point2, packet);
     }
 
     public void broadcastPackets(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket... packets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastPacketsToPlayers(point1, point2, packets);
     }
 

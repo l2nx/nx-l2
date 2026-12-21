@@ -66,13 +66,13 @@ public class EffectZone extends ZoneType {
     }
 
     public int getChance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return chance;
     }
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (name) {
             case "chance": {
                 chance = Integer.parseInt(value);
@@ -182,7 +182,7 @@ public class EffectZone extends ZoneType {
     }
 
     public void addSkill(int skillId, int skillLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skillLevel < 1) {
             removeSkill(skillId);
             return;
@@ -196,14 +196,14 @@ public class EffectZone extends ZoneType {
     }
 
     public void removeSkill(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skills != null) {
             skills.remove(skillId);
         }
     }
 
     public void clearSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skills != null) {
             skills.clear();
         }
@@ -211,7 +211,7 @@ public class EffectZone extends ZoneType {
 
     /** The level of the skill the zone applies, or 0 when it applies no such skill. */
     public int getSkillLevel(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skills == null ? 0 : skills.get(skillId);
     }
 

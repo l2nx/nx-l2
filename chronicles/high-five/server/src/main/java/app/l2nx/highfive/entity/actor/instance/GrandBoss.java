@@ -52,20 +52,20 @@ public class GrandBoss extends Monster {
     }
 
     public void setUseRaidCurse(boolean useRaidCurse) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.useRaidCurse = useRaidCurse;
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setRandomWalking(false);
         super.onSpawn();
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -107,19 +107,19 @@ public class GrandBoss extends Monster {
 
     @Override
     public float getVitalityPoints(int level, long damage, int maxHp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return -super.getVitalityPoints(level, damage, maxHp) / 100;
     }
 
     @Override
     public boolean useVitalityRate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public boolean giveRaidCurse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return useRaidCurse;
     }
 }

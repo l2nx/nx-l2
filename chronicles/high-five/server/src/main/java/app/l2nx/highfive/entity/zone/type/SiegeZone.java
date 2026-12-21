@@ -77,7 +77,7 @@ public class SiegeZone extends ZoneType {
 
         @Override
         public void clear() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             siege = null;
             activeSiege = false;
         }
@@ -85,7 +85,7 @@ public class SiegeZone extends ZoneType {
 
     @Override
     public Settings getSettings() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return settings();
     }
 
@@ -95,7 +95,7 @@ public class SiegeZone extends ZoneType {
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("castleId")) {
             if (siegeableId != -1) {
                 throw new IllegalArgumentException("Siege object already defined!");
@@ -230,7 +230,7 @@ public class SiegeZone extends ZoneType {
 
     @Override
     public void onDieInside(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!settings().activeSiege
                 || !creature.isPlayer()
                 || !creature.asPlayer().isRegisteredOnThisSiegeField(siegeableId)) {
@@ -251,14 +251,14 @@ public class SiegeZone extends ZoneType {
 
     @Override
     public void onPlayerLogoutInside(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.getClanId() != siegeableId) {
             player.teleToLocation(TeleportWhereType.TOWN);
         }
     }
 
     public void updateZoneStatusForCharactersInside() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Entering may dismount or teleport, so the walk runs over a copy.
         try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
             collectCharactersInside(inside);
@@ -286,7 +286,7 @@ public class SiegeZone extends ZoneType {
     }
 
     public void announceToPlayers(String message) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             for (Player player : players) {
@@ -296,34 +296,34 @@ public class SiegeZone extends ZoneType {
     }
 
     public int getSiegeObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeableId;
     }
 
     /** A siege in progress belongs to its residence, so it never moves to a zone the datapack gave to another one. */
     @Override
     public boolean continues(ZoneType previous) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.continues(previous) && (((SiegeZone) previous).siegeableId == siegeableId);
     }
 
     public boolean isActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return settings().activeSiege;
     }
 
     public void setActive(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         settings().activeSiege = value;
     }
 
     public void setSiegeInstance(Siegable siege) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         settings().siege = siege;
     }
 
     public void banishForeigners(int owningClanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             for (Player temp : players) {

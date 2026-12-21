@@ -40,7 +40,7 @@ public class DawnPriest extends SignsPriest {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (command.startsWith("Chat")) {
             showChatWindow(player);
         } else {
@@ -50,7 +50,7 @@ public class DawnPriest extends SignsPriest {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
 
         String filename = SevenSigns.SEVEN_SIGNS_HTML_PATH;

@@ -46,7 +46,7 @@ public class SpawnGroupTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (pendingSpawns.isEmpty()) {
             return;
         }
@@ -62,12 +62,12 @@ public class SpawnGroupTaskManager implements Runnable {
     }
 
     public void add(SpawnGroup group, SpawnGroupEntry entry, long time) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pendingSpawns.add(new PendingGroupSpawn(group, entry, time));
     }
 
     public void clear() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pendingSpawns.clear();
     }
 
@@ -84,7 +84,7 @@ public class SpawnGroupTaskManager implements Runnable {
     }
 
     public static SpawnGroupTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

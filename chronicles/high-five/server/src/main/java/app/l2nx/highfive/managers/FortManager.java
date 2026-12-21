@@ -71,12 +71,12 @@ public class FortManager {
     }
 
     public int findNearestFortIndex(WorldObject obj) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findNearestFortIndex(obj, Long.MAX_VALUE);
     }
 
     public int findNearestFortIndex(WorldObject obj, long maxDistanceValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int index = getFortIndex(obj);
         if (index < 0) {
             Fort fort;
@@ -100,7 +100,7 @@ public class FortManager {
     }
 
     public Fort getFortById(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Fort fort : forts) {
             if (fort.getResidenceId() == fortId) {
                 return fort;
@@ -111,7 +111,7 @@ public class FortManager {
     }
 
     public Fort getFortByOwner(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan == null) {
             return null;
         }
@@ -126,7 +126,7 @@ public class FortManager {
     }
 
     public Fort getFort(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Fort fort : forts) {
             if (fort.getName().equalsIgnoreCase(name.trim())) {
                 return fort;
@@ -137,7 +137,7 @@ public class FortManager {
     }
 
     public Fort getFort(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Fort fort : forts) {
             if (fort.checkIfInZone(x, y, z)) {
                 return fort;
@@ -148,12 +148,12 @@ public class FortManager {
     }
 
     public Fort getFort(WorldObject activeObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getFort(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public int getFortIndex(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Fort fort;
         for (int i = 0; i < forts.size(); i++) {
             fort = forts.get(i);
@@ -166,12 +166,12 @@ public class FortManager {
     }
 
     public int getFortIndex(WorldObject activeObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getFortIndex(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public int getFortIndex(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Fort fort;
         for (int i = 0; i < forts.size(); i++) {
             fort = forts.get(i);
@@ -184,12 +184,12 @@ public class FortManager {
     }
 
     public List<Fort> getForts() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return forts;
     }
 
     public void loadInstances() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Fort> loaded = new ArrayList<>();
         for (FortTemplate template : FortData.getInstance().getForts()) {
             loaded.add(new Fort(template.id()));
@@ -204,7 +204,7 @@ public class FortManager {
      * Loads the fort doors and starts the fort sieges; the siege settings of {@link FortSiegeManager} must be loaded.
      */
     public void activateInstances() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Fort fort : forts) {
             fort.activateInstance();
         }
@@ -215,7 +215,7 @@ public class FortManager {
     }
 
     public FortState findState(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return stateRepository.findById(fortId).orElseGet(() -> initialState(fortId));
         } catch (DataAccessException e) {
@@ -235,7 +235,7 @@ public class FortManager {
      * @param lastOwnedTime epoch milliseconds the owner took the fort, {@code 0} for none
      */
     public void saveOwner(int fortId, int clanId, long lastOwnedTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             stateRepository.updateOwner(fortId, clanId, instantOrNull(lastOwnedTime));
         } catch (DataAccessException e) {
@@ -247,7 +247,7 @@ public class FortManager {
      * @param castleId {@code 0} for none
      */
     public void saveContract(int fortId, int state, int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             stateRepository.updateContract(fortId, state, castleId);
         } catch (DataAccessException e) {
@@ -259,7 +259,7 @@ public class FortManager {
      * @param siegeDate epoch milliseconds
      */
     public void saveSiegeDate(int fortId, long siegeDate) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             stateRepository.updateSiegeDate(fortId, instantOrNull(siegeDate));
         } catch (DataAccessException e) {
@@ -268,7 +268,7 @@ public class FortManager {
     }
 
     public void saveSupplyLevel(int fortId, int supplyLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             stateRepository.updateSupplyLevel(fortId, supplyLevel);
         } catch (DataAccessException e) {
@@ -277,7 +277,7 @@ public class FortManager {
     }
 
     public List<ResidenceFunction> findFunctions(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return functionRepository.findByFort(fortId);
         } catch (DataAccessException e) {
@@ -287,7 +287,7 @@ public class FortManager {
     }
 
     public void saveFunction(int fortId, ResidenceFunction function) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             functionRepository.save(fortId, function);
         } catch (DataAccessException e) {
@@ -296,7 +296,7 @@ public class FortManager {
     }
 
     public void deleteFunction(int fortId, int functionType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             functionRepository.delete(fortId, functionType);
         } catch (DataAccessException e) {
@@ -305,7 +305,7 @@ public class FortManager {
     }
 
     public List<FortDoorUpgrade> findDoorUpgrades(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return doorUpgradeRepository.findByFort(fortId);
         } catch (DataAccessException e) {
@@ -315,7 +315,7 @@ public class FortManager {
     }
 
     public void saveDoorUpgrade(int fortId, FortDoorUpgrade upgrade) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             doorUpgradeRepository.save(fortId, upgrade);
         } catch (DataAccessException e) {
@@ -324,7 +324,7 @@ public class FortManager {
     }
 
     public void deleteDoorUpgrades(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             doorUpgradeRepository.deleteByFort(fortId);
         } catch (DataAccessException e) {
@@ -334,7 +334,7 @@ public class FortManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static FortManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final FortManager current = instance;
         if (current == null) {
             throw new IllegalStateException("FortManager is used before the Spring context created it.");

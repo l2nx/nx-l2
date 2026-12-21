@@ -45,18 +45,18 @@ public class MotherTreeZone extends ZoneType {
     }
 
     public int getMpRegenBonus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mpRegenBonus;
     }
 
     public int getHpRegenBonus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hpRegenBonus;
     }
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("enterMsgId")) {
             enterMsg = Integer.parseInt(value);
         } else if (name.equals("leaveMsgId")) {

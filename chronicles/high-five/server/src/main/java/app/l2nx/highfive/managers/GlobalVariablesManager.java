@@ -52,7 +52,7 @@ public class GlobalVariablesManager extends AbstractVariables {
     }
 
     public boolean restoreMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             variableRepository.findAll().forEach((name, value) -> set(name, value, false));
         } catch (DataAccessException e) {
@@ -65,13 +65,13 @@ public class GlobalVariablesManager extends AbstractVariables {
     }
 
     public boolean storeMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return saveNow();
     }
 
     @Override
     public void set(String name, String value, boolean markAsChanged) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A global variable write");
         super.set(name, value, markAsChanged);
     }
@@ -99,7 +99,7 @@ public class GlobalVariablesManager extends AbstractVariables {
     }
 
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             variableRepository.deleteAll();
         } catch (DataAccessException e) {
@@ -112,7 +112,7 @@ public class GlobalVariablesManager extends AbstractVariables {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static GlobalVariablesManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final GlobalVariablesManager current = instance;
         if (current == null) {
             throw new IllegalStateException("GlobalVariablesManager is used before the Spring context created it.");

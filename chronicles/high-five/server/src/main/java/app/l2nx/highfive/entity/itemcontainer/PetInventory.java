@@ -47,14 +47,14 @@ public class PetInventory extends Inventory {
 
     @Override
     public Pet getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     /** The items belong to the pet's master, so they are stored under the master's id. */
     @Override
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player master = owner.getOwner();
         return master == null ? 0 : master.getObjectId();
     }
@@ -72,7 +72,7 @@ public class PetInventory extends Inventory {
     }
 
     public boolean validateCapacity(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int slots = 0;
         if ((!item.isStackable() || (getItemByItemId(item.getId()) == null))
                 && !item.getTemplate().hasExImmediateEffect()) {
@@ -84,12 +84,12 @@ public class PetInventory extends Inventory {
 
     @Override
     public boolean validateCapacity(long slots) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (liveItems().size() + slots) <= owner.getInventoryLimit();
     }
 
     public boolean validateWeight(Item item, long count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int weight = 0;
         final ItemTemplate template = ItemData.getInstance().getTemplate(item.getId());
         if (template == null) {
@@ -102,7 +102,7 @@ public class PetInventory extends Inventory {
 
     @Override
     public boolean validateWeight(long weight) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (totalWeight + weight) <= owner.getMaxLoad();
     }
 
@@ -118,7 +118,7 @@ public class PetInventory extends Inventory {
 
     @Override
     public void restore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         restoreKept(owner.getOwner().takePetItems());
 
         try (Snapshot<Item> items = ScratchBuffers.snapshot(liveItems())) {
@@ -133,7 +133,7 @@ public class PetInventory extends Inventory {
     /** The pet leaves: its master keeps the items for the next summon. */
     @Override
     public void deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Item> items = new ArrayList<>();
         collectItemsIncludingPending(items, _ -> true);
         owner.getOwner().keepPetItems(items);
@@ -141,7 +141,7 @@ public class PetInventory extends Inventory {
     }
 
     public void transferItemsToOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player master = owner.getOwner();
         try (Snapshot<Item> items = ScratchBuffers.empty()) {
             for (Item item : freeItems()) {

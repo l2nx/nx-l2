@@ -96,7 +96,7 @@ public final class RebirthManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         rootClassIds = loadRootClassIds();
     }
 
@@ -475,7 +475,7 @@ public final class RebirthManager {
     }
 
     public void displaySkillSelectionWindow(Player player, int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int rebirthCount = getRebirthLevel(player);
         if (rebirthCount <= 0) {
             player.sendMessage("You must perform at least one Rebirth before selecting skills.");
@@ -579,7 +579,7 @@ public final class RebirthManager {
     }
 
     public void displaySkillPreviewWindow(Player player, int objectId, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<String> skillDefinitions = getSkillPool(player);
         final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(skillDefinitions, player);
         final List<Integer> savedSkills = loadValidatedSelectedSkills(player, skillDefinitionMap);
@@ -590,7 +590,7 @@ public final class RebirthManager {
     }
 
     public void displayMainWindow(Player player, int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(getSkillPool(player), player);
         final List<Integer> selectedSkills = loadValidatedSelectedSkills(player, skillDefinitionMap);
         final int currentRebirthCount = getRebirthLevel(player);
@@ -598,7 +598,7 @@ public final class RebirthManager {
     }
 
     public void acquireRebirthSkill(Player player, int objectId, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int playerId = player.getObjectId();
         if (!rebirthSkillOperationsInProgress.add(playerId)) {
             player.sendMessage(REBIRTH_BUSY_MESSAGE);
@@ -656,7 +656,7 @@ public final class RebirthManager {
     }
 
     public void resetRebirthSkill(Player player, int objectId, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int playerId = player.getObjectId();
         if (!rebirthSkillOperationsInProgress.add(playerId)) {
             player.sendMessage(REBIRTH_BUSY_MESSAGE);
@@ -719,7 +719,7 @@ public final class RebirthManager {
     }
 
     public void requestRebirth(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int playerId = player.getObjectId();
         if (!rebirthOperationsInProgress.add(playerId)) {
             player.sendMessage(REBIRTH_BUSY_MESSAGE);
@@ -978,7 +978,7 @@ public final class RebirthManager {
     }
 
     public void playRebirthSelectFx(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (RebirthConfig.REBIRTH_SELECT_SOCIAL_ID > 0) {
             player.broadcastPacket(new SocialAction(player.getObjectId(), RebirthConfig.REBIRTH_SELECT_SOCIAL_ID));
         }
@@ -1018,12 +1018,12 @@ public final class RebirthManager {
     }
 
     public void grantRebirthSkills(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         grantRebirthSkills(player, getSelectedSkills(player));
     }
 
     public void grantRebirthSkills(Player player, List<Integer> storedSkillIds) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(getSkillPool(player), player);
         grantRebirthSkills(
                 player, skillDefinitionMap, validatedSelectedSkills(player, skillDefinitionMap, storedSkillIds));
@@ -1064,17 +1064,17 @@ public final class RebirthManager {
     }
 
     public int getRebirthLevel(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player.getRebirthCount();
     }
 
     public List<Integer> getSelectedSkills(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return new ArrayList<>(player.getRebirthSkillIds());
     }
 
     public void saveSelectedSkills(Player player, List<Integer> skills) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.setRebirthSkillIds(skills);
     }
 
@@ -1211,7 +1211,7 @@ public final class RebirthManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static RebirthManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final RebirthManager current = instance;
         if (current == null) {
             throw new IllegalStateException("RebirthManager is used before the Spring context created it.");

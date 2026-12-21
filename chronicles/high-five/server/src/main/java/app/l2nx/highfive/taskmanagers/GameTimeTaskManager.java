@@ -62,12 +62,12 @@ public class GameTimeTaskManager {
     protected GameTimeTaskManager() {}
 
     public void start() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         follow(WorldPartition.loop());
     }
 
     public boolean isNight() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return night;
     }
 
@@ -131,7 +131,7 @@ public class GameTimeTaskManager {
     }
 
     public static GameTimeTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

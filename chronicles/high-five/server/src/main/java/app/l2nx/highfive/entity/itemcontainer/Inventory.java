@@ -595,7 +595,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public Item dropItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((item == null) || (getItemByObjectId(item.getObjectId()) == null)) {
             return null;
         }
@@ -611,7 +611,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public Item dropItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = getItemByObjectId(objectId);
         if (item == null) {
             return null;
@@ -664,17 +664,17 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public Item getPaperdollItem(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return paperdoll[slot];
     }
 
     public boolean isPaperdollSlotEmpty(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return paperdoll[slot] == null;
     }
 
     public static int getPaperdollIndex(BodyPart bodyPart) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return paperdollIndex(bodyPart);
     }
 
@@ -683,13 +683,13 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public Item getPaperdollItemByBodyPart(BodyPart bodyPart) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int index = paperdollIndex(bodyPart);
         return index == -1 ? null : paperdoll[index];
     }
 
     public int getPaperdollItemId(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return paperdollItemId(slot);
     }
 
@@ -710,7 +710,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public Item getPaperdollItemByItemId(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Item item : paperdoll) {
             if ((item != null) && (item.getId() == itemId)) {
                 return item;
@@ -721,7 +721,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public int getPaperdollItemDisplayId(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = paperdoll[slot];
         if (item != null) {
             if (TransmogConfig.ENABLE_TRANSMOG) {
@@ -738,7 +738,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public int getPaperdollAugmentationId(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = paperdoll[slot];
         return ((item != null) && (item.getAugmentation() != null))
                 ? item.getAugmentation().getAugmentationId()
@@ -746,20 +746,20 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public int getPaperdollObjectId(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = paperdoll[slot];
         return (item != null) ? item.getObjectId() : 0;
     }
 
     public void addPaperdollListener(PaperdollListener listener) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!paperdollListeners.contains(listener)) {
             paperdollListeners.add(listener);
         }
     }
 
     public void removePaperdollListener(PaperdollListener listener) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         paperdollListeners.remove(listener);
     }
 
@@ -768,7 +768,7 @@ public abstract class Inventory extends ItemContainer {
      * @return the item previously in the slot
      */
     public Item setPaperdollItem(int slot, Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item old = paperdoll[slot];
         if (old != item) {
             if (old != null) {
@@ -828,7 +828,7 @@ public abstract class Inventory extends ItemContainer {
      * @return the items equipped or unequipped on the way, read-only
      */
     public List<Item> unEquipItemInBodySlotAndRecord(BodyPart bodyPart) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ChangeRecorder recorder = newRecorder();
         try {
             unEquipItemInBodySlot(bodyPart);
@@ -840,7 +840,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public Item unEquipItemInSlot(int pdollSlot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return setPaperdollItem(pdollSlot, null);
     }
 
@@ -848,7 +848,7 @@ public abstract class Inventory extends ItemContainer {
      * @return the items equipped or unequipped on the way, read-only
      */
     public List<Item> unEquipItemInSlotAndRecord(int slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ChangeRecorder recorder = newRecorder();
         try {
             unEquipItemInSlot(slot);
@@ -863,7 +863,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public Item unEquipItemInBodySlot(BodyPart bodyPart) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (bodyPart == BodyPart.HAIRALL) {
             setPaperdollItem(PAPERDOLL_HAIR, null);
         }
@@ -885,7 +885,7 @@ public abstract class Inventory extends ItemContainer {
      * @return the items equipped or unequipped on the way, read-only
      */
     public List<Item> equipItemAndRecord(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ChangeRecorder recorder = newRecorder();
         try {
             equipItem(item);
@@ -897,7 +897,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public void equipItem(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (item.isPending()) {
             return;
         }
@@ -1097,12 +1097,12 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public Item findArrowForBow(ItemTemplate bow) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bow == null ? null : findAmmunition(bow, EtcItemType.ARROW);
     }
 
     public Item findBoltForCrossBow(ItemTemplate crossbow) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findAmmunition(crossbow, EtcItemType.BOLT);
     }
 
@@ -1118,7 +1118,7 @@ public abstract class Inventory extends ItemContainer {
 
     @Override
     public void restore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             for (ItemRow row :
                     ItemManager.getInstance().findItems(getOwnerId(), getBaseLocation(), getEquipLocation())) {
@@ -1133,7 +1133,7 @@ public abstract class Inventory extends ItemContainer {
 
     @Override
     public void restore(List<ItemEntity> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (ItemEntity row : stored) {
             restoreItem(Item.restoreStored(getOwnerId(), IdManager.getInstance().handleOf(row.id()), row));
         }
@@ -1172,7 +1172,7 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public int getTalismanSlots() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getOwner().asPlayer().getStat().getTalismanSlots();
     }
 
@@ -1199,12 +1199,12 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public boolean canEquipCloak() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getOwner().asPlayer().getStat().canEquipCloak();
     }
 
     public void reloadEquippedItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Reads each slot live: a listener may empty a later slot (a bow takes its arrows off), which then gets no
         // notify; the array is fixed-size, so the index walk stays valid.
         for (int i = 0; i < paperdoll.length; i++) {
@@ -1225,7 +1225,7 @@ public abstract class Inventory extends ItemContainer {
 
     @SafeVarargs
     public final List<Item> getPaperdollItems(Predicate<Item>... filters) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> items = new ObjectArrayList<>(PAPERDOLL_TOTALSLOTS);
         for (Item item : paperdoll) {
             if (item != null) {
@@ -1242,12 +1242,12 @@ public abstract class Inventory extends ItemContainer {
     }
 
     public int getTotalWeight() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return totalWeight;
     }
 
     public int getWearedMask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return wearedMask;
     }
 }

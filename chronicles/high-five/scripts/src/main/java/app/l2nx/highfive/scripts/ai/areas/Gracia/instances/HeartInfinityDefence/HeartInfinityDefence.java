@@ -72,87 +72,87 @@ public class HeartInfinityDefence extends Script {
         private ScheduledFuture<?> wagonSpawnTask = null;
 
         public void addNpcList(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             npcList.add(element);
         }
 
         public List<Npc> getDeadTumors() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(deadTumors));
         }
 
         public void addDeadTumors(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             deadTumors.add(element);
         }
 
         public Npc getDeadTumorsAt(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumors.get(index);
         }
 
         public boolean isDeadTumorsEmpty() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumors.isEmpty();
         }
 
         public int getDeadTumorsCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumors.size();
         }
 
         public void clearDeadTumors() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             deadTumors.clear();
         }
 
         public Npc getDeadTumor() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumor;
         }
 
         public void setDeadTumor(Npc deadTumor) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.deadTumor = deadTumor;
         }
 
         public long getStartTime() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return startTime;
         }
 
         public void setStartTime(long startTime) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.startTime = startTime;
         }
 
         public ScheduledFuture<?> getFinishTask() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return finishTask;
         }
 
         public void setFinishTask(ScheduledFuture<?> finishTask) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.finishTask = finishTask;
         }
 
         public ScheduledFuture<?> getTimerTask() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return timerTask;
         }
 
         public void setTimerTask(ScheduledFuture<?> timerTask) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.timerTask = timerTask;
         }
 
         public ScheduledFuture<?> getWagonSpawnTask() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return wagonSpawnTask;
         }
 
         public void setWagonSpawnTask(ScheduledFuture<?> wagonSpawnTask) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.wagonSpawnTask = wagonSpawnTask;
         }
     }

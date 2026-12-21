@@ -63,7 +63,7 @@ public class DamageZone extends ZoneType {
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("dmgHPSec")) {
             hpDamagePerSecond = Integer.parseInt(value);
         } else if (name.equals("dmgMPSec")) {

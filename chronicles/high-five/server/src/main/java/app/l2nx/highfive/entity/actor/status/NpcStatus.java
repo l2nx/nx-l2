@@ -56,7 +56,7 @@ public class NpcStatus extends CreatureStatus {
 
     @Override
     public Npc getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Npc) creature();
     }
 }

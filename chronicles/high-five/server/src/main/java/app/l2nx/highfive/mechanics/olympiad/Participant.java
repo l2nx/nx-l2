@@ -64,68 +64,68 @@ public class Participant {
     }
 
     public int getObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return objectId;
     }
 
     public Player getPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player;
     }
 
     public void setPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.player = player;
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public int getSide() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return side;
     }
 
     public int getBaseClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return baseClass;
     }
 
     public boolean isDisconnected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return disconnected;
     }
 
     public void setDisconnected(boolean disconnected) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.disconnected = disconnected;
     }
 
     public boolean isDefaulted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return defaulted;
     }
 
     public void setDefaulted(boolean defaulted) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.defaulted = defaulted;
     }
 
     public StatSet getStats() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stats;
     }
 
     /** {@code null} when the player had no clan. */
     public String getClanName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanName;
     }
 
     public int getClanId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clanId;
     }
 
@@ -134,7 +134,7 @@ public class Participant {
      * @return {@code true} if after the update the player isn't null, {@code false} otherwise.
      */
     public boolean updatePlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !player.isOnline()) {
             player = World.getPlayer(objectId);
         }
@@ -147,7 +147,7 @@ public class Participant {
      * @param increment
      */
     public void updateStat(String statName, int increment) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stats.set(statName, Math.max(stats.getInt(statName) + increment, 0));
     }
 }

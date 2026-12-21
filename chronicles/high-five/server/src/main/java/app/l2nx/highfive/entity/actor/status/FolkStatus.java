@@ -50,7 +50,7 @@ public class FolkStatus extends NpcStatus {
 
     @Override
     public Folk getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Folk) creature();
     }
 }

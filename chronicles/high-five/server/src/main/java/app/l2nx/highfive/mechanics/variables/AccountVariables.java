@@ -49,13 +49,13 @@ public class AccountVariables extends Variables {
 
     /** Through {@link LoadedGameAccounts} only: one instance per account. */
     public AccountVariables(UUID accountId, Map<String, String> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.accountId = accountId;
         stored.forEach(this::load);
     }
 
     public List<AccountVariable> rows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allValues().entrySet().stream()
                 .map(variable -> AccountVariable.builder()
                         .id(new AccountVariable.Key(accountId, variable.getKey()))

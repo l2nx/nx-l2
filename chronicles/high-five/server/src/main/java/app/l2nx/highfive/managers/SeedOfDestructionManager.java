@@ -58,7 +58,7 @@ public class SeedOfDestructionManager {
     }
 
     public void saveData(byte seedType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (seedType) {
             case SODTYPE: {
                 GlobalVariablesManager.getInstance().set("SoDState", soDState);
@@ -80,7 +80,7 @@ public class SeedOfDestructionManager {
     }
 
     public void loadData() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (GlobalVariablesManager.getInstance().hasVariable("SoDState")) {
             soDState = GlobalVariablesManager.getInstance().getInt("SoDState", 0);
             soDTiatKilled = GlobalVariablesManager.getInstance().getInt("SoDTiatKilled", 0);
@@ -139,17 +139,17 @@ public class SeedOfDestructionManager {
     }
 
     public int getSoDTiatKilled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return soDTiatKilled;
     }
 
     public int getSoDState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return soDState;
     }
 
     public void updateSodState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Quest quest = ScriptManager.getInstance().getScript(ENERGY_SEEDS);
         if (quest == null) {
             log.warn("Missing EnergySeeds Quest!");
@@ -159,7 +159,7 @@ public class SeedOfDestructionManager {
     }
 
     public void increaseSoDTiatKilled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (soDState == 1) {
             soDTiatKilled++;
             if (soDTiatKilled >= GraciaSeedsConfig.SOD_TIAT_KILL_COUNT) {
@@ -177,7 +177,7 @@ public class SeedOfDestructionManager {
     }
 
     public void setSoDState(int value, boolean doSave) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         log.info("New Seed of Destruction state -> {}.", value);
         soDLastStateChangeDate.setTimeInMillis(ClockBridge.wallMillis());
         soDState = value;
@@ -194,7 +194,7 @@ public class SeedOfDestructionManager {
     }
 
     public long getSoDTimeForNextStateChange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (soDState) {
             case 1: {
                 return -1;
@@ -214,7 +214,7 @@ public class SeedOfDestructionManager {
     }
 
     public static SeedOfDestructionManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

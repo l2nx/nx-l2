@@ -50,7 +50,7 @@ public class RaceManager extends Npc {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (command.startsWith("BuyTicket")) {
             if (!GeneralConfig.ALLOW_RACE
                     || (MonsterRaceManager.getInstance().getCurrentRaceState() != RaceState.ACCEPTING_BETS)) {

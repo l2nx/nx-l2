@@ -38,27 +38,27 @@ public class PartyMatchWaitingList {
     protected PartyMatchWaitingList() {}
 
     public List<Player> getPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(players));
     }
 
     public boolean contains(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return players.contains(player);
     }
 
     public void addPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.add(player);
     }
 
     public void removePlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.remove(player);
     }
 
     public static PartyMatchWaitingList getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

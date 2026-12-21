@@ -51,42 +51,42 @@ public class Shortcut {
     }
 
     public int getSlot() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return slot;
     }
 
     public int getPage() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return page;
     }
 
     public ShortcutType getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return type;
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return level;
     }
 
     public int getCharacterType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characterType;
     }
 
     public int getSharedReuseGroup() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sharedReuseGroup;
     }
 
     public void setSharedReuseGroup(int sharedReuseGroup) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.sharedReuseGroup = sharedReuseGroup;
     }
 }

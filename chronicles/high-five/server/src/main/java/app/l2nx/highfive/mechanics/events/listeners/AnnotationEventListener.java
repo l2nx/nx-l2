@@ -45,7 +45,7 @@ public class AnnotationEventListener extends AbstractEventListener {
 
     @Override
     public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             final Object result = callback.invoke(getOwner(), event);
             if (callback.getReturnType() == returnBackClass) {

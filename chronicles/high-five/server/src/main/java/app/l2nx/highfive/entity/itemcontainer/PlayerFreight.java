@@ -55,31 +55,31 @@ public class PlayerFreight extends ItemContainer {
 
     @Override
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     @Override
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ownerId;
     }
 
     @Override
     public ItemLocation getBaseLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ItemLocation.FREIGHT;
     }
 
     @Override
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return "Freight";
     }
 
     @Override
     public boolean validateCapacity(long slots) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (liveItems().size() + slots)
                 <= (owner == null
                         ? PlayerConfig.ALT_FREIGHT_SLOTS
@@ -88,6 +88,6 @@ public class PlayerFreight extends ItemContainer {
 
     @Override
     public void refreshWeight() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 }

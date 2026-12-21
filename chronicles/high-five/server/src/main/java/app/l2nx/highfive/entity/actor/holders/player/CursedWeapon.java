@@ -103,137 +103,137 @@ public class CursedWeapon {
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public int getItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemId;
     }
 
     public int getSkillId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skillId;
     }
 
     public void setDropRate(int dropRate) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.dropRate = dropRate;
     }
 
     public void setDuration(int duration) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.duration = duration;
     }
 
     public void setDurationLost(int durationLost) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.durationLost = durationLost;
     }
 
     public void setDisapearChance(int disapearChance) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.disapearChance = disapearChance;
     }
 
     public int getStageKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stageKills;
     }
 
     public void setStageKills(int stageKills) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.stageKills = stageKills;
     }
 
     public boolean isDropped() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dropped;
     }
 
     public void setDropped(boolean dropped) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.dropped = dropped;
     }
 
     public boolean isActivated() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activated;
     }
 
     public void setActivated(boolean activated) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.activated = activated;
     }
 
     public int getNbKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return nbKills;
     }
 
     public void setNbKills(int nbKills) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.nbKills = nbKills;
     }
 
     public long getEndTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return endTime;
     }
 
     public void setEndTime(long endTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.endTime = endTime;
     }
 
     public int getPlayerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerId;
     }
 
     public void setPlayerId(int playerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.playerId = playerId;
     }
 
     public Player getPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player;
     }
 
     public void setPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.player = player;
     }
 
     public void setItem(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.item = item;
     }
 
     public int getPlayerKarma() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerKarma;
     }
 
     public void setPlayerKarma(int playerKarma) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.playerKarma = playerKarma;
     }
 
     public int getPlayerPkKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerPkKills;
     }
 
     public void setPlayerPkKills(int playerPkKills) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.playerPkKills = playerPkKills;
     }
 
     public void endOfLife() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (activated && OfflineRows.isBusy(playerId)) {
             OfflineRows.whenSettled(playerId, () -> {
                 if (activated) {
@@ -312,7 +312,7 @@ public class CursedWeapon {
 
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if (ClockBridge.wallMillis() >= endTime) {
                 endOfLife();
             }
@@ -358,7 +358,7 @@ public class CursedWeapon {
     }
 
     public void cursedOnLogin() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doTransform();
         giveSkill();
 
@@ -377,7 +377,7 @@ public class CursedWeapon {
 
     /** Rebinds the passive skill; call it when the owner switches subclass. */
     public void giveSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int level = 1 + (nbKills / stageKills);
         if (level > skillMaxLevel) {
             level = skillMaxLevel;
@@ -394,7 +394,7 @@ public class CursedWeapon {
     }
 
     public void doTransform() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (itemId == 8689) {
             transformationId = 302;
         } else if (itemId == 8190) {
@@ -415,7 +415,7 @@ public class CursedWeapon {
     }
 
     public void removeSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.removeSkill(skillId);
         player.removeSkill(CommonSkill.VOID_BURST.getSkill().getId());
         player.removeSkill(CommonSkill.VOID_FLOW.getSkill().getId());
@@ -424,7 +424,7 @@ public class CursedWeapon {
     }
 
     public void reActivate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         activated = true;
         if ((endTime - ClockBridge.wallMillis()) <= 0) {
             endOfLife();
@@ -436,7 +436,7 @@ public class CursedWeapon {
     }
 
     public boolean checkDrop(Attackable attackable, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ClockBridge.random().nextInt(100000) < dropRate) {
             dropIt(attackable, player);
 
@@ -451,7 +451,7 @@ public class CursedWeapon {
     }
 
     public void activate(Player player, Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.isMounted() && !player.dismount()) {
             // TODO: replace with the official system message when it is verified
             player.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_PICK_UP_S1);
@@ -504,12 +504,12 @@ public class CursedWeapon {
     }
 
     public void saveData() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         CursedWeaponsManager.getInstance().saveData(this);
     }
 
     public void dropIt(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ClockBridge.random().nextInt(100) <= disapearChance) {
             endOfLife();
         } else {
@@ -527,7 +527,7 @@ public class CursedWeapon {
     }
 
     public void increaseKills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         nbKills++;
 
         if ((player != null) && player.isOnline()) {
@@ -543,12 +543,12 @@ public class CursedWeapon {
     }
 
     public boolean isActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activated || dropped;
     }
 
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nbKills > (stageKills * skillMaxLevel)) {
             return skillMaxLevel;
         }
@@ -557,12 +557,12 @@ public class CursedWeapon {
     }
 
     public long getTimeLeft() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return endTime - ClockBridge.wallMillis();
     }
 
     public void goTo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -577,7 +577,7 @@ public class CursedWeapon {
     }
 
     public Location getWorldPosition() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (activated && (player != null)) {
             return player.getLocation();
         }
@@ -590,7 +590,7 @@ public class CursedWeapon {
     }
 
     public long getDuration() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return duration;
     }
 }

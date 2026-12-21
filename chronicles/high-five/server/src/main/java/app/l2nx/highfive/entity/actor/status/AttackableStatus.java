@@ -59,7 +59,7 @@ public class AttackableStatus extends NpcStatus {
 
     @Override
     public Attackable getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Attackable) creature();
     }
 }

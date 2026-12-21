@@ -77,112 +77,112 @@ public class HeartInfinityAttack extends Script {
         public HIAWorld() {}
 
         public void addTumorCount(int value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             tumorCount += value;
         }
 
         public void addNpcList(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             npcList.add(element);
         }
 
         public List<Npc> getStartroom() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(startroom));
         }
 
         public void addStartroom(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             startroom.add(element);
         }
 
         public boolean isStartroomEmpty() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return startroom.isEmpty();
         }
 
         public void clearStartroom() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             startroom.clear();
         }
 
         public void addDeadTumors(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             deadTumors.add(element);
         }
 
         public Npc getDeadTumorsAt(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumors.get(index);
         }
 
         public int getDeadTumorsCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumors.size();
         }
 
         public Npc getEkimus() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return ekimus;
         }
 
         public void setEkimus(Npc ekimus) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.ekimus = ekimus;
         }
 
         public Npc getDeadTumor() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return deadTumor;
         }
 
         public void setDeadTumor(Npc deadTumor) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.deadTumor = deadTumor;
         }
 
         public List<Npc> getHounds() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(hounds));
         }
 
         public void addHounds(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             hounds.add(element);
         }
 
         public int getTumorCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return tumorCount;
         }
 
         public boolean isBossAttacked() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return bossAttacked;
         }
 
         public void setBossAttacked(boolean bossAttacked) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.bossAttacked = bossAttacked;
         }
 
         public long getStartTime() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return startTime;
         }
 
         public void setStartTime(long startTime) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.startTime = startTime;
         }
 
         public ScheduledFuture<?> getTimerTask() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return timerTask;
         }
 
         public void setTimerTask(ScheduledFuture<?> timerTask) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.timerTask = timerTask;
         }
     }

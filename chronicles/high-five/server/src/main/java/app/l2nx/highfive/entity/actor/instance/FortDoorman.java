@@ -40,7 +40,7 @@ public class FortDoorman extends Doorman {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
 
         final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());

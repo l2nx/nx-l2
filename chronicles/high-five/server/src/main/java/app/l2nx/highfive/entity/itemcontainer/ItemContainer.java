@@ -118,23 +118,23 @@ public abstract class ItemContainer {
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return "ItemContainer";
     }
 
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Creature owner = getOwner();
         return owner == null ? 0 : owner.getObjectId();
     }
 
     public int getSize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return byObjectId.size();
     }
 
     public List<Item> getItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>(byObjectId.size());
         for (Item item : freeItems()) {
             result.add(item);
@@ -144,12 +144,12 @@ public abstract class ItemContainer {
     }
 
     public void collectItems(List<? super Item> into, Predicate<Item> filter) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         collect(into, filter, false);
     }
 
     public void collectItemsIncludingPending(List<? super Item> into, Predicate<Item> filter) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         collect(into, filter, true);
     }
 
@@ -166,24 +166,24 @@ public abstract class ItemContainer {
     }
 
     public Item getItemByItemId(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findByItemId(itemId, null, false);
     }
 
     public Item getItemByItemIdIncludingPending(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findByItemId(itemId, null, true);
     }
 
     public boolean haveItemForSelfResurrection() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return freeItems(item -> item.getTemplate().isAllowSelfResurrection())
                 .iterator()
                 .hasNext();
     }
 
     public List<Item> getAllItemsByItemId(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ObjectArrayList<Item> result = new ObjectArrayList<>();
         for (Item item : freeItems(item -> item.getId() == itemId)) {
             result.add(item);
@@ -193,7 +193,7 @@ public abstract class ItemContainer {
     }
 
     public Item getItemByItemId(int itemId, Item itemToIgnore) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findByItemId(itemId, itemToIgnore, false);
     }
 
@@ -205,12 +205,12 @@ public abstract class ItemContainer {
     }
 
     public Item getItemByObjectId(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return free(byObjectId.get(objectId));
     }
 
     public Item getItemIncludingPending(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return byObjectId.get(objectId);
     }
 
@@ -220,13 +220,13 @@ public abstract class ItemContainer {
 
     /** @param enchantLevel -1 matches any enchant level */
     public long getInventoryItemCount(int itemId, int enchantLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return countItems(itemId, enchantLevel, true);
     }
 
     /** @param enchantLevel -1 matches any enchant level */
     public long getInventoryItemCount(int itemId, int enchantLevel, boolean includeEquipped) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return countItems(itemId, enchantLevel, includeEquipped);
     }
 
@@ -246,7 +246,7 @@ public abstract class ItemContainer {
     }
 
     public Item addItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         joinMove();
         Item newItem = item;
         final Item olditem = findByItemId(newItem.getId(), null, true);
@@ -272,7 +272,7 @@ public abstract class ItemContainer {
     }
 
     public Item addItem(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         joinMove();
         Item item = findByItemId(itemId, null, true);
 
@@ -332,7 +332,7 @@ public abstract class ItemContainer {
             ItemContainer target,
             Player actor,
             Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return WorldPartition.writeBehind()
                 .move(() -> transfer(process, objectId, countValue, target, actor, reference));
     }
@@ -393,7 +393,7 @@ public abstract class ItemContainer {
     }
 
     public Item destroyItem(ItemProcessType process, Item item, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return destroyItem(process, item, item.getCount(), actor, reference);
     }
 
@@ -402,7 +402,7 @@ public abstract class ItemContainer {
      *     holds the item, or the item is pending
      */
     public Item destroyItem(ItemProcessType process, Item item, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Checked before removeItem, whose overrides clean up the owner's state before removing.
         if ((count <= 0) || !byObjectId.containsKey(item.getObjectId()) || item.isPending()) {
             return null;
@@ -429,19 +429,19 @@ public abstract class ItemContainer {
     }
 
     public Item destroyItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = byObjectId.get(objectId);
         return item == null ? null : destroyItem(process, item, count, actor, reference);
     }
 
     public Item destroyItemByItemId(ItemProcessType process, int itemId, long count, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = findByItemId(itemId, null, false);
         return item == null ? null : destroyItem(process, item, count, actor, reference);
     }
 
     public void destroyAllItems(ItemProcessType process, Player actor, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Item> snapshot = ScratchBuffers.snapshot(byObjectId.values())) {
             for (Item item : snapshot) {
                 destroyItem(process, item, actor, reference);
@@ -450,14 +450,14 @@ public abstract class ItemContainer {
     }
 
     public long getAdena() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item adena = findByItemId(Inventory.ADENA_ID, null, false);
         return adena == null ? 0 : adena.getCount();
     }
 
     /** Adds an item built from a row a committed value transaction stored; nothing is written. */
     public void addCommitted(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.addObject(item);
         item.setLastChange(Item.ADDED);
         addItem(item);
@@ -470,7 +470,7 @@ public abstract class ItemContainer {
      * would be left.
      */
     public boolean changeCommitted(Item item, long delta) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!byObjectId.containsKey(item.getObjectId()) || ((item.getCount() + delta) <= 0)) {
             return false;
         }
@@ -486,7 +486,7 @@ public abstract class ItemContainer {
      * the item is absent.
      */
     public boolean removeCommitted(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!byObjectId.containsKey(item.getObjectId())) {
             return false;
         }
@@ -529,7 +529,7 @@ public abstract class ItemContainer {
     protected void refreshWeight() {}
 
     public void deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Item> snapshot = ScratchBuffers.snapshot(byObjectId.values())) {
             final boolean owned = getOwner() != null;
             for (Item item : snapshot) {
@@ -545,7 +545,7 @@ public abstract class ItemContainer {
     }
 
     public void discard() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Item> snapshot = ScratchBuffers.snapshot(byObjectId.values())) {
             for (Item item : snapshot) {
                 item.stopAllTasks();
@@ -557,7 +557,7 @@ public abstract class ItemContainer {
     }
 
     public void restore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             // A control item takes its pet: the next write of the item rewrites the pet with it.
             final Map<Integer, PetEntity> pets = CharSummonTable.getInstance().findPets(getOwnerId());
@@ -576,7 +576,7 @@ public abstract class ItemContainer {
     }
 
     public void restore(List<ItemEntity> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (ItemEntity row : stored) {
             restoreItem(Item.restoreStored(getOwnerId(), IdManager.getInstance().handleOf(row.id()), row));
         }
@@ -603,23 +603,23 @@ public abstract class ItemContainer {
     }
 
     public boolean validateCapacity(long slots) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     public boolean validateWeight(long weight) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     public boolean validateCapacityByItemId(int itemId, long count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
         return (template == null) || (template.isStackable() ? validateCapacity(1) : validateCapacity(count));
     }
 
     public boolean validateWeightByItemId(int itemId, long count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
         return (template == null) || validateWeight(template.getWeight() * count);
     }

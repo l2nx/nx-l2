@@ -66,7 +66,7 @@ public class CharacterSlots {
     }
 
     public CharacterSummary summarize(StoredCharacterSlot slot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CharacterSlotRow row = slot.character();
         final int activeClassId = row.classId();
         final List<CharacterSummary.PaperdollSlot> paperdoll =

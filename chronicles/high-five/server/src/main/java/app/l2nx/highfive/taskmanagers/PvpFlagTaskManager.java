@@ -43,7 +43,7 @@ public class PvpFlagTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (players.isEmpty()) {
             return;
         }
@@ -68,17 +68,17 @@ public class PvpFlagTaskManager implements Runnable {
     }
 
     public void add(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.add(player);
     }
 
     public void remove(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.remove(player);
     }
 
     public static PvpFlagTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

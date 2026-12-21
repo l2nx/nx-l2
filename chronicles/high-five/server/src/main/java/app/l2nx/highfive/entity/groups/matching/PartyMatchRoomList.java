@@ -43,18 +43,18 @@ public class PartyMatchRoomList {
     protected PartyMatchRoomList() {}
 
     public int getMaxId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxId;
     }
 
     public void addPartyMatchRoom(int id, PartyMatchRoom room) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         rooms.put(id, room);
         maxId++;
     }
 
     public void deleteRoom(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PartyMatchRoom room = rooms.get(id);
         if (room == null) {
             return;
@@ -84,7 +84,7 @@ public class PartyMatchRoomList {
      * @return {@code false}, deleting nothing, for an unknown room or a requester who is not its owner
      */
     public boolean dismissRoom(Player requester, int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PartyMatchRoom room = rooms.get(id);
         if ((room == null) || (room.getOwner() != requester)) {
             return false;
@@ -95,7 +95,7 @@ public class PartyMatchRoomList {
     }
 
     public void deleteAbandonedRooms() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<PartyMatchRoom> walk = ScratchBuffers.snapshot(rooms.values())) {
             for (PartyMatchRoom room : walk) {
                 if (room.isAbandoned()) {
@@ -106,22 +106,22 @@ public class PartyMatchRoomList {
     }
 
     public PartyMatchRoom getRoom(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rooms.get(id);
     }
 
     public List<PartyMatchRoom> getRooms() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(rooms.values()));
     }
 
     public int getPartyMatchRoomCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return rooms.size();
     }
 
     public PartyMatchRoom getPlayerRoom(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (PartyMatchRoom room : rooms.values()) {
             if (room.containsMember(player)) {
                 return room;
@@ -132,13 +132,13 @@ public class PartyMatchRoomList {
     }
 
     public int getPlayerRoomId(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PartyMatchRoom room = getPlayerRoom(player);
         return room != null ? room.getId() : -1;
     }
 
     public static PartyMatchRoomList getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

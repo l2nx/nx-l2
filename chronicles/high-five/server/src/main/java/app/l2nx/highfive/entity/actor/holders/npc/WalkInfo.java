@@ -70,37 +70,37 @@ public class WalkInfo {
     }
 
     public ScheduledFuture<?> getWalkCheckTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return walkCheckTask;
     }
 
     public void setWalkCheckTask(ScheduledFuture<?> walkCheckTask) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.walkCheckTask = walkCheckTask;
     }
 
     public int getCurrentNodeId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentNodeId;
     }
 
     public long getLastAction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastAction;
     }
 
     public void setLastAction(long lastAction) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastAction = lastAction;
     }
 
     public boolean isBlocked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (stateFlags & FLAG_BLOCKED) != 0;
     }
 
     public void setBlocked(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int flags = stateFlags;
         if (value) {
             flags |= FLAG_BLOCKED;
@@ -111,12 +111,12 @@ public class WalkInfo {
     }
 
     public boolean isSuspended() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (stateFlags & FLAG_SUSPENDED) != 0;
     }
 
     public void setSuspended(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int flags = stateFlags;
         if (value) {
             flags |= FLAG_SUSPENDED;
@@ -127,12 +127,12 @@ public class WalkInfo {
     }
 
     public boolean isStoppedByAttack() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (stateFlags & FLAG_STOPPED_BY_ATTACK) != 0;
     }
 
     public void setStoppedByAttack(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int flags = stateFlags;
         if (value) {
             flags |= FLAG_STOPPED_BY_ATTACK;
@@ -143,19 +143,19 @@ public class WalkInfo {
     }
 
     public String getRouteName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return routeName;
     }
 
     public WalkRoute getRoute() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final WalkingManager manager = WalkingManager.getInstance();
         final WalkRoute route = manager.getRoute(routeName);
         return route;
     }
 
     public WalkNode getCurrentNode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final WalkRoute route = getRoute();
         int cursor = currentNodeId;
         if (cursor < NODE_FIRST) {
@@ -172,7 +172,7 @@ public class WalkInfo {
     }
 
     public void calculateNextNode(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final WalkRoute route = getRoute();
         final int nodesCount = route.getNodesCount();
         final byte repeatType = route.getRepeatType();

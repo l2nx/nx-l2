@@ -105,137 +105,137 @@ public class KrateiArena {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public int getMinLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minLevel;
     }
 
     public int getMaxLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxLevel;
     }
 
     public int getMinPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minPlayers;
     }
 
     public int getMaxPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxPlayers;
     }
 
     public KrateisMatchManager getManager() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return manager;
     }
 
     public Map<Player, KrateiCubePlayer> getPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableMap(new LinkedHashMap<>(players));
     }
 
     public List<Skill> getBuffList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableList(buffList);
     }
 
     public List<Door> getDoorListA() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableList(doorListA);
     }
 
     public List<Door> getDoorListB() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableList(doorListB);
     }
 
     public List<Location> getWaitLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableList(waitLoc);
     }
 
     public List<Location> getBattleLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableList(battleLoc);
     }
 
     public List<Location> getWatcherLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableList(watcherLoc);
     }
 
     public List<KrateisReward> getRewards() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableList(rewards);
     }
 
     public StatSet getParams() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return params;
     }
 
     public boolean isBattleNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return battleNow;
     }
 
     public boolean isActiveNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeNow;
     }
 
     public void setIsBattleNow(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         battleNow = value;
     }
 
     public void setReward(KrateisReward ucReward) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         rewards.add(ucReward);
     }
 
     public void addBuff(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         buffList.add(skill);
     }
 
     public void addDoorA(Door door) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doorListA.add(door);
     }
 
     public void addDoorB(Door door) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doorListB.add(door);
     }
 
     public void addWaitLoc(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         waitLoc.add(loc);
     }
 
     public void addBattleLoc(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         battleLoc.add(loc);
     }
 
     public void addWatcherLoc(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         watcherLoc.add(loc);
     }
 
     public void addParam(StatSet params) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.params = params;
     }
 
     public boolean addRegisterPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!players.containsKey(player)) {
             final KrateiCubePlayer pl = players.computeIfAbsent(player, _ -> new KrateiCubePlayer(player));
             players.put(player, pl);
@@ -249,7 +249,7 @@ public class KrateiArena {
     }
 
     public boolean removePlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (players.containsKey(player)) {
             players.remove(player);
             player.setKrateiArena(null);
@@ -261,12 +261,12 @@ public class KrateiArena {
     }
 
     public boolean isRegisterPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return players.containsKey(player);
     }
 
     public void startEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (eventTask != null) {
             eventTask.cancel(false);
         }
@@ -310,7 +310,7 @@ public class KrateiArena {
     }
 
     public void endEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (eventTask != null) {
             eventTask.cancel(true);
             eventTask = null;
@@ -431,7 +431,7 @@ public class KrateiArena {
     }
 
     public void teleportToBattle(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             if (players.containsKey(player)) {
                 player.teleToLocation(
@@ -449,7 +449,7 @@ public class KrateiArena {
     }
 
     public void teleportToWaitingRoom(Player player, boolean restoreEffects) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (players.containsKey(player)) {
             if (restoreEffects) {
                 respawnEffects(player);
@@ -503,7 +503,7 @@ public class KrateiArena {
     }
 
     public void addEffects(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.setCurrentHp(player.getMaxHp());
         player.setCurrentCp(player.getMaxCp());
         player.setCurrentMp(player.getMaxMp());
@@ -627,7 +627,7 @@ public class KrateiArena {
     }
 
     public void addPoints(Player player, boolean isPlayer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final KrateiCubePlayer krateiPlayer = players.get(player);
         if (krateiPlayer != null) {
             krateiPlayer.addPoints(krateiPlayer.getPoints()
@@ -646,7 +646,7 @@ public class KrateiArena {
     }
 
     public int getPoints(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int kills = 0;
         final KrateiCubePlayer pl = players.get(player);
         if (pl != null) {
@@ -668,7 +668,7 @@ public class KrateiArena {
     }
 
     public void waitTimeInfo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!players.isEmpty()) {
             WorldPartition.loop().schedule(new MessageTask(10, 0), 0, TimeUnit.MILLISECONDS);
         }
@@ -686,7 +686,7 @@ public class KrateiArena {
 
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if (!players.isEmpty() && (time > 0)) {
                 SystemMessage msg = null;
                 switch (type) {
@@ -717,7 +717,7 @@ public class KrateiArena {
     }
 
     public void setRespawnTask(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             WorldPartition.loop()
                     .schedule(new RespawnTask(player, getParams().getInt("respawnTime")), 0, TimeUnit.MILLISECONDS);
@@ -736,7 +736,7 @@ public class KrateiArena {
 
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if ((player != null) && (time > 0)) {
                 player.sendPacket(new SystemMessage(
                                 SystemMessageId.RESURRECTION_WILL_TAKE_PLACE_IN_THE_WAITING_ROOM_AFTER_S1_SECONDS)

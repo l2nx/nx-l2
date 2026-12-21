@@ -230,113 +230,113 @@ public class Item extends WorldObject {
     }
 
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ownerId;
     }
 
     public void setDropperObjectId(int dropperObjectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.dropperObjectId = dropperObjectId;
     }
 
     public long getCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return count;
     }
 
     public long getInitCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return initCount;
     }
 
     public long getTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return time;
     }
 
     public void setCountDecrease(boolean countDecrease) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.countDecrease = countDecrease;
     }
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public ItemTemplate getTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template;
     }
 
     public ItemLocation getItemLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemLocation;
     }
 
     public int getLocationSlot() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return locationSlot;
     }
 
     public int getEnchantLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return enchantLevel;
     }
 
     public Augmentation getAugmentation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return augmentation;
     }
 
     public int getMana() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mana;
     }
 
     public int getCustomType1() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return customType1;
     }
 
     public void setCustomType1(int customType1) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.customType1 = customType1;
     }
 
     public int getCustomType2() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return customType2;
     }
 
     public void setCustomType2(int customType2) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.customType2 = customType2;
     }
 
     public long getDropTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dropTime;
     }
 
     public void setDropTime(long dropTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.dropTime = dropTime;
     }
 
     public boolean isPublished() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return published;
     }
 
     public int getLastChange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastChange;
     }
 
     public void setLastChange(int lastChange) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastChange = lastChange;
     }
 
@@ -345,38 +345,38 @@ public class Item extends WorldObject {
      * through.
      */
     public Elementals[] getElementals() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return elementals == null ? null : elementals.clone();
     }
 
     public int elementalCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return elementals == null ? 0 : elementals.length;
     }
 
     public boolean hasElementals() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return elementals != null;
     }
 
     public ScheduledFuture<?> getItemLootShedule() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemLootShedule;
     }
 
     public void setItemLootShedule(ScheduledFuture<?> itemLootShedule) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.itemLootShedule = itemLootShedule;
     }
 
     public DropProtection getDropProtection() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dropProtection;
     }
 
     // Does not remove the item from the World all-objects registry.
     public void pickupMe(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final WorldRegion oldregion = getWorldRegion();
 
         creature.broadcastPacket(new GetItem(this, creature.getObjectId()));
@@ -404,7 +404,7 @@ public class Item extends WorldObject {
     }
 
     public void setOwnerId(ItemProcessType process, int ownerId, Player creator, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setOwnerId(ownerId);
 
         if ((GeneralConfig.LOG_ITEMS && ((!GeneralConfig.LOG_ITEMS_SMALL_LOG) && (!GeneralConfig.LOG_ITEMS_IDS_ONLY)))
@@ -452,7 +452,7 @@ public class Item extends WorldObject {
     }
 
     public void setOwnerId(int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ownerId == this.ownerId) {
             return;
         }
@@ -466,17 +466,17 @@ public class Item extends WorldObject {
     }
 
     public void setItemLocation(ItemLocation loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setItemLocation(loc, 0, true);
     }
 
     public void setItemLocation(ItemLocation loc, int locData) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setItemLocation(loc, locData, true);
     }
 
     public void setItemLocation(ItemLocation loc, int locData, boolean checkSkills) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((loc == itemLocation) && (locData == locationSlot)) {
             return;
         }
@@ -494,7 +494,7 @@ public class Item extends WorldObject {
     }
 
     public void setCount(long count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (this.count == count) {
             return;
         }
@@ -503,7 +503,7 @@ public class Item extends WorldObject {
     }
 
     public void changeCount(ItemProcessType process, long count, Player creator, Object reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (count == 0) {
             return;
         }
@@ -573,7 +573,7 @@ public class Item extends WorldObject {
     }
 
     public boolean isEnchantable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((itemLocation == ItemLocation.INVENTORY) || (itemLocation == ItemLocation.PAPERDOLL)) {
             return template.isEnchantable();
         }
@@ -582,7 +582,7 @@ public class Item extends WorldObject {
     }
 
     public boolean isEquipable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (template.getBodyPart() != BodyPart.NONE)
                 && (template.getItemType() != EtcItemType.ARROW)
                 && (template.getItemType() != EtcItemType.BOLT)
@@ -590,37 +590,37 @@ public class Item extends WorldObject {
     }
 
     public boolean isEquipped() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (itemLocation == ItemLocation.PAPERDOLL) || (itemLocation == ItemLocation.PET_EQUIP);
     }
 
     public ItemType getItemType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getItemType();
     }
 
     public int getDisplayId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getDisplayId();
     }
 
     public boolean isEtcItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template instanceof EtcItem;
     }
 
     public boolean isWeapon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template instanceof Weapon;
     }
 
     public boolean isArmor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template instanceof Armor;
     }
 
     public EtcItem getEtcItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (template instanceof EtcItem) {
             return (EtcItem) template;
         }
@@ -629,7 +629,7 @@ public class Item extends WorldObject {
     }
 
     public Weapon getWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (template instanceof Weapon) {
             return (Weapon) template;
         }
@@ -638,7 +638,7 @@ public class Item extends WorldObject {
     }
 
     public Armor getArmorItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (template instanceof Armor) {
             return (Armor) template;
         }
@@ -647,37 +647,37 @@ public class Item extends WorldObject {
     }
 
     public int getCrystalCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getCrystalCount(enchantLevel);
     }
 
     public int getReferencePrice() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getReferencePrice();
     }
 
     public String getItemName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getName();
     }
 
     public int getReuseDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getReuseDelay();
     }
 
     public int getSharedReuseGroup() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getSharedReuseGroup();
     }
 
     public boolean isStackable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isStackable();
     }
 
     public boolean isDropable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!template.isDropable()) {
             return false;
         }
@@ -694,7 +694,7 @@ public class Item extends WorldObject {
     }
 
     public boolean isDestroyable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!template.isDestroyable()) {
             return false;
         }
@@ -707,7 +707,7 @@ public class Item extends WorldObject {
     }
 
     public boolean isTradeable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!template.isTradeable()) {
             return false;
         }
@@ -724,7 +724,7 @@ public class Item extends WorldObject {
     }
 
     public boolean isSellable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!template.isSellable()) {
             return false;
         }
@@ -741,7 +741,7 @@ public class Item extends WorldObject {
     }
 
     public boolean isDepositable(boolean isPrivateWareHouse) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!template.isDepositable() || isEquipped()) {
             return false;
         }
@@ -754,42 +754,42 @@ public class Item extends WorldObject {
     }
 
     public boolean isPotion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isPotion();
     }
 
     public boolean isElixir() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isElixir();
     }
 
     public boolean isScroll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isScroll();
     }
 
     public boolean isHeroItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isHeroItem();
     }
 
     public boolean isCommonItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isCommon();
     }
 
     public boolean isPvp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isPvpItem();
     }
 
     public boolean isOlyRestrictedItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isOlyRestrictedItem();
     }
 
     public boolean isAvailable(Player player, boolean allowAdena, boolean allowNonTradeable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((!isEquipped())
                 && (template.getType2() != ItemTemplate.TYPE2_QUEST)
                 && ((template.getType2() != ItemTemplate.TYPE2_MONEY)
@@ -811,12 +811,12 @@ public class Item extends WorldObject {
     }
 
     public boolean isEnchanted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return enchantLevel > 0;
     }
 
     public void setEnchantLevel(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int newLevel = Math.max(0, level);
         if (enchantLevel == newLevel) {
             return;
@@ -828,12 +828,12 @@ public class Item extends WorldObject {
     }
 
     public boolean isAugmented() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return augmentation != null;
     }
 
     public boolean setAugmentation(Augmentation augmentation) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (this.augmentation != null) {
             log.info("Warning: Augment set for ({}) {} owner: {}", getObjectId(), getName(), ownerId);
             return false;
@@ -850,7 +850,7 @@ public class Item extends WorldObject {
     }
 
     public void removeAugmentation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (augmentation == null) {
             return;
         }
@@ -865,7 +865,7 @@ public class Item extends WorldObject {
     }
 
     public void restoreAttributes() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             ItemManager.getInstance()
                     .findAugmentation(getObjectId())
@@ -879,7 +879,7 @@ public class Item extends WorldObject {
     }
 
     public List<ItemElemental> elementalRows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<ItemElemental> rows = new ArrayList<>();
         if (elementals != null) {
             for (Elementals elemental : elementals) {
@@ -894,7 +894,7 @@ public class Item extends WorldObject {
     }
 
     public Elementals getElemental(byte attribute) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (elementals == null) {
             return null;
         }
@@ -909,7 +909,7 @@ public class Item extends WorldObject {
     }
 
     public byte getAttackElementType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isWeapon()) {
             return -2;
         } else if (template.getElementals() != null) {
@@ -922,7 +922,7 @@ public class Item extends WorldObject {
     }
 
     public int getAttackElementPower() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isWeapon()) {
             return 0;
         } else if (template.getElementals() != null) {
@@ -935,7 +935,7 @@ public class Item extends WorldObject {
     }
 
     public int getElementDefAttr(byte element) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isArmor()) {
             return 0;
         } else if (template.getElementals() != null) {
@@ -972,12 +972,12 @@ public class Item extends WorldObject {
     }
 
     public void setElementAttr(byte element, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         applyAttribute(element, value);
     }
 
     public void clearElementAttr(byte element) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((getElemental(element) == null) && (element != -1)) {
             return;
         }
@@ -997,17 +997,17 @@ public class Item extends WorldObject {
     }
 
     public boolean isShadowItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mana >= 0;
     }
 
     public void decreaseMana(boolean resetConsumingMana) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         decreaseMana(resetConsumingMana, 1);
     }
 
     public void decreaseMana(boolean resetConsumingMana, int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isShadowItem()) {
             return;
         }
@@ -1093,7 +1093,7 @@ public class Item extends WorldObject {
     }
 
     public void scheduleConsumeManaTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (consumingMana) {
             return;
         }
@@ -1104,12 +1104,12 @@ public class Item extends WorldObject {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public List<AbstractFunction> getStatFuncs(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getStatFuncs(this, creature);
     }
 
@@ -1118,7 +1118,7 @@ public class Item extends WorldObject {
      * move or while a linked save is uncommitted, that save writes it. A held item's row is its holder's.
      */
     public void saveUnheld() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((holder != null) || isPending()) {
             return;
         }
@@ -1161,7 +1161,7 @@ public class Item extends WorldObject {
 
     /** An item no one owns, lost or used up has its row deleted. */
     public boolean keepsNoRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (ownerId == 0)
                 || (itemLocation == ItemLocation.VOID)
                 || (itemLocation == ItemLocation.REFUND)
@@ -1173,33 +1173,33 @@ public class Item extends WorldObject {
      * {@link ItemContainer}.
      */
     public boolean isPending() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isPending(WorldPartition.pendingItems(), WorldPartition.awaitedStacks());
     }
 
     public boolean isPending(PendingItems pending, AwaitedStacks awaited) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pending.isPending(getObjectId()) || ((version == 0) && awaited.isAwaited(ownerId, id));
     }
 
     public long getVersion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return version;
     }
 
     /** Takes the version a write of the row committed. */
     public void setVersion(long version) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.version = version;
     }
 
     public ItemHolding getHolder() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return holder;
     }
 
     public void setHolder(ItemHolding holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((this.holder != null) && (holder != this.holder)) {
             releasedBy = this.holder;
         }
@@ -1208,23 +1208,23 @@ public class Item extends WorldObject {
 
     /** {@code null} while the item controls no pet that was ever kept. */
     public PetEntity getPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pet;
     }
 
     public void setPet(PetEntity pet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.pet = pet;
     }
 
     public boolean hasRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return version > 0;
     }
 
     /** Returns {@code null} when the template is unknown. */
     public static Item restoreFromDb(int ownerId, ItemRow row) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item inst = fromRow(ownerId, row);
         if ((inst != null) && inst.isEquipable()) {
             inst.restoreAttributes();
@@ -1235,7 +1235,7 @@ public class Item extends WorldObject {
 
     public static Item restoreCommitted(
             int ownerId, ItemRow row, Integer augmentationId, Collection<ItemElemental> elementals) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item inst = fromRow(ownerId, row);
         if (inst == null) {
             return null;
@@ -1257,7 +1257,7 @@ public class Item extends WorldObject {
      * template is unknown.
      */
     public static Item restoreStored(int ownerId, int objectId, ItemEntity stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item inst = restoreCommitted(
                 ownerId,
                 ItemRow.of(objectId, stored),
@@ -1295,7 +1295,7 @@ public class Item extends WorldObject {
 
     // Does not add the item to the World all-objects registry.
     public void dropMe(Creature dropper, int locX, int locY, int locZ) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int x = locX;
         int y = locY;
         int z = locZ;
@@ -1358,7 +1358,7 @@ public class Item extends WorldObject {
     }
 
     public ItemRow toRow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ItemRow.builder()
                 .objectId(getObjectId())
                 .itemId(id)
@@ -1378,7 +1378,7 @@ public class Item extends WorldObject {
      * The stored form of the item: its row and its children, under the version it was read or last written with.
      */
     public ItemEntity toEntity(UUID itemId, UUID ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ItemEntity.of(ItemColumns.of(itemId, ownerId, toRow()), version).toBuilder()
                 .augmentation(augmentation == null ? null : new ItemAugmentation(augmentation.getAugmentationId()))
                 // NONE (-1) and negative values are never applied on restore, so they have no row.
@@ -1397,7 +1397,7 @@ public class Item extends WorldObject {
     }
 
     public void resetOwnerTimer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (itemLootShedule != null) {
             itemLootShedule.cancel(true);
             itemLootShedule = null;
@@ -1405,49 +1405,49 @@ public class Item extends WorldObject {
     }
 
     public void setProtected(boolean isProtected) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         protectedItem = isProtected;
     }
 
     public boolean isProtected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return protectedItem;
     }
 
     public boolean isNightLure() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (((id >= 8505) && (id <= 8513)) || (id == 8485));
     }
 
     public boolean getCountDecrease() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return countDecrease;
     }
 
     public void setInitCount(int initCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.initCount = initCount;
     }
 
     public void restoreInitCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (countDecrease) {
             setCount(initCount);
         }
     }
 
     public boolean isTimeLimitedItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return time > 0;
     }
 
     public long getRemainingTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return time - ClockBridge.wallMillis();
     }
 
     public void endOfLife() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return;
@@ -1482,7 +1482,7 @@ public class Item extends WorldObject {
     }
 
     public void scheduleLifeTimeTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isTimeLimitedItem()) {
             return;
         }
@@ -1496,7 +1496,7 @@ public class Item extends WorldObject {
 
     // No copy needed: a bonus change touches the player's stats, never the item's attributes.
     public void updateElementAttrBonus(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (elementals == null) {
             return;
         }
@@ -1507,7 +1507,7 @@ public class Item extends WorldObject {
     }
 
     public void removeElementAttrBonus(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (elementals == null) {
             return;
         }
@@ -1519,7 +1519,7 @@ public class Item extends WorldObject {
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (dropperObjectId != 0) {
             player.sendPacket(new DropItem(this, dropperObjectId));
         } else {
@@ -1528,7 +1528,7 @@ public class Item extends WorldObject {
     }
 
     public void publish() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         published = true;
     }
 
@@ -1536,7 +1536,7 @@ public class Item extends WorldObject {
     // the loop.
     @Override
     public boolean decayMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (holder != null) {
             holder.destroyed(this);
         } else if ((version > 0) && (itemLocation == ItemLocation.VOID)) {
@@ -1552,28 +1552,28 @@ public class Item extends WorldObject {
     }
 
     public boolean isQuestItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isQuestItem();
     }
 
     public boolean isElementable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((itemLocation == ItemLocation.INVENTORY) || (itemLocation == ItemLocation.PAPERDOLL))
                 && template.isElementable();
     }
 
     public boolean isFreightable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.isFreightable();
     }
 
     public int useSkillDisTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.useSkillDisTime();
     }
 
     public int getOlyEnchantLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         int enchant = enchantLevel;
 
@@ -1591,12 +1591,12 @@ public class Item extends WorldObject {
     }
 
     public int getDefaultEnchantLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getDefaultEnchantLevel();
     }
 
     public boolean hasPassiveSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (template.getItemType() == EtcItemType.RUNE)
                 && (itemLocation == ItemLocation.INVENTORY)
                 && (ownerId > 0)
@@ -1604,7 +1604,7 @@ public class Item extends WorldObject {
     }
 
     public void giveSkillsToOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!template.hasSkills()) {
             return;
         }
@@ -1627,7 +1627,7 @@ public class Item extends WorldObject {
     }
 
     public void removeSkillsFromOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hasPassiveSkills()) {
             return;
         }
@@ -1645,13 +1645,13 @@ public class Item extends WorldObject {
 
     @Override
     public boolean isItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Player asPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((owner == null) && (ownerId != 0)) {
             owner = World.getPlayer(ownerId);
         }
@@ -1660,12 +1660,12 @@ public class Item extends WorldObject {
     }
 
     public int getEquipReuseDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getEquipReuseDelay();
     }
 
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!command.startsWith("Script")) {
             return;
         }
@@ -1695,13 +1695,13 @@ public class Item extends WorldObject {
 
     @Override
     public boolean isChargedShot(ShotType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (shotsMask & type.getMask()) == type.getMask();
     }
 
     @Override
     public void setChargedShot(ShotType type, boolean charged) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (charged) {
             shotsMask |= type.getMask();
         } else {
@@ -1710,12 +1710,12 @@ public class Item extends WorldObject {
     }
 
     public void unChargeAllShots() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         shotsMask = 0;
     }
 
     public int[] getEnchantOptions() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final EnchantOptions op = EnchantItemOptionsData.getInstance().getOptions(this);
         if (op != null) {
             return op.getOptions();
@@ -1725,7 +1725,7 @@ public class Item extends WorldObject {
     }
 
     public void clearEnchantStats() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             enchantOptions.clear();
@@ -1742,7 +1742,7 @@ public class Item extends WorldObject {
     }
 
     public void applyEnchantStats() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (!isEquipped() || (player == null) || (getEnchantOptions() == DEFAULT_ENCHANT_OPTIONS)) {
             return;
@@ -1761,22 +1761,22 @@ public class Item extends WorldObject {
 
     @Override
     public void setHeading(int heading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void stopAllTasks() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ItemLifeTimeTaskManager.getInstance().remove(this);
     }
 
     public ItemVariables getVariables() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemVariables vars = getScript(ItemVariables.class);
         return vars != null ? vars : addScript(new ItemVariables(getObjectId()));
     }
 
     public int getTransmogId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!TransmogConfig.ENABLE_TRANSMOG) {
             return 0;
         }
@@ -1785,12 +1785,12 @@ public class Item extends WorldObject {
     }
 
     public void setTransmogId(int transmogId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getVariables().set(ItemVariables.TRANSMOG_ID, transmogId);
     }
 
     public void removeTransmog() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getVariables().remove(ItemVariables.TRANSMOG_ID);
     }
 

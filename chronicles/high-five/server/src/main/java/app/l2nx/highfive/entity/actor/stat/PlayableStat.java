@@ -47,7 +47,7 @@ public class PlayableStat extends CreatureStat {
     }
 
     public boolean addExp(long amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Playable playable = playable();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYABLE_EXP_CHANGED, playable)) {
             final TerminateReturn term = EventDispatcher.getInstance()
@@ -98,7 +98,7 @@ public class PlayableStat extends CreatureStat {
     }
 
     public boolean removeExp(long amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         long value = amount;
         if ((getExp() - value) < 0) {
             value = getExp() - 1;
@@ -130,7 +130,7 @@ public class PlayableStat extends CreatureStat {
     }
 
     public boolean removeExpAndSp(long removeExp, long removeSp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         boolean expRemoved = false;
         boolean spRemoved = false;
         if (removeExp > 0) {
@@ -145,7 +145,7 @@ public class PlayableStat extends CreatureStat {
     }
 
     public boolean addLevel(byte amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         byte value = amount;
         if ((getLevel() + value) > (getMaxLevel() - 1)) {
             if (getLevel() < (getMaxLevel() - 1)) {
@@ -179,7 +179,7 @@ public class PlayableStat extends CreatureStat {
     }
 
     public boolean addSp(long amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (amount < 0) {
             log.warn("wrong usage");
             return false;
@@ -200,7 +200,7 @@ public class PlayableStat extends CreatureStat {
     }
 
     public boolean removeSp(long amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long currentSp = getSp();
         if (currentSp < amount) {
             setSp(getSp() - currentSp);
@@ -212,7 +212,7 @@ public class PlayableStat extends CreatureStat {
     }
 
     public long getExpForLevel(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ExperienceData.getInstance().getExpForLevel(level);
     }
 
@@ -244,12 +244,12 @@ public class PlayableStat extends CreatureStat {
 
     @Override
     public Playable getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playable();
     }
 
     public int getMaxLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ExperienceData.getInstance().getMaxLevel();
     }
 

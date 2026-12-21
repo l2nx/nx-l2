@@ -49,7 +49,7 @@ public class DecayTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (decaySchedules.isEmpty()) {
             return;
         }
@@ -67,7 +67,7 @@ public class DecayTaskManager implements Runnable {
     }
 
     public void add(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (creature == null) {
             return;
         }
@@ -98,7 +98,7 @@ public class DecayTaskManager implements Runnable {
     }
 
     public void cancel(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         decaySchedules.removeLong(creature);
     }
 
@@ -106,7 +106,7 @@ public class DecayTaskManager implements Runnable {
      * Returns {@code Long.MAX_VALUE} when no decay is scheduled.
      */
     public long getRemainingTime(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return decaySchedules.containsKey(creature)
                 ? decaySchedules.getLong(creature) - ClockBridge.gameMillis()
                 : Long.MAX_VALUE;
@@ -138,7 +138,7 @@ public class DecayTaskManager implements Runnable {
     }
 
     public static DecayTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

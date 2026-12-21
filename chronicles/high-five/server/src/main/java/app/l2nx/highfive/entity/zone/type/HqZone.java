@@ -37,7 +37,7 @@ public class HqZone extends ZoneType {
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // The datapack names the residence each HQ zone belongs to; nothing reads it, so it is accepted and dropped.
         switch (name) {
             case "castleId", "fortId", "clanHallId", "territoryId" -> {}

@@ -45,28 +45,28 @@ public class TowerSpawn {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public Location getLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return location;
     }
 
     /** {@code null} for a control tower, read-only for a flame tower. */
     public List<Integer> getZoneList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return zoneList;
     }
 
     public int getUpgradeLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return upgradeLevel;
     }
 
     public void setUpgradeLevel(int upgradeLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.upgradeLevel = upgradeLevel;
     }
 }

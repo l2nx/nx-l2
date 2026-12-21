@@ -57,27 +57,27 @@ public class StaticObject extends Creature {
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public int getMeshIndex() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return meshIndex;
     }
 
     public int getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return type;
     }
 
     public void setType(int type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.type = type;
     }
 
     public ShowTownMap getMap() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return map;
     }
 
@@ -88,104 +88,104 @@ public class StaticObject extends Creature {
 
     @Override
     public StaticObjectStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (StaticObjectStat) uncheckedStat();
     }
 
     @Override
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStat(new StaticObjectStat(this, statAccess()));
     }
 
     @Override
     public StaticObjectStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (StaticObjectStatus) uncheckedStatus();
     }
 
     @Override
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStatus(new StaticObjectStatus(this));
     }
 
     public void setMap(String texture, int x, int y) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         map = new ShowTownMap("town_map." + texture, x, y);
     }
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 1;
     }
 
     @Override
     public Item getActiveWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getActiveWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Item getSecondaryWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getSecondaryWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     /** 0 = default textures, 1 = alternate textures. */
     public void setMeshIndex(int meshIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.meshIndex = meshIndex;
         broadcastPacket(new StaticObjectInfo(this));
     }
 
     @Override
     public void updateAbnormalEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(new StaticObjectInfo(this));
     }
 
     @Override
     public void moveToLocation(int x, int y, int z, int offset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void stopMove(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void doAttack(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void doCast(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 }

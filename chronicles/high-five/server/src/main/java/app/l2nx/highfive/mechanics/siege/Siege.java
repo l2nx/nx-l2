@@ -270,7 +270,7 @@ public class Siege implements Siegable {
 
     @Override
     public void endSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (inProgress) {
             SystemMessage sm = new SystemMessage(SystemMessageId.THE_S1_SIEGE_HAS_FINISHED);
             sm.addCastleId(castle.getResidenceId());
@@ -386,7 +386,7 @@ public class Siege implements Siegable {
      * When control of castle changed during siege.
      */
     public void midVictory() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (inProgress) // Siege still in progress.
         {
             if (castle.getOwnerId() > 0) {
@@ -480,7 +480,7 @@ public class Siege implements Siegable {
      */
     @Override
     public void startSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!inProgress) {
             firstOwnerClanId = castle.getOwnerId();
             if (attackers().isEmpty()) {
@@ -539,7 +539,7 @@ public class Siege implements Siegable {
      * @param bothSides True - broadcast to both attackers and defenders. False - only to defenders.
      */
     public void announceToPlayer(SystemMessage message, boolean bothSides) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(defenders())) {
             for (SiegeClan siegeClans : registered) {
                 for (Player member :
@@ -565,7 +565,7 @@ public class Siege implements Siegable {
     }
 
     public void updatePlayerSiegeStateFlags(boolean clear) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Clan clan;
         try (Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackers())) {
             for (SiegeClan siegeclan : registered) {
@@ -659,7 +659,7 @@ public class Siege implements Siegable {
      * @param clanId The int of player's clan id
      */
     public void approveSiegeDefenderClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clanId <= 0) {
             return;
         }
@@ -673,7 +673,7 @@ public class Siege implements Siegable {
      * @return true if object is inside the zone
      */
     public boolean checkIfInZone(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return checkIfInZone(object.getX(), object.getY(), object.getZ());
     }
 
@@ -684,7 +684,7 @@ public class Siege implements Siegable {
      * @return true if object is inside the zone
      */
     public boolean checkIfInZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inProgress && getCastle().checkIfInZone(x, y, z); // Castle zone during siege.
     }
 
@@ -694,7 +694,7 @@ public class Siege implements Siegable {
      */
     @Override
     public boolean checkIsAttacker(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getAttackerClan(clan) != null;
     }
 
@@ -704,7 +704,7 @@ public class Siege implements Siegable {
      */
     @Override
     public boolean checkIsDefender(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getDefenderClan(clan) != null;
     }
 
@@ -713,13 +713,13 @@ public class Siege implements Siegable {
      * @return true if clan is defender waiting approval
      */
     public boolean checkIsDefenderWaiting(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getDefenderWaitingClan(clan) != null;
     }
 
     /** Clear all registered siege clans from database for castle */
     public void clearSiegeClan() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         SiegeManager.getInstance()
                 .deleteSiegeClans(getCastle().getResidenceId(), getCastle().getOwnerId());
         attackers().clear();
@@ -729,7 +729,7 @@ public class Siege implements Siegable {
 
     /** Clear all siege clans waiting for approval from database for castle */
     public void clearSiegeWaitingClan() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         SiegeManager.getInstance().deleteSiegeClans(getCastle().getResidenceId(), SiegeClanType.DEFENDER_PENDING);
         defenderWaitingClans.clear();
     }
@@ -737,7 +737,7 @@ public class Siege implements Siegable {
     /** Return list of Player registered as attacker in the zone. */
     @Override
     public List<Player> getAttackersInZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Player> players = new ArrayList<>();
         Clan clan;
         for (SiegeClan siegeclan : attackers()) {
@@ -756,7 +756,7 @@ public class Siege implements Siegable {
      * @return list of Player in the zone.
      */
     public List<Player> getPlayersInZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getCastle().getZone().getPlayersInside();
     }
 
@@ -764,7 +764,7 @@ public class Siege implements Siegable {
      * @return list of Player owning the castle in the zone.
      */
     public List<Player> getOwnersInZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Player> players = new ArrayList<>();
         Clan clan;
         for (SiegeClan siegeclan : defenders()) {
@@ -787,7 +787,7 @@ public class Siege implements Siegable {
      * @return list of Player not registered as attacker or defender in the zone.
      */
     public List<Player> getSpectatorsInZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Player> players = new ArrayList<>();
         for (Player player : getCastle().getZone().getPlayersInside()) {
             if (player == null) {
@@ -806,7 +806,7 @@ public class Siege implements Siegable {
      * Control Tower was killed
      */
     public void killedCT() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         controlTowerCount--;
         if (controlTowerCount < 0) {
             controlTowerCount = 0;
@@ -818,7 +818,7 @@ public class Siege implements Siegable {
      * @param flag
      */
     public void killedFlag(Npc flag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (flag == null) {
             return;
         }
@@ -837,7 +837,7 @@ public class Siege implements Siegable {
      * @param player
      */
     public void listRegisterClan(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(new SiegeInfo(getCastle(), player));
     }
 
@@ -846,12 +846,12 @@ public class Siege implements Siegable {
      * @param player The Player of the player trying to register
      */
     public void registerAttacker(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registerAttacker(player, false);
     }
 
     public void registerAttacker(Player player, boolean force) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Clan clan = player.getClan();
         if (clan == null) {
             return;
@@ -886,12 +886,12 @@ public class Siege implements Siegable {
      * @param player the player to register
      */
     public void registerDefender(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registerDefender(player, false);
     }
 
     public void registerDefender(Player player, boolean force) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getCastle().getOwnerId() <= 0) {
             player.sendMessage(
                     "You cannot register as a defender because " + getCastle().getName() + " is owned by NPC.");
@@ -918,7 +918,7 @@ public class Siege implements Siegable {
      * @param clanId The int of player's clan id
      */
     public void removeSiegeClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clanId <= 0) {
             return;
         }
@@ -932,7 +932,7 @@ public class Siege implements Siegable {
      * {@link #removeSiegeClan(int)} it does not reload the sides, so a mid-victory's rearrangement survives.
      */
     public void removeDissolvedClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeAttacker(getAttackerClan(clanId));
         removeDefender(getDefenderClan(clanId));
         final SiegeClan waiting = getDefenderWaitingClan(clanId);
@@ -946,7 +946,7 @@ public class Siege implements Siegable {
      * @param clan clan being removed
      */
     public void removeSiegeClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((clan == null)
                 || (clan.getCastleId() == getCastle().getResidenceId())
                 || !SiegeManager.getInstance()
@@ -962,7 +962,7 @@ public class Siege implements Siegable {
      * @param player The Player of player/clan being removed
      */
     public void removeSiegeClan(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeSiegeClan(player.getClan());
     }
 
@@ -970,7 +970,7 @@ public class Siege implements Siegable {
      * Start the auto tasks.
      */
     public void startAutoTask() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         correctSiegeDateTime();
 
         log.info(
@@ -994,7 +994,7 @@ public class Siege implements Siegable {
      * @param teleportWhere
      */
     public void teleportPlayer(SiegeTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Player> players;
         switch (teleportWho) {
             case Owner: {
@@ -1121,7 +1121,7 @@ public class Siege implements Siegable {
      * @return true if the clan has already registered to a siege for the same day.
      */
     public boolean checkIfAlreadyRegisteredForSameDay(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Siege siege : SiegeManager.getInstance().getSieges()) {
             if (siege == this) {
                 continue;
@@ -1149,7 +1149,7 @@ public class Siege implements Siegable {
      * Return the correct siege date as Calendar.
      */
     public void correctSiegeDateTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         boolean corrected = false;
         if (getCastle().getSiegeDate().getTimeInMillis() < ClockBridge.wallMillis()) {
             // Since siege has past reschedule it to the next one.
@@ -1241,7 +1241,7 @@ public class Siege implements Siegable {
 
     /** Save siege date to database. */
     public void saveSiegeDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (scheduledStartSiegeTask != null) {
             scheduledStartSiegeTask.cancel(true);
             scheduledStartSiegeTask = WorldPartition.loop()
@@ -1414,13 +1414,13 @@ public class Siege implements Siegable {
 
     @Override
     public SiegeClan getAttackerClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan == null ? null : getAttackerClan(clan.getId());
     }
 
     @Override
     public SiegeClan getAttackerClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SiegeClan sc : attackers()) {
             if ((sc != null) && (sc.getClanId() == clanId)) {
                 return sc;
@@ -1432,7 +1432,7 @@ public class Siege implements Siegable {
 
     @Override
     public Collection<SiegeClan> getAttackerClans() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(attackers());
     }
 
@@ -1441,24 +1441,24 @@ public class Siege implements Siegable {
     }
 
     public int getAttackerRespawnDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SiegeManager.getInstance().getAttackerRespawnDelay();
     }
 
     public Castle getCastle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return castle == null ? null : castle;
     }
 
     @Override
     public SiegeClan getDefenderClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan == null ? null : getDefenderClan(clan.getId());
     }
 
     @Override
     public SiegeClan getDefenderClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SiegeClan sc : defenders()) {
             if ((sc != null) && (sc.getClanId() == clanId)) {
                 return sc;
@@ -1470,7 +1470,7 @@ public class Siege implements Siegable {
 
     @Override
     public Collection<SiegeClan> getDefenderClans() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(defenders());
     }
 
@@ -1479,32 +1479,32 @@ public class Siege implements Siegable {
     }
 
     public Collection<SiegeClan> getDefenderWaitingClans() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(defenderWaitingClans);
     }
 
     public int getControlTowerCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return controlTowerCount;
     }
 
     public boolean isInProgress() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inProgress;
     }
 
     public boolean isRegistrationOver() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registrationOver;
     }
 
     public SiegeClan getDefenderWaitingClan(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan == null ? null : getDefenderWaitingClan(clan.getId());
     }
 
     public SiegeClan getDefenderWaitingClan(int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SiegeClan sc : defenderWaitingClans) {
             if ((sc != null) && (sc.getClanId() == clanId)) {
                 return sc;
@@ -1515,23 +1515,23 @@ public class Siege implements Siegable {
     }
 
     public boolean isTimeRegistrationOver() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getCastle().isTimeRegistrationOver();
     }
 
     @Override
     public Calendar getSiegeDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getCastle().getSiegeDate();
     }
 
     public Calendar getTimeRegistrationOverDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getCastle().getTimeRegistrationOverDate();
     }
 
     public void endTimeRegistration(boolean automatic) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getCastle().setTimeRegistrationOver(true);
         if (!automatic) {
             saveSiegeDate();
@@ -1540,7 +1540,7 @@ public class Siege implements Siegable {
 
     @Override
     public Set<Npc> getFlag(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan != null) {
             final SiegeClan sc = getAttackerClan(clan);
             if (sc != null) {
@@ -1552,7 +1552,7 @@ public class Siege implements Siegable {
     }
 
     public SiegeGuardManager getSiegeGuardManager() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (siegeGuardManager == null) {
             siegeGuardManager = new SiegeGuardManager(getCastle());
         }
@@ -1562,24 +1562,24 @@ public class Siege implements Siegable {
 
     @Override
     public boolean giveFame() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public int getFameFrequency() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.CASTLE_ZONE_FAME_TASK_FREQUENCY;
     }
 
     @Override
     public int getFameAmount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return PlayerConfig.CASTLE_ZONE_FAME_AQUIRE_POINTS;
     }
 
     @Override
     public void updateSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 }

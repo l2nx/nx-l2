@@ -60,7 +60,7 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
 
     @Override
     public void onSpawn(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (npc.getId() == LIDIA) {
             npc.broadcastSay(
                     ChatType.NPC_SHOUT,
@@ -81,7 +81,7 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -101,7 +101,7 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hall.isInSiege()) {
             return;
         }
@@ -124,7 +124,7 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
 
     @Override
     public Clan getWinner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int counter = 0;
         int damagest = 0;
         for (Entry<Integer, Integer> e : damageToLidia.entrySet()) {
@@ -140,7 +140,7 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
 
     @Override
     public void startSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Siege must start at night
         final int hoursLeft = (GameTime.minutesOfDay() / 60) % 24;
         if ((hoursLeft < 0) || (hoursLeft > 6)) {
@@ -153,7 +153,7 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
     }
 
     public static void main(String[] args) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         new FortressOfTheDead();
     }
 }

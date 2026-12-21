@@ -59,18 +59,18 @@ public class Monster extends Attackable {
     }
 
     public Monster getLeader() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return leader;
     }
 
     public void setLeader(Monster leader) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.leader = leader;
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isFakePlayer()) {
             return FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE
                     || isInCombat()
@@ -98,13 +98,13 @@ public class Monster extends Attackable {
 
     @Override
     public boolean isAggressive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getTemplate().isAggressive() && !isAffected(EffectFlag.PASSIVE);
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isTeleporting() && (leader != null)) {
             setRandomWalking(false);
             setIsRaidMinion(leader.isRaid());
@@ -117,7 +117,7 @@ public class Monster extends Attackable {
 
     @Override
     public void onTeleported() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onTeleported();
 
         if (hasMinions()) {
@@ -127,7 +127,7 @@ public class Monster extends Attackable {
 
     @Override
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hasMinions()) {
             getMinionList().onMasterDie(true);
         }
@@ -140,17 +140,17 @@ public class Monster extends Attackable {
     }
 
     public void enableMinions(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         enableMinions = value;
     }
 
     public boolean hasMinions() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minionList != null;
     }
 
     public MinionList getMinionList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (minionList == null) {
             minionList = new MinionList(this);
         }
@@ -160,31 +160,31 @@ public class Monster extends Attackable {
 
     @Override
     public boolean isMonster() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Monster asMonster() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 
     @Override
     public boolean isWalker() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((leader == null) ? super.isWalker() : leader.isWalker());
     }
 
     @Override
     public boolean giveRaidCurse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (isRaidMinion() && (leader != null)) ? leader.giveRaidCurse() : super.giveRaidCurse();
     }
 
     @Override
     public void doCast(Skill skill, Creature target, List<WorldObject> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Monsters must not buff the player they target.
         if (!skill.hasNegativeEffect() && (getTarget() != null) && getTarget().isPlayer()) {
             setCastingNow(false);

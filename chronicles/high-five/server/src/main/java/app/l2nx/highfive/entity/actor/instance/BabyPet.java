@@ -71,13 +71,13 @@ public class BabyPet extends Pet {
     }
 
     public boolean isInSupportMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inSupportMode;
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
 
         double healPower = 0;
@@ -131,7 +131,7 @@ public class BabyPet extends Pet {
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -143,7 +143,7 @@ public class BabyPet extends Pet {
 
     @Override
     public void unSummon(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopCastTask();
         abortCast();
         super.unSummon(owner);
@@ -151,14 +151,14 @@ public class BabyPet extends Pet {
 
     @Override
     public void doRevive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.doRevive();
         startCastTask();
     }
 
     @Override
     public void onDecay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onDecay();
 
         if (buffs != null) {
@@ -174,7 +174,7 @@ public class BabyPet extends Pet {
 
     @Override
     public void switchMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         inSupportMode = !inSupportMode;
     }
 

@@ -76,17 +76,17 @@ public class CharSummonTable {
     }
 
     public boolean hasPet(int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pets.containsKey(ownerId);
     }
 
     public boolean hasServitor(int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return servitors.containsKey(ownerId);
     }
 
     public void setPetRestored(int ownerId, int controlObjectId, boolean restore) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (restore) {
             pets.put(ownerId, controlObjectId);
         } else {
@@ -95,7 +95,7 @@ public class CharSummonTable {
     }
 
     public void init() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT) {
             summonRepository
                     .findAll()
@@ -110,13 +110,13 @@ public class CharSummonTable {
     }
 
     public void removeServitor(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         servitors.remove(player.getObjectId());
         player.forgetStoredServitors();
     }
 
     public void restorePet(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = player.getInventory().getItemByObjectId(pets.get(player.getObjectId()));
         if (item == null) {
             log.warn("Null pet summoning item for: {}", player);
@@ -167,7 +167,7 @@ public class CharSummonTable {
     }
 
     public void restoreServitor(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int skillId = servitors.get(player.getObjectId());
         final CharacterSummon stored = player.getStoredServitor(skillId);
         if (stored == null) {
@@ -191,7 +191,7 @@ public class CharSummonTable {
     }
 
     public void saveSummon(Servitor summon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((summon == null) || (summon.getLifeTimeRemaining() <= 0)) {
             return;
         }
@@ -207,7 +207,7 @@ public class CharSummonTable {
     }
 
     public Map<Integer, PetEntity> findPets(int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final IdManager ids = IdManager.getInstance();
         final Map<Integer, PetEntity> found = new HashMap<>();
         ids.findId(ownerId)
@@ -218,14 +218,14 @@ public class CharSummonTable {
 
     /** @param savedAt the pet's {@code effectsSavedAtGameMs} */
     public static Optional<StoredEffect> toStoredEffect(PetSkillSave save, Long savedAt, int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return StoredEffectRows.readAnchors(
                 save.endsAtGameMs(), save.tickOriginGameMs(), savedAt, ownerId, save.skillId());
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static CharSummonTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CharSummonTable current = instance;
         if (current == null) {
             throw new IllegalStateException("CharSummonTable is used before the Spring context created it.");

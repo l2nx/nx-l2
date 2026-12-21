@@ -45,26 +45,26 @@ public class FlameTower extends Tower {
     }
 
     public void setUpgradeLevel(int upgradeLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.upgradeLevel = upgradeLevel;
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         enableZones(false);
         return super.doDie(killer);
     }
 
     @Override
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         enableZones(false);
         return super.deleteMe();
     }
 
     public void enableZones(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((zoneList != null) && (upgradeLevel != 0)) {
             final int maxIndex = upgradeLevel * 2;
             for (int i = 0; i < maxIndex; i++) {
@@ -77,7 +77,7 @@ public class FlameTower extends Tower {
     }
 
     public void setZoneList(List<Integer> list) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         zoneList = list;
         enableZones(true);
     }

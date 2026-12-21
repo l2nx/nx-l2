@@ -57,7 +57,7 @@ public class CoupleManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             for (CoupleRow row : coupleRepository.findAll()) {
                 couples.add(new Couple(row));
@@ -73,7 +73,7 @@ public class CoupleManager {
      * @param engagedAt epoch milliseconds
      */
     public long insert(int player1Id, int player2Id, long engagedAt) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return coupleRepository.insert(player1Id, player2Id, instantOrNull(engagedAt));
     }
 
@@ -81,28 +81,28 @@ public class CoupleManager {
      * @param marriedAt epoch milliseconds
      */
     public void updateMarried(long coupleId, long marriedAt) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         coupleRepository.updateMarried(coupleId, instantOrNull(marriedAt));
     }
 
     public void delete(long coupleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         coupleRepository.delete(coupleId);
     }
 
     public List<Couple> getCouples() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(couples);
     }
 
     public Couple getCouple(long coupleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int index = getCoupleIndex(coupleId);
         return index >= 0 ? couples.get(index) : null;
     }
 
     public void createCouple(Player player1, Player player2) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player1 == null) || (player2 == null) || (player1.getPartnerId() != 0) || (player2.getPartnerId() != 0)) {
             return;
         }
@@ -125,7 +125,7 @@ public class CoupleManager {
     }
 
     public void deleteCouple(long coupleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int index = getCoupleIndex(coupleId);
         if (index < 0) {
             return;
@@ -151,7 +151,7 @@ public class CoupleManager {
     }
 
     public int getCoupleIndex(long coupleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int i = 0;
         for (Couple temp : couples) {
             if ((temp != null) && (temp.getId() == coupleId)) {
@@ -166,7 +166,7 @@ public class CoupleManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static CoupleManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CoupleManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CoupleManager is used before the Spring context created it.");

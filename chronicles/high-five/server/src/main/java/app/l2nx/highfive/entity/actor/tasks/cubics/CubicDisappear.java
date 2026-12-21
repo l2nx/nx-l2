@@ -37,7 +37,7 @@ public class CubicDisappear implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (cubic != null) {
             cubic.getOwner().removeCubic(cubic.getId());
             cubic.getOwner().broadcastUserInfo();

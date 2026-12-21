@@ -64,37 +64,37 @@ public class Product {
     }
 
     public ItemTemplate getItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return item;
     }
 
     public long getMaxCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxCount;
     }
 
     public int getItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return item.getId();
     }
 
     public long getPrice() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return price < 0 ? item.getReferencePrice() : price;
     }
 
     public long getCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hasLimitedStock() ? Math.max(count, 0) : 0;
     }
 
     public void setCount(long currentCount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         count = currentCount;
     }
 
     public boolean decreaseCount(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hasLimitedStock()) {
             return false;
         }
@@ -107,12 +107,12 @@ public class Product {
     }
 
     public boolean hasLimitedStock() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxCount > -1;
     }
 
     public void restartRestockTask(long nextRestockTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nextRestockTime > ClockBridge.wallMillis()) {
             BuyListTaskManager.getInstance().update(this, nextRestockTime);
         } else {
@@ -121,7 +121,7 @@ public class Product {
     }
 
     public void restock() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         count = maxCount;
         save();
     }

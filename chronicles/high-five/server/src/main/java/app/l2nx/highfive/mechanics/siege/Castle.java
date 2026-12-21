@@ -163,12 +163,12 @@ public class Castle extends AbstractResidence {
     }
 
     public CastleFunction getFunction(int type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return function.get(type);
     }
 
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ownerId;
     }
 
@@ -176,7 +176,7 @@ public class Castle extends AbstractResidence {
      * @return a read-only snapshot of the castle doors in load order
      */
     public List<Door> getDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(doors));
     }
 
@@ -184,62 +184,62 @@ public class Castle extends AbstractResidence {
      * @return a copy of the siege date; {@link #setSiegeDate} changes it
      */
     public Calendar getSiegeDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Calendar) siegeDate.clone();
     }
 
     public void setSiegeDate(long millis) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         siegeDate.setTimeInMillis(millis);
     }
 
     public boolean isTimeRegistrationOver() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return timeRegistrationOver;
     }
 
     public void setTimeRegistrationOver(boolean timeRegistrationOver) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.timeRegistrationOver = timeRegistrationOver;
     }
 
     public int getTaxPercent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return taxPercent;
     }
 
     public double getTaxRate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return taxRate;
     }
 
     public long getTreasury() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return treasury;
     }
 
     public boolean isArtefact(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return artefacts.contains(object);
     }
 
     public int getTicketBuyCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ticketBuyCount;
     }
 
     public boolean isFirstMidVictory() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return firstMidVictory;
     }
 
     public void setFirstMidVictory(boolean firstMidVictory) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.firstMidVictory = firstMidVictory;
     }
 
     public void engrave(Clan clan, WorldObject target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!artefacts.contains(target)) {
             return;
         }
@@ -252,7 +252,7 @@ public class Castle extends AbstractResidence {
     }
 
     public void addToTreasury(long amountValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ownerId <= 0) {
             return;
         }
@@ -289,7 +289,7 @@ public class Castle extends AbstractResidence {
     }
 
     public boolean addToTreasuryNoTax(long amountValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ownerId <= 0) {
             return false;
         }
@@ -313,54 +313,54 @@ public class Castle extends AbstractResidence {
     }
 
     public void banishForeigners() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getResidenceZone().banishForeigners(ownerId);
     }
 
     public boolean checkIfInZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final SiegeZone zone = getZone();
         return (zone != null) && zone.isInsideZone(x, y, z);
     }
 
     public SiegeZone getZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ZoneManager.getInstance().getZoneByResidenceId(getResidenceId(), SiegeZone.class);
     }
 
     @Override
     public CastleZone getResidenceZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (CastleZone) super.getResidenceZone();
     }
 
     public ResidenceTeleportZone getTeleZone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ZoneManager.getInstance().getZoneByResidenceId(getResidenceId(), ResidenceTeleportZone.class);
     }
 
     public void oustAllPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getTeleZone().oustAllPlayers();
     }
 
     public double getDistance(WorldObject obj) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getZone().getDistanceToZone(obj);
     }
 
     public void closeDoor(Player player, int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         openCloseDoor(player, doorId, false);
     }
 
     public void openDoor(Player player, int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         openCloseDoor(player, doorId, true);
     }
 
     public void openCloseDoor(Player player, int doorId, boolean open) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.getClanId() != ownerId) {
             return;
         }
@@ -376,7 +376,7 @@ public class Castle extends AbstractResidence {
     }
 
     public void removeUpgrade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeDoorUpgrade();
         removeTrapUpgrade();
         removeAllFunctions();
@@ -387,7 +387,7 @@ public class Castle extends AbstractResidence {
     }
 
     public void setOwner(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((ownerId > 0) && ((clan == null) || (clan.getId() != ownerId))) {
             final Clan oldOwner = ClanTable.getInstance().getClan(getOwnerId());
             if (oldOwner != null) {
@@ -437,7 +437,7 @@ public class Castle extends AbstractResidence {
     }
 
     public void removeOwner(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan != null) {
             formerOwner = clan;
             if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
@@ -467,19 +467,19 @@ public class Castle extends AbstractResidence {
     }
 
     public void setTaxPercent(int taxPercent) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.taxPercent = taxPercent;
         taxRate = this.taxPercent / 100.0;
         CastleManager.getInstance().saveTaxPercent(getResidenceId(), taxPercent);
     }
 
     public void spawnDoor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnDoor(false);
     }
 
     public void spawnDoor(boolean isDoorWeak) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors)) {
             for (Door door : walk) {
                 if (door.isDead()) {
@@ -525,13 +525,13 @@ public class Castle extends AbstractResidence {
     }
 
     public void removeFunction(int functionType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         function.remove(functionType);
         CastleManager.getInstance().deleteFunction(getResidenceId(), functionType);
     }
 
     public boolean updateFunctions(Player player, int type, int lvl, int lease, long rate, boolean addNew) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return false;
         }
@@ -554,7 +554,7 @@ public class Castle extends AbstractResidence {
     }
 
     public void activateInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         loadDoor();
     }
 
@@ -584,7 +584,7 @@ public class Castle extends AbstractResidence {
     }
 
     public void setDoorUpgrade(int doorId, int ratio, boolean save) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Door door = doors.isEmpty() ? DoorData.getInstance().getDoor(doorId) : getDoor(doorId);
         if (door == null) {
             return;
@@ -622,7 +622,7 @@ public class Castle extends AbstractResidence {
     }
 
     public Door getDoor(int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (doorId <= 0) {
             return null;
         }
@@ -637,12 +637,12 @@ public class Castle extends AbstractResidence {
     }
 
     public Clan getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (ownerId != 0) ? ClanTable.getInstance().getClan(ownerId) : null;
     }
 
     public Siege getSiege() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (siege == null) {
             siege = new Siege(this);
         }
@@ -654,12 +654,12 @@ public class Castle extends AbstractResidence {
      * @return a copy of the end of the siege time registration; {@link #setTimeRegistrationOverDate} changes it
      */
     public Calendar getTimeRegistrationOverDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Calendar) registrationEndDate().clone();
     }
 
     public void setTimeRegistrationOverDate(long millis) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registrationEndDate().setTimeInMillis(millis);
     }
 
@@ -672,12 +672,12 @@ public class Castle extends AbstractResidence {
     }
 
     public boolean getShowNpcCrest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return showNpcCrest;
     }
 
     public void setShowNpcCrest(boolean showNpcCrest) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (this.showNpcCrest != showNpcCrest) {
             this.showNpcCrest = showNpcCrest;
             updateShowNpcCrest();
@@ -685,7 +685,7 @@ public class Castle extends AbstractResidence {
     }
 
     public void updateClansReputation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Clan owner = ClanTable.getInstance().getClan(getOwnerId());
         // A dissolved former owner has nothing to lose and does not cap the winner's reward.
         final Clan former = (formerOwner != null) && (ClanTable.getInstance().getClan(formerOwner.getId()) != null)
@@ -724,13 +724,13 @@ public class Castle extends AbstractResidence {
     }
 
     public void updateShowNpcCrest() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         CastleManager.getInstance().saveShowNpcCrest(getResidenceId(), showNpcCrest);
     }
 
     @Override
     public void giveResidentialSkills(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Territory territory = TerritoryWarManager.getInstance().getTerritory(getResidenceId());
         if ((territory != null) && territory.getOwnedWardIds().contains(getResidenceId() + 80)) {
             for (int wardId : territory.getOwnedWardIds()) {
@@ -756,7 +756,7 @@ public class Castle extends AbstractResidence {
 
     @Override
     public void removeResidentialSkills(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (TerritoryWarManager.getInstance().getTerritory(getResidenceId()) != null) {
             for (int wardId : TerritoryWarManager.getInstance()
                     .getTerritory(getResidenceId())
@@ -782,25 +782,25 @@ public class Castle extends AbstractResidence {
     }
 
     public void registerArtefact(Artefact artefact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         artefacts.add(artefact);
     }
 
     public void setTicketBuyCount(int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ticketBuyCount = count;
         CastleManager.getInstance().saveTicketBuyCount(getResidenceId(), ticketBuyCount);
     }
 
     public int getTrapUpgradeLevel(int towerIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final TowerSpawn spawn =
                 SiegeManager.getInstance().getFlameTowers(getResidenceId()).get(towerIndex);
         return (spawn != null) ? spawn.getUpgradeLevel() : 0;
     }
 
     public void setTrapUpgrade(int towerIndex, int level, boolean save) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (save) {
             SiegeManager.getInstance().saveTrapUpgrade(getResidenceId(), towerIndex, level);
         }

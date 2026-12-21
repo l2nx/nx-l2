@@ -83,7 +83,7 @@ public class RaidBossSpawnManager {
      * spawns now at full HP/MP.
      */
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // A deletion takes the spawn out of the map the walk would otherwise iterate.
         try (ScratchBuffers.Snapshot<Spawn> previous = ScratchBuffers.snapshot(spawns.values())) {
             for (Spawn spawn : previous) {
@@ -150,7 +150,7 @@ public class RaidBossSpawnManager {
     }
 
     public void updateStatus(RaidBoss boss, boolean isBossDead) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet info = storedInfo.get(boss.getId());
         if (info == null) {
             return;
@@ -195,7 +195,7 @@ public class RaidBossSpawnManager {
     }
 
     public void addNewSpawn(Spawn spawnDat, long respawnTime, double currentHP, double currentMP) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((spawnDat == null) || spawns.containsKey(spawnDat.getId())) {
             return;
         }
@@ -279,7 +279,7 @@ public class RaidBossSpawnManager {
     }
 
     public String[] getAllRaidBossStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final String[] msg = new String[bosses.size()];
         int index = 0;
         for (RaidBoss boss : bosses.values()) {
@@ -290,7 +290,7 @@ public class RaidBossSpawnManager {
     }
 
     public String getRaidBossStatus(int bossId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String msg = "RaidBoss Status..." + System.lineSeparator();
         final RaidBoss boss = bosses.get(bossId);
         if (boss != null) {
@@ -301,7 +301,7 @@ public class RaidBossSpawnManager {
     }
 
     public RaidBossStatus getRaidBossStatusId(int bossId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final RaidBoss boss = bosses.get(bossId);
         if (boss != null) {
             return boss.getRaidStatus();
@@ -313,7 +313,7 @@ public class RaidBossSpawnManager {
     }
 
     public void notifySpawnNightBoss(RaidBoss raidboss) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet info = new StatSet();
         info.set("currentHP", raidboss.getCurrentHp());
         info.set("currentMP", raidboss.getCurrentMp());
@@ -327,18 +327,18 @@ public class RaidBossSpawnManager {
     }
 
     public boolean isDefined(int bossId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawns.containsKey(bossId);
     }
 
     /** @return the spawned boss, {@code null} when it is not alive in the world */
     public RaidBoss getBoss(int bossId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bosses.get(bossId);
     }
 
     public void cleanUp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         updateDb();
 
         bosses.clear();
@@ -355,7 +355,7 @@ public class RaidBossSpawnManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static RaidBossSpawnManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final RaidBossSpawnManager current = instance;
         if (current == null) {
             throw new IllegalStateException("RaidBossSpawnManager is used before the Spring context created it.");

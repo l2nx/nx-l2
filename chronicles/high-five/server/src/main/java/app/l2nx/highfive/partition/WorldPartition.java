@@ -13,6 +13,7 @@ import lombok.Builder;
 // TODO: remove WorldPartition when legacy singletons become beans that receive the loop (#41).
 
 public final class WorldPartition {
+    private static final boolean ASSERT_OWNER = WorldPartition.class.desiredAssertionStatus();
     private static volatile Bound world;
 
     private WorldPartition() {}
@@ -31,8 +32,19 @@ public final class WorldPartition {
         return bound().loop();
     }
 
+    /** Always on: for the entry points another thread can reach, such as the {@code World} registry. */
     public static void checkOwner() {
         loop().checkOwner();
+    }
+
+    /**
+     * The check of every single-writer method, on only with {@code -ea} (tests, load runs, the test server): always
+     * on it cost 35-54% on the stat and skill paths, and production relies on the entry points and the build gates.
+     */
+    public static void assertOwner() {
+        if (ASSERT_OWNER) {
+            loop().checkOwner();
+        }
     }
 
     public static void offer(Runnable work) {

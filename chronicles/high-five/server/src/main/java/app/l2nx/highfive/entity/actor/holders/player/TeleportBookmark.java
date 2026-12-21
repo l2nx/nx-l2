@@ -44,109 +44,109 @@ public class TeleportBookmark extends Location {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public int getIcon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return icon;
     }
 
     public void setIcon(int icon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.icon = icon;
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public void setName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.name = name;
     }
 
     public String getTag() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return tag;
     }
 
     public void setTag(String tag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.tag = tag;
     }
 
     @Override
     public int getX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getX();
     }
 
     @Override
     public int getY() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getY();
     }
 
     @Override
     public int getZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getZ();
     }
 
     @Override
     public int getHeading() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getHeading();
     }
 
     @Override
     public int getInstanceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getInstanceId();
     }
 
     @Override
     public IPositionable getLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getLocation();
     }
 
     @Override
     public Location clone() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.clone();
     }
 
     @Override
     public void setXYZ(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setXYZ(x, y, z);
     }
 
     @Override
     public void setXYZ(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setXYZ(loc);
     }
 
     @Override
     public void setHeading(int heading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setHeading(heading);
     }
 
     @Override
     public void setInstanceId(int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setInstanceId(instanceId);
     }
 
     @Override
     public void setLocation(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.setLocation(loc);
     }
 }

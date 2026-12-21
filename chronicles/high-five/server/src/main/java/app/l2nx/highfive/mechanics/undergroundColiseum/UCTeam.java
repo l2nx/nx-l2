@@ -81,42 +81,42 @@ public class UCTeam {
     }
 
     public int getIndex() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return index;
     }
 
     public Party getParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return party;
     }
 
     public int getKillCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return killCount;
     }
 
     public byte getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return status;
     }
 
     public void setLastParty(Party lastParty) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastParty = lastParty;
     }
 
     public long getRegisterTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registerTime;
     }
 
     public void setRegisterTime(long registerTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.registerTime = registerTime;
     }
 
     public void increaseConsecutiveWins() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         consecutiveWins++;
         if ((consecutiveWins > 1) && (party != null) && (party.getLeader() != null)) {
             UndergroundColiseumManager.getInstance()
@@ -125,7 +125,7 @@ public class UCTeam {
     }
 
     public void spawnTower() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (tower != null) {
             return;
         }
@@ -140,7 +140,7 @@ public class UCTeam {
     }
 
     public void deleteTower() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (tower != null) {
             tower.deleteMe();
             tower = null;
@@ -148,7 +148,7 @@ public class UCTeam {
     }
 
     public void onKill(Player player, Player killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || (killer == null) || (getParty() == null)) {
             return;
         }
@@ -216,12 +216,12 @@ public class UCTeam {
     }
 
     public void increaseKillCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         killCount++;
     }
 
     public static void resPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             return;
         }
@@ -233,7 +233,7 @@ public class UCTeam {
     }
 
     public void cleanUp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getParty() != null) {
             getParty().setUCState(null);
             party = null;
@@ -247,7 +247,7 @@ public class UCTeam {
     }
 
     public void computeReward() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((lastParty == null) || (lastParty != getOtherTeam().getParty())) {
             final List<UCReward> rewards = baseArena.getRewards();
             double modifier = 1;
@@ -351,7 +351,7 @@ public class UCTeam {
     }
 
     public void setStatus(byte status) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.status = status;
 
         if (this.status == WIN) {
@@ -380,7 +380,7 @@ public class UCTeam {
     }
 
     public void broadcastToTeam(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Party party = this.party;
         if (party != null) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -395,17 +395,17 @@ public class UCTeam {
     }
 
     public UCTeam getOtherTeam() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return baseArena.getTeam(getOtherTeamIndex());
     }
 
     public int getOtherTeamIndex() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return index == 0 ? 1 : 0;
     }
 
     public void setParty(Party party) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Party oldParty = this.party;
         this.party = party;
         if (oldParty != null) {

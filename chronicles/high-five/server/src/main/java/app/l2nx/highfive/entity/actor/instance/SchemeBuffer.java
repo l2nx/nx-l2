@@ -71,7 +71,7 @@ public class SchemeBuffer extends Npc {
 
     @Override
     public void onBypassFeedback(Player player, String commandValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || (commandValue == null) || commandValue.isEmpty()) {
             return;
         }
@@ -341,7 +341,7 @@ public class SchemeBuffer extends Npc {
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return "data/html/mods/SchemeBuffer/" + ((value == 0) ? Integer.toString(npcId) : (npcId + "-" + value))
                 + ".htm";
     }

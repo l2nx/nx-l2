@@ -95,7 +95,7 @@ public class KrateisCubeManager implements IXmlReader {
 
     @Override
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         loadingArenas = new Int2ObjectLinkedOpenHashMap<>();
         parseDatapackFile("data/KrateisCube.xml");
         arenas = Int2ObjectMaps.unmodifiable(loadingArenas);
@@ -114,7 +114,7 @@ public class KrateisCubeManager implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         NamedNodeMap map;
         for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
             if ("list".equalsIgnoreCase(n.getNodeName())) {
@@ -268,17 +268,17 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public Map<Integer, KrateiArena> getArenas() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return arenas;
     }
 
     public boolean isRegisterTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registerTime;
     }
 
     public void prepareEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (registerTime) {
             registerTime = false;
         }
@@ -345,7 +345,7 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public void startEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (eventTask != null) {
             eventTask.cancel(false);
         }
@@ -361,7 +361,7 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public void abortEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (KrateiArena arena : arenas.values()) {
             if ((arena != null) && arena.isBattleNow()) {
                 arena.endEvent();
@@ -374,24 +374,24 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public boolean isActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return state == EventState.STARTED;
     }
 
     public boolean isPreparing() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return state == EventState.PREPARING;
     }
 
     public void setIsActivate(boolean val) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!val) {
             state = EventState.REGISTRATION;
         }
     }
 
     public void recalcEventTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!registerTime) {
             registerTime = true;
         }
@@ -455,7 +455,7 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public void closeRegistration() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (periodTask != null) {
             periodTask.cancel(false);
         }
@@ -523,12 +523,12 @@ public class KrateisCubeManager implements IXmlReader {
     }
 
     public KrateiArena getArenaId(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return arenas.get(id);
     }
 
     public static KrateisCubeManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

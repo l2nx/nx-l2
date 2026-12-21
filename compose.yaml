@@ -126,6 +126,8 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${L2NX_LOAD_SPRING_PROFILES:-load}
       SPRING_DATASOURCE_URL: jdbc:postgresql://load-db:5432/l2nx_load
+      # Load runs keep the ownership check of every single-writer method on (WorldPartition.assertOwner).
+      GAME_SERVER_OPTS: -ea
       L2NX_GSLINK_SECRET: ${L2NX_GSLINK_SECRET:-load-harness-only-secret-never-for-production}
     depends_on:
       load-db:

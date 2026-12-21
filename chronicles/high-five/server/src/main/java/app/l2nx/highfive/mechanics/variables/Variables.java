@@ -25,108 +25,108 @@ public abstract class Variables {
     private final StatSet values = new StatSet(LinkedHashMap::new);
 
     public boolean getBoolean(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getBoolean(name);
     }
 
     public boolean getBoolean(String name, boolean defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getBoolean(name, defaultValue);
     }
 
     public int getInt(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getInt(name);
     }
 
     public int getInt(String name, int defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getInt(name, defaultValue);
     }
 
     public long getLong(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getLong(name);
     }
 
     public long getLong(String name, long defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getLong(name, defaultValue);
     }
 
     public String getString(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getString(name);
     }
 
     public String getString(String name, String defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getString(name, defaultValue);
     }
 
     public byte[] getByteArray(String name, String splitOn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getByteArray(name, splitOn);
     }
 
     public List<Integer> getIntegerList(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getIntegerList(name);
     }
 
     public void set(String name, boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, byte value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, short value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, float value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, double value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, Enum<?> value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     public void set(String name, Object value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         put(name, value);
     }
 
     /** Stores comma separated values, the form {@link #getIntegerList} reads; an empty list removes the variable. */
     public void setIntegerList(String name, List<Integer> list) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name == null) {
             return;
         }
@@ -140,12 +140,12 @@ public abstract class Variables {
     }
 
     public boolean hasVariable(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.contains(name);
     }
 
     public void remove(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         delete(name);
     }
 

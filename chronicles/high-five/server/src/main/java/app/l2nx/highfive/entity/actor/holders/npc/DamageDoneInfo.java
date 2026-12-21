@@ -36,17 +36,17 @@ public class DamageDoneInfo {
     }
 
     public Player getAttacker() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attacker;
     }
 
     public long getDamage() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return damage;
     }
 
     public void addDamage(long damage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.damage += damage;
     }
 

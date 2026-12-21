@@ -114,7 +114,7 @@ public class SummonStatus extends PlayableStatus {
 
     @Override
     public Summon getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Summon) creature();
     }
 }

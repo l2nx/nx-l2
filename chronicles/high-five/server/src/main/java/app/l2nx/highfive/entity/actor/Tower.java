@@ -38,7 +38,7 @@ public abstract class Tower extends Npc {
 
     @Override
     public boolean canBeAttacked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (getCastle() != null)
                 && (getCastle().getResidenceId() > 0)
                 && getCastle().getSiege().isInProgress();
@@ -46,7 +46,7 @@ public abstract class Tower extends Npc {
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (attacker != null)
                 && attacker.isPlayer()
                 && (getCastle() != null)
@@ -57,7 +57,7 @@ public abstract class Tower extends Npc {
 
     @Override
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!canTarget(player)) {
             return;
         }
@@ -76,7 +76,7 @@ public abstract class Tower extends Npc {
 
     @Override
     public void onForcedAttack(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         onAction(player);
     }
 }

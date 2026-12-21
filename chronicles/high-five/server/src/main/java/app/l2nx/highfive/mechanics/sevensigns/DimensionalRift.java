@@ -99,17 +99,17 @@ public class DimensionalRift {
     }
 
     public byte getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return type;
     }
 
     public byte getCurrentRoom() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentRoom;
     }
 
     public boolean isRevivedAtWaitingRoom(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return revivedAtWaitingRoom.contains(player);
     }
 
@@ -187,7 +187,7 @@ public class DimensionalRift {
     }
 
     public void createSpawnTimer(byte room) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         cancel(spawnTask);
         spawnTask = WorldPartition.loop()
                 .schedule(
@@ -217,12 +217,12 @@ public class DimensionalRift {
     }
 
     public void partyMemberInvited() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         createTeleporterTimer(false);
     }
 
     public void partyMemberExited(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         deadMemberList.remove(player);
 
         revivedAtWaitingRoom.remove(player);
@@ -240,7 +240,7 @@ public class DimensionalRift {
     }
 
     public void manualTeleport(Player player, Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Party party = player.getParty();
         if ((party == null) || !party.isInDimensionalRift()) {
             return;
@@ -283,7 +283,7 @@ public class DimensionalRift {
     }
 
     public void manualExitRift(Player player, Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Party party = player.getParty();
         if ((party == null) || !party.isInDimensionalRift()) {
             return;
@@ -342,7 +342,7 @@ public class DimensionalRift {
     }
 
     public void killRift() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         completedRooms.clear();
 
         if (party != null) {
@@ -375,19 +375,19 @@ public class DimensionalRift {
     }
 
     public void memberDead(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!deadMemberList.contains(player)) {
             deadMemberList.add(player);
         }
     }
 
     public void memberRessurected(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         deadMemberList.remove(player);
     }
 
     public void usedTeleport(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!revivedAtWaitingRoom.contains(player)) {
             revivedAtWaitingRoom.add(player);
         }
@@ -415,17 +415,17 @@ public class DimensionalRift {
     }
 
     public void checkBossRoom(byte room) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         bossRoom = DimensionalRiftManager.getInstance().getRoom(type, room).isBossRoom();
     }
 
     public Location getRoomCoord(byte room) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return DimensionalRiftManager.getInstance().getRoom(type, room).getTeleportCoorinates();
     }
 
     public byte getMaxJumps() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((GeneralConfig.RIFT_MAX_JUMPS <= 8) && (GeneralConfig.RIFT_MAX_JUMPS >= 1)) {
             return (byte) GeneralConfig.RIFT_MAX_JUMPS;
         }

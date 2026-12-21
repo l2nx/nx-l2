@@ -76,57 +76,57 @@ public class DimensionalRiftRoom {
     }
 
     public byte getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return type;
     }
 
     public byte getRoom() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return room;
     }
 
     public Location getTeleportCoorinates() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return teleportCoorinates;
     }
 
     public boolean isBossRoom() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bossRoom;
     }
 
     public boolean isPartyInside() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return partyInside;
     }
 
     public void setPartyInside(boolean partyInside) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.partyInside = partyInside;
     }
 
     public void addSpawn(Spawn spawn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawns.add(spawn);
     }
 
     public int getRandomX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return xMin < xMax ? ClockBridge.random().nextInt(xMin, xMax + 1) : xMin;
     }
 
     public int getRandomY() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return yMin < yMax ? ClockBridge.random().nextInt(yMin, yMax + 1) : yMin;
     }
 
     public boolean checkIfInZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return s.contains(x, y) && (z >= zMin) && (z <= zMax);
     }
 
     public void spawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Spawn spawn : spawns) {
             spawn.doSpawn(false);
             spawn.startRespawn();
@@ -134,7 +134,7 @@ public class DimensionalRiftRoom {
     }
 
     public DimensionalRiftRoom unspawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Spawn spawn : spawns) {
             spawn.stopRespawn();
             if (spawn.getLastSpawn() != null) {

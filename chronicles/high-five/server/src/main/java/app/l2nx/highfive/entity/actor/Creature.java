@@ -358,157 +358,157 @@ public abstract class Creature extends WorldObject {
     }
 
     public Set<Creature> getAttackByList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectSets.unmodifiable(new ObjectOpenHashSet<>(attackByList));
     }
 
     public void clearAttackByList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackByList.clear();
     }
 
     public boolean isAttackedBy(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackByList.contains(creature);
     }
 
     public boolean isAttackByListEmpty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackByList.isEmpty();
     }
 
     protected void addToAttackByList(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackByList.add(attacker);
     }
 
     public boolean isCastingNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return castingNow;
     }
 
     public void setCastingNow(boolean castingNow) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.castingNow = castingNow;
     }
 
     public boolean isCastingSimultaneouslyNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return castingSimultaneouslyNow;
     }
 
     public void setCastingSimultaneouslyNow(boolean castingSimultaneouslyNow) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.castingSimultaneouslyNow = castingSimultaneouslyNow;
     }
 
     public Skill getLastSkillCast() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastSkillCast;
     }
 
     public void setLastSkillCast(Skill lastSkillCast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastSkillCast = lastSkillCast;
     }
 
     public Skill getLastSimultaneousSkillCast() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastSimultaneousSkillCast;
     }
 
     public void setLastSimultaneousSkillCast(Skill lastSimultaneousSkillCast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastSimultaneousSkillCast = lastSimultaneousSkillCast;
     }
 
     public boolean isDead() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dead;
     }
 
     public void setDead(boolean dead) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.dead = dead;
     }
 
     public boolean isImmobilized() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return immobilized;
     }
 
     public void setImmobilized(boolean immobilized) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.immobilized = immobilized;
     }
 
     public boolean isOverloaded() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return overloaded;
     }
 
     public void setOverloaded(boolean overloaded) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.overloaded = overloaded;
     }
 
     public void setParalyzed(boolean paralyzed) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.paralyzed = paralyzed;
     }
 
     public boolean isRunning() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return running;
     }
 
     public boolean isShowSummonAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return showSummonAnimation;
     }
 
     public void setShowSummonAnimation(boolean showSummonAnimation) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.showSummonAnimation = showSummonAnimation;
     }
 
     public boolean isTeleporting() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return teleporting;
     }
 
     public void setTeleporting(boolean teleporting) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.teleporting = teleporting;
     }
 
     public void setInvul(boolean invul) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.invul = invul;
     }
 
     public boolean isMortal() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mortal;
     }
 
     public void setMortal(boolean mortal) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.mortal = mortal;
     }
 
     public boolean isFlying() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return flying;
     }
 
     public void setFlying(boolean flying) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.flying = flying;
     }
 
     public CreatureStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat;
     }
 
@@ -522,12 +522,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public void setStat(CreatureStat stat) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.stat = stat;
     }
 
     public CreatureStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return status;
     }
 
@@ -537,12 +537,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public void setStatus(CreatureStatus status) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.status = status;
     }
 
     public CreatureTemplate getTemplate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template;
     }
 
@@ -559,180 +559,180 @@ public abstract class Creature extends WorldObject {
     }
 
     public String getTitle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return title;
     }
 
     public int getKarma() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return karma;
     }
 
     public void setKarma(int karma) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.karma = karma;
     }
 
     public Map<Integer, Skill> getSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectMaps.unmodifiable(new Int2ObjectOpenHashMap<>(skills));
     }
 
     public Map<Integer, TimeStamp> getSkillReuseTimeStamps() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectMaps.unmodifiable(new Int2ObjectOpenHashMap<>(skillReuseTimeStamps));
     }
 
     public Map<Integer, TimeStamp> getItemReuseTimeStamps() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Int2ObjectMaps.unmodifiable(new Int2ObjectOpenHashMap<>(itemReuseTimeStamps));
     }
 
     public Team getTeam() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return team;
     }
 
     public void setTeam(Team team) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.team = team;
     }
 
     public boolean isLethalable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lethalable;
     }
 
     public void setLethalable(boolean lethalable) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lethalable = lethalable;
     }
 
     public EffectList getEffectList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effectList;
     }
 
     public Creature getSummoner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return summoner;
     }
 
     public void setSummoner(Creature summoner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.summoner = summoner;
     }
 
     public int getAbnormalVisualEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return abnormalVisualEffects;
     }
 
     public int getAbnormalVisualEffectSpecial() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return abnormalVisualEffectSpecial;
     }
 
     public int getAbnormalVisualEffectEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return abnormalVisualEffectEvent;
     }
 
     public boolean isCursorKeyMovement() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return cursorKeyMovement;
     }
 
     public void setCursorKeyMovement(boolean cursorKeyMovement) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.cursorKeyMovement = cursorKeyMovement;
     }
 
     public WorldObject getTarget() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return target;
     }
 
     public long getAttackEndTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackEndTime;
     }
 
     public int getBowAttackEndTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bowAttackEndTime;
     }
 
     public int getCastInterruptTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return castInterruptTime;
     }
 
     public void setSkillCast(ScheduledFuture<?> skillCast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.skillCast = skillCast;
     }
 
     public RelationCache getKnownRelation(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return knownRelations.get(objectId);
     }
 
     public void putKnownRelation(int objectId, RelationCache relation) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         knownRelations.put(objectId, relation);
     }
 
     public void removeKnownRelation(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         knownRelations.remove(objectId);
     }
 
     public void addFakePlayerDrop(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         fakePlayerDrops.add(item);
     }
 
     public Item getLastFakePlayerDrop() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fakePlayerDrops.isEmpty() ? null : fakePlayerDrops.getLast();
     }
 
     public void removeLastFakePlayerDrop() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         fakePlayerDrops.removeLast();
     }
 
     public void clearFakePlayerDrops() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         fakePlayerDrops.clear();
     }
 
     public boolean isCoreAIDisabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return coreAIDisabled;
     }
 
     public Inventory getInventory() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public boolean destroyItemByItemId(
             ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     public boolean destroyItem(
             ItemProcessType process, int objectId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public boolean isInsideZone(ZoneId zone) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Instance instance = InstanceManager.getInstance().getInstance(getInstanceId());
         switch (zone) {
             case PVP: {
@@ -755,7 +755,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void setInsideZone(ZoneId zone, boolean state) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (state) {
             zones[zone.ordinal()]++;
         } else if (zones[zone.ordinal()] > 0) {
@@ -764,12 +764,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isTransformed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public final Transform getTransformation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return transformation();
     }
 
@@ -779,16 +779,16 @@ public abstract class Creature extends WorldObject {
     }
 
     public void untransform() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public boolean isGM() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public AccessLevel getAccessLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
@@ -800,7 +800,7 @@ public abstract class Creature extends WorldObject {
 
     /** Does not remove the object from the World's object map and sends no packets to players. */
     public void onDecay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PlayerConfig.DISCONNECT_AFTER_DEATH && isPlayer()) {
             final Player player = asPlayer();
             if (player.isOnline()) {
@@ -821,7 +821,7 @@ public abstract class Creature extends WorldObject {
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
 
         buffFinishTask.start();
@@ -855,7 +855,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void onTeleported() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!teleporting) {
             return;
         }
@@ -869,11 +869,11 @@ public abstract class Creature extends WorldObject {
     }
 
     public void addAttackerToAttackByList(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void broadcastPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         packet.sendInBroadcast();
         try {
             World.forEachVisibleObject(this, Player.class, player -> {
@@ -887,22 +887,22 @@ public abstract class Creature extends WorldObject {
     }
 
     public void broadcastSkillPacket(ServerPacket packet, WorldObject target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastPacket(packet);
     }
 
     public void broadcastSkillPacket(ServerPacket packet, Collection<WorldObject> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastPacket(packet);
     }
 
     public void broadcastMoveToLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastMoveToLocation(false);
     }
 
     public void broadcastMoveToLocation(boolean force) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MoveData move = this.move;
         if (move == null) {
             return;
@@ -939,7 +939,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void broadcastSocialAction(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isPlayable()) {
             broadcastPacket(new SocialAction(getObjectId(), id));
         } else {
@@ -976,7 +976,7 @@ public abstract class Creature extends WorldObject {
 
     /** HP and MP only; CP is not sent. */
     public void broadcastStatusUpdate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!status.hasStatusListeners() || !needHpUpdate()) {
             return;
         }
@@ -988,11 +988,11 @@ public abstract class Creature extends WorldObject {
     }
 
     public void sendMessage(String text) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void teleToLocation(int xValue, int yValue, int zValue, int headingValue, int instanceId, int randomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isPlayer() && !asPlayer().isOnline()) {
             return;
         }
@@ -1067,47 +1067,47 @@ public abstract class Creature extends WorldObject {
     }
 
     public void teleToLocation(int x, int y, int z, int heading, int instanceId, boolean randomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(x, y, z, heading, instanceId, (randomOffset) ? PlayerConfig.MAX_OFFSET_ON_TELEPORT : 0);
     }
 
     public void teleToLocation(int x, int y, int z, int heading, int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(x, y, z, heading, instanceId, 0);
     }
 
     public void teleToLocation(int x, int y, int z, int heading, boolean randomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(x, y, z, heading, -1, (randomOffset) ? PlayerConfig.MAX_OFFSET_ON_TELEPORT : 0);
     }
 
     public void teleToLocation(int x, int y, int z, int heading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(x, y, z, heading, -1, 0);
     }
 
     public void teleToLocation(int x, int y, int z, boolean randomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(x, y, z, 0, -1, (randomOffset) ? PlayerConfig.MAX_OFFSET_ON_TELEPORT : 0);
     }
 
     public void teleToLocation(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(x, y, z, 0, -1, 0);
     }
 
     public void teleToLocation(ILocational loc, int randomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(loc.getX(), loc.getY(), loc.getZ(), loc.getHeading(), loc.getInstanceId(), randomOffset);
     }
 
     public void teleToLocation(ILocational loc, int instanceId, int randomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(loc.getX(), loc.getY(), loc.getZ(), loc.getHeading(), instanceId, randomOffset);
     }
 
     public void teleToLocation(ILocational loc, boolean randomOffset) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(
                 loc.getX(),
                 loc.getY(),
@@ -1118,12 +1118,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public void teleToLocation(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(loc.getX(), loc.getY(), loc.getZ(), loc.getHeading(), loc.getInstanceId(), 0);
     }
 
     public void teleToLocation(TeleportWhereType teleportWhere) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         teleToLocation(MapRegionData.getInstance().getTeleToLocation(this, teleportWhere), true);
     }
 
@@ -1183,7 +1183,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void doAttack(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacking) {
             return;
         }
@@ -1653,17 +1653,17 @@ public abstract class Creature extends WorldObject {
     }
 
     public void doCast(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         beginCast(skill, false);
     }
 
     public void doSimultaneousCast(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         beginCast(skill, true);
     }
 
     public void doCast(Skill skill, Creature target, List<WorldObject> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!checkDoCastConditions(skill)) {
             setCastingNow(false);
             return;
@@ -1680,7 +1680,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void doSimultaneousCast(Skill skill, Creature target, List<WorldObject> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!checkDoCastConditions(skill)) {
             setCastingSimultaneouslyNow(false);
             return;
@@ -2023,7 +2023,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean checkDoCastConditions(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((skill == null)
                 || isSkillDisabled(skill)
                 || ((skill.getFlyType() == FlyType.CHARGE) && isMovementDisabled())) {
@@ -2120,25 +2120,25 @@ public abstract class Creature extends WorldObject {
     }
 
     public void addTimeStampItem(Item item, long reuse) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         itemReuseTimeStamps.put(item.getObjectId(), new TimeStamp(item, reuse));
     }
 
     public void addTimeStampItem(Item item, long reuse, Instant endsAt) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         itemReuseTimeStamps.put(item.getObjectId(), new TimeStamp(item, reuse, endsAt));
     }
 
     /** @return the remaining time, or -1 without a time stamp. */
     public long getItemRemainingReuseTime(int itemObjId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final TimeStamp reuseStamp = itemReuseTimeStamps.get(itemObjId);
         return reuseStamp != null ? reuseStamp.getRemaining() : -1;
     }
 
     /** @return the remaining time, or -1 when no stamp of the group is pending. */
     public long getReuseDelayOnGroup(int group) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((group > 0) && !itemReuseTimeStamps.isEmpty()) {
             final long currentTime = ClockBridge.gameMillis();
             for (TimeStamp ts : itemReuseTimeStamps.values()) {
@@ -2155,45 +2155,45 @@ public abstract class Creature extends WorldObject {
     }
 
     public void addTimeStamp(Skill skill, long reuse) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         skillReuseTimeStamps.put(skill.getReuseHashCode(), new TimeStamp(skill, reuse));
     }
 
     public void addTimeStamp(Skill skill, long reuse, Instant endsAt) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         skillReuseTimeStamps.put(skill.getReuseHashCode(), new TimeStamp(skill, reuse, endsAt));
     }
 
     public void removeTimeStamp(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         skillReuseTimeStamps.remove(skill.getReuseHashCode());
     }
 
     public void resetTimeStamps() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         skillReuseTimeStamps.clear();
     }
 
     /** @return the remaining time, or -1 without a time stamp. */
     public long getSkillRemainingReuseTime(int hashCode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final TimeStamp reuseStamp = skillReuseTimeStamps.get(hashCode);
         return reuseStamp != null ? reuseStamp.getRemaining() : -1;
     }
 
     public boolean hasSkillReuse(int hashCode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final TimeStamp reuseStamp = skillReuseTimeStamps.get(hashCode);
         return (reuseStamp != null) && reuseStamp.hasNotPassed();
     }
 
     public TimeStamp getSkillReuseTimeStamp(int hashCode) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skillReuseTimeStamps.get(hashCode);
     }
 
     public void enableSkill(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skill == null) {
             return;
         }
@@ -2203,7 +2203,7 @@ public abstract class Creature extends WorldObject {
 
     /** Disables the skill for {@code delay} ms; zero or less disables it indefinitely. */
     public void disableSkill(Skill skill, long delay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skill == null) {
             return;
         }
@@ -2212,12 +2212,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public void resetDisabledSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         disabledSkills.clear();
     }
 
     public boolean isSkillDisabled(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skill == null) {
             return false;
         }
@@ -2249,18 +2249,18 @@ public abstract class Creature extends WorldObject {
     }
 
     public void disableAllSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         allSkillsDisabled = true;
     }
 
     public void enableAllSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         allSkillsDisabled = false;
     }
 
     /** @return {@code false} if the creature was already dead. */
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (CaptchaConfig.ENABLE_CAPTCHA) {
             CaptchaManager.getInstance().updateCounter(killer, this);
         }
@@ -2399,7 +2399,7 @@ public abstract class Creature extends WorldObject {
 
     @Override
     public boolean decayMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hasAI()) {
             if (isAttackable()) {
                 attackByList.clear();
@@ -2416,7 +2416,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hasAI()) {
             getAI().stopAITask();
         }
@@ -2443,7 +2443,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void detachAI() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isWalker()) {
             return;
         }
@@ -2454,7 +2454,7 @@ public abstract class Creature extends WorldObject {
     protected void calculateRewards(Creature killer) {}
 
     public void doRevive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!dead) {
             return;
         }
@@ -2486,12 +2486,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public void doRevive(double revivePower) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doRevive();
     }
 
     public CreatureAI getAI() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ai == null) {
             ai = initAI();
         }
@@ -2504,7 +2504,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void setAI(CreatureAI newAI) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CreatureAI oldAI = ai;
         if ((oldAI != null) && (oldAI != newAI) && (oldAI instanceof AttackableAI)) {
             oldAI.stopAITask();
@@ -2514,42 +2514,42 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean hasAI() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ai != null;
     }
 
     public boolean isRaid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isMinion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isRaidMinion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isControlBlocked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.FEAR);
     }
 
     public boolean isAllSkillsDisabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allSkillsDisabled || isStunned() || isSleeping() || isParalyzed();
     }
 
     public boolean isAttackDisabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAttackingNow() || isDisabled();
     }
 
     public boolean isDisabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return coreAIDisabled
                 || isAlikeDead()
                 || isPhysicalAttackMuted()
@@ -2559,32 +2559,32 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isConfused() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.CONFUSED);
     }
 
     public boolean isAlikeDead() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dead;
     }
 
     public boolean isMuted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.MUTED);
     }
 
     public boolean isPhysicalMuted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.PSYCHICAL_MUTED);
     }
 
     public boolean isPhysicalAttackMuted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.PSYCHICAL_ATTACK_MUTED);
     }
 
     public boolean isMovementDisabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // check for isTeleporting to prevent teleport cheating (if appear packet not received)
         return isStunned()
                 || isRooted()
@@ -2597,32 +2597,32 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isOutOfControl() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isConfused() || isControlBlocked();
     }
 
     public boolean isParalyzed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return paralyzed || isAffected(EffectFlag.PARALYZED);
     }
 
     public boolean isPendingRevive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dead && pendingRevive;
     }
 
     public void setIsPendingRevive(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pendingRevive = value;
     }
 
     public boolean isDisarmed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.DISARMED);
     }
 
     public boolean isRooted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.ROOTED);
     }
 
@@ -2658,63 +2658,63 @@ public abstract class Creature extends WorldObject {
     }
 
     public void setRunning() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setRunning(true);
     }
 
     public boolean isSleeping() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.SLEEP);
     }
 
     public boolean isStunned() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.STUNNED);
     }
 
     public boolean isBetrayed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.BETRAYED);
     }
 
     public boolean isInvul() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return invul || teleporting || isAffected(EffectFlag.INVUL);
     }
 
     public boolean isUndead() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isResurrectionBlocked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.BLOCK_RESURRECTION);
     }
 
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stat = new CreatureStat(this, statAccess);
     }
 
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status = new CreatureStatus(this);
     }
 
     public void setTitle(String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final String shown = (value != null) && isPlayer() && (value.length() > 21) ? value.substring(0, 20) : value;
         title = StringUtils.isBlank(shown) ? null : shown;
     }
 
     public void setWalking() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setRunning(false);
     }
 
     public boolean hasAbnormalVisualEffect(AbnormalVisualEffect ave) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ave.isEvent()) {
             return (abnormalVisualEffectEvent & ave.getMask()) == ave.getMask();
         }
@@ -2727,7 +2727,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void startAbnormalVisualEffect(boolean update, AbnormalVisualEffect... aves) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (AbnormalVisualEffect ave : aves) {
             if (ave.isEvent()) {
                 abnormalVisualEffectEvent |= ave.getMask();
@@ -2744,7 +2744,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void stopAbnormalVisualEffect(boolean update, AbnormalVisualEffect... aves) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (AbnormalVisualEffect ave : aves) {
             if (ave.isEvent()) {
                 abnormalVisualEffectEvent &= ~ave.getMask();
@@ -2761,7 +2761,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void startFakeDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isPlayer()) {
             return;
         }
@@ -2784,7 +2784,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void startStunning() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         abortAttack();
         abortCast();
         stopMove(null);
@@ -2797,7 +2797,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void startParalyze() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         abortAttack();
         abortCast();
         stopMove(null);
@@ -2805,39 +2805,39 @@ public abstract class Creature extends WorldObject {
     }
 
     public void stopAllEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         effectList.stopAllEffects();
     }
 
     public void stopAllEffectsExceptThoseThatLastThroughDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         effectList.stopAllEffectsExceptThoseThatLastThroughDeath();
     }
 
     public void stopSkillEffects(SkillFinishType type, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         effectList.stopSkillEffects(type, skillId);
     }
 
     public void stopEffects(EffectType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         effectList.stopEffects(type);
     }
 
     /** Runs on any action except movement (attack, cast). */
     public void stopEffectsOnAction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         effectList.stopEffectsOnAction();
     }
 
     /** Runs on HP decrease and mana burn. */
     public void stopEffectsOnDamage(boolean awake) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         effectList.stopEffectsOnDamage(awake);
     }
 
     public void stopFakeDeath(boolean removeEffects) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (removeEffects) {
             stopEffects(EffectType.FAKE_DEATH);
         }
@@ -2857,7 +2857,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void stopStunning(boolean removeEffects) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (removeEffects) {
             stopEffects(EffectType.STUN);
         }
@@ -2870,7 +2870,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void stopTransformation(boolean removeEffects) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (removeEffects) {
             effectList.stopSkillEffects(SkillFinishType.NORMAL, AbnormalType.TRANSFORM);
         }
@@ -2890,16 +2890,16 @@ public abstract class Creature extends WorldObject {
 
     /** Updates only this player's client, not the party's. */
     public void updateEffectIcons() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         updateEffectIcons(false);
     }
 
     public void updateEffectIcons(boolean partyOnly) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public boolean isAffectedBySkill(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effectList.isAffectedBySkill(skillId);
     }
 
@@ -2927,7 +2927,7 @@ public abstract class Creature extends WorldObject {
 
     /** NPCs without skills share NPC_STD_CALCULATOR, so it is copied before the first modification. */
     public void addStatFunc(AbstractFunction function) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (function == null) {
             return;
         }
@@ -2938,7 +2938,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void addStatFuncs(List<AbstractFunction> functions) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Stat> modifiedStats = new ArrayList<>();
         for (AbstractFunction f : functions) {
             modifiedStats.add(f.getStat());
@@ -2950,7 +2950,7 @@ public abstract class Creature extends WorldObject {
 
     /** Re-links an NPC to the shared NPC_STD_CALCULATOR once its calculators match it again. */
     public void removeStatsOwner(Object owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         List<Stat> modifiedStats = null;
         for (int i = 0; i < Stat.NUM_STATS; i++) {
             final Calculator calc = calculators[i];
@@ -3073,7 +3073,7 @@ public abstract class Creature extends WorldObject {
 
     /** Destination X while moving, current X otherwise. */
     public int getXdestination() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MoveData move = this.move;
         if (move != null) {
             return move.xDestination;
@@ -3084,7 +3084,7 @@ public abstract class Creature extends WorldObject {
 
     /** Destination Y while moving, current Y otherwise. */
     public int getYdestination() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MoveData move = this.move;
         if (move != null) {
             return move.yDestination;
@@ -3095,7 +3095,7 @@ public abstract class Creature extends WorldObject {
 
     /** Destination Z while moving, current Z otherwise. */
     public int getZdestination() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MoveData move = this.move;
         if (move != null) {
             return move.zDestination;
@@ -3105,17 +3105,17 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isInCombat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hasAI() && ((getAI().getAttackTarget() != null) || getAI().isAutoAttacking());
     }
 
     public boolean isMoving() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return move != null;
     }
 
     public boolean isOnGeodataPath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MoveData move = this.move;
         if (move == null) {
             return false;
@@ -3125,7 +3125,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isOnGeodataPath(MoveData move) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (move.onGeodataPathIndex == -1) {
             return false;
         }
@@ -3139,7 +3139,7 @@ public abstract class Creature extends WorldObject {
 
     /** @return the geo path of the current move, or null when there is no move. */
     public List<GeoLocation> getGeoPath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MoveData move = this.move;
         if (move != null) {
             return move.geoPath;
@@ -3149,34 +3149,34 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean canAbortCast() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return castInterruptTime > GameTime.ticks();
     }
 
     public boolean isAttackingOrCastingNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAttackingNow() || isRangeAttackingNow() || isCastingNow() || isCastingSimultaneouslyNow();
     }
 
     public boolean isAttackingNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackEndTime > ClockBridge.gameMillis();
     }
 
     public boolean isRangeAttackingNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bowAttackEndTime > GameTime.ticks();
     }
 
     public void abortAttack() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isAttackingNow()) {
             sendPacket(ActionFailed.STATIC_PACKET);
         }
     }
 
     public void abortCast() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (castingNow || castingSimultaneouslyNow) {
             ScheduledFuture<?> future = skillCast;
 
@@ -3214,7 +3214,7 @@ public abstract class Creature extends WorldObject {
 
     /** @return true when the move is finished. X and Y are computed server-side so players cannot tamper with speed; Z comes from ValidatePosition. */
     public boolean updatePosition() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!isSpawned()) {
             this.move = null;
             return true;
@@ -3415,7 +3415,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void revalidateZone(boolean force) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!force
                 && (calculateDistance3D(lastZoneValidateLocation)
                         < (isNpc() && !isInCombat() ? NpcConfig.MAX_DRIFT_RANGE : 100))) {
@@ -3434,7 +3434,7 @@ public abstract class Creature extends WorldObject {
 
     /** Sends no StopMove/StopRotation packet. */
     public void stopMove(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         move = null;
 
         if (loc != null) {
@@ -3447,7 +3447,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void setTarget(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((object != null) && !object.isSpawned()) {
             target = null;
             return;
@@ -3458,7 +3458,7 @@ public abstract class Creature extends WorldObject {
 
     /** @return the target's object id, or 0 without a target. */
     public int getTargetId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (target != null) {
             return target.getObjectId();
         }
@@ -3468,7 +3468,7 @@ public abstract class Creature extends WorldObject {
 
     /** Only sets up the move; sends no MoveToPawn/MoveToLocation packet. */
     public void moveToLocation(int xValue, int yValue, int zValue, int offsetValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final double speed = stat.getMoveSpeed();
         if ((speed <= 0) || isMovementDisabled()) {
             sendPacket(ActionFailed.STATIC_PACKET);
@@ -3742,7 +3742,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean moveToNextRoutePoint() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MoveData move = this.move;
         if (move == null) {
             return false;
@@ -3804,7 +3804,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean validateMovementHeading(int heading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final MoveData move = this.move;
         if (move == null) {
             return true;
@@ -3820,22 +3820,22 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isInsideRadius2D(ILocational loc, int radius) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isInsideRadius2D(loc.getX(), loc.getY(), loc.getZ(), radius);
     }
 
     public boolean isInsideRadius2D(int x, int y, int z, int radius) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calculateDistance2D(x, y, z) < radius;
     }
 
     public boolean isInsideRadius3D(ILocational loc, int radius) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isInsideRadius3D(loc.getX(), loc.getY(), loc.getZ(), radius);
     }
 
     public boolean isInsideRadius3D(int x, int y, int z, int radius) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calculateDistance3D(x, y, z) < radius;
     }
 
@@ -3848,7 +3848,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void addExpAndSp(double addToExp, double addToSp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public abstract Item getActiveWeaponInstance();
@@ -3867,7 +3867,7 @@ public abstract class Creature extends WorldObject {
             byte shld,
             boolean soulshot,
             boolean rechargeShots) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((target == null) || isAlikeDead()) {
             getAI().notifyActionCancel();
             return;
@@ -4019,7 +4019,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void breakAttack() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isAttackingNow()) {
             abortAttack();
             if (isPlayer()) {
@@ -4029,7 +4029,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void breakCast() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // damage can only cancel magical & static skills
         if (castingNow
                 && canAbortCast()
@@ -4047,7 +4047,7 @@ public abstract class Creature extends WorldObject {
 
     @Override
     public void onForcedAttack(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInsidePeaceZone(player)) {
             player.sendPacket(SystemMessageId.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
             player.sendPacket(ActionFailed.STATIC_PACKET);
@@ -4093,17 +4093,17 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isInsidePeaceZone(Player attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isInsidePeaceZone(attacker, this);
     }
 
     public boolean isInsidePeaceZone(Player attacker, WorldObject target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (!attacker.getAccessLevel().allowPeaceAttack() && isInsidePeaceZone((WorldObject) attacker, target));
     }
 
     public boolean isInsidePeaceZone(WorldObject attacker, WorldObject target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((target == null) || !((target.isPlayable() || target.isFakePlayer()) && attacker.isPlayable())) {
             return false;
         }
@@ -4142,29 +4142,29 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isInActiveRegion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final WorldRegion region = getWorldRegion();
         return ((region != null) && (region.isActive()));
     }
 
     public boolean isInParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public Party getParty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     /** Delay in milliseconds before the next attack. */
     public int calculateTimeBetweenAttacks() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) (500000 / stat.getPAtkSpd());
     }
 
     public int calculateReuseTime(Weapon weapon) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isTransformed()) {
             switch (getAttackType()) {
                 case BOW: {
@@ -4185,7 +4185,7 @@ public abstract class Creature extends WorldObject {
 
     /** @return the replaced skill, or null if the skill is new. */
     public Skill addSkill(Skill newSkill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Skill oldSkill = null;
         if (newSkill != null) {
             oldSkill = skills.put(newSkill.getId(), newSkill);
@@ -4208,17 +4208,17 @@ public abstract class Creature extends WorldObject {
     }
 
     public Skill removeSkill(Skill skill, boolean cancelEffect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (skill != null) ? removeSkill(skill.getId(), cancelEffect) : null;
     }
 
     public Skill removeSkill(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return removeSkill(skillId, true);
     }
 
     public Skill removeSkill(int skillId, boolean cancelEffect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Skill oldSkill = skills.remove(skillId);
 
         if (oldSkill != null) {
@@ -4242,34 +4242,34 @@ public abstract class Creature extends WorldObject {
     }
 
     public Collection<Skill> getAllSkills() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(skills.values()));
     }
 
     public int getSkillLevel(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Skill skill = getKnownSkill(skillId);
         return (skill == null) ? 0 : skill.getLevel();
     }
 
     public Skill getKnownSkill(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skills.get(skillId);
     }
 
     public int getBuffCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effectList.getBuffCount();
     }
 
     public int getDanceCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effectList.getDanceCount();
     }
 
     /** Requires a cast in progress. */
     public void onMagicLaunchedTimer(MagicUseTask mut) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Skill skill = mut.getSkill();
         final List<WorldObject> targets = mut.getTargets();
         if ((skill == null) || (targets == null)) {
@@ -4376,7 +4376,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void onMagicHitTimer(MagicUseTask mut) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Skill skill = mut.getSkill();
         final List<WorldObject> targets = mut.getTargets();
         if ((skill == null) || (targets == null)) {
@@ -4472,7 +4472,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void onMagicFinalizer(MagicUseTask mut) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (mut.isSimultaneous()) {
             skillCast2 = null;
             setCastingSimultaneouslyNow(false);
@@ -4560,7 +4560,7 @@ public abstract class Creature extends WorldObject {
     protected void notifyQuestEventSkillFinished(Skill skill, WorldObject target) {}
 
     public void callSkill(Skill skill, List<WorldObject> targets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             if (skill.isToggle() && isAffectedBySkill(skill.getId())) {
                 return;
@@ -4850,12 +4850,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public double getLevelMod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ((getLevel() + 89) / 100d);
     }
 
     public void forceIsCasting(int newSkillCastEndTick) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setCastingNow(true);
 
         // for interrupt -400 ms
@@ -4865,11 +4865,11 @@ public abstract class Creature extends WorldObject {
     private boolean coreAIDisabled = false;
 
     public void updatePvPFlag(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public double getRandomDamageMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int random;
         if (getActiveWeaponItem() != null) {
             random = (int) calcStat(Stat.RANDOM_DAMAGE, 0);
@@ -4883,12 +4883,12 @@ public abstract class Creature extends WorldObject {
     public abstract int getLevel();
 
     public double calcStat(Stat stat, double init) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calculate(stat, init, null, null);
     }
 
     public double calcStat(Stat stat, double init, Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calculate(stat, init, target, skill);
     }
 
@@ -4945,193 +4945,193 @@ public abstract class Creature extends WorldObject {
     }
 
     public int getAccuracy() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getAccuracy();
     }
 
     public float getAttackSpeedMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getAttackSpeedMultiplier();
     }
 
     public double getCriticalDmg(Creature target, double init) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getCriticalDmg(target, init);
     }
 
     public int getCriticalHit(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getCriticalHit(target, skill);
     }
 
     public int getEvasionRate(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getEvasionRate(target);
     }
 
     public int getMagicalAttackRange(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMagicalAttackRange(skill);
     }
 
     public int getMaxCp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMaxCp();
     }
 
     public int getMaxRecoverableCp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMaxRecoverableCp();
     }
 
     public double getMAtk(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMAtk(target, skill);
     }
 
     public int getMAtkSpd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMAtkSpd();
     }
 
     public int getMaxMp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMaxMp();
     }
 
     public int getMaxRecoverableMp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMaxRecoverableMp();
     }
 
     public int getMaxHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMaxHp();
     }
 
     public int getMaxRecoverableHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMaxRecoverableHp();
     }
 
     public int getMCriticalHit(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMCriticalHit(target, skill);
     }
 
     public double getMDef(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMDef(target, skill);
     }
 
     public double getMReuseRate(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMReuseRate(skill);
     }
 
     public double getPAtk(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getPAtk(target);
     }
 
     public double getPAtkSpd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getPAtkSpd();
     }
 
     public double getPDef(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getPDef(target);
     }
 
     public int getPhysicalAttackRange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getPhysicalAttackRange();
     }
 
     public double getMovementSpeedMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMovementSpeedMultiplier();
     }
 
     public double getRunSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getRunSpeed();
     }
 
     public double getWalkSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getWalkSpeed();
     }
 
     public double getSwimRunSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getSwimRunSpeed();
     }
 
     public double getSwimWalkSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getSwimWalkSpeed();
     }
 
     public double getMoveSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMoveSpeed();
     }
 
     public int getShldDef() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getShldDef();
     }
 
     public int getSTR() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getSTR();
     }
 
     public int getDEX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getDEX();
     }
 
     public int getCON() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getCON();
     }
 
     public int getINT() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getINT();
     }
 
     public int getWIT() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getWIT();
     }
 
     public int getMEN() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getMEN();
     }
 
     // TODO: remove when CreatureStatus is complete
     public void addStatusListener(Creature object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status.addStatusListener(object);
     }
 
     public void reduceCurrentHp(double amount, Creature attacker, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         reduceCurrentHp(amount, attacker, true, false, skill);
     }
 
     public void reduceCurrentHpByDOT(double amount, Creature attacker, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         reduceCurrentHp(amount, attacker, !skill.isToggle(), true, skill);
     }
 
     public void reduceCurrentHp(double amount, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ChampionMonstersConfig.CHAMPION_ENABLE && isChampion() && (ChampionMonstersConfig.CHAMPION_HP != 0)) {
             status.reduceHp(amount / ChampionMonstersConfig.CHAMPION_HP, attacker, awake, isDOT, false);
         } else {
@@ -5149,13 +5149,13 @@ public abstract class Creature extends WorldObject {
     }
 
     public void reduceCurrentMp(double amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status.reduceMp(amount);
     }
 
     @Override
     public void removeStatusListener(Creature object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status.removeStatusListener(object);
     }
 
@@ -5164,63 +5164,63 @@ public abstract class Creature extends WorldObject {
     }
 
     public double getCurrentCp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return status.getCurrentCp();
     }
 
     public int getCurrentCpPercent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) ((status.getCurrentCp() * 100) / stat.getMaxCp());
     }
 
     public void setCurrentCp(double newCp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status.setCurrentCp(newCp);
     }
 
     public double getCurrentHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return status.getCurrentHp();
     }
 
     public int getCurrentHpPercent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) ((status.getCurrentHp() * 100) / stat.getMaxHp());
     }
 
     public void setCurrentHp(double newHp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status.setCurrentHp(newHp);
     }
 
     public void setCurrentHpMp(double newHp, double newMp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status.setCurrentHpMp(newHp, newMp);
     }
 
     public double getCurrentMp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return status.getCurrentMp();
     }
 
     public int getCurrentMpPercent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) ((status.getCurrentMp() * 100) / stat.getMaxMp());
     }
 
     public void setCurrentMp(double newMp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status.setCurrentMp(newMp);
     }
 
     public void fullRestore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         status.setCurrentHp(getMaxHp());
         status.setCurrentMp(getMaxMp(), isPlayable());
     }
 
     public int getMaxLoad() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isPlayer() || isPet()) {
             // Weight limit = (CON modifier * 69000) * skills.
             final double baseLoad = Math.floor(BaseStat.CON.calcBonus(this) * 69000 * PlayerConfig.ALT_WEIGHT_LIMIT);
@@ -5231,7 +5231,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public int getBonusWeightPenalty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isPlayer() || isPet()) {
             return (int) calcStat(Stat.WEIGHT_PENALTY, 1, this, null);
         }
@@ -5240,7 +5240,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public int getCurrentLoad() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isPlayer() || isPet()) {
             final Inventory inventory = getInventory();
             return (inventory != null) ? inventory.getTotalWeight() : 0;
@@ -5250,12 +5250,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isChampion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (miss && target.isPlayer()) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.C1_HAS_EVADED_C2_S_ATTACK);
             sm.addPcName(target.asPlayer());
@@ -5265,52 +5265,52 @@ public abstract class Creature extends WorldObject {
     }
 
     public byte getAttackElement() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getAttackElement();
     }
 
     public int getAttackElementValue(byte attackAttribute) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getAttackElementValue(attackAttribute);
     }
 
     public int getDefenseElementValue(byte defenseAttribute) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stat.getDefenseElementValue(defenseAttribute);
     }
 
     public void disableCoreAI(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         coreAIDisabled = value;
     }
 
     public boolean giveRaidCurse() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     public boolean isAffected(EffectFlag flag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effectList.isAffected(flag);
     }
 
     public boolean isAffectedByAbnormalType(AbnormalType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effectList.isAffectedByAbnormalType(type);
     }
 
     public void addTriggerSkill(OptionSkillHolder holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         triggerSkills.put(holder.skill().getId(), holder);
     }
 
     public void removeTriggerSkill(OptionSkillHolder holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         triggerSkills.remove(holder.skill().getId());
     }
 
     public void makeTriggerCast(Skill skill, Creature target, boolean ignoreTargetType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             if (skill == null) {
                 return;
@@ -5364,52 +5364,52 @@ public abstract class Creature extends WorldObject {
     }
 
     public void makeTriggerCast(Skill skill, Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         makeTriggerCast(skill, target, false);
     }
 
     public boolean canRevive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     public void setCanRevive(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public boolean isSweepActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public int getClanId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public Clan getClan() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public boolean isAcademyMember() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public int getPledgeType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public int getAllyId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public void notifyDamageReceived(
             double damage, Creature attacker, Skill skill, boolean critical, boolean damageOverTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isPlayer() && asPlayer().isFakeDeath() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND && (damage > 0)) {
             stopFakeDeath(true);
         }
@@ -5445,7 +5445,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void notifyAttackAvoid(Creature target, boolean isDot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_ATTACK_AVOID, target)) {
             EventDispatcher.getInstance()
                     .notifyEvent(
@@ -5459,7 +5459,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public WeaponType getAttackType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isTransformed()) {
             final TransformTemplate template = getTransformation().getTemplate(asPlayer());
             if (template != null) {
@@ -5476,29 +5476,29 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isInCategory(CategoryType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return CategoryData.getInstance().isInCategory(type, getId());
     }
 
     @Override
     public boolean isCreature() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Creature asCreature() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 
     public boolean isChanneling() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (channelizer != null) && channelizer.isChanneling();
     }
 
     public SkillChannelizer getSkillChannelizer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (channelizer == null) {
             channelizer = new SkillChannelizer(this);
         }
@@ -5507,12 +5507,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isChannelized() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (channelized != null) && channelized.isChannelized();
     }
 
     public SkillChannelized getSkillChannelized() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (channelized == null) {
             channelized = new SkillChannelized();
         }
@@ -5521,7 +5521,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void addInvulAgainst(SkillHolder holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final InvulSkillHolder invulHolder = invulAgainstSkills.get(holder.getSkillId());
         if (invulHolder != null) {
             invulHolder.increaseInstances();
@@ -5532,7 +5532,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void removeInvulAgainst(SkillHolder holder) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final InvulSkillHolder invulHolder = invulAgainstSkills.get(holder.getSkillId());
         if ((invulHolder != null) && (invulHolder.decreaseInstances() < 1)) {
             invulAgainstSkills.remove(holder.getSkillId());
@@ -5540,7 +5540,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isInvulAgainst(int skillId, int skillLevel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!invulAgainstSkills.isEmpty()) {
             final SkillHolder holder = invulAgainstSkills.get(skillId);
             return ((holder != null) && ((holder.getSkillLevel() < 1) || (holder.getSkillLevel() == skillLevel)));
@@ -5551,7 +5551,7 @@ public abstract class Creature extends WorldObject {
 
     @Override
     public boolean hasListener(EventType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (super.hasListener(type) || template.hasListener(type)) {
             return true;
         }
@@ -5570,7 +5570,7 @@ public abstract class Creature extends WorldObject {
     // The same sources and order as hasListener: own, template, then the global container of the kind.
     @Override
     public void collectListeners(EventType type, List<? super AbstractEventListener> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         collectOwn(type, into);
         template.collectListeners(type, into);
         if (isMonster()) {
@@ -5583,13 +5583,13 @@ public abstract class Creature extends WorldObject {
     }
 
     public Race getRace() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return template.getRace();
     }
 
     @Override
     public void setXYZ(int newX, int newY, int newZ) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // 0, 0 is not a valid location.
         if ((newX == 0) && (newY == 0)) {
             return;
@@ -5610,22 +5610,22 @@ public abstract class Creature extends WorldObject {
     }
 
     public boolean isInDuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public int getDuelId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public byte getSiegeState() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public int getSiegeSide() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
@@ -5645,7 +5645,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void updateSeenCreatures() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((seenCreatures == null) || dead || !isSpawned()) {
             return;
         }
@@ -5671,7 +5671,7 @@ public abstract class Creature extends WorldObject {
     }
 
     public void removeSeenCreature(WorldObject worldObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (seenCreatures == null) {
             return;
         }
@@ -5680,13 +5680,13 @@ public abstract class Creature extends WorldObject {
     }
 
     public int getMinShopDistance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     /** Adopts a client-reported position mid-move and updates the accurate coords, so the next tick does not snap back. */
     public void setSyncedXYZ(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setXYZ(x, y, z);
 
         final MoveData move = this.move;
@@ -5697,12 +5697,12 @@ public abstract class Creature extends WorldObject {
     }
 
     public void addBuffInfoTime(BuffInfo info) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         buffFinishTask.addBuffInfo(info);
     }
 
     public void removeBuffInfoTime(BuffInfo info) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         buffFinishTask.removeBuffInfo(info);
     }
 

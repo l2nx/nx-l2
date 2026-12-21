@@ -49,7 +49,7 @@ public class BuyListTaskManager {
     protected class BuyListProductTask implements Runnable {
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             final long currentTime = ClockBridge.wallMillis();
             // Only queues the product, nothing that could change the map, so the walk removes through its iterator.
             for (ObjectIterator<Object2LongMap.Entry<Product>> iterator =
@@ -68,7 +68,7 @@ public class BuyListTaskManager {
     protected class BuyListSaveTask implements Runnable {
         @Override
         public void run() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             if (!pendingUpdates.isEmpty()) {
                 pendingUpdates.removeFirst().restock();
             }
@@ -76,22 +76,22 @@ public class BuyListTaskManager {
     }
 
     public void add(Product product, long endTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         products.putIfAbsent(product, endTime);
     }
 
     public void update(Product product, long endTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         products.put(product, endTime);
     }
 
     public long getRestockDelay(Product product) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return products.getLong(product);
     }
 
     public static BuyListTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

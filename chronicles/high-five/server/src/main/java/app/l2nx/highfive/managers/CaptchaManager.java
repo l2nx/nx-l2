@@ -109,7 +109,7 @@ public class CaptchaManager {
     }
 
     public void updateCounter(Creature player, Creature monster) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!CaptchaConfig.ENABLE_CAPTCHA) {
             return;
         }
@@ -151,7 +151,7 @@ public class CaptchaManager {
     }
 
     public void preValidationWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         retryCounts.put(player.getObjectId(), 0);
         final NpcHtmlMessage html = new NpcHtmlMessage(1);
         final StringBuilder sb = new StringBuilder();
@@ -196,7 +196,7 @@ public class CaptchaManager {
     }
 
     public void punishmentWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage(1);
         final StringBuilder sb = new StringBuilder();
         sb.append("<html>");
@@ -212,7 +212,7 @@ public class CaptchaManager {
     }
 
     public void validationTasks(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PlayerData data = new PlayerData();
         Captcha.getInstance().generateCaptcha(data, player);
         data.image = images.get(usedId).image;
@@ -392,7 +392,7 @@ public class CaptchaManager {
     }
 
     public void analyseBypass(String command, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!validation.containsKey(player.getObjectId())) {
             return;
         }
@@ -475,14 +475,14 @@ public class CaptchaManager {
     }
 
     public void captchaSuccessfull(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (validation.get(player.getObjectId()) != null) {
             validation.remove(player.getObjectId());
         }
     }
 
     public boolean isAlredyInReportMode(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return validation.get(player.getObjectId()) != null;
     }
 
@@ -502,7 +502,7 @@ public class CaptchaManager {
     }
 
     public static CaptchaManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

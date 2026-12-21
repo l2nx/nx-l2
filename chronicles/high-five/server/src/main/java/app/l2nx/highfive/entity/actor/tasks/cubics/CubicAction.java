@@ -56,7 +56,7 @@ public class CubicAction implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (cubic == null) {
             return;
         }

@@ -79,7 +79,7 @@ public class AirShipManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet npcDat = new StatSet();
         npcDat.set("npcId", 9);
         npcDat.set("level", 0);
@@ -119,7 +119,7 @@ public class AirShipManager {
     }
 
     public AirShip getNewAirShip(int x, int y, int z, int heading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AirShip airShip = new AirShip(airShipTemplate);
         airShip.setHeading(heading);
         airShip.setXYZInvisible(x, y, z);
@@ -130,7 +130,7 @@ public class AirShipManager {
     }
 
     public AirShip getNewAirShip(int x, int y, int z, int heading, int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final StatSet info = airShipsInfo.get(ownerId);
         if (info == null) {
             return null;
@@ -156,7 +156,7 @@ public class AirShipManager {
     }
 
     public void removeAirShip(AirShip ship) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ship.getOwnerId() == 0) {
             return;
         }
@@ -170,12 +170,12 @@ public class AirShipManager {
     }
 
     public boolean hasAirShipLicense(int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return airShipsInfo.containsKey(ownerId);
     }
 
     public void registerLicense(int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (airShipsInfo.containsKey(ownerId)) {
             return;
         }
@@ -191,14 +191,14 @@ public class AirShipManager {
     }
 
     public boolean hasAirShip(int ownerId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AirShip ship = airShips.get(ownerId);
         return (ship != null) && (ship.isSpawned() || ship.isTeleporting());
     }
 
     public void registerAirShipTeleportList(
             int dockId, int locationId, VehiclePathPoint[][] tp, int[] fuelConsumption) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (tp.length != fuelConsumption.length) {
             return;
         }
@@ -207,7 +207,7 @@ public class AirShipManager {
     }
 
     public void sendAirShipTeleportList(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) || !player.isInAirShip()) {
             return;
         }
@@ -227,13 +227,13 @@ public class AirShipManager {
     }
 
     public VehiclePathPoint[] getTeleportDestination(int dockId, int index) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AirShipTeleportList all = teleports.get(dockId);
         return (all == null) || (index < -1) || (index >= all.getRoute().length) ? null : all.getRoute()[index + 1];
     }
 
     public int getFuelConsumption(int dockId, int index) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AirShipTeleportList all = teleports.get(dockId);
         return (all == null) || (index < -1) || (index >= all.getFuel().length) ? 0 : all.getFuel()[index + 1];
     }
@@ -267,7 +267,7 @@ public class AirShipManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static AirShipManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AirShipManager current = instance;
         if (current == null) {
             throw new IllegalStateException("AirShipManager is used before the Spring context created it.");

@@ -42,36 +42,36 @@ public class DropProtection implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         protectedDrop = false;
         owner = null;
         task = null;
     }
 
     public Creature getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     public boolean isProtected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return protectedDrop;
     }
 
     public boolean tryPickUp(Player actor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !protectedDrop
                 || (owner == actor)
                 || ((owner.getParty() != null) && (owner.getParty() == actor.getParty()));
     }
 
     public boolean tryPickUp(Pet pet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return tryPickUp(pet.getOwner());
     }
 
     public void unprotect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (task != null) {
             task.cancel(false);
         }
@@ -82,7 +82,7 @@ public class DropProtection implements Runnable {
     }
 
     public void protect(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         unprotect();
 
         protectedDrop = true;

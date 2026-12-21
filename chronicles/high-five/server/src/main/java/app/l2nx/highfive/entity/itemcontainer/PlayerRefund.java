@@ -49,19 +49,19 @@ public class PlayerRefund extends ItemContainer {
 
     @Override
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     @Override
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return "Refund";
     }
 
     @Override
     public ItemLocation getBaseLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ItemLocation.REFUND;
     }
 
@@ -92,12 +92,12 @@ public class PlayerRefund extends ItemContainer {
 
     @Override
     public void refreshWeight() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Item> items = ScratchBuffers.snapshot(liveItems())) {
             for (Item item : items) {
                 try {
@@ -117,6 +117,6 @@ public class PlayerRefund extends ItemContainer {
 
     @Override
     public void restore() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 }

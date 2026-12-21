@@ -86,13 +86,13 @@ public class SummonEffectTable {
     }
 
     public boolean containsSkill(Player owner, int referenceSkill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Int2ObjectMap<List<SummonEffect>> bySkill = getServitorEffects(owner);
         return (bySkill != null) && bySkill.containsKey(referenceSkill);
     }
 
     public void clearServitorEffects(Player owner, int referenceSkill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<SummonEffect> effects = getServitorEffects(owner, referenceSkill);
         if (effects != null) {
             effects.clear();
@@ -100,7 +100,7 @@ public class SummonEffectTable {
     }
 
     public void addServitorEffect(Player owner, int referenceSkill, Skill skill, StoredEffect stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         addServitorEffect(owner, owner.getClassIndex(), referenceSkill, skill, stored);
     }
 
@@ -119,7 +119,7 @@ public class SummonEffectTable {
      * @param saves the stored effects, in the order they are applied in within a class index and summon skill
      */
     public void restoreServitorEffects(Player owner, List<CharacterSummonSkillSave> saves) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Map<Integer, Map<Integer, List<CharacterSummonSkillSave>>> byServitor = new HashMap<>();
         for (CharacterSummonSkillSave save : saves) {
             byServitor
@@ -151,7 +151,7 @@ public class SummonEffectTable {
 
     /** @return rows numbered in the order the effects are applied in */
     public List<CharacterSummonSkillSave> rows(Player owner, UUID characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CharacterSummonSkillSave> rows = new ArrayList<>();
         servitorEffects
                 .getOrDefault(owner.getObjectId(), Int2ObjectMaps.emptyMap())
@@ -177,32 +177,32 @@ public class SummonEffectTable {
     }
 
     public void removeServitorEffects(Player owner, int referenceSkill, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeEffects(getServitorEffects(owner, referenceSkill), skillId);
     }
 
     public void applyServitorEffects(Servitor servitor, Player owner, int referenceSkill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         applyEffects(servitor, getServitorEffects(owner, referenceSkill));
     }
 
     public void addPetEffect(int controlObjectId, Skill skill, StoredEffect stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         petEffects.computeIfAbsent(controlObjectId, _ -> new ArrayList<>()).add(new SummonEffect(skill, stored));
     }
 
     public boolean containsPetId(int controlObjectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return petEffects.containsKey(controlObjectId);
     }
 
     public void applyPetEffects(Pet pet, int controlObjectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         applyEffects(pet, petEffects.get(controlObjectId));
     }
 
     public void clearPetEffects(int controlObjectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<SummonEffect> effects = petEffects.get(controlObjectId);
         if (effects != null) {
             effects.clear();
@@ -210,7 +210,7 @@ public class SummonEffectTable {
     }
 
     public void removePetEffects(int controlObjectId, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         removeEffects(petEffects.get(controlObjectId), skillId);
     }
 
@@ -219,7 +219,7 @@ public class SummonEffectTable {
      * The saved rows restore the dropped effects on the next load.
      */
     public void release(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         servitorEffects.remove(owner.getObjectId());
         if (petEffects.isEmpty()) {
             return;
@@ -238,7 +238,7 @@ public class SummonEffectTable {
     private record SummonEffect(Skill skill, StoredEffect stored) {}
 
     public static SummonEffectTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

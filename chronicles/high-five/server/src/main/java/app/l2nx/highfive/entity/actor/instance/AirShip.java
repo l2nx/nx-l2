@@ -48,72 +48,72 @@ public class AirShip extends Vehicle {
 
     @Override
     public boolean isAirShip() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     public boolean isOwner(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public boolean isCaptain(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public int getCaptainId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public int getHelmObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public int getHelmItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public boolean setCaptain(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public int getFuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public void setFuel(int f) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public int getMaxFuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public void setMaxFuel(int mf) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     @Override
     public boolean moveToNextRoutePoint() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean result = super.moveToNextRoutePoint();
         if (result) {
             broadcastPacket(new ExMoveToLocationAirShip(this));
@@ -124,7 +124,7 @@ public class AirShip extends Vehicle {
 
     @Override
     public boolean addPassenger(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.addPassenger(player)) {
             return false;
         }
@@ -140,7 +140,7 @@ public class AirShip extends Vehicle {
 
     @Override
     public void oustPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.oustPlayer(player);
 
         final Location loc = getOustLoc();
@@ -154,7 +154,7 @@ public class AirShip extends Vehicle {
 
     @Override
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.deleteMe()) {
             return false;
         }
@@ -165,7 +165,7 @@ public class AirShip extends Vehicle {
 
     @Override
     public void stopMove(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.stopMove(loc);
 
         broadcastPacket(new ExStopMoveAirShip(this));
@@ -173,13 +173,13 @@ public class AirShip extends Vehicle {
 
     @Override
     public void updateAbnormalEffect() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         broadcastPacket(new ExAirShipInfo(this));
     }
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isVisibleFor(player)) {
             player.sendPacket(new ExAirShipInfo(this));
         }

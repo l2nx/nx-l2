@@ -68,22 +68,22 @@ public class ClanHallTable {
     private boolean loaded = false;
 
     public boolean loaded() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return loaded;
     }
 
     public List<AuctionableHall> getClanHalls() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(clanHalls.values());
     }
 
     public List<AuctionableHall> getFreeClanHalls() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(freeClanHalls.values());
     }
 
     public List<AuctionableHall> getAllAuctionableClanHalls() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(allAuctionableClanHalls.values());
     }
 
@@ -101,7 +101,7 @@ public class ClanHallTable {
      * the siegable halls (they load their functions).
      */
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Map<Integer, ClanHallState> states = new HashMap<>();
         try {
             // A hall left without an owner outside the game keeps no functions for the next owner.
@@ -152,12 +152,12 @@ public class ClanHallTable {
 
     /** The paid lease is part of the state: inside a move it commits with the clan warehouse that paid it. */
     public void saveState(ClanHallState state) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         LinkedRecord.write("clan hall", state.clanHallId(), () -> stateRepository.save(state));
     }
 
     public List<ResidenceFunction> findFunctions(int clanHallId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return functionRepository.findByClanHall(clanHallId);
         } catch (DataAccessException e) {
@@ -167,7 +167,7 @@ public class ClanHallTable {
     }
 
     public void saveFunction(int clanHallId, ResidenceFunction function) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             functionRepository.save(clanHallId, function);
         } catch (DataAccessException e) {
@@ -176,7 +176,7 @@ public class ClanHallTable {
     }
 
     public void deleteFunction(int clanHallId, int functionType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             functionRepository.delete(clanHallId, functionType);
         } catch (DataAccessException e) {
@@ -185,17 +185,17 @@ public class ClanHallTable {
     }
 
     public void addClanHall(ClanHall hall) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         allClanHalls.put(hall.getId(), hall);
     }
 
     public boolean isFree(int chId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return freeClanHalls.containsKey(chId);
     }
 
     public void setFree(int chId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         freeClanHalls.put(chId, clanHalls.get(chId));
         ClanTable.getInstance().getClan(freeClanHalls.get(chId).getOwnerId()).setHideoutId(0);
         freeClanHalls.get(chId).free();
@@ -203,7 +203,7 @@ public class ClanHallTable {
     }
 
     public void setOwner(int chId, Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!clanHalls.containsKey(chId)) {
             clanHalls.put(chId, freeClanHalls.get(chId));
             freeClanHalls.remove(chId);
@@ -216,17 +216,17 @@ public class ClanHallTable {
     }
 
     public ClanHall getClanHallById(int clanHallId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allClanHalls.get(clanHallId);
     }
 
     public AuctionableHall getAuctionableHallById(int clanHallId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allAuctionableClanHalls.get(clanHallId);
     }
 
     public ClanHall getClanHall(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (ClanHall temp : allClanHalls.values()) {
             if (temp.checkIfInZone(x, y, z)) {
                 return temp;
@@ -237,12 +237,12 @@ public class ClanHallTable {
     }
 
     public ClanHall getClanHall(WorldObject activeObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getClanHall(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public AuctionableHall getNearbyClanHall(int x, int y, int maxDist) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanHallZone zone = null;
         for (AuctionableHall ch : clanHalls.values()) {
             zone = ch.getZone();
@@ -262,7 +262,7 @@ public class ClanHallTable {
     }
 
     public ClanHall getNearbyAbstractHall(int x, int y, int maxDist) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanHallZone zone = null;
         for (ClanHall ch : allClanHalls.values()) {
             zone = ch.getZone();
@@ -275,7 +275,7 @@ public class ClanHallTable {
     }
 
     public AuctionableHall getClanHallByOwner(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (AuctionableHall ch : clanHalls.values()) {
             if (clan.getId() == ch.getOwnerId()) {
                 return ch;
@@ -286,7 +286,7 @@ public class ClanHallTable {
     }
 
     public ClanHall getAbstractHallByOwner(Clan clan) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Separate loops to avoid iterating over free clan halls.
         for (AuctionableHall ch : clanHalls.values()) {
             if (clan.getId() == ch.getOwnerId()) {
@@ -306,7 +306,7 @@ public class ClanHallTable {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static ClanHallTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ClanHallTable current = instance;
         if (current == null) {
             throw new IllegalStateException("ClanHallTable is used before the Spring context created it.");

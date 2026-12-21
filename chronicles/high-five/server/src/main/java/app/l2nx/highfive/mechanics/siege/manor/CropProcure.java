@@ -35,7 +35,7 @@ public class CropProcure extends SeedProduction {
     }
 
     public int getReward() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return reward;
     }
 }

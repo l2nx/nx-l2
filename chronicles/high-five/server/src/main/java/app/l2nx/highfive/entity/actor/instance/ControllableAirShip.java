@@ -62,55 +62,55 @@ public class ControllableAirShip extends AirShip {
 
     @Override
     public int getFuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fuel;
     }
 
     @Override
     public int getMaxFuel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxFuel;
     }
 
     @Override
     public void setMaxFuel(int maxFuel) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.maxFuel = maxFuel;
     }
 
     @Override
     public int getOwnerId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ownerId;
     }
 
     @Override
     public int getHelmObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return helmObjectId;
     }
 
     @Override
     public ControllableAirShipStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (ControllableAirShipStat) uncheckedStat();
     }
 
     @Override
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStat(new ControllableAirShipStat(this, statAccess()));
     }
 
     @Override
     public boolean canBeControlled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.canBeControlled() && !isInDock();
     }
 
     @Override
     public boolean isOwner(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ownerId == 0) {
             return false;
         }
@@ -120,25 +120,25 @@ public class ControllableAirShip extends AirShip {
 
     @Override
     public boolean isCaptain(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (captain != null) && (player == captain);
     }
 
     @Override
     public int getCaptainId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return captain != null ? captain.getObjectId() : 0;
     }
 
     @Override
     public int getHelmItemId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return HELM;
     }
 
     @Override
     public boolean setCaptain(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == null) {
             captain = null;
         } else {
@@ -197,7 +197,7 @@ public class ControllableAirShip extends AirShip {
 
     @Override
     public void setFuel(int f) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int old = fuel;
         if (f < 0) {
             fuel = 0;
@@ -219,7 +219,7 @@ public class ControllableAirShip extends AirShip {
 
     @Override
     public void oustPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player == captain) {
             setCaptain(null);
         }
@@ -229,7 +229,7 @@ public class ControllableAirShip extends AirShip {
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
         checkTask = WorldPartition.loop().scheduleAtFixedRate(new CheckTask(), 60000, 10000, TimeUnit.MILLISECONDS);
         consumeFuelTask =
@@ -238,7 +238,7 @@ public class ControllableAirShip extends AirShip {
 
     @Override
     public boolean deleteMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.deleteMe()) {
             return false;
         }
@@ -259,7 +259,7 @@ public class ControllableAirShip extends AirShip {
 
     @Override
     public void refreshId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.refreshId();
         IdManager.getInstance().releaseId(helmObjectId);
         helmObjectId = IdManager.getInstance().getNextId();
@@ -267,7 +267,7 @@ public class ControllableAirShip extends AirShip {
 
     @Override
     public void sendInfo(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.sendInfo(player);
         if (captain != null) {
             captain.sendInfo(player);

@@ -47,17 +47,17 @@ public class AdminCharacterManager {
     }
 
     public boolean moveCharacter(String name, int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characterRepository.updatePositionByName(name, x, y, z);
     }
 
     public boolean clearClanJoinPenalty(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characterRepository.clearClanJoinPenaltyByName(name);
     }
 
     public boolean clearClanCreatePenalty(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return characterRepository.clearClanCreatePenaltyByName(name);
     }
 
@@ -65,7 +65,7 @@ public class AdminCharacterManager {
      * Moves a stuck character to the given location, drops its shortcuts and takes off its equipment.
      */
     public boolean repairCharacter(String name, int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Boolean.TRUE.equals(transactionTemplate.execute(status -> {
             final Optional<CharacterAccess> character = characterRepository.findAccessByName(name);
             if (character.isEmpty()) {
@@ -84,7 +84,7 @@ public class AdminCharacterManager {
      * @return the names of the quests the loaded character has a state of, in name order
      */
     public List<String> findQuestNames(Player target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return target.questRows().stream()
                 .filter(row -> QUEST_STATE_VARIABLE.equals(row.id().name()))
                 .map(row -> row.id().questName())
@@ -93,7 +93,7 @@ public class AdminCharacterManager {
     }
 
     public List<String> findQuestNames(Player target, String state) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return target.questRows().stream()
                 .filter(row -> QUEST_STATE_VARIABLE.equals(row.id().name()) && state.equals(row.content()))
                 .map(row -> row.id().questName())
@@ -105,7 +105,7 @@ public class AdminCharacterManager {
      * @return the variables of the quest by name, its state excluded; a value may be {@code null}
      */
     public Map<String, String> findQuestVariables(Player target, String questName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Map<String, String> variables = new LinkedHashMap<>();
         for (CharacterQuestVariable variable : target.questRows()) {
             if (questName.equals(variable.id().questName())
@@ -118,7 +118,7 @@ public class AdminCharacterManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static AdminCharacterManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final AdminCharacterManager current = instance;
         if (current == null) {
             throw new IllegalStateException("AdminCharacterManager is used before the Spring context created it.");

@@ -60,7 +60,7 @@ public class BossZone extends ZoneType {
 
         @Override
         public void clear() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             playerAllowedReEntryTimes.clear();
             playersAllowed.clear();
         }
@@ -72,13 +72,13 @@ public class BossZone extends ZoneType {
     }
 
     public int getTimeInvade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return timeInvade;
     }
 
     @Override
     public Settings getSettings() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return settings();
     }
 
@@ -88,7 +88,7 @@ public class BossZone extends ZoneType {
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("InvadeTime")) {
             timeInvade = Integer.parseInt(value);
         } else if (name.equals("oustX")) {
@@ -203,7 +203,7 @@ public class BossZone extends ZoneType {
 
     @Override
     public void setEnabled(boolean flag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isEnabled() != flag) {
             oustAllPlayers();
         }
@@ -212,7 +212,7 @@ public class BossZone extends ZoneType {
     }
 
     public void setAllowedPlayers(List<Integer> players) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (players != null) {
             final Settings settings = settings();
             settings.playersAllowed.clear();
@@ -222,12 +222,12 @@ public class BossZone extends ZoneType {
 
     /** Read-only snapshot in admission order. */
     public List<Integer> getAllowedPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return IntLists.unmodifiable(new IntArrayList(settings().playersAllowed));
     }
 
     public boolean isPlayerAllowed(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.isGM() || settings().playersAllowed.contains(player.getObjectId())) {
             return true;
         }
@@ -245,7 +245,7 @@ public class BossZone extends ZoneType {
     }
 
     public void movePlayersTo(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // A teleport may take the player out of this zone, so the walk runs over a copy.
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
@@ -260,7 +260,7 @@ public class BossZone extends ZoneType {
     /** Clearing the entry times makes offline players fail re-entry on login, so they need no teleport. */
     @Override
     public void oustAllPlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hasCharactersInside()) {
             return;
         }
@@ -282,7 +282,7 @@ public class BossZone extends ZoneType {
 
     /** Entry is valid for {@code durationInSec} seconds; later entry ousts the player again. */
     public void allowPlayerEntry(Player player, int durationInSec) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.isGM()) {
             return;
         }
@@ -293,7 +293,7 @@ public class BossZone extends ZoneType {
     }
 
     public void removePlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.isGM()) {
             return;
         }

@@ -69,37 +69,37 @@ public abstract class Playable extends Creature {
     }
 
     public void setLockedTarget(Creature lockedTarget) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lockedTarget = lockedTarget;
     }
 
     @Override
     public PlayableStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (PlayableStat) uncheckedStat();
     }
 
     @Override
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStat(new PlayableStat(this, statAccess()));
     }
 
     @Override
     public PlayableStatus getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (PlayableStatus) uncheckedStatus();
     }
 
     @Override
     public void initCharStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStatus(new PlayableStatus(this));
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_DEATH, this)) {
             final TerminateReturn returnBack = EventDispatcher.getInstance()
                     .notifyEvent(
@@ -182,7 +182,7 @@ public abstract class Playable extends Creature {
     }
 
     public boolean checkIfPvP(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (target == null) {
             return false;
         }
@@ -226,54 +226,54 @@ public abstract class Playable extends Creature {
 
     @Override
     public boolean canBeAttacked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     public boolean isNoblesseBlessedAffected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.NOBLESS_BLESSING);
     }
 
     public boolean isResurrectSpecialAffected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.RESURRECTION_SPECIAL);
     }
 
     public boolean isSilentMovingAffected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.SILENT_MOVE);
     }
 
     /** Newbie Protection Blessing: safe from chaotic characters 10 or more levels above. */
     public boolean isProtectionBlessingAffected() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return isAffected(EffectFlag.PROTECTION_BLESSING);
     }
 
     @Override
     public void updateEffectIcons(boolean partyOnly) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getEffectList().updateEffectIcons(partyOnly);
     }
 
     public boolean isLockedTarget() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lockedTarget != null;
     }
 
     public Creature getLockedTarget() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lockedTarget;
     }
 
     public void setTransferDamageTo(Player val) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         transferDmgTo = val;
     }
 
     public Player getTransferingDamageTo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return transferDmgTo;
     }
 
@@ -286,19 +286,19 @@ public abstract class Playable extends Creature {
     public abstract void restoreEffects();
 
     public boolean isOnEvent() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public boolean isPlayable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Playable asPlayable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 }

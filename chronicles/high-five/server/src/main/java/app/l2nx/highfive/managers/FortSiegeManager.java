@@ -89,13 +89,13 @@ public class FortSiegeManager {
     }
 
     public void addSiegeSkills(Player character) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         character.addSkill(CommonSkill.SEAL_OF_RULER.getSkill(), false);
         character.addSkill(CommonSkill.BUILD_HEADQUARTERS.getSkill(), false);
     }
 
     public boolean checkIsRegistered(Clan clan, int fortid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (clan == null) {
             return false;
         }
@@ -109,13 +109,13 @@ public class FortSiegeManager {
     }
 
     public void removeSiegeSkills(Player character) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         character.removeSkill(CommonSkill.SEAL_OF_RULER.getSkill());
         character.removeSkill(CommonSkill.BUILD_HEADQUARTERS.getSkill());
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Properties siegeSettings = new Properties();
         final File file = new File(FORTSIEGE_CONFIG_FILE);
         try (InputStream is = new FileInputStream(file)) {
@@ -189,62 +189,62 @@ public class FortSiegeManager {
     }
 
     public int getAttackerMaxClans() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackerMaxClans;
     }
 
     public int getFlagMaxCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return flagMaxCount;
     }
 
     public int getSiegeClanMinLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeClanMinLevel;
     }
 
     public int getSiegeLength() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return siegeLength;
     }
 
     public int getCountDownLength() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return countDownLength;
     }
 
     public int getSuspiciousMerchantRespawnDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return suspiciousMerchantRespawnDelay;
     }
 
     public List<FortSiege> getSieges() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(sieges);
     }
 
     public List<FortSpawnHolder> getCommanderSpawnList(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return commanderSpawnList.get(fortId);
     }
 
     public List<CombatFlag> getFlagList(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return flagList.get(fortId);
     }
 
     public boolean canRegisterJustTerritory() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return justToTerritory;
     }
 
     public FortSiege getSiege(WorldObject activeObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getSiege(activeObject.getX(), activeObject.getY(), activeObject.getZ());
     }
 
     public FortSiege getSiege(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Fort fort : FortManager.getInstance().getForts()) {
             if (fort.getSiege().checkIfInZone(x, y, z)) {
                 return fort.getSiege();
@@ -255,17 +255,17 @@ public class FortSiegeManager {
     }
 
     public void addSiege(FortSiege fortSiege) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sieges.add(fortSiege);
     }
 
     public boolean isCombat(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemId == 9819;
     }
 
     public boolean activateCombatFlag(Player player, Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!checkIfCanPickup(player)) {
             return false;
         }
@@ -282,7 +282,7 @@ public class FortSiegeManager {
     }
 
     public boolean checkIfCanPickup(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.isCombatFlagEquipped()) {
             return false;
         }
@@ -309,7 +309,7 @@ public class FortSiegeManager {
     }
 
     public void dropCombatFlag(Player player, int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Fort fort = FortManager.getInstance().getFortById(fortId);
         for (CombatFlag cf : flagList.get(fort.getResidenceId())) {
             if (cf.getPlayerObjectId() == player.getObjectId()) {
@@ -322,7 +322,7 @@ public class FortSiegeManager {
     }
 
     public List<Integer> findSiegeClanIds(int fortId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return siegeClanRepository.findClanIdsByFort(fortId);
         } catch (DataAccessException e) {
@@ -332,7 +332,7 @@ public class FortSiegeManager {
     }
 
     public boolean saveSiegeClan(int fortId, int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             siegeClanRepository.insert(fortId, clanId);
             return true;
@@ -343,7 +343,7 @@ public class FortSiegeManager {
     }
 
     public void deleteSiegeClan(int fortId, int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             siegeClanRepository.delete(fortId, clanId);
         } catch (DataAccessException e) {
@@ -352,7 +352,7 @@ public class FortSiegeManager {
     }
 
     public void deleteSiegeClans(int fortId, int clanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             siegeClanRepository.deleteByFort(fortId);
             if (clanId > 0) {
@@ -365,7 +365,7 @@ public class FortSiegeManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static FortSiegeManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final FortSiegeManager current = instance;
         if (current == null) {
             throw new IllegalStateException("FortSiegeManager is used before the Spring context created it.");

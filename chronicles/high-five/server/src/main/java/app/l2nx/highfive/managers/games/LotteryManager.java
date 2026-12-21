@@ -82,32 +82,32 @@ public class LotteryManager {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public long getPrize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return prize;
     }
 
     public boolean isSellableTickets() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sellableTickets;
     }
 
     public boolean isStarted() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return started;
     }
 
     public long getEndDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return endDate;
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         id = 1;
         prize = GeneralConfig.ALT_LOTTERY_PRIZE;
         sellableTickets = false;
@@ -119,7 +119,7 @@ public class LotteryManager {
     }
 
     public void increasePrize(long count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         prize += count;
         try {
             lotteryRepository.updatePrize(id, prize, prize);
@@ -347,7 +347,7 @@ public class LotteryManager {
     }
 
     public int[] decodeNumbers(int enchantValue, int type2Value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int[] res = new int[5];
         int id = 0;
         int nr = 1;
@@ -382,12 +382,12 @@ public class LotteryManager {
     }
 
     public long[] checkTicket(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return checkTicket(item.getCustomType1(), item.getEnchantLevel(), item.getCustomType2());
     }
 
     public long[] checkTicket(int id, int enchant, int type2) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long[] res = {0, 0};
         try {
             final Optional<LotteryResult> result = lotteryRepository.findResult(id);
@@ -449,7 +449,7 @@ public class LotteryManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static LotteryManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final LotteryManager current = instance;
         if (current == null) {
             throw new IllegalStateException("LotteryManager is used before the Spring context created it.");

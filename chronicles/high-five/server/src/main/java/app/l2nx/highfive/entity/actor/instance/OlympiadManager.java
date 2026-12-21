@@ -39,7 +39,7 @@ public class OlympiadManager extends Npc {
     }
 
     public void showChatWindow(Player player, int value, String suffix) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String filename = Olympiad.OLYMPIAD_HTML_PATH;
         filename += "noble_desc" + value;
         filename += (suffix != null) ? suffix + ".htm" : ".htm";

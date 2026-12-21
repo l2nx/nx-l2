@@ -63,48 +63,48 @@ public class SubClassHolder {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerClass.getId();
     }
 
     public PlayerClass getPlayerClass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerClass;
     }
 
     public void setPlayerClass(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         playerClass = PlayerClass.getPlayerClass(id);
     }
 
     public long getExp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return exp;
     }
 
     public void setExp(long expValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long expCap = ExperienceData.getInstance().getExpForLevel(maxLevel() + 1) - 1;
         exp = Math.min(expValue, expCap);
     }
 
     public long getSp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sp;
     }
 
     public void setSp(long sp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.sp = sp;
     }
 
     public byte getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return level;
     }
 
     public void setLevel(byte levelValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final byte maxLevel = maxLevel();
         if (levelValue > maxLevel) {
             level = maxLevel;
@@ -116,17 +116,17 @@ public class SubClassHolder {
     }
 
     public int getClassIndex() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return classIndex;
     }
 
     public void setClassIndex(int classIndex) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.classIndex = classIndex;
     }
 
     public void incLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (level == maxLevel()) {
             return;
         }
@@ -136,7 +136,7 @@ public class SubClassHolder {
     }
 
     public void decLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (level == PlayerConfig.BASE_SUBCLASS_LEVEL) {
             return;
         }

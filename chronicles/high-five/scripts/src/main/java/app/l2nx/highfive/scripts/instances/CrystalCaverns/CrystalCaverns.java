@@ -128,357 +128,357 @@ public class CrystalCaverns extends InstanceScript {
         }
 
         public Map<Npc, Boolean> getNpcList1() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableMap(new LinkedHashMap<>(npcList1));
         }
 
         public void putNpcList1(Npc key, Boolean value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             npcList1.put(key, value);
         }
 
         public boolean containsNpcList1(Npc key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return npcList1.containsKey(key);
         }
 
         public Npc getTears() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return tears;
         }
 
         public void setTears(Npc tears) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.tears = tears;
         }
 
         public boolean isUsedInvulSkill() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return usedInvulSkill;
         }
 
         public void setUsedInvulSkill(boolean usedInvulSkill) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.usedInvulSkill = usedInvulSkill;
         }
 
         public long getDragonScaleStart() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return dragonScaleStart;
         }
 
         public void setDragonScaleStart(long dragonScaleStart) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.dragonScaleStart = dragonScaleStart;
         }
 
         public int getDragonScaleNeed() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return dragonScaleNeed;
         }
 
         public void setDragonScaleNeed(int dragonScaleNeed) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.dragonScaleNeed = dragonScaleNeed;
         }
 
         public void decrementDragonScaleNeed() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             dragonScaleNeed--;
         }
 
         public int getCleanedRooms() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return cleanedRooms;
         }
 
         public void incrementCleanedRooms() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             cleanedRooms++;
         }
 
         public long getEndTime() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return endTime;
         }
 
         public List<Npc> getCopys() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(copys));
         }
 
         public void addCopys(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             copys.add(element);
         }
 
         public boolean isCopysEmpty() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return copys.isEmpty();
         }
 
         public void clearCopys() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             copys.clear();
         }
 
         public Map<Npc, CrystalGolem> getCrystalGolems() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableMap(new LinkedHashMap<>(crystalGolems));
         }
 
         public void putCrystalGolems(Npc key, CrystalGolem value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             crystalGolems.put(key, value);
         }
 
         public CrystalGolem getCrystalGolems(Npc key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return crystalGolems.get(key);
         }
 
         public boolean containsCrystalGolems(Npc key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return crystalGolems.containsKey(key);
         }
 
         public int getCorrectGolems() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return correctGolems;
         }
 
         public void incrementCorrectGolems() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             correctGolems++;
         }
 
         public boolean isOracleTriggered(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return oracleTriggered[index];
         }
 
         public void setOracleTriggered(int index, boolean value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             oracleTriggered[index] = value;
         }
 
         public int getKechisHenchmanSpawn() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return kechisHenchmanSpawn;
         }
 
         public void incrementKechisHenchmanSpawn() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             kechisHenchmanSpawn++;
         }
 
         public int getRoomsStatus(int index) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return roomsStatus[index];
         }
 
         public void setRoomsStatus(int index, int value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             roomsStatus[index] = value;
         }
 
         public void putOpenedDoors(Door key, Player value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             openedDoors.put(key, value);
         }
 
         public Player getOpenedDoors(Door key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return openedDoors.get(key);
         }
 
         public void removeOpenedDoors(Door key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             openedDoors.remove(key);
         }
 
         public Map<Npc, Npc> getOracles() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableMap(new LinkedHashMap<>(oracles));
         }
 
         public void putOracles(Npc key, Npc value) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             oracles.put(key, value);
         }
 
         public Npc getOracles(Npc key) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return oracles.get(key);
         }
 
         public void clearOracles() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             oracles.clear();
         }
 
         public List<Npc> getKeyKeepers() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(keyKeepers));
         }
 
         public void addKeyKeepers(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             keyKeepers.add(element);
         }
 
         public boolean containsKeyKeepers(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return keyKeepers.contains(element);
         }
 
         public void addGuards(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             guards.add(element);
         }
 
         public List<Npc> getOracle() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(oracle));
         }
 
         public void addOracle(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             oracle.add(element);
         }
 
         public boolean containsOracle(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return oracle.contains(element);
         }
 
         public List<Player> getRaiders() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(raiders));
         }
 
         public void addRaiders(Player element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             raiders.add(element);
         }
 
         public int getRaidersCount() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return raiders.size();
         }
 
         public void clearRaiders() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             raiders.clear();
         }
 
         public int getRaidStatus() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return raidStatus;
         }
 
         public void setRaidStatus(int raidStatus) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.raidStatus = raidStatus;
         }
 
         public void incrementRaidStatus() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             raidStatus++;
         }
 
         public long getDragonClawStart() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return dragonClawStart;
         }
 
         public void setDragonClawStart(long dragonClawStart) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.dragonClawStart = dragonClawStart;
         }
 
         public int getDragonClawNeed() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return dragonClawNeed;
         }
 
         public void setDragonClawNeed(int dragonClawNeed) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.dragonClawNeed = dragonClawNeed;
         }
 
         public void decrementDragonClawNeed() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             dragonClawNeed--;
         }
 
         public List<Npc> getAnimationMobs() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return Collections.unmodifiableList(new ArrayList<>(animationMobs));
         }
 
         public void addAnimationMobs(Npc element) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             animationMobs.add(element);
         }
 
         public void clearAnimationMobs() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             animationMobs.clear();
         }
 
         public Npc getCamera() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return camera;
         }
 
         public void setCamera(Npc camera) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.camera = camera;
         }
 
         public Npc getBaylor() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return baylor;
         }
 
         public void setBaylor(Npc baylor) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.baylor = baylor;
         }
 
         public Npc getAlarm() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return alarm;
         }
 
         public void setAlarm(Npc alarm) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             this.alarm = alarm;
         }
 
         public void putRoomMobs(int room, Map<Npc, Boolean> mobs) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             roomMobs.put(room, new HashMap<>(mobs));
         }
 
         public boolean isRoomMob(int room, Npc mob) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return roomMobs.get(room).containsKey(mob);
         }
 
         public void setRoomMobDead(int room, Npc mob) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             roomMobs.get(room).put(mob, true);
         }
 
         public List<Boolean> getRoomMobStates(int room) {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             return List.copyOf(roomMobs.get(room).values());
         }
 
         public void clearRoomMobs() {
-            WorldPartition.checkOwner();
+            WorldPartition.assertOwner();
             roomMobs.clear();
         }
     }

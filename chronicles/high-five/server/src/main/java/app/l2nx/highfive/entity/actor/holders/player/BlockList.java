@@ -53,7 +53,7 @@ public class BlockList {
     }
 
     public void restore(Collection<Integer> blockedHandles) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int ownerId = owner.getObjectId();
         blockList = new IntLinkedOpenHashSet();
         for (int blocked : blockedHandles) {
@@ -73,22 +73,22 @@ public class BlockList {
 
     /** Without a message: the character was deleted. */
     public void forget(int target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         blockList.remove(target);
     }
 
     public IntList handles() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return IntLists.unmodifiable(new IntArrayList(blockList));
     }
 
     public boolean isInBlockList(Player target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockList.contains(target.getObjectId());
     }
 
     public boolean isInBlockList(int targetId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockList.contains(targetId);
     }
 
@@ -97,13 +97,13 @@ public class BlockList {
     }
 
     public static boolean isBlocked(Player listOwner, Player target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final BlockList blockList = listOwner.getBlockList();
         return blockList.isBlockAll() || blockList.isInBlockList(target);
     }
 
     public static boolean isBlocked(Player listOwner, int targetId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final BlockList blockList = listOwner.getBlockList();
         return blockList.isBlockAll() || blockList.isInBlockList(targetId);
     }
@@ -113,7 +113,7 @@ public class BlockList {
     }
 
     public static void addToBlockList(Player listOwner, int targetId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (listOwner == null) {
             return;
         }
@@ -144,7 +144,7 @@ public class BlockList {
     }
 
     public static void removeFromBlockList(Player listOwner, int targetId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (listOwner == null) {
             return;
         }
@@ -165,22 +165,22 @@ public class BlockList {
     }
 
     public static boolean isInBlockList(Player listOwner, Player target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return listOwner.getBlockList().isInBlockList(target);
     }
 
     public boolean isBlockAll(Player listOwner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return listOwner.getBlockList().isBlockAll();
     }
 
     public static void setBlockAll(Player listOwner, boolean newValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         listOwner.getBlockList().setBlockAll(newValue);
     }
 
     public static void sendListToOwner(Player listOwner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int i = 1;
         listOwner.sendPacket(SystemMessageId.IGNORE_LIST);
         for (int playerId : listOwner.getBlockList().blockList.toIntArray()) {

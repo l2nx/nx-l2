@@ -95,17 +95,17 @@ public class ClanMember {
     }
 
     public Clan getClan() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return clan;
     }
 
     public Player getPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player;
     }
 
     public void setPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player == null) && (this.player != null)) {
             // Snapshot the data, since the member outlives the player instance.
             name = this.player.getName();
@@ -136,42 +136,42 @@ public class ClanMember {
     }
 
     public boolean isOnline() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (player != null) && player.isOnline() && !player.isInOfflineMode();
     }
 
     public int getClassId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getPlayerClass().getId() : classId;
     }
 
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getLevel() : level;
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getName() : name;
     }
 
     public int getObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getObjectId() : objectId;
     }
 
     public String getTitle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getTitle() : title;
     }
 
     public int getPledgeType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getPledgeType() : pledgeType;
     }
 
     public void setPledgeType(int pledgeType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.pledgeType = pledgeType;
         OfflineRows.whenSettled(getObjectId(), this::applyPledgeType);
     }
@@ -185,17 +185,17 @@ public class ClanMember {
     }
 
     public void updatePledgeType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanTable.getInstance().updateMemberPledgeType(getObjectId(), pledgeType);
     }
 
     public int getPowerGrade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getPowerGrade() : powerGrade;
     }
 
     public void setPowerGrade(int powerGrade) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.powerGrade = powerGrade;
         OfflineRows.whenSettled(getObjectId(), this::applyPowerGrade);
     }
@@ -209,33 +209,33 @@ public class ClanMember {
     }
 
     public void updatePowerGrade() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ClanTable.getInstance().updateMemberPowerGrade(getObjectId(), powerGrade);
     }
 
     public void setApprenticeAndSponsor(int apprenticeID, int sponsorID) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         apprentice = apprenticeID;
         sponsor = sponsorID;
     }
 
     public int getRaceOrdinal() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getRace().ordinal() : raceOrdinal;
     }
 
     public boolean getSex() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getAppearance().isFemale() : sex;
     }
 
     public int getSponsor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getSponsor() : sponsor;
     }
 
     public int getApprentice() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player != null ? player.getApprentice() : apprentice;
     }
 
@@ -244,7 +244,7 @@ public class ClanMember {
      *     shows it as the name), or {@code null} when the member has neither.
      */
     public String getApprenticeOrSponsorName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             this.apprentice = player.getApprentice();
             this.sponsor = player.getSponsor();
@@ -272,7 +272,7 @@ public class ClanMember {
     }
 
     public static int calculatePledgeClass(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int pledgeClass = 0;
         if (player == null) {
             return pledgeClass;
@@ -582,7 +582,7 @@ public class ClanMember {
     }
 
     public void saveApprenticeAndSponsor(int apprentice, int sponsor) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             player.setApprentice(apprentice);
             player.setSponsor(sponsor);

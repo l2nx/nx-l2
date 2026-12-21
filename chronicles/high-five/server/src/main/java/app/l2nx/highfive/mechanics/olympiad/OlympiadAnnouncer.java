@@ -38,7 +38,7 @@ public class OlympiadAnnouncer implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         OlympiadGameTask task;
         for (int i = OlympiadGameManager.getInstance().getNumberOfStadiums(); --i >= 0; currentStadium++) {
             if (currentStadium >= OlympiadGameManager.getInstance().getNumberOfStadiums()) {

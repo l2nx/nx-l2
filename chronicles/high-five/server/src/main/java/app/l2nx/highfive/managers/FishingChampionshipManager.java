@@ -63,7 +63,7 @@ public class FishingChampionshipManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static FishingChampionshipManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final FishingChampionshipManager current = instance;
         if (current == null) {
             throw new IllegalStateException("FishingChampionshipManager is used before the Spring context created it.");
@@ -89,7 +89,7 @@ public class FishingChampionshipManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         restoreData();
         refreshWinResult();
         recalculateMinLength();
@@ -133,7 +133,7 @@ public class FishingChampionshipManager {
     }
 
     public void newFish(Player pl, int lureId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
             return;
         }
@@ -205,32 +205,32 @@ public class FishingChampionshipManager {
     }
 
     public long getTimeRemaining() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (enddate - ClockBridge.wallMillis()) / 60000;
     }
 
     public String getWinnerName(int par) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return winPlayersName.size() >= par ? winPlayersName.get(par - 1) : "None";
     }
 
     public String getCurrentName(int par) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playersName.size() >= par ? playersName.get(par - 1) : "None";
     }
 
     public String getFishLength(int par) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return winFishLength.size() >= par ? winFishLength.get(par - 1) : "0";
     }
 
     public String getCurrentFishLength(int par) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return fishLength.size() >= par ? fishLength.get(par - 1) : "0";
     }
 
     public boolean isWinner(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Fisher fisher : winPlayers) {
             if (fisher.getObjectId() == objectId) {
                 return true;
@@ -241,7 +241,7 @@ public class FishingChampionshipManager {
     }
 
     public void getReward(Player pl) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Fisher fisher : winPlayers) {
             if ((fisher.getObjectId() == pl.getObjectId()) && (fisher.getRewardType() != 2)) {
                 int rewardCnt = 0;
@@ -290,7 +290,7 @@ public class FishingChampionshipManager {
     }
 
     public void showMidResult(Player pl) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage();
 
         if (needRefresh) {
@@ -326,7 +326,7 @@ public class FishingChampionshipManager {
     }
 
     public void showChampScreen(Player pl, Folk npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcHtmlMessage html = new NpcHtmlMessage();
         html.setFile(pl, "data/html/fisherman/championship/fish_event001.htm");
 
@@ -354,7 +354,7 @@ public class FishingChampionshipManager {
     }
 
     public void shutdown() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         GlobalVariablesManager.getInstance().set("fishChampionshipEnd", enddate);
 
         final List<FishingChampionshipEntry> entries = new ArrayList<>();

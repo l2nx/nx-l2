@@ -44,25 +44,25 @@ public class PlayerWarehouse extends Warehouse {
 
     @Override
     public Player getOwner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return owner;
     }
 
     @Override
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return "Warehouse";
     }
 
     @Override
     public ItemLocation getBaseLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ItemLocation.WAREHOUSE;
     }
 
     @Override
     public boolean validateCapacity(long slots) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (liveItems().size() + slots) <= owner.getWareHouseLimit();
     }
 }

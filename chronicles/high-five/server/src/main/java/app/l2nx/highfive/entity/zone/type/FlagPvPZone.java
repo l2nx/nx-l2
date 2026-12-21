@@ -62,13 +62,13 @@ public class FlagPvPZone extends ZoneType {
 
     @Override
     public void onDieInside(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         onExit(creature);
     }
 
     @Override
     public void onReviveInside(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         onEnter(creature);
     }
 }

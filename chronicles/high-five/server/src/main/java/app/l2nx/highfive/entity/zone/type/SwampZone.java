@@ -56,13 +56,13 @@ public class SwampZone extends ZoneType {
     }
 
     public double getMoveBonus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return moveBonus;
     }
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("move_bonus")) {
             moveBonus = Double.parseDouble(value);
         } else if (name.equals("castleId")) {

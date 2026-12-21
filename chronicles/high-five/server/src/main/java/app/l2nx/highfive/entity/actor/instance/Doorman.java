@@ -44,7 +44,7 @@ public class Doorman extends Folk {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (command.startsWith("Chat")) {
             showChatWindow(player);
             return;
@@ -83,7 +83,7 @@ public class Doorman extends Folk {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
 
         final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());

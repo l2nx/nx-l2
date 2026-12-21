@@ -130,35 +130,35 @@ public class Pet extends Summon {
     }
 
     public int getCurrentFed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentFed;
     }
 
     @Override
     public PetInventory getInventory() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return inventory;
     }
 
     @Override
     public int getControlObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return controlObjectId;
     }
 
     public boolean isRespawned() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respawned;
     }
 
     @Override
     public boolean isMountable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mountable;
     }
 
     public PetLevelData getPetLevelData() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (leveldata == null) {
             leveldata = PetDataTable.getInstance()
                     .getPetLevelData(getTemplate().getId(), getStat().getLevel());
@@ -168,7 +168,7 @@ public class Pet extends Summon {
     }
 
     public PetData getPetData() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (data == null) {
             data = PetDataTable.getInstance().getPetData(getTemplate().getId());
         }
@@ -177,7 +177,7 @@ public class Pet extends Summon {
     }
 
     public void setPetData(PetLevelData value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         leveldata = value;
     }
 
@@ -260,7 +260,7 @@ public class Pet extends Summon {
     }
 
     public static Pet spawnPet(NpcTemplate template, Player owner, Item control) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Pet existingPet = World.getPet(owner.getObjectId());
         if (existingPet != null) {
             existingPet.unSummon(owner);
@@ -285,29 +285,29 @@ public class Pet extends Summon {
 
     @Override
     public PetStat getStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (PetStat) uncheckedStat();
     }
 
     @Override
     public void initCharStat() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setStat(new PetStat(this, statAccess()));
     }
 
     @Override
     public int getSummonType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 2;
     }
 
     public Item getControlItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getOwner().getInventory().getItemByObjectId(controlObjectId);
     }
 
     public void setCurrentFed(int num) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (num <= 0) {
             sendPacket(new ExChangeNpcState(getObjectId(), 0x64));
         } else if ((currentFed <= 0) && (num > 0)) {
@@ -319,7 +319,7 @@ public class Pet extends Summon {
 
     @Override
     public Item getActiveWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Equipping puts an R_HAND item into the right hand slot, so the slot holds the only candidate.
         final Item weapon = inventory.getPaperdollItem(Inventory.PAPERDOLL_RHAND);
         return (weapon != null) && (weapon.getTemplate().getBodyPart() == BodyPart.R_HAND) ? weapon : null;
@@ -327,27 +327,27 @@ public class Pet extends Summon {
 
     @Override
     public Weapon getActiveWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item weapon = getActiveWeaponInstance();
         return weapon == null ? null : (Weapon) weapon.getTemplate();
     }
 
     @Override
     public Item getSecondaryWeaponInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public Weapon getSecondaryWeaponItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     @Override
     public boolean destroyItem(
             ItemProcessType process, int objectId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = inventory.destroyItem(process, objectId, count, getOwner(), reference);
         if (item == null) {
             if (sendMessage) {
@@ -379,7 +379,7 @@ public class Pet extends Summon {
     @Override
     public boolean destroyItemByItemId(
             ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item item = inventory.destroyItemByItemId(process, itemId, count, getOwner(), reference);
         if (item == null) {
             if (sendMessage) {
@@ -412,7 +412,7 @@ public class Pet extends Summon {
 
     @Override
     public void doPickupItem(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isDead()) {
             return;
         }
@@ -543,7 +543,7 @@ public class Pet extends Summon {
 
     @Override
     public void deleteMe(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         inventory.transferItemsToOwner();
         super.deleteMe(owner);
         destroyControlItem(owner, false);
@@ -552,7 +552,7 @@ public class Pet extends Summon {
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player owner = getOwner();
         if ((owner != null) && !owner.isInDuel() && (!isInsideZone(ZoneId.PVP) || isInsideZone(ZoneId.SIEGE))) {
             deathPenalty();
@@ -573,7 +573,7 @@ public class Pet extends Summon {
 
     @Override
     public void doRevive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getOwner().removeReviving();
 
         super.doRevive();
@@ -589,14 +589,14 @@ public class Pet extends Summon {
 
     @Override
     public void doRevive(double revivePower) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         restoreExp(revivePower);
         doRevive();
     }
 
     public Item transferItem(
             ItemProcessType process, int objectId, long count, Inventory target, Player actor, WorldObject reference) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item oldItem = inventory.getItemByObjectId(objectId);
         final Item playerOldItem = target.getItemByItemId(oldItem.getId());
         final Item newItem = inventory.transferItem(process, objectId, count, target, actor, reference);
@@ -633,7 +633,7 @@ public class Pet extends Summon {
     }
 
     public void destroyControlItem(Player owner, boolean evolve) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.removePet(owner.getObjectId());
 
         try {
@@ -672,7 +672,7 @@ public class Pet extends Summon {
     }
 
     public void dropAllItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             for (Item item : inventory.getItems()) {
                 dropItemHere(item);
@@ -683,7 +683,7 @@ public class Pet extends Summon {
     }
 
     public void dropItemHere(Item item, boolean protect) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item dropit =
                 inventory.dropItem(ItemProcessType.DROP, item.getObjectId(), item.getCount(), getOwner(), this);
         if (dropit != null) {
@@ -697,7 +697,7 @@ public class Pet extends Summon {
     }
 
     public void dropItemHere(Item dropit) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         dropItemHere(dropit, false);
     }
 
@@ -741,20 +741,20 @@ public class Pet extends Summon {
 
     @Override
     public void setRestoreSummon(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         restoreSummon = value;
     }
 
     @Override
     public void stopSkillEffects(SkillFinishType type, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.stopSkillEffects(type, skillId);
         SummonEffectTable.getInstance().removePetEffects(getControlObjectId(), skillId);
     }
 
     @Override
     public void storeMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (controlObjectId == 0) {
             // This is a summon, not a pet, don't store anything.
             return;
@@ -784,7 +784,7 @@ public class Pet extends Summon {
      * @param now the game time of the master's save
      */
     public void keepOnControlItem(long now) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item control = getControlItem();
         if (control == null) {
             return;
@@ -826,7 +826,7 @@ public class Pet extends Summon {
 
     @Override
     public void storeEffect(boolean storeEffects) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!PlayerConfig.SUMMON_STORE_SKILL_COOLTIME) {
             return;
         }
@@ -846,7 +846,7 @@ public class Pet extends Summon {
 
     @Override
     public void restoreEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             final Item control = getControlItem();
             final PetEntity kept = control == null ? null : control.getPet();
@@ -874,7 +874,7 @@ public class Pet extends Summon {
     }
 
     public void stopFeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (feedTask == null) {
             return;
         }
@@ -884,7 +884,7 @@ public class Pet extends Summon {
     }
 
     public void startFeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopFeed();
         if (!isDead() && (getOwner().getSummon() == this)) {
             feedTask = WorldPartition.loop().scheduleAtFixedRate(new FeedTask(), 10000, 10000, TimeUnit.MILLISECONDS);
@@ -893,7 +893,7 @@ public class Pet extends Summon {
 
     @Override
     public void unSummon(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopFeed();
         super.unSummon(owner);
 
@@ -907,7 +907,7 @@ public class Pet extends Summon {
     }
 
     public void restoreExp(double restorePercent) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (expBeforeDeath > 0) {
             getStat().addExp(Math.round(((expBeforeDeath - getStat().getExp()) * restorePercent) / 100));
             expBeforeDeath = 0;
@@ -928,7 +928,7 @@ public class Pet extends Summon {
 
     @Override
     public void addExpAndSp(double addToExp, double addToSp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getId() == 12564) {
             getStat().addExpAndSp(Math.round(addToExp * RatesConfig.SINEATER_XP_RATE), addToSp);
         } else {
@@ -938,36 +938,36 @@ public class Pet extends Summon {
 
     @Override
     public long getExpForThisLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getStat().getExpForLevel(getLevel());
     }
 
     @Override
     public long getExpForNextLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getStat().getExpForLevel(getLevel() + 1);
     }
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return uncheckedStat().getLevel();
     }
 
     public int getMaxFed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getStat().getMaxFeed();
     }
 
     @Override
     public int getCriticalHit(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getStat().getCriticalHit(target, skill);
     }
 
     @Override
     public int getSkillLevel(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getKnownSkill(skillId) == null) {
             return 0;
         }
@@ -977,7 +977,7 @@ public class Pet extends Summon {
     }
 
     public void updateRefOwner(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int oldOwnerId = getOwner().getObjectId();
         setOwner(owner);
         World.removePet(oldOwnerId);
@@ -985,12 +985,12 @@ public class Pet extends Summon {
     }
 
     public int getInventoryLimit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return NpcConfig.INVENTORY_MAXIMUM_PET;
     }
 
     public void refreshOverloaded() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((getInventory() == null) || (getOwner() == null)) {
             return;
         }
@@ -1026,7 +1026,7 @@ public class Pet extends Summon {
 
     @Override
     public void updateAndBroadcastStatus(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((getInventory() != null) && (getOwner() != null)) {
             refreshOverloaded();
         }
@@ -1036,51 +1036,51 @@ public class Pet extends Summon {
 
     @Override
     public boolean isHungry() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentFed
                 < ((getPetData().getHungryLimit() / 100f) * getPetLevelData().getPetMaxFeed());
     }
 
     public boolean isUncontrollable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentFed <= 0;
     }
 
     @Override
     public int getWeapon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item weapon = inventory.getPaperdollItem(Inventory.PAPERDOLL_RHAND);
         return weapon != null ? weapon.getId() : 0;
     }
 
     @Override
     public int getArmor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item weapon = inventory.getPaperdollItem(Inventory.PAPERDOLL_CHEST);
         return weapon != null ? weapon.getId() : 0;
     }
 
     public int getJewel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item weapon = inventory.getPaperdollItem(Inventory.PAPERDOLL_NECK);
         return weapon != null ? weapon.getId() : 0;
     }
 
     @Override
     public short getSoulShotsPerHit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getPetLevelData().getPetSoulShot();
     }
 
     @Override
     public short getSpiritShotsPerHit() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getPetLevelData().getPetSpiritShot();
     }
 
     @Override
     public void setName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item controlItem = getControlItem();
         if (controlItem != null) {
             if (controlItem.getCustomType2() == (name == null ? 1 : 0)) {
@@ -1101,43 +1101,43 @@ public class Pet extends Summon {
     }
 
     public boolean canEatFoodId(int itemId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return data.getFood().contains(itemId);
     }
 
     @Override
     public boolean isPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Pet asPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 
     @Override
     public double getRunSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getRunSpeed() * (isUncontrollable() ? 0.5d : 1.0d);
     }
 
     @Override
     public double getWalkSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getWalkSpeed() * (isUncontrollable() ? 0.5d : 1.0d);
     }
 
     @Override
     public double getMovementSpeedMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.getMovementSpeedMultiplier() * (isUncontrollable() ? 0.5d : 1.0d);
     }
 
     @Override
     public double getMoveSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (isInsideZone(ZoneId.WATER)) {
             return isRunning() ? getSwimRunSpeed() : getSwimWalkSpeed();
         }

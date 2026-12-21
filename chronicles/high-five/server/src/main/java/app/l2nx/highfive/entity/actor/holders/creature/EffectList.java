@@ -96,50 +96,50 @@ public class EffectList {
     }
 
     public List<BuffInfo> getBuffs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return snapshotOf(buffs);
     }
 
     /** Appends the buffs, triggered buffs and dances, the kinds a cancel or steal picks from, in that order. */
     public void collectStealable(List<? super BuffInfo> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         into.addAll(buffs);
         into.addAll(triggered);
         into.addAll(dances);
     }
 
     public void collectDebuffs(List<? super BuffInfo> into) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         into.addAll(debuffs);
     }
 
     public List<BuffInfo> getTriggered() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return snapshotOf(triggered);
     }
 
     public List<BuffInfo> getDances() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return snapshotOf(dances);
     }
 
     public List<BuffInfo> getToggles() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return snapshotOf(toggles);
     }
 
     public List<BuffInfo> getDebuffs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return snapshotOf(debuffs);
     }
 
     public List<BuffInfo> getPassives() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return snapshotOf(passives);
     }
 
     public List<BuffInfo> getEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hasNoEffects()) {
             return List.of();
         }
@@ -183,7 +183,7 @@ public class EffectList {
 
     /** TODO: remove once all effect types are replaced by abnormal skill types. */
     public BuffInfo getFirstEffect(EffectType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         BuffInfo info = firstWithEffect(buffs, type);
         if (info == null) {
             info = firstWithEffect(triggered, type);
@@ -216,12 +216,12 @@ public class EffectList {
     }
 
     public boolean isAffectedBySkill(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findBySkillId(skillId) != null;
     }
 
     public BuffInfo getBuffInfoBySkillId(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return findBySkillId(skillId);
     }
 
@@ -262,7 +262,7 @@ public class EffectList {
     }
 
     public boolean hasDispellableDebuff() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0, size = debuffs.size(); i < size; i++) {
             if (debuffs.get(i).getSkill().canBeDispeled()) {
                 return true;
@@ -273,37 +273,37 @@ public class EffectList {
     }
 
     public BuffInfo getBuffInfoByAbnormalType(AbnormalType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stackedEffects.get(type);
     }
 
     public void addBlockedAbnormalTypes(Set<AbnormalType> blockedAbnormalTypes) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.blockedAbnormalTypes.addAll(blockedAbnormalTypes);
     }
 
     public boolean removeBlockedAbnormalTypes(Set<AbnormalType> blockedBuffSlots) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockedAbnormalTypes.removeAll(blockedBuffSlots);
     }
 
     public Set<AbnormalType> getBlockedAbnormalTypes() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableSet(EnumSet.copyOf(blockedAbnormalTypes));
     }
 
     public boolean isBlockedAbnormalType(AbnormalType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return blockedAbnormalTypes.contains(type);
     }
 
     public BuffInfo getShortBuff() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return shortBuff;
     }
 
     public void shortBuffStatusUpdate(BuffInfo info) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (owner.isPlayer()) {
             shortBuff = info;
             if (info != null) {
@@ -333,7 +333,7 @@ public class EffectList {
 
     /** Excludes hidden buffs and the short buff. */
     public int getBuffCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return buffCount();
     }
 
@@ -342,17 +342,17 @@ public class EffectList {
     }
 
     public int getDanceCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return dances.size();
     }
 
     public int getTriggeredBuffCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return triggered.size();
     }
 
     public int getHiddenBuffsCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hiddenBuffs;
     }
 
@@ -425,7 +425,7 @@ public class EffectList {
     }
 
     public void stopAllEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopAllBuffs(false, true);
         stopAllDances(false);
         stopAllToggles(false);
@@ -436,7 +436,7 @@ public class EffectList {
     }
 
     public void stopAllEffectsExceptThoseThatLastThroughDeath() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean update = !hasNoEffects();
         final Predicate<BuffInfo> endsOnDeath = info -> !info.getSkill().isStayAfterDeath();
         stopAndRemoveIf(true, buffs, endsOnDeath);
@@ -448,7 +448,7 @@ public class EffectList {
     }
 
     public void stopAllEffectsWithoutExclusions(boolean update, boolean broadcast) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopAndRemoveIf(broadcast, buffs, EVERY);
         stopAndRemoveIf(broadcast, triggered, EVERY);
         stopAndRemoveIf(broadcast, dances, EVERY);
@@ -461,7 +461,7 @@ public class EffectList {
     }
 
     public void stopAllEffectsNotStayOnSubclassChange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean update = !hasNoEffects();
         final Predicate<BuffInfo> endsOnSubclassChange =
                 info -> !info.getSkill().isStayOnSubclassChange();
@@ -474,7 +474,7 @@ public class EffectList {
     }
 
     public void stopAllBuffs(boolean update, boolean triggered) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopAndRemoveIf(update, buffs, EVERY);
         if (triggered) {
             stopAndRemoveIf(update, this.triggered, EVERY);
@@ -484,12 +484,12 @@ public class EffectList {
     }
 
     public void stopAllToggles() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopAllToggles(true);
     }
 
     public void stopAllToggles(boolean update) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (toggles.isEmpty()) {
             return;
         }
@@ -499,7 +499,7 @@ public class EffectList {
     }
 
     public void stopAllDances(boolean update) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (dances.isEmpty()) {
             return;
         }
@@ -509,7 +509,7 @@ public class EffectList {
     }
 
     public void stopAllDebuffs(boolean update) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (debuffs.isEmpty()) {
             return;
         }
@@ -520,7 +520,7 @@ public class EffectList {
 
     /** TODO: remove once all effect types are replaced by abnormal skill types. */
     public void stopEffects(EffectType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean update = !hasNoEffects();
         final Predicate<BuffInfo> ofType = info -> info.hasEffectType(type);
         stopAndRemoveIf(true, buffs, ofType);
@@ -532,7 +532,7 @@ public class EffectList {
     }
 
     public void stopSkillEffects(SkillFinishType type, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopSkillEffectsById(type, skillId);
     }
 
@@ -544,14 +544,14 @@ public class EffectList {
     }
 
     public void stopSkillEffects(SkillFinishType type, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skill != null) {
             stopSkillEffectsById(type, skill.getId());
         }
     }
 
     public boolean stopSkillEffects(SkillFinishType removeType, AbnormalType abnormalType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stopStacked(removeType, abnormalType);
     }
 
@@ -566,7 +566,7 @@ public class EffectList {
     }
 
     public void stopEffectsOnAction() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!hasBuffsRemovedOnAnyAction) {
             return;
         }
@@ -582,7 +582,7 @@ public class EffectList {
     }
 
     public void stopEffectsOnDamage(boolean awake) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!awake) {
             return;
         }
@@ -606,7 +606,7 @@ public class EffectList {
     }
 
     public void updateEffectIcons(boolean partyOnly) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (partyOnly) {
             this.partyOnly = true;
         }
@@ -615,7 +615,7 @@ public class EffectList {
     }
 
     public boolean isEmpty() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return hasNoEffects();
     }
 
@@ -625,38 +625,38 @@ public class EffectList {
     }
 
     public boolean hasBuffs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !buffs.isEmpty();
     }
 
     public boolean hasTriggered() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !triggered.isEmpty();
     }
 
     public boolean hasDances() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !dances.isEmpty();
     }
 
     public boolean hasToggles() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !toggles.isEmpty();
     }
 
     public boolean hasDebuffs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !debuffs.isEmpty();
     }
 
     public boolean hasPassives() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !passives.isEmpty();
     }
 
     /** A buff stopped by an earlier call is not passed to {@code function} again. */
     public void forEach(Function<BuffInfo, Boolean> function, boolean dances) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         boolean update = false;
         try (Snapshot<BuffInfo> copy = ScratchBuffers.empty()) {
             copy.addAll(buffs);
@@ -679,7 +679,7 @@ public class EffectList {
     }
 
     public void remove(SkillFinishType type, BuffInfo info) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (info == null) {
             return;
         }
@@ -693,7 +693,7 @@ public class EffectList {
     }
 
     public void add(BuffInfo info) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (info == null) {
             return;
         }
@@ -992,12 +992,12 @@ public class EffectList {
     }
 
     public boolean isAffected(EffectFlag flag) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (effectFlags & flag.getMask()) != 0;
     }
 
     public boolean isAffectedByAbnormalType(AbnormalType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return stackedEffects.containsKey(type);
     }
 }

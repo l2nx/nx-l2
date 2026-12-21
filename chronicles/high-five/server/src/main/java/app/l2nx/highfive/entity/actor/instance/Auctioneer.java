@@ -67,7 +67,7 @@ public class Auctioneer extends Npc {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int condition = validateCondition();
         if (condition <= COND_ALL_FALSE) {
             player.sendMessage("Wrong conditions.");
@@ -689,7 +689,7 @@ public class Auctioneer extends Npc {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String filename;
 
         final int condition = validateCondition();

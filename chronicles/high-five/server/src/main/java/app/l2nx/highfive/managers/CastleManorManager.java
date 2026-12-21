@@ -100,7 +100,7 @@ public class CastleManorManager implements IXmlReader {
      * Loads the seeds and the manor of every castle and starts the manor cycle; {@link #load()} reads the seeds only.
      */
     public void init() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (GeneralConfig.ALLOW_MANOR) {
             load();
             loadDb();
@@ -141,14 +141,14 @@ public class CastleManorManager implements IXmlReader {
 
     @Override
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         parseDatapackFile("data/Seeds.xml");
         log.info("Loaded {} seeds.", seeds.size());
     }
 
     @Override
     public void parseDocument(Document document, File file) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         StatSet set;
         NamedNodeMap attrs;
         Node att;
@@ -274,7 +274,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public void changeMode() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (mode) {
             case APPROVED: {
                 mode = ManorMode.MAINTENANCE;
@@ -411,7 +411,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public void setNextSeedProduction(List<SeedProduction> list, int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         productionNext.put(castleId, list);
 
         if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
@@ -420,7 +420,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public void setNextCropProcure(List<CropProcure> list, int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         procureNext.put(castleId, list);
 
         if (GeneralConfig.ALT_MANOR_SAVE_ALL_ACTIONS) {
@@ -432,7 +432,7 @@ public class CastleManorManager implements IXmlReader {
      * @return a read-only copy, {@code null} for a castle without a manor
      */
     public List<SeedProduction> getSeedProduction(int castleId, boolean nextPeriod) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<SeedProduction> productions = productions(castleId, nextPeriod);
         return productions == null ? null : List.copyOf(productions);
     }
@@ -442,7 +442,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public SeedProduction getSeedProduct(int castleId, int seedId, boolean nextPeriod) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SeedProduction sp : productions(castleId, nextPeriod)) {
             if (sp.getId() == seedId) {
                 return sp;
@@ -456,7 +456,7 @@ public class CastleManorManager implements IXmlReader {
      * @return a read-only copy, {@code null} for a castle without a manor
      */
     public List<CropProcure> getCropProcure(int castleId, boolean nextPeriod) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CropProcure> procurements = procurements(castleId, nextPeriod);
         return procurements == null ? null : List.copyOf(procurements);
     }
@@ -466,7 +466,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public CropProcure getCropProcure(int castleId, int cropId, boolean nextPeriod) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (CropProcure cp : procurements(castleId, nextPeriod)) {
             if (cp.getId() == cropId) {
                 return cp;
@@ -477,7 +477,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public long getManorCost(int castleId, boolean nextPeriod) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<CropProcure> procureList = procurements(castleId, nextPeriod);
         final List<SeedProduction> productionList = productions(castleId, nextPeriod);
         long totalCost = 0;
@@ -495,7 +495,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public void storeMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int castleId : production.keySet().toIntArray()) {
             saveManor(castleId);
         }
@@ -506,7 +506,7 @@ public class CastleManorManager implements IXmlReader {
      * so no crash hands out seeds, crops or adena without it.
      */
     public void saveManor(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<ManorProduction> currentProduction = productionRows(production.get(castleId));
         final List<ManorProduction> nextProduction = productionRows(productionNext.get(castleId));
         final List<ManorProcurement> currentProcure = procurementRows(procure.get(castleId));
@@ -543,7 +543,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public void resetManorData(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!GeneralConfig.ALLOW_MANOR) {
             return;
         }
@@ -559,27 +559,27 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public boolean isUnderMaintenance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mode == ManorMode.MAINTENANCE;
     }
 
     public boolean isManorApproved() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mode == ManorMode.APPROVED;
     }
 
     public boolean isModifiablePeriod() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mode == ManorMode.MODIFIABLE;
     }
 
     public String getCurrentModeName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mode.toString();
     }
 
     public String getNextModeChange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (nextModeChange == null) {
             return "Disabled";
         }
@@ -589,7 +589,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public List<Seed> getCrops() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Seed> seeds = new ArrayList<>();
         final List<Integer> cropIds = new ArrayList<>();
         for (Seed seed : this.seeds.values()) {
@@ -604,7 +604,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public Set<Seed> getSeedsForCastle(int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Set<Seed> result = new ObjectLinkedOpenHashSet<>();
         for (Seed seed : seeds.values()) {
             if (seed.getCastleId() == castleId) {
@@ -616,12 +616,12 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public Set<Integer> getSeedIds() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Set.copyOf(seeds.keySet());
     }
 
     public Set<Integer> getCropIds() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Set<Integer> result = new HashSet<>();
         for (Seed seed : seeds.values()) {
             result.add(seed.getCropId());
@@ -631,12 +631,12 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public Seed getSeed(int seedId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return seeds.get(seedId);
     }
 
     public Seed getSeedByCrop(int cropId, int castleId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Seed seed : getSeedsForCastle(castleId)) {
             if (seed.getCropId() == cropId) {
                 return seed;
@@ -647,7 +647,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     public Seed getSeedByCrop(int cropId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Seed seed : seeds.values()) {
             if (seed.getCropId() == cropId) {
                 return seed;
@@ -659,7 +659,7 @@ public class CastleManorManager implements IXmlReader {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static CastleManorManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CastleManorManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CastleManorManager is used before the Spring context created it.");

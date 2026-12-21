@@ -49,7 +49,7 @@ public class ItemVariables extends Variables {
 
     /** Reads the variables of a stored item loaded without them. */
     public ItemVariables(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             ItemManager.getInstance().findVariables(objectId).forEach(this::load);
         } catch (DataAccessException e) {
@@ -58,13 +58,13 @@ public class ItemVariables extends Variables {
     }
 
     public ItemVariables(Collection<ItemVariable> stored) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stored.forEach(variable -> load(variable.name(), variable.content()));
     }
 
     /** An empty value is no value and has no row. */
     public Set<ItemVariable> rows() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allValues().entrySet().stream()
                 .map(variable -> ItemVariable.builder()
                         .name(variable.getKey())

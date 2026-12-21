@@ -48,7 +48,7 @@ public class FortLogistics extends Merchant {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.getLastFolkNPC().getObjectId() != getObjectId()) {
             return;
         }
@@ -133,7 +133,7 @@ public class FortLogistics extends Merchant {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         showMessageWindow(player, 0);
     }
 
@@ -162,7 +162,7 @@ public class FortLogistics extends Merchant {
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
         if (value == 0) {
             pom = "logistics";
@@ -175,7 +175,7 @@ public class FortLogistics extends Merchant {
 
     @Override
     public boolean hasRandomAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 }

@@ -49,12 +49,12 @@ public class InstanceWorld {
     private final InstanceParameters parameters = new InstanceParameters();
 
     public void setInstance(Instance instance) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.instance = instance;
     }
 
     public InstanceParameters getParameters() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return parameters;
     }
 
@@ -63,7 +63,7 @@ public class InstanceWorld {
      * @return the instance ID
      */
     public int getInstanceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instance.getId();
     }
 
@@ -72,7 +72,7 @@ public class InstanceWorld {
      * @return instance template ID
      */
     public int getTemplateId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instance.getTemplateId();
     }
 
@@ -80,7 +80,7 @@ public class InstanceWorld {
      * @return the allowed players who are online, in allow order
      */
     public List<Player> getAllowed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Player> result = new ArrayList<>(allowed.size());
         for (int playerId : allowed) {
             final Player player = World.getPlayer(playerId);
@@ -93,7 +93,7 @@ public class InstanceWorld {
     }
 
     public void removeAllowed(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         allowed.remove(player.getObjectId());
     }
 
@@ -102,7 +102,7 @@ public class InstanceWorld {
      * @param player player instance
      */
     public void addAllowed(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         allowed.add(player.getObjectId());
     }
 
@@ -112,7 +112,7 @@ public class InstanceWorld {
      * @return {@code true} when can enter, otherwise {@code false}
      */
     public boolean isAllowed(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return allowed.contains(player.getObjectId());
     }
 
@@ -121,7 +121,7 @@ public class InstanceWorld {
      * @param player player that should be moved out
      */
     public void ejectPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player != null) {
             instance.eject(player);
         }
@@ -133,7 +133,7 @@ public class InstanceWorld {
      * @param value parameter value
      */
     public void setParameter(String key, Object value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (value == null) {
             parameters.remove(key);
         } else {
@@ -146,7 +146,7 @@ public class InstanceWorld {
      * @return instance status, otherwise 0
      */
     public int getStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return parameters.getInt("INSTANCE_STATUS", 0);
     }
 
@@ -156,7 +156,7 @@ public class InstanceWorld {
      * @return {@code true} when instance status and {@code status} are equal, otherwise {@code false}
      */
     public boolean isStatus(int status) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return parameters.getInt("INSTANCE_STATUS", 0) == status;
     }
 
@@ -165,7 +165,7 @@ public class InstanceWorld {
      * @param value new world status
      */
     public void setStatus(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         parameters.set("INSTANCE_STATUS", value);
     }
 
@@ -174,7 +174,7 @@ public class InstanceWorld {
      * @return new world status
      */
     public int incStatus() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int status = parameters.getInt("INSTANCE_STATUS", 0) + 1;
         parameters.set("INSTANCE_STATUS", status);
         return status;
@@ -185,7 +185,7 @@ public class InstanceWorld {
      * @return a read-only snapshot of the NPCs in spawn order
      */
     public Collection<Npc> getNpcs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instance.getNpcs();
     }
 
@@ -195,14 +195,14 @@ public class InstanceWorld {
      * @return list of filtered NPCs from instance
      */
     public List<Npc> getNpcs(int... id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Npc> result = new ArrayList<>();
         instance.collectNpcs(Npc.class, id, false, result);
         return result;
     }
 
     public final <T extends Creature> List<T> getNpcs(Class<T> clazz) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<T> result = new ArrayList<>();
         instance.collectNpcs(clazz, false, result);
         return result;
@@ -216,7 +216,7 @@ public class InstanceWorld {
      * @return list of filtered NPCs from instance
      */
     public final <T extends Creature> List<T> getNpcs(Class<T> clazz, int... ids) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<T> result = new ArrayList<>();
         instance.collectNpcs(clazz, ids, false, result);
         return result;
@@ -227,7 +227,7 @@ public class InstanceWorld {
      * @return list of NPCs from instance
      */
     public List<Npc> getAliveNpcs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Npc> result = new ArrayList<>();
         instance.collectNpcs(Npc.class, true, result);
         return result;
@@ -239,14 +239,14 @@ public class InstanceWorld {
      * @return list of filtered NPCs from instance
      */
     public List<Npc> getAliveNpcs(int... id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Npc> result = new ArrayList<>();
         instance.collectNpcs(Npc.class, id, true, result);
         return result;
     }
 
     public final <T extends Creature> List<T> getAliveNpcs(Class<T> clazz) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<T> result = new ArrayList<>();
         instance.collectNpcs(clazz, true, result);
         return result;
@@ -260,7 +260,7 @@ public class InstanceWorld {
      * @return list of filtered NPCs from instance
      */
     public final <T extends Creature> List<T> getAliveNpcs(Class<T> clazz, int... ids) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<T> result = new ArrayList<>();
         instance.collectNpcs(clazz, ids, true, result);
         return result;
@@ -272,7 +272,7 @@ public class InstanceWorld {
      * @return first found NPC with specified ID, otherwise {@code null}
      */
     public Npc getNpc(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instance.getNpc(id);
     }
 
@@ -282,7 +282,7 @@ public class InstanceWorld {
      * @return list of spawned NPCs
      */
     public List<Npc> spawnGroup(String groupName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instance.spawnGroup(groupName);
     }
 
@@ -291,7 +291,7 @@ public class InstanceWorld {
      * @param doorId the ID of the door to open
      */
     public void openDoor(int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Door door = instance.getDoor(doorId);
         if ((door != null) && !door.isOpen()) {
             door.openMe();
@@ -303,7 +303,7 @@ public class InstanceWorld {
      * @param doorId the ID of the door to close
      */
     public void closeDoor(int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Door door = instance.getDoor(doorId);
         if ((door != null) && door.isOpen()) {
             door.closeMe();
@@ -315,7 +315,7 @@ public class InstanceWorld {
      * @return a read-only snapshot of the doors in spawn order
      */
     public Collection<Door> getDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instance.getDoors();
     }
 
@@ -325,7 +325,7 @@ public class InstanceWorld {
      * @return instance of door if found, otherwise {@code null}
      */
     public Door getDoor(int doorId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instance.getDoor(doorId);
     }
 
@@ -334,7 +334,7 @@ public class InstanceWorld {
      * @return players count inside instance
      */
     public int getPlayersCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instance.getPlayerCount();
     }
 
@@ -343,7 +343,7 @@ public class InstanceWorld {
      * <b><font color=red>Use this method to destroy instance world properly.</font></b>
      */
     public void destroy() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         instance.setEmptyDestroyTime(0);
         instance.setDuration(1000);
     }
@@ -353,7 +353,7 @@ public class InstanceWorld {
      * @param packets packets to be send
      */
     public void broadcastPacket(ServerPacket... packets) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int instanceId = instance.getId();
         try (IntSnapshot inside = ScratchBuffers.intEmpty()) {
             instance.collectPlayers(inside);

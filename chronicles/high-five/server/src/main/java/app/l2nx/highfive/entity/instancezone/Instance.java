@@ -132,22 +132,22 @@ public class Instance {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public int getTemplateId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return templateId;
     }
 
     public int getEjectTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ejectTime;
     }
 
     public void setEjectTime(int ejectTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.ejectTime = ejectTime;
     }
 
@@ -155,52 +155,52 @@ public class Instance {
      * @return a copy of the exit location, {@code null} for none
      */
     public Location getExitLoc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return exitLoc == null ? null : exitLoc.clone();
     }
 
     public void setExitLoc(Location exitLoc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.exitLoc = exitLoc == null ? null : exitLoc.clone();
     }
 
     public boolean isSummonAllowed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return summonAllowed;
     }
 
     public void setEmptyDestroyTime(long emptyDestroyTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.emptyDestroyTime = emptyDestroyTime;
     }
 
     public long getInstanceStartTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceStartTime;
     }
 
     public long getInstanceEndTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceEndTime;
     }
 
     public boolean isPvP() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pvP;
     }
 
     public void setPvP(boolean pvP) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.pvP = pvP;
     }
 
     public boolean isShowTimer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return showTimer;
     }
 
     public boolean isTimerIncrease() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return timerIncrease;
     }
 
@@ -208,17 +208,17 @@ public class Instance {
      * @return the text shown with the timer, {@code null} when the template sets none
      */
     public String getTimerText() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return timerText;
     }
 
     public InstanceReenterType getReenterType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return reenterType;
     }
 
     public void setReenterType(InstanceReenterType reenterType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.reenterType = reenterType;
     }
 
@@ -226,12 +226,12 @@ public class Instance {
      * @return a read-only snapshot of the reset times in template order
      */
     public List<InstanceReenterTimeHolder> getReenterData() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(reenterData));
     }
 
     public InstanceRemoveBuffType getRemoveBuffType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return removeBuffType;
     }
 
@@ -240,7 +240,7 @@ public class Instance {
      *     blacklist
      */
     public boolean isBuffException(int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return buffExceptions.contains(skillId);
     }
 
@@ -249,7 +249,7 @@ public class Instance {
      * @param value
      */
     public void setAllowSummon(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         summonAllowed = value;
     }
 
@@ -258,7 +258,7 @@ public class Instance {
      * @param duration in milliseconds
      */
     public void setDuration(int duration) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (checkTimeUpTask != null) {
             checkTimeUpTask.cancel(true);
         }
@@ -273,7 +273,7 @@ public class Instance {
      * @return true if player exists in instance
      */
     public boolean containsPlayer(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return players.contains(objectId);
     }
 
@@ -282,7 +282,7 @@ public class Instance {
      * @param objectId Players object ID
      */
     public void addPlayer(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.add(objectId);
     }
 
@@ -291,7 +291,7 @@ public class Instance {
      * @param objectId the player's object Id
      */
     public void removePlayer(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.remove(objectId);
         if (!players.isEmpty() || (emptyDestroyTime < 0)) {
             return;
@@ -302,7 +302,7 @@ public class Instance {
     }
 
     public int getPlayerCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return players.size();
     }
 
@@ -311,17 +311,17 @@ public class Instance {
      * {@link ScratchBuffers#intEmpty()} lease.
      */
     public void collectPlayers(IntCollection target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         target.addAll(players);
     }
 
     public void addNpc(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         npcs.add(npc);
     }
 
     public void removeNpc(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (npc.getSpawn() != null) {
             npc.getSpawn().stopRespawn();
         }
@@ -333,7 +333,7 @@ public class Instance {
      * @return a read-only snapshot of the NPCs in spawn order
      */
     public List<Npc> getNpcs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(npcs));
     }
 
@@ -341,7 +341,7 @@ public class Instance {
      * @return the first NPC spawned with the template id, {@code null} for none
      */
     public Npc getNpc(int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Npc npc : npcs) {
             if (npc.getId() == npcId) {
                 return npc;
@@ -357,7 +357,7 @@ public class Instance {
      * @param aliveOnly whether to skip NPCs without HP
      */
     public <T> void collectNpcs(Class<T> type, int[] ids, boolean aliveOnly, List<? super T> target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (ids.length > 0) {
             collect(type, ids, aliveOnly, target);
         }
@@ -368,7 +368,7 @@ public class Instance {
      * @param aliveOnly whether to skip NPCs without HP
      */
     public <T> void collectNpcs(Class<T> type, boolean aliveOnly, List<? super T> target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         collect(type, null, aliveOnly, target);
     }
 
@@ -387,7 +387,7 @@ public class Instance {
      * @param set - StatSet for initializing door
      */
     public void addDoor(StatSet set) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int doorId = set.getInt("DoorId");
         if (doorTemplates.containsKey(doorId)) {
             log.warn("Door ID {} already exists in instance {}", doorId, id);
@@ -401,7 +401,7 @@ public class Instance {
      * Spawn doors inside instance world.
      */
     public void spawnDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // The templates change only while the instance template loads, so spawning walks them live.
         for (StatSet template : doorTemplates.values()) {
             // Create new door instance.
@@ -422,7 +422,7 @@ public class Instance {
      * @return a read-only snapshot of the doors in spawn order
      */
     public List<Door> getDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(doors.values()));
     }
 
@@ -431,7 +431,7 @@ public class Instance {
      * must be a pure filter that opens, closes, spawns or removes no door.
      */
     public boolean anyDoor(Predicate<Door> test) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Door door : doors.values()) {
             if (test.test(door)) {
                 return true;
@@ -442,7 +442,7 @@ public class Instance {
     }
 
     public Door getDoor(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return doors.get(id);
     }
 
@@ -451,7 +451,7 @@ public class Instance {
      * @param loc
      */
     public void addEnterLoc(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         enterLocs.add(loc.clone());
     }
 
@@ -459,12 +459,12 @@ public class Instance {
      * @return a read-only list of copies of the enter locations in template order
      */
     public List<Location> getEnterLocs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Location.copiesOf(enterLocs);
     }
 
     public void removePlayers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // A teleport out takes the player off the list through his instance id change.
         try (IntSnapshot walk = ScratchBuffers.intSnapshot(players)) {
             for (int i = 0; i < walk.size(); i++) {
@@ -480,7 +480,7 @@ public class Instance {
 
     /** Takes the player out to the exit location, or to town without one; a player outside this instance stays. */
     public void eject(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.getInstanceId() != id) {
             return;
         }
@@ -494,7 +494,7 @@ public class Instance {
     }
 
     public void removeNpcs() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Npc> walk = ScratchBuffers.snapshot(npcs)) {
             for (Npc mob : walk) {
                 if (mob != null) {
@@ -511,7 +511,7 @@ public class Instance {
     }
 
     public void removeDoors() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors.values())) {
             for (Door door : walk) {
                 if (door != null) {
@@ -536,7 +536,7 @@ public class Instance {
      * @return list of spawned NPCs
      */
     public List<Npc> spawnGroup(String groupName) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Npc> spawnedNpcs = new ArrayList<>();
         // The templates change only while the instance template loads, so spawning walks them live.
         for (StatSet set : spawnTemplates) {
@@ -571,7 +571,7 @@ public class Instance {
     }
 
     public void loadInstanceTemplate(int templateId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // TODO: Cache templates.
         Document document = null;
         final File xml = new File("." + File.separator + "data" + File.separator + "instances" + File.separator
@@ -937,14 +937,14 @@ public class Instance {
     }
 
     public void cancelTimer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (checkTimeUpTask != null) {
             checkTimeUpTask.cancel(true);
         }
     }
 
     public void cancelEjectDeadPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ScheduledFuture<?> task = ejectDeadTasks.remove(player.getObjectId());
         if (task != null) {
             task.cancel(true);
@@ -956,7 +956,7 @@ public class Instance {
      * @param player
      */
     public void notifyDeath(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!player.isOnEvent() && (ejectTime > 0)) {
             // Send message
             final SystemMessage sm = new SystemMessage(
@@ -1004,7 +1004,7 @@ public class Instance {
     }
 
     public boolean isRemoveBuffEnabled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return removeBuffType != InstanceRemoveBuffType.NONE;
     }
 }

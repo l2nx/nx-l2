@@ -80,7 +80,7 @@ public class PlayerPersistenceManager {
      * Must run before any character is loaded.
      */
     public void cleanUpAtStart(Instant now) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         characterRepository.resetOnlineStatus();
         skillSaveRepository.deleteExpiredReuse(now);
         instanceTimeRepository.deleteExpired(now);
@@ -88,7 +88,7 @@ public class PlayerPersistenceManager {
     }
 
     public UUID characterIdOf(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registry.idOf(objectId);
     }
 
@@ -101,7 +101,7 @@ public class PlayerPersistenceManager {
      */
     public void insertCharacter(
             CharacterEntity character, int maxPerAccount, Consumer<Optional<CreateFailure>> inserted) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         queries.run(
                 () -> insertWithinLimit(character, maxPerAccount),
                 WorldPartition::offer,
@@ -141,7 +141,7 @@ public class PlayerPersistenceManager {
      * character until it committed, so neither a later mark nor the next load's online mark commits before it.
      */
     public void markOnlineStatus(UUID characterId, OnlineStatus status, Instant lastAccess) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
         inFlight.whenIdle(characterId, () -> {
             inFlight.tryBegin(characterId);
@@ -166,7 +166,7 @@ public class PlayerPersistenceManager {
      * @param written on the world loop: whether the time was written
      */
     public void updateDeleteTime(int objectId, Instant deleteAt, Consumer<Boolean> written) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         queries.run(
                 () -> {
                     characterRepository.updateDeleteTime(objectId, deleteAt);
@@ -187,7 +187,7 @@ public class PlayerPersistenceManager {
      * @param deleted on the world loop: whether the character is gone
      */
     public void deleteCharacter(int objectId, Consumer<Boolean> deleted) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Optional<UUID> characterId = idManager.findId(objectId);
         if (characterId.isEmpty()) {
             log.warn("Character {} not deleted: it was never stored", objectId);
@@ -241,7 +241,7 @@ public class PlayerPersistenceManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static PlayerPersistenceManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PlayerPersistenceManager current = instance;
         if (current == null) {
             throw new IllegalStateException("PlayerPersistenceManager is used before the Spring context created it.");

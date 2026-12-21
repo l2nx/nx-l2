@@ -67,7 +67,7 @@ public class ItemsOnGroundManager implements Runnable {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Stale rows would reappear if saving is re-enabled later.
         if (!GeneralConfig.SAVE_DROPPED_ITEM && GeneralConfig.CLEAR_DROPPED_ITEM_TABLE) {
             emptyTable();
@@ -148,7 +148,7 @@ public class ItemsOnGroundManager implements Runnable {
     }
 
     public void save(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!GeneralConfig.SAVE_DROPPED_ITEM) {
             return;
         }
@@ -157,24 +157,24 @@ public class ItemsOnGroundManager implements Runnable {
     }
 
     public void removeObject(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (GeneralConfig.SAVE_DROPPED_ITEM) {
             items.remove(item);
         }
     }
 
     public void saveInDb() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         run();
     }
 
     public void cleanUp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         items.clear();
     }
 
     public void emptyTable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             groundItemRepository.deleteAll();
         } catch (DataAccessException e) {
@@ -184,7 +184,7 @@ public class ItemsOnGroundManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!GeneralConfig.SAVE_DROPPED_ITEM) {
             return;
         }
@@ -217,7 +217,7 @@ public class ItemsOnGroundManager implements Runnable {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static ItemsOnGroundManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ItemsOnGroundManager current = instance;
         if (current == null) {
             throw new IllegalStateException("ItemsOnGroundManager is used before the Spring context created it.");

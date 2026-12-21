@@ -45,31 +45,31 @@ public class FestivalMonster extends Monster {
     }
 
     public void setOfferingBonus(int bonusMultiplier) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.bonusMultiplier = bonusMultiplier;
     }
 
     @Override
     public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !(attacker instanceof FestivalMonster);
     }
 
     @Override
     public boolean isAggressive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public boolean hasRandomAnimation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     @Override
     public void doItemDrop(Creature lastAttacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Player killingChar = null;
         if (!lastAttacker.isPlayer()) {
             return;

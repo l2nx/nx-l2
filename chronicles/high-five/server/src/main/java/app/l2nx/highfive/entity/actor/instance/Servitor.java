@@ -76,58 +76,58 @@ public class Servitor extends Summon implements Runnable {
     }
 
     public float getExpMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return expMultiplier;
     }
 
     public void setExpMultiplier(float expMultiplier) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.expMultiplier = expMultiplier;
     }
 
     public ItemHolder getItemConsume() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemConsume;
     }
 
     public void setItemConsume(ItemHolder itemConsume) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.itemConsume = itemConsume;
     }
 
     public int getLifeTime() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lifeTime;
     }
 
     public int getLifeTimeRemaining() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lifeTimeRemaining;
     }
 
     public void setLifeTimeRemaining(int lifeTimeRemaining) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lifeTimeRemaining = lifeTimeRemaining;
     }
 
     public int getItemConsumeInterval() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return itemConsumeInterval;
     }
 
     public int getReferenceSkill() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return referenceSkill;
     }
 
     public void setReferenceSkill(int referenceSkill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.referenceSkill = referenceSkill;
     }
 
     @Override
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.onSpawn();
         if (summonLifeTask == null) {
             summonLifeTask = WorldPartition.loop().scheduleAtFixedRate(this, 0, 5000, TimeUnit.MILLISECONDS);
@@ -136,32 +136,32 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public int getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final NpcTemplate template = (NpcTemplate) uncheckedTemplate();
         return (template != null) ? template.getLevel() : 0;
     }
 
     @Override
     public int getSummonType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 1;
     }
 
     public void setItemConsumeInterval(int interval) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         itemConsumeInterval = interval;
         consumeItemIntervalRemaining = interval;
     }
 
     public void setLifeTime(int lifeTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lifeTime = lifeTime;
         lifeTimeRemaining = lifeTime;
     }
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -176,25 +176,25 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public void doPickupItem(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     @Override
     public void setRestoreSummon(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         restoreSummon = value;
     }
 
     @Override
     public void stopSkillEffects(SkillFinishType type, int skillId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         super.stopSkillEffects(type, skillId);
         SummonEffectTable.getInstance().removeServitorEffects(getOwner(), getReferenceSkill(), skillId);
     }
 
     @Override
     public void storeMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((referenceSkill == 0) || isDead()) {
             return;
         }
@@ -206,7 +206,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public void storeEffect(boolean storeEffects) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!PlayerConfig.SUMMON_STORE_SKILL_COOLTIME
                 || (getOwner() == null)
                 || getOwner().isInOlympiadMode()) {
@@ -225,7 +225,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public void restoreEffects() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getOwner().isInOlympiadMode()) {
             return;
         }
@@ -235,7 +235,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public void unSummon(Player owner) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (summonLifeTask != null) {
             summonLifeTask.cancel(false);
         }
@@ -250,26 +250,26 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public boolean destroyItem(
             ItemProcessType process, int objectId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getOwner().destroyItem(process, objectId, count, reference, sendMessage);
     }
 
     @Override
     public boolean destroyItemByItemId(
             ItemProcessType process, int itemId, long count, WorldObject reference, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getOwner().destroyItemByItemId(process, itemId, count, reference, sendMessage);
     }
 
     @Override
     public byte getAttackElement() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getOwner() != null ? getOwner().getAttackElement() : super.getAttackElement();
     }
 
     @Override
     public int getAttackElementValue(byte attackAttribute) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getOwner() != null
                 ? getOwner().getAttackElementValue(attackAttribute)
                 : super.getAttackElementValue(attackAttribute);
@@ -277,7 +277,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public int getDefenseElementValue(byte defenseAttribute) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getOwner() != null
                 ? getOwner().getDefenseElementValue(defenseAttribute)
                 : super.getDefenseElementValue(defenseAttribute);
@@ -285,19 +285,19 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public boolean isServitor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public Servitor asServitor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return this;
     }
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int usedtime = 5000;
         lifeTimeRemaining -= usedtime;
         if (isDead() || !isSpawned()) {
@@ -341,7 +341,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public double getMAtk(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getMAtk(target, skill);
@@ -353,7 +353,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public double getMDef(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getMDef(target, skill);
@@ -365,7 +365,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public double getPAtk(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getPAtk(target);
@@ -377,7 +377,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public double getPDef(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getPDef(target);
@@ -389,7 +389,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public int getMAtkSpd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getMAtkSpd();
@@ -401,7 +401,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public int getMaxHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getMaxHp();
@@ -412,7 +412,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public int getMaxMp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getMaxMp();
@@ -423,7 +423,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public int getCriticalHit(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getCriticalHit(target, skill);
@@ -435,7 +435,7 @@ public class Servitor extends Summon implements Runnable {
 
     @Override
     public double getPAtkSpd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = asPlayer();
         if (player == null) {
             return super.getPAtkSpd();

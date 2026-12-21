@@ -64,7 +64,8 @@ final class SingleWriterRules {
     private static final String LOCKS_PACKAGE = "java.util.concurrent.locks";
     private static final Set<String> OBJECT_METHODS = Set.of("toString", "equals", "hashCode");
     private static final String WORLD_PARTITION = WorldPartition.class.getName().replace('.', '/');
-    private static final String CHECK_OWNER = "checkOwner";
+    // checkOwner where another thread can reach the state, assertOwner (on with -ea) everywhere else.
+    private static final Set<String> OWNER_CHECKS = Set.of("checkOwner", "assertOwner");
     private static final String PARTITION_PACKAGE = WorldPartition.class.getPackageName() + ".";
 
     /**
@@ -246,7 +247,8 @@ final class SingleWriterRules {
     }
 
     private static ArchCondition<JavaClass> callWorldPartitionCheckOwnerFirst() {
-        return new ArchCondition<>("call WorldPartition.checkOwner() as the first instruction of every public method") {
+        return new ArchCondition<>(
+                "call WorldPartition.checkOwner() or assertOwner() as the first instruction of every public method") {
             @Override
             public void check(JavaClass type, ConditionEvents events) {
                 final ClassModel bytecode = bytecode(type);
@@ -274,13 +276,13 @@ final class SingleWriterRules {
         }
         final boolean callsCheck = method.getMethodCallsFromSelf().stream()
                 .anyMatch(call -> call.getTargetOwner().isEquivalentTo(WorldPartition.class)
-                        && call.getName().equals(CHECK_OWNER));
+                        && OWNER_CHECKS.contains(call.getName()));
         events.add(SimpleConditionEvent.violated(
                 method,
                 callsCheck
-                        ? method.getFullName() + " runs " + first.opcode() + " before WorldPartition.checkOwner() "
+                        ? method.getFullName() + " runs " + first.opcode() + " before the ownership check "
                                 + method.getSourceCodeLocation()
-                        : method.getFullName() + " does not call WorldPartition.checkOwner() "
+                        : method.getFullName() + " does not call WorldPartition.checkOwner() or assertOwner() "
                                 + method.getSourceCodeLocation()));
     }
 
@@ -303,7 +305,7 @@ final class SingleWriterRules {
         return instruction instanceof InvokeInstruction invoke
                 && invoke.opcode() == Opcode.INVOKESTATIC
                 && invoke.owner().asInternalName().equals(WORLD_PARTITION)
-                && invoke.name().equalsString(CHECK_OWNER);
+                && OWNER_CHECKS.contains(invoke.name().stringValue());
     }
 
     private static ClassModel bytecode(JavaClass type) {

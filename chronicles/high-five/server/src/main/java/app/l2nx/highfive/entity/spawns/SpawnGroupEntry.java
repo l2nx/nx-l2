@@ -47,52 +47,52 @@ public class SpawnGroupEntry {
     }
 
     public int getTotal() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return total;
     }
 
     public int getRespawnDelay() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respawnDelay;
     }
 
     public int getRespawnRandom() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return respawnRandom;
     }
 
     public int getAliveOrReserved() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return aliveOrReserved;
     }
 
     public void setAliveOrReserved(int aliveOrReserved) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.aliveOrReserved = aliveOrReserved;
     }
 
     public void addSlot(Spawn spawn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         slots.add(spawn);
     }
 
     public List<Spawn> getSlots() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(slots));
     }
 
     public int getSlotCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return slots.size();
     }
 
     public Spawn getSlot(int index) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return slots.get(index);
     }
 
     public boolean hasSlot(Spawn spawn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return slots.contains(spawn);
     }
 }

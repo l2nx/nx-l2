@@ -74,7 +74,7 @@ public class CreatureStat {
     }
 
     public Creature getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeChar;
     }
 
@@ -89,7 +89,7 @@ public class CreatureStat {
     }
 
     public final long getExp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return exp();
     }
 
@@ -99,12 +99,12 @@ public class CreatureStat {
     }
 
     public void setExp(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         exp = value;
     }
 
     public final long getSp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return sp();
     }
 
@@ -114,12 +114,12 @@ public class CreatureStat {
     }
 
     public void setSp(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         sp = value;
     }
 
     public final byte getLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return level();
     }
 
@@ -129,23 +129,23 @@ public class CreatureStat {
     }
 
     public void setLevel(byte value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         level = value;
     }
 
     public void setMaxBuffCount(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         maxBuffCount = value;
     }
 
     // Works on the base count: getMaxBuffCount adds the Divine Inspiration level, which must not be folded into it.
     public void addMaxBuffCount(int delta) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         maxBuffCount = Math.max(0, maxBuffCount + delta);
     }
 
     public void setGmSpeedMultiplier(double value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         gmSpeedMultiplier = value;
     }
 
@@ -158,22 +158,22 @@ public class CreatureStat {
     }
 
     public int getAccuracy() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) Math.round(calc(Stat.ACCURACY_COMBAT, 0, null, null));
     }
 
     public float getAttackSpeedMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (float) ((1.1 * pAtkSpd()) / template().getBasePAtkSpd());
     }
 
     public double getCriticalDmg(Creature target, double init) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calc(Stat.CRITICAL_DAMAGE, init, target, null);
     }
 
     public int getCriticalHit(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         double val = calc(Stat.CRITICAL_RATE, template().getBaseCritRate(), target, skill);
 
         val = Math.min(val, PlayerConfig.MAX_PCRIT_RATE);
@@ -182,12 +182,12 @@ public class CreatureStat {
     }
 
     public int getCriticalHitPos(int base) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.CRITICAL_RATE_POS, base, null, null);
     }
 
     public int getEvasionRate(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int val = (int) Math.round(calc(Stat.EVASION_RATE, 0, target, null));
 
         val = Math.min(val, PlayerConfig.MAX_EVASION);
@@ -196,7 +196,7 @@ public class CreatureStat {
     }
 
     public int getMagicalAttackRange(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skill != null) {
             return (int) calc(Stat.MAGIC_ATTACK_RANGE, skill.getCastRange(), null, skill);
         }
@@ -205,7 +205,7 @@ public class CreatureStat {
     }
 
     public final int getMaxCp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxCp();
     }
 
@@ -215,12 +215,12 @@ public class CreatureStat {
     }
 
     public int getMaxRecoverableCp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.MAX_RECOVERABLE_CP, maxCp(), null, null);
     }
 
     public final int getMaxHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxHp();
     }
 
@@ -230,12 +230,12 @@ public class CreatureStat {
     }
 
     public int getMaxRecoverableHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.MAX_RECOVERABLE_HP, maxHp(), null, null);
     }
 
     public final int getMaxMp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxMp();
     }
 
@@ -245,12 +245,12 @@ public class CreatureStat {
     }
 
     public int getMaxRecoverableMp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.MAX_RECOVERABLE_MP, maxMp(), null, null);
     }
 
     public double getMAtk(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         float bonusAtk = 1;
         if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
             bonusAtk = ChampionMonstersConfig.CHAMPION_ATK;
@@ -265,7 +265,7 @@ public class CreatureStat {
     }
 
     public final int getMAtkSpd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return mAtkSpd();
     }
 
@@ -284,7 +284,7 @@ public class CreatureStat {
     }
 
     public int getMCriticalHit(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int val = (int) calc(Stat.MCRITICAL_RATE, 1, target, skill) * 10;
 
         if ((skill != null) && (target != null) && activeChar.isPlayable()) {
@@ -303,7 +303,7 @@ public class CreatureStat {
     }
 
     public double getMDef(Creature target, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         double defence = template().getBaseMDef();
 
         if (activeChar.isRaid()) {
@@ -324,37 +324,37 @@ public class CreatureStat {
     }
 
     public int getCON() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.STAT_CON, template().getBaseCON(), null, null);
     }
 
     public int getDEX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.STAT_DEX, template().getBaseDEX(), null, null);
     }
 
     public int getINT() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.STAT_INT, template().getBaseINT(), null, null);
     }
 
     public int getMEN() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.STAT_MEN, template().getBaseMEN(), null, null);
     }
 
     public int getSTR() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.STAT_STR, template().getBaseSTR(), null, null);
     }
 
     public int getWIT() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.STAT_WIT, template().getBaseWIT(), null, null);
     }
 
     public double getMovementSpeedMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         double baseSpeed;
         if (activeChar.isInsideZone(ZoneId.WATER)) {
             baseSpeed = baseMoveSpeed(activeChar.isRunning() ? MoveType.FAST_SWIM : MoveType.SLOW_SWIM);
@@ -366,7 +366,7 @@ public class CreatureStat {
     }
 
     public final double getRunSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return runSpeed();
     }
 
@@ -381,7 +381,7 @@ public class CreatureStat {
     }
 
     public final double getWalkSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return walkSpeed();
     }
 
@@ -397,7 +397,7 @@ public class CreatureStat {
     }
 
     public double getSwimRunSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return swimRunSpeed();
     }
 
@@ -411,7 +411,7 @@ public class CreatureStat {
     }
 
     public double getSwimWalkSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return swimWalkSpeed();
     }
 
@@ -425,7 +425,7 @@ public class CreatureStat {
     }
 
     public final double getBaseMoveSpeed(MoveType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return baseMoveSpeed(type);
     }
 
@@ -435,7 +435,7 @@ public class CreatureStat {
     }
 
     public final double getMoveSpeed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return moveSpeed();
     }
 
@@ -449,12 +449,12 @@ public class CreatureStat {
     }
 
     public double getMReuseRate(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calc(Stat.MAGIC_REUSE_RATE, 1, null, skill);
     }
 
     public double getPAtk(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         float bonusAtk = 1;
         if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
             bonusAtk = ChampionMonstersConfig.CHAMPION_ATK;
@@ -469,7 +469,7 @@ public class CreatureStat {
     }
 
     public final double getPAtkSpd() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pAtkSpd();
     }
 
@@ -484,7 +484,7 @@ public class CreatureStat {
     }
 
     public double getPDef(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (activeChar.isPlayable() && (target != null)) {
             if (target.isPlayable()) {
                 return ClassBalanceConfig.PVP_PHYSICAL_ATTACK_DEFENCE_MULTIPLIERS[
@@ -519,7 +519,7 @@ public class CreatureStat {
     }
 
     public int getPhysicalAttackRange() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Transform transform = activeChar.getTransformation();
         int baseAttackRange;
         if (transform != null) {
@@ -534,7 +534,7 @@ public class CreatureStat {
     }
 
     public final int getPhysicalAttackAngle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return physicalAttackAngle();
     }
 
@@ -544,17 +544,17 @@ public class CreatureStat {
     }
 
     public double getWeaponReuseModifier(Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return calc(Stat.ATK_REUSE, 1, target, null);
     }
 
     public int getShldDef() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) calc(Stat.SHIELD_DEFENCE, 0, null, null);
     }
 
     public int getMpConsume(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (skill == null) {
             return 1;
         }
@@ -581,12 +581,12 @@ public class CreatureStat {
     }
 
     public int getMpInitialConsume(Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return skill == null ? 1 : (int) calc(Stat.MP_CONSUME, skill.getMpInitialConsume(), null, skill);
     }
 
     public byte getAttackElement() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Item weaponInstance = activeChar.getActiveWeaponInstance();
 
         if ((weaponInstance != null) && (weaponInstance.getAttackElementType() >= 0)) {
@@ -614,7 +614,7 @@ public class CreatureStat {
     }
 
     public int getAttackElementValue(byte attackAttribute) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (attackAttribute) {
             case Elementals.FIRE: {
                 return (int) calc(Stat.FIRE_POWER, template().getBaseFire(), null, null);
@@ -641,7 +641,7 @@ public class CreatureStat {
     }
 
     public int getDefenseElementValue(byte defenseAttribute) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (defenseAttribute) {
             case Elementals.FIRE: {
                 return (int) calc(Stat.FIRE_RES, template().getBaseFireRes(), null, null);
@@ -668,24 +668,24 @@ public class CreatureStat {
     }
 
     public float getAttackTrait(TraitType traitType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackTraits[traitType.ordinal()];
     }
 
     public boolean hasAttackTrait(TraitType traitType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return attackTraitsCount[traitType.ordinal()] > 0;
     }
 
     public void addAttackTrait(TraitType traitType, float multiplier) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         attackTraits[traitType.ordinal()] *= multiplier;
         attackTraitsCount[traitType.ordinal()]++;
     }
 
     /** Undoes {@link #addAttackTrait}; a trait never added is left as is. */
     public void removeAttackTrait(TraitType traitType, float multiplier) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attackTraitsCount[traitType.ordinal()] == 0) {
             return;
         }
@@ -695,24 +695,24 @@ public class CreatureStat {
     }
 
     public float getDefenceTrait(TraitType traitType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return defenceTraits[traitType.ordinal()];
     }
 
     public boolean hasDefenceTrait(TraitType traitType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return defenceTraitsCount[traitType.ordinal()] > 0;
     }
 
     public void addDefenceTrait(TraitType traitType, float multiplier) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         defenceTraits[traitType.ordinal()] *= multiplier;
         defenceTraitsCount[traitType.ordinal()]++;
     }
 
     /** Undoes {@link #addDefenceTrait}; a trait never added is left as is. */
     public void removeDefenceTrait(TraitType traitType, float multiplier) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (defenceTraitsCount[traitType.ordinal()] == 0) {
             return;
         }
@@ -722,24 +722,24 @@ public class CreatureStat {
     }
 
     public boolean isTraitInvul(TraitType traitType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return traitsInvul[traitType.ordinal()] > 0;
     }
 
     public void addTraitInvul(TraitType traitType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         traitsInvul[traitType.ordinal()]++;
     }
 
     public void removeTraitInvul(TraitType traitType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (traitsInvul[traitType.ordinal()] > 0) {
             traitsInvul[traitType.ordinal()]--;
         }
     }
 
     public int getMaxBuffCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxBuffCount + activeChar.getSkillLevel(DIVINE_INSPIRATION);
     }
 

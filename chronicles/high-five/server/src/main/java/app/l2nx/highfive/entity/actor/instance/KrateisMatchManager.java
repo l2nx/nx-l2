@@ -45,18 +45,18 @@ public class KrateisMatchManager extends Folk {
     }
 
     public int getArenaId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return arenaId;
     }
 
     public void setArenaId(int arenaId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.arenaId = arenaId;
     }
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final KrateiArena arena = KrateisCubeManager.getInstance().getArenaId(getArenaId());
         if (command.startsWith("TeleToArena")) {
             if ((arena != null) && arena.isRegisterPlayer(player)) {
@@ -95,7 +95,7 @@ public class KrateisMatchManager extends Folk {
 
     @Override
     public String getHtmlPath(int npcId, int val) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
 
         if (val == 0) {

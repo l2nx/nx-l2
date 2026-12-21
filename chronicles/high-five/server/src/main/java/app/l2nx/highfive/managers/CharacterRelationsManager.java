@@ -53,7 +53,7 @@ public class CharacterRelationsManager {
 
     /** Both characters are in the world: an invitation is answered in it. */
     public void addFriendship(Player player, Player friend) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.addFriend(friend.getObjectId());
         friend.addFriend(player.getObjectId());
     }
@@ -65,7 +65,7 @@ public class CharacterRelationsManager {
      * @param loadedFriend told the friend once its memory forgot the friendship, when the friend is loaded
      */
     public void removeFriendship(Player player, int friendHandle, Consumer<Player> loadedFriend) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.removeFriend(friendHandle);
         forgetFriend(friendHandle, player.getObjectId(), player.getCharacterId(), loadedFriend);
     }
@@ -118,7 +118,7 @@ public class CharacterRelationsManager {
      */
     public void findSummaries(
             Collection<Integer> characterHandles, Consumer<Map<Integer, CharacterSummaryRow>> onRead) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final IdManager ids = IdManager.getInstance();
         final List<UUID> characterIds = characterHandles.stream()
                 .map(ids::findId)
@@ -133,7 +133,7 @@ public class CharacterRelationsManager {
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
     public static CharacterRelationsManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final CharacterRelationsManager current = instance;
         if (current == null) {
             throw new IllegalStateException("CharacterRelationsManager is used before the Spring context created it.");

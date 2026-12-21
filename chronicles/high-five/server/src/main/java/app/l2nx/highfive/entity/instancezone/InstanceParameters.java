@@ -20,69 +20,69 @@ public final class InstanceParameters {
     private final StatSet values = new StatSet();
 
     public boolean getBoolean(String key) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getBoolean(key);
     }
 
     public boolean getBoolean(String key, boolean defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getBoolean(key, defaultValue);
     }
 
     public int getInt(String key) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getInt(key);
     }
 
     public int getInt(String key, int defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getInt(key, defaultValue);
     }
 
     public long getLong(String key, long defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getLong(key, defaultValue);
     }
 
     public <A> A getObject(String name, Class<A> type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getObject(name, type);
     }
 
     /** A copy; {@code null} when absent. */
     public Location getLocation(String key) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Location location = values.getLocation(key);
         return location == null ? null : location.clone();
     }
 
     public <T> List<T> getList(String key, Class<T> clazz) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getList(key, clazz);
     }
 
     public <T> List<T> getList(String key, Class<T> clazz, List<T> defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getList(key, clazz, defaultValue);
     }
 
     public <K, V> Map<K, V> getMap(String key, Class<K> keyClass, Class<V> valueClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getMap(key, keyClass, valueClass);
     }
 
     public void set(String name, Object value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void remove(String key) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.remove(key);
     }
 }

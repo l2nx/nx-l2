@@ -49,7 +49,7 @@ public class FunctionEventListener extends AbstractEventListener {
 
     @Override
     public <R extends AbstractEventReturn> R executeEvent(IBaseEvent event, Class<R> returnBackClass) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return returnBackClass.cast(callback.apply(event));
         } catch (Exception e) {

@@ -44,12 +44,12 @@ public class NpcVariables {
     private final StatSet values = new StatSet();
 
     public boolean getBoolean(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getBoolean(name);
     }
 
     public boolean getBoolean(String name, boolean defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getBoolean(name, defaultValue);
     }
 
@@ -59,117 +59,117 @@ public class NpcVariables {
      * @return the value, or 0 when the variable is not set
      */
     public int getInt(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getInt(name, 0);
     }
 
     public int getInt(String name, int defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getInt(name, defaultValue);
     }
 
     public long getLong(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getLong(name);
     }
 
     public long getLong(String name, long defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getLong(name, defaultValue);
     }
 
     public String getString(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getString(name);
     }
 
     public String getString(String name, String defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getString(name, defaultValue);
     }
 
     public <A> A getObject(String name, Class<A> type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getObject(name, type);
     }
 
     public <A> A getObject(String name, Class<A> type, A defaultValue) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getObject(name, type, defaultValue);
     }
 
     public Player getPlayer(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getObject(name, Player.class);
     }
 
     public Summon getSummon(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.getObject(name, Summon.class);
     }
 
     public void set(String name, boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, byte value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, short value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, float value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, double value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, Enum<?> value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void set(String name, Object value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.set(name, value);
     }
 
     public void remove(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.remove(name);
     }
 
     public boolean hasVariable(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return values.contains(name);
     }
 
     public void clear() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         values.getSet().clear();
     }
 }

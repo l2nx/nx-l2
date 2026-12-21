@@ -44,7 +44,7 @@ public class RespawnTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (pendingRespawns.isEmpty()) {
             return;
         }
@@ -66,12 +66,12 @@ public class RespawnTaskManager implements Runnable {
     }
 
     public void add(Npc npc, long time) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pendingRespawns.put(npc, time);
     }
 
     public static RespawnTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

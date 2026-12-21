@@ -57,12 +57,12 @@ public class AntiFeedManager {
     protected AntiFeedManager() {}
 
     public void setLastDeathTime(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         lastDeathTimes.put(objectId, ClockBridge.gameMillis());
     }
 
     public boolean check(Creature attacker, Creature target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!PvpConfig.ANTIFEED_ENABLE) {
             return true;
         }
@@ -110,23 +110,23 @@ public class AntiFeedManager {
     }
 
     public void clear() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         lastDeathTimes.clear();
     }
 
     public void registerEvent(int eventId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         eventIPs.putIfAbsent(eventId, new Int2IntLinkedOpenHashMap());
     }
 
     public boolean tryAddPlayer(int eventId, Player player, int max) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return tryAddClient(eventId, player.getClient(), max);
     }
 
     /** Counts the connection unless the IP would exceed {@code max} plus its whitelist allowance. */
     public boolean tryAddClient(int eventId, GameClient client, int max) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (client == null) {
             return false;
         }
@@ -147,13 +147,13 @@ public class AntiFeedManager {
     }
 
     public boolean removePlayer(int eventId, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return removeClient(eventId, player.getClient());
     }
 
     /** Returns false when the IP has no entry or this was its last connection, which drops the entry. */
     public boolean removeClient(int eventId, GameClient client) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (client == null) {
             return false;
         }
@@ -179,7 +179,7 @@ public class AntiFeedManager {
     }
 
     public void onDisconnect(GameClient client) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (client == null) {
             return;
         }
@@ -215,7 +215,7 @@ public class AntiFeedManager {
     }
 
     public void clear(int eventId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Int2IntMap event = eventIPs.get(eventId);
         if (event != null) {
             event.clear();
@@ -223,12 +223,12 @@ public class AntiFeedManager {
     }
 
     public int getLimit(Player player, int max) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getLimit(player.getClient(), max);
     }
 
     public int getLimit(GameClient client, int max) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (client == null) {
             return max;
         }
@@ -249,7 +249,7 @@ public class AntiFeedManager {
     }
 
     public static AntiFeedManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

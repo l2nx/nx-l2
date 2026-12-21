@@ -199,7 +199,9 @@ randomized differential test now runs the queue against a reference model on eve
 
 Every type that holds world state belongs to one thread: the loop thread of its partition. Such a type is marked
 `@SingleWriter`, and each of its public methods starts with an ownership check: a call from any other thread throws,
-counts a meter and logs the call site once a minute. Build rules keep it that way: ArchUnit requires the check first
+counts a meter and logs the call site once a minute. Where another thread can reach the world, such as the object
+registry, the check is always on; inside every other method it is an assertion, on in tests, load runs and the test
+server and off in production, as Netty asserts inside its event loop. Build rules keep it that way: ArchUnit requires the check first
 in every public method of a marked type and forbids concurrent collections, locks, atomics, `volatile` and public
 mutable fields there; PMD forbids `synchronized`, in the engine and in the scripts. A subclass of a marked type (a
 script extending a monster) carries the mark too, and a test pins the short list of exceptions (static data such as
@@ -360,10 +362,10 @@ replays a session.
   The signal is the per-phase pass time and the over-budget counter (`pass-budget`); the acceptance test is bot sieges
   on the full stack. There are no real siege numbers yet: the world is still migrating.
 
-- **The ownership check costs 1 to 5 ns per call.** Most hot paths came out faster anyway, but a path that
-  makes thousands of checks and little else pays for them: a region switch over 500 objects per region runs about
-  twice as long, 23 µs to 54 µs ([#146](https://github.com/l2nx/nx-l2/issues/146), under the performance epic
-  [#151](https://github.com/l2nx/nx-l2/issues/151)).
+- **Production checks ownership only at the entry points.** The check costs 1 to 5 ns per call, and a path that
+  makes thousands of them and little else paid for it: a region switch over 500 objects per region ran about twice
+  as long. So inside methods the check is an assertion: a second writer is caught in tests, load runs and on the test
+  server, not in production ([#261](https://github.com/l2nx/nx-l2/issues/261)).
 - **Every world entity and every manager are single writers, with two exceptions; the rest is not yet.** All managers
   run on the world loop except the punishment manager, whose IP ban check runs off the loop when a connection is
   accepted ([#241](https://github.com/l2nx/nx-l2/issues/241)), and the account variables facade, which holds no state.

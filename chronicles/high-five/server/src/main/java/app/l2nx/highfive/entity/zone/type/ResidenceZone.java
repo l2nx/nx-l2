@@ -38,7 +38,7 @@ public abstract class ResidenceZone extends ZoneRespawn {
     }
 
     public int getResidenceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return residenceId;
     }
 
@@ -48,7 +48,7 @@ public abstract class ResidenceZone extends ZoneRespawn {
     }
 
     public void banishForeigners(int owningClanId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             for (Player temp : players) {

@@ -147,7 +147,7 @@ public final class PlayerWorldEntry {
     private PlayerWorldEntry() {}
 
     public static void enter(Player player, List<Inet4Address> route) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (player.hasEnteredWorld()) {
             return;
         }

@@ -41,7 +41,7 @@ public class ClanHallZone extends ResidenceZone {
 
     @Override
     public void setParameter(String name, String value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (name.equals("clanHallId")) {
             setResidenceId(Integer.parseInt(value));
             if (ClanHallTable.getInstance().getClanHallById(getResidenceId()) == null) {

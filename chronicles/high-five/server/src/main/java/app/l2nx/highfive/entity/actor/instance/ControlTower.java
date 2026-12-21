@@ -45,7 +45,7 @@ public class ControlTower extends Tower {
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (getCastle().getSiege().isInProgress()) {
             getCastle().getSiege().killedCT();
 
@@ -66,7 +66,7 @@ public class ControlTower extends Tower {
     }
 
     public void registerGuard(Spawn guard) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         getGuards().add(guard);
     }
 

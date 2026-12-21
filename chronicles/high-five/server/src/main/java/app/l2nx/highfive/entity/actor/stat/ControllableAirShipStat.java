@@ -34,7 +34,7 @@ public class ControllableAirShipStat extends VehicleStat {
 
     @Override
     public ControllableAirShip getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (ControllableAirShip) creature();
     }
 

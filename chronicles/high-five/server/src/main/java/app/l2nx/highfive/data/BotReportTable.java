@@ -88,7 +88,7 @@ public class BotReportTable {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (GeneralConfig.BOTREPORT_ENABLE) {
             ipRegistry = new HashMap<>();
             charRegistry = new HashMap<>();
@@ -171,7 +171,7 @@ public class BotReportTable {
      * Warning: Heavy method, used only at server shutdown
      */
     public void saveReportedCharData() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<BotReport> rows = new ArrayList<>();
         for (Entry<Integer, ReportedCharData> entrySet : reports.entrySet()) {
             for (Entry<Integer, Long> reporter : entrySet.getValue().reporters.entrySet()) {
@@ -196,7 +196,7 @@ public class BotReportTable {
      * @return True, if the report was registered, False otherwise
      */
     public boolean reportBot(Player reporter) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final WorldObject target = reporter.getTarget();
         if (target == null) {
             return false;
@@ -405,7 +405,7 @@ public class BotReportTable {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static BotReportTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final BotReportTable current = instance;
         if (current == null) {
             throw new IllegalStateException("BotReportTable is used before the Spring context created it.");

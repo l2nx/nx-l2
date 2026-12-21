@@ -42,7 +42,7 @@ public class FishingZone extends ZoneType {
 
     // The water surface is the zone's upper Z.
     public int getWaterZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getZone().getHighZ();
     }
 }

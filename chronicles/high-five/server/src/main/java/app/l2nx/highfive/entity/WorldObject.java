@@ -80,17 +80,17 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public void setName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.name = name;
     }
 
     public int getObjectId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return objectId;
     }
 
@@ -100,19 +100,19 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public WorldRegion getWorldRegion() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return worldRegion;
     }
 
     @Override
     public Location getLocation() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return new Location(
                 location.getX(), location.getY(), location.getZ(), location.getHeading(), location.getInstanceId());
     }
 
     public InstanceType getInstanceType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceType;
     }
 
@@ -121,32 +121,32 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public boolean isSpawned() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawned;
     }
 
     public void setSpawned(boolean spawned) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.spawned = spawned;
     }
 
     public boolean isInvisible() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return invisible;
     }
 
     public boolean isInstanceTypes(InstanceType... instanceTypes) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instanceType.isTypes(instanceTypes);
     }
 
     public void onAction(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         onAction(player, true);
     }
 
     public void onAction(Player player, boolean interact) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final IActionClickHandler handler = ActionClickHandler.getInstance().getHandler(getInstanceType());
         if (handler != null) {
             handler.onAction(player, this, interact);
@@ -156,7 +156,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public void onActionShift(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final IActionShiftHandler handler = ActionShiftHandler.getInstance().getHandler(getInstanceType());
         if (handler != null) {
             handler.onAction(player, this, true);
@@ -166,16 +166,16 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public void onForcedAttack(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
     }
 
     public void onSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public boolean decayMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawned = false;
         World.removeVisibleObject(this, worldRegion);
         World.removeObject(this);
@@ -184,14 +184,14 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     // The new id changes hashCode: take the object out of every hash-based collection before calling this.
     public void refreshId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.removeObject(this);
         IdManager.getInstance().releaseId(getObjectId());
         objectId = IdManager.getInstance().getNextId();
     }
 
     public boolean spawnMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A spawn");
         spawned = true;
         setWorldRegion(World.getRegion(this));
@@ -208,7 +208,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public void spawnMe(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int spawnX = x;
         if (spawnX > World.WORLD_X_MAX) {
             spawnX = World.WORLD_X_MAX - 5000;
@@ -234,192 +234,192 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public boolean canBeAttacked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public abstract boolean isAutoAttackable(Creature attacker);
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     public abstract void sendInfo(Player player);
 
     public void sendPacket(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void sendPacket(SystemMessageId id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public Attackable asAttackable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Creature asCreature() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Door asDoor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Monster asMonster() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Npc asNpc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Pet asPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Playable asPlayable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Player asPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Servitor asServitor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public Summon asSummon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return null;
     }
 
     public boolean isArtefact() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isAttackable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isCreature() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isCubic() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isDoor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isFakePlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isFence() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isItem() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isMonster() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isNpc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isPet() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isPlayable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isServitor() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isSummon() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isTrap() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isVehicle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isWalker() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isTargetable() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     public boolean isInsideZone(ZoneId zone) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public boolean isChargedShot(ShotType type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return false;
     }
 
     public void setChargedShot(ShotType type, boolean charged) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void rechargeShots(boolean physical, boolean magical) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public <T> T addScript(T script) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (scripts == null) {
             scripts = new HashMap<>();
         }
@@ -430,7 +430,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     @SuppressWarnings("unchecked")
     public <T> T removeScript(Class<T> script) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (scripts == null) {
             return null;
         }
@@ -440,7 +440,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     @SuppressWarnings("unchecked")
     public <T> T getScript(Class<T> script) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (scripts == null) {
             return null;
         }
@@ -449,11 +449,11 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public void removeStatusListener(Creature object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public void setXYZInvisible(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int correctX = x;
         if (correctX > World.WORLD_X_MAX) {
             correctX = World.WORLD_X_MAX - 5000;
@@ -477,12 +477,12 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public void setLocationInvisible(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setXYZInvisible(loc.getX(), loc.getY(), loc.getZ());
     }
 
     public void setWorldRegion(WorldRegion region) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((region == null) && (worldRegion != null)) {
             worldRegion.removeVisibleObject(this);
         }
@@ -492,42 +492,42 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     @Override
     public int getX() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return location.getX();
     }
 
     @Override
     public int getY() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return location.getY();
     }
 
     @Override
     public int getZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return location.getZ();
     }
 
     @Override
     public int getHeading() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return location.getHeading();
     }
 
     @Override
     public int getInstanceId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return location.getInstanceId();
     }
 
     public boolean isInInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return location.getInstanceId() > 0;
     }
 
     @Override
     public void setXYZ(int newX, int newY, int newZ) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         location.setXYZ(newX, newY, newZ);
 
         if (spawned) {
@@ -546,20 +546,20 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     @Override
     public void setXYZ(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         setXYZ(loc.getX(), loc.getY(), loc.getZ());
     }
 
     @Override
     public void setHeading(int newHeading) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         location.setHeading(newHeading);
     }
 
     /** 0 is the global instance. */
     @Override
     public void setInstanceId(int instanceId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int oldInstanceId = getInstanceId();
         if ((instanceId < 0) || (oldInstanceId == instanceId)) {
             return;
@@ -617,19 +617,19 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     @Override
     public void setLocation(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         location.setXYZ(loc.getX(), loc.getY(), loc.getZ());
         location.setHeading(loc.getHeading());
         location.setInstanceId(loc.getInstanceId());
     }
 
     public double calculateDistance2D(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return distance2D(x, y);
     }
 
     public double calculateDistance2D(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (loc == null) {
             return Double.MAX_VALUE;
         }
@@ -638,12 +638,12 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public double calculateDistance3D(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return distance3D(x, y, z);
     }
 
     public double calculateDistance3D(ILocational loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (loc == null) {
             return Double.MAX_VALUE;
         }
@@ -652,12 +652,12 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public double calculateDirectionTo(ILocational target) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return LocationUtil.calculateAngleFrom(this, target);
     }
 
     public void setInvisible(boolean invisible) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.invisible = invisible;
 
         if (invisible) {
@@ -673,12 +673,12 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public boolean isVisibleFor(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return !invisible || player.isGM();
     }
 
     public void broadcastInfo() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         World.forEachVisibleObject(this, Player.class, player -> {
             if (isVisibleFor(player)) {
                 sendInfo(player);
@@ -687,7 +687,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public boolean isInSurroundingRegion(WorldObject worldObject) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (worldObject == null) {
             return false;
         }

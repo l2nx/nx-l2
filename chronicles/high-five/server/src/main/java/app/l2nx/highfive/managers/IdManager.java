@@ -29,39 +29,39 @@ public class IdManager {
     }
 
     public int getNextId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registry.allocateTransient();
     }
 
     public void releaseId(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registry.release(objectId);
     }
 
     /** @return the UUID of a stored entity; empty for an entity never saved */
     public Optional<UUID> findId(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registry.findId(objectId);
     }
 
     public int handleOf(UUID id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registry.handleOf(id);
     }
 
     public OptionalInt findHandle(UUID id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registry.findHandle(id);
     }
 
     public int getAllocatedIdCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return registry.allocatedCount();
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static IdManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final IdManager current = instance;
         if (current == null) {
             throw new IllegalStateException("IdManager is used before the Spring context created it.");

@@ -80,7 +80,7 @@ public class PlayerStat extends PlayableStat {
 
     @Override
     public boolean addExp(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = player();
 
         if (!player.getAccessLevel().canGainExp()) {
@@ -106,7 +106,7 @@ public class PlayerStat extends PlayableStat {
     }
 
     public boolean addExpAndSp(double addToExpValue, double addToSpValue, boolean useBonuses) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = player();
 
         if (!player.getAccessLevel().canGainExp()) {
@@ -193,12 +193,12 @@ public class PlayerStat extends PlayableStat {
 
     @Override
     public boolean removeExpAndSp(long addToExp, long addToSp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return removeExpAndSp(addToExp, addToSp, true);
     }
 
     public boolean removeExpAndSp(long addToExp, long addToSp, boolean sendMessage) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int level = getLevel();
         if (!super.removeExpAndSp(addToExp, addToSp)) {
             return false;
@@ -222,7 +222,7 @@ public class PlayerStat extends PlayableStat {
 
     @Override
     public boolean addLevel(byte value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((getLevel() + value) > (ExperienceData.getInstance().getMaxLevel() - 1)) {
             return false;
         }
@@ -305,7 +305,7 @@ public class PlayerStat extends PlayableStat {
 
     @Override
     public boolean addSp(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.addSp(value)) {
             return false;
         }
@@ -320,13 +320,13 @@ public class PlayerStat extends PlayableStat {
 
     @Override
     public long getExpForLevel(int level) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ExperienceData.getInstance().getExpForLevel(level);
     }
 
     @Override
     public Player getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player();
     }
 
@@ -341,13 +341,13 @@ public class PlayerStat extends PlayableStat {
     }
 
     public long getBaseExp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.exp();
     }
 
     @Override
     public void setExp(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = player();
         if (player.isSubClassActive()) {
             player.getSubClass(player.getClassIndex()).setExp(value);
@@ -357,39 +357,39 @@ public class PlayerStat extends PlayableStat {
     }
 
     public long getStartingExp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return startingExp;
     }
 
     public void setStartingExp(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (GeneralConfig.BOTREPORT_ENABLE) {
             startingExp = value;
         }
     }
 
     public int getMaxCubicCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxCubicCount;
     }
 
     public void setMaxCubicCount(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         maxCubicCount = value;
     }
 
     public int getTalismanSlots() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return talismanSlots;
     }
 
     public void addTalismanSlots(int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         talismanSlots += count;
     }
 
     public boolean canEquipCloak() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!player().hasEnteredWorld()) {
             return true;
         }
@@ -398,17 +398,17 @@ public class PlayerStat extends PlayableStat {
     }
 
     public void setCloakSlotStatus(boolean cloakSlot) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.cloakSlot = cloakSlot;
     }
 
     public boolean hasPausedNevitHourglass() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return pausedNevitHourglass;
     }
 
     public void setPausedNevitHourglassStatus(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         pausedNevitHourglass = value;
         final Player player = player();
         player.sendPacket(new ExVoteSystemInfo(player));
@@ -428,13 +428,13 @@ public class PlayerStat extends PlayableStat {
     }
 
     public byte getBaseLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.level();
     }
 
     @Override
     public void setLevel(byte value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         byte level = value;
         if (level > (ExperienceData.getInstance().getMaxLevel() - 1)) {
             level = (byte) (ExperienceData.getInstance().getMaxLevel() - 1);
@@ -525,13 +525,13 @@ public class PlayerStat extends PlayableStat {
     }
 
     public long getBaseSp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return super.sp();
     }
 
     @Override
     public void setSp(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Player player = player();
         if (player.isSubClassActive()) {
             player.getSubClass(player.getClassIndex()).setSp(value);
@@ -660,7 +660,7 @@ public class PlayerStat extends PlayableStat {
      * Return current vitality points in integer format
      */
     public int getVitalityPoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (int) vitalityPoints;
     }
 
@@ -668,7 +668,7 @@ public class PlayerStat extends PlayableStat {
      * Set current vitality points to this value if quiet = true - does not send system messages
      */
     public void setVitalityPoints(int value, boolean quiet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int points = Math.clamp(value, MIN_VITALITY_POINTS, MAX_VITALITY_POINTS);
         if (points == vitalityPoints) {
             return;
@@ -680,7 +680,7 @@ public class PlayerStat extends PlayableStat {
     }
 
     public void updateVitalityPoints(float value, boolean useRates, boolean quiet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((value == 0) || !PlayerConfig.ENABLE_VITALITY) {
             return;
         }
@@ -732,7 +732,7 @@ public class PlayerStat extends PlayableStat {
     }
 
     public double getVitalityMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return vitalityMultiplier();
     }
 
@@ -766,7 +766,7 @@ public class PlayerStat extends PlayableStat {
      * @return the vitalityLevel
      */
     public byte getVitalityLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return effectiveVitalityLevel();
     }
 
@@ -779,7 +779,7 @@ public class PlayerStat extends PlayableStat {
     }
 
     public double getExpBonusMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         double bonus = 1.0;
         double vitality = 1.0;
         double nevits = 1.0;
@@ -823,7 +823,7 @@ public class PlayerStat extends PlayableStat {
     }
 
     public double getSpBonusMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         double bonus = 1.0;
         double vitality = 1.0;
         double nevits = 1.0;
@@ -867,22 +867,22 @@ public class PlayerStat extends PlayableStat {
     }
 
     public double getBonusDropAdenaMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 1 + (calc(Stat.BONUS_DROP_ADENA, 0, null, null) / 100);
     }
 
     public double getBonusDropAmountMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 1 + (calc(Stat.BONUS_DROP_AMOUNT, 0, null, null) / 100);
     }
 
     public double getBonusDropRateMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 1 + (calc(Stat.BONUS_DROP_RATE, 0, null, null) / 100);
     }
 
     public double getBonusSpoilRateMultiplier() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 1 + (calc(Stat.BONUS_SPOIL_RATE, 0, null, null) / 100);
     }
 

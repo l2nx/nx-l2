@@ -86,12 +86,12 @@ public class JailZone extends ZoneType {
     }
 
     public static Location getLocationIn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return JAIL_IN_LOC.clone();
     }
 
     public static Location getLocationOut() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return JAIL_OUT_LOC.clone();
     }
 }

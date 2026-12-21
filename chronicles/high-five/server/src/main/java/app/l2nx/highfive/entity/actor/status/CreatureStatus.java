@@ -60,7 +60,7 @@ public class CreatureStatus {
     }
 
     public Creature getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return activeChar;
     }
 
@@ -70,17 +70,17 @@ public class CreatureStatus {
     }
 
     public double getCurrentHp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentHp;
     }
 
     public double getCurrentMp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentMp;
     }
 
     public void addStatusListener(Creature object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         Objects.requireNonNull(object, "object");
         if (object == activeChar) {
             return;
@@ -94,20 +94,20 @@ public class CreatureStatus {
     }
 
     public void removeStatusListener(Creature object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (statusListener != null) {
             statusListener.remove(object);
         }
     }
 
     public boolean hasStatusListeners() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (statusListener != null) && !statusListener.isEmpty();
     }
 
     /** Walks a copy, so the action may add or remove listeners. */
     public void forEachStatusListener(Consumer<Creature> action) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (statusListener == null) {
             return;
         }
@@ -121,21 +121,21 @@ public class CreatureStatus {
 
     // No-op: only PcStatus has CP.
     public void reduceCp(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public final void reduceHp(double value, Creature attacker) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doReduceHp(value, attacker, true, false, false);
     }
 
     public final void reduceHp(double value, Creature attacker, boolean isHpConsumption) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doReduceHp(value, attacker, true, false, isHpConsumption);
     }
 
     public final void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doReduceHp(value, attacker, awake, isDOT, isHPConsumption);
     }
 
@@ -178,7 +178,7 @@ public class CreatureStatus {
     }
 
     public final void reduceMp(double value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doReduceMp(value);
     }
 
@@ -188,7 +188,7 @@ public class CreatureStatus {
     }
 
     public void startHpMpRegeneration() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         startRegeneration();
     }
 
@@ -203,7 +203,7 @@ public class CreatureStatus {
     }
 
     public void stopHpMpRegeneration() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopRegeneration();
     }
 
@@ -218,22 +218,22 @@ public class CreatureStatus {
 
     // No-op: only PcStatus has CP.
     public double getCurrentCp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return 0;
     }
 
     // No-op: only PcStatus has CP.
     public void setCurrentCp(double newCp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
     }
 
     public final void setCurrentHp(double newHp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doSetCurrentHp(newHp, true);
     }
 
     public final boolean setCurrentHp(double newHp, boolean broadcastPacket) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return doSetCurrentHp(newHp, broadcastPacket);
     }
 
@@ -280,7 +280,7 @@ public class CreatureStatus {
     }
 
     public void setCurrentHpMp(double newHp, double newMp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final boolean hpChanged = doSetCurrentHp(newHp, false);
         final boolean mpChanged = doSetCurrentMp(newMp, false);
         if (hpChanged || mpChanged) {
@@ -289,12 +289,12 @@ public class CreatureStatus {
     }
 
     public final void setCurrentMp(double newMp) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         doSetCurrentMp(newMp, true);
     }
 
     public final boolean setCurrentMp(double newMp, boolean broadcastPacket) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return doSetCurrentMp(newMp, broadcastPacket);
     }
 

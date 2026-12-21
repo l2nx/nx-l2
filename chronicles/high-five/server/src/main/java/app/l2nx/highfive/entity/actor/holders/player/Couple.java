@@ -76,34 +76,34 @@ public class Couple {
     }
 
     public long getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public int getPlayer1Id() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player1Id;
     }
 
     public int getPlayer2Id() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return player2Id;
     }
 
     /** @return a copy, the couple's own calendar stays unchanged */
     public Calendar getAffiancedDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Calendar) affiancedDate.clone();
     }
 
     /** @return a copy, the couple's own calendar stays unchanged */
     public Calendar getWeddingDate() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Calendar) weddingDate.clone();
     }
 
     public void marry() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Calendar marriedAt = ClockBridge.calendar();
         try {
             CoupleManager.getInstance().updateMarried(id, marriedAt.getTimeInMillis());
@@ -115,7 +115,7 @@ public class Couple {
     }
 
     public void divorce() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             CoupleManager.getInstance().delete(id);
         } catch (DataAccessException e) {
@@ -124,7 +124,7 @@ public class Couple {
     }
 
     public boolean getMaried() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maried;
     }
 }

@@ -44,7 +44,7 @@ public class SiegeFlagStatus extends NpcStatus {
 
     @Override
     public SiegeFlag getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (SiegeFlag) creature();
     }
 }

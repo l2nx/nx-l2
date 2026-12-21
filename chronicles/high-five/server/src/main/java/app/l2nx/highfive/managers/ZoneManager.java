@@ -130,7 +130,7 @@ public class ZoneManager implements IXmlReader {
      * Reload.
      */
     public void reload() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         // Get the world regions.
         int count = 0;
 
@@ -166,7 +166,7 @@ public class ZoneManager implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         NamedNodeMap attrs;
         Node attribute;
         String zoneName;
@@ -392,7 +392,7 @@ public class ZoneManager implements IXmlReader {
 
     @Override
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         dynamicIds.startLoad();
         classZones.clear();
         for (Class<? extends ZoneType> type : List.of(
@@ -468,7 +468,7 @@ public class ZoneManager implements IXmlReader {
      * @return the size
      */
     public int getSize() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         int i = 0;
         for (Int2ObjectMap<ZoneType> map : classZones.values()) {
             i += map.size();
@@ -568,7 +568,7 @@ public class ZoneManager implements IXmlReader {
      */
     @SuppressWarnings("unchecked")
     public <T extends ZoneType> Collection<T> getAllZones(Class<T> zoneType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf((Collection<T>) classZones.get(zoneType).values());
     }
 
@@ -579,7 +579,7 @@ public class ZoneManager implements IXmlReader {
      * @see #getZoneById(int, Class)
      */
     public ZoneType getZoneById(int id) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Int2ObjectMap<ZoneType> map : classZones.values()) {
             final ZoneType zone = map.get(id);
             if (zone != null) {
@@ -596,7 +596,7 @@ public class ZoneManager implements IXmlReader {
      * @return the zone by name
      */
     public ZoneType getZoneByName(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Int2ObjectMap<ZoneType> map : classZones.values()) {
             for (ZoneType zone : map.values()) {
                 if ((zone.getName() != null) && zone.getName().equals(name)) {
@@ -617,7 +617,7 @@ public class ZoneManager implements IXmlReader {
      */
     @SuppressWarnings("unchecked")
     public <T extends ZoneType> T getZoneById(int id, Class<T> zoneType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (T) classZones.get(zoneType).get(id);
     }
 
@@ -627,7 +627,7 @@ public class ZoneManager implements IXmlReader {
      */
     @SuppressWarnings("unchecked")
     public <T extends ZoneType> T getZoneByResidenceId(int residenceId, Class<T> zoneType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Int2ObjectMap<ZoneType> zones = residenceZones.get(zoneType);
         return zones == null ? null : (T) zones.get(residenceId);
     }
@@ -641,7 +641,7 @@ public class ZoneManager implements IXmlReader {
      */
     @SuppressWarnings("unchecked")
     public <T extends ZoneType> T getZoneByName(String name, Class<T> zoneType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Int2ObjectMap<ZoneType> zones = classZones.get(zoneType);
         if (zones != null) {
             for (ZoneType zone : zones.values()) {
@@ -660,7 +660,7 @@ public class ZoneManager implements IXmlReader {
      * @return zones
      */
     public List<ZoneType> getZones(ILocational locational) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getZones(locational.getX(), locational.getY(), locational.getZ());
     }
 
@@ -672,7 +672,7 @@ public class ZoneManager implements IXmlReader {
      * @return zone from where the object is located by type
      */
     public <T extends ZoneType> T getZone(ILocational locational, Class<T> type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (locational == null) {
             return null;
         }
@@ -687,7 +687,7 @@ public class ZoneManager implements IXmlReader {
      * @return zones
      */
     public List<ZoneType> getZones(int x, int y) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ZoneRegion region = getRegion(x, y);
         if (region == null) {
             return Collections.emptyList();
@@ -706,7 +706,7 @@ public class ZoneManager implements IXmlReader {
      * @return zones
      */
     public List<ZoneType> getZones(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ZoneRegion region = getRegion(x, y);
         if (region == null) {
             return Collections.emptyList();
@@ -727,7 +727,7 @@ public class ZoneManager implements IXmlReader {
      * @return zone from given coordinates
      */
     public <T extends ZoneType> T getZone(int x, int y, int z, Class<T> type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ZoneRegion region = getRegion(x, y);
         if (region == null) {
             return null;
@@ -742,13 +742,13 @@ public class ZoneManager implements IXmlReader {
      * @param zone NpcSpawnTerritory zone of territory.
      */
     public void addSpawnTerritory(String name, NpcSpawnTerritory zone) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnTerritories.putIfAbsent(name, zone);
     }
 
     /** Lets a spawn data reload re-declare the banned parts without duplicating them. */
     public void clearBannedTerritories() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (NpcSpawnTerritory territory : spawnTerritories.values()) {
             territory.clearBannedTerritories();
         }
@@ -760,7 +760,7 @@ public class ZoneManager implements IXmlReader {
      * @return true, if spawn territory exists.
      */
     public boolean spawnTerritoryExists(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnTerritories.containsKey(name);
     }
 
@@ -770,7 +770,7 @@ public class ZoneManager implements IXmlReader {
      * @return link to zone form
      */
     public NpcSpawnTerritory getSpawnTerritory(String name) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return spawnTerritories.get(name);
     }
 
@@ -780,7 +780,7 @@ public class ZoneManager implements IXmlReader {
      * @return zones
      */
     public List<NpcSpawnTerritory> getSpawnTerritories(WorldObject object) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<NpcSpawnTerritory> temp = new ArrayList<>();
         for (NpcSpawnTerritory territory : spawnTerritories.values()) {
             if (territory.isInsideZone(object.getX(), object.getY(), object.getZ())) {
@@ -797,7 +797,7 @@ public class ZoneManager implements IXmlReader {
      * @return the arena
      */
     public ArenaZone getArena(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (creature == null) {
             return null;
         }
@@ -817,7 +817,7 @@ public class ZoneManager implements IXmlReader {
      * @return the olympiad stadium
      */
     public OlympiadStadiumZone getOlympiadStadium(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (creature == null) {
             return null;
         }
@@ -840,7 +840,7 @@ public class ZoneManager implements IXmlReader {
      */
     @SuppressWarnings("unchecked")
     public <T extends ZoneType> T getClosestZone(WorldObject obj, Class<T> type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         T zone = getZone(obj, type);
         if (zone == null) {
             double closestdis = Double.MAX_VALUE;
@@ -858,7 +858,7 @@ public class ZoneManager implements IXmlReader {
     }
 
     public void addDebugItem(Item item) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (debugItems == null) {
             debugItems = new ArrayList<>();
         }
@@ -870,7 +870,7 @@ public class ZoneManager implements IXmlReader {
      * Remove all debug items from l2world.
      */
     public void clearDebugItems() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (debugItems != null) {
             for (Item item : debugItems) {
                 if (item != null) {
@@ -883,7 +883,7 @@ public class ZoneManager implements IXmlReader {
     }
 
     public ZoneRegion getRegion(int x, int y) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             return zoneRegions[(x >> SHIFT_BY) + OFFSET_X][(y >> SHIFT_BY) + OFFSET_Y];
         } catch (ArrayIndexOutOfBoundsException e) {
@@ -894,7 +894,7 @@ public class ZoneManager implements IXmlReader {
     }
 
     public ZoneRegion getRegion(ILocational point) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getRegion(point.getX(), point.getY());
     }
 
@@ -903,7 +903,7 @@ public class ZoneManager implements IXmlReader {
      * @return single instance of ZoneManager
      */
     public static ZoneManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

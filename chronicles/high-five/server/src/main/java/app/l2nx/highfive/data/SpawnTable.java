@@ -42,7 +42,7 @@ public class SpawnTable {
     protected SpawnTable() {}
 
     public List<Spawn> getSpawns(int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Set<Spawn> spawns = spawnTable.get(npcId);
         return spawns == null ? List.of() : List.copyOf(spawns);
     }
@@ -53,7 +53,7 @@ public class SpawnTable {
      * @return the number of spawns associated with the given NPC ID.
      */
     public int getSpawnCount(int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Set<Spawn> spawns = spawnTable.get(npcId);
         return spawns == null ? 0 : spawns.size();
     }
@@ -64,7 +64,7 @@ public class SpawnTable {
      * @return a spawn associated with the given NPC ID, or {@code null} if none are present.
      */
     public Spawn getAnySpawn(int npcId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Set<Spawn> spawns = spawnTable.get(npcId);
         return spawns == null ? null : spawns.iterator().next();
     }
@@ -75,7 +75,7 @@ public class SpawnTable {
      * @param spawn the NPC spawn to add.
      */
     public void addSpawn(Spawn spawn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         spawnTable.computeIfAbsent(spawn.getId(), _ -> new LinkedHashSet<>(1)).add(spawn);
     }
 
@@ -85,7 +85,7 @@ public class SpawnTable {
      * @param spawn the NPC spawn to remove.
      */
     public void removeSpawn(Spawn spawn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Set<Spawn> set = spawnTable.get(spawn.getId());
         if (set != null) {
             set.remove(spawn);
@@ -96,7 +96,7 @@ public class SpawnTable {
     }
 
     public void removeGroupSpawns() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (Set<Spawn> spawns : spawnTable.values()) {
             spawns.removeIf(spawn -> spawn.getGroup() != null);
         }
@@ -104,7 +104,7 @@ public class SpawnTable {
     }
 
     public static SpawnTable getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

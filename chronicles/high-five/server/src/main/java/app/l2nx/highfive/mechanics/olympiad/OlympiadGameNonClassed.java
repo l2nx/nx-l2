@@ -34,7 +34,7 @@ public class OlympiadGameNonClassed extends OlympiadGameNormal {
 
     @Override
     public CompetitionType getType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return CompetitionType.NON_CLASSED;
     }
 

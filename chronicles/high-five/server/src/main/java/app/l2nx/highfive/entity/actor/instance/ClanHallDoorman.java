@@ -52,7 +52,7 @@ public class ClanHallDoorman extends Doorman {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (hasEvolve && command.startsWith("evolve") && isOwnerClan(player)) {
             final StringTokenizer st = new StringTokenizer(command, " ");
             if (st.countTokens() < 2) {
@@ -100,7 +100,7 @@ public class ClanHallDoorman extends Doorman {
 
     @Override
     public void showChatWindow(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
 
         final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());

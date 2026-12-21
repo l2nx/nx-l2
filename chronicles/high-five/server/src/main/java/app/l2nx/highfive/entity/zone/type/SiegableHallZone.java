@@ -41,13 +41,13 @@ public class SiegableHallZone extends ClanHallZone {
 
     /** Read-only snapshot of copies; {@code null} without any. */
     public List<Location> getChallengerSpawns() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Location.copiesOf(challengerSpawns);
     }
 
     @Override
     public void parseLoc(int x, int y, int z, String type) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((type != null) && type.equals("challenger")) {
             if (challengerSpawns == null) {
                 challengerSpawns = new ObjectArrayList<>();
@@ -60,7 +60,7 @@ public class SiegableHallZone extends ClanHallZone {
     }
 
     public void banishNonSiegeParticipants() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             for (Player player : players) {

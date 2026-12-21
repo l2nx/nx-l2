@@ -53,42 +53,42 @@ public class SpawnGroup {
     }
 
     public String getName() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return name;
     }
 
     public SpawnSelection getSelection() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return selection;
     }
 
     public int getMaximumNpc() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maximumNpc;
     }
 
     public boolean isActive() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return active;
     }
 
     public void setActive(boolean active) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.active = active;
     }
 
     public List<SpawnGroupEntry> getEntries() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ObjectLists.unmodifiable(new ObjectArrayList<>(entries));
     }
 
     public void addEntry(SpawnGroupEntry entry) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         entries.add(entry);
     }
 
     public int getAliveOrReserved() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return aliveOrReserved;
     }
 
@@ -97,7 +97,7 @@ public class SpawnGroup {
      * @return {@code false} when the entry quota or the group cap would be exceeded
      */
     public boolean tryReserve(SpawnGroupEntry entry, int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((selection != SpawnSelection.RANDOM) && (maximumNpc > 0) && ((aliveOrReserved + count) > maximumNpc)) {
             return false;
         }
@@ -112,13 +112,13 @@ public class SpawnGroup {
     }
 
     public void release(SpawnGroupEntry entry, int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         entry.setAliveOrReserved(entry.getAliveOrReserved() - count);
         aliveOrReserved -= count;
     }
 
     public int initialSpawn() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (entries.isEmpty()) {
             log.warn("{} has no valid entries to spawn.", name);
             return 0;
@@ -167,7 +167,7 @@ public class SpawnGroup {
      * cycle.
      */
     public void onUnitDeath(Spawn spawn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (selection == SpawnSelection.ALL) {
             // ALL slots respawn themselves with their fixed species, the unit stays reserved.
             return;
@@ -206,7 +206,7 @@ public class SpawnGroup {
 
     /** @return {@code null} when the slot belongs to another group */
     public SpawnGroupEntry getEntryBySlot(Spawn spawn) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (SpawnGroupEntry entry : entries) {
             if (entry.hasSlot(spawn)) {
                 return entry;
@@ -218,7 +218,7 @@ public class SpawnGroup {
 
     /** Materializes already reserved units, rolling a territory slot per unit. */
     public int spawnUnits(SpawnGroupEntry entry, int count) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!active) {
             // A pending replacement dequeued while the group was being stopped must not materialize.
             release(entry, count);

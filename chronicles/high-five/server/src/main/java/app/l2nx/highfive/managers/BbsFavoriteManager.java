@@ -28,12 +28,12 @@ public class BbsFavoriteManager {
      * @return the favorites, newest first
      */
     public List<BbsFavorite> findFavorites(int characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return favoriteRepository.findByCharacter(characterId);
     }
 
     public int countFavorites(int characterId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return favoriteRepository.countByCharacter(characterId);
     }
 
@@ -41,18 +41,18 @@ public class BbsFavoriteManager {
      * Adds the link, or renames and moves to the top a link already bookmarked.
      */
     public void addFavorite(int characterId, String title, String bypass, Instant now) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         favoriteRepository.save(characterId, title, bypass, now);
     }
 
     public boolean deleteFavorite(int characterId, int favoriteId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return favoriteRepository.delete(characterId, favoriteId);
     }
 
     // TODO: callers receive the bean through their constructor (#41).
     public static BbsFavoriteManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final BbsFavoriteManager current = instance;
         if (current == null) {
             throw new IllegalStateException("BbsFavoriteManager is used before the Spring context created it.");

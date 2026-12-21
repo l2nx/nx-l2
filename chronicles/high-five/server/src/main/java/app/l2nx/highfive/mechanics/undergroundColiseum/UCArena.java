@@ -75,32 +75,32 @@ public class UCArena {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public int getMinLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return minLevel;
     }
 
     public int getMaxLevel() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return maxLevel;
     }
 
     public UCPoint[] getPoints() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return points.clone();
     }
 
     public UCTeam[] getTeams() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return teams.clone();
     }
 
     public void leavePoint(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (UCPoint point : points) {
             if (point.checkPlayer(player)) {
                 return;
@@ -109,47 +109,47 @@ public class UCArena {
     }
 
     public UCTeam getTeam(int index) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return teams[index];
     }
 
     public Npc getManager() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return manager;
     }
 
     public List<UCWaiting> getWaitingList() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(waitingList);
     }
 
     public int getWaitingCount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return waitingList.size();
     }
 
     public void addWaiting(UCWaiting waiting) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         waitingList.add(waiting);
     }
 
     public void removeWaiting(UCWaiting waiting) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         waitingList.remove(waiting);
     }
 
     public List<UCReward> getRewards() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return Collections.unmodifiableList(rewards);
     }
 
     public boolean isBattleNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return battleNow;
     }
 
     public void setUCPoint(int index, UCPoint point) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (index > 4) {
             return;
         }
@@ -158,7 +158,7 @@ public class UCArena {
     }
 
     public void setUCTeam(int index, UCTeam team) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (index > 2) {
             return;
         }
@@ -167,7 +167,7 @@ public class UCArena {
     }
 
     public void switchStatus(boolean start) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((taskFuture == null) && start) {
             runNewTask(false);
         } else {
@@ -192,13 +192,13 @@ public class UCArena {
     }
 
     public void runNewTask(boolean isFullTime) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final long time = isFullTime ? MINUTES_IN_MILISECONDS : MINUTES_IN_MILISECONDS - 60000L;
         taskFuture = WorldPartition.loop().schedule(new UCRunningTask(this), time, TimeUnit.MILLISECONDS);
     }
 
     public void runTaskNow() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (taskFuture != null) {
             taskFuture.cancel(true);
             taskFuture = null;
@@ -208,7 +208,7 @@ public class UCArena {
     }
 
     public void generateWinner() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final UCTeam blueTeam = teams[0];
         final UCTeam redTeam = teams[1];
         UCTeam winnerTeam = null;
@@ -256,7 +256,7 @@ public class UCArena {
     }
 
     public void broadcastToAll(ServerPacket packet) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (UCTeam team : teams) {
             final Party party = team.getParty();
             if (party != null) {
@@ -273,7 +273,7 @@ public class UCArena {
     }
 
     public void prepareStart() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         battleNow = true;
         countdown(0);
     }
@@ -343,7 +343,7 @@ public class UCArena {
     }
 
     public void splitMembersAndTeleport() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final UCPoint[] positions = points;
         for (UCPoint point : positions) {
             point.clearPlayers();
@@ -375,7 +375,7 @@ public class UCArena {
     }
 
     public void broadcastRecord(int type, int teamType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ExPVPMatchRecord packet = new ExPVPMatchRecord(type, teamType, this);
         final ExPVPMatchUserDie packet2 = type == ExPVPMatchRecord.UPDATE ? new ExPVPMatchUserDie(this) : null;
         for (UCTeam team : teams) {
@@ -397,7 +397,7 @@ public class UCArena {
     }
 
     public void startFight() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (UCTeam team : teams) {
             team.spawnTower();
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -412,7 +412,7 @@ public class UCArena {
     }
 
     public void removeTeams() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (UCTeam team : teams) {
             if (team.getParty() != null) {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -450,12 +450,12 @@ public class UCArena {
     }
 
     public void setIsBattleNow(boolean value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         battleNow = value;
     }
 
     public void setReward(UCReward ucReward) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         rewards.add(ucReward);
     }
 }

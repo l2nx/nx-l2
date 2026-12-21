@@ -60,7 +60,7 @@ public class Fishing implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (fisher == null) {
             return;
         }
@@ -110,7 +110,7 @@ public class Fishing implements Runnable {
     }
 
     public void changeHp(int hp, int pen) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         fishCurHp -= hp;
         if (fishCurHp < 0) {
             fishCurHp = 0;
@@ -127,7 +127,7 @@ public class Fishing implements Runnable {
     }
 
     public void doDie(boolean win) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (fishAiTask != null) {
             fishAiTask.cancel(false);
             fishAiTask = null;
@@ -196,7 +196,7 @@ public class Fishing implements Runnable {
     }
 
     public void useReeling(int dmg, int pen) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (fisher == null) {
             return;
         }
@@ -257,7 +257,7 @@ public class Fishing implements Runnable {
     }
 
     public void usePumping(int dmg, int pen) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (fisher == null) {
             return;
         }

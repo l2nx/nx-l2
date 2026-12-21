@@ -51,7 +51,7 @@ public final class MovementSystems {
 
     /** Outlives a world loop, so a restart must not inherit the previous world's creatures. */
     void install(Loop world, Duration playerCadence, Duration npcCadence) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.clear();
         npcs.clear();
         world.addSystem(PLAYER_SYSTEM, playerCadence, playerMovement);
@@ -59,7 +59,7 @@ public final class MovementSystems {
     }
 
     public void registerMovingObject(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         (creature.isPlayer() ? players : npcs).add(creature);
     }
 

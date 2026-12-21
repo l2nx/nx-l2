@@ -110,7 +110,7 @@ public class PremiumManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         listenerContainer.addListener(
                 new ConsumerEventListener(listenerContainer, EventType.ON_PLAYER_LOGIN, playerLoginEvent, this));
         listenerContainer.addListener(
@@ -118,7 +118,7 @@ public class PremiumManager {
     }
 
     void startExpireTask(Player player, long delay) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         stopExpireTask(player);
         expireTasks.put(
                 player.getObjectId(),
@@ -133,7 +133,7 @@ public class PremiumManager {
     }
 
     boolean hasExpireTask(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return expireTasks.containsKey(player.getObjectId());
     }
 
@@ -148,7 +148,7 @@ public class PremiumManager {
      * @return when the premium of the character's holder ends, in epoch milliseconds; {@code 0} for none
      */
     public long getPremiumExpiration(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             return findAccountId(objectId)
                     .flatMap(accountPremiumRepository::findEndsAt)
@@ -167,7 +167,7 @@ public class PremiumManager {
 
     /** The premium of a loaded character lives in its memory; a character being loaded is written once settled. */
     public void addPremiumTime(int objectId, int timeValue, TimeUnit timeUnit) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             final long now = ClockBridge.wallMillis();
             final long endsAt = Math.max(now, getPremiumExpiration(objectId)) + timeUnit.toMillis(timeValue);
@@ -197,7 +197,7 @@ public class PremiumManager {
     }
 
     public void removePremiumStatus(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             for (Player player : onlineHolders(objectId)) {
                 player.setPremiumStatus(false);
@@ -246,7 +246,7 @@ public class PremiumManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static PremiumManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final PremiumManager current = instance;
         if (current == null) {
             throw new IllegalStateException("PremiumManager is used before the Spring context created it.");

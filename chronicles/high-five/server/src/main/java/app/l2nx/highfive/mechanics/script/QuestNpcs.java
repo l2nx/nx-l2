@@ -15,13 +15,13 @@ public class QuestNpcs {
     private final List<Npc> npcs = new ArrayList<>();
 
     public void add(Npc npc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         npcs.removeIf(Npc::isDecayed);
         npcs.add(npc);
     }
 
     public void deleteAll() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Npc> deleted = List.copyOf(npcs);
         npcs.clear();
         deleted.forEach(Npc::deleteMe);

@@ -54,7 +54,7 @@ public class Fisherman extends Merchant {
 
     @Override
     public String getHtmlPath(int npcId, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String pom = "";
         if (value == 0) {
             pom = Integer.toString(npcId);
@@ -67,7 +67,7 @@ public class Fisherman extends Merchant {
 
     @Override
     public void onBypassFeedback(Player player, String command) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (command.equalsIgnoreCase("FishSkillList")) {
             showFishSkillList(player);
         } else if (command.startsWith("FishingChampionship")) {
@@ -92,7 +92,7 @@ public class Fisherman extends Merchant {
     }
 
     public static void showFishSkillList(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<SkillLearn> skills = SkillTreeData.getInstance().getAvailableFishingSkills(player);
         final AcquireSkillList asl = new AcquireSkillList(AcquireSkillType.FISHING);
         int count = 0;

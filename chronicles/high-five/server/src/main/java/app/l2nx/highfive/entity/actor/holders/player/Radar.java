@@ -40,20 +40,20 @@ public class Radar {
     }
 
     public void addMarker(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         markers.add(new RadarMarker(x, y, z));
         player.sendPacket(new RadarControl(2, 2, x, y, z));
         player.sendPacket(new RadarControl(0, 1, x, y, z));
     }
 
     public void removeMarker(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         markers.removeIf(marker -> (marker.x() == x) && (marker.y() == y) && (marker.z() == z));
         player.sendPacket(new RadarControl(1, 1, x, y, z));
     }
 
     public void removeAllMarkers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<RadarMarker> removed = ScratchBuffers.snapshot(markers)) {
             markers.clear();
             for (RadarMarker marker : removed) {
@@ -63,7 +63,7 @@ public class Radar {
     }
 
     public void loadMarkers() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         player.sendPacket(new RadarControl(2, 2, player.getX(), player.getY(), player.getZ()));
         try (ScratchBuffers.Snapshot<RadarMarker> shown = ScratchBuffers.snapshot(markers)) {
             for (RadarMarker marker : shown) {

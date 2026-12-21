@@ -54,12 +54,12 @@ public class HandysBlockCheckerManager {
     private final IntSet registrationPenalty = new IntOpenHashSet();
 
     public int getArenaVotes(int arenaId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return arenaVotes[arenaId];
     }
 
     public void increaseArenaVotes(int arena) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int newVotes = arenaVotes[arena] + 1;
         final ArenaParticipantsHolder holder = arenaPlayers[arena];
 
@@ -81,26 +81,26 @@ public class HandysBlockCheckerManager {
     }
 
     public void clearArenaVotes(int arena) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         arenaVotes[arena] = 0;
     }
 
     protected HandysBlockCheckerManager() {}
 
     public ArenaParticipantsHolder getHolder(int arena) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return arenaPlayers[arena];
     }
 
     public void startUpParticipantsQueue() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (int i = 0; i < 4; ++i) {
             arenaPlayers[i] = new ArenaParticipantsHolder(i);
         }
     }
 
     public boolean addPlayerToArena(Player player, int arenaId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ArenaParticipantsHolder holder = arenaPlayers[arenaId];
 
         boolean isRed;
@@ -150,7 +150,7 @@ public class HandysBlockCheckerManager {
     }
 
     public void removePlayer(Player player, int arenaId, int team) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ArenaParticipantsHolder holder = arenaPlayers[arenaId];
         final boolean isRed = team == 0;
 
@@ -167,7 +167,7 @@ public class HandysBlockCheckerManager {
     }
 
     public void changePlayerToTeam(Player player, int arena) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final ArenaParticipantsHolder holder = arenaPlayers[arena];
 
         final boolean isFromRed = holder.getRedPlayers().contains(player);
@@ -193,12 +193,12 @@ public class HandysBlockCheckerManager {
     }
 
     public void clearPaticipantQueueByArenaId(int arenaId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         arenaPlayers[arenaId].clearPlayers();
     }
 
     public boolean arenaIsBeingUsed(int arenaId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((arenaId < 0) || (arenaId > 3)) {
             return false;
         }
@@ -207,17 +207,17 @@ public class HandysBlockCheckerManager {
     }
 
     public void setArenaBeingUsed(int arenaId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         arenaStatus[arenaId] = true;
     }
 
     public void setArenaFree(int arenaId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         arenaStatus[arenaId] = false;
     }
 
     public void onDisconnect(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final int arena = player.getBlockCheckerArena();
         final int team = getHolder(arena).getPlayerTeam(player);
         getInstance().removePlayer(player, arena, team);
@@ -245,7 +245,7 @@ public class HandysBlockCheckerManager {
     }
 
     public void removePenalty(int objectId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         registrationPenalty.remove(objectId);
     }
 
@@ -254,7 +254,7 @@ public class HandysBlockCheckerManager {
     }
 
     public static HandysBlockCheckerManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

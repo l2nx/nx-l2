@@ -41,19 +41,19 @@ public class UCTower extends Folk {
 
     @Override
     public boolean canBeAttacked() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public boolean isAutoAttackable(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return true;
     }
 
     @Override
     public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (attacker.getTeam() == getTeam()) {
             return;
         }
@@ -67,7 +67,7 @@ public class UCTower extends Folk {
 
     @Override
     public boolean doDie(Creature killer) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
             return false;
         }
@@ -82,7 +82,7 @@ public class UCTower extends Folk {
 
     @Override
     public Team getTeam() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return team.getIndex() == 1 ? Team.BLUE : Team.RED;
     }
 }

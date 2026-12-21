@@ -91,7 +91,7 @@ public class WaterZone extends ZoneType {
     }
 
     public int getWaterZ() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getZone().getHighZ();
     }
 }

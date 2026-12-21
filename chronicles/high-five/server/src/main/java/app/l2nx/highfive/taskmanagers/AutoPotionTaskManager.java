@@ -45,7 +45,7 @@ public class AutoPotionTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (players.isEmpty()) {
             return;
         }
@@ -131,22 +131,22 @@ public class AutoPotionTaskManager implements Runnable {
     }
 
     public void add(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.add(player);
     }
 
     public void remove(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         players.remove(player);
     }
 
     public boolean hasPlayer(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return players.contains(player);
     }
 
     public static AutoPotionTaskManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

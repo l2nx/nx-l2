@@ -40,32 +40,32 @@ public class SeedProduction {
     }
 
     public int getId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return id;
     }
 
     public long getPrice() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return price;
     }
 
     public long getStartAmount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return startAmount;
     }
 
     public long getAmount() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return amount;
     }
 
     public void setAmount(long amount) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.amount = amount;
     }
 
     public boolean decreaseAmount(long value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((amount - value) < 0) {
             return false;
         }

@@ -39,17 +39,17 @@ public class InvulSkillHolder extends SkillHolder {
     }
 
     public int getInstances() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return instances;
     }
 
     public int increaseInstances() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return ++instances;
     }
 
     public int decreaseInstances() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return --instances;
     }
 }

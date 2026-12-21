@@ -39,32 +39,32 @@ public class ItemAuctionBid {
     }
 
     public int getPlayerObjId() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return playerObjId;
     }
 
     public long getLastBid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastBid;
     }
 
     public void setLastBid(long lastBid) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         this.lastBid = lastBid;
     }
 
     public void cancelBid() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         lastBid = -1;
     }
 
     public boolean isCanceled() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return lastBid <= 0;
     }
 
     public Player getPlayer() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return World.getPlayer(playerObjId);
     }
 }

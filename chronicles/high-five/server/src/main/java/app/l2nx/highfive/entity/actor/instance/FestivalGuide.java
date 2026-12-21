@@ -46,12 +46,12 @@ public class FestivalGuide extends Npc {
     private final int redStonesNeeded;
 
     public int getFestivalType() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return festivalType;
     }
 
     public int getFestivalOracle() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return festivalOracle;
     }
 
@@ -161,7 +161,7 @@ public class FestivalGuide extends Npc {
     }
 
     public int getStoneCount(int stoneType) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         switch (stoneType) {
             case SevenSigns.SEAL_STONE_BLUE_ID: {
                 return blueStonesNeeded;
@@ -179,7 +179,7 @@ public class FestivalGuide extends Npc {
     }
 
     public void showChatWindow(Player player, int value, String suffix, boolean isDescription) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String filename = SevenSigns.SEVEN_SIGNS_HTML_PATH + "festival/";
         filename += (isDescription) ? "desc_" : "festival_";
         filename += (suffix != null) ? value + suffix + ".htm" : value + ".htm";

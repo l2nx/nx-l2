@@ -85,7 +85,7 @@ public class GrandBossManager {
     }
 
     public void load() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             final Map<Integer, GrandBossState> states = stateRepository.findAll().stream()
                     .collect(Collectors.toMap(GrandBossState::npcId, Function.identity()));
@@ -133,7 +133,7 @@ public class GrandBossManager {
     }
 
     public void initZones() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final Map<Integer, List<Integer>> allowedByZone;
         try {
             allowedByZone = zoneCharacterRepository.findAll();
@@ -154,27 +154,27 @@ public class GrandBossManager {
     }
 
     public void addZone(BossZone zone) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         zones.put(zone.getId(), zone);
     }
 
     public List<BossZone> getZones() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return List.copyOf(zones.values());
     }
 
     public void clearZones() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         zones.clear();
     }
 
     public BossZone getZone(int zoneId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return zones.get(zoneId);
     }
 
     public BossZone getZone(Creature creature) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (BossZone zone : zones.values()) {
             if (zone.isCharacterInZone(creature)) {
                 return zone;
@@ -185,12 +185,12 @@ public class GrandBossManager {
     }
 
     public BossZone getZone(Location loc) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return getZone(loc.getX(), loc.getY(), loc.getZ());
     }
 
     public BossZone getZone(int x, int y, int z) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         for (BossZone zone : zones.values()) {
             if (zone.isInsideZone(x, y, z)) {
                 return zone;
@@ -201,18 +201,18 @@ public class GrandBossManager {
     }
 
     public boolean checkIfInZone(String zoneType, WorldObject obj) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final BossZone temp = getZone(obj.getX(), obj.getY(), obj.getZ());
         return (temp != null) && temp.getName().equalsIgnoreCase(zoneType);
     }
 
     public boolean checkIfInZone(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (player != null) && (getZone(player.getX(), player.getY(), player.getZ()) != null);
     }
 
     public int getStatus(int bossId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!bossStatus.containsKey(bossId)) {
             throw new IllegalArgumentException("Grand boss " + bossId + " is not in GrandBosses.xml");
         }
@@ -221,7 +221,7 @@ public class GrandBossManager {
     }
 
     public void setStatus(int bossId, int status) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         bossStatus.put(bossId, status);
         log.info(
                 "Updated {}({}) status to {}",
@@ -232,30 +232,30 @@ public class GrandBossManager {
     }
 
     public void addBoss(GrandBoss boss) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (boss != null) {
             bosses.put(boss.getId(), boss);
         }
     }
 
     public GrandBoss getBoss(int bossId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return bosses.get(bossId);
     }
 
     public StatSet getStatSet(int bossId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return storedInfo.get(bossId);
     }
 
     public void setStatSet(int bossId, StatSet info) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         storedInfo.put(bossId, info);
         updateDb(bossId, false);
     }
 
     public boolean storeMe() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             final Map<Integer, List<Integer>> allowedByZone = new LinkedHashMap<>();
             for (Int2ObjectMap.Entry<BossZone> e : zones.int2ObjectEntrySet()) {
@@ -278,7 +278,7 @@ public class GrandBossManager {
     }
 
     public void updateDb(int bossId, boolean statusOnly) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         try {
             saveState(bossId, statusOnly);
         } catch (DataAccessException e) {
@@ -322,7 +322,7 @@ public class GrandBossManager {
     }
 
     public void cleanUp() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         storeMe();
 
         bosses.clear();
@@ -333,7 +333,7 @@ public class GrandBossManager {
 
     // TODO: callers receive the bean through their constructor (#41).
     public static GrandBossManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final GrandBossManager current = instance;
         if (current == null) {
             throw new IllegalStateException("GrandBossManager is used before the Spring context created it.");

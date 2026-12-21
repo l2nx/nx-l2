@@ -39,7 +39,7 @@ public class BroadcastingTower extends Npc {
 
     @Override
     public void showChatWindow(Player player, int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         String filename = null;
         if (isInsideRadius2D(-79884, 86529, 0, 50)
                 || isInsideRadius2D(-78858, 111358, 0, 50)

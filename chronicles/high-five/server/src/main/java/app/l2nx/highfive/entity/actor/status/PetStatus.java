@@ -38,12 +38,12 @@ public class PetStatus extends SummonStatus {
     }
 
     public int getCurrentFed() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return currentFed;
     }
 
     public void setCurrentFed(int value) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         currentFed = value;
     }
 
@@ -72,7 +72,7 @@ public class PetStatus extends SummonStatus {
 
     @Override
     public Pet getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Pet) creature();
     }
 }

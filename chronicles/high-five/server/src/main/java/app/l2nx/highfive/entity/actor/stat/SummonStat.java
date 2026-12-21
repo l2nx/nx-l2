@@ -34,7 +34,7 @@ public class SummonStat extends PlayableStat {
 
     @Override
     public Summon getActiveChar() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return (Summon) creature();
     }
 }

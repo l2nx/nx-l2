@@ -53,7 +53,7 @@ public class ZoneBuildManager {
     private final Int2ObjectMap<List<Location>> playerLocations = new Int2ObjectLinkedOpenHashMap<>();
 
     public void addPoint(Player player, Location location) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         playerLocations
                 .computeIfAbsent(player.getObjectId(), _ -> new ArrayList<>())
                 .add(location);
@@ -112,7 +112,7 @@ public class ZoneBuildManager {
     }
 
     public String getPathsForHtml(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Location> locations = playerLocations.get(player.getObjectId());
         if ((locations != null) && !locations.isEmpty()) {
             final StringBuilder sb = new StringBuilder(locations.size() * 50);
@@ -134,7 +134,7 @@ public class ZoneBuildManager {
     }
 
     public void clearZone(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Location> locations = playerLocations.remove(player.getObjectId());
         if ((locations != null) && !locations.isEmpty()) {
             int packetCount = 1;
@@ -159,7 +159,7 @@ public class ZoneBuildManager {
     }
 
     public void buildZone(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Location> locations = playerLocations.get(player.getObjectId());
         if ((locations == null) || locations.isEmpty()) {
             player.sendMessage("No path entries to save.");
@@ -206,7 +206,7 @@ public class ZoneBuildManager {
     }
 
     public void deleteEntry(Player player, int entry) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final List<Location> locations = playerLocations.get(player.getObjectId());
         if ((locations == null) || (entry < 0) || (entry >= locations.size())) {
             return;
@@ -228,7 +228,7 @@ public class ZoneBuildManager {
     }
 
     public static ZoneBuildManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 

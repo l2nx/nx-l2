@@ -71,7 +71,7 @@ public class RecipeManager {
     protected RecipeManager() {}
 
     public void requestBookOpen(Player player, boolean isDwarvenCraft) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if (!activeMakers.containsKey(player.getObjectId())) {
             final RecipeBookItemList response = new RecipeBookItemList(isDwarvenCraft, player.getMaxMp());
             response.addRecipes(isDwarvenCraft ? player.getDwarvenRecipeBook() : player.getCommonRecipeBook());
@@ -83,12 +83,12 @@ public class RecipeManager {
     }
 
     public void requestMakeItemAbort(Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         activeMakers.remove(player.getObjectId());
     }
 
     public void requestManufactureItem(Player manufacturer, int recipeListId, Player player) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         final RecipeList recipeList = RecipeData.getInstance().getValidRecipeList(player, recipeListId);
         if (recipeList == null) {
             return;
@@ -122,7 +122,7 @@ public class RecipeManager {
     }
 
     public void requestMakeItem(Player player, int recipeListId) {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         if ((player.isInCombat() && !PlayerConfig.CRAFTING_IN_COMBAT) || player.isInDuel()) {
             player.sendPacket(
                     SystemMessageId
@@ -665,7 +665,7 @@ public class RecipeManager {
     }
 
     public static RecipeManager getInstance() {
-        WorldPartition.checkOwner();
+        WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 
