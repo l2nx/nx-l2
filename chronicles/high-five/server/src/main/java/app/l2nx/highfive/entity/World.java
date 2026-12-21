@@ -418,7 +418,9 @@ public class World {
     }
 
     private static void show(Player player, WorldObject seen) {
-        if (player.clientView().show(seen) && seen.isMonster()) {
+        final boolean shown = player.clientView().show(seen);
+        // A character playing without a client wakes the monsters around it all the same.
+        if (seen.isMonster() && (shown || (player.isInOfflineMode() && seen.isVisibleFor(player)))) {
             final CreatureAI ai = seen.asCreature().getAI();
             if ((ai != null) && (ai.getIntention() == Intention.IDLE)) {
                 ai.setIntentionActive();

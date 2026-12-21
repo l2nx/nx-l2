@@ -146,6 +146,24 @@ class ClientViewTest {
     }
 
     @Nested
+    class WithoutClient {
+        @Test
+        void addVisibleObject_shouldSendNothing_whenThePlayerHasNoClient() {
+            final List<Player> viewers = new ArrayList<>();
+
+            inWorld(() -> {
+                final Player viewer = viewerIn(near);
+                when(viewer.isInOfflineMode()).thenReturn(true);
+
+                spawnedIn(near).forEachViewer(viewers::add);
+            });
+
+            assertThat(sent).isEmpty();
+            assertThat(viewers).isEmpty();
+        }
+    }
+
+    @Nested
     class Leaving {
         @Test
         void decayMe_shouldDespawnTheObjectOnce() {

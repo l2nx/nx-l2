@@ -23,4 +23,8 @@ public final class WorldTestObjects {
         when(player.clientView()).thenReturn(view);
         return player;
     }
+
+    public static void show(Player viewer, WorldObject object) {
+        viewer.clientView().show(object);
+    }
 }
