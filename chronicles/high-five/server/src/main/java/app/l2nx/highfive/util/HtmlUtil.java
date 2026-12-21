@@ -362,6 +362,7 @@ public class HtmlUtil {
             }
 
             final String htmlLink = html.substring(linkStartEnd, linkEnd).trim();
+            linkStart = htmlLower.indexOf("=\"link ", linkEnd);
             if (htmlLink.isEmpty()) {
                 log.warn("Html link path is empty!");
                 continue;
@@ -378,7 +379,6 @@ public class HtmlUtil {
 
             // Let's keep an action cache with "link " lowercase literal kept.
             player.addHtmlAction(scope, "link " + htmlLink);
-            linkStart = htmlLower.indexOf("=\"link ", linkEnd);
         }
     }
 

@@ -430,6 +430,17 @@ class PlayerTest {
         }
 
         @Test
+        void showHtml_shouldSkipALinkItRefuses_andAllowTheNext() {
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                player.showHtml(new HtmlDialog(
+                        "<a action=\"link \">x</a><a action=\"link ../up.htm\">x</a><a action=\"link ok.htm\">x</a>"));
+                return player.validateHtmlAction("link ok.htm");
+            });
+
+            assertThat(actual).isZero();
+        }
+
+        @Test
         void closeTutorialHtml_shouldDropItsActionsAndCloseTheWindow() {
             final int actual = WorldLoopExtension.callInPass(() -> {
                 player.showHtml(HtmlDialog.tutorial("<a action=\"link tutorial_close\">Close</a>"));
