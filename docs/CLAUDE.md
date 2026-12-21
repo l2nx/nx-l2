@@ -16,3 +16,4 @@ Finished one-time specs are kept in [archive/](archive/).
 | 009 | load harness        | 2026-11-16 | [009-load-harness.md](specs/009-load-harness.md)               |
 | 010 | mail                | 2026-11-01 | [010-mail/spec.md](specs/010-mail/spec.md)                     |
 | 012 | client input        | 2026-12-21 | [012-client-input.md](specs/012-client-input.md)               |
+| 014 | dialog actions      | 2026-12-22 | [014-dialog-actions.md](specs/014-dialog-actions.md)           |
