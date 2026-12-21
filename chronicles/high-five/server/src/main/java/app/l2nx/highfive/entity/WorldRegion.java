@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -26,6 +30,8 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Playable;
+import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -45,6 +51,9 @@ import java.util.function.Predicate;
 @SingleWriter
 public class WorldRegion {
     private final ObjectArraySet<WorldObject> visibleObjects = new ObjectArraySet<>();
+    // Also in visibleObjects: most searches are for players, and most objects are not.
+    private final ObjectArraySet<Playable> playables = new ObjectArraySet<>();
+    private final ObjectArraySet<Decoy> decoys = new ObjectArraySet<>();
     private final ObjectArraySet<Door> doors = new ObjectArraySet<>();
     private final ObjectArraySet<Fence> fences = new ObjectArraySet<>();
     private WorldRegion[] surroundingRegions;
@@ -150,17 +159,8 @@ public class WorldRegion {
         WorldPartition.assertOwner();
         for (int i = 0; i < surroundingRegions.length; i++) {
             final WorldRegion worldRegion = surroundingRegions[i];
-            if (worldRegion.isActive()) {
-                final Collection<WorldObject> regionObjects = worldRegion.visibleObjectsView();
-                if (regionObjects.isEmpty()) {
-                    continue;
-                }
-
-                for (WorldObject wo : regionObjects) {
-                    if ((wo != null) && wo.isPlayable()) {
-                        return false;
-                    }
-                }
+            if (worldRegion.isActive() && !worldRegion.playables.isEmpty()) {
+                return false;
             }
         }
 
@@ -236,6 +236,11 @@ public class WorldRegion {
         }
 
         visibleObjects.add(object);
+        if (object instanceof Playable playable) {
+            playables.add(playable);
+        } else if (object instanceof Decoy decoy) {
+            decoys.add(decoy);
+        }
 
         if (object.isDoor()) {
             for (int i = 0; i < surroundingRegions.length; i++) {
@@ -263,6 +268,11 @@ public class WorldRegion {
         }
 
         visibleObjects.remove(object);
+        if (object instanceof Playable playable) {
+            playables.remove(playable);
+        } else if (object instanceof Decoy decoy) {
+            decoys.remove(decoy);
+        }
 
         if (object.isDoor()) {
             for (int i = 0; i < surroundingRegions.length; i++) {
@@ -287,6 +297,15 @@ public class WorldRegion {
     /** Live: only for loops that filter into a local result and call nothing that can move an object. */
     Collection<WorldObject> visibleObjectsView() {
         return visibleObjects;
+    }
+
+    /** As {@link #visibleObjectsView()}, but may leave out objects that are no {@code clazz}. */
+    Collection<? extends WorldObject> visibleObjectsView(Class<?> clazz) {
+        if (Playable.class.isAssignableFrom(clazz)) {
+            return playables;
+        }
+
+        return clazz == Decoy.class ? decoys : visibleObjects;
     }
 
     public void addDoor(Door door) {

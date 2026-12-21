@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -90,6 +92,51 @@ class WorldRegionTest {
             WorldLoopExtension.runInPass(() -> objects.set(new WorldRegion(0, 0, 0).getVisibleObjects()));
 
             assertThat(objects.get()).isEmpty();
+        }
+    }
+
+    @Nested
+    class VisibleObjectsView {
+        @Test
+        void visibleObjectsView_shouldHoldOnlyPlayables_whenPlayablesAreSought() {
+            final WorldObject npc = objectWithId(121);
+            final Player player = WorldTestObjects.player(122);
+
+            WorldLoopExtension.runInPass(() -> {
+                final WorldRegion region = new WorldRegion(0, 0, 0);
+                region.setSurroundingRegions(new WorldRegion[] {region});
+                region.addVisibleObject(npc);
+                region.addVisibleObject(player);
+
+                assertThat(List.copyOf(region.visibleObjectsView(Player.class))).isEqualTo(List.of(player));
+                assertThat(List.copyOf(region.visibleObjectsView(WorldObject.class)))
+                        .isEqualTo(List.of(npc, player));
+                assertThat(region.areNeighborsEmpty()).isFalse();
+
+                region.removeVisibleObject(player);
+
+                assertThat(region.visibleObjectsView(Player.class)).isEmpty();
+                assertThat(region.areNeighborsEmpty()).isTrue();
+            });
+        }
+
+        @Test
+        void visibleObjectsView_shouldHoldOnlyDecoys_whenDecoysAreSought() {
+            final Decoy decoy = mock(Decoy.class);
+
+            WorldLoopExtension.runInPass(() -> {
+                final WorldRegion region = new WorldRegion(0, 0, 0);
+                region.setSurroundingRegions(new WorldRegion[] {region});
+                region.addVisibleObject(objectWithId(123));
+                region.addVisibleObject(decoy);
+
+                assertThat(List.copyOf(region.visibleObjectsView(Decoy.class))).isEqualTo(List.of(decoy));
+                assertThat(region.areNeighborsEmpty()).isTrue();
+
+                region.removeVisibleObject(decoy);
+
+                assertThat(region.visibleObjectsView(Decoy.class)).isEmpty();
+            });
         }
     }
 

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -23,7 +27,6 @@
 package app.l2nx.highfive.ai.system;
 
 import app.l2nx.engine.core.loop.Loop;
-import app.l2nx.engine.core.loop.periodic.PeriodicSystem;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -40,27 +43,40 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AttackableThinkSystem {
     static final String SYSTEM = "ai-think";
+    static final Duration SLICE = Duration.ofMillis(50);
 
-    private final Set<Attackable> attackables = new LinkedHashSet<>();
+    // Each run thinks one slice, so no pass thinks for every awake attackable at once.
+    private final List<Set<Attackable>> slices = new ArrayList<>(List.of(new LinkedHashSet<>()));
     private final List<Attackable> thinking = new ArrayList<>();
-    private final PeriodicSystem think = (loop, now) -> thinkAll();
+    private int next;
 
     protected AttackableThinkSystem() {}
 
-    /** The singleton outlives a world loop: a restarted world starts without the attackables of the previous one. */
+    /**
+     * The singleton outlives a world loop: a restarted world starts without the attackables of the previous one.
+     *
+     * @param cadence a multiple of {@link #SLICE}
+     */
     void install(Loop world, Duration cadence) {
         WorldPartition.assertOwner();
-        attackables.clear();
-        world.addSystem(SYSTEM, cadence, think);
+        slices.clear();
+        for (int i = 0; i < cadence.dividedBy(SLICE); i++) {
+            slices.add(new LinkedHashSet<>());
+        }
+        next = 0;
+        world.addSystem(SYSTEM, SLICE, (loop, now) -> thinkNextSlice());
     }
 
-    // A think may add or remove attackables (a death, a spawn): the run walks a copy and skips the removed ones.
-    private void thinkAll() {
-        thinking.addAll(attackables);
+    // Slices advance by run, not by clock: a skipped run delays thinks but starves no slice.
+    private void thinkNextSlice() {
+        final Set<Attackable> slice = slices.get(next);
+        next = (next + 1) % slices.size();
+        // A think may add or remove attackables (a death, a spawn): walk a copy and skip the removed ones.
+        thinking.addAll(slice);
         try {
             for (int i = 0; i < thinking.size(); i++) {
                 final Attackable attackable = thinking.get(i);
-                if (attackables.contains(attackable)) {
+                if (slice.contains(attackable)) {
                     think(attackable);
                 }
             }
@@ -71,18 +87,23 @@ public class AttackableThinkSystem {
 
     public void add(Attackable attackable) {
         WorldPartition.assertOwner();
-        attackables.add(attackable);
+        sliceOf(attackable).add(attackable);
     }
 
     public void remove(Attackable attackable) {
         WorldPartition.assertOwner();
-        attackables.remove(attackable);
+        sliceOf(attackable).remove(attackable);
+    }
+
+    // Object ids are handed out in sequence and an attackable keeps its own, so the slices fill evenly.
+    private Set<Attackable> sliceOf(Attackable attackable) {
+        return slices.get(Math.floorMod(attackable.getObjectId(), slices.size()));
     }
 
     private void think(Attackable attackable) {
         final CreatureAI ai = attackable.hasAI() ? attackable.getAI() : null;
         if (ai == null) {
-            attackables.remove(attackable);
+            remove(attackable);
             return;
         }
         try {

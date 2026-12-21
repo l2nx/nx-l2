@@ -209,9 +209,9 @@ Systems that do work per entity regardless of input run on their own cadence, ex
 | --------------- | ----------------- | --------------- | ------------------------------ | ------------------------------------------------------------------------------- |
 | player movement | `player-movement` | 50 ms           | `l2nx.movement.player-cadence` | position is a function of time; checks for range, collision, arrival            |
 | NPC movement    | `npc-movement`    | 100 ms          | `l2nx.movement.npc-cadence`    | every other moving creature; arrival is re-checked at this cadence              |
-| AI think        | `ai-think`        | 1 s             | `l2nx.ai.think-cadence`        | the think step of every attackable with an active AI, the Mobius think interval |
+| AI think        | `ai-think`        | 1 s             | `l2nx.ai.think-cadence`        | how often each attackable with an active AI thinks; runs in slices, see below   |
 
-Every cadence is a configuration property (whole milliseconds); the values above are starting points to be tuned
+Every cadence is a configuration property in whole milliseconds, `ai-think` in multiples of its 50 ms slice; the values above are starting points to be tuned
 with bot load tests. The same holds for every other default in this spec. No game logic counts ticks or passes.
 
 A system is registered on its loop with a name and a cadence (`Loop.addSystem`); the name tags its meters
@@ -226,6 +226,20 @@ so the slice stays free of the lifecycle. Today `ai-think` is installed by the `
 entities (a death, an arrival) is safe and the order of a pass is deterministic; a failing entity costs its own step,
 logged, not the run of the others. A system outlives a world loop, so installing it clears the entities of the
 previous one. Missed runs are skipped and counted in `l2nx.engine.system.skipped`, never replayed.
+
+**AI think runs in slices** ([#340](https://github.com/l2nx/nx-l2/issues/340)). The attackables are spread over
+`think-cadence` / 50 ms slices, and `ai-think` thinks one slice every 50 ms, so no pass thinks for all of them: at 10,000
+players about 31,000 monsters are awake, estimated at 62 to 186 ms in one pass. The slices advance by runs, not by the
+clock, so an overloaded loop stretches the interval and nobody misses a turn. Only the background think waits for its
+slice: an attack, a cry for help or an aggression skill still sets the target at once. Rejected: a timer per monster,
+31,000 insertions per second for nothing.
+
+**Who looks for targets.** Only a monster that attacks on sight searches (39 % of the monster templates), and it
+searches the players, summons and decoys of the regions around it, which each region keeps apart from its other objects
+([#342](https://github.com/l2nx/nx-l2/issues/342)). Fake players, `isChaos` monsters, guards and faction guards attack npcs
+too (a guard also the trap of an outlaw) and search everything. A decoy is kept apart because it is not a playable, yet draws monsters
+in its owner's place. A boat no longer draws an aggressive monster.
+Any search for players uses that set, not only the AI.
 
 Not periodic systems: per-creature work with its own rhythm (regeneration, effect ticks, attack intervals) is a deadline
 per creature, not a scan.
