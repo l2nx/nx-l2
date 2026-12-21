@@ -154,8 +154,9 @@ public class AdminReload implements IAdminCommandHandler {
                     break;
                 }
                 case "crest": {
-                    CrestTable.getInstance().load();
-                    GmListTable.getInstance().broadcastMessageToGMs(activeChar.getName() + ": Reloaded Crests.");
+                    final String gm = activeChar.getName();
+                    CrestTable.getInstance()
+                            .reload(() -> GmListTable.getInstance().broadcastMessageToGMs(gm + ": Reloaded Crests."));
                     break;
                 }
                 case "cubic": {

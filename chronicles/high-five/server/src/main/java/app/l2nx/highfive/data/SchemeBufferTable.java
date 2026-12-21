@@ -27,9 +27,13 @@
 package app.l2nx.highfive.data;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.config.custom.SchemeBufferConfig;
 import app.l2nx.highfive.entity.actor.holders.npc.BuffSkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.UpsertPartWriter;
 import app.l2nx.highfive.repository.character.BufferSchemeRepository;
 import app.l2nx.highfive.repository.character.model.BufferScheme;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -43,10 +47,11 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.UUID;
 import javax.xml.parsers.DocumentBuilderFactory;
+import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -64,8 +69,10 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 @SingleWriter
-public class SchemeBufferTable {
+public class SchemeBufferTable implements CharacterRowHolder {
     private static SchemeBufferTable instance;
+
+    private static final UUID AGGREGATE_ID = AggregateIds.named(BufferSchemesAggregate.TYPE);
 
     // Constants.
     private static final String SKILLS_XML_PATH = "./data/SchemeBufferSkills.xml";
@@ -84,44 +91,85 @@ public class SchemeBufferTable {
 
     private final BufferSchemeRepository bufferSchemeRepository;
 
+    private AggregatePart<SchemeKey, BufferScheme> schemePart;
+
     public SchemeBufferTable(BufferSchemeRepository bufferSchemeRepository) {
         this.bufferSchemeRepository = bufferSchemeRepository;
         instance = this;
     }
 
     /**
-     * Initializes skills registry and loads player schemes.
+     * Initializes skills registry and loads player schemes. The rows read are the first saved-rows of the aggregate.
      */
     public void load() {
         WorldPartition.assertOwner();
         loadAvailableBuffs();
-        loadPlayerSchemes();
+        final List<BufferScheme> stored = loadPlayerSchemes();
+        schemePart = AggregatePart.keyed(
+                "buffer_schemes",
+                stored,
+                this::schemeRows,
+                SchemeBufferTable::key,
+                UpsertPartWriter.<BufferScheme>builder()
+                        .upsert(bufferSchemeRepository::save)
+                        .delete(bufferSchemeRepository::delete)
+                        .build(),
+                bufferSchemeRepository::findAll);
+        WorldPartition.writeBehind().register(new BufferSchemesAggregate(AGGREGATE_ID, List.of(schemePart)));
         log.info("Loaded {} players and {} available skills.", schemesTable.size(), availableBuffs.size());
     }
 
-    /**
-     * Saves all loaded schemes to database, replacing the stored ones.
-     */
-    public void saveSchemes() {
+    public List<BufferScheme> schemeRows() {
         WorldPartition.assertOwner();
-        final List<BufferScheme> schemes = new ArrayList<>();
-        for (Int2ObjectMap.Entry<SortedMap<String, List<Integer>>> playerEntry : schemesTable.int2ObjectEntrySet()) {
-            for (Entry<String, List<Integer>> schemeEntry :
-                    playerEntry.getValue().entrySet()) {
-                schemes.add(BufferScheme.builder()
-                        .characterId(playerEntry.getIntKey())
-                        .name(schemeEntry.getKey())
-                        .skillIds(schemeEntry.getValue())
+        final List<BufferScheme> rows = new ArrayList<>();
+        for (Int2ObjectMap.Entry<SortedMap<String, List<Integer>>> player : schemesTable.int2ObjectEntrySet()) {
+            for (Entry<String, List<Integer>> scheme : player.getValue().entrySet()) {
+                rows.add(BufferScheme.builder()
+                        .characterId(player.getIntKey())
+                        .name(scheme.getKey())
+                        .skillIds(scheme.getValue())
                         .build());
             }
         }
+        return rows;
+    }
 
-        try {
-            bufferSchemeRepository.replaceAll(schemes);
-        } catch (DataAccessException e) {
-            log.warn("Error while saving schemes. Players: {}.", schemesTable.size(), e);
+    /** The deletion cascaded to the character's schemes: memory drops them and the aggregate takes them as deleted. */
+    @Override
+    public void forgetCharacter(int handle, UUID characterId) {
+        WorldPartition.assertOwner();
+        final SortedMap<String, List<Integer>> schemes = schemesTable.remove(handle);
+        if (schemes != null) {
+            schemePart.committedElsewhere(
+                    Map.of(),
+                    schemes.keySet().stream()
+                            .map(name -> SchemeKey.builder()
+                                    .characterId(handle)
+                                    .name(folded(name))
+                                    .build())
+                            .toList());
         }
     }
+
+    private static SchemeKey key(BufferScheme scheme) {
+        return SchemeKey.builder()
+                .characterId(scheme.characterId())
+                .name(folded(scheme.name()))
+                .build();
+    }
+
+    // The equality String.CASE_INSENSITIVE_ORDER keys the schemes by: a scheme deleted and created again under another
+    // case is one row whose name changed.
+    private static String folded(String name) {
+        final StringBuilder folded = new StringBuilder(name.length());
+        for (int i = 0; i < name.length(); i++) {
+            folded.append(Character.toLowerCase(Character.toUpperCase(name.charAt(i))));
+        }
+        return folded.toString();
+    }
+
+    @Builder(toBuilder = true)
+    private record SchemeKey(int characterId, String name) {}
 
     /**
      * Registers or replaces a scheme for the given player.
@@ -404,24 +452,21 @@ public class SchemeBufferTable {
         }
     }
 
-    private void loadPlayerSchemes() {
-        try {
-            final List<BufferScheme> schemes = bufferSchemeRepository.findAll();
-            for (BufferScheme scheme : schemes) {
-                final List<Integer> schemeSkillIds =
-                        new ArrayList<>(scheme.skillIds().size());
-                for (int skillId : scheme.skillIds()) {
-                    if (availableBuffs.containsKey(skillId)) {
-                        schemeSkillIds.add(skillId);
-                    }
+    private List<BufferScheme> loadPlayerSchemes() {
+        final List<BufferScheme> schemes = bufferSchemeRepository.findAll();
+        for (BufferScheme scheme : schemes) {
+            final List<Integer> schemeSkillIds =
+                    new ArrayList<>(scheme.skillIds().size());
+            for (int skillId : scheme.skillIds()) {
+                if (availableBuffs.containsKey(skillId)) {
+                    schemeSkillIds.add(skillId);
                 }
-
-                setScheme(scheme.characterId(), scheme.name(), schemeSkillIds);
             }
 
-            log.info("Loaded {} scheme entries from database.", schemes.size());
-        } catch (DataAccessException e) {
-            log.warn("Failed to load buff schemes from database.", e);
+            setScheme(scheme.characterId(), scheme.name(), schemeSkillIds);
         }
+
+        log.info("Loaded {} scheme entries from database.", schemes.size());
+        return schemes;
     }
 }

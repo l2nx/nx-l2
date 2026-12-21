@@ -32,8 +32,6 @@ import app.l2nx.engine.core.loop.timer.TimerHandler;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
-import app.l2nx.highfive.data.BotReportTable;
-import app.l2nx.highfive.data.SchemeBufferTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.login.ListingStatus;
@@ -272,14 +270,6 @@ public class Shutdown {
 
         ScriptManager.getInstance().save();
         log.info("Script Manager: Data saved.");
-
-        SchemeBufferTable.getInstance().saveSchemes();
-        log.info("SchemeBufferTable: Data saved.");
-
-        if (GeneralConfig.BOTREPORT_ENABLE) {
-            BotReportTable.getInstance().saveReportedCharData();
-            log.info("Bot Report Table: Successfully saved reports to database!");
-        }
     }
 
     // The world lifecycle saves every aggregate before this runs, so nobody is saved again on the way out.

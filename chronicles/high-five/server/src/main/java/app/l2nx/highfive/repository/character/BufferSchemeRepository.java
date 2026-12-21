@@ -5,28 +5,30 @@
 package app.l2nx.highfive.repository.character;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.character.model.BufferScheme;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @RequiredArgsConstructor
 public class BufferSchemeRepository {
     private static final String SELECT_ALL = "SELECT character_id, name, skill_ids FROM buffer_schemes";
-    private static final String DELETE_ALL = "DELETE FROM buffer_schemes";
-    private static final String INSERT = "INSERT INTO buffer_schemes (character_id, name, skill_ids) VALUES (?, ?, ?)";
+    // The name compares case-insensitively: a scheme saved under another case replaces the stored one and its name.
+    private static final String UPSERT = """
+        INSERT INTO buffer_schemes (character_id, name, skill_ids)
+        VALUES (?, ?, ?)
+        ON CONFLICT (character_id, name) DO UPDATE SET name = EXCLUDED.name, skill_ids = EXCLUDED.skill_ids\
+        """;
+    private static final String DELETE = "DELETE FROM buffer_schemes WHERE character_id = ? AND name = ?";
 
     private final JdbcClient jdbcClient;
-    private final JdbcTemplate jdbcTemplate;
     private final IdentityRegistry registry;
 
     public List<BufferScheme> findAll() {
@@ -40,21 +42,20 @@ public class BufferSchemeRepository {
                 .list();
     }
 
-    @Transactional
-    public void replaceAll(Collection<BufferScheme> schemes) {
-        jdbcClient.sql(DELETE_ALL).update();
-        if (schemes.isEmpty()) {
-            return;
-        }
-        jdbcTemplate.batchUpdate(
-                INSERT,
-                schemes.stream()
-                        // A character deleted since it saved the scheme has no row to reference.
-                        .flatMap(scheme -> registry.findId(scheme.characterId()).stream()
-                                .map(id -> new Object[] {
-                                    id, scheme.name(), scheme.skillIds().toArray(Integer[]::new)
-                                }))
-                        .toList());
+    public void save(BufferScheme scheme) {
+        jdbcClient
+                .sql(UPSERT)
+                .params(
+                        References.required(registry, scheme.characterId()),
+                        scheme.name(),
+                        scheme.skillIds().toArray(Integer[]::new))
+                .update();
+    }
+
+    public void delete(BufferScheme scheme) {
+        registry.findId(scheme.characterId())
+                .ifPresent(
+                        id -> jdbcClient.sql(DELETE).params(id, scheme.name()).update());
     }
 
     private static List<Integer> skillIds(ResultSet rs) throws SQLException {

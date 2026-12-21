@@ -27,6 +27,9 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -39,6 +42,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.UpsertPartWriter;
 import app.l2nx.highfive.repository.social.BotReportRepository;
 import app.l2nx.highfive.repository.social.model.BotReport;
 import java.io.File;
@@ -49,13 +53,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.xml.sax.Attributes;
 import org.xml.sax.helpers.DefaultHandler;
@@ -66,8 +71,10 @@ import org.xml.sax.helpers.DefaultHandler;
 @Slf4j
 @Component
 @SingleWriter
-public class BotReportTable {
+public class BotReportTable implements CharacterRowHolder {
     private static BotReportTable instance;
+
+    private static final UUID AGGREGATE_ID = AggregateIds.named(BotReportsAggregate.TYPE);
 
     public static final int ATTACK_ACTION_BLOCK_ID = -1;
     public static final int TRADE_ACTION_BLOCK_ID = -2;
@@ -81,6 +88,8 @@ public class BotReportTable {
     private Map<Integer, PunishHolder> punishments;
 
     private final BotReportRepository botReportRepository;
+
+    private AggregatePart<ReportKey, BotReport> reportPart;
 
     public BotReportTable(BotReportRepository botReportRepository) {
         this.botReportRepository = botReportRepository;
@@ -107,7 +116,18 @@ public class BotReportTable {
                 log.warn("Could not load punishments from /config/BotReportPunishments.xml", e);
             }
 
-            loadReportedCharData();
+            final List<BotReport> stored = loadReportedCharData();
+            reportPart = AggregatePart.keyed(
+                    "bot_reports",
+                    stored,
+                    this::reportRows,
+                    BotReportTable::key,
+                    UpsertPartWriter.<BotReport>builder()
+                            .upsert(botReportRepository::save)
+                            .delete(botReportRepository::delete)
+                            .build(),
+                    botReportRepository::findAll);
+            WorldPartition.writeBehind().register(new BotReportsAggregate(AGGREGATE_ID, List.of(reportPart)));
             scheduleResetPointTask();
         }
     }
@@ -115,80 +135,106 @@ public class BotReportTable {
     /**
      * Loads all reports of each reported bot into this cache class.<br>
      * Warning: Heavy method, used only on server start up
+     *
+     * @return the rows read
      */
-    private void loadReportedCharData() {
+    private List<BotReport> loadReportedCharData() {
+        long lastResetTime = 0;
         try {
-            long lastResetTime = 0;
-            try {
-                final int hour = Integer.parseInt(GeneralConfig.BOTREPORT_RESETPOINT_HOUR[0]);
-                final int minute = Integer.parseInt(GeneralConfig.BOTREPORT_RESETPOINT_HOUR[1]);
-                final long currentTime = ClockBridge.wallMillis();
-                final Calendar calendar = ClockBridge.calendar();
-                calendar.set(Calendar.HOUR_OF_DAY, hour);
-                calendar.set(Calendar.MINUTE, minute);
-                if (currentTime < calendar.getTimeInMillis()) {
-                    calendar.set(Calendar.DAY_OF_YEAR, calendar.get(Calendar.DAY_OF_YEAR) - 1);
-                }
-
-                lastResetTime = calendar.getTimeInMillis();
-            } catch (Exception e) {
-                // Ignore.
+            final int hour = Integer.parseInt(GeneralConfig.BOTREPORT_RESETPOINT_HOUR[0]);
+            final int minute = Integer.parseInt(GeneralConfig.BOTREPORT_RESETPOINT_HOUR[1]);
+            final long currentTime = ClockBridge.wallMillis();
+            final Calendar calendar = ClockBridge.calendar();
+            calendar.set(Calendar.HOUR_OF_DAY, hour);
+            calendar.set(Calendar.MINUTE, minute);
+            if (currentTime < calendar.getTimeInMillis()) {
+                calendar.set(Calendar.DAY_OF_YEAR, calendar.get(Calendar.DAY_OF_YEAR) - 1);
             }
 
-            for (BotReport report : botReportRepository.findAll()) {
-                final int botId = report.botId();
-                final int reporter = report.reporterId();
-                final long date = epochMillisOrZero(report.reportedAt());
-                final ReportedCharData existing = reports.get(botId);
-                if (existing != null) {
-                    existing.addReporter(reporter, date);
-                } else {
-                    final ReportedCharData rcd = new ReportedCharData();
-                    rcd.addReporter(reporter, date);
-                    reports.put(botId, rcd);
-                }
-
-                if (date > lastResetTime) {
-                    ReporterCharData rcd = charRegistry.get(reporter);
-                    if (rcd != null) {
-                        rcd.setPoints(rcd.getPointsLeft() - 1);
-                    } else {
-                        rcd = new ReporterCharData();
-                        rcd.setPoints(6);
-                        charRegistry.put(reporter, rcd);
-                    }
-                }
-            }
-
-            log.info("Loaded {} bot reports", reports.size());
-        } catch (DataAccessException e) {
-            log.warn("Could not load reported char data!", e);
+            lastResetTime = calendar.getTimeInMillis();
+        } catch (Exception e) {
+            // Ignore.
         }
+
+        final List<BotReport> stored = botReportRepository.findAll();
+        for (BotReport report : stored) {
+            final int botId = report.botId();
+            final int reporter = report.reporterId();
+            final long date = epochMillisOrZero(report.reportedAt());
+            final ReportedCharData existing = reports.get(botId);
+            if (existing != null) {
+                existing.addReporter(reporter, date);
+            } else {
+                final ReportedCharData rcd = new ReportedCharData(true);
+                rcd.addReporter(reporter, date);
+                reports.put(botId, rcd);
+            }
+
+            if (date > lastResetTime) {
+                ReporterCharData rcd = charRegistry.get(reporter);
+                if (rcd != null) {
+                    rcd.setPoints(rcd.getPointsLeft() - 1);
+                } else {
+                    rcd = new ReporterCharData();
+                    rcd.setPoints(6);
+                    charRegistry.put(reporter, rcd);
+                }
+            }
+        }
+
+        log.info("Loaded {} bot reports", reports.size());
+        return stored;
     }
 
-    /**
-     * Save all reports for each reported bot down to database.<br>
-     * Warning: Heavy method, used only at server shutdown
-     */
-    public void saveReportedCharData() {
+    public List<BotReport> reportRows() {
         WorldPartition.assertOwner();
         final List<BotReport> rows = new ArrayList<>();
-        for (Entry<Integer, ReportedCharData> entrySet : reports.entrySet()) {
-            for (Entry<Integer, Long> reporter : entrySet.getValue().reporters.entrySet()) {
+        for (Entry<Integer, ReportedCharData> bot : reports.entrySet()) {
+            if (!bot.getValue().stored) {
+                continue;
+            }
+            for (Entry<Integer, Long> reporter : bot.getValue().reporters.entrySet()) {
                 rows.add(BotReport.builder()
-                        .botId(entrySet.getKey())
+                        .botId(bot.getKey())
                         .reporterId(reporter.getKey())
                         .reportedAt(instantOrNull(reporter.getValue()))
                         .build());
             }
         }
-
-        try {
-            botReportRepository.replaceAll(rows);
-        } catch (DataAccessException e) {
-            log.error("Could not update reported char data in database!", e);
-        }
+        return rows;
     }
+
+    /** The deletion cascaded to the reports on and by the character: memory drops them and the aggregate too. */
+    @Override
+    public void forgetCharacter(int handle, UUID characterId) {
+        WorldPartition.assertOwner();
+        if (reports == null) {
+            return;
+        }
+        final List<ReportKey> removed = new ArrayList<>();
+        final ReportedCharData asBot = reports.remove(handle);
+        if (asBot != null) {
+            asBot.reporters.keySet().forEach(reporter -> removed.add(key(handle, reporter)));
+        }
+        for (Entry<Integer, ReportedCharData> bot : reports.entrySet()) {
+            if (bot.getValue().reporters.remove(handle) != null) {
+                removed.add(key(bot.getKey(), handle));
+            }
+        }
+        charRegistry.remove(handle);
+        reportPart.committedElsewhere(Map.of(), removed);
+    }
+
+    private static ReportKey key(BotReport report) {
+        return key(report.botId(), report.reporterId());
+    }
+
+    private static ReportKey key(int botId, int reporterId) {
+        return ReportKey.builder().botId(botId).reporterId(reporterId).build();
+    }
+
+    @Builder(toBuilder = true)
+    private record ReportKey(int botId, int reporterId) {}
 
     /**
      * Attempts to perform a bot report. R/W to ip and char id registry is synchronized. Triggers bot punish management
@@ -289,7 +335,7 @@ public class BotReportTable {
 
         final long curTime = ClockBridge.wallMillis();
         if (rcd == null) {
-            rcd = new ReportedCharData();
+            rcd = new ReportedCharData(bot.isPlayer());
             reports.put(bot.getObjectId(), rcd);
         }
 
@@ -471,8 +517,12 @@ public class BotReportTable {
     private class ReportedCharData {
         Map<Integer, Long> reporters;
 
-        ReportedCharData() {
+        // A fake player is no character: its reports live in memory only.
+        final boolean stored;
+
+        ReportedCharData(boolean stored) {
             reporters = new HashMap<>();
+            this.stored = stored;
         }
 
         int getReportCount() {

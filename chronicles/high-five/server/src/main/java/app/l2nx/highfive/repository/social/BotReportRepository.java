@@ -6,27 +6,29 @@ package app.l2nx.highfive.repository.social;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.social.model.BotReport;
-import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @RequiredArgsConstructor
 public class BotReportRepository {
     private static final String SELECT_ALL =
             "SELECT bot_character_id, reporter_character_id, reported_at FROM bot_reports";
-    private static final String DELETE_ALL = "DELETE FROM bot_reports";
-    private static final String INSERT =
-            "INSERT INTO bot_reports (bot_character_id, reporter_character_id, reported_at) VALUES (?, ?, ?)";
+    private static final String UPSERT = """
+        INSERT INTO bot_reports (bot_character_id, reporter_character_id, reported_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT (bot_character_id, reporter_character_id) DO UPDATE SET reported_at = EXCLUDED.reported_at\
+        """;
+    private static final String DELETE =
+            "DELETE FROM bot_reports WHERE bot_character_id = ? AND reporter_character_id = ?";
 
     private final JdbcClient jdbcClient;
-    private final JdbcTemplate jdbcTemplate;
     private final IdentityRegistry registry;
 
     public List<BotReport> findAll() {
@@ -40,22 +42,22 @@ public class BotReportRepository {
                 .list();
     }
 
-    /**
-     * Replaces the stored reports; a report whose bot or reporter was deleted since is dropped.
-     */
-    @Transactional
-    public void replaceAll(Collection<BotReport> reports) {
-        jdbcClient.sql(DELETE_ALL).update();
-        if (reports.isEmpty()) {
-            return;
+    public void save(BotReport report) {
+        jdbcClient
+                .sql(UPSERT)
+                .params(
+                        References.required(registry, report.botId()),
+                        References.required(registry, report.reporterId()),
+                        JdbcTimes.utc(report.reportedAt()))
+                .update();
+    }
+
+    // A released handle names a deleted character, whose reports went with it.
+    public void delete(BotReport report) {
+        final Optional<UUID> bot = registry.findId(report.botId());
+        final Optional<UUID> reporter = registry.findId(report.reporterId());
+        if (bot.isPresent() && reporter.isPresent()) {
+            jdbcClient.sql(DELETE).params(bot.get(), reporter.get()).update();
         }
-        jdbcTemplate.batchUpdate(
-                INSERT,
-                reports.stream()
-                        .flatMap(report -> registry.findId(report.botId()).stream()
-                                .flatMap(botId -> registry.findId(report.reporterId()).stream()
-                                        .map(reporterId ->
-                                                new Object[] {botId, reporterId, JdbcTimes.utc(report.reportedAt())})))
-                        .toList());
     }
 }

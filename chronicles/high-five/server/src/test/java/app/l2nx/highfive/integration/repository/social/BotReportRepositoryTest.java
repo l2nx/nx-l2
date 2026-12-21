@@ -18,10 +18,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
-// The repository reads and rewrites the whole table, so its tests must not interleave.
+// The repository reads the whole table, so its tests must not interleave.
 @ResourceLock("bot_reports")
 class BotReportRepositoryTest extends RepositoryTest {
-    private final BotReportRepository repository = new BotReportRepository(JDBC, JDBC_TEMPLATE, registry);
+    private final BotReportRepository repository = new BotReportRepository(JDBC, registry);
 
     @Nested
     class FindAll {
@@ -39,43 +39,33 @@ class BotReportRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class ReplaceAll {
+    class Save {
         @Test
-        void replaceAll_shouldReplaceEveryStoredReport() {
-            insertReport(insertCharacter(), insertCharacter());
+        void save_shouldStoreTheReport() {
             final UUID bot = insertCharacter();
             final UUID reporter = insertCharacter();
-            final List<BotReport> reports =
-                    List.of(new BotReport(registry.handleOf(bot), registry.handleOf(reporter), NOW));
 
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(reports));
+            repository.save(new BotReport(registry.handleOf(bot), registry.handleOf(reporter), NOW));
 
-            assertThat(reports()).containsExactly(tuple(bot, reporter, NOW));
+            assertThat(reports()).contains(tuple(bot, reporter, NOW));
         }
+    }
 
+    @Nested
+    class Delete {
         @Test
-        void replaceAll_shouldDropReport_whenCharacterWasDeleted() {
+        void delete_shouldRemoveOnlyTheReport() {
             final UUID bot = insertCharacter();
             final UUID reporter = insertCharacter();
-            final int deleted = registry.handleOf(insertCharacter());
-            registry.release(deleted);
-            final List<BotReport> reports = List.of(
-                    new BotReport(registry.handleOf(bot), registry.handleOf(reporter), NOW),
-                    new BotReport(deleted, registry.handleOf(reporter), NOW));
+            final UUID other = insertCharacter();
+            insertReport(bot, reporter);
+            insertReport(bot, other);
 
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(reports));
+            repository.delete(new BotReport(registry.handleOf(bot), registry.handleOf(reporter), NOW));
 
-            assertThat(reports()).containsExactly(tuple(bot, reporter, NOW));
-            assertThat(registry.findId(deleted)).isEmpty();
-        }
-
-        @Test
-        void replaceAll_shouldClearTable_whenNoReports() {
-            insertReport(insertCharacter(), insertCharacter());
-
-            repository.replaceAll(List.of());
-
-            assertThat(reports()).isEmpty();
+            assertThat(reports())
+                    .filteredOn(row -> bot.equals(row.toList().getFirst()))
+                    .containsExactly(tuple(bot, other, NOW));
         }
     }
 

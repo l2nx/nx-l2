@@ -17,10 +17,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
-// The repository reads and rewrites the whole table, so its tests must not interleave.
+// The repository reads the whole table, so its tests must not interleave.
 @ResourceLock("buffer_schemes")
 class BufferSchemeRepositoryTest extends RepositoryTest {
-    private final BufferSchemeRepository repository = new BufferSchemeRepository(JDBC, JDBC_TEMPLATE, registry);
+    private final BufferSchemeRepository repository = new BufferSchemeRepository(JDBC, registry);
 
     @Nested
     class FindAll {
@@ -42,30 +42,35 @@ class BufferSchemeRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class ReplaceAll {
+    class Save {
         @Test
-        void replaceAll_shouldReplaceEveryStoredScheme() {
-            insertScheme(insertCharacter(), "old", "{1}");
+        void save_shouldInsertThenReplaceTheScheme_whenTheNameDiffersOnlyInCase() {
             final UUID character = insertCharacter();
             final int handle = registry.handleOf(character);
-            final List<BufferScheme> schemes = List.of(
-                    new BufferScheme(handle, "Fighter", List.of(1068, 1040)),
-                    new BufferScheme(handle, "empty", List.of()));
+            repository.save(new BufferScheme(handle, "Fighter", List.of(1068, 1040)));
 
-            TRANSACTIONS.executeWithoutResult(status -> repository.replaceAll(schemes));
+            repository.save(new BufferScheme(handle, "FIGHTER", List.of()));
 
             assertThat(schemes())
-                    .containsExactlyInAnyOrder(
-                            tuple(character, "Fighter", "{1068,1040}"), tuple(character, "empty", "{}"));
+                    .filteredOn(row -> character.equals(row.toList().getFirst()))
+                    .containsExactly(tuple(character, "FIGHTER", "{}"));
         }
+    }
 
+    @Nested
+    class Delete {
         @Test
-        void replaceAll_shouldClearTable_whenNoSchemes() {
-            insertScheme(insertCharacter(), "old", "{1}");
+        void delete_shouldRemoveOnlyTheScheme() {
+            final UUID character = insertCharacter();
+            final int handle = registry.handleOf(character);
+            insertScheme(character, "Mage", "{1204}");
+            insertScheme(character, "Fighter", "{1068}");
 
-            repository.replaceAll(List.of());
+            repository.delete(new BufferScheme(handle, "mage", List.of()));
 
-            assertThat(schemes()).isEmpty();
+            assertThat(schemes())
+                    .filteredOn(row -> character.equals(row.toList().getFirst()))
+                    .containsExactly(tuple(character, "Fighter", "{1068}"));
         }
     }
 
