@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
+import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.util.DocumentItem;
 import java.io.File;
 import java.util.ArrayList;
@@ -109,6 +110,16 @@ public class ItemData {
             } else {
                 loadingWeapons.put(item.getId(), (Weapon) item);
             }
+        }
+
+        final List<Integer> luresWithoutMultiplier = loadingEtcItems.values().stream()
+                .filter(item -> (item.getItemType() == EtcItemType.LURE) && (item.getGutsCheckMultiplier() <= 0))
+                .map(EtcItem::getId)
+                .sorted()
+                .toList();
+        if (!luresWithoutMultiplier.isEmpty()) {
+            throw new IllegalStateException(
+                    "Lures without a positive guts_check_multiplier: " + luresWithoutMultiplier);
         }
 
         // Log the highest item ID and create a fast lookup array based on this value.

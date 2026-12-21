@@ -338,11 +338,7 @@ public class UseItem extends ClientPacket {
         } else {
             final Weapon weaponItem = player.getActiveWeaponItem();
             if (((weaponItem != null) && (weaponItem.getItemType() == WeaponType.FISHINGROD))
-                    && (((itemId >= 6519) && (itemId <= 6527))
-                            || ((itemId >= 7610) && (itemId <= 7613))
-                            || ((itemId >= 7807) && (itemId <= 7809))
-                            || ((itemId >= 8484) && (itemId <= 8486))
-                            || ((itemId >= 8505) && (itemId <= 8513)))) {
+                    && (item.getItemType() == EtcItemType.LURE)) {
                 player.getInventory().setPaperdollItem(Inventory.PAPERDOLL_LHAND, item);
                 player.broadcastUserInfo();
 

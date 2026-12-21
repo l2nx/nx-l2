@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
@@ -37,6 +38,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.lang.reflect.Field;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -44,6 +46,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -56,6 +61,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 // A real Player needs the static data and the database; a mock running the real methods has its constructor and field
@@ -500,6 +506,38 @@ class PlayerTest {
         }
     }
 
+    @Nested
+    @ExtendWith(ClockBridgeExtension.class)
+    @ResourceLock(ClockBridgeExtension.LOCK)
+    class StartLookingForFishTask {
+        private static final int GUTS_CHECK_TIME = 5;
+
+        @ParameterizedTest(name = "multiplier {0}")
+        @CsvSource({"133, 665", "100, 500", "66, 330"})
+        void startLookingForFishTask_shouldCheckForABiteEveryGutsCheckPeriodOfTheLure(int multiplier, long expected) {
+            final Fish fish = mock(Fish.class);
+            when(fish.getGutsCheckTime()).thenReturn(GUTS_CHECK_TIME);
+            when(fish.getFishGrade()).thenReturn(1);
+            when(fish.getFishGroup()).thenReturn(1);
+            when(fish.getStartCombatTime()).thenReturn(60);
+            install("fish", fish);
+            final EtcItem template = mock(EtcItem.class);
+            when(template.getGutsCheckMultiplier()).thenReturn(multiplier);
+            final Item lure = mock(Item.class);
+            when(lure.getEtcItem()).thenReturn(template);
+            when(lure.getTemplate()).thenReturn(template);
+            install("lure", lure);
+
+            WorldLoopExtension.runInPass(player::startLookingForFishTask);
+            // The first check runs after 10 s; from then on the delay to the next one is the period.
+            WorldLoopExtension.passAfter(Duration.ofSeconds(10));
+
+            final ScheduledFuture<?> task = read("taskForFish");
+            assertThat((Future<?>) task).as("bite-check task").isNotNull();
+            assertThat(task.getDelay(TimeUnit.MILLISECONDS)).isEqualTo(expected);
+        }
+    }
+
     private static final class RecordingShotHandler implements IItemHandler {
         private final List<Item> used = new ArrayList<>();
 
@@ -515,6 +553,17 @@ class PlayerTest {
             final Field field = Player.class.getDeclaredField(name);
             field.setAccessible(true);
             field.set(player, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T read(String name) {
+        try {
+            final Field field = Player.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return (T) field.get(player);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

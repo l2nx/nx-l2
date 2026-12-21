@@ -13,8 +13,11 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
@@ -40,6 +43,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -47,6 +51,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @ResourceLock(WorldLoopExtension.LOCK)
 class UseItemTest {
     private static final int POTION_ID = 20_000_052;
+    private static final int LURE_ID = 20_000_077;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -105,6 +110,40 @@ class UseItemTest {
             });
 
             assertThat(handler.used).isEqualTo(pending ? List.of() : List.of(stack[0]));
+        }
+    }
+
+    @Nested
+    class PutLureOnHook {
+        @ParameterizedTest(name = "{0} with {1}: {2}")
+        @CsvSource({"LURE, FISHINGROD, true", "LURE, BOW, false", "LURE, , false", "ARROW, FISHINGROD, false"})
+        void use_shouldPutOnlyALureInTheLeftHand_andOnlyWithAFishingRod(
+                String type, WeaponType weaponType, boolean expected) {
+            if (weaponType != null) {
+                final Weapon weapon = mock(Weapon.class);
+                when(weapon.getItemType()).thenReturn(weaponType);
+                when(player.getActiveWeaponItem()).thenReturn(weapon);
+            }
+            final EtcItem template = new EtcItem(new StatSet(Map.of(
+                    "item_id",
+                    LURE_ID,
+                    "name",
+                    "Lure",
+                    "etcitem_type",
+                    type,
+                    "bodypart",
+                    "lhand",
+                    "is_stackable",
+                    true)));
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final Item item = new Item(registry.allocateTransient(), template);
+                inventory.addItem(ItemProcessType.NONE, item, null, null);
+                use(item);
+                return inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND) == item;
+            });
+
+            assertThat(actual).isEqualTo(expected);
         }
     }
 

@@ -63,7 +63,6 @@ lists what is open.
 - [#72](https://github.com/l2nx/nx-l2/issues/72) Castle siege as a load scenario
 - [#73](https://github.com/l2nx/nx-l2/issues/73) E10: move send-time side effects of legacy server packets into slice handlers
 - [#76](https://github.com/l2nx/nx-l2/issues/76) Server list shows no character count for the account
-- [#77](https://github.com/l2nx/nx-l2/issues/77) Fishing with 17 lures has no guts-check period
 - [#78](https://github.com/l2nx/nx-l2/issues/78) SystemMessage writes the declared parameter count even when it skips a null parameter
 - [#82](https://github.com/l2nx/nx-l2/issues/82) Aborting an alt-mode craft during its final delay still finishes it
 - [#84](https://github.com/l2nx/nx-l2/issues/84) Game server loses its login registration (hexid.txt) on every installDist
@@ -144,3 +143,6 @@ lists what is open.
 - [#273](https://github.com/l2nx/nx-l2/issues/273) Admin command rights default a missing description to an empty string
 - [#274](https://github.com/l2nx/nx-l2/issues/274) Gracia seed stop keeps the deleted npcs in the seed registry
 - [#276](https://github.com/l2nx/nx-l2/issues/276) Partner request timeout clears a newer request
+- [#303](https://github.com/l2nx/nx-l2/issues/303) Hot Springs Lure never catches the Hot Springs fish
+- [#304](https://github.com/l2nx/nx-l2/issues/304) Lures 8496–8504 catch the default fish group and are not night lures
+- [#305](https://github.com/l2nx/nx-l2/issues/305) Event bait and Special Bait catch ordinary fish instead of raising the treasure chest chance

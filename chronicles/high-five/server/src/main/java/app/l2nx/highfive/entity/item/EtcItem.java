@@ -56,6 +56,13 @@ public class EtcItem extends ItemTemplate {
     private boolean blessed;
 
     /**
+     * Milliseconds between bite checks per unit of the fish's guts check time, by lure grade: 133 low, 100 normal, 66
+     * high. Zero for an item that is no lure; the item load refuses a lure without it.
+     */
+    @Getter
+    private int gutsCheckMultiplier;
+
+    /**
      * Constructor for EtcItem.
      * @param set StatSet designating the set of couples (key,value) for description of the Etc
      */
@@ -89,6 +96,8 @@ public class EtcItem extends ItemTemplate {
         }
 
         handlerName = set.getString("handler", null); // ! null !
+
+        gutsCheckMultiplier = set.getInt("guts_check_multiplier", 0);
 
         extractableCountMin = set.getInt("extractableCountMin", 0);
         extractableCountMax = set.getInt("extractableCountMax", 0);

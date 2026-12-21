@@ -10529,44 +10529,9 @@ public class Player extends Playable {
     public void startLookingForFishTask() {
         WorldPartition.assertOwner();
         if (!isDead() && (taskForFish == null)) {
-            int checkDelay = 0;
-            boolean isNoob = false;
-            boolean isUpperGrade = false;
-            if (lure != null) {
-                final int lureid = lure.getId();
-                isNoob = fish.getFishGrade() == 0;
-                isUpperGrade = fish.getFishGrade() == 2;
-                if ((lureid == 6519)
-                        || (lureid == 6522)
-                        || (lureid == 6525)
-                        || (lureid == 8505)
-                        || (lureid == 8508)
-                        || (lureid == 8511)) {
-                    checkDelay = fish.getGutsCheckTime() * 133;
-                } else if ((lureid == 6520)
-                        || (lureid == 6523)
-                        || (lureid == 6526)
-                        || ((lureid >= 8505) && (lureid <= 8513))
-                        || ((lureid >= 7610) && (lureid <= 7613))
-                        || ((lureid >= 7807) && (lureid <= 7809))
-                        || ((lureid >= 8484) && (lureid <= 8486))) {
-                    checkDelay = fish.getGutsCheckTime() * 100;
-                } else if ((lureid == 6521)
-                        || (lureid == 6524)
-                        || (lureid == 6527)
-                        || (lureid == 8507)
-                        || (lureid == 8510)
-                        || (lureid == 8513)) {
-                    checkDelay = fish.getGutsCheckTime() * 66;
-                }
-            }
-
-            // TODO: lures outside the lists above have no guts-check period (#77); fishing ends instead of hanging.
-            if (checkDelay <= 0) {
-                endFishing(false);
-                return;
-            }
-
+            final int checkDelay = fish.getGutsCheckTime() * lure.getEtcItem().getGutsCheckMultiplier();
+            final boolean isNoob = fish.getFishGrade() == 0;
+            final boolean isUpperGrade = fish.getFishGrade() == 2;
             taskForFish = WorldPartition.loop()
                     .scheduleAtFixedRate(
                             new LookingForFishTask(
