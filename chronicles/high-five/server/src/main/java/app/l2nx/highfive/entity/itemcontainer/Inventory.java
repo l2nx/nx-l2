@@ -337,7 +337,6 @@ public abstract class Inventory extends ItemContainer {
 
                     itemSkill = skillInfo.getSkill();
                     if (itemSkill != null) {
-                        itemSkill.setReferenceItemId(item.getId());
                         player.addSkill(itemSkill, false);
                         if (itemSkill.isActive()) {
                             if (!player.hasSkillReuse(itemSkill.getReuseHashCode())) {

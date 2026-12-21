@@ -44,7 +44,6 @@ import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FenceData;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
@@ -77,7 +76,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ItemSkillType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -1892,20 +1890,9 @@ public abstract class Creature extends WorldObject {
                 return;
             }
 
-            if ((skill.getReferenceItemId() > 0)
-                    && (ItemData.getInstance()
-                                    .getTemplate(skill.getReferenceItemId())
-                                    .getBodyPart()
-                            == BodyPart.DECO)) {
-                final Item talisman = getInventory().getPaperdollItemByItemId(skill.getReferenceItemId());
-                if (talisman != null) {
-                    if (talisman.getMana() < talisman.useSkillDisTime()) {
-                        abortCast();
-                        return;
-                    }
-
-                    talisman.decreaseMana(false, talisman.useSkillDisTime());
-                }
+            if (isPlayer() && !asPlayer().getInventory().spendTalisman(skill)) {
+                abortCast();
+                return;
             }
         }
 

@@ -62,7 +62,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -140,10 +139,6 @@ public class Skill {
 
     @Getter
     private final boolean recoveryHerb;
-
-    @Getter
-    @Setter
-    private int referenceItemId;
 
     // All times in milliseconds.
     @Getter

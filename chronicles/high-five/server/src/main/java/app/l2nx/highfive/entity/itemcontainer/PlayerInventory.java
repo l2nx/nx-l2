@@ -43,6 +43,8 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlaye
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemDestroy;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemDrop;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemTransfer;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.TradeItem;
 import app.l2nx.highfive.network.holders.TradeList;
@@ -813,5 +815,45 @@ public class PlayerInventory extends Inventory {
                 item.applyEnchantStats();
             }
         }
+    }
+
+    /**
+     * Spends the energy of one worn talisman that grants the skill. A permanent talisman has no energy to spend.
+     *
+     * @return {@code false} when talismans grant the skill and none of them has enough energy left
+     */
+    public boolean spendTalisman(Skill skill) {
+        WorldPartition.assertOwner();
+        boolean granted = false;
+        for (int slot = PAPERDOLL_DECO1; slot <= PAPERDOLL_DECO6; slot++) {
+            final Item talisman = getPaperdollItem(slot);
+            if ((talisman == null) || !grants(talisman, skill)) {
+                continue;
+            }
+
+            granted = true;
+            final int energy = talisman.useSkillDisTime();
+            if (!talisman.isShadowItem() || (talisman.getMana() >= energy)) {
+                talisman.decreaseMana(false, energy);
+                return true;
+            }
+        }
+
+        return !granted;
+    }
+
+    private static boolean grants(Item item, Skill skill) {
+        final SkillHolder[] skills = item.getTemplate().getSkills();
+        if (skills == null) {
+            return false;
+        }
+
+        for (SkillHolder granted : skills) {
+            if ((granted.getSkillId() == skill.getId()) && (granted.getSkillLevel() == skill.getLevel())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

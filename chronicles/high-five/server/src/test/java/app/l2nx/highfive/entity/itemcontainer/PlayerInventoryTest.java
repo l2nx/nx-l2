@@ -5,8 +5,15 @@
 package app.l2nx.highfive.entity.itemcontainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -16,12 +23,15 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -357,6 +367,87 @@ class PlayerInventoryTest {
                         .as("handle, count and the stored variables, not a read")
                         .containsExactly((long) registry.findHandle(adenaId).orElseThrow(), 1_000L, 7L);
             }
+        }
+    }
+
+    @Nested
+    class SpendTalisman {
+        private static final int ENERGY = 3;
+        private static final SkillHolder SHARED = new SkillHolder(3315, 1);
+
+        private final Skill skill = mock(Skill.class);
+
+        @BeforeEach
+        void nameTheSkill() {
+            when(skill.getId()).thenReturn(3315);
+            when(skill.getLevel()).thenReturn(1);
+        }
+
+        @Test
+        void spendTalisman_shouldSpendTheOwnTalisman_whenAnotherPlayerWearsADifferentOneWithTheSameSkill() {
+            final Item first = talisman(10);
+            final Item second = talisman(10);
+
+            WorldLoopExtension.runInPass(() -> {
+                final PlayerInventory one = wearing(first);
+                final PlayerInventory other = wearing(second);
+                one.spendTalisman(skill);
+                other.spendTalisman(skill);
+                one.spendTalisman(skill);
+            });
+
+            verify(first, times(2)).decreaseMana(false, ENERGY);
+            verify(second).decreaseMana(false, ENERGY);
+        }
+
+        @Test
+        void spendTalisman_shouldSpendTheOneWithEnergy_whenAnotherWornOneIsEmpty() {
+            final Item empty = talisman(ENERGY - 1);
+            final Item charged = talisman(ENERGY);
+
+            final boolean actual =
+                    WorldLoopExtension.callInPass(() -> wearing(empty, charged).spendTalisman(skill));
+
+            assertThat(actual).isTrue();
+            verify(empty, never()).decreaseMana(anyBoolean(), anyInt());
+            verify(charged).decreaseMana(false, ENERGY);
+        }
+
+        @Test
+        void spendTalisman_shouldRefuse_whenNoTalismanHasEnergyLeft() {
+            final boolean actual = WorldLoopExtension.callInPass(
+                    () -> wearing(talisman(ENERGY - 1)).spendTalisman(skill));
+
+            assertThat(actual).isFalse();
+        }
+
+        @Test
+        void spendTalisman_shouldAllowTheCast_whenNoTalismanGrantsTheSkill() {
+            when(skill.getId()).thenReturn(1);
+
+            final boolean actual =
+                    WorldLoopExtension.callInPass(() -> wearing(talisman(0)).spendTalisman(skill));
+
+            assertThat(actual).isTrue();
+        }
+
+        private static Item talisman(int energy) {
+            final ItemTemplate template = mock(ItemTemplate.class);
+            when(template.getSkills()).thenReturn(new SkillHolder[] {SHARED});
+            final Item talisman = mock(Item.class);
+            when(talisman.getTemplate()).thenReturn(template);
+            when(talisman.isShadowItem()).thenReturn(true);
+            when(talisman.getMana()).thenReturn(energy);
+            when(talisman.useSkillDisTime()).thenReturn(ENERGY);
+            return talisman;
+        }
+
+        private static PlayerInventory wearing(Item... talismans) {
+            final PlayerInventory inventory = spy(new PlayerInventory(mock(Player.class)));
+            for (int i = 0; i < talismans.length; i++) {
+                doReturn(talismans[i]).when(inventory).getPaperdollItem(Inventory.PAPERDOLL_DECO1 + i);
+            }
+            return inventory;
         }
     }
 
