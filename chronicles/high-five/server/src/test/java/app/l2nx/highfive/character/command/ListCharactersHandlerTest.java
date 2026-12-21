@@ -4,13 +4,13 @@
  */
 package app.l2nx.highfive.character.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.session.Session;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.session.GameContexts;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -18,17 +18,22 @@ class ListCharactersHandlerTest {
     private final CharacterService characters = mock(CharacterService.class);
     private final ListCharactersHandler handler = new ListCharactersHandler(characters);
     private final GameClient client = mock(GameClient.class);
-    private final Session session = mock(Session.class);
 
     @Nested
     class Handle {
         @Test
         void handle_shouldShowTheCharacterListThroughTheService() {
-            when(session.attachment(GameClient.class)).thenReturn(client);
-
-            handler.handle(session, new ListCharacters());
+            handler.handle(client, new ListCharacters());
 
             verify(characters).showCharacterList(client);
+        }
+    }
+
+    @Nested
+    class Context {
+        @Test
+        void context_shouldBeTheLobby_soASelectedCharacterGetsNoList() {
+            assertThat(handler.context()).isSameAs(GameContexts.LOBBY);
         }
     }
 }

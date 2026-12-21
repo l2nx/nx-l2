@@ -14,6 +14,8 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.holders.player.CursedWeapon;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -69,6 +71,8 @@ class CursedWeaponsAggregateWriteTest extends RepositoryTest {
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
     private MockedStatic<PlayerPersistenceManager> persistence;
+    private MockedStatic<SkillData> skills;
+    private MockedStatic<ItemData> items;
     private CursedWeapon zariche;
     private CursedWeapon akamanah;
     private int holder;
@@ -76,6 +80,10 @@ class CursedWeaponsAggregateWriteTest extends RepositoryTest {
     @BeforeEach
     void storeWeapons() {
         new IdManager(registry);
+        skills = mockStatic(SkillData.class);
+        skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
+        items = mockStatic(ItemData.class);
+        items.when(ItemData::getInstance).thenReturn(mock(ItemData.class));
         persistence = mockStatic(PlayerPersistenceManager.class);
         persistence.when(PlayerPersistenceManager::getInstance).thenReturn(mock(PlayerPersistenceManager.class));
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
@@ -108,6 +116,8 @@ class CursedWeaponsAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void releasePersistence() {
         persistence.close();
+        skills.close();
+        items.close();
     }
 
     private static CursedWeapon weapon(int itemId) {

@@ -6,7 +6,6 @@ package app.l2nx.highfive.network.protocol.p267.mapper.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.codec.Frames;
@@ -36,6 +35,8 @@ import app.l2nx.engine.mail.view.SentMailList;
 import app.l2nx.engine.mail.view.SentMailOpened;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -45,6 +46,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
+import app.l2nx.highfive.network.protocol.p267.mapper.MessageShownMapper;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.protocol.game.p267.serverpackets.ExChangePostState;
 import app.l2nx.protocol.game.p267.serverpackets.ExNoticePostArrived;
@@ -81,7 +83,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -135,6 +136,11 @@ class MailMappersTest {
 
     private final EmbeddedChannel channel = new EmbeddedChannel();
     private final GameClient viewer = mock(GameClient.class);
+    private final ItemData items = items();
+    private final P267Mappers mappers =
+            new P267Mappers(List.of(new ReceivedMailListMapper(), new SentMailListMapper()));
+    private final MessageShownMapper messages =
+            new MessageShownMapper(mock(NpcData.class), mock(SkillData.class), items);
 
     @BeforeEach
     void bindViewer() {
@@ -194,7 +200,7 @@ class MailMappersTest {
         void serialize_shouldWriteTheRecordThroughTheAdapterTable() {
             final ReceivedMailList event = new ReceivedMailList(List.of(SUMMARY));
 
-            assertThat(payload(P267Mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
+            assertThat(payload(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
                     .isEqualTo(GoldenBytes.written(new ExShowReceivedPostList(SERVER_TIME, List.of(MAIL))::write));
         }
     }
@@ -238,7 +244,7 @@ class MailMappersTest {
         void serialize_shouldFitAFullReceivedBoxInOneFrame_whenEverySubjectIsAtItsLimit(int size) {
             final ReceivedMailList event = new ReceivedMailList(fullBox(size));
 
-            assertThat(frameBytes(P267Mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
+            assertThat(frameBytes(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
                     .isLessThanOrEqualTo(MAX_FRAME);
         }
 
@@ -247,7 +253,7 @@ class MailMappersTest {
         void serialize_shouldFitAFullSentBoxInOneFrame_whenEverySubjectIsAtItsLimit(int size) {
             final SentMailList event = new SentMailList(fullBox(size));
 
-            assertThat(frameBytes(P267Mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
+            assertThat(frameBytes(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
                     .isLessThanOrEqualTo(MAX_FRAME);
         }
 
@@ -307,7 +313,7 @@ class MailMappersTest {
         void map_shouldKeepTheNumberTheListGave() {
             P267MailNumbers.of(viewer).show(MailBox.RECEIVED, List.of(SECOND, FIRST));
 
-            assertThat(new ReceivedMailOpenedMapper().map(new ReceivedMailOpened(VIEW), viewer))
+            assertThat(new ReceivedMailOpenedMapper(items).map(new ReceivedMailOpened(VIEW), viewer))
                     .isEqualTo(ExReplyReceivedPost.builder()
                             .mailId(2)
                             .codPending(true)
@@ -329,8 +335,8 @@ class MailMappersTest {
                     .returnable(false)
                     .build();
 
-            final ExReplyReceivedPost actual =
-                    (ExReplyReceivedPost) new ReceivedMailOpenedMapper().map(new ReceivedMailOpened(settled), viewer);
+            final ExReplyReceivedPost actual = (ExReplyReceivedPost)
+                    new ReceivedMailOpenedMapper(items).map(new ReceivedMailOpened(settled), viewer);
 
             assertThat(actual.codPending()).isFalse();
             assertThat(actual.codAdena()).isZero();
@@ -345,12 +351,10 @@ class MailMappersTest {
                     .snapshots(List.of(SNAPSHOT))
                     .build();
 
-            try (MockedStatic<ItemData> data = templates()) {
-                final ExReplyReceivedPost actual = (ExReplyReceivedPost)
-                        new ReceivedMailOpenedMapper().map(new ReceivedMailOpened(settled), viewer);
+            final ExReplyReceivedPost actual = (ExReplyReceivedPost)
+                    new ReceivedMailOpenedMapper(items).map(new ReceivedMailOpened(settled), viewer);
 
-                assertThat(actual.attachments()).containsExactly(block().build());
-            }
+            assertThat(actual.attachments()).containsExactly(block().build());
         }
     }
 
@@ -361,19 +365,17 @@ class MailMappersTest {
             final MailView sent =
                     VIEW.toBuilder().unread(true).snapshots(List.of(SNAPSHOT)).build();
 
-            try (MockedStatic<ItemData> data = templates()) {
-                assertThat(new SentMailOpenedMapper().map(new SentMailOpened(sent), viewer))
-                        .isEqualTo(ExReplySentPost.builder()
-                                .mailId(1)
-                                .codPending(true)
-                                .receiverName("Alice")
-                                .subject("Hi")
-                                .body("Text")
-                                .attachments(List.of(block().build()))
-                                .codAdena(500)
-                                .unread(true)
-                                .build());
-            }
+            assertThat(new SentMailOpenedMapper(items).map(new SentMailOpened(sent), viewer))
+                    .isEqualTo(ExReplySentPost.builder()
+                            .mailId(1)
+                            .codPending(true)
+                            .receiverName("Alice")
+                            .subject("Hi")
+                            .body("Text")
+                            .attachments(List.of(block().build()))
+                            .codAdena(500)
+                            .unread(true)
+                            .build());
         }
     }
 
@@ -399,19 +401,17 @@ class MailMappersTest {
                     .enchantOptions(List.of(7))
                     .build();
 
-            try (MockedStatic<ItemData> data = templates()) {
-                assertThat(P267MailWire.attachment(snapshot, NOW.toEpochMilli()))
-                        .isEqualTo(block().objectId(1)
-                                .location(0)
-                                .mana(30)
-                                .remainingSeconds(90)
-                                .augmentationId((20 << 16) | 10)
-                                .attackElementType(2)
-                                .attackElementPower(150)
-                                .elementDefence(List.of(1, 2, 3, 4, 5, 6))
-                                .enchantOptions(List.of(7, 0, 0))
-                                .build());
-            }
+            assertThat(P267MailWire.attachment(snapshot, items, NOW.toEpochMilli()))
+                    .isEqualTo(block().objectId(1)
+                            .location(0)
+                            .mana(30)
+                            .remainingSeconds(90)
+                            .augmentationId((20 << 16) | 10)
+                            .attackElementType(2)
+                            .attackElementPower(150)
+                            .elementDefence(List.of(1, 2, 3, 4, 5, 6))
+                            .enchantOptions(List.of(7, 0, 0))
+                            .build());
         }
 
         @Test
@@ -419,23 +419,18 @@ class MailMappersTest {
             final AttachmentSnapshot snapshot =
                     SNAPSHOT.toBuilder().itemExpiresAt(NOW.minusSeconds(5)).build();
 
-            try (MockedStatic<ItemData> data = templates()) {
-                assertThat(P267MailWire.attachment(snapshot, NOW.toEpochMilli()).remainingSeconds())
-                        .isZero();
-            }
+            assertThat(P267MailWire.attachment(snapshot, items, NOW.toEpochMilli())
+                            .remainingSeconds())
+                    .isZero();
         }
 
         @Test
         void attachment_shouldShowTheBareItemId_whenTheTemplateIsUnknown() {
-            try (MockedStatic<ItemData> data = mockStatic(ItemData.class)) {
-                data.when(ItemData::getInstance).thenReturn(mock(ItemData.class));
-
-                assertThat(P267MailWire.attachment(SNAPSHOT, NOW.toEpochMilli()))
-                        .isEqualTo(block().displayId(TEMPLATE_ID)
-                                .type2(ItemTemplate.TYPE2_OTHER)
-                                .bodyPart(0)
-                                .build());
-            }
+            assertThat(P267MailWire.attachment(SNAPSHOT, mock(ItemData.class), NOW.toEpochMilli()))
+                    .isEqualTo(block().displayId(TEMPLATE_ID)
+                            .type2(ItemTemplate.TYPE2_OTHER)
+                            .bodyPart(0)
+                            .build());
         }
     }
 
@@ -517,20 +512,20 @@ class MailMappersTest {
             "ATTACHMENTS_DESTROYED, 3381"
         })
         void map_shouldBeTheSuccessMessage_whenTheNoticeNamesNobody(MailNotice notice, int expected) {
-            assertThat(new MailDoneMapper().map(MailDone.of(notice), null))
+            assertThat(new MailDoneMapper(messages).map(MailDone.of(notice), null))
                     .isEqualTo(new SystemMessage(expected, List.of()));
         }
 
         @ParameterizedTest(name = "{0}")
         @CsvSource({"ATTACHMENTS_TAKEN, 3072", "RETURNED_TO_YOU, 3029", "CANCELLED_BY_SENDER, 3067"})
         void map_shouldNameTheOtherCharacter(MailNotice notice, int expected) {
-            assertThat(new MailDoneMapper().map(MailDone.of(notice, "Bob"), null))
+            assertThat(new MailDoneMapper(messages).map(MailDone.of(notice, "Bob"), null))
                     .isEqualTo(new SystemMessage(expected, List.of(new SystemMessageParam.Text("Bob"))));
         }
 
         @Test
         void map_shouldNameTheAmountBeforeThePayer_whenTheCashOnDeliveryWasPaid() {
-            assertThat(new MailDoneMapper().map(new MailDone(MailNotice.COD_PAID, "Bob", 700), null))
+            assertThat(new MailDoneMapper(messages).map(new MailDone(MailNotice.COD_PAID, "Bob", 700), null))
                     .isEqualTo(new SystemMessage(
                             3025, List.of(new SystemMessageParam.LongNumber(700), new SystemMessageParam.Text("Bob"))));
         }
@@ -612,7 +607,7 @@ class MailMappersTest {
         })
         void map_shouldBeTheSystemMessageOfTheActionAndTheRefusal(
                 MailAction action, MailRefusal refusal, int expected) {
-            assertThat(new MailRefusedMapper().map(MailRefused.of(action, refusal), null))
+            assertThat(new MailRefusedMapper(messages).map(MailRefused.of(action, refusal), null))
                     .isEqualTo(new SystemMessage(expected, List.of()));
         }
 
@@ -620,20 +615,18 @@ class MailMappersTest {
         void map_shouldNameTheReceiver_whenTheReceiverBlockedTheSender() {
             final MailRefused event = new MailRefused(MailAction.SEND, MailRefusal.RECEIVER_BLOCKED, "Bob");
 
-            assertThat(new MailRefusedMapper().map(event, null))
+            assertThat(new MailRefusedMapper(messages).map(event, null))
                     .isEqualTo(new SystemMessage(
                             SystemMessageId.C1_HAS_BLOCKED_YOU_YOU_CANNOT_SEND_MAIL_TO_C1.getId(),
                             List.of(new SystemMessageParam.PlayerName("Bob"))));
         }
     }
 
-    private static MockedStatic<ItemData> templates() {
+    private static ItemData items() {
         final ItemTemplate template = template();
-        final ItemData data = mock(ItemData.class);
-        when(data.getTemplate(TEMPLATE_ID)).thenReturn(template);
-        final MockedStatic<ItemData> mocked = mockStatic(ItemData.class);
-        mocked.when(ItemData::getInstance).thenReturn(data);
-        return mocked;
+        final ItemData items = mock(ItemData.class);
+        when(items.getTemplate(TEMPLATE_ID)).thenReturn(template);
+        return items;
     }
 
     private static ItemTemplate template() {

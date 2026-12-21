@@ -8,7 +8,9 @@ import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.ServerClose;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class ServerClosedMapper implements OutboundMapper<ServerClosed> {
     @Override
     public Class<ServerClosed> eventType() {

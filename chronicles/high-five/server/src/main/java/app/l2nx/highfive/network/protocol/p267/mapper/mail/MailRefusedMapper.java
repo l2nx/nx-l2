@@ -11,8 +11,14 @@ import app.l2nx.highfive.network.protocol.p267.mapper.MessageShownMapper;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
+@Component
+@RequiredArgsConstructor
 public final class MailRefusedMapper implements OutboundMapper<MailRefused> {
+    private final MessageShownMapper messages;
+
     @Override
     public Class<MailRefused> eventType() {
         return MailRefused.class;
@@ -23,6 +29,6 @@ public final class MailRefusedMapper implements OutboundMapper<MailRefused> {
         final List<MessageParam> params = (P267MailRefusals.namesReceiver(event.reason()) && (event.param() != null))
                 ? List.of(new MessageParam.PlayerName(event.param()))
                 : List.of();
-        return MessageShownMapper.map(P267MailRefusals.id(event.action(), event.reason()), params, viewer);
+        return messages.map(P267MailRefusals.id(event.action(), event.reason()), params, viewer);
     }
 }

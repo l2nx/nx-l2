@@ -211,11 +211,11 @@ public class WorldLoader {
         EffectHandler.getInstance().executeScript();
         EnchantSkillGroupsData.getInstance();
         SkillTreeData.getInstance();
-        SkillData.getInstance();
+        SkillData.getInstance().load();
         PetSkillData.getInstance();
 
         printSection("Items");
-        ItemData.getInstance();
+        ItemData.getInstance().load();
         ConfigLoader.checkItemTemplates();
         EnchantItemGroupsData.getInstance();
         EnchantItemData.getInstance();
@@ -241,7 +241,7 @@ public class WorldLoader {
         ClassListData.getInstance();
         InitialEquipmentData.getInstance();
         InitialShortcutData.getInstance();
-        ExperienceData.getInstance();
+        ExperienceData.getInstance().load();
         ExperienceLossData.getInstance();
         KarmaLossData.getInstance();
         HitConditionBonusData.getInstance();
@@ -273,7 +273,7 @@ public class WorldLoader {
         DoorData.getInstance();
         FenceData.getInstance();
         SkillLearnData.getInstance();
-        NpcData.getInstance();
+        NpcData.getInstance().load();
         LevelUpCrystalData.getInstance();
         FakePlayerChatManager.getInstance();
         WalkingManager.getInstance();

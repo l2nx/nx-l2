@@ -230,9 +230,12 @@ public class SystemMessage extends ServerPacket {
         return addItemName(item.getId());
     }
 
-    /** An id without a template goes out bare: the client still names the item from its own data. */
     public SystemMessage addItemName(int id) {
-        final ItemTemplate item = ItemData.getInstance().getTemplate(id);
+        return addItemName(id, ItemData.getInstance().getTemplate(id));
+    }
+
+    /** An id without a template goes out bare: the client still names the item from its own data. */
+    public SystemMessage addItemName(int id, ItemTemplate item) {
         if (item == null) {
             if (RATE.tryAcquire("unknown-item")) {
                 log.warn("No item template {} for SystemMessageId {}, sent as a bare item id", id, systemMessageId);

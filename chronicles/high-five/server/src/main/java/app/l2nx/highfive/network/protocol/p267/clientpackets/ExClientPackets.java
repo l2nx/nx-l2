@@ -33,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public enum ExClientPackets {
-    REQUEST_GOTO_LOBBY(0x36, RequestGotoLobby::new, GameContext.LOBBY),
     REQUEST_EX_2ND_PASSWORD_CHECK(0x93, RequestEx2ndPasswordCheck::new, GameContext.LOBBY),
     REQUEST_EX_2ND_PASSWORD_VERIFY(0x94, RequestEx2ndPasswordVerify::new, GameContext.LOBBY),
     REQUEST_EX_2ND_PASSWORD_REQ(0x95, RequestEx2ndPasswordReq::new, GameContext.LOBBY),

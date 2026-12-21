@@ -8,13 +8,20 @@ import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.engine.mail.view.MailView;
 import app.l2nx.engine.mail.view.SentMailOpened;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
 import app.l2nx.protocol.game.p267.serverpackets.ExReplySentPost;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
+@Component
+@RequiredArgsConstructor
 public final class SentMailOpenedMapper implements OutboundMapper<SentMailOpened> {
+    private final ItemData items;
+
     @Override
     public Class<SentMailOpened> eventType() {
         return SentMailOpened.class;
@@ -30,7 +37,7 @@ public final class SentMailOpenedMapper implements OutboundMapper<SentMailOpened
                 .receiverName(mail.receiverName())
                 .subject(mail.subject())
                 .body(mail.body())
-                .attachments(P267MailWire.attachments(mail.snapshots(), ClockBridge.wallMillis()))
+                .attachments(P267MailWire.attachments(mail.snapshots(), items, ClockBridge.wallMillis()))
                 .codAdena((cod == null) ? 0 : cod)
                 .unread(mail.unread())
                 .build();

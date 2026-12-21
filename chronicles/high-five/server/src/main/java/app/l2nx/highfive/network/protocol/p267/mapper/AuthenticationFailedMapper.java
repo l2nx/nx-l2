@@ -9,8 +9,10 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.LoginFail;
 import app.l2nx.protocol.game.p267.serverpackets.reason.LoginFailReason;
+import org.springframework.stereotype.Component;
 
 /** The login failure "system error, log in later", the only reason the game server sends. */
+@Component
 public final class AuthenticationFailedMapper implements OutboundMapper<AuthenticationFailed> {
     private static final LoginFail SYSTEM_ERROR_LOGIN_LATER = new LoginFail(LoginFailReason.SYSTEM_ERROR_LOGIN_LATER);
 

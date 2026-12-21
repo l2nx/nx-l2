@@ -24,6 +24,7 @@ import app.l2nx.highfive.network.protocol.GameProtocolProperties;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.PipelineNames;
@@ -148,7 +149,10 @@ class GamePipelineTest {
 
         @Test
         void version_shouldBeRefused_whenTheP267AdapterDoesNotListTheRevision() {
-            channel = channel(Session.Limits.of(NetworkProperties.defaults()), Runnable::run, new P267Adapter());
+            channel = channel(
+                    Session.Limits.of(NetworkProperties.defaults()),
+                    Runnable::run,
+                    new P267Adapter(new P267Mappers(List.of())));
 
             channel.writeInbound(version(270));
             channel.runPendingTasks();
@@ -163,7 +167,10 @@ class GamePipelineTest {
 
         @Test
         void version_shouldSelectTheP267Adapter_whenItListsTheRevision() {
-            channel = channel(Session.Limits.of(NetworkProperties.defaults()), Runnable::run, new P267Adapter());
+            channel = channel(
+                    Session.Limits.of(NetworkProperties.defaults()),
+                    Runnable::run,
+                    new P267Adapter(new P267Mappers(List.of())));
 
             channel.writeInbound(version(271));
             channel.runPendingTasks();
@@ -480,7 +487,10 @@ class GamePipelineTest {
         @CsvSource({"Say2, 73, 11", "MoveBackwardToLocation, 15, 21", "ValidatePosition, 89, 41"})
         void opcodeCost_shouldThrottleABurstOfACostlyPacketSooner(String name, int opcode, int throttledAt) {
             channel = handshaken(
-                    Session.Limits.of(NetworkProperties.defaults()), Runnable::run, new P267Adapter(), packets(41, 1));
+                    Session.Limits.of(NetworkProperties.defaults()),
+                    Runnable::run,
+                    new P267Adapter(new P267Mappers(List.of())),
+                    packets(41, 1));
 
             int sent = 0;
             do {

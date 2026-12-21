@@ -23,6 +23,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -753,8 +754,11 @@ class ClanTest {
                     .id(new ClanSkill.Key(registry.idOf(RESTORED_ID), 999_999, ClanSkillRepository.CLAN_WIDE))
                     .skillLevel(1)
                     .build();
-            final Clan restored =
-                    restoredClan(stored(10, 10).skills(List.of(unknown)).build());
+            final Clan restored;
+            try (MockedStatic<SkillData> skills = mockStatic(SkillData.class)) {
+                skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
+                restored = restoredClan(stored(10, 10).skills(List.of(unknown)).build());
+            }
 
             final List<ClanSkill> actual = WorldLoopExtension.callInPass(restored::skillRows);
 

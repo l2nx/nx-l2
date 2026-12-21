@@ -18,6 +18,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestItemList;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestModifyBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.config.NetworkProperties;
 import io.netty.buffer.ByteBuf;
@@ -26,6 +27,7 @@ import io.netty.buffer.Unpooled;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -36,7 +38,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class P267AdapterTest {
-    private final P267Adapter adapter = new P267Adapter();
+    private final P267Adapter adapter = new P267Adapter(new P267Mappers(List.of()));
     private final EmbeddedChannel channel = new EmbeddedChannel();
     // Serialization only: the channel has no outbound queue.
     private final GameConnection connection = new GameConnection(

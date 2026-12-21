@@ -8,7 +8,9 @@ import app.l2nx.highfive.character.view.CharacterDeleted;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.CharDeleteSuccess;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class CharacterDeletedMapper implements OutboundMapper<CharacterDeleted> {
     @Override
     public Class<CharacterDeleted> eventType() {

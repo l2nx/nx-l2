@@ -22,9 +22,11 @@ import io.netty.buffer.ByteBufAllocator;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public final class P267Adapter implements GameProtocolAdapter {
     public static final String ID = "p267";
 
@@ -32,6 +34,7 @@ public final class P267Adapter implements GameProtocolAdapter {
     private static final int PING_FRAME_SIZE = 5;
 
     private final OpcodeTable inbound = P267Inbound.build();
+    private final P267Mappers mappers;
 
     @Override
     public String id() {
@@ -81,7 +84,7 @@ public final class P267Adapter implements GameProtocolAdapter {
 
     @Override
     public ByteBuf serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
-        return P267Mappers.serialize(event, viewer, alloc);
+        return mappers.serialize(event, viewer, alloc);
     }
 
     @Override
@@ -96,12 +99,12 @@ public final class P267Adapter implements GameProtocolAdapter {
 
     @Override
     public Set<Class<? extends ViewEvent>> mappedEvents() {
-        return P267Mappers.mapped();
+        return mappers.mapped();
     }
 
     @Override
     public Set<Class<? extends ViewEvent>> droppedEvents() {
-        return P267Mappers.dropped();
+        return mappers.dropped();
     }
 
     @Override

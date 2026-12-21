@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -32,6 +33,8 @@ import app.l2nx.protocol.game.p267.serverpackets.head.UserInfoHead;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.function.Function;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -68,6 +71,19 @@ class InfoHeadsTest {
 
     @Nested
     class UserInfoPacket {
+        private MockedStatic<ExperienceData> experience;
+
+        @BeforeEach
+        void bindExperience() {
+            experience = mockStatic(ExperienceData.class);
+            experience.when(ExperienceData::getInstance).thenReturn(mock(ExperienceData.class));
+        }
+
+        @AfterEach
+        void releaseExperience() {
+            experience.close();
+        }
+
         @Test
         void writeImpl_shouldGiveTheHeadItsFields() {
             final Player player = player();

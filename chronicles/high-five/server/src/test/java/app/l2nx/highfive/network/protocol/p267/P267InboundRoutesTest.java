@@ -18,12 +18,14 @@ import app.l2nx.engine.mail.command.OpenSentMail;
 import app.l2nx.engine.mail.command.ReceiveAttachments;
 import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
+import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ExClientPackets;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.highfive.session.GameContext;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -43,7 +45,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class P267InboundRoutesTest {
     private static final int NET_PING_ANSWER = 0xB1;
 
-    private static final List<Route> ROUTES = new P267Adapter().inboundRoutes();
+    private static final List<Route> ROUTES = new P267Adapter(new P267Mappers(List.of())).inboundRoutes();
 
     @Nested
     class InboundRoutes {
@@ -77,6 +79,7 @@ class P267InboundRoutesTest {
                     pinned("SAY2", 0x49, Route.NO_EX_OPCODE, RouteKind.COMMAND, SendChat.class),
                     pinned("NET_PING answer", NET_PING_ANSWER, Route.NO_EX_OPCODE, RouteKind.CONNECTION, null),
                     pinned("REQUEST_MANOR_LIST", P267Inbound.EX_PREFIX, 0x01, RouteKind.LEGACY, null),
+                    pinned("REQUEST_GOTO_LOBBY", P267Inbound.EX_PREFIX, 0x36, RouteKind.COMMAND, ListCharacters.class),
                     pinned("REQUEST_SERVER_LOGIN", P267Inbound.EX_PREFIX, 0x1A, RouteKind.IGNORE, null),
                     pinned("EX_BOOKMARK_PACKET", P267Inbound.EX_PREFIX, 0x51, RouteKind.LEGACY, null),
                     pinned(
@@ -170,7 +173,7 @@ class P267InboundRoutesTest {
 
     @Nested
     class ExtraCost {
-        private static final P267Adapter ADAPTER = new P267Adapter();
+        private static final P267Adapter ADAPTER = new P267Adapter(new P267Mappers(List.of()));
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("costs")
@@ -237,7 +240,6 @@ class P267InboundRoutesTest {
                             Map.entry("LOGOUT", GameContext.ACCOUNT),
                             Map.entry("REQUEST_HARDWARE_INFO", GameContext.ACCOUNT),
                             Map.entry("NEW_CHARACTER", GameContext.LOBBY),
-                            Map.entry("REQUEST_GOTO_LOBBY", GameContext.LOBBY),
                             Map.entry("REQUEST_EX_2ND_PASSWORD_CHECK", GameContext.LOBBY),
                             Map.entry("REQUEST_EX_2ND_PASSWORD_VERIFY", GameContext.LOBBY),
                             Map.entry("REQUEST_EX_2ND_PASSWORD_REQ", GameContext.LOBBY),

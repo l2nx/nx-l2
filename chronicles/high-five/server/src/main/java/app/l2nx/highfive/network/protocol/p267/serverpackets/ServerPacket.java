@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.logging.RateLimitedLog;
-import app.l2nx.network.codec.OutgoingPacket;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.network.metrics.model.DropReason;
 import io.netty.buffer.ByteBuf;
@@ -40,7 +39,8 @@ import lombok.extern.slf4j.Slf4j;
  * @author Mobius
  */
 @Slf4j
-public abstract class ServerPacket extends OutgoingPacket<GameClient> implements LegacyPacket {
+public abstract class ServerPacket implements LegacyPacket {
+    private static final int SIZE_HINT = 64;
     // A broken packet fails for every recipient of a broadcast; one line a minute per type is enough to find it.
     private static final RateLimitedLog WRITE_ERRORS = RateLimitedLog.everyMinute();
     private static final int[] PAPERDOLL_ORDER = {
@@ -88,27 +88,31 @@ public abstract class ServerPacket extends OutgoingPacket<GameClient> implements
     }
 
     /**
+     * Serialized on the thread that sends it, the owner of the state it reads; {@code null} when nothing is to be sent.
      * A broadcast serializes for its first recipient and hands every recipient {@link Frames#share}; the broadcaster
      * releases the shared frame with {@link #releaseBroadcast()} after the fan-out.
      */
-    @Override
     public ByteBuf serialize(GameClient client, ByteBufAllocator alloc) {
         if (!broadcast || receiverDependent()) {
-            return super.serialize(client, alloc);
+            return frame(client, alloc);
         }
         synchronized (this) {
             // A sender that read the flag just before the broadcaster released must not cache a frame nobody frees.
             if (!broadcast) {
-                return super.serialize(client, alloc);
+                return frame(client, alloc);
             }
             if (broadcastFrame == null) {
-                broadcastFrame = super.serialize(client, alloc);
+                broadcastFrame = frame(client, alloc);
                 if (broadcastFrame == null) {
                     return null;
                 }
             }
             return Frames.share(broadcastFrame);
         }
+    }
+
+    private ByteBuf frame(GameClient client, ByteBufAllocator alloc) {
+        return Frames.write(alloc, SIZE_HINT, frame -> write(client, new PacketWriter(frame)));
     }
 
     public void sendInBroadcast() {
@@ -123,8 +127,7 @@ public abstract class ServerPacket extends OutgoingPacket<GameClient> implements
         }
     }
 
-    @Override
-    protected boolean write(GameClient client, PacketWriter writer) {
+    private boolean write(GameClient client, PacketWriter writer) {
         if ((client == null) || client.isDetached() || (client.getConnectionState() == SessionState.DISCONNECTED)) {
             return false;
         }
@@ -138,6 +141,11 @@ public abstract class ServerPacket extends OutgoingPacket<GameClient> implements
             }
             return false;
         }
+    }
+
+    @Override
+    public String toString() {
+        return getClass().getSimpleName();
     }
 
     public void runImpl(Player player) {}

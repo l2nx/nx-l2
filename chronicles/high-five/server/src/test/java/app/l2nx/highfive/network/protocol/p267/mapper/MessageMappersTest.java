@@ -7,7 +7,6 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
@@ -30,15 +29,12 @@ import io.netty.buffer.UnpooledByteBufAllocator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.MockedStatic;
 
 class MessageMappersTest {
     @Nested
@@ -51,18 +47,22 @@ class MessageMappersTest {
 
         @Test
         void serialize_shouldWriteTheActionFailedOpcode() {
-            assertThat(payload(P267Mappers.serialize(ActionCancelled.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT)))
+            assertThat(payload(new P267Mappers(List.of(new ActionCancelledMapper()))
+                            .serialize(ActionCancelled.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT)))
                     .isEqualTo("1f");
         }
     }
 
     @Nested
     class MessageShownMapping {
+        private final MessageShownMapper mapper =
+                new MessageShownMapper(mock(NpcData.class), mock(SkillData.class), mock(ItemData.class));
+
         @Test
         void map_shouldBeTheSystemMessageOfTheKey_whenThereAreNoParameters() {
             final MessageShown event = MessageShown.of(MessageKey.CANNOT_RESTART_IN_COMBAT);
 
-            assertThat(new MessageShownMapper().map(event, null))
+            assertThat(mapper.map(event, null))
                     .isEqualTo(
                             new SystemMessage(SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT.getId(), List.of()));
         }
@@ -71,7 +71,7 @@ class MessageMappersTest {
         void map_shouldWriteTheAccountKickMessage() {
             final MessageShown event = MessageShown.of(MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE);
 
-            assertThat(new MessageShownMapper().map(event, null))
+            assertThat(mapper.map(event, null))
                     .isEqualTo(new SystemMessage(
                             SystemMessageId.ANOTHER_PERSON_HAS_LOGGED_IN_WITH_THE_SAME_ACCOUNT.getId(), List.of()));
         }
@@ -80,7 +80,7 @@ class MessageMappersTest {
         @ParameterizedTest
         @MethodSource("parameters")
         void map_shouldTurnTheParameterIntoItsWireParameter(MessageParam param, SystemMessageParam expected) {
-            assertThat(MessageShownMapper.map(SystemMessageId.S1_2, List.of(param), null))
+            assertThat(mapper.map(SystemMessageId.S1_2, List.of(param), null))
                     .isEqualTo(new SystemMessage(SystemMessageId.S1_2.getId(), List.of(expected)));
         }
 
@@ -96,8 +96,11 @@ class MessageMappersTest {
 
         @Test
         void serialize_shouldWriteTheIdAndAnEmptyParameterList() {
-            final ByteBuf frame = P267Mappers.serialize(
-                    MessageShown.of(MessageKey.CANNOT_RESTART_IN_COMBAT), null, UnpooledByteBufAllocator.DEFAULT);
+            final ByteBuf frame = new P267Mappers(List.of(mapper))
+                    .serialize(
+                            MessageShown.of(MessageKey.CANNOT_RESTART_IN_COMBAT),
+                            null,
+                            UnpooledByteBufAllocator.DEFAULT);
 
             assertThat(payload(frame))
                     .isEqualTo("62" + littleEndian(SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT.getId())
@@ -112,26 +115,7 @@ class MessageMappersTest {
         private final NpcData npcs = mock(NpcData.class);
         private final SkillData skills = mock(SkillData.class);
         private final ItemData items = mock(ItemData.class);
-        private MockedStatic<NpcData> npcData;
-        private MockedStatic<SkillData> skillData;
-        private MockedStatic<ItemData> itemData;
-
-        @BeforeEach
-        void mockData() {
-            npcData = mockStatic(NpcData.class);
-            npcData.when(NpcData::getInstance).thenReturn(npcs);
-            skillData = mockStatic(SkillData.class);
-            skillData.when(SkillData::getInstance).thenReturn(skills);
-            itemData = mockStatic(ItemData.class);
-            itemData.when(ItemData::getInstance).thenReturn(items);
-        }
-
-        @AfterEach
-        void releaseData() {
-            itemData.close();
-            skillData.close();
-            npcData.close();
-        }
+        private final MessageShownMapper mapper = new MessageShownMapper(npcs, skills, items);
 
         @Test
         void map_shouldWriteTheServerSideName_whenTheNpcUsesOne() {
@@ -220,9 +204,8 @@ class MessageMappersTest {
             return MessageParam.Skill.builder().id(id).level(level).build();
         }
 
-        private static SystemMessageParam map(MessageParam param) {
-            final SystemMessage message =
-                    (SystemMessage) MessageShownMapper.map(SystemMessageId.S1_2, List.of(param), null);
+        private SystemMessageParam map(MessageParam param) {
+            final SystemMessage message = (SystemMessage) mapper.map(SystemMessageId.S1_2, List.of(param), null);
             assertThat(message.params()).hasSize(1);
             return message.params().getFirst();
         }

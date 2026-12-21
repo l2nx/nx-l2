@@ -7,6 +7,8 @@ package app.l2nx.highfive.network.protocol;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -14,7 +16,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 class GameProtocolRegistryStartTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(PropertiesConfiguration.class)
-            .withBean(P267Adapter.class)
+            .withBean(P267Adapter.class, () -> new P267Adapter(new P267Mappers(List.of())))
             .withBean("secondAdapter", GameProtocolAdapter.class, () -> new StubAdapter("second", 1, 0))
             .withBean(GameProtocolRegistry.class);
 

@@ -52,7 +52,7 @@ writes a frame: header room, the payload, then `seal` encrypts it in place, appe
 and writes the length. The transport (bootstraps, the frame decoder, pipeline handlers, limits, metrics, Spring
 configuration) is `libs/network` on top of it: `FrameEncoder` seals through `Frames.seal` after copying a shared
 frame, and the tail handler treats `PacketDecodeException` as malformed input like a Netty `DecoderException`.
-`PacketWriter` and `OutgoingPacket` stay in `libs/network`: only the High Five legacy packets use them. A
+`PacketWriter` stays in `libs/network`: only the High Five legacy packets use it. A
 `protocols/` module depends on `libs/codec` only, so its consumer does not pull the transport, Spring or Micrometer.
 
 ## 3. Configuration
@@ -349,7 +349,8 @@ and is rejected the same way when it is missing; the legacy list shrinks as pack
 
 - **An adapter** (`network/protocol/<id>/`) is thin: an inbound decoder is the record's `decode` plus mapping the
   record to a command, an outbound mapper maps a view event to a record and writes it. Layouts are never written in
-  the adapter. What its client cannot express is decided in its mapper.
+  the adapter. What its client cannot express is decided in its mapper. Mappers are beans that take their static data
+  through the constructor; the adapter's registry is built from them and refuses two mappers of one event type.
 - **Completeness is tested:** every command a client can send has a handler, and every view event has a mapper or
   an explicit drop, in each adapter.
 - **The first adapter is `p267`,** the High Five client, accepting protocol versions 267, 268, 271 and 273.

@@ -10,7 +10,9 @@ import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
 import app.l2nx.protocol.game.p267.serverpackets.CreatureSay;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import java.util.List;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class ChatMessageMapper implements OutboundMapper<ChatMessage> {
     private static final String ECHO_PREFIX = "->";
 

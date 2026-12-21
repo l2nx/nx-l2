@@ -9,7 +9,9 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
 import app.l2nx.protocol.game.p267.serverpackets.ExNoticePostArrived;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class MailArrivedMapper implements OutboundMapper<MailArrived> {
     private static final ExNoticePostArrived FRESH = new ExNoticePostArrived(true);
     private static final ExNoticePostArrived WAITING = new ExNoticePostArrived(false);

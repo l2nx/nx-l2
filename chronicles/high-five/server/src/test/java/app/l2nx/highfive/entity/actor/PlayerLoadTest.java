@@ -37,6 +37,7 @@ import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
+import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
@@ -153,6 +154,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class PlayerLoadTest {
+    private static final byte MAX_LEVEL = 86;
     private static final List<Class<?>> STORES = List.of(
             PlayerPersistenceManager.class,
             ItemManager.class,
@@ -1819,7 +1821,11 @@ class PlayerLoadTest {
         when(items.getTemplate(Inventory.ADENA_ID))
                 .thenReturn(new EtcItem(new StatSet(
                         Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true, "weight", 1))));
+        final ExperienceData experience = mock(ExperienceData.class);
+        when(experience.getMaxLevel()).thenReturn(MAX_LEVEL);
+        when(experience.getExpForLevel(anyInt())).thenAnswer(call -> 1_000L * call.<Integer>getArgument(0));
         final Map<Class<?>, Object> singletons = new LinkedHashMap<>();
+        singletons.put(ExperienceData.class, experience);
         singletons.put(PlayerTemplateData.class, templates);
         singletons.put(ItemData.class, items);
         singletons.put(SkillData.class, skills);

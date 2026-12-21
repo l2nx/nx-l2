@@ -8,7 +8,9 @@ import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.RestartResponse;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class RestartAnsweredMapper implements OutboundMapper<RestartAnswered> {
     @Override
     public Class<RestartAnswered> eventType() {

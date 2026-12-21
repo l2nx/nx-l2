@@ -8,7 +8,9 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.ValidateLocation;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class PositionCorrectedMapper implements OutboundMapper<PositionCorrected> {
     @Override
     public Class<PositionCorrected> eventType() {

@@ -7,6 +7,7 @@ dependencies {
     implementation(libs.spring.boot.starter.grpc.client)
     runtimeOnly(project(":chronicles:high-five:scripts"))
 
+    testImplementation(project(":engine:mail"))
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(libs.spring.modulith.starter.test)
 }

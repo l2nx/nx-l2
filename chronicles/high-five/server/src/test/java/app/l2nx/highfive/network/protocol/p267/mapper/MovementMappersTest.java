@@ -14,6 +14,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import java.util.HexFormat;
+import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,8 @@ class MovementMappersTest {
 
         @Test
         void serialize_shouldWriteTheRecordThroughTheAdapterTable() {
-            final ByteBuf frame = P267Mappers.serialize(EVENT, null, UnpooledByteBufAllocator.DEFAULT);
+            final ByteBuf frame = new P267Mappers(List.of(new PositionCorrectedMapper()))
+                    .serialize(EVENT, null, UnpooledByteBufAllocator.DEFAULT);
             try {
                 final String actual = HexFormat.of()
                         .formatHex(ByteBufUtil.getBytes(frame, Frames.HEADER, frame.readableBytes() - Frames.HEADER));

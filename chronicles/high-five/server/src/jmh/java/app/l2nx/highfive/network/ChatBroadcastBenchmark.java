@@ -11,6 +11,8 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.protocol.p267.mapper.ChatMessageMapper;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.network.channel.OutboundQueue;
 import app.l2nx.network.codec.FrameEncoder;
 import app.l2nx.network.config.NetworkProperties;
@@ -60,7 +62,7 @@ public class ChatBroadcastBenchmark {
 
     @Setup
     public void setUp() {
-        final P267Adapter adapter = new P267Adapter();
+        final P267Adapter adapter = new P267Adapter(new P267Mappers(List.of(new ChatMessageMapper())));
         final List<byte[]> keys = new ArrayList<>(viewers);
         for (int i = 0; i < viewers; i++) {
             final byte[] key = GameXorKeys.random();

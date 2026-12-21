@@ -6,7 +6,8 @@ shutdown order: [spec 002](../002-spring-boot-runtime.md).
 ## 1. Beans and plain objects
 
 - **Spring beans** (singletons, constructor injection through Lombok `@RequiredArgsConstructor`):
-  - static data registries ([entities.md §3](entities.md#3-static-data));
+  - static data registries ([entities.md §3](entities.md#3-static-data)): the constructor loads nothing, the world
+    load calls `load()` in an explicit order, and nothing is loaded on demand;
   - systems (combat, casting, effects, movement, AI, regeneration);
   - global services and partition runtime, the wire-handle allocator, persistence services;
   - handler registries (commands, protocol adapters, admin commands, effect handlers);

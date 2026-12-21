@@ -15,12 +15,18 @@ import app.l2nx.protocol.game.p267.serverpackets.CharSelectionInfo;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
+@Component
+@RequiredArgsConstructor
 public final class CharacterListShownMapper implements OutboundMapper<CharacterListShown> {
     private static final int[] PAPERDOLL_ORDER = ServerPacket.paperdollOrder();
     // The client draws no enchant glow above this value.
     private static final int MAX_ENCHANT_EFFECT = 127;
     private static final int BANNED = -1;
+
+    private final ExperienceData experience;
 
     @Override
     public Class<CharacterListShown> eventType() {
@@ -44,7 +50,7 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
         return 1_024;
     }
 
-    private static CharSelectionInfo.Slot slot(
+    private CharSelectionInfo.Slot slot(
             CharacterListShown event, CharacterSummary character, boolean active, long now) {
         final List<Integer> items = new ArrayList<>(PAPERDOLL_ORDER.length);
         for (int slot : PAPERDOLL_ORDER) {
@@ -87,8 +93,7 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
     }
 
     // Single precision, as the client's own computation: the bytes stay the ones the legacy packet wrote.
-    private static double expPercent(CharacterSummary character) {
-        final ExperienceData experience = ExperienceData.getInstance();
+    private double expPercent(CharacterSummary character) {
         final long levelExp = experience.getExpForLevel(character.level());
         return (float) (character.exp() - levelExp) / (experience.getExpForLevel(character.level() + 1) - levelExp);
     }

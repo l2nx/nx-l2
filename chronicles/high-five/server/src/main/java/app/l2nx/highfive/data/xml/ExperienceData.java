@@ -26,6 +26,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import java.io.File;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 
@@ -41,7 +42,10 @@ import org.w3c.dom.NamedNodeMap;
  * @author Mobius
  */
 @Slf4j
+@Component
 public class ExperienceData implements IXmlReader {
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static ExperienceData instance;
 
     private long[] expTable;
 
@@ -51,8 +55,8 @@ public class ExperienceData implements IXmlReader {
     @Getter
     private byte maxPetLevel;
 
-    protected ExperienceData() {
-        load();
+    public ExperienceData() {
+        instance = this;
     }
 
     @Override
@@ -108,10 +112,11 @@ public class ExperienceData implements IXmlReader {
     }
 
     public static ExperienceData getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
+        final ExperienceData current = instance;
+        if (current == null) {
+            throw new IllegalStateException("ExperienceData is used before the Spring context created it.");
+        }
 
-    private static class SingletonHolder {
-        protected static final ExperienceData INSTANCE = new ExperienceData();
+        return current;
     }
 }

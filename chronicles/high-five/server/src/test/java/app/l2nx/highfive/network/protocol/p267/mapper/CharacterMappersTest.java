@@ -6,7 +6,6 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.codec.Frames;
@@ -61,12 +60,19 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 class CharacterMappersTest {
+    private static final P267Mappers MAPPERS = new P267Mappers(List.of(
+            new CharacterCreatedMapper(),
+            new CharacterCreateFailedMapper(),
+            new CharacterDeletedMapper(),
+            new CharacterDeleteFailedMapper(),
+            new ServerClosedMapper(),
+            new WorldLeftMapper(),
+            new RestartAnsweredMapper()));
     private static final int LEVEL = 20;
     private static final long LEVEL_EXP = 10_000;
     private static final long NEXT_LEVEL_EXP = 14_000;
@@ -81,8 +87,8 @@ class CharacterMappersTest {
 
         @Test
         void serialize_shouldWriteTheLoginFailFrame() {
-            final ByteBuf frame =
-                    P267Mappers.serialize(AuthenticationFailed.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT);
+            final ByteBuf frame = new P267Mappers(List.of(new AuthenticationFailedMapper()))
+                    .serialize(AuthenticationFailed.INSTANCE, null, UnpooledByteBufAllocator.DEFAULT);
             try {
                 assertThat(HexFormat.of().formatHex(ByteBufUtil.getBytes(frame, 2, frame.readableBytes() - 2)))
                         .isEqualTo("0a" + "01000000");
@@ -103,7 +109,7 @@ class CharacterMappersTest {
                     .activeSlot(CharacterListShown.NO_SLOT)
                     .build();
 
-            assertThat(new CharacterListShownMapper().map(event, null))
+            assertThat(new CharacterListShownMapper(mock(ExperienceData.class)).map(event, null))
                     .usingRecursiveComparison()
                     .isEqualTo(new CharSelectionInfo(ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, List.of()));
         }
@@ -123,20 +129,17 @@ class CharacterMappersTest {
                     .activeSlot(1)
                     .build();
 
-            try (MockedStatic<ExperienceData> experience = mockStatic(ExperienceData.class)) {
-                final ExperienceData table = mock(ExperienceData.class);
-                when(table.getExpForLevel(LEVEL)).thenReturn(LEVEL_EXP);
-                when(table.getExpForLevel(LEVEL + 1)).thenReturn(NEXT_LEVEL_EXP);
-                experience.when(ExperienceData::getInstance).thenReturn(table);
+            final ExperienceData experience = mock(ExperienceData.class);
+            when(experience.getExpForLevel(LEVEL)).thenReturn(LEVEL_EXP);
+            when(experience.getExpForLevel(LEVEL + 1)).thenReturn(NEXT_LEVEL_EXP);
 
-                assertThat(new CharacterListShownMapper().map(event, null))
-                        .usingRecursiveComparison()
-                        .isEqualTo(new CharSelectionInfo(
-                                ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT,
-                                List.of(
-                                        slot().deleteSeconds(90).active(false).build(),
-                                        slot().deleteSeconds(-1).active(true).build())));
-            }
+            assertThat(new CharacterListShownMapper(experience).map(event, null))
+                    .usingRecursiveComparison()
+                    .isEqualTo(new CharSelectionInfo(
+                            ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT,
+                            List.of(
+                                    slot().deleteSeconds(90).active(false).build(),
+                                    slot().deleteSeconds(-1).active(true).build())));
         }
     }
 
@@ -294,7 +297,7 @@ class CharacterMappersTest {
     }
 
     private static String payload(ViewEvent event) {
-        final ByteBuf frame = P267Mappers.serialize(event, null, UnpooledByteBufAllocator.DEFAULT);
+        final ByteBuf frame = MAPPERS.serialize(event, null, UnpooledByteBufAllocator.DEFAULT);
         try {
             return HexFormat.of()
                     .formatHex(ByteBufUtil.getBytes(frame, Frames.HEADER, frame.readableBytes() - Frames.HEADER));

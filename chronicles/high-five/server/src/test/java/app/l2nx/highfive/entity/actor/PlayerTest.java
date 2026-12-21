@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -17,6 +18,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
+import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -52,6 +54,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -63,6 +67,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 // A real Player needs the static data and the database; a mock running the real methods has its constructor and field
 // initializers skipped, so each test installs the collections it reads.
@@ -368,6 +373,19 @@ class PlayerTest {
 
     @Nested
     class SubClasses {
+        private MockedStatic<ExperienceData> experience;
+
+        @BeforeEach
+        void bindExperience() {
+            experience = mockStatic(ExperienceData.class);
+            experience.when(ExperienceData::getInstance).thenReturn(mock(ExperienceData.class));
+        }
+
+        @AfterEach
+        void releaseExperience() {
+            experience.close();
+        }
+
         @Test
         void getSubClasses_shouldBeAReadOnlySnapshotByClassIndex() {
             final Int2ObjectRBTreeMap<SubClassHolder> subClasses = new Int2ObjectRBTreeMap<>();

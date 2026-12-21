@@ -40,28 +40,26 @@ import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 /**
  * This class serves as a container for all item templates in the game.
  */
 @Slf4j
+@Component
 public class ItemData {
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static ItemData instance;
 
     @Getter
     private ItemTemplate[] allItems;
 
-    private Map<Integer, EtcItem> etcItems = Map.of();
-    private Map<Integer, Armor> armors = Map.of();
-    private Map<Integer, Weapon> weapons = Map.of();
-    private final List<File> itemFiles = new ArrayList<>();
+    private Map<Integer, EtcItem> etcItems;
+    private Map<Integer, Armor> armors;
+    private Map<Integer, Weapon> weapons;
 
-    protected ItemData() {
-        processDirectory("data/stats/items", itemFiles);
-        if (GeneralConfig.CUSTOM_ITEMS_LOAD) {
-            processDirectory("data/stats/items/custom", itemFiles);
-        }
-
-        load();
+    public ItemData() {
+        instance = this;
     }
 
     private static List<ItemTemplate> parseItems(File file) {
@@ -87,7 +85,13 @@ public class ItemData {
         }
     }
 
-    private void load() {
+    public void load() {
+        final List<File> itemFiles = new ArrayList<>();
+        processDirectory("data/stats/items", itemFiles);
+        if (GeneralConfig.CUSTOM_ITEMS_LOAD) {
+            processDirectory("data/stats/items/custom", itemFiles);
+        }
+
         int highestId = 0;
         final Map<Integer, EtcItem> loadingEtcItems = new HashMap<>();
         final Map<Integer, Armor> loadingArmors = new HashMap<>();
@@ -226,10 +230,11 @@ public class ItemData {
     }
 
     public static ItemData getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
+        final ItemData current = instance;
+        if (current == null) {
+            throw new IllegalStateException("ItemData is used before the Spring context created it.");
+        }
 
-    private static class SingletonHolder {
-        protected static final ItemData INSTANCE = new ItemData();
+        return current;
     }
 }

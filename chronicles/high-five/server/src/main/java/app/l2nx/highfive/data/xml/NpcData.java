@@ -50,6 +50,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -59,8 +60,12 @@ import org.w3c.dom.Node;
  * @author NosBit, Mobius
  */
 @Slf4j
+@Component
 public class NpcData implements IXmlReader {
-    private Map<Integer, NpcTemplate> npcs = Map.of();
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static NpcData instance;
+
+    private Map<Integer, NpcTemplate> npcs;
     private Map<String, Integer> clans = Map.of();
     private int genericClanId = -1;
     private Map<Integer, NpcTemplate> loadingNpcs;
@@ -70,8 +75,8 @@ public class NpcData implements IXmlReader {
     @Getter
     private Collection<Integer> masterMonsterIDs = Set.of();
 
-    protected NpcData() {
-        load();
+    public NpcData() {
+        instance = this;
     }
 
     @Override
@@ -601,7 +606,8 @@ public class NpcData implements IXmlReader {
                         }
 
                         NpcTemplate template = loadingNpcs.get(npcId);
-                        if (template == null) {
+                        // The first load has no previous table.
+                        if ((template == null) && (npcs != null)) {
                             template = npcs.get(npcId);
                         }
 
@@ -870,10 +876,11 @@ public class NpcData implements IXmlReader {
      * @return single instance of NpcData
      */
     public static NpcData getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
+        final NpcData current = instance;
+        if (current == null) {
+            throw new IllegalStateException("NpcData is used before the Spring context created it.");
+        }
 
-    private static class SingletonHolder {
-        protected static final NpcData INSTANCE = new NpcData();
+        return current;
     }
 }

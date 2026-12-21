@@ -36,25 +36,23 @@ import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.springframework.stereotype.Component;
 
 /**
  * The {@code SkillData} class is responsible for parsing, loading, and managing skill data within the game server.
  */
 @Slf4j
+@Component
 public class SkillData {
+    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
+    private static SkillData instance;
 
-    private Map<Integer, Skill> skillsByHash = Map.of();
-    private Map<Integer, Integer> maxSkillLevels = Map.of();
-    private Set<Integer> enchantable = Set.of();
-    private final List<File> skillFiles = new ArrayList<>();
+    private Map<Integer, Skill> skillsByHash;
+    private Map<Integer, Integer> maxSkillLevels;
+    private Set<Integer> enchantable;
 
-    protected SkillData() {
-        processDirectory("data/stats/skills", skillFiles);
-        if (GeneralConfig.CUSTOM_SKILLS_LOAD) {
-            processDirectory("data/stats/skills/custom", skillFiles);
-        }
-
-        load();
+    public SkillData() {
+        instance = this;
     }
 
     private void processDirectory(String dirName, List<File> list) {
@@ -74,7 +72,7 @@ public class SkillData {
         }
     }
 
-    private void load() {
+    public void load() {
         final Map<Integer, Skill> loadedSkills = new HashMap<>();
         EnchantSkillGroupsData.getInstance().loadRoutes(() -> loadAllSkills(loadedSkills));
 
@@ -110,7 +108,13 @@ public class SkillData {
         return doc.getSkills();
     }
 
-    public void loadAllSkills(Map<Integer, Skill> allSkills) {
+    private void loadAllSkills(Map<Integer, Skill> allSkills) {
+        final List<File> skillFiles = new ArrayList<>();
+        processDirectory("data/stats/skills", skillFiles);
+        if (GeneralConfig.CUSTOM_SKILLS_LOAD) {
+            processDirectory("data/stats/skills/custom", skillFiles);
+        }
+
         // In file order, so a skill defined twice ends as the later file has it.
         final List<Skill> loaded = new ArrayList<>();
         IXmlReader.parseAll(
@@ -236,10 +240,11 @@ public class SkillData {
     }
 
     public static SkillData getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
+        final SkillData current = instance;
+        if (current == null) {
+            throw new IllegalStateException("SkillData is used before the Spring context created it.");
+        }
 
-    private static class SingletonHolder {
-        protected static final SkillData INSTANCE = new SkillData();
+        return current;
     }
 }

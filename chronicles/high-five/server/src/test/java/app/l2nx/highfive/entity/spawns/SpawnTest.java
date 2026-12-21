@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -234,7 +235,9 @@ class SpawnTest {
         private static void respawnTwice(GeoEngine geo, Spawn spawn, Npc npc, Runnable setup) {
             try (MockedStatic<GeoEngine> geoEngine = mockStatic(GeoEngine.class);
                     MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
-                    MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class)) {
+                    MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class);
+                    MockedStatic<NpcData> npcs = mockStatic(NpcData.class)) {
+                npcs.when(NpcData::getInstance).thenReturn(mock(NpcData.class));
                 geoEngine.when(GeoEngine::getInstance).thenReturn(geo);
                 zoneManager.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
                 walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));

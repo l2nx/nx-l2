@@ -9,7 +9,9 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.CharDeleteFail;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.reason.CharDeleteFailReason;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class CharacterDeleteFailedMapper implements OutboundMapper<CharacterDeleteFailed> {
     @Override
     public Class<CharacterDeleteFailed> eventType() {

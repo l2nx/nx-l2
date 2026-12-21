@@ -14,8 +14,10 @@ import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.ItemBlock;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.stereotype.Component;
 
 /** Reads the viewer's live items on the loop that emitted the list; an item gone since is left out. */
+@Component
 public final class MailableItemsMapper implements OutboundMapper<MailableItems> {
     @Override
     public Class<MailableItems> eventType() {

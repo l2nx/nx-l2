@@ -60,7 +60,8 @@ class ChatMappersTest {
 
         @Test
         void serialize_shouldWriteTheRecordThroughTheAdapterTable() {
-            final ByteBuf frame = P267Mappers.serialize(SHOUT, null, UnpooledByteBufAllocator.DEFAULT);
+            final ByteBuf frame = new P267Mappers(List.of(new ChatMessageMapper()))
+                    .serialize(SHOUT, null, UnpooledByteBufAllocator.DEFAULT);
             try {
                 final String actual = HexFormat.of()
                         .formatHex(ByteBufUtil.getBytes(frame, Frames.HEADER, frame.readableBytes() - Frames.HEADER));

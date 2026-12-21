@@ -87,7 +87,6 @@ lists what is open.
 - [#119](https://github.com/l2nx/nx-l2/issues/119) Add slice and domain-event to the glossary and settle term mismatches
 - [#123](https://github.com/l2nx/nx-l2/issues/123) Loop wakes up to 15 ms late on Windows and counts on-time timers as overdue
 - [#126](https://github.com/l2nx/nx-l2/issues/126) Default-locale case conversion breaks identifiers under a Turkish locale
-- [#132](https://github.com/l2nx/nx-l2/issues/132) Wire the p267 mappers as Spring beans and move the legacy packet base into the adapter
 - [#133](https://github.com/l2nx/nx-l2/issues/133) Tidy the p267 adapter: dead opcode API, duplicate opcodes, chat type pins, null peer address
 - [#136](https://github.com/l2nx/nx-l2/issues/136) Tidy the login server: duplicate account lookup, static SecureRandom, hand-written test polling
 - [#137](https://github.com/l2nx/nx-l2/issues/137) Report session drain failures and check server freshness in load runs

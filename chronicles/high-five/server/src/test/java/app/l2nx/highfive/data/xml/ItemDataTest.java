@@ -54,7 +54,7 @@ class ItemDataTest {
                 </list>
                 """);
 
-            assertThatThrownBy(() -> WorldLoopExtension.callInPass(ItemData::new))
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> new ItemData().load()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("guts_check_multiplier")
                     .hasMessageContaining("6528");

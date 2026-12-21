@@ -29,39 +29,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class CharacterService {
     public static final int MAX_NAME_LENGTH = 16;
-
-    // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
-    private static CharacterService instance;
 
     private final CharacterSlots slots;
     private final CharacterSummaries summaries;
     private final BackgroundQueries queries;
     private final IdentityRegistry registry;
-
-    public CharacterService(
-            CharacterSlots slots, CharacterSummaries summaries, BackgroundQueries queries, IdentityRegistry registry) {
-        this.slots = slots;
-        this.summaries = summaries;
-        this.queries = queries;
-        this.registry = registry;
-        instance = this;
-    }
-
-    // TODO: drop the static accessor once callers take the bean through their constructor.
-    public static CharacterService getInstance() {
-        final CharacterService bound = instance;
-        if (bound == null) {
-            throw new IllegalStateException("CharacterService is not bound: the Spring context has not created it");
-        }
-        return bound;
-    }
 
     /** Shows the list with the most recently used character preselected. */
     public void showCharacterList(GameClient client) {

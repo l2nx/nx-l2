@@ -18,6 +18,7 @@ import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
 import app.l2nx.highfive.character.command.EnterWorld;
+import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
@@ -61,6 +62,8 @@ import lombok.extern.slf4j.Slf4j;
 public final class P267Inbound {
     static final int EX_PREFIX = 0xD0;
     private static final int NET_PING_ANSWER = 0xB1;
+    // TODO: take the opcode and the record from l2-protocol (l2nx/nx-gs-adapter#93).
+    private static final int REQUEST_GOTO_LOBBY = 0x36;
     private static final int BOOKMARK = 0x51;
     private static final int BOOKMARK_PACKETS = 6;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
@@ -149,6 +152,7 @@ public final class P267Inbound {
         table.command(
                 GameClientOpcode.CANNOT_MOVE_ANYMORE.opcode(), MoveBlocked.class, MovementDecoders::cannotMoveAnymore);
         table.command(GameClientOpcode.SAY2.opcode(), SendChat.class, ChatDecoders::say2);
+        table.exCommand(REQUEST_GOTO_LOBBY, ListCharacters.class, CharacterDecoders::gotoLobby);
         mail(table);
     }
 

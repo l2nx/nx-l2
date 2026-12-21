@@ -12,6 +12,11 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.SessionAddressed;
 import app.l2nx.engine.core.session.command.SessionCommandHandler;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.engine.mail.MailSettings;
+import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.login.command.KickAccount;
@@ -22,6 +27,7 @@ import app.l2nx.highfive.login.command.ReportCharacters;
 import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -33,13 +39,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.ResolvableType;
 
 @AnalyzeClasses(
         packages = {"app.l2nx.highfive", "app.l2nx.engine"},
         importOptions = ImportOption.DoNotIncludeTests.class)
 class P267AdapterCompletenessTest {
-    private static final P267Adapter ADAPTER = new P267Adapter();
+    private static final P267Adapter ADAPTER = adapter();
 
     @ArchTest
     static void everyCommand_shouldHaveExactlyOneHandler(JavaClasses classes) {
@@ -98,6 +105,16 @@ class P267AdapterCompletenessTest {
         assertThat(covered)
                 .as("view events without a p267 mapper or drop")
                 .containsAll(concrete(classes, ViewEvent.class));
+    }
+
+    private static P267Adapter adapter() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.register(ExperienceData.class, ItemData.class, NpcData.class, SkillData.class, P267Adapter.class);
+            context.registerBean(MailSettings.class, MailSettings::defaults);
+            context.scan(P267Mappers.class.getPackageName());
+            context.refresh();
+            return context.getBean(P267Adapter.class);
+        }
     }
 
     private static Map<Class<?>, List<Class<?>>> handlersByCommand(JavaClasses classes) {

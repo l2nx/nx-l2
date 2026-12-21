@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
+import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
@@ -52,6 +53,10 @@ public final class CharacterDecoders {
 
     public static Object characterRestore(ByteBuf frame, GameConnection connection) {
         return new RestoreCharacter(CharacterRestore.decode(frame).slot());
+    }
+
+    public static Object gotoLobby(ByteBuf frame, GameConnection connection) {
+        return new ListCharacters();
     }
 
     public static Object restart(ByteBuf frame, GameConnection connection) {

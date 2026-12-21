@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -76,6 +77,7 @@ class RequestAcquireSkillTest {
         final SkillTreeData trees = mock(SkillTreeData.class);
         when(trees.getSkillLearn(AcquireSkillType.PLEDGE, SKILL_ID, 1, leader)).thenReturn(learn);
         bind(SkillTreeData.class, SkillTreeData::getInstance, trees);
+        bind(ItemData.class, ItemData::getInstance, mock(ItemData.class));
         bridges.add(mockStatic(VillageMaster.class));
 
         lifeCrystalNeeded = PlayerConfig.LIFE_CRYSTAL_NEEDED;

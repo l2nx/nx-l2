@@ -50,6 +50,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -112,6 +113,20 @@ class DailyResetManagerTest extends RepositoryTest {
                     List.of()));
 
     private UUID characterId;
+
+    private final SkillData skills = mock(SkillData.class);
+    private MockedStatic<SkillData> skillData;
+
+    @BeforeEach
+    void bindSkills() {
+        skillData = mockStatic(SkillData.class);
+        skillData.when(SkillData::getInstance).thenReturn(skills);
+    }
+
+    @AfterEach
+    void releaseSkills() {
+        skillData.close();
+    }
 
     @BeforeEach
     void storeCharacter() {
@@ -337,18 +352,14 @@ class DailyResetManagerTest extends RepositoryTest {
         @Test
         void load_shouldEnableTheDailySkillOfAHeldCharacter_andSendItsCoolTimes_atTheNextReset() {
             final Skill cubic = mock(Skill.class);
-            final SkillData skills = mock(SkillData.class);
             when(skills.getSkill(WONDROUS_CUBIC, 1)).thenReturn(cubic);
             final Player player = mock(Player.class);
             when(player.hasSkillReuse(anyInt())).thenReturn(true);
             hold(player);
 
-            try (MockedStatic<SkillData> skillData = mockStatic(SkillData.class)) {
-                skillData.when(SkillData::getInstance).thenReturn(skills);
-                loadAfterTodaysReset();
-                passToTheNextReset();
-                WorldLoopExtension.settle(executor);
-            }
+            loadAfterTodaysReset();
+            passToTheNextReset();
+            WorldLoopExtension.settle(executor);
 
             verify(player).enableSkill(cubic);
             verify(player).sendSkillCoolTime();

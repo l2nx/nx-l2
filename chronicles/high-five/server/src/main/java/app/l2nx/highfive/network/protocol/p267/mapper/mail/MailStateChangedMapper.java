@@ -16,8 +16,10 @@ import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.PostState;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.stereotype.Component;
 
 /** A mail the client was never shown has no number and is left out; the client sees it as it is at its next list. */
+@Component
 public final class MailStateChangedMapper implements OutboundMapper<MailStateChanged> {
     @Override
     public Class<MailStateChanged> eventType() {

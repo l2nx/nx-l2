@@ -26,21 +26,27 @@
  */
 package app.l2nx.highfive.character.command;
 
-import app.l2nx.engine.core.session.Session;
-import app.l2nx.engine.core.session.command.SessionCommandHandler;
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.session.GameContexts;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-class ListCharactersHandler implements SessionCommandHandler<ListCharacters> {
+class ListCharactersHandler implements ContextCommandHandler<GameClient, ListCharacters> {
     private final CharacterService characters;
 
     @Override
-    public void handle(Session session, ListCharacters command) {
-        characters.showCharacterList(GameClient.of(session));
+    public ContextResolver<GameClient> context() {
+        return GameContexts.LOBBY;
+    }
+
+    @Override
+    public void handle(GameClient client, ListCharacters command) {
+        characters.showCharacterList(client);
     }
 }

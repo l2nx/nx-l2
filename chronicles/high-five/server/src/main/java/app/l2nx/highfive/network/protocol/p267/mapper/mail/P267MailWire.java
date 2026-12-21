@@ -91,16 +91,16 @@ final class P267MailWire {
      * The snapshot as the mail shows it, never the live item: the object id is the synthetic {@code slot + 1}, below
      * every live handle, and the time left counts from {@code nowMillis}.
      */
-    static List<ItemBlock> attachments(List<AttachmentSnapshot> snapshots, long nowMillis) {
+    static List<ItemBlock> attachments(List<AttachmentSnapshot> snapshots, ItemData items, long nowMillis) {
         final List<ItemBlock> blocks = new ArrayList<>(snapshots.size());
         for (AttachmentSnapshot snapshot : snapshots) {
-            blocks.add(attachment(snapshot, nowMillis));
+            blocks.add(attachment(snapshot, items, nowMillis));
         }
         return blocks;
     }
 
-    static ItemBlock attachment(AttachmentSnapshot snapshot, long nowMillis) {
-        final ItemTemplate template = ItemData.getInstance().getTemplate(snapshot.itemTemplateId());
+    static ItemBlock attachment(AttachmentSnapshot snapshot, ItemData items, long nowMillis) {
+        final ItemTemplate template = items.getTemplate(snapshot.itemTemplateId());
         if ((template == null) && RATE.tryAcquire("mail-unknown-item")) {
             log.warn("No item template {} for a mail attachment, shown as a bare item id", snapshot.itemTemplateId());
         }

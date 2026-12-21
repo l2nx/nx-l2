@@ -15,7 +15,9 @@ import app.l2nx.protocol.game.p267.serverpackets.ExShowSentPostList;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class SentMailListMapper implements OutboundMapper<SentMailList> {
     @Override
     public Class<SentMailList> eventType() {

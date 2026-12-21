@@ -9,7 +9,9 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.CharCreateFail;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.reason.CharCreateFailReason;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class CharacterCreateFailedMapper implements OutboundMapper<CharacterCreateFailed> {
     @Override
     public Class<CharacterCreateFailed> eventType() {

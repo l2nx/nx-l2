@@ -8,7 +8,9 @@ import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.CharCreateOk;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class CharacterCreatedMapper implements OutboundMapper<CharacterCreated> {
     @Override
     public Class<CharacterCreated> eventType() {
