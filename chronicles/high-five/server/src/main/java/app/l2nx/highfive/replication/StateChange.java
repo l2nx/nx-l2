@@ -6,14 +6,24 @@ package app.l2nx.highfive.replication;
 
 public enum StateChange {
     /** HP, MP and CP. */
-    STATUS,
+    STATUS(Receivers.FEW),
     /** Attack and cast speed, for its viewers; {@link #APPEARANCE} covers it. */
-    SPEED,
-    APPEARANCE,
+    SPEED(Receivers.VIEWERS),
+    APPEARANCE(Receivers.VIEWERS),
     /** A player's own full state, for the player alone. */
-    OWN_STATE,
+    OWN_STATE(Receivers.FEW),
     /** Effect icons, for the player and its party. */
-    EFFECTS,
+    EFFECTS(Receivers.FEW),
     /** Effect icons, for the party alone; {@link #EFFECTS} covers it. */
-    PARTY_EFFECTS
+    PARTY_EFFECTS(Receivers.FEW);
+
+    private final Receivers receivers;
+
+    StateChange(Receivers receivers) {
+        this.receivers = receivers;
+    }
+
+    public Receivers receivers() {
+        return receivers;
+    }
 }

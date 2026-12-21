@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -349,16 +350,22 @@ class CreatureTest {
         private final List<String> sent = new ArrayList<>();
 
         private Creature recording() {
-            return WorldLoopExtension.callInPass(() -> new TestAttackable() {
-                @Override
-                public void sendState(Set<StateChange> changes) {
-                    sent.add("state");
-                }
+            final Creature attacker = mock(Creature.class);
+            doAnswer(_ -> sent.add("state")).when(attacker).sendPacket(any(ServerPacket.class));
+            return WorldLoopExtension.callInPass(() -> {
+                final Creature creature = new TestAttackable() {
+                    @Override
+                    public boolean needHpUpdate() {
+                        return true;
+                    }
 
-                @Override
-                public void broadcastPacket(ServerPacket packet) {
-                    sent.add(packet.getClass().getSimpleName());
-                }
+                    @Override
+                    public void broadcastPacket(ServerPacket packet) {
+                        sent.add(packet.getClass().getSimpleName());
+                    }
+                };
+                creature.addStatusListener(attacker);
+                return creature;
             });
         }
 

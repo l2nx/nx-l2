@@ -150,11 +150,6 @@ public class Decoy extends Creature {
         Replication.markChanged(this, StateChange.APPEARANCE);
     }
 
-    @Override
-    protected void sendAppearance() {
-        new CharInfo(this, false).sendTo(this::forEachViewer);
-    }
-
     public void stopDecay() {
         WorldPartition.assertOwner();
         DecayTaskManager.getInstance().cancel(this);

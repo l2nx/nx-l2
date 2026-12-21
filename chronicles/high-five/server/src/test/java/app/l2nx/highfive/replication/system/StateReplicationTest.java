@@ -5,8 +5,6 @@
 package app.l2nx.highfive.replication.system;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -15,15 +13,19 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.replication.Receivers;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.replication.ReplicationIntervals;
 import app.l2nx.highfive.replication.StateChange;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
-import java.util.function.LongSupplier;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -40,20 +42,45 @@ class StateReplicationTest {
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
     private final List<String> sent = new ArrayList<>();
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private int hp = 100;
+
+    private final Map<Creature, Runnable> onSend = new IdentityHashMap<>();
+    private long nanos;
+
+    @BeforeEach
+    void install(Loop world) {
+        final StateReplication replication = new StateReplication(
+                ReplicationProperties.builder()
+                        .interval(WorldLoopExtension.REPLICATION_INTERVAL)
+                        .appearanceInterval(WorldLoopExtension.APPEARANCE_INTERVAL)
+                        .passBudget(Duration.ofMillis(10))
+                        .build(),
+                new ReplicationMetrics(meters),
+                () -> nanos,
+                this::send);
+        WorldLoopExtension.runInPass(() -> replication.install(world));
+        Replication.swap(replication);
+    }
+
+    private void send(Creature creature, Set<StateChange> changes) {
+        sent.add(creature.getName() + changes + hp);
+        onSend.get(creature).run();
+    }
 
     private Creature creature(String name, Runnable onSend) {
         final Creature creature = mock(Creature.class);
-        final ChangedState state = new ChangedState();
-        when(creature.changedState()).thenReturn(state);
-        doAnswer(call -> {
-                    sent.add(name + call.<Set<StateChange>>getArgument(0) + hp);
-                    onSend.run();
-                    return null;
-                })
-                .when(creature)
-                .sendState(any());
+        when(creature.getName()).thenReturn(name);
+        for (Receivers receivers : Receivers.values()) {
+            final ChangedState state = new ChangedState();
+            when(creature.changedState(receivers)).thenReturn(state);
+        }
+        this.onSend.put(creature, onSend);
         return creature;
+    }
+
+    private void takes(Duration duration) {
+        nanos += duration.toNanos();
     }
 
     private void hit(Creature creature) {
@@ -101,26 +128,26 @@ class StateReplicationTest {
     @Nested
     class Wait {
         @Test
-        void waitingSince_shouldCountEachIntervalAlone_whenStateAndAppearanceWaitInTurn() {
-            final ChangedState state = new ChangedState();
-            final ReplicationIntervals intervals =
-                    new ReplicationIntervals(Duration.ofMillis(50), Duration.ofMillis(100));
+        void wait_shouldBeTheTimeSinceTheMark_whenStateAndAppearanceChangeInTurn() {
+            final Creature creature = creature("a", () -> {});
+            WorldLoopExtension.runInPass(() -> hit(creature));
 
-            final List<Long> actual = WorldLoopExtension.callInPass(() -> {
-                final List<Long> waits = new ArrayList<>();
-                state.add(StateChange.STATUS, 0);
-                state.add(StateChange.APPEARANCE, 0);
-                state.takeDue(0, intervals);
-                state.add(StateChange.APPEARANCE, 1);
-                for (long now = 50; now <= 200; now += 50) {
-                    state.add(StateChange.STATUS, now - 10);
-                    waits.add(now - state.waitingSince(state.takeDue(now, intervals)));
-                    state.add(StateChange.APPEARANCE, now + 1);
-                }
-                return waits;
-            });
+            for (int i = 0; i < 6; i++) {
+                WorldLoopExtension.runInPass(() -> hit(creature));
+                WorldLoopExtension.passAfter(Duration.ofMillis(25));
+                WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.APPEARANCE));
+                WorldLoopExtension.passAfter(Duration.ofMillis(25));
+            }
 
-            assertThat(actual).containsExactly(10L, 99L, 10L, 99L);
+            assertThat(longest(Receivers.FEW)).isEqualTo(50);
+            assertThat(longest(Receivers.VIEWERS)).isEqualTo(100);
+        }
+
+        private double longest(Receivers receivers) {
+            return meters.get("l2nx.replication.wait")
+                    .tag("receivers", receivers.name().toLowerCase(Locale.ROOT))
+                    .timer()
+                    .max(TimeUnit.MILLISECONDS);
         }
     }
 
@@ -140,7 +167,8 @@ class StateReplicationTest {
 
             assertThat(sent)
                     .containsExactly(
-                            "a[STATUS, APPEARANCE]99",
+                            "a[STATUS]99",
+                            "a[APPEARANCE]99",
                             "a[STATUS]98",
                             "a[APPEARANCE]98",
                             "a[STATUS]97",
@@ -153,15 +181,11 @@ class StateReplicationTest {
     class PassBudget {
         @Test
         void run_shouldLeaveTheRestForTheNextPass_whenTheBudgetIsSpent(Loop world) {
-            final long[] nanos = new long[1];
-            final StateReplication budgeted = budgeted(() -> nanos[0]);
-            final Runnable slow = () -> nanos[0] += Duration.ofMillis(6).toNanos();
+            final Runnable slow = () -> takes(Duration.ofMillis(6));
             final List<Creature> creatures = List.of(creature("a", slow), creature("b", slow), creature("c", slow));
 
-            WorldLoopExtension.runInPass(() -> {
-                budgeted.install(world);
-                creatures.forEach(creature -> budgeted.mark(creature, StateChange.STATUS));
-            });
+            WorldLoopExtension.runInPass(
+                    () -> creatures.forEach(creature -> Replication.markChanged(creature, StateChange.STATUS)));
             assertThat(sent).containsExactly("a[STATUS]100", "b[STATUS]100");
             assertThat(world.timers(TimeBase.GAME).nextDeadline()).isEqualTo(world.getPassTime() + 1);
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
@@ -170,42 +194,32 @@ class StateReplicationTest {
         }
 
         @Test
-        void run_shouldServeTheOthersFirst_whenACreatureStillWaitsAfterItsSend(Loop world) {
-            final long[] nanos = new long[1];
-            final Runnable wholeBudget = () -> nanos[0] += Duration.ofMillis(10).toNanos();
-            final StateReplication budgeted = budgeted(() -> nanos[0]);
+        void run_shouldSendTheHpFirst_whenAppearancesFillTheBudget() {
+            final Runnable wholeBudget = () -> takes(Duration.ofMillis(10));
             final Creature first = creature("a", wholeBudget);
             final Creature second = creature("b", wholeBudget);
-            WorldLoopExtension.runInPass(() -> {
-                budgeted.install(world);
-                budgeted.mark(first, StateChange.STATUS);
-            });
-            WorldLoopExtension.passAfter(Duration.ofMillis(20));
-            WorldLoopExtension.runInPass(() -> budgeted.mark(second, StateChange.STATUS));
-            WorldLoopExtension.passAfter(Duration.ofMillis(10));
-            WorldLoopExtension.runInPass(() -> budgeted.mark(first, StateChange.APPEARANCE));
-            sent.clear();
+            final Creature hit = creature("c", () -> {});
 
             WorldLoopExtension.runInPass(() -> {
-                budgeted.mark(first, StateChange.STATUS);
-                budgeted.mark(first, StateChange.APPEARANCE);
-                budgeted.mark(second, StateChange.STATUS);
+                Replication.markChanged(first, StateChange.APPEARANCE);
+                Replication.markChanged(second, StateChange.APPEARANCE);
+                Replication.markChanged(hit, StateChange.STATUS);
             });
-            WorldLoopExtension.passAfter(Duration.ofMillis(20));
-            WorldLoopExtension.passAfter(WorldLoopExtension.APPEARANCE_INTERVAL);
 
-            assertThat(sent).containsExactly("a[STATUS]100", "b[STATUS]100");
+            assertThat(sent).containsExactly("c[STATUS]100", "a[APPEARANCE]100");
         }
 
-        private StateReplication budgeted(LongSupplier nanoClock) {
-            return new StateReplication(
-                    ReplicationProperties.builder()
-                            .interval(WorldLoopExtension.REPLICATION_INTERVAL)
-                            .appearanceInterval(WorldLoopExtension.APPEARANCE_INTERVAL)
-                            .passBudget(Duration.ofMillis(10))
-                            .build(),
-                    new ReplicationMetrics(new SimpleMeterRegistry()),
-                    nanoClock);
+        @Test
+        void run_shouldSendOneAppearance_whenTheHpSpentTheBudget() {
+            final Creature hit = creature("a", () -> takes(Duration.ofMillis(10)));
+            final Creature other = creature("b", () -> {});
+
+            WorldLoopExtension.runInPass(() -> {
+                Replication.markChanged(other, StateChange.APPEARANCE);
+                Replication.markChanged(hit, StateChange.STATUS);
+            });
+
+            assertThat(sent).containsExactly("a[STATUS]100", "b[APPEARANCE]100");
         }
     }
 
@@ -226,6 +240,17 @@ class StateReplicationTest {
             WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
 
             assertThat(sent).containsExactly("a[STATUS]99", "a[STATUS]98");
+        }
+
+        @Test
+        void run_shouldWakeTheLoop_whenAnAppearanceMarksTheHpOfAnother(Loop world) {
+            final Creature other = creature("b", () -> {});
+            final Creature creature = creature("a", () -> hit(other));
+
+            WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.APPEARANCE));
+
+            assertThat(world.timers(TimeBase.GAME).nextDeadline())
+                    .isEqualTo(world.getPassTime() + WorldLoopExtension.REPLICATION_INTERVAL.toMillis());
         }
 
         @Test
@@ -277,6 +302,20 @@ class StateReplicationTest {
             assertThat(sent)
                     .as("the appearance, which already shows the death, comes after it")
                     .containsExactly("a[STATUS]99", "a[STATUS]98", "die", "a[APPEARANCE]98");
+        }
+
+        @Test
+        void sendStatus_shouldSendTheAppearance_whenTheCreatureIsADoor() {
+            final Creature door = creature("a", () -> {});
+            when(door.isDoor()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                Replication.markChanged(door, StateChange.APPEARANCE);
+                Replication.sendStatus(door);
+                sent.add("die");
+            });
+
+            assertThat(sent).containsExactly("a[APPEARANCE]100", "die");
         }
 
         @Test

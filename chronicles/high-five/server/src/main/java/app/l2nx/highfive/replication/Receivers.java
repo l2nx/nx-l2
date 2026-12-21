@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.replication;
+
+/** Who a change goes to. A pass serves them in this order, so a crowd's appearances never delay anybody's own HP. */
+public enum Receivers {
+    /** A handful: the player itself, its party, whoever targets the creature. */
+    FEW,
+    /** Everybody whose client has the creature: thousands in a siege. */
+    VIEWERS
+}

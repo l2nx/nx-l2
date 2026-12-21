@@ -55,6 +55,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -398,28 +400,11 @@ public class Door extends Creature {
         return null;
     }
 
+    /** Every viewer sees the HP of a door, so it waits with the appearances, not with the players' own HP. */
     @Override
-    protected void sendStatus() {
-        final boolean targetableByAll = ((getCastle() != null) && (getCastle().getResidenceId() > 0))
-                || ((getFort() != null) && (getFort().getResidenceId() > 0));
-        new StaticObjectInfo(this, true)
-                .<Player>sendTo(send -> forEachViewer(player -> {
-                    if (targetableByAll || player.isGM()) {
-                        send.accept(player);
-                    }
-                }));
-        if (!targetableByAll) {
-            new StaticObjectInfo(this, false)
-                    .<Player>sendTo(send -> forEachViewer(player -> {
-                        if (!player.isGM()) {
-                            send.accept(player);
-                        }
-                    }));
-        }
-        new DoorStatusUpdate(this).sendTo(this::forEachViewer);
-        if (getEmitter() > 0) {
-            new OnEventTrigger(this, !open).sendTo(this::forEachViewer);
-        }
+    public void broadcastStatusUpdate() {
+        WorldPartition.assertOwner();
+        Replication.markChanged(this, StateChange.APPEARANCE);
     }
 
     public void openMe() {

@@ -682,6 +682,25 @@ class PlayerTest {
     }
 
     @Nested
+    class UpdateAndBroadcastStatus {
+        @Test
+        void updateAndBroadcastStatus_shouldShowThePlayerOnce_andRefreshThePenaltiesLater() {
+            doNothing().when(player).broadcastUserInfo();
+            doNothing().when(player).refreshOverloaded();
+            doNothing().when(player).refreshExpertisePenalty();
+
+            WorldLoopExtension.runInPass(player::updateAndBroadcastStatus);
+            verify(player).broadcastUserInfo();
+            verify(player, never()).refreshOverloaded();
+            WorldLoopExtension.passAfter(Duration.ofMillis(50));
+
+            verify(player).broadcastUserInfo();
+            verify(player).refreshOverloaded();
+            verify(player).refreshExpertisePenalty();
+        }
+    }
+
+    @Nested
     class StopAllTasks {
         @Test
         void stopAllTasks_shouldRemoveTheTimerFromItsScript_whenThePlayerLeaves() {

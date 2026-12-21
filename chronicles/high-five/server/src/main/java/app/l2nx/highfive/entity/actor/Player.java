@@ -219,7 +219,6 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CoupleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
-import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.GrandBossManager;
@@ -263,7 +262,6 @@ import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
@@ -307,7 +305,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingEnd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExFishingStart;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetBookMarkInfoPacket;
@@ -360,7 +357,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.TargetUnselected;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeOtherDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeStart;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -4311,7 +4307,8 @@ public class Player extends Playable {
         return true;
     }
 
-    private boolean needCpUpdate() {
+    public boolean needCpUpdate() {
+        WorldPartition.assertOwner();
         final double currentCp = getCurrentCp();
         if ((currentCp <= 1.0) || (getMaxCp() < MAX_HP_BAR_PX)) {
             return true;
@@ -4334,7 +4331,8 @@ public class Player extends Playable {
         return false;
     }
 
-    private boolean needMpUpdate() {
+    public boolean needMpUpdate() {
+        WorldPartition.assertOwner();
         final double currentMp = getCurrentMp();
         if ((currentMp <= 1.0) || (getMaxMp() < MAX_HP_BAR_PX)) {
             return true;
@@ -4355,49 +4353,6 @@ public class Player extends Playable {
         }
 
         return false;
-    }
-
-    @Override
-    public void sendState(Set<StateChange> changes) {
-        WorldPartition.assertOwner();
-        if (changes.contains(StateChange.OWN_STATE)) {
-            sendPacket(new UserInfo(this));
-            sendPacket(new ExBrExtraUserInfo(this));
-        }
-        super.sendState(changes);
-    }
-
-    // The party gets HP, MP and level only; the status listeners get no HP or MP from here.
-    @Override
-    protected void sendStatus() {
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.MAX_HP, getMaxHp());
-        su.addAttribute(StatusUpdate.CUR_HP, (int) getCurrentHp());
-        su.addAttribute(StatusUpdate.MAX_MP, getMaxMp());
-        su.addAttribute(StatusUpdate.CUR_MP, (int) getCurrentMp());
-        su.addAttribute(StatusUpdate.MAX_CP, getMaxCp());
-        su.addAttribute(StatusUpdate.CUR_CP, (int) getCurrentCp());
-        sendPacket(su);
-
-        final boolean needCpUpdate = needCpUpdate();
-        final boolean needHpUpdate = needHpUpdate();
-        final Party party = getParty();
-
-        if ((party != null) && (needCpUpdate || needHpUpdate || needMpUpdate())) {
-            party.broadcastToPartyMembers(this, new PartySmallWindowUpdate(this));
-        }
-
-        if (inOlympiadMode && olympiadStart && (needCpUpdate || needHpUpdate)) {
-            final OlympiadGameTask game = OlympiadGameManager.getInstance().getOlympiadTask(getOlympiadGameId());
-            if ((game != null) && game.isBattleStarted()) {
-                game.getZone().broadcastStatusUpdate(this);
-            }
-        }
-
-        // In duel MP updated only with CP or HP.
-        if (inDuel && (needCpUpdate || needHpUpdate)) {
-            DuelManager.getInstance().broadcastToOppositTeam(this, new ExDuelUpdateUserInfo(this));
-        }
     }
 
     // UserInfo carries private data (max HP, STR, DEX), so other players only get CharInfo.
@@ -4425,14 +4380,6 @@ public class Player extends Playable {
         Replication.markChanged(this, StateChange.APPEARANCE);
     }
 
-    @Override
-    protected void sendAppearance() {
-        // An invisible character is in the view of GMs only.
-        new CharInfo(this, isInvisible()).sendTo(this::forEachViewer);
-        new ExBrExtraUserInfo(this).sendTo(this::forEachViewer);
-        forEachViewer(this::sendRelationIfChanged);
-    }
-
     public void broadcastTitleInfo() {
         WorldPartition.assertOwner();
         updateUserInfo();
@@ -4447,20 +4394,6 @@ public class Player extends Playable {
             send.accept(this);
             forEachViewer(send);
         });
-    }
-
-    private void sendRelationIfChanged(Player player) {
-        final int relation = getRelation(player);
-        final boolean isAutoAttackable = isAutoAttackable(player);
-        final RelationCache cache = getKnownRelation(player.getObjectId());
-        if ((cache == null) || (cache.relation() != relation) || (cache.autoAttackable() != isAutoAttackable)) {
-            player.sendPacket(new RelationChanged(this, relation, isAutoAttackable));
-            if (hasSummon()) {
-                player.sendPacket(new RelationChanged(summon, relation, isAutoAttackable));
-            }
-
-            putKnownRelation(player.getObjectId(), new RelationCache(relation, isAutoAttackable));
-        }
     }
 
     public ClientView clientView() {
@@ -6217,20 +6150,33 @@ public class Player extends Playable {
 
     public void updateAndBroadcastStatus() {
         WorldPartition.assertOwner();
+        broadcastUserInfo();
         if (updateAndBroadcastStatusTask == null) {
             updateAndBroadcastStatusTask = WorldPartition.loop()
                     .schedule(
                             () -> {
                                 refreshOverloaded();
                                 refreshExpertisePenalty();
-
-                                broadcastUserInfo();
-
                                 updateAndBroadcastStatusTask = null;
                             },
                             50,
                             TimeUnit.MILLISECONDS);
         }
+    }
+
+    public void sendRelationIfChanged(Player viewer) {
+        WorldPartition.assertOwner();
+        final int relation = getRelation(viewer);
+        final boolean autoAttackable = isAutoAttackable(viewer);
+        final RelationCache known = getKnownRelation(viewer.getObjectId());
+        if ((known != null) && (known.relation() == relation) && (known.autoAttackable() == autoAttackable)) {
+            return;
+        }
+        viewer.sendPacket(new RelationChanged(this, relation, autoAttackable));
+        if (hasSummon()) {
+            viewer.sendPacket(new RelationChanged(summon, relation, autoAttackable));
+        }
+        putKnownRelation(viewer.getObjectId(), new RelationCache(relation, autoAttackable));
     }
 
     public void setKarmaFlag() {
