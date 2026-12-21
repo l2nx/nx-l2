@@ -10,11 +10,13 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,6 +39,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 // The constructor registers the quest with the script engine; the mock runs the real handlers on the page list
@@ -48,6 +52,7 @@ class Q00021_HiddenTruthTest {
     private static final int GHOST_OF_VON_HELLMAN = 31524;
     private static final int GHOST_OF_VON_HELLMANS_PAGE = 31525;
     private static final int MAX_PAGES = 5;
+    private static final String NO_QUEST_MSG = "no-quest";
 
     private final Q00021_HiddenTruth quest = mock(Q00021_HiddenTruth.class, CALLS_REAL_METHODS);
     private final Npc ghost = npc(GHOST_OF_VON_HELLMAN);
@@ -69,6 +74,7 @@ class Q00021_HiddenTruthTest {
                     spawned.add(page);
                     return page;
                 });
+        statics.when(() -> Quest.getNoQuestMsg(any())).thenReturn(NO_QUEST_MSG);
         walking = mockStatic(WalkingManager.class);
         walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
     }
@@ -128,6 +134,24 @@ class Q00021_HiddenTruthTest {
             });
 
             assertThat(actual).containsExactly("31525-01.html", "31525-02.html");
+        }
+
+        @ParameterizedTest(name = "route ended: {0}")
+        @ValueSource(booleans = {false, true})
+        void onTalk_shouldGiveTheNoQuestAnswerAndKeepThePage_whenThePageIsAnotherPlayers(boolean routeEnded) {
+            final Player owner = playerAtCondition3();
+            final Player stranger = playerAtCondition3();
+
+            final String actual = WorldLoopExtension.callInPass(() -> {
+                quest.onTalk(ghost, owner);
+                if (routeEnded) {
+                    quest.onRouteFinished(spawned.getFirst());
+                }
+                return quest.onTalk(spawned.getFirst(), stranger);
+            });
+
+            assertThat(actual).isEqualTo(NO_QUEST_MSG);
+            verify(quest, never()).startQuestTimer(eq("DESPAWN"), anyLong(), any(), eq(stranger));
         }
     }
 

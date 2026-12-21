@@ -268,7 +268,7 @@ public class Q00021_HiddenTruth extends Quest {
                 break;
             }
             case GHOST_OF_VON_HELLMANS_PAGE: {
-                if (qs.isCond(3)) {
+                if (qs.isCond(3) && (npc.getScriptValue() == player.getObjectId())) {
                     if (npc.getVariables().getBoolean(ROUTE_ENDED, false)) {
                         htmltext = "31525-02.html";
                         startQuestTimer("DESPAWN", 3000, npc, player);
