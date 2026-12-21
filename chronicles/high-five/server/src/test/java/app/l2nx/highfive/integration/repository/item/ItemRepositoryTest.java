@@ -27,6 +27,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 
 class ItemRepositoryTest extends RepositoryTest {
@@ -228,6 +229,7 @@ class ItemRepositoryTest extends RepositoryTest {
     }
 
     @Nested
+    @ResourceLock("ground_items")
     class DeleteVoid {
         @Test
         void deleteVoid_shouldDeleteTheRowsOfDroppedItemsOnly() {

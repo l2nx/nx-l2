@@ -13,7 +13,10 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
+// A start of the ground in another test deletes the rows of dropped items.
+@ResourceLock("ground_items")
 class PetRepositoryTest extends RepositoryTest {
     private static final AtomicInteger TEMPLATES = new AtomicInteger(200_000);
 

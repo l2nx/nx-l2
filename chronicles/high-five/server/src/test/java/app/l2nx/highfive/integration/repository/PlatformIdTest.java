@@ -17,9 +17,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+// A start of the ground in another test deletes the rows of dropped items.
+@ResourceLock("ground_items")
 class PlatformIdTest extends RepositoryTest {
     private static final int ADENA = 57;
 

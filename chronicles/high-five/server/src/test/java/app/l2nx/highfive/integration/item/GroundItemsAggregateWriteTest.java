@@ -64,6 +64,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
+@ResourceLock("ground_items")
 class GroundItemsAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final UUID GROUND_ITEMS_ID = AggregateIds.named(GroundItemsAggregate.TYPE);
@@ -209,6 +210,33 @@ class GroundItemsAggregateWriteTest extends RepositoryTest {
                             .query(Long.class)
                             .single())
                     .isEqualTo(7);
+        }
+
+        @Test
+        void load_shouldForgetAnItemHeldElsewhere_whenSavingIsOff() {
+            final UUID pickedUp = insertGroundItem();
+            insertItemRow(pickedUp, insertCharacter(), ItemLocation.INVENTORY);
+            GeneralConfig.SAVE_DROPPED_ITEM = false;
+
+            restart();
+
+            assertThat(groundRows.existsById(pickedUp)).isFalse();
+        }
+
+        @Test
+        void load_shouldTakeTheEnchantLevelOfTheGround_whenACrashKeptAnOlderOneInTheRowOfTheItem() {
+            final UUID dropped = insertGroundItem();
+            insertItemRow(dropped, null, ItemLocation.VOID);
+            JDBC.sql("UPDATE items SET enchant_level = 5 WHERE id = ?")
+                    .param(dropped)
+                    .update();
+
+            restart();
+
+            WorldLoopExtension.runInPass(() -> {
+                final Item actual = (Item) World.findObject(registry.handleOf(dropped));
+                assertThat(actual.getEnchantLevel()).isZero();
+            });
         }
 
         @Test

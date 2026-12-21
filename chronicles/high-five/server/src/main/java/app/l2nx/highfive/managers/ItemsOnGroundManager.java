@@ -36,7 +36,6 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.GroundItemRepository;
@@ -90,6 +89,11 @@ public class ItemsOnGroundManager {
             emptyTable();
         }
 
+        // Also with saving off: left behind, such a row would put the item on the ground at a later start.
+        final int heldElsewhere = itemRepository.deleteFromGroundHeldElsewhere();
+        if (heldElsewhere > 0) {
+            log.warn("Forgot {} ground items that are somewhere else already.", heldElsewhere);
+        }
         itemRepository.deleteVoid();
         if (!GeneralConfig.SAVE_DROPPED_ITEM) {
             return;
@@ -106,27 +110,19 @@ public class ItemsOnGroundManager {
             }
 
             final ItemEntity itemRow = itemRows.get(row.id());
-            if ((itemRow != null) && (itemRow.location() != ItemLocation.VOID)) {
-                // A crash between the save of whoever picked it up and the save of the ground.
-                log.warn("Skipped ground item {}: it is in {} already.", row.id(), itemRow.location());
-                continue;
-            }
-
             final long dropTime = unprotected(row, itemTemplate)
                     ? ClockBridge.wallMillis()
                     : row.protectedItem() ? PROTECTED : epochMillisOrZero(row.droppedAt());
             final int handle = IdManager.getInstance().handleOf(row.id());
-            // An item never held by a character has no row of its own.
+            // An item never held by a character has no row of its own. The ground row is the newer one of the two: the
+            // character's save of what it dropped may be missing after a crash.
             final Item item = itemRow == null ? new Item(handle, itemTemplate) : Item.restoreStored(0, handle, itemRow);
             World.addObject(item);
 
-            if (item.isStackable() && (row.count() > 1)) {
+            if (item.isStackable()) {
                 item.setCount(row.count());
             }
-
-            if (row.enchantLevel() > 0) {
-                item.setEnchantLevel(row.enchantLevel());
-            }
+            item.setEnchantLevel(row.enchantLevel());
 
             item.setXYZ(row.x(), row.y(), row.z());
             item.setWorldRegion(World.getRegion(item));

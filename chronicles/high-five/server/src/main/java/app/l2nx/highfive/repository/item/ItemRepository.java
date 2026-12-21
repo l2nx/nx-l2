@@ -85,6 +85,9 @@ public class ItemRepository implements PartWriter<ItemEntity> {
         DELETE FROM items i
         WHERE i.location = 'VOID' AND NOT EXISTS (SELECT 1 FROM ground_items g WHERE g.id = i.id)\
         """;
+    private static final String DELETE_FROM_GROUND_HELD_ELSEWHERE = """
+        DELETE FROM ground_items g USING items i WHERE i.id = g.id AND i.location <> 'VOID'\
+        """;
     private static final String SELECT_SAVED_ON_GROUND = "SELECT i.id FROM items i JOIN ground_items g ON g.id = i.id";
     // PostgreSQL takes at most 65,535 parameters in a statement.
     private static final int IDS_PER_QUERY = 10_000;
@@ -307,12 +310,20 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .update();
     }
 
+    /**
+     * Ground rows of items that are held or stored: a crash came between the save of whoever picked one up and the save
+     * of the ground.
+     */
+    public int deleteFromGroundHeldElsewhere() {
+        return jdbcClient.sql(DELETE_FROM_GROUND_HELD_ELSEWHERE).update();
+    }
+
     /** Rows of dropped items the ground does not get back at start. */
     public void deleteVoid() {
         jdbcClient.sql(DELETE_VOID).update();
     }
 
-    /** The rows of the items saved on the ground, wherever a row says its item is. */
+    /** The rows of the items saved on the ground. */
     public Map<UUID, ItemEntity> findSavedOnGround() {
         final List<UUID> ids =
                 jdbcClient.sql(SELECT_SAVED_ON_GROUND).query(UUID.class).list();
