@@ -45,8 +45,18 @@ sourceSets.configureEach {
     dependencies.add(annotationProcessorConfigurationName, lombok)
 }
 
+/** Hands Mockito to the test JVM as an agent, as its documentation asks for since Java 21. */
+class MockitoAgent(@get:Internal val testClasspath: FileCollection) : CommandLineArgumentProvider {
+    override fun asArguments() = testClasspath
+        .filter { it.name.startsWith("mockito-core-") }
+        .map { "-javaagent:$it" }
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // Without the agent Mockito attaches to its own JVM, which puts an .attach_pid file into the working directory for
+    // a moment: a task that copies this directory meanwhile (installDist, the datapack) fails.
+    jvmArgumentProviders.add(MockitoAgent(files({ classpath })))
     systemProperty("junit.jupiter.execution.parallel.enabled", "true")
     systemProperty("junit.jupiter.execution.parallel.mode.default", "concurrent")
     systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
