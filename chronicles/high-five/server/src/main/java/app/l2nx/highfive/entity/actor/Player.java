@@ -7214,6 +7214,16 @@ public class Player extends Playable {
     }
 
     /**
+     * Drops the saves of the skill from every class whose saves still wait in memory: the classes not active, and the
+     * active one before the world entry applied them.
+     */
+    public void removeWaitingSkillSaves(int skillId) {
+        WorldPartition.assertOwner();
+        classSkillSaves.replaceAll((index, saves) ->
+                saves.stream().filter(save -> save.id().skillId() != skillId).toList());
+    }
+
+    /**
      * The game time every part of a save stores the character at, so effect anchors and save time agree. Once the
      * player has left the world it is the time it left.
      */
@@ -9110,6 +9120,11 @@ public class Player extends Playable {
         if (hasSummon()) {
             summon.broadcastStatusUpdate();
         }
+    }
+
+    public void sendSkillCoolTime() {
+        WorldPartition.assertOwner();
+        sendPacket(new SkillCoolTime(this));
     }
 
     public void sendSkillList() {

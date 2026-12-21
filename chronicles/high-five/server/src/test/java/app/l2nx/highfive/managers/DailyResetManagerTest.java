@@ -13,6 +13,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,9 +26,11 @@ import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -56,6 +59,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.mockito.stubbing.Answer;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -316,6 +320,38 @@ class DailyResetManagerTest extends RepositoryTest {
             verify(player).setRecomLeft(20);
             verify(player).setRecomHave(5);
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
+        }
+
+        @Test
+        void load_shouldDropTheDailySkillSavesEveryClassOfAHeldCharacterKeeps_atTheNextReset() {
+            final Player player = mock(Player.class);
+            hold(player);
+            loadAfterTodaysReset();
+
+            passToTheNextReset();
+            WorldLoopExtension.settle(executor);
+
+            verify(player).removeWaitingSkillSaves(WONDROUS_CUBIC);
+        }
+
+        @Test
+        void load_shouldEnableTheDailySkillOfAHeldCharacter_andSendItsCoolTimes_atTheNextReset() {
+            final Skill cubic = mock(Skill.class);
+            final SkillData skills = mock(SkillData.class);
+            when(skills.getSkill(WONDROUS_CUBIC, 1)).thenReturn(cubic);
+            final Player player = mock(Player.class);
+            when(player.hasSkillReuse(anyInt())).thenReturn(true);
+            hold(player);
+
+            try (MockedStatic<SkillData> skillData = mockStatic(SkillData.class)) {
+                skillData.when(SkillData::getInstance).thenReturn(skills);
+                loadAfterTodaysReset();
+                passToTheNextReset();
+                WorldLoopExtension.settle(executor);
+            }
+
+            verify(player).enableSkill(cubic);
+            verify(player).sendSkillCoolTime();
         }
 
         @Test

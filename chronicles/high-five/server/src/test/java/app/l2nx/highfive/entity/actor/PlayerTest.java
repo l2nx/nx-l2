@@ -14,6 +14,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
@@ -30,12 +31,15 @@ import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
+import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -353,6 +357,36 @@ class PlayerTest {
             final SubClassHolder actual = WorldLoopExtension.callInPass(() -> player.getSubClass(2));
 
             assertThat(actual).isSameAs(expected);
+        }
+    }
+
+    @Nested
+    @ExtendWith(ClockBridgeExtension.class)
+    @ResourceLock(ClockBridgeExtension.LOCK)
+    class RemoveWaitingSkillSaves {
+        @Test
+        void removeWaitingSkillSaves_shouldDropTheSkillFromTheSavesOfEveryClass() {
+            final CharacterSkillSave kept = reuse(1, 1324);
+            final Map<Integer, List<CharacterSkillSave>> saves = new HashMap<>();
+            saves.put(0, List.of(reuse(0, 2510)));
+            saves.put(1, List.of(reuse(1, 2510), kept));
+            install("classSkillSaves", saves);
+
+            final List<CharacterSkillSave> actual = WorldLoopExtension.callInPass(() -> {
+                player.removeWaitingSkillSaves(2510);
+                return player.skillSaveRows();
+            });
+
+            assertThat(actual).containsExactly(kept);
+        }
+
+        private static CharacterSkillSave reuse(int classIndex, int skillId) {
+            return CharacterSkillSave.builder()
+                    .id(new CharacterSkillSave.Key(UUID.randomUUID(), classIndex, skillId, 1))
+                    .restoreType(SkillRestoreType.REUSE)
+                    .reuseDelayMs(86_400_000)
+                    .buffOrder(1)
+                    .build();
         }
     }
 

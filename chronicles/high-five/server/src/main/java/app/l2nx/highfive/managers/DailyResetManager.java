@@ -272,11 +272,20 @@ public class DailyResetManager {
     }
 
     private static void resetDailyReuse(Player player) {
+        boolean enabled = false;
         for (int skillId : RESET_SKILLS) {
             final Skill skill = SkillData.getInstance().getSkill(skillId, 1);
             if ((skill != null) && player.hasSkillReuse(skill.getReuseHashCode())) {
-                player.removeTimeStamp(skill);
+                // Drops the time stamp and the disabled mark: the skill stays locked while either is left.
+                player.enableSkill(skill);
+                enabled = true;
             }
+
+            player.removeWaitingSkillSaves(skillId);
+        }
+
+        if (enabled) {
+            player.sendSkillCoolTime();
         }
     }
 
