@@ -26,6 +26,7 @@ the database pool, logging, the HTTP management surface, packaging and tests. In
   every `boot` module:
   - the `org.springframework.boot` plugin for the BOM and `springBoot { buildInfo() }`; `bootJar` is disabled, the
     plain `jar` and the Gradle `application` distribution stay (§8);
+  - the JVM flags both servers share (§8);
   - `com.gorylenko.gradle-git-properties` for the git section of `info`;
   - `spring-boot-starter-logging` excluded from every configuration; `spring-boot-starter-log4j2` and
     `com.lmax:disruptor` instead (§6);
@@ -34,6 +35,10 @@ the database pool, logging, the HTTP management surface, packaging and tests. In
 - **Main classes:** `app.l2nx.login.boot.LoginApplication` and `app.l2nx.highfive.boot.HighFiveApplication`
   (`@SpringBootApplication(scanBasePackages = "app.l2nx.login")` and `"app.l2nx.highfive"`, so the beans of `server`
   are found; the beans of `libs/boot` come through auto-configuration, not scanning). `boot` stays the assembly module: it is the only one that sees `server` and `scripts` together.
+- **The Gradle distribution is checked by its SHA-256** (`distributionSha256Sum` in `gradle-wrapper.properties`, the value
+  Gradle publishes on its [checksum page](https://gradle.org/release-checksums/)): the build stops on a changed archive.
+  Renovate replaces the value together with the version. Rejected: a sum computed from a download, which only proves
+  that the same file was downloaded twice.
 - **No CLI tools.** The Mobius `account-manager` and `game-server-register` are removed with their start scripts
   and `console.cfg`.
 
@@ -140,8 +145,10 @@ and `systemctl stop` are not restarted.
 ## 5. Database pool
 
 - `spring-boot-starter-jdbc` creates the `HikariDataSource` from `spring.datasource.*`. Only
-  `maximum-pool-size` and `pool-name` are set; the Mobius timeouts (connection 60 s, idle 5 min, lifetime
-  10 min, minimum idle of a tenth of the pool) give way to the Hikari defaults.
+  `maximum-pool-size`, `pool-name`, `schema` and the driver's connection properties are set; the Mobius timeouts
+  (connection 60 s, idle 5 min, lifetime 10 min, minimum idle of a tenth of the pool) give way to the Hikari defaults.
+- **A silent connection is bounded by the driver:** `socketTimeout` 60 s and `tcpKeepAlive`, and Liquibase connects
+  outside the pool, without the timeout ([spec 006 §1](006-database.md#1-one-database-a-schema-per-server)).
 - Both servers read and write through repositories on `JdbcClient`; `DatabaseFactory` is removed
   ([spec 006 §5](006-database.md#5-access-from-code)).
 - The driver is pgjdbc (PostgreSQL); the schema, its role and the Liquibase wiring are in [spec 006](006-database.md).
@@ -155,17 +162,48 @@ and `systemctl stop` are not restarted.
   Log4j2 through the `Log4jBridgeHandler` that Boot installs (`log4j-jul` comes with `spring-boot-starter-log4j2`);
   no `java.util.logging.manager` flag is set. `log.cfg`, `ServerLogManager` and the JUL handlers, formatters and
   filters of the former `commons/log` are removed.
-- **Async throughout:** `AsyncLoggerContextSelector` with the LMAX Disruptor; logging does not block game
-  threads and does not allocate on the hot path. Boot's `LoggingSystem` stops Log4j2 on shutdown, so the queue
-  is flushed.
+- **Async throughout:** `AsyncLoggerContextSelector` with the LMAX Disruptor. The calling thread formats the message
+  and puts the event into a ring buffer; one background thread does the layouts and the file and console I/O. Boot's
+  `LoggingSystem` stops Log4j2 after the context has closed, so an ordinary stop writes out the ring.
+  - **It can block:** when the disk or the console falls behind long enough to fill the ring, the next caller, the
+    world loop included, waits for a free slot (Log4j's default queue policy). Rejected: the `Discard` policy, which
+    keeps the caller running by losing events.
+  - **It is not allocation-free.** `log4j2.isWebapp=false` lets Log4j reuse its events and message buffers; the Servlet
+    class that Tomcat brings would otherwise switch that off to protect a servlet container that redeploys
+    applications, which an embedded Tomcat never does. Boxed arguments, `toString()` of game objects, exceptions and
+    messages over 518 characters still allocate. The setting also turns Log4j's own JVM shutdown hook on by default;
+    Boot sets it off, so the log outlives the shutdown save.
+  - **Ring size 4096, pinned** (`log4j2.asyncLoggerRingBufferSize`). Log4j's default depends on the mode: 4,096 slots
+    with reuse, 262,144 without, so a changed classpath would change the memory use silently. The value is the
+    documented default of the mode in use. Rejected: keeping 262,144, since with reuse every slot keeps its event and
+    text buffer (128 to 518 characters) for good, an estimated 100 MB or more of the login server's 256 MB heap. An
+    operator overrides it with the system property of the same name. Measured on 2026-12-21: 1,000 fighting load bots
+    log nothing in two minutes and 1,000 logins log 1,000 events, so only a disk that stands still fills the ring.
+- **Audit events stay asynchronous.** Log4j recommends logging audit messages synchronously, and offers it for a
+  configuration that mixes `AsyncRoot` with synchronous loggers. Here `item`, `accounting` and `audit` are written on the
+  world loop (item creation and changes, character selection and logout, `IllegalPlayerActionTask`), as is `gmaudit`, so
+  a synchronous logger would put file I/O into every pass of the loop, which must not block.
+  - **Accepted loss:** a process killed without a shutdown (`SIGKILL`, a JVM crash, the exit on `OutOfMemoryError`)
+    loses the events still in the ring, at most 4,096 and normally the last milliseconds.
+  - **What survives it:** who owns what is in the database rows, never in a log. The database ledger has the movements
+    of value transactions only ([persistence.md §3.2](003-engine-core/persistence.md#32-which-transfers-are-value-transactions));
+    trades, drops and warehouse moves are linked moves without a ledger, so for them the `item` channel is the only
+    history and the loss above is a gap in it.
+  - Rejected: synchronous loggers for these channels alone, for the reason above and since they need every other logger
+    to go through the slightly slower mixed mode.
 - **Console:** the Spring Boot default pattern; JSON through Boot's built-in structured logging
   (`logging.structured.format.console: ecs | logstash | gelf`).
 - **Channels:** `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`, `item`, `olympiad`
   are named loggers with `additivity="false"`, each with its own `RollingFile` in `./log/`, rolled daily and by
   size. A class writes to a channel through its own `private static final Logger X_LOG` field (spec 007 §6).
-  `PatternLayout` replaces the custom JUL formatters.
+  `PatternLayout` replaces the custom JUL formatters. The layout escapes line breaks (`%enc{%m}{CRLF}`): chat text and
+  the command of a Game Master come from the client, and a raw line break would let it forge another line.
+- **A Game Master's action is one line of `gmaudit`** (`GMAudit`): `name>action>target>parameters`, the parameters left
+  out when there are none. It used to open and write a file per Game Master on the world loop for every action. Rejected: a file per Game Master through a `RoutingAppender`; the name
+  is in the line, and one ordered file shows what several of them did together.
 - **`server.log`** takes everything the console shows. Every file in `./log` is rolled daily and at 100 MB and
-  compressed; compressed files older than 30 days are deleted.
+  compressed; compressed files older than 30 days are deleted, except those of `gmaudit`: what a Game Master did is
+  asked about later than that, and the files are small.
 - **`error.log`** takes every event at `WARN` and above (`ThresholdFilter`). Mobius kept there only records with
   an exception, through a filter of its own; Log4j2 has no standard filter for that, and the threshold is the
   standard equivalent.
@@ -215,6 +253,26 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
 - **Gradle `application` distribution** (`bin/`, `lib/*.jar`, `config/`, `data/`), as before; Spring Boot runs
   from the flat classpath. `bootJar` and `bootBuildImage` are not used: the datapack relies on the distribution
   layout and relative paths (`./config`, `./data`, `./log`).
+- **JVM flags of both servers** live in the start scripts (`applicationDefaultJvmArgs`), so a distribution and an image
+  run alike; `JAVA_OPTS` and `GAME_SERVER_OPTS` / `LOGIN_SERVER_OPTS` are appended and win. Besides the heap, ZGC and
+  the exit on `OutOfMemoryError` (§3):
+  - `--enable-native-access=ALL-UNNAMED`: Netty 4.2 does not use `Unsafe` on Java 25 and then prefers `malloc` and
+    `free` called directly, which needs native access; without it Netty falls back to shared memory segments, whose
+    release stops every thread for a handshake and, for unpooled buffers, waits for the collector. `ALL-UNNAMED`, since
+    the servers run from the class path. Rejected: allowing `Unsafe` again, a deprecated path the JDK is removing.
+  - `-XX:MaxDirectMemorySize`, 1 GB for the game server and 128 MB for the login server: without it the limit equals
+    the heap, and heap plus direct memory exceed the container, whose kill leaves neither a log nor a dump. Netty reads
+    the same value as the limit of its own counter, separate from the JDK's; only Netty uses direct memory in
+    quantity. The login server's `max-frame` is 2 KB for this limit: 10,000 connections (`max-connections`), each with an
+    unfinished frame, hold 20 MB instead of the 160 MB of the shared 16 KB, and the rest is for its small answers.
+  - `-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=log/heap.hprof`: the exit on `OutOfMemoryError` would otherwise destroy the
+    only evidence. `log` is the directory both images let the server user write to. The JVM never overwrites a dump, so
+    with a fixed file name a restart loop leaves one, the first, instead of filling the disk. A dump holds everything the heap does, credentials included, and is created readable by its owner
+    only; the `heapdump` endpoint stays off (§7). Rejected: a volume of its own, which every operator would have to
+    create for an event most never see.
+  - The arithmetic of heap, direct memory and the rest against the container limits is on the public
+    [operations page](../public/en/operations.md#memory). Metaspace and code cache get no flags of their own: a cap set
+    without measurements ends a healthy server.
 - **One `Dockerfile` per `boot` module** on top of `installDist`: `eclipse-temurin:25-jre` until the JDK is
   chosen ([#16](https://github.com/l2nx/nx-l2/issues/16)), a non-root user, `WORKDIR` at the distribution root,
   `HEALTHCHECK` on `/actuator/health/readiness`, geodata mounted as a volume.
@@ -234,6 +292,9 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
   [#19](https://github.com/l2nx/nx-l2/issues/19).
 - **Shared base:** `BootSmokeTest` in the test fixtures of `libs/boot` (`app.l2nx.boot.integration`) holds the
   database container, the HTTP and port helpers; the smoke tests live in `<boot package>.integration`.
+- **Shared defaults without a container** (`login/boot`, which has the driver, the pool, Liquibase, Log4j Core and Tomcat
+  on one class path): `DatabaseDefaultsTest` (connection properties of the pool, Liquibase outside it),
+  `LoggingDefaultsTest` (event reuse, ring size, the escaped line of a channel).
 - **Unit tests** for the failure cleanup of `start()`: `LoginServerTest` occupies the client port, `GameServerTest`
   gives the engine a `DataSource` that always fails; both check that `start()` rethrows and leaves no pool threads.
   `ServerExit` has no unit test: it is one call into Spring Boot followed by `System.exit`.

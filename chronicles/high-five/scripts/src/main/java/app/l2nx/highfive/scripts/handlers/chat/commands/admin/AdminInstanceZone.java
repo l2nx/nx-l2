@@ -41,7 +41,7 @@ public class AdminInstanceZone implements IAdminCommandHandler {
         final String target =
                 (activeChar.getTarget() != null) ? activeChar.getTarget().getName() : "no-target";
         String command = commandValue;
-        GMAudit.logAction(activeChar.getName(), command, target, "");
+        GMAudit.logAction(activeChar.getName(), command, target);
         if (command.startsWith("admin_instancezone_clear")) {
             try {
                 final StringTokenizer st = new StringTokenizer(command, " ");

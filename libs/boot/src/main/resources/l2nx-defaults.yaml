@@ -11,7 +11,13 @@ spring:
       data-source-properties:
         # A connection left inside a transaction would hold its locks until the pool closed it.
         options: -c idle_in_transaction_session_timeout=60s
+        # Seconds one read waits for the database: a silently dropped connection fails instead of holding its thread.
+        socketTimeout: 60
+        tcpKeepAlive: true
   liquibase:
+    # The same user, set so Liquibase connects without the pool's socketTimeout, which would cut a long migration.
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
     change-log: classpath:db/liquibase-changelog.yaml
     default-schema: ${l2nx.database.schema}
     liquibase-schema: ${l2nx.database.schema}

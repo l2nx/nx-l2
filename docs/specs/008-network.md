@@ -61,7 +61,7 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
 | -------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `transport`                            | `auto`         | `auto`, `epoll`, `nio`, `io-uring` (§4)                                                                                                            |
 | `worker-threads`                       | Netty default  | IO threads per process                                                                                                                             |
-| `max-frame`                            | 16 KB          | largest inbound frame; larger closes the connection                                                                                                |
+| `max-frame`                            | 16 KB (login 2 KB) | largest inbound frame; larger closes the connection                                                                                                |
 | `ping-interval`                        | 30 s           | from `AUTHED`, read idle this long sends `NetPing`                                                                                                 |
 | `ping-misses`                          | 3              | unanswered pings in a row that close an authenticated connection                                                                                   |
 | `handshake-timeout`                    | 10 s           | time from accept to the protocol version (game) or `AuthGameGuard` (login)                                                                         |
@@ -180,9 +180,9 @@ included, since selecting, creating and entering load and create world objects
     kilobytes for every small flush, which neither the watermarks nor `outbound-limit` count.
   - **Memory at 10,000 connections,** all with a buffer open at once: 8,000 with up to 512 bytes and 2,000 in a siege
     with 8 KB (5,000 packets/s of 47 bytes in 25 ms are 6 KB) take about 20 MB of direct memory. Every connection at the
-    32 KB limit at the same moment would be 320 MB, within the 1 GB of direct memory planned for the game server
-    ([#333](https://github.com/l2nx/nx-l2/issues/333)); the rest is for the frames in the queues and what the channels have not sent. The memory in use is the allocator's own meter,
-    `netty.allocator.memory.used`.
+    32 KB limit at the same moment would be 320 MB, within the 1 GB direct memory limit of the game server
+    ([spec 002 §8](002-spring-boot-runtime.md)); the rest is for the frames in the queues and what the channels have not
+    sent. The memory in use is the allocator's own meter, `netty.allocator.memory.used`.
   - **An unwritable channel still gets the buffer in its slot.** Writability, `slow-client-timeout` and the write
     watermarks count the channel's bytes only, so frames held back here would hide a slow client from them.
   - Rejected: Netty's `CoalescingBufferQueue`, which merges queued buffers into one but knows no frames, so each

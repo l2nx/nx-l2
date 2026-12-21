@@ -19,5 +19,6 @@ application {
         "-XX:+UseZGC",
         "-Xms128m",
         "-Xmx256m",
+        "-XX:MaxDirectMemorySize=128m",
     )
 }

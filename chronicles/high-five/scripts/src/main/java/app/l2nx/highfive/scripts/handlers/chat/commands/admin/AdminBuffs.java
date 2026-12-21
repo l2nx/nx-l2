@@ -369,8 +369,7 @@ public class AdminBuffs implements IAdminCommandHandler {
             GMAudit.logAction(
                     activeChar.getName() + " [" + activeChar.getObjectId() + "]",
                     "getbuffs",
-                    target.getName() + " (" + target.getObjectId() + ")",
-                    "");
+                    target.getName() + " (" + target.getObjectId() + ")");
         }
     }
 
@@ -500,8 +499,7 @@ public class AdminBuffs implements IAdminCommandHandler {
                 GMAudit.logAction(
                         activeChar.getName() + " [" + activeChar.getObjectId() + "]",
                         "stopallbuffs",
-                        target.getName() + " (" + objId + ")",
-                        "");
+                        target.getName() + " (" + objId + ")");
             }
         }
     }
@@ -540,8 +538,7 @@ public class AdminBuffs implements IAdminCommandHandler {
                 GMAudit.logAction(
                         activeChar.getName() + " [" + activeChar.getObjectId() + "]",
                         "viewblockedeffects",
-                        target.getName() + " (" + Integer.toString(target.getObjectId()) + ")",
-                        "");
+                        target.getName() + " (" + Integer.toString(target.getObjectId()) + ")");
             }
         }
     }

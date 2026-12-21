@@ -34,7 +34,9 @@ l2nx:
   database:
     schema: login
   network:
-    # Per connection. A login takes a handful of packets; the byte burst holds one frame of max-frame.
+    # The largest login packet has some 280 bytes: max-connections of unfinished frames must fit the direct memory limit.
+    max-frame: 2KB
+    # Per connection.
     rate-limit:
       packets:
         burst: 16

@@ -41,10 +41,16 @@ val jvmFlags = listOf(
     "-Dfile.encoding=UTF-8",
     "-Djava.awt.headless=true",
     "-XX:+ExitOnOutOfMemoryError",
+    // Lets Netty 4.2 use malloc and free for direct buffers, its preferred way on Java 25.
+    "--enable-native-access=ALL-UNNAMED",
 )
 
 application {
-    applicationDefaultJvmArgs = jvmFlags
+    // log/ is writable in every distribution and image. HotSpot never overwrites a dump, so a restart loop leaves one.
+    applicationDefaultJvmArgs = jvmFlags + listOf(
+        "-XX:+HeapDumpOnOutOfMemoryError",
+        "-XX:HeapDumpPath=log/heap.hprof",
+    )
 }
 
 // The distribution runs the plain jar from lib/; the fat jar and its distribution are not built.

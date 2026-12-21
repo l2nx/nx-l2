@@ -38,6 +38,23 @@ servers from MariaDB.
   `options=-c idle_in_transaction_session_timeout=60s` through `spring.datasource.hikari.data-source-properties`, so it
   survives an operator's own JDBC URL and a connection left in a transaction cannot hold locks indefinitely whatever
   the role is. Hikari keeps `auto-commit=true`; transactions are opened explicitly (§5).
+- **A dead connection ends within a minute.** The same place sets the pgjdbc properties `socketTimeout=60` (seconds one
+  read waits for the server) and `tcpKeepAlive=true`. Without them a silently dropped connection held its thread, its
+  pool slot and a character's save without a limit, and the shutdown waited for it; HikariCP calls a driver socket
+  timeout imperative and recommends 2 to 3 times the longest transaction, at least 30 s. 60 s equals the
+  idle-in-transaction limit; a statement of the pool that needs longer is a defect.
+  - **What a timeout does to a write:** the driver closes the connection. Before the commit of a transaction nothing is
+    stored, since the server never receives the commit; a timeout of the commit itself, or of a single statement that
+    commits by itself, leaves its outcome unknown. The write path handles that ([persistence.md §4.4](003-engine-core/persistence.md#44-failures-and-metrics)).
+  - Rejected: `statement_timeout` on the server, which does not end a read from a server that is gone. Rejected: a
+    limit in the JDBC URL, which an operator's own URL would drop; a `socketTimeout` in that URL still wins.
+- **Liquibase connects outside the pool,** as the same role: `spring.liquibase.user` and `.password` repeat the values of
+  `spring.datasource.*`, which is Spring Boot's documented way to give Liquibase a data source of its own. It takes the
+  URL and the driver of the pool but none of its connection properties, so an index build or a rewrite of a large table
+  is not cut after 60 s. Its connection has no keepalive either; an operator who wants one adds `tcpKeepAlive=true` to
+  the URL. TLS settings belong into the URL for the same reason: as pool properties they would leave the migration
+  connection unverified. Rejected: a longer timeout for the whole pool, which would give up the bound where it matters; a
+  `@LiquibaseDataSource` bean, own code for what two properties do.
 - **Pools fit the database's connection limit.** Both pools are fixed-size, as Hikari recommends (`minimum-idle`
   left at its default, the maximum): the game server 10 connections, the login server 5. No game thread holds a
   connection since E4, so the game server's pool serves only Boot's task executor, which runs the writes, value

@@ -33,7 +33,7 @@ server:
 
 The user and the schema are set per server: `l2nx_login` and `login` for the login server, `l2nx_game` and `game` for
 the game server (`spring.datasource.username`, `l2nx.database.schema`). The pool holds 5 connections on the login
-server and 20 on the game server (`spring.datasource.hikari.maximum-pool-size`). The default password is for local
+server and 10 on the game server (`spring.datasource.hikari.maximum-pool-size`). The default password is for local
 development only: set your own before the database is reachable from anywhere else.
 
 The login server listens on one port per client protocol variant (`l2nx.login.client.ports`, a list of
@@ -63,7 +63,7 @@ holds its 16.6 MiB of heap while it runs, so the login server runs at most `l2nx
 hashes at once (default `4`), whatever the number of processors; the others wait their turn. The default takes
 4 × 16.6 MiB ≈ 66 MiB of the `-Xmx256m` heap the start script sets, and the rest stays for the server itself. Raise
 the key and the heap together, by about 16.6 MiB of heap per extra hash, for example `max-concurrent-hashes: 12` with
-the environment variable `LOGIN_SERVER_OPTS=-Xmx512m`. The wait for a slot is the timer `l2nx.login.password.wait`, the
+the environment variable `LOGIN_SERVER_OPTS=-Xmx512m` (and the [container's memory limit](#memory)). The wait for a slot is the timer `l2nx.login.password.wait`, the
 hashes waiting the gauge `l2nx.login.password.queued`.
 
 Both servers take their network limits and timeouts from `l2nx.network.*`; a key marked "game server" applies to the
@@ -72,7 +72,7 @@ game server only. The defaults suit a public server:
 | Key                                                       | Default          | Meaning                                                                                                                                             |
 | --------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `l2nx.network.transport`                                  | `auto`           | `auto` (epoll on Linux, NIO elsewhere), `epoll`, `nio`, `io-uring`                                                                                  |
-| `l2nx.network.max-frame`                                  | `16KB`           | largest packet a client may send                                                                                                                    |
+| `l2nx.network.max-frame`                                  | `16KB`           | largest packet a client may send (login: `2KB`)                                                                                                     |
 | `l2nx.network.handshake-timeout`                          | `10s`            | time from the connection to the protocol version (game server) or `AuthGameGuard` (login server)                                                    |
 | `l2nx.network.auth-timeout`                               | `60s`            | time from the connection to a completed login or game server authentication                                                                         |
 | `l2nx.network.ping-interval`                              | `30s`            | game server, once the account is accepted: silence that sends the client a ping                                                                     |
@@ -179,6 +179,23 @@ CREATE SCHEMA game AUTHORIZATION l2nx_game;
 The servers create their tables at start with Liquibase, inside their own schema; there is no SQL to run by hand.
 Nothing reads across schemas and there are no foreign keys between them, so the login server can move to its own
 database or host by changing its `spring.datasource.url`.
+
+A connection that stays silent for 60 seconds is closed and its work fails, so a dropped network never holds the server
+or its shutdown; saves are repeated until they succeed. The limit is the PostgreSQL driver's `socketTimeout`, set
+with `tcpKeepAlive` under `spring.datasource.hikari.data-source-properties`; change it in `config/application.yaml`:
+
+```yaml
+spring:
+  datasource:
+    hikari:
+      data-source-properties:
+        socketTimeout: 120
+```
+
+The migrations at start run on a connection of their own without this limit. It uses the URL, user and password of
+`spring.datasource.*`; set `spring.liquibase.user` and `spring.liquibase.password` to migrate as another role.
+Put the settings both connections need, TLS above all (`sslmode`, `sslrootcert`), into the URL: the migration connection
+does not see `data-source-properties`.
 
 Several game servers can share one database. Give each its own schema and role (`game_1` and `l2nx_game_1`, `game_2`
 and `l2nx_game_2`, ...) and set the schema on that server with `l2nx.database.schema` (environment variable
@@ -297,9 +314,49 @@ The server writes to the console and to files in `./log` relative to the distrib
 - one file per channel: `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`, `item`,
   `olympiad`, created on first use.
 
-Files roll daily and at 100 MB and are compressed; compressed files older than 30 days are deleted. To replace the
+Files roll daily and at 100 MB and are compressed; compressed files older than 30 days are deleted, except those of `gmaudit`. To replace the
 configuration, set the standard `logging.config`. For JSON on the console set `logging.structured.format.console` to
 `ecs`, `logstash` or `gelf`.
+
+`gmaudit.log` gets one line per Game Master action when `GMAudit = True` in `config/General.ini`:
+`[21 Dec 20:15:04] Name [object id]>command>target>parameters`, without the last field when the action has no
+parameters. Punishments given from the punishment menu, instance zone commands and items a Game Master drops are logged
+whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
+`log/GMAudit/`; those files are left as they are.
+
+Log events pass through a queue of 4096 events that one background thread writes out. An ordinary stop writes the
+queue out first; a killed or crashed process loses what is still in it, audit channels included. When the disk cannot
+keep up and the queue is full, the server waits for it, so keep `./log` on a disk that is not saturated.
+`JAVA_OPTS=-Dlog4j2.asyncLoggerRingBufferSize=16384` makes the queue longer, at the cost of heap.
+
+## Memory
+
+The start scripts set the heap (`-Xmx`) and the limit of direct memory (`-XX:MaxDirectMemorySize`), which Netty uses for
+network buffers. The rest of the process has no fixed limit, so a container needs room above the two. The numbers
+below the first two rows are estimates to plan with, not measurements:
+
+| Part                            | Login server | Game server |
+| ------------------------------- | ------------ | ----------- |
+| heap, `-Xmx`                    | 256 MB       | 4096 MB     |
+| direct, `MaxDirectMemorySize`   | 128 MB       | 1024 MB     |
+| metaspace (classes)             | 100 MB       | 250 MB      |
+| code cache (at most 240 MB)     | 80 MB        | 240 MB      |
+| thread stacks (1 MB per thread) | 50 MB        | 100 MB      |
+| garbage collector               | 20 MB        | 130 MB      |
+| **sum**                         | **634 MB**   | **5840 MB** |
+| `mem_limit` in `compose.yaml`   | 768 MB       | 6144 MB     |
+
+`compose.yaml` is the only Compose file that sets limits; its overrides `docker/compose.client.yaml` and
+`docker/compose.profiling.yaml` keep them. Raise the container limit together with the heap: `-Xmx512m` on the login
+server needs 1 GB. `LOGIN_SERVER_OPTS` and `GAME_SERVER_OPTS` are added after the built-in flags, so a flag there
+wins. The use is in `jvm_memory_used_bytes` (heap, metaspace and code cache) and `netty_allocator_memory_used_bytes`
+(network buffers).
+
+When the heap runs out, the JVM writes a heap dump to `log/heap.hprof` and exits with code 3. The dump is as
+large as the used heap, so leave that much free disk space; the server answers nobody while it is written. It holds
+everything the server had in memory, passwords and keys included: do not share it or attach it to a public issue. An
+existing dump is never overwritten, so delete the old one to get the next. In Docker the dump lives in the container's own file system: copy it out with `docker cp` before you remove the
+container, or mount a volume at `log`.
 
 ## Docker
 
@@ -391,7 +448,7 @@ The process never restarts itself. It exits with a code, and the supervisor deci
 | 0         | stopped on purpose (shutdown)                | does not restart |
 | 1         | startup failure or crash                     | restarts         |
 | 2         | restart requested (command, schedule)        | restarts         |
-| 3         | JVM out of memory (`ExitOnOutOfMemoryError`) | restarts         |
+| 3         | JVM out of memory ([memory](#memory))        | restarts         |
 | 143       | stopped by SIGTERM                           | does not restart |
 
 After a crash the next start first waits until PostgreSQL has ended the transactions the crashed process left open, as a

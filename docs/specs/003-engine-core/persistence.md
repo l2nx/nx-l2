@@ -372,7 +372,9 @@ flowchart TB
 
 - **A failed write** (database down, lost connection, constraint violation, optimistic lock) rolls the transaction
   back whole, keeps the saved-rows and ends the in-flight mark; the next window writes from memory again. An optimistic
-  lock failure is a moved row, logged at `WARN`; any other failure is logged at `ERROR`.
+  lock failure is a moved row, logged at `WARN`; any other failure is logged at `ERROR`. A connection that stays silent
+  for the driver's `socketTimeout` ([spec 006 §1](../006-database.md#1-one-database-a-schema-per-server)) fails the
+  same way, so no write is in flight without a limit.
 - **Reconciliation after a failure.** A failure may hide a commit that went through (the connection dropped after
   `COMMIT`), and then the saved-rows lag the database: an insert of the same rows would fail on the key in every
   window. So the next save of an aggregate that failed reads its rows from the database first, in the write's own
@@ -383,7 +385,13 @@ flowchart TB
   save, so a holder's memory is never behind the database. A row of the character that memory no longer holds and
   that was not destroyed has another holder now and is released, with no write. After a committed save the diff
   runs against the saved-rows again. Telling a certain rollback from an unknown outcome is not attempted: the read
-  covers both, and it runs only after a failure. A permanent failure (a bug)
+  covers both, and it runs only after a failure. A commit still running at the read
+  is the next point. The other two write paths have the same case: a value transaction
+  answers `Unknown` and is resolved by its key (§3), and `runUntilCommitted` repeats an idempotent write (§4.7). Tests:
+  `WriteBehindTest` (`save_shouldDiffAgainstTheDatabaseRows_whenTheLastSaveFailed`), `JdbcValueTransactionsTest`
+  (`submit_shouldReportUnknown_whenTheCommitFails`,
+  `lookup_shouldReplayAfterTheCommit_whenAnotherTransactionHoldsTheKey`), `BackgroundQueriesTest`
+  (`runUntilCommitted_shouldWriteAgainAfterAPause_whenTheFailureMayPassOrHideACommit`). A permanent failure (a bug)
   repeats every window with a counted failure until it is fixed; the aggregate is never dropped, since dropping it
   loses its data.
 - **A commit that ends late** ([#350](https://github.com/l2nx/nx-l2/issues/350)). A failure may also hide a commit still

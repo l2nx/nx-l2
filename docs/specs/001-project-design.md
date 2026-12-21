@@ -143,6 +143,7 @@ Tools are shipped instead, and every operator prepares data from their own clien
 | `CONTRIBUTING.md`    | originality policy, inbound = outbound, header rules |
 | `README.md`          | positioning, short disclaimer, contacts              |
 | `LEGAL.md`           | legal notice: purpose, interoperability, takedown    |
+| `SECURITY.md`        | how to report a vulnerability privately              |
 | `docs/provenance.md` | upstream commit, import mapping, labelling rules     |
 
 The MIT and GPLv3 texts land in `LICENSES/` together with the stage 1 import (`reuse download MIT
