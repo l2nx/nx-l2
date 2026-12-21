@@ -5,6 +5,7 @@ lists what is open.
 
 ## Open
 
+- [#290](https://github.com/l2nx/nx-l2/issues/290) Setting a clan hall owner by admin leaves its sale running and keeps the bidders' deposits
 - [#286](https://github.com/l2nx/nx-l2/issues/286) A cursed weapons reload leaves the old weapons' remove timers running
 - [#154](https://github.com/l2nx/nx-l2/issues/154) Hide Receive and Cancel on a settled mail with a client patch
 - [#151](https://github.com/l2nx/nx-l2/issues/151) Engine core performance: regressions and improvements left for later

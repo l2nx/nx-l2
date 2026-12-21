@@ -31,6 +31,7 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -43,6 +44,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -51,7 +53,9 @@ import app.l2nx.highfive.repository.auction.model.ClanHallBid;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -65,7 +69,9 @@ public class ClanHallAuction {
     private static final String NPC_SELLER_NAME = "NPC";
     private static final String NPC_SELLER_CLAN_NAME = "NPC Clan";
 
-    private int id = 0;
+    private final int id;
+
+    private final UUID persistentId;
 
     private long endDate;
 
@@ -155,47 +161,33 @@ public class ClanHallAuction {
         }
     }
 
-    public ClanHallAuction(int auctionId) {
-        id = auctionId;
-        load();
+    /** A stored sale, or a new one of the NPC; the bids come highest first. */
+    public ClanHallAuction(ClanHallAuctionRow auction, List<ClanHallBid> bids) {
+        id = auction.clanHallId();
+        persistentId = AggregateIds.named(ClanHallAuctionAggregate.TYPE, id);
+        currentBid = auction.currentBid();
+        endDate = epochMillisOrZero(auction.endDate());
+        sellerClanId = auction.sellerClanId();
+        startingBid = auction.startingBid();
+        final ClanHallTemplate hall = ClanHallData.getInstance().getClanHall(id);
+        itemName = hall == null ? null : hall.name();
+        if (!bids.isEmpty()) {
+            highestBidderId = bids.getFirst().clanId();
+            highestBidderMaxBid = bids.getFirst().bid();
+        }
+        for (ClanHallBid row : bids) {
+            bidders.put(row.clanId(), new Bidder(row.clanId(), row.bid(), epochMillisOrZero(row.timeBid())));
+        }
         startAutoTask();
     }
 
     public ClanHallAuction(int itemId, Clan clan, long delay, long bid, String name) {
         id = itemId;
+        persistentId = AggregateIds.named(ClanHallAuctionAggregate.TYPE, id);
         endDate = ClockBridge.wallMillis() + delay;
         itemName = name;
         sellerClanId = clan.getId();
         startingBid = bid;
-    }
-
-    private void load() {
-        ClanHallAuctionManager.getInstance().findAuction(id).ifPresent(auction -> {
-            currentBid = auction.currentBid();
-            endDate = epochMillisOrZero(auction.endDate());
-            sellerClanId = auction.sellerClanId();
-            startingBid = auction.startingBid();
-        });
-
-        final ClanHallTemplate hall = ClanHallData.getInstance().getClanHall(id);
-        itemName = hall == null ? null : hall.name();
-        loadBid();
-    }
-
-    private void loadBid() {
-        highestBidderId = 0;
-        highestBidderMaxBid = 0;
-
-        boolean highest = true;
-        for (ClanHallBid row : ClanHallAuctionManager.getInstance().findBids(id)) {
-            if (highest) {
-                highestBidderId = row.clanId();
-                highestBidderMaxBid = row.bid();
-                highest = false;
-            }
-
-            bidders.put(row.clanId(), new Bidder(row.clanId(), row.bid(), epochMillisOrZero(row.timeBid())));
-        }
     }
 
     private void startAutoTask() {
@@ -203,7 +195,6 @@ public class ClanHallAuction {
         long taskDelay = 0;
         if (endDate <= currentTime) {
             endDate = currentTime + AUCTION_LENGTH_MS;
-            saveAuctionDate();
         } else {
             taskDelay = endDate - currentTime;
         }
@@ -211,8 +202,28 @@ public class ClanHallAuction {
         endTask = WorldPartition.loop().schedule(new AutoEndTask(), taskDelay, TimeUnit.MILLISECONDS);
     }
 
-    private void saveAuctionDate() {
-        ClanHallAuctionManager.getInstance().saveAuctionEndDate(id, endDate);
+    public ClanHallAuctionRow row() {
+        WorldPartition.assertOwner();
+        return ClanHallAuctionRow.builder()
+                .clanHallId(id)
+                .sellerClanId(sellerClanId)
+                .startingBid(startingBid)
+                .currentBid(currentBid)
+                .endDate(instantOrNull(endDate))
+                .build();
+    }
+
+    public List<ClanHallBid> bidRows() {
+        WorldPartition.assertOwner();
+        final List<ClanHallBid> rows = new ArrayList<>(bidders.size());
+        for (Bidder bidder : bidders.values()) {
+            rows.add(ClanHallBid.builder()
+                    .clanId(bidder.clanId)
+                    .bid(bidder.bid)
+                    .timeBid(instantOrNull(bidder.timeBid))
+                    .build());
+        }
+        return rows;
     }
 
     public int getId() {
@@ -303,7 +314,7 @@ public class ClanHallAuction {
         final long requiredAdena = highestBidderId == bidder.getClanId() ? bid - highestBidderMaxBid : bid;
         if ((((highestBidderId > 0) && (bid > highestBidderMaxBid)) || ((highestBidderId == 0) && (bid >= startingBid)))
                 && takeItem(bidder, requiredAdena)) {
-            updateInDB(bidder, bid);
+            recordBid(bidder, bid);
             bidder.getClan().setAuctionBiddedAt(id);
             return;
         }
@@ -348,17 +359,10 @@ public class ClanHallAuction {
         return false;
     }
 
-    private void updateInDB(Player bidder, long bid) {
+    private void recordBid(Player bidder, long bid) {
         final long currentTime = ClockBridge.wallMillis();
         final int clanId = bidder.getClanId();
-        ClanHallAuctionManager.getInstance()
-                .saveBid(
-                        id,
-                        ClanHallBid.builder()
-                                .clanId(clanId)
-                                .bid(bid)
-                                .timeBid(instantOrNull(currentTime))
-                                .build());
+        WorldPartition.writeBehind().join(persistentId);
 
         final Bidder existing = bidders.get(clanId);
         if (existing == null) {
@@ -406,7 +410,7 @@ public class ClanHallAuction {
     public void deleteAuctionFromDB() {
         WorldPartition.assertOwner();
         ClanHallAuctionManager.getInstance().removeAuction(this);
-        ClanHallAuctionManager.getInstance().deleteAuction(id);
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     /** One move: the refunds, the sale's row and the new owner commit together. */
@@ -460,7 +464,8 @@ public class ClanHallAuction {
         }
 
         WorldPartition.writeBehind().move(() -> {
-            ClanHallAuctionManager.getInstance().deleteBid(id, bidder);
+            bidders.remove(bidder);
+            WorldPartition.writeBehind().join(persistentId);
 
             final Clan clan = ClanTable.getInstance().getClan(bidder);
             returnItem(clan, cancelledBid.bid, true);
@@ -469,8 +474,6 @@ public class ClanHallAuction {
             }
         });
 
-        // Memory leads: the deleted row may still wait for its linked save, so the bids are not read back.
-        bidders.remove(bidder);
         highestBidderId = 0;
         highestBidderMaxBid = 0;
         for (Bidder remaining : bidders.values()) {
@@ -497,13 +500,5 @@ public class ClanHallAuction {
     public void confirmAuction() {
         WorldPartition.assertOwner();
         ClanHallAuctionManager.getInstance().addAuction(this);
-        ClanHallAuctionManager.getInstance()
-                .saveAuction(ClanHallAuctionRow.builder()
-                        .clanHallId(id)
-                        .sellerClanId(sellerClanId)
-                        .startingBid(startingBid)
-                        .currentBid(currentBid)
-                        .endDate(instantOrNull(endDate))
-                        .build());
     }
 }

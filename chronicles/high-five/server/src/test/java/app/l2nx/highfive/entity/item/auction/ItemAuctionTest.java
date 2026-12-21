@@ -7,9 +7,7 @@ package app.l2nx.highfive.entity.item.auction;
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -18,6 +16,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -29,7 +28,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
-import java.time.Duration;
+import app.l2nx.highfive.repository.auction.model.BidOfAuction;
+import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -64,7 +64,7 @@ class ItemAuctionTest {
 
     @BeforeEach
     void bindManager() {
-        new ItemAuctionManager(repository);
+        new ItemAuctionManager(repository, mock(BackgroundQueries.class));
         when(item.createNewItemInstance()).thenReturn(mock(Item.class));
         when(item.getAuctionInitBid()).thenReturn(INIT_BID);
         for (Player player : List.of(first, second)) {
@@ -201,20 +201,25 @@ class ItemAuctionTest {
         }
 
         @Test
-        void registerBid_shouldWriteTheBidWithThePayment_inOneMove() {
+        void registerBid_shouldHoldTheBidThePaymentPays_inOneMove() {
             final List<Boolean> paidInMove = new ArrayList<>();
             when(first.reduceAdena(eq(ItemProcessType.FEE), anyLong(), eq(first), anyBoolean()))
                     .thenAnswer(_ -> paidInMove.add(WorldPartition.writeBehind().isMoving()));
 
-            inWorld(() -> {
+            final List<BidOfAuction> actual = inWorld(() -> {
                 startedAuction().registerBid(first, 200);
-                verify(repository, never()).saveBid(anyInt(), any());
-                return null;
+                return ItemAuctionManager.getInstance().bidRows(INSTANCE);
             });
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(paidInMove).containsExactly(true);
-            verify(repository).saveBid(eq(AUCTION), any());
+            assertThat(actual)
+                    .containsExactly(BidOfAuction.builder()
+                            .auctionId(AUCTION)
+                            .bid(ItemAuctionBidRow.builder()
+                                    .characterId(first.getObjectId())
+                                    .lastBid(200)
+                                    .build())
+                            .build());
         }
 
         @Test

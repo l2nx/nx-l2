@@ -120,7 +120,7 @@ class LinkedMoveFlowsTest {
     void setUp() throws ReflectiveOperationException {
         new IdManager(registry);
         new ItemManager(items, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
-        new ItemAuctionManager(auctions);
+        new ItemAuctionManager(auctions, mock(BackgroundQueries.class));
         when(items.save(any())).thenAnswer(call -> {
             write(CLAN_WAREHOUSE);
             return call.getArgument(0);

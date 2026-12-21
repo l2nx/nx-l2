@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.residences;
 import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -38,10 +39,8 @@ import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
 import java.lang.invoke.MethodHandles;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -74,6 +73,7 @@ class ClanHallAuctionTest {
     private final ItemContainer warehouse = mock(ItemContainer.class);
 
     private long maxAdena;
+    private ClanHallAuctionManager auctions;
     private ClanHallAuction auction;
 
     @BeforeEach
@@ -82,7 +82,7 @@ class ClanHallAuctionTest {
         MethodHandles.lookup().ensureInitialized(Inventory.class);
         maxAdena = PlayerConfig.MAX_ADENA;
         PlayerConfig.MAX_ADENA = 99_900_000_000L;
-        new ClanHallAuctionManager(repository);
+        auctions = new ClanHallAuctionManager(repository);
         when(bidder.getClan()).thenReturn(bidderClan);
         when(bidder.getClanId()).thenReturn(BIDDER_CLAN);
         when(bidderClan.getWarehouse()).thenReturn(warehouse);
@@ -219,7 +219,7 @@ class ClanHallAuctionTest {
         }
 
         @Test
-        void setBid_shouldWriteTheBidWithThePayment_inOneMove() {
+        void setBid_shouldHoldTheBidThePaymentPays_inOneMove() {
             final List<Boolean> paidInMove = new ArrayList<>();
             when(warehouse.destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, BID, bidder, bidder))
                     .thenAnswer(_ -> {
@@ -227,18 +227,20 @@ class ClanHallAuctionTest {
                         return null;
                     });
 
-            WorldLoopExtension.runInPass(() -> {
+            final List<ClanHallBid> actual = WorldLoopExtension.callInPass(() -> {
+                auction.confirmAuction();
                 auction.setBid(bidder, BID);
-                verify(repository, never()).saveBid(anyInt(), any());
+                return auctions.bidRows(HALL);
             });
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(paidInMove).containsExactly(true);
-            verify(repository).saveBid(eq(HALL), any());
+            assertThat(actual)
+                    .extracting(ClanHallBid::clanId, ClanHallBid::bid)
+                    .containsExactly(tuple(BIDDER_CLAN, BID));
         }
 
         @Test
-        void cancelBid_shouldRefundInTheMoveThatDeletesTheBid() {
+        void cancelBid_shouldRefundInTheMoveThatDropsTheBid() {
             when(ClanTable.getInstance().getClan(BIDDER_CLAN)).thenReturn(bidderClan);
             final List<Boolean> refundedInMove = new ArrayList<>();
             doAnswer(_ -> {
@@ -248,15 +250,15 @@ class ClanHallAuctionTest {
                     .when(warehouse)
                     .addItem(eq(ItemProcessType.REFUND), eq(ADENA_ID), anyLong(), any(), any());
 
-            WorldLoopExtension.runInPass(() -> {
+            final List<ClanHallBid> actual = WorldLoopExtension.callInPass(() -> {
+                auction.confirmAuction();
                 auction.setBid(bidder, BID);
                 auction.cancelBid(BIDDER_CLAN);
-                verify(repository, never()).deleteBid(anyInt(), anyInt());
+                return auctions.bidRows(HALL);
             });
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(refundedInMove).containsExactly(true);
-            verify(repository).deleteBid(HALL, BIDDER_CLAN);
+            assertThat(actual).isEmpty();
         }
     }
 
@@ -284,13 +286,6 @@ class ClanHallAuctionTest {
             doAnswer(invocation -> auctions.remove(invocation.<ClanHallAuction>getArgument(0)))
                     .when(manager)
                     .removeAuction(any());
-            when(manager.findAuction(HALL))
-                    .thenReturn(Optional.of(ClanHallAuctionRow.builder()
-                            .clanHallId(HALL)
-                            .sellerClanId(SELLER)
-                            .startingBid(STARTING_BID)
-                            .endDate(ClockBridgeExtension.WALL_START.plusSeconds(86_400))
-                            .build()));
             when(halls.loaded()).thenReturn(true);
             when(halls.getAuctionableHallById(HALL)).thenReturn(mock(AuctionableHall.class));
             when(clans.getClan(anyInt())).thenReturn(mock(Clan.class));
@@ -307,10 +302,21 @@ class ClanHallAuctionTest {
             bridges.add(bridge);
         }
 
-        private ClanHallAuction storedSale() {
-            final ClanHallAuction sale = new ClanHallAuction(HALL);
+        private ClanHallAuction storedSale(List<ClanHallBid> bids) {
+            final ClanHallAuction sale = new ClanHallAuction(
+                    ClanHallAuctionRow.builder()
+                            .clanHallId(HALL)
+                            .sellerClanId(SELLER)
+                            .startingBid(STARTING_BID)
+                            .endDate(ClockBridgeExtension.WALL_START.plusSeconds(86_400))
+                            .build(),
+                    bids);
             auctions.add(sale);
             return sale;
+        }
+
+        private ClanHallAuction storedSale() {
+            return storedSale(List.of());
         }
 
         @Test
@@ -334,7 +340,7 @@ class ClanHallAuctionTest {
             final List<Boolean> deletedInMove = new ArrayList<>();
             doAnswer(_ -> deletedInMove.add(WorldPartition.writeBehind().isMoving()))
                     .when(manager)
-                    .deleteAuction(HALL);
+                    .removeAuction(any());
 
             WorldLoopExtension.runInPass(() -> storedSale().cancelAuction());
 
@@ -357,20 +363,18 @@ class ClanHallAuctionTest {
 
         @Test
         void endAuction_shouldNotSellHall_whenCancelledSaleHadBids() {
-            when(manager.findBids(HALL))
-                    .thenReturn(List.of(ClanHallBid.builder()
-                            .clanId(BIDDER)
-                            .bid(BID)
-                            .timeBid(ClockBridgeExtension.WALL_START)
-                            .build()));
             WorldLoopExtension.runInPass(() -> {
-                final ClanHallAuction sale = storedSale();
+                final ClanHallAuction sale = storedSale(List.of(ClanHallBid.builder()
+                        .clanId(BIDDER)
+                        .bid(BID)
+                        .timeBid(ClockBridgeExtension.WALL_START)
+                        .build()));
                 sale.cancelAuction();
                 sale.endAuction();
             });
 
             verify(halls, never()).setOwner(anyInt(), any());
-            verify(manager).deleteAuction(HALL);
+            verify(manager).removeAuction(any());
         }
 
         @Test
@@ -385,7 +389,7 @@ class ClanHallAuctionTest {
             });
 
             assertThat(auctions).containsExactly(next);
-            verify(manager).deleteAuction(HALL);
+            verify(manager).removeAuction(any());
             verify(halls, never()).setOwner(anyInt(), any());
         }
     }

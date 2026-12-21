@@ -23,7 +23,10 @@
  */
 package app.l2nx.highfive.entity.item.auction;
 
+import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
+
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -33,14 +36,18 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.ItemAuctionAggregate;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.auction.model.BidOfAuction;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
+import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -55,6 +62,8 @@ public class ItemAuction {
     private final int auctionId;
 
     private final int instanceId;
+
+    private final UUID persistentId;
 
     private final long startingTime;
 
@@ -75,6 +84,9 @@ public class ItemAuction {
 
     private int lastBidPlayerObjId;
 
+    // The bidding has ended and the finish transaction writes FINISHED: until it commits, saves keep the stored state.
+    private boolean finishPending;
+
     public ItemAuction(int auctionId, int instanceId, long startingTime, long endingTime, AuctionItem auctionItem) {
         this(auctionId, instanceId, startingTime, endingTime, auctionItem, new ArrayList<>(), ItemAuctionState.CREATED);
     }
@@ -89,6 +101,7 @@ public class ItemAuction {
             ItemAuctionState auctionState) {
         this.auctionId = auctionId;
         this.instanceId = instanceId;
+        persistentId = AggregateIds.named(ItemAuctionAggregate.TYPE, instanceId);
         this.startingTime = startingTime;
         this.endingTime = endingTime;
         this.auctionItem = auctionItem;
@@ -101,11 +114,18 @@ public class ItemAuction {
         itemInfo = new ItemInfo(item);
         World.removeObject(item);
 
-        for (ItemAuctionBid bid : this.auctionBids) {
-            if ((highestBid == null) || (highestBid.getLastBid() < bid.getLastBid())) {
-                highestBid = bid;
+        highestBid = highest(this.auctionBids);
+        ItemAuctionManager.getInstance().hold(this);
+    }
+
+    private static ItemAuctionBid highest(List<ItemAuctionBid> bids) {
+        ItemAuctionBid highest = null;
+        for (ItemAuctionBid bid : bids) {
+            if ((highest == null) || (highest.getLastBid() < bid.getLastBid())) {
+                highest = bid;
             }
         }
+        return highest;
     }
 
     public int getAuctionId() {
@@ -165,13 +185,57 @@ public class ItemAuction {
         }
 
         auctionState = wanted;
-        ItemAuctionManager.getInstance().updateAuctionState(auctionId, auctionState);
         return true;
     }
 
     public void endBidding() {
         WorldPartition.assertOwner();
         auctionState = ItemAuctionState.FINISHED;
+        finishPending = true;
+    }
+
+    /** The finish transaction committed FINISHED, or an earlier attempt did. */
+    public void finishCommitted() {
+        WorldPartition.assertOwner();
+        finishPending = false;
+        ItemAuctionManager.getInstance().finishCommitted(this);
+    }
+
+    public ItemAuctionRow row() {
+        WorldPartition.assertOwner();
+        return ItemAuctionRow.builder()
+                .auctionId(auctionId)
+                .instanceId(instanceId)
+                .auctionItemId(auctionItem.getAuctionItemId())
+                .startingTime(instantOrNull(startingTime))
+                .endingTime(instantOrNull(endingTime))
+                .state(finishPending ? ItemAuctionState.STARTED : auctionState)
+                .build();
+    }
+
+    public List<BidOfAuction> bidRows() {
+        WorldPartition.assertOwner();
+        final List<BidOfAuction> rows = new ArrayList<>(auctionBids.size());
+        for (ItemAuctionBid bid : auctionBids) {
+            rows.add(BidOfAuction.builder()
+                    .auctionId(auctionId)
+                    .bid(ItemAuctionBidRow.builder()
+                            .characterId(bid.getPlayerObjId())
+                            .lastBid(bid.getLastBid())
+                            .build())
+                    .build());
+        }
+        return rows;
+    }
+
+    /** @return whether the character had a bid here */
+    public boolean forgetBidder(int playerObjId) {
+        WorldPartition.assertOwner();
+        if (!auctionBids.removeIf(bid -> bid.getPlayerObjId() == playerObjId)) {
+            return false;
+        }
+        highestBid = highest(auctionBids);
+        return true;
     }
 
     public Item createNewItemInstance() {
@@ -193,20 +257,6 @@ public class ItemAuction {
         final int lastBid = lastBidPlayerObjId;
         lastBidPlayerObjId = playerObjId;
         return lastBid;
-    }
-
-    private void updatePlayerBid(ItemAuctionBid bid, boolean delete) {
-        if (delete) {
-            ItemAuctionManager.getInstance().deleteBid(auctionId, bid.getPlayerObjId());
-        } else {
-            ItemAuctionManager.getInstance()
-                    .saveBid(
-                            auctionId,
-                            ItemAuctionBidRow.builder()
-                                    .characterId(bid.getPlayerObjId())
-                                    .lastBid(bid.getLastBid())
-                                    .build());
-        }
     }
 
     /** One move: the adena paid and the bid row commit together. */
@@ -270,7 +320,7 @@ public class ItemAuction {
         }
 
         onPlayerBid(player, bid);
-        updatePlayerBid(bid, false);
+        WorldPartition.writeBehind().join(persistentId);
 
         final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HAVE_SUBMITTED_A_BID_FOR_THE_AUCTION_OF_S1);
         sm.addLong(newBid);
@@ -401,8 +451,11 @@ public class ItemAuction {
         WorldPartition.writeBehind().move(() -> {
             increaseItemCount(player, bid.getLastBid());
             bid.cancelBid();
-
-            updatePlayerBid(bid, auctionState == ItemAuctionState.FINISHED);
+            // A canceled bid is kept until the auction ends.
+            if (auctionState == ItemAuctionState.FINISHED) {
+                auctionBids.remove(bid);
+            }
+            WorldPartition.writeBehind().join(persistentId);
         });
 
         player.sendPacket(SystemMessageId.YOU_HAVE_CANCELED_YOUR_BID);
@@ -415,13 +468,7 @@ public class ItemAuction {
             throw new IllegalStateException("Attempt to clear canceled bids for non-finished auction");
         }
 
-        try (Snapshot<ItemAuctionBid> walk = ScratchBuffers.snapshot(auctionBids)) {
-            for (ItemAuctionBid bid : walk) {
-                if ((bid != null) && bid.isCanceled()) {
-                    updatePlayerBid(bid, true);
-                }
-            }
-        }
+        auctionBids.removeIf(ItemAuctionBid::isCanceled);
     }
 
     private boolean reduceItemCount(Player player, long count) {

@@ -347,7 +347,7 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
 - **State a manager holds in memory is a world aggregate.** Clans, castles, forts, clan halls, sieges, Seven Signs,
   the olympiad, bosses and the other managers that load their tables and change them in play become aggregates on the
   write-behind of §4.1 to §4.4: parts built from the rows memory holds, registered when the manager loads, never
-  unregistered, saved by `saveAll` at shutdown. Their immediate writes go, and so does `LinkedRecord`: a state a
+  unregistered, saved by `saveAll` at shutdown. Their immediate writes go, and so does the unheld record a move linked by hand (`LinkedRecord`, removed): a state a
   move pays or buys (tax into a castle's treasury, a clan's reputation, a hall's lease, the manor's stock) joins the
   running move (`WriteBehind.join`), the same synchronous joint save an unheld row got.
   - **One aggregate per entity a move or a value transaction may touch** (a clan, a castle, a fort, a clan hall): the
@@ -373,6 +373,11 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   is left for its first use. Ground items, buy list stock, cursed weapons, the lottery (all of it in memory, so the
   next number comes from memory), monster race bets and the coliseum's best teams are aggregates of their managers
   (E4 group G5); race results are append-only.
+- **Auctions** (E4 group G7) are one aggregate per item auctioneer and per clan hall sale, bids included; a bid or a
+  cancel joins its adena move. A new item auction takes its id from the database, so it is inserted by
+  `BackgroundQueries` and enters its aggregate as saved; the end of an item auction stays a value transaction (§3),
+  whose commit marks the finished row as saved, so a save neither reverts nor repeats it. A clan moves its single bid
+  between halls in one linked save, so `clan_hall_auction_bids`' unique clan is checked at commit.
 - **A deleted character leaves every manager's memory:** the lobby's deletion calls each manager that holds rows of
   characters (`CharacterRowHolder`), or its rows would be saved again on every window and fail on their foreign key.
 - **A unique owner across aggregates is deferred:** a clan that takes a second castle or fort frees the first in

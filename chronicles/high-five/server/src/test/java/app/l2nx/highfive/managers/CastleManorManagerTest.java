@@ -21,7 +21,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
-import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleManorProcurementRepository;
@@ -166,7 +165,10 @@ class CastleManorManagerTest {
             WorldLoopExtension.runInPass(manor::init);
             when(warehouse.addItem(ItemProcessType.REWARD, MATURE_ID, 5, null, null))
                     .thenAnswer(_ -> {
-                        LinkedRecord.write("clan warehouse", CASTLE_ID, () -> actual.add("crops"));
+                        WorldPartition.writeBehind().linkUnheld(List.of(), reconcile -> () -> {
+                            actual.add("crops");
+                            return () -> {};
+                        });
                         return null;
                     });
             // The new period leaves the delivered procurement row behind.

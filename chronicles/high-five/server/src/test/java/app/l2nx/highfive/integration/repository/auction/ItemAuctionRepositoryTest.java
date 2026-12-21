@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
+import app.l2nx.highfive.repository.auction.model.BidOfAuction;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -24,12 +25,13 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
     class Create {
         @Test
         void create_shouldAssignIdAndStoreAuction() {
-            final ItemAuctionRow auction = auction(NPC_IDS.incrementAndGet());
+            final int npc = NPC_IDS.incrementAndGet();
+            final ItemAuctionRow auction = auction(npc);
 
             final int id = repository.create(auction);
 
-            assertThat(repository.find(id))
-                    .contains(auction.toBuilder().auctionId(id).build());
+            assertThat(repository.findByInstance(npc))
+                    .containsExactly(auction.toBuilder().auctionId(id).build());
         }
 
         @Test
@@ -42,30 +44,58 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class FindIdsByInstance {
+    class FindByInstance {
         @Test
-        void findIdsByInstance_shouldReturnAuctionsOfTheNpc() {
+        void findByInstance_shouldReturnTheAuctionsOfTheNpcInIdOrder() {
             final int npc = NPC_IDS.incrementAndGet();
             final int first = repository.create(auction(npc));
             final int second = repository.create(auction(npc));
             repository.create(auction(NPC_IDS.incrementAndGet()));
 
-            assertThat(repository.findIdsByInstance(npc)).containsExactly(first, second);
+            assertThat(repository.findByInstance(npc))
+                    .extracting(ItemAuctionRow::auctionId)
+                    .containsExactly(first, second);
+        }
+
+        @Test
+        void findBidsByInstance_shouldReturnTheBidsOfTheNpcsAuctions() {
+            final int npc = NPC_IDS.incrementAndGet();
+            final int id = repository.create(auction(npc));
+            final ItemAuctionBidRow bid = bid(1000);
+            repository.saveBid(id, bid);
+            repository.saveBid(repository.create(auction(NPC_IDS.incrementAndGet())), bid(1500));
+
+            assertThat(repository.findBidsByInstance(npc)).containsExactly(new BidOfAuction(id, bid));
         }
     }
 
     @Nested
-    class UpdateState {
+    class Save {
         @Test
-        void updateState_shouldStoreState() {
-            final int id = repository.create(auction(NPC_IDS.incrementAndGet()));
+        void save_shouldStoreTheAuctionAsGiven() {
+            final int npc = NPC_IDS.incrementAndGet();
+            final int id = repository.create(auction(npc));
+            final ItemAuctionRow started = auction(npc).toBuilder()
+                    .auctionId(id)
+                    .endingTime(NOW.plusSeconds(7200))
+                    .state(ItemAuctionState.STARTED)
+                    .build();
 
-            repository.updateState(id, ItemAuctionState.FINISHED);
+            repository.save(started);
 
-            assertThat(repository.find(id))
-                    .get()
-                    .extracting(ItemAuctionRow::state)
-                    .isEqualTo(ItemAuctionState.FINISHED);
+            assertThat(repository.findByInstance(npc)).containsExactly(started);
+        }
+
+        @Test
+        void save_shouldInsertTheAuctionUnderItsId_whenTheDatabaseHasNone() {
+            final int npc = NPC_IDS.incrementAndGet();
+            final int id = repository.create(auction(npc));
+            repository.delete(id);
+            final ItemAuctionRow stored = auction(npc).toBuilder().auctionId(id).build();
+
+            repository.save(stored);
+
+            assertThat(repository.findByInstance(npc)).containsExactly(stored);
         }
     }
 
@@ -73,13 +103,14 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
     class Delete {
         @Test
         void delete_shouldRemoveAuctionWithBids() {
-            final int id = repository.create(auction(NPC_IDS.incrementAndGet()));
+            final int npc = NPC_IDS.incrementAndGet();
+            final int id = repository.create(auction(npc));
             repository.saveBid(id, bid(1000));
 
             repository.delete(id);
 
-            assertThat(repository.find(id)).isEmpty();
-            assertThat(repository.findBids(id)).isEmpty();
+            assertThat(repository.findByInstance(npc)).isEmpty();
+            assertThat(repository.findBidsByInstance(npc)).isEmpty();
         }
     }
 
@@ -87,19 +118,21 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
     class SaveBid {
         @Test
         void saveBid_shouldInsertThenRaiseBid() {
-            final int id = repository.create(auction(NPC_IDS.incrementAndGet()));
+            final int npc = NPC_IDS.incrementAndGet();
+            final int id = repository.create(auction(npc));
             final ItemAuctionBidRow bid = bid(1000);
             repository.saveBid(id, bid);
             final ItemAuctionBidRow raised = bid.toBuilder().lastBid(2000).build();
 
             repository.saveBid(id, raised);
 
-            assertThat(repository.findBids(id)).containsExactly(raised);
+            assertThat(repository.findBidsByInstance(npc)).containsExactly(new BidOfAuction(id, raised));
         }
 
         @Test
         void saveBid_shouldStoreCancelledBidAsNull() {
-            final int id = repository.create(auction(NPC_IDS.incrementAndGet()));
+            final int npc = NPC_IDS.incrementAndGet();
+            final int id = repository.create(auction(npc));
             final ItemAuctionBidRow cancelled = bid(-1);
 
             repository.saveBid(id, cancelled);
@@ -109,7 +142,7 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
                             .query(Boolean.class)
                             .single())
                     .isTrue();
-            assertThat(repository.findBids(id)).containsExactly(cancelled);
+            assertThat(repository.findBidsByInstance(npc)).containsExactly(new BidOfAuction(id, cancelled));
         }
     }
 
@@ -117,7 +150,8 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
     class DeleteBid {
         @Test
         void deleteBid_shouldRemoveOnlyThePlayersBid() {
-            final int id = repository.create(auction(NPC_IDS.incrementAndGet()));
+            final int npc = NPC_IDS.incrementAndGet();
+            final int id = repository.create(auction(npc));
             final ItemAuctionBidRow removed = bid(1000);
             final ItemAuctionBidRow kept = bid(1500);
             repository.saveBid(id, removed);
@@ -125,7 +159,7 @@ class ItemAuctionRepositoryTest extends RepositoryTest {
 
             repository.deleteBid(id, removed.characterId());
 
-            assertThat(repository.findBids(id)).containsExactly(kept);
+            assertThat(repository.findBidsByInstance(npc)).containsExactly(new BidOfAuction(id, kept));
         }
     }
 

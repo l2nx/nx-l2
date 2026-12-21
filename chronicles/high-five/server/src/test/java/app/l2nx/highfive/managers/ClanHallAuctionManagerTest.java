@@ -13,7 +13,9 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
+import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +37,9 @@ class ClanHallAuctionManagerTest {
         @Test
         void getAuctions_shouldReturnACopy_whenAuctionsAreLoadedAfterwards() {
             when(repository.findAllIds()).thenReturn(List.of(HALL));
+            when(repository.find(HALL))
+                    .thenReturn(Optional.of(
+                            ClanHallAuctionRow.builder().clanHallId(HALL).build()));
 
             try (MockedConstruction<ClanHallAuction> _ = mockConstruction(ClanHallAuction.class)) {
                 final List<ClanHallAuction> actual = WorldLoopExtension.callInPass(() -> {

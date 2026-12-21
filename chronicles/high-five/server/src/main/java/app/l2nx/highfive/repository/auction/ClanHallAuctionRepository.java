@@ -11,7 +11,6 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import app.l2nx.highfive.repository.auction.model.ClanHallBid;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,11 +27,15 @@ public class ClanHallAuctionRepository {
         FROM clan_hall_auctions
         WHERE clan_hall_id = ?\
         """;
-    private static final String INSERT_AUCTION = """
+    private static final String UPSERT_AUCTION = """
         INSERT INTO clan_hall_auctions (clan_hall_id, seller_clan_id, starting_bid, current_bid, ends_at)
-        VALUES (?, ?, ?, ?, ?)\
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (clan_hall_id) DO UPDATE SET
+            seller_clan_id = EXCLUDED.seller_clan_id,
+            starting_bid = EXCLUDED.starting_bid,
+            current_bid = EXCLUDED.current_bid,
+            ends_at = EXCLUDED.ends_at\
         """;
-    private static final String UPDATE_ENDS_AT = "UPDATE clan_hall_auctions SET ends_at = ? WHERE clan_hall_id = ?";
     private static final String DELETE_AUCTION = "DELETE FROM clan_hall_auctions WHERE clan_hall_id = ?";
     private static final String SELECT_BIDS = """
         SELECT clan_id, bid_amount, bid_at
@@ -72,22 +75,15 @@ public class ClanHallAuctionRepository {
                 .optional();
     }
 
-    public void create(ClanHallAuctionRow auction) {
+    /** A new sale of the hall replaces the stored one. */
+    public void save(ClanHallAuctionRow auction) {
         jdbcClient
-                .sql(INSERT_AUCTION)
+                .sql(UPSERT_AUCTION)
                 .param(auction.clanHallId())
                 .param(requiredOrNull(registry, auction.sellerClanId()))
                 .param(auction.startingBid())
                 .param(auction.currentBid() == 0 ? null : auction.currentBid())
                 .param(JdbcTimes.utc(auction.endDate()))
-                .update();
-    }
-
-    public void updateEndDate(int clanHallId, Instant endDate) {
-        jdbcClient
-                .sql(UPDATE_ENDS_AT)
-                .param(JdbcTimes.utc(endDate))
-                .param(clanHallId)
                 .update();
     }
 

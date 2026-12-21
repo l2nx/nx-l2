@@ -32,7 +32,6 @@ import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -160,7 +159,10 @@ class MultiSellChooseTest {
             when(player.getFame()).thenReturn(100);
             final Clan clan = mock(Clan.class);
             doAnswer(_ -> {
-                        LinkedRecord.write("clan", CLAN_ID, () -> actual.add("clan"));
+                        WorldPartition.writeBehind().linkUnheld(List.of(), reconcile -> () -> {
+                            actual.add("clan");
+                            return () -> {};
+                        });
                         return null;
                     })
                     .when(clan)

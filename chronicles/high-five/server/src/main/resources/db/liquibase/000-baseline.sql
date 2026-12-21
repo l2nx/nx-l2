@@ -294,10 +294,13 @@ CREATE TABLE clan_hall_auctions (
 
 CREATE TABLE clan_hall_auction_bids (
     clan_hall_id integer NOT NULL REFERENCES clan_hall_auctions (clan_hall_id) ON DELETE CASCADE,
-    clan_id uuid NOT NULL UNIQUE REFERENCES clans (id) ON DELETE CASCADE,
+    clan_id uuid NOT NULL REFERENCES clans (id) ON DELETE CASCADE,
     bid_amount bigint NOT NULL CHECK (bid_amount > 0),
     bid_at timestamptz NOT NULL,
-    PRIMARY KEY (clan_hall_id, clan_id)
+    PRIMARY KEY (clan_hall_id, clan_id),
+    -- Deferred: a clan moving its bid to another hall drops the old bid and writes the new one in one transaction, in
+    -- either order.
+    CONSTRAINT clan_hall_auction_bids_clan_id_key UNIQUE (clan_id) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE prime_shop_transactions (

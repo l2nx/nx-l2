@@ -42,17 +42,16 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
 import app.l2nx.highfive.util.StatSet;
-import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
@@ -65,8 +64,6 @@ public class ItemAuctionInstance {
     private static final long FINISH_TIME_SPACE = TimeUnit.MILLISECONDS.convert(10, TimeUnit.MINUTES);
 
     private final int instanceId;
-    // Load and creation order, which picks the current auction among equal starting times on every run.
-    private final Int2ObjectLinkedOpenHashMap<ItemAuction> auctions = new Int2ObjectLinkedOpenHashMap<>();
     private final List<AuctionItem> items = new ArrayList<>();
     private final AuctionDateGenerator dateGenerator;
 
@@ -75,6 +72,8 @@ public class ItemAuctionInstance {
     private ItemAuction nextAuction;
 
     private ScheduledFuture<?> stateTask;
+
+    private boolean creating;
 
     public ItemAuctionInstance(int instanceId, Node node) throws Exception {
         this.instanceId = instanceId;
@@ -146,31 +145,16 @@ public class ItemAuctionInstance {
             throw new IllegalArgumentException("No items defined");
         }
 
-        final List<Integer> auctionIds;
-        try {
-            auctionIds = ItemAuctionManager.getInstance().findAuctionIds(this.instanceId);
-        } catch (DataAccessException e) {
-            log.error("Failed loading auctions.", e);
-            return;
-        }
-
-        for (int auctionId : auctionIds) {
-            try {
-                final ItemAuction auction = loadAuction(auctionId);
-                if (auction != null) {
-                    auctions.put(auctionId, auction);
-                } else {
-                    ItemAuctionManager.getInstance().deleteAuction(auctionId);
-                }
-            } catch (DataAccessException e) {
-                log.warn("Failed loading auction: {}", auctionId, e);
-            }
+        final ItemAuctionManager manager = ItemAuctionManager.getInstance();
+        for (Map.Entry<ItemAuctionRow, List<ItemAuctionBidRow>> stored :
+                manager.loadAuctions(this.instanceId).entrySet()) {
+            loadAuction(stored.getKey(), stored.getValue());
         }
 
         log.info(
                 "Loaded {} item(s) and registered {} auction(s) for instance {}.",
                 items.size(),
-                auctions.size(),
+                manager.auctionsOf(this.instanceId).size(),
                 this.instanceId);
         checkAndSetCurrentAndNextAuction();
     }
@@ -204,14 +188,15 @@ public class ItemAuctionInstance {
     }
 
     protected void checkAndSetCurrentAndNextAuction() {
-        final ItemAuction[] auctions = this.auctions.values().toArray(new ItemAuction[0]);
+        final ItemAuction[] auctions =
+                ItemAuctionManager.getInstance().auctionsOf(instanceId).toArray(new ItemAuction[0]);
 
         ItemAuction currentAuction = null;
         ItemAuction nextAuction = null;
 
         switch (auctions.length) {
             case 0: {
-                nextAuction = createAuction(ClockBridge.wallMillis() + START_TIME_SPACE);
+                createAuction(ClockBridge.wallMillis() + START_TIME_SPACE);
                 break;
             }
             case 1: {
@@ -219,7 +204,7 @@ public class ItemAuctionInstance {
                     case CREATED: {
                         if (auctions[0].getStartingTime() < (ClockBridge.wallMillis() + START_TIME_SPACE)) {
                             currentAuction = auctions[0];
-                            nextAuction = createAuction(ClockBridge.wallMillis() + START_TIME_SPACE);
+                            createAuction(ClockBridge.wallMillis() + START_TIME_SPACE);
                         } else {
                             nextAuction = auctions[0];
                         }
@@ -227,14 +212,14 @@ public class ItemAuctionInstance {
                     }
                     case STARTED: {
                         currentAuction = auctions[0];
-                        nextAuction = createAuction(Math.max(
+                        createAuction(Math.max(
                                 currentAuction.getEndingTime() + FINISH_TIME_SPACE,
                                 ClockBridge.wallMillis() + START_TIME_SPACE));
                         break;
                     }
                     case FINISHED: {
                         currentAuction = auctions[0];
-                        nextAuction = createAuction(ClockBridge.wallMillis() + START_TIME_SPACE);
+                        createAuction(ClockBridge.wallMillis() + START_TIME_SPACE);
                         break;
                     }
                     default: {
@@ -267,17 +252,18 @@ public class ItemAuctionInstance {
                 }
 
                 if (nextAuction == null) {
-                    nextAuction = createAuction(ClockBridge.wallMillis() + START_TIME_SPACE);
+                    createAuction(ClockBridge.wallMillis() + START_TIME_SPACE);
                 }
                 break;
             }
         }
 
-        this.auctions.put(nextAuction.getAuctionId(), nextAuction);
-
         this.currentAuction = currentAuction;
         this.nextAuction = nextAuction;
+        scheduleState();
+    }
 
+    private void scheduleState() {
         if ((currentAuction != null) && (currentAuction.getAuctionState() != ItemAuctionState.FINISHED)) {
             if (currentAuction.getAuctionState() == ItemAuctionState.STARTED) {
                 setStateTask(WorldPartition.loop()
@@ -294,7 +280,7 @@ public class ItemAuctionInstance {
             }
 
             log.info("Schedule current auction {} for instance {}", currentAuction.getAuctionId(), instanceId);
-        } else {
+        } else if (nextAuction != null) {
             setStateTask(WorldPartition.loop()
                     .schedule(
                             new ScheduleAuctionTask(nextAuction),
@@ -311,7 +297,12 @@ public class ItemAuctionInstance {
 
     public ItemAuction getAuction(int auctionId) {
         WorldPartition.assertOwner();
-        return auctions.get(auctionId);
+        for (ItemAuction auction : ItemAuctionManager.getInstance().auctionsOf(instanceId)) {
+            if (auction.getAuctionId() == auctionId) {
+                return auction;
+            }
+        }
+        return null;
     }
 
     /**
@@ -320,7 +311,7 @@ public class ItemAuctionInstance {
     public List<ItemAuction> getAuctionsByBidder(int bidderObjId) {
         WorldPartition.assertOwner();
         final List<ItemAuction> stack = new ArrayList<>();
-        for (ItemAuction auction : auctions.values()) {
+        for (ItemAuction auction : ItemAuctionManager.getInstance().auctionsOf(instanceId)) {
             if ((auction.getAuctionState() != ItemAuctionState.CREATED) && (auction.getBidFor(bidderObjId) != null)) {
                 stack.add(auction);
             }
@@ -423,6 +414,7 @@ public class ItemAuctionInstance {
                                         winner.getPlayerObjId(),
                                         auction::createNewItemInstance,
                                         () -> {
+                                            auction.finishCommitted();
                                             onAuctionFinished(auction);
                                             checkAndSetCurrentAndNextAuction();
                                         });
@@ -479,41 +471,57 @@ public class ItemAuctionInstance {
         this.stateTask = future;
     }
 
-    private ItemAuction createAuction(long after) {
+    /**
+     * Stores a new next auction; its id comes from the database, so it becomes the next auction once its row is stored,
+     * and the check runs again a minute after a failed insert.
+     */
+    private void createAuction(long after) {
+        if (creating) {
+            return;
+        }
+        creating = true;
         final AuctionItem auctionItem = items.get(ClockBridge.random().nextInt(items.size()));
         final long startingTime = dateGenerator.nextDate(after);
         final long endingTime =
                 startingTime + TimeUnit.MILLISECONDS.convert(auctionItem.getAuctionLength(), TimeUnit.MINUTES);
-        final int auctionId = ItemAuctionManager.getInstance()
-                .createAuction(ItemAuctionRow.builder()
-                        .instanceId(instanceId)
-                        .auctionItemId(auctionItem.getAuctionItemId())
-                        .startingTime(instantOrNull(startingTime))
-                        .endingTime(instantOrNull(endingTime))
-                        .state(ItemAuctionState.CREATED)
-                        .build());
-        return new ItemAuction(auctionId, instanceId, startingTime, endingTime, auctionItem);
+        ItemAuctionManager.getInstance()
+                .create(
+                        ItemAuctionRow.builder()
+                                .instanceId(instanceId)
+                                .auctionItemId(auctionItem.getAuctionItemId())
+                                .startingTime(instantOrNull(startingTime))
+                                .endingTime(instantOrNull(endingTime))
+                                .state(ItemAuctionState.CREATED)
+                                .build(),
+                        auctionId -> {
+                            creating = false;
+                            nextAuction = new ItemAuction(auctionId, instanceId, startingTime, endingTime, auctionItem);
+                            scheduleState();
+                        },
+                        () -> {
+                            creating = false;
+                            WorldPartition.loop()
+                                    .schedule(
+                                            this::checkAndSetCurrentAndNextAuction,
+                                            START_TIME_SPACE,
+                                            TimeUnit.MILLISECONDS);
+                        });
     }
 
-    private ItemAuction loadAuction(int auctionId) {
-        final ItemAuctionRow row =
-                ItemAuctionManager.getInstance().findAuction(auctionId).orElse(null);
-        if (row == null) {
-            log.warn("Auction data not found for auction: {}", auctionId);
-            return null;
-        }
-
+    /** An auction it does not load stays out of memory, so the next save deletes its stored rows. */
+    private void loadAuction(ItemAuctionRow row, List<ItemAuctionBidRow> bids) {
+        final int auctionId = row.auctionId();
         final long startingTime = epochMillisOrZero(row.startingTime());
         final long endingTime = epochMillisOrZero(row.endingTime());
         if (startingTime >= endingTime) {
             log.warn("Invalid starting/ending paramaters for auction: {}", auctionId);
-            return null;
+            return;
         }
 
         final AuctionItem auctionItem = getAuctionItem(row.auctionItemId());
         if (auctionItem == null) {
             log.warn("AuctionItem: {}, not found for auction: {}", row.auctionItemId(), auctionId);
-            return null;
+            return;
         }
 
         final ItemAuctionState auctionState = row.state();
@@ -523,14 +531,15 @@ public class ItemAuctionInstance {
                                 - TimeUnit.MILLISECONDS.convert(
                                         GeneralConfig.ALT_ITEM_AUCTION_EXPIRED_AFTER, TimeUnit.DAYS)))) {
             log.info("Clearing expired auction: {}", auctionId);
-            return null;
+            return;
         }
 
         final List<ItemAuctionBid> auctionBids = new ArrayList<>();
-        for (ItemAuctionBidRow bid : ItemAuctionManager.getInstance().findBids(auctionId)) {
+        for (ItemAuctionBidRow bid : bids) {
             auctionBids.add(new ItemAuctionBid(bid.characterId(), bid.lastBid()));
         }
 
-        return new ItemAuction(auctionId, instanceId, startingTime, endingTime, auctionItem, auctionBids, auctionState);
+        // The new auction holds itself in the manager.
+        new ItemAuction(auctionId, instanceId, startingTime, endingTime, auctionItem, auctionBids, auctionState);
     }
 }
