@@ -33,6 +33,11 @@ dependencies {
     testRuntimeOnly(libs.postgresql)
 
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
+    testFixturesImplementation(testFixtures(project(":engine:core")))
+    testFixturesImplementation(libs.spring.boot.starter.test)
+    testFixturesImplementation(libs.spring.boot.starter.data.jdbc)
+    testFixturesImplementation(libs.micrometer.core)
+    testFixturesImplementation(libs.datasource.proxy)
 
     jmhImplementation(platform(libs.spring.boot.dependencies))
     jmhImplementation(testFixtures(project(":libs:network")))
