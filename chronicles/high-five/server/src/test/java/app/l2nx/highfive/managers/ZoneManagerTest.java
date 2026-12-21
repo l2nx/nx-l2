@@ -6,11 +6,13 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.zone.AbstractZoneSettings;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -286,20 +289,25 @@ class ZoneManagerTest {
 
         @Test
         void indexResidences_shouldKeepEveryPolygonOfAClanHall() {
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                final ClanHallZone first = new ClanHallZone(12_026);
-                first.setParameter("clanHallId", "26");
-                final ClanHallZone second = new ClanHallZone(12_027);
-                second.setParameter("clanHallId", "26");
-                final Int2ObjectMap<ZoneType> registry = new Int2ObjectLinkedOpenHashMap<>();
-                registry.put(first.getId(), first);
-                registry.put(second.getId(), second);
-                final Map<Class<? extends ZoneType>, Int2ObjectMap<List<ZoneType>>> index = new HashMap<>();
+            final boolean actual;
+            // The zone checks its hall against the table.
+            try (MockedStatic<ClanHallTable> tables = mockStatic(ClanHallTable.class)) {
+                tables.when(ClanHallTable::getInstance).thenReturn(mock(ClanHallTable.class));
+                actual = WorldLoopExtension.callInPass(() -> {
+                    final ClanHallZone first = new ClanHallZone(12_026);
+                    first.setParameter("clanHallId", "26");
+                    final ClanHallZone second = new ClanHallZone(12_027);
+                    second.setParameter("clanHallId", "26");
+                    final Int2ObjectMap<ZoneType> registry = new Int2ObjectLinkedOpenHashMap<>();
+                    registry.put(first.getId(), first);
+                    registry.put(second.getId(), second);
+                    final Map<Class<? extends ZoneType>, Int2ObjectMap<List<ZoneType>>> index = new HashMap<>();
 
-                ZoneManager.indexResidences(List.of(registry), index);
+                    ZoneManager.indexResidences(List.of(registry), index);
 
-                return index.get(ClanHallZone.class).get(26).equals(List.of(first, second));
-            });
+                    return index.get(ClanHallZone.class).get(26).equals(List.of(first, second));
+                });
+            }
 
             assertThat(actual).isTrue();
         }
