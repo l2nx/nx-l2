@@ -12,6 +12,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.value.item.HolderType;
+import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

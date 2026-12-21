@@ -4,10 +4,10 @@
  */
 package app.l2nx.highfive.mail.repository;
 
-import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueContext;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
+import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;

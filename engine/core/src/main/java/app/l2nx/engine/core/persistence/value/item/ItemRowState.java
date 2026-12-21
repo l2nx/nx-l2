@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.engine.core.persistence.value;
+package app.l2nx.engine.core.persistence.value.item;
 
 import java.util.UUID;
 import lombok.Builder;

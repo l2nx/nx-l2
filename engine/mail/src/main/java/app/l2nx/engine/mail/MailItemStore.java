@@ -4,13 +4,13 @@
  */
 package app.l2nx.engine.mail;
 
-import app.l2nx.engine.core.persistence.value.CommittedItemRow;
-import app.l2nx.engine.core.persistence.value.Holder;
-import app.l2nx.engine.core.persistence.value.ItemMovement;
-import app.l2nx.engine.core.persistence.value.ItemRowState;
-import app.l2nx.engine.core.persistence.value.ItemTransfer;
-import app.l2nx.engine.core.persistence.value.ReservedItem;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
+import app.l2nx.engine.core.persistence.value.item.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.item.Holder;
+import app.l2nx.engine.core.persistence.value.item.ItemMovement;
+import app.l2nx.engine.core.persistence.value.item.ItemRowState;
+import app.l2nx.engine.core.persistence.value.item.ItemTransfer;
+import app.l2nx.engine.core.persistence.value.item.ReservedItem;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

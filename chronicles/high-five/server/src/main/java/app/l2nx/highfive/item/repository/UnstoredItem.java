@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.item.repository;
 
-import app.l2nx.engine.core.persistence.value.UnstoredRow;
+import app.l2nx.engine.core.persistence.value.item.UnstoredRow;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import java.util.List;

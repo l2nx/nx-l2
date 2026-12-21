@@ -6,9 +6,9 @@ package app.l2nx.engine.mail.command;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
+import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.mail.MailAction;

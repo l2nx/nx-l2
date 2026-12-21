@@ -4,11 +4,11 @@
  */
 package app.l2nx.engine.mail.fixture;
 
-import app.l2nx.engine.core.persistence.value.CommittedItemRow;
-import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.core.persistence.value.IncomingTargets;
-import app.l2nx.engine.core.persistence.value.ItemRowState;
-import app.l2nx.engine.core.persistence.value.ReservedItem;
+import app.l2nx.engine.core.persistence.value.item.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.item.HolderType;
+import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.item.ItemRowState;
+import app.l2nx.engine.core.persistence.value.item.ReservedItem;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.MailItems;
 import app.l2nx.engine.mail.MailRefusal;

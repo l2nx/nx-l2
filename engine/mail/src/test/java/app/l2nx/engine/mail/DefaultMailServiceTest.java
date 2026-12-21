@@ -8,9 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.core.persistence.value.ValueOutcome;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
+import app.l2nx.engine.core.persistence.value.item.HolderType;
 import app.l2nx.engine.mail.fixture.FakeParticipants;
 import app.l2nx.engine.mail.fixture.FakeTransactions;
 import app.l2nx.engine.mail.fixture.MailWorld;

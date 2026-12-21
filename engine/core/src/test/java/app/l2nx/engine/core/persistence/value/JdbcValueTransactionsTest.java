@@ -10,6 +10,8 @@ import static org.assertj.core.api.Assertions.tuple;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.value.item.HolderType;
+import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.Connection;
 import java.sql.PreparedStatement;

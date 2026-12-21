@@ -5,9 +5,9 @@
 package app.l2nx.engine.mail;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
+import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import app.l2nx.engine.mail.repository.CharacterDeletedTransaction;
 import app.l2nx.engine.mail.repository.MailRepository;
 import app.l2nx.engine.mail.repository.MailWriter;

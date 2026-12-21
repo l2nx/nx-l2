@@ -7,10 +7,10 @@ package app.l2nx.engine.mail.integration.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.persistence.value.Holder;
-import app.l2nx.engine.core.persistence.value.IncomingTargets;
 import app.l2nx.engine.core.persistence.value.ValueOutcome;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
+import app.l2nx.engine.core.persistence.value.item.Holder;
+import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
 import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailSettings;

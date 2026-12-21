@@ -4,6 +4,7 @@
  */
 package app.l2nx.engine.core.persistence.value;
 
+import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.UUID;

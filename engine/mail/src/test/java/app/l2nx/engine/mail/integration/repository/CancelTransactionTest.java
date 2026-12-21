@@ -8,12 +8,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.persistence.value.CommittedItemRow;
-import app.l2nx.engine.core.persistence.value.Holder;
-import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.core.persistence.value.IncomingTargets;
-import app.l2nx.engine.core.persistence.value.ItemRowState;
 import app.l2nx.engine.core.persistence.value.ValueOutcome;
+import app.l2nx.engine.core.persistence.value.item.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.item.Holder;
+import app.l2nx.engine.core.persistence.value.item.HolderType;
+import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.item.ItemRowState;
 import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailSettings;

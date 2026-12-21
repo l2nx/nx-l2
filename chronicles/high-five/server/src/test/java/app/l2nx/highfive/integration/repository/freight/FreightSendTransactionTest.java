@@ -12,10 +12,10 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
-import app.l2nx.engine.core.persistence.value.ItemRowState;
 import app.l2nx.engine.core.persistence.value.JdbcValueTransactions;
-import app.l2nx.engine.core.persistence.value.ReservedItem;
 import app.l2nx.engine.core.persistence.value.ValueOutcome;
+import app.l2nx.engine.core.persistence.value.item.ItemRowState;
+import app.l2nx.engine.core.persistence.value.item.ReservedItem;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;

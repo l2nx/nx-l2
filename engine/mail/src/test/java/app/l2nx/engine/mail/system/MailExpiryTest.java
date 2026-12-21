@@ -7,8 +7,8 @@ package app.l2nx.engine.mail.system;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.engine.core.persistence.value.Holder;
-import app.l2nx.engine.core.persistence.value.HolderType;
+import app.l2nx.engine.core.persistence.value.item.Holder;
+import app.l2nx.engine.core.persistence.value.item.HolderType;
 import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.MailSettings;

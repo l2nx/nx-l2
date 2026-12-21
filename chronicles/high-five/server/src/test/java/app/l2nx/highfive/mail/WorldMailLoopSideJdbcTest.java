@@ -14,8 +14,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.core.persistence.value.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.item.HolderType;
+import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;

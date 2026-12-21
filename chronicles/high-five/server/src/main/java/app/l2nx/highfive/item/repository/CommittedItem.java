@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.item.repository;
 
-import app.l2nx.engine.core.persistence.value.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.item.CommittedItemRow;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;

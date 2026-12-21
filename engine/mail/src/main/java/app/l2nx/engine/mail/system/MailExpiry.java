@@ -6,13 +6,13 @@ package app.l2nx.engine.mail.system;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
-import app.l2nx.engine.core.persistence.value.CommittedItemRow;
-import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.core.persistence.value.IncomingTargets;
-import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ValueOutcomeHandler;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
+import app.l2nx.engine.core.persistence.value.item.CommittedItemRow;
+import app.l2nx.engine.core.persistence.value.item.HolderType;
+import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.MailItems;
 import app.l2nx.engine.mail.MailParticipants;
