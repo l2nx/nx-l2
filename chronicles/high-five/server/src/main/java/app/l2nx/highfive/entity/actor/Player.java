@@ -6443,6 +6443,7 @@ public class Player extends Playable {
         try {
             restore(player, stored);
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            player.stopAllTasks();
             player.getInventory().discard();
             player.getWarehouse().discard();
             player.getFreight().discard();
