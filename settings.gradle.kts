@@ -6,15 +6,17 @@ dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
         mavenCentral()
+        exclusiveContent {
+            forRepository { maven("https://artifacts.l2nx.online/repository/maven-oss/") }
+            filter { includeGroup("app.l2nx") }
+        }
     }
 }
 
 rootProject.name = "nx-l2"
 
-include(":libs:boot", ":libs:codec", ":libs:database", ":libs:gslink", ":libs:logging", ":libs:network")
+include(":libs:boot", ":libs:database", ":libs:gslink", ":libs:logging", ":libs:network")
 include(":engine:core", ":engine:geo", ":engine:mail")
-include(":protocols:login:c621")
-include(":protocols:game:p267", ":protocols:game:p557")
 include(":login:server", ":login:boot")
 include(":tools:load:core", ":tools:load:protocol-p267", ":tools:load:app")
 

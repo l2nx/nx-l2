@@ -7,10 +7,10 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.session.SessionKey;
-import app.l2nx.protocol.game.p267.clientpackets.AuthLogin;
+import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.game.p267.clientpackets.CLogin;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Locale;
@@ -65,8 +65,8 @@ class LoginDecodersTest {
         }
     }
 
-    private static AuthLogin authLogin(String login) {
-        return AuthLogin.builder()
+    private static CLogin authLogin(String login) {
+        return CLogin.builder()
                 .login(login)
                 .playOk2(2)
                 .playOk1(1)
@@ -76,7 +76,7 @@ class LoginDecodersTest {
     }
 
     // The route lookup reads the opcode before a decoder runs.
-    private static ByteBuf body(AuthLogin packet) {
+    private static ByteBuf body(CLogin packet) {
         final ByteBuf frame = Unpooled.buffer();
         packet.encode(frame);
         frame.skipBytes(1);

@@ -8,8 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.codec.Frames;
-import app.l2nx.codec.test.GoldenBytes;
 import app.l2nx.engine.mail.AttachmentState;
 import app.l2nx.engine.mail.MailAction;
 import app.l2nx.engine.mail.MailRefusal;
@@ -48,18 +46,20 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.mapper.MessageShownMapper;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
-import app.l2nx.protocol.game.p267.serverpackets.ExChangePostState;
-import app.l2nx.protocol.game.p267.serverpackets.ExNoticePostArrived;
-import app.l2nx.protocol.game.p267.serverpackets.ExNoticePostSent;
-import app.l2nx.protocol.game.p267.serverpackets.ExReplyPostItemList;
-import app.l2nx.protocol.game.p267.serverpackets.ExReplyReceivedPost;
-import app.l2nx.protocol.game.p267.serverpackets.ExReplySentPost;
-import app.l2nx.protocol.game.p267.serverpackets.ExShowReceivedPostList;
-import app.l2nx.protocol.game.p267.serverpackets.ExShowSentPostList;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.codec.test.GoldenBytes;
 import app.l2nx.protocol.game.p267.serverpackets.ItemBlock;
 import app.l2nx.protocol.game.p267.serverpackets.PostSender;
 import app.l2nx.protocol.game.p267.serverpackets.PostState;
-import app.l2nx.protocol.game.p267.serverpackets.SystemMessage;
+import app.l2nx.protocol.game.p267.serverpackets.SExChangePostState;
+import app.l2nx.protocol.game.p267.serverpackets.SExNoticePostArrived;
+import app.l2nx.protocol.game.p267.serverpackets.SExReplyPostItemList;
+import app.l2nx.protocol.game.p267.serverpackets.SExReplyReceivedPost;
+import app.l2nx.protocol.game.p267.serverpackets.SExReplySentPost;
+import app.l2nx.protocol.game.p267.serverpackets.SExReplyWritePost;
+import app.l2nx.protocol.game.p267.serverpackets.SExShowReceivedPostList;
+import app.l2nx.protocol.game.p267.serverpackets.SExShowSentPostList;
+import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -156,7 +156,7 @@ class MailMappersTest {
 
     @Nested
     class ReceivedMailListMapping {
-        private static final ExShowReceivedPostList.Mail MAIL = ExShowReceivedPostList.Mail.builder()
+        private static final SExShowReceivedPostList.Mail MAIL = SExShowReceivedPostList.Mail.builder()
                 .mailId(1)
                 .subject("Hi")
                 .senderName("Bob")
@@ -175,7 +175,7 @@ class MailMappersTest {
                     List.of(SUMMARY, SUMMARY.toBuilder().mailId(SECOND).build()));
 
             assertThat(new ReceivedMailListMapper().map(event, viewer))
-                    .isEqualTo(new ExShowReceivedPostList(
+                    .isEqualTo(new SExShowReceivedPostList(
                             SERVER_TIME,
                             List.of(MAIL, MAIL.toBuilder().mailId(2).build())));
             assertThat(P267MailNumbers.of(viewer).mail(2)).isEqualTo(SECOND);
@@ -187,8 +187,8 @@ class MailMappersTest {
             final ReceivedMailList event = new ReceivedMailList(
                     List.of(SUMMARY.toBuilder().type(type).counterpartName(null).build()));
 
-            final ExShowReceivedPostList actual =
-                    (ExShowReceivedPostList) new ReceivedMailListMapper().map(event, viewer);
+            final SExShowReceivedPostList actual =
+                    (SExShowReceivedPostList) new ReceivedMailListMapper().map(event, viewer);
 
             assertThat(actual.mails()).singleElement().satisfies(mail -> {
                 assertThat(mail.sentBySystem()).isEqualTo(expected);
@@ -201,7 +201,7 @@ class MailMappersTest {
             final ReceivedMailList event = new ReceivedMailList(List.of(SUMMARY));
 
             assertThat(payload(mappers.serialize(event, viewer, UnpooledByteBufAllocator.DEFAULT)))
-                    .isEqualTo(GoldenBytes.written(new ExShowReceivedPostList(SERVER_TIME, List.of(MAIL))::write));
+                    .isEqualTo(GoldenBytes.written(new SExShowReceivedPostList(SERVER_TIME, List.of(MAIL))::write));
         }
     }
 
@@ -217,9 +217,9 @@ class MailMappersTest {
                     .build()));
 
             assertThat(new SentMailListMapper().map(event, viewer))
-                    .isEqualTo(new ExShowSentPostList(
+                    .isEqualTo(new SExShowSentPostList(
                             SERVER_TIME,
-                            List.of(ExShowSentPostList.Mail.builder()
+                            List.of(SExShowSentPostList.Mail.builder()
                                     .mailId(1)
                                     .subject("Hi")
                                     .receiverName("Alice")
@@ -261,7 +261,7 @@ class MailMappersTest {
         void map_shouldCutEverySubjectAlike_whenTheRetailBoxIsFull() {
             final ReceivedMailList event = new ReceivedMailList(fullBox(RETAIL_LIMIT));
 
-            assertThat(((ExShowReceivedPostList) new ReceivedMailListMapper().map(event, viewer)).mails())
+            assertThat(((SExShowReceivedPostList) new ReceivedMailListMapper().map(event, viewer)).mails())
                     .allSatisfy(mail -> assertThat(mail.subject()).hasSize(100));
         }
 
@@ -269,7 +269,7 @@ class MailMappersTest {
         void map_shouldKeepTheWholeSubject_whenTheListHasRoomForIt() {
             final ReceivedMailList event = new ReceivedMailList(fullBox(10));
 
-            assertThat(((ExShowReceivedPostList) new ReceivedMailListMapper().map(event, viewer)).mails())
+            assertThat(((SExShowReceivedPostList) new ReceivedMailListMapper().map(event, viewer)).mails())
                     .allSatisfy(mail -> assertThat(mail.subject()).isEqualTo(SUBJECT));
         }
 
@@ -314,7 +314,7 @@ class MailMappersTest {
             P267MailNumbers.of(viewer).show(MailBox.RECEIVED, List.of(SECOND, FIRST));
 
             assertThat(new ReceivedMailOpenedMapper(items).map(new ReceivedMailOpened(VIEW), viewer))
-                    .isEqualTo(ExReplyReceivedPost.builder()
+                    .isEqualTo(SExReplyReceivedPost.builder()
                             .mailId(2)
                             .codPending(true)
                             .senderName("Bob")
@@ -335,7 +335,7 @@ class MailMappersTest {
                     .returnable(false)
                     .build();
 
-            final ExReplyReceivedPost actual = (ExReplyReceivedPost)
+            final SExReplyReceivedPost actual = (SExReplyReceivedPost)
                     new ReceivedMailOpenedMapper(items).map(new ReceivedMailOpened(settled), viewer);
 
             assertThat(actual.codPending()).isFalse();
@@ -351,7 +351,7 @@ class MailMappersTest {
                     .snapshots(List.of(SNAPSHOT))
                     .build();
 
-            final ExReplyReceivedPost actual = (ExReplyReceivedPost)
+            final SExReplyReceivedPost actual = (SExReplyReceivedPost)
                     new ReceivedMailOpenedMapper(items).map(new ReceivedMailOpened(settled), viewer);
 
             assertThat(actual.attachments()).containsExactly(block().build());
@@ -366,7 +366,7 @@ class MailMappersTest {
                     VIEW.toBuilder().unread(true).snapshots(List.of(SNAPSHOT)).build();
 
             assertThat(new SentMailOpenedMapper(items).map(new SentMailOpened(sent), viewer))
-                    .isEqualTo(ExReplySentPost.builder()
+                    .isEqualTo(SExReplySentPost.builder()
                             .mailId(1)
                             .codPending(true)
                             .receiverName("Alice")
@@ -448,7 +448,7 @@ class MailMappersTest {
             when(viewer.getPlayer()).thenReturn(player);
 
             assertThat(new MailableItemsMapper().map(new MailableItems(List.of(HANDLE, HANDLE + 1)), viewer))
-                    .isEqualTo(new ExReplyPostItemList(List.of(ItemBlock.builder()
+                    .isEqualTo(new SExReplyPostItemList(List.of(ItemBlock.builder()
                             .objectId(HANDLE)
                             .displayId(DISPLAY_ID)
                             .location(6)
@@ -491,12 +491,12 @@ class MailMappersTest {
         @CsvSource({"true", "false"})
         void map_shouldAnimateOnlyAFreshArrival(boolean fresh) {
             assertThat(new MailArrivedMapper().map(new MailArrived(fresh), viewer))
-                    .isEqualTo(new ExNoticePostArrived(fresh));
+                    .isEqualTo(new SExNoticePostArrived(fresh));
         }
 
         @Test
         void map_shouldAnimateTheSend() {
-            assertThat(new MailSentMapper().map(MailSent.INSTANCE, viewer)).isEqualTo(new ExNoticePostSent(true));
+            assertThat(new MailSentMapper().map(MailSent.INSTANCE, viewer)).isEqualTo(new SExReplyWritePost(true));
         }
     }
 
@@ -513,20 +513,20 @@ class MailMappersTest {
         })
         void map_shouldBeTheSuccessMessage_whenTheNoticeNamesNobody(MailNotice notice, int expected) {
             assertThat(new MailDoneMapper(messages).map(MailDone.of(notice), null))
-                    .isEqualTo(new SystemMessage(expected, List.of()));
+                    .isEqualTo(new SSystemMsg(expected, List.of()));
         }
 
         @ParameterizedTest(name = "{0}")
         @CsvSource({"ATTACHMENTS_TAKEN, 3072", "RETURNED_TO_YOU, 3029", "CANCELLED_BY_SENDER, 3067"})
         void map_shouldNameTheOtherCharacter(MailNotice notice, int expected) {
             assertThat(new MailDoneMapper(messages).map(MailDone.of(notice, "Bob"), null))
-                    .isEqualTo(new SystemMessage(expected, List.of(new SystemMessageParam.Text("Bob"))));
+                    .isEqualTo(new SSystemMsg(expected, List.of(new SystemMessageParam.Text("Bob"))));
         }
 
         @Test
         void map_shouldNameTheAmountBeforeThePayer_whenTheCashOnDeliveryWasPaid() {
             assertThat(new MailDoneMapper(messages).map(new MailDone(MailNotice.COD_PAID, "Bob", 700), null))
-                    .isEqualTo(new SystemMessage(
+                    .isEqualTo(new SSystemMsg(
                             3025, List.of(new SystemMessageParam.LongNumber(700), new SystemMessageParam.Text("Bob"))));
         }
     }
@@ -543,11 +543,11 @@ class MailMappersTest {
                             new MailChange(FIRST, MailChangeType.ATTACHMENTS_TAKEN)));
 
             assertThat(new MailStateChangedMapper().map(event, viewer))
-                    .isEqualTo(new ExChangePostState(
+                    .isEqualTo(new SExChangePostState(
                             false,
                             List.of(
-                                    new ExChangePostState.Change(2, PostState.READ),
-                                    new ExChangePostState.Change(1, PostState.ATTACHMENTS_TAKEN))));
+                                    new SExChangePostState.Change(2, PostState.READ),
+                                    new SExChangePostState.Change(1, PostState.ATTACHMENTS_TAKEN))));
         }
 
         @Test
@@ -561,7 +561,7 @@ class MailMappersTest {
 
             assertThat(new MailStateChangedMapper().map(event, viewer))
                     .isEqualTo(
-                            new ExChangePostState(true, List.of(new ExChangePostState.Change(1, PostState.DELETED))));
+                            new SExChangePostState(true, List.of(new SExChangePostState.Change(1, PostState.DELETED))));
         }
 
         @Test
@@ -608,7 +608,7 @@ class MailMappersTest {
         void map_shouldBeTheSystemMessageOfTheActionAndTheRefusal(
                 MailAction action, MailRefusal refusal, int expected) {
             assertThat(new MailRefusedMapper(messages).map(MailRefused.of(action, refusal), null))
-                    .isEqualTo(new SystemMessage(expected, List.of()));
+                    .isEqualTo(new SSystemMsg(expected, List.of()));
         }
 
         @Test
@@ -616,7 +616,7 @@ class MailMappersTest {
             final MailRefused event = new MailRefused(MailAction.SEND, MailRefusal.RECEIVER_BLOCKED, "Bob");
 
             assertThat(new MailRefusedMapper(messages).map(event, null))
-                    .isEqualTo(new SystemMessage(
+                    .isEqualTo(new SSystemMsg(
                             SystemMessageId.C1_HAS_BLOCKED_YOU_YOU_CANNOT_SEND_MAIL_TO_C1.getId(),
                             List.of(new SystemMessageParam.PlayerName("Bob"))));
         }

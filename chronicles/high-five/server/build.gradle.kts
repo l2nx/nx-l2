@@ -7,7 +7,7 @@ plugins {
 dependencies {
     api(project(":libs:boot"))
     api(project(":libs:network"))
-    api(project(":protocols:game:p267"))
+    api(libs.l2.protocol.game.p267.packet)
     implementation(project(":libs:database"))
     implementation(project(":libs:gslink"))
     implementation(project(":libs:logging"))

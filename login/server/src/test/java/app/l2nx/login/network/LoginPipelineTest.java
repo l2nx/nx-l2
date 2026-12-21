@@ -7,8 +7,6 @@ package app.l2nx.login.network;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import app.l2nx.codec.crypt.LittleEndianBlowfishCipher;
-import app.l2nx.codec.crypt.XorChecksum;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.protocol.c621.LoginRoutes;
 import app.l2nx.login.protocol.c621.ServerListMapper;
@@ -25,6 +23,8 @@ import app.l2nx.network.channel.PipelineNames;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.exec.BlockingTaskExecutor;
 import app.l2nx.network.test.TestChannels;
+import app.l2nx.protocol.codec.crypt.LittleEndianBlowfishCipher;
+import app.l2nx.protocol.codec.crypt.XorChecksum;
 import app.l2nx.protocol.login.c621.serverpackets.reason.LoginFailReason;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;

@@ -4,7 +4,6 @@
  */
 package app.l2nx.load.protocol.p267.game;
 
-import app.l2nx.codec.Bodies;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.Attack;
@@ -26,26 +25,29 @@ import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
 import app.l2nx.load.protocol.SessionListener;
+import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.ChatChannel;
-import app.l2nx.protocol.game.p267.clientpackets.Action;
-import app.l2nx.protocol.game.p267.clientpackets.Appearing;
-import app.l2nx.protocol.game.p267.clientpackets.RequestMagicSkillUse;
-import app.l2nx.protocol.game.p267.clientpackets.RequestRestartPoint;
-import app.l2nx.protocol.game.p267.clientpackets.Say2;
-import app.l2nx.protocol.game.p267.clientpackets.SendBypassBuildCmd;
-import app.l2nx.protocol.game.p267.clientpackets.ValidatePosition;
-import app.l2nx.protocol.game.p267.serverpackets.DeleteObject;
-import app.l2nx.protocol.game.p267.serverpackets.Die;
+import app.l2nx.protocol.game.p267.clientpackets.CAction;
+import app.l2nx.protocol.game.p267.clientpackets.CAppearing;
+import app.l2nx.protocol.game.p267.clientpackets.CMagicSkillUse;
+import app.l2nx.protocol.game.p267.clientpackets.CMoveToLocation;
+import app.l2nx.protocol.game.p267.clientpackets.CRestartPoint;
+import app.l2nx.protocol.game.p267.clientpackets.CSay2;
+import app.l2nx.protocol.game.p267.clientpackets.CSysCmd2;
+import app.l2nx.protocol.game.p267.clientpackets.CValidatePosition;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerOpcode;
-import app.l2nx.protocol.game.p267.serverpackets.MagicSkillUse;
-import app.l2nx.protocol.game.p267.serverpackets.MoveToLocation;
-import app.l2nx.protocol.game.p267.serverpackets.MoveToPawn;
-import app.l2nx.protocol.game.p267.serverpackets.MyTargetSelected;
-import app.l2nx.protocol.game.p267.serverpackets.Revive;
-import app.l2nx.protocol.game.p267.serverpackets.StatusUpdate;
-import app.l2nx.protocol.game.p267.serverpackets.StopMove;
-import app.l2nx.protocol.game.p267.serverpackets.TeleportToLocation;
-import app.l2nx.protocol.game.p267.serverpackets.ValidateLocation;
+import app.l2nx.protocol.game.p267.serverpackets.SAttack;
+import app.l2nx.protocol.game.p267.serverpackets.SDeleteObject;
+import app.l2nx.protocol.game.p267.serverpackets.SDie;
+import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
+import app.l2nx.protocol.game.p267.serverpackets.SMoveToLocation;
+import app.l2nx.protocol.game.p267.serverpackets.SMoveToPawn;
+import app.l2nx.protocol.game.p267.serverpackets.SMyTargetSelected;
+import app.l2nx.protocol.game.p267.serverpackets.SRevive;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p267.serverpackets.SStopMove;
+import app.l2nx.protocol.game.p267.serverpackets.STeleportToLocation;
+import app.l2nx.protocol.game.p267.serverpackets.SValidateLocation;
 import app.l2nx.protocol.game.p267.serverpackets.head.CharInfoHead;
 import app.l2nx.protocol.game.p267.serverpackets.head.NpcInfoHead;
 import app.l2nx.protocol.game.p267.serverpackets.head.UserInfoHead;
@@ -67,7 +69,7 @@ import java.util.function.LongSupplier;
  * an intent. A refused request expires as a timeout.
  */
 final class GameWorld {
-    /** An {@code Action} inside one flood protector tick of the last is dropped without an answer; a tick is 100 ms. */
+    /** An {@code CAction} inside one flood protector tick of the last is dropped without an answer; a tick is 100 ms. */
     static final Duration CLICK_GAP = Duration.ofMillis(150);
 
     static final Duration VALIDATE_INTERVAL = Duration.ofSeconds(1);
@@ -132,26 +134,25 @@ final class GameWorld {
         switch (intent) {
             case MoveTo move -> moveTo(move.destination());
             case Say say ->
-                out.accept(Say2.builder()
+                out.accept(CSay2.builder()
                         .text(say.text())
                         .channelCode(ChatChannel.GENERAL.code())
                         .build()::encode);
             case Attack attack -> attack(attack.targetObjectId());
             case UseSkill skill ->
-                out.accept(
-                        RequestMagicSkillUse.builder().skillId(skill.skillId()).build()::encode);
-            case ReviveAtRestartPoint _ ->
-                revive(IntentKind.REVIVE_AT_RESTART_POINT, RequestRestartPoint.TO_RESTART_POINT);
-            case ResurrectInPlace _ -> revive(IntentKind.RESURRECT_IN_PLACE, RequestRestartPoint.IN_PLACE);
+                out.accept(CMagicSkillUse.builder().skillId(skill.skillId()).build()::encode);
+            case ReviveAtRestartPoint _ -> revive(IntentKind.REVIVE_AT_RESTART_POINT, CRestartPoint.TO_RESTART_POINT);
+            case ResurrectInPlace _ -> revive(IntentKind.RESURRECT_IN_PLACE, CRestartPoint.IN_PLACE);
             case AdminCommand admin -> {
-                out.accept(new SendBypassBuildCmd(admin.command())::encode);
+                out.accept(new CSysCmd2(admin.command())::encode);
                 listener.acknowledged(IntentKind.ADMIN_COMMAND);
             }
             case AdminTeleport admin -> {
                 final Position destination = admin.destination();
                 teleport = destination;
-                out.accept(new SendBypassBuildCmd(
-                        "move_to " + destination.x() + " " + destination.y() + " " + destination.z())::encode);
+                out.accept(
+                        new CSysCmd2("move_to " + destination.x() + " " + destination.y() + " " + destination.z())
+                                ::encode);
             }
             default -> {
                 return false;
@@ -173,20 +174,20 @@ final class GameWorld {
             }
             case CHAR_INFO -> seen(CharInfoHead.read(body));
             case NPC_INFO -> seen(NpcInfoHead.read(body));
-            case DELETE_OBJECT -> gone(DeleteObject.read(body).objectId());
-            case MOVE_TO_LOCATION -> moved(MoveToLocation.read(body));
-            case MOVE_TO_PAWN -> approaching(MoveToPawn.read(body));
-            case STOP_MOVE -> stopped(StopMove.read(body));
-            case VALIDATE_LOCATION -> corrected(ValidateLocation.read(body));
-            case TELEPORT_TO_LOCATION -> teleported(TeleportToLocation.read(body));
+            case DELETE_OBJECT -> gone(SDeleteObject.read(body).objectId());
+            case MOVE_TO_LOCATION -> moved(SMoveToLocation.read(body));
+            case MOVE_TO_PAWN -> approaching(SMoveToPawn.read(body));
+            case STOP_MOVE -> stopped(SStopMove.read(body));
+            case VALIDATE_LOCATION -> corrected(SValidateLocation.read(body));
+            case TELEPORT_TO_LOCATION -> teleported(STeleportToLocation.read(body));
             case ATTACK -> {
                 if (concernsSelf(body)) {
-                    attacked(app.l2nx.protocol.game.p267.serverpackets.Attack.read(body));
+                    attacked(SAttack.read(body));
                 }
             }
             case MAGIC_SKILL_USE -> {
                 if (concernsSelf(body)) {
-                    cast(MagicSkillUse.read(body));
+                    cast(SMagicSkillUse.read(body));
                 }
             }
             case SAY2 -> {
@@ -194,15 +195,15 @@ final class GameWorld {
                     listener.acknowledged(IntentKind.SAY);
                 }
             }
-            case DIE -> died(Die.read(body).objectId());
-            case REVIVE -> revived(Revive.read(body).objectId());
+            case DIE -> died(SDie.read(body).objectId());
+            case REVIVE -> revived(SRevive.read(body).objectId());
             case STATUS_UPDATE -> {
                 if (concernsSelf(body)) {
-                    status(StatusUpdate.read(body));
+                    status(SStatusUpdate.read(body));
                 }
             }
             case MY_TARGET_SELECTED ->
-                targetSelected(MyTargetSelected.read(body).objectId());
+                targetSelected(SMyTargetSelected.read(body).objectId());
             default -> {}
         }
     }
@@ -213,14 +214,14 @@ final class GameWorld {
         }
         moves.addLast(destination);
         final Position origin = own.current(clock.getAsLong());
-        out.accept(app.l2nx.protocol.game.p267.clientpackets.MoveToLocation.builder()
+        out.accept(CMoveToLocation.builder()
                 .targetX(destination.x())
                 .targetY(destination.y())
                 .targetZ(destination.z())
                 .originX(origin.x())
                 .originY(origin.y())
                 .originZ(origin.z())
-                .movementMode(app.l2nx.protocol.game.p267.clientpackets.MoveToLocation.MOUSE)
+                .movementMode(CMoveToLocation.MOUSE)
                 .build()::encode);
     }
 
@@ -235,12 +236,12 @@ final class GameWorld {
 
     private void click(int target) {
         final Position origin = own.current(clock.getAsLong());
-        out.accept(Action.builder()
+        out.accept(CAction.builder()
                 .objectId(target)
                 .originX(origin.x())
                 .originY(origin.y())
                 .originZ(origin.z())
-                .actionId(Action.LEFT_CLICK)
+                .actionId(CAction.LEFT_CLICK)
                 .build()::encode);
     }
 
@@ -300,7 +301,7 @@ final class GameWorld {
     }
 
     /** How the server walks a character up to its target: no intent waits for it, only the position follows. */
-    private void approaching(MoveToPawn packet) {
+    private void approaching(SMoveToPawn packet) {
         final Position target = position(packet.targetX(), packet.targetY(), packet.targetZ());
         if (packet.objectId() == selfObjectId) {
             own.moveTo(position(packet.x(), packet.y(), packet.z()), target, clock.getAsLong());
@@ -310,7 +311,7 @@ final class GameWorld {
         }
     }
 
-    private void moved(MoveToLocation packet) {
+    private void moved(SMoveToLocation packet) {
         final Position target = position(packet.targetX(), packet.targetY(), packet.targetZ());
         if (packet.objectId() == selfObjectId) {
             own.moveTo(position(packet.originX(), packet.originY(), packet.originZ()), target, clock.getAsLong());
@@ -339,7 +340,7 @@ final class GameWorld {
         }
     }
 
-    private void stopped(StopMove packet) {
+    private void stopped(SStopMove packet) {
         final Position position = position(packet.x(), packet.y(), packet.z());
         if (packet.objectId() == selfObjectId) {
             own.stop(position);
@@ -347,7 +348,7 @@ final class GameWorld {
         objectMoved(packet.objectId(), position);
     }
 
-    private void corrected(ValidateLocation packet) {
+    private void corrected(SValidateLocation packet) {
         final Position position = position(packet.x(), packet.y(), packet.z());
         if (packet.objectId() == selfObjectId) {
             own.sync(position, clock.getAsLong());
@@ -355,14 +356,14 @@ final class GameWorld {
         objectMoved(packet.objectId(), position);
     }
 
-    private void teleported(TeleportToLocation packet) {
+    private void teleported(STeleportToLocation packet) {
         final Position position = position(packet.x(), packet.y(), packet.z());
         if (packet.objectId() != selfObjectId) {
             objectMoved(packet.objectId(), position);
             return;
         }
         // The server keeps the character teleporting, and a dead one dead, until the client appears.
-        out.accept(Appearing.INSTANCE::encode);
+        out.accept(CAppearing.INSTANCE::encode);
         own.stop(position);
         clearTarget();
         objectMoved(selfObjectId, position);
@@ -373,14 +374,14 @@ final class GameWorld {
         }
     }
 
-    private void attacked(app.l2nx.protocol.game.p267.serverpackets.Attack packet) {
+    private void attacked(SAttack packet) {
         final Position position = position(packet.x(), packet.y(), packet.z());
         own.stop(position);
         objectMoved(selfObjectId, position);
         listener.acknowledged(IntentKind.ATTACK, packet.hit().targetObjectId());
     }
 
-    private void cast(MagicSkillUse packet) {
+    private void cast(SMagicSkillUse packet) {
         own.stop(position(packet.x(), packet.y(), packet.z()));
         listener.observed(new CastStarted(Duration.ofMillis(packet.hitTime())));
         listener.acknowledged(IntentKind.USE_SKILL, packet.skillId());
@@ -388,7 +389,7 @@ final class GameWorld {
 
     private void revive(IntentKind kind, int point) {
         revival = kind;
-        out.accept(new RequestRestartPoint(point)::encode);
+        out.accept(new CRestartPoint(point)::encode);
     }
 
     private void died(int objectId) {
@@ -406,13 +407,13 @@ final class GameWorld {
         }
     }
 
-    private void status(StatusUpdate packet) {
+    private void status(SStatusUpdate packet) {
         boolean changed = false;
-        for (StatusUpdate.Attribute attribute : packet.attributes()) {
-            if (attribute.id() == StatusUpdate.CUR_HP) {
+        for (SStatusUpdate.Attribute attribute : packet.attributes()) {
+            if (attribute.id() == SStatusUpdate.CUR_HP) {
                 hp = attribute.value();
                 changed = true;
-            } else if (attribute.id() == StatusUpdate.CUR_MP) {
+            } else if (attribute.id() == SStatusUpdate.CUR_MP) {
                 mp = attribute.value();
                 changed = true;
             }
@@ -424,7 +425,7 @@ final class GameWorld {
 
     private void validatePosition() {
         final Position position = own.current(clock.getAsLong());
-        out.accept(ValidatePosition.builder()
+        out.accept(CValidatePosition.builder()
                 .x(position.x())
                 .y(position.y())
                 .z(position.z())

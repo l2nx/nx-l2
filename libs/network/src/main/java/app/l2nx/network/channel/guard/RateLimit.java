@@ -4,13 +4,13 @@
  */
 package app.l2nx.network.channel.guard;
 
-import app.l2nx.codec.Frames;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.model.RateLimitBucket;
 import app.l2nx.network.metrics.model.RateLimitOutcome;
+import app.l2nx.protocol.codec.Frames;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.TimeMeter;
 import io.github.bucket4j.local.SynchronizationStrategy;

@@ -6,10 +6,10 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.codec.Frames;
-import app.l2nx.codec.test.GoldenBytes;
 import app.l2nx.highfive.movement.view.PositionCorrected;
-import app.l2nx.protocol.game.p267.serverpackets.ValidateLocation;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.codec.test.GoldenBytes;
+import app.l2nx.protocol.game.p267.serverpackets.SValidateLocation;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
@@ -26,7 +26,7 @@ class MovementMappersTest {
             .z(3)
             .heading(4)
             .build();
-    private static final ValidateLocation EXPECTED = ValidateLocation.builder()
+    private static final SValidateLocation EXPECTED = SValidateLocation.builder()
             .objectId(0x10000001)
             .x(1)
             .y(-2)

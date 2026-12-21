@@ -4,9 +4,9 @@
  */
 package app.l2nx.network.codec;
 
-import app.l2nx.codec.FrameCipher;
-import app.l2nx.codec.Wire;
 import app.l2nx.network.bootstrap.L2Pipeline;
+import app.l2nx.protocol.codec.FrameCipher;
+import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.channel.ChannelHandlerContext;

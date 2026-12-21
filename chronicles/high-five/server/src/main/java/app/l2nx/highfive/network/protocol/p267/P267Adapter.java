@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267;
 
-import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.ServerConfig;
@@ -15,8 +14,9 @@ import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPackets;
 import app.l2nx.network.codec.PacketWriter;
-import app.l2nx.protocol.game.p267.serverpackets.KeyPacket;
-import app.l2nx.protocol.game.p267.serverpackets.ServerClose;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.game.p267.serverpackets.SServerClose;
+import app.l2nx.protocol.game.p267.serverpackets.SVersionCheck;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import java.util.Arrays;
@@ -51,9 +51,9 @@ public final class P267Adapter implements GameProtocolAdapter {
 
     @Override
     public ByteBuf keyFrame(ByteBufAllocator alloc, byte[] key) {
-        final KeyPacket packet = KeyPacket.builder()
+        final SVersionCheck packet = SVersionCheck.builder()
                 .accepted(true)
-                .key(Arrays.copyOf(key, KeyPacket.KEY_BYTES))
+                .key(Arrays.copyOf(key, SVersionCheck.KEY_BYTES))
                 .serverId(ServerConfig.SERVER_ID)
                 .build();
         final ByteBuf frame = Frames.allocate(alloc, KEY_FRAME_SIZE);
@@ -73,7 +73,7 @@ public final class P267Adapter implements GameProtocolAdapter {
     @Override
     public ByteBuf serverCloseFrame(ByteBufAllocator alloc) {
         final ByteBuf frame = Frames.allocate(alloc, 1);
-        ServerClose.INSTANCE.write(frame);
+        SServerClose.INSTANCE.write(frame);
         return frame;
     }
 

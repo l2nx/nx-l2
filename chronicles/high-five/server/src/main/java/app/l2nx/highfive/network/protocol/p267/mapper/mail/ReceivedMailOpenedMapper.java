@@ -12,8 +12,8 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
-import app.l2nx.protocol.game.p267.serverpackets.ExReplyReceivedPost;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import app.l2nx.protocol.game.p267.serverpackets.SExReplyReceivedPost;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -31,7 +31,7 @@ public final class ReceivedMailOpenedMapper implements OutboundMapper<ReceivedMa
     public GameServerPacket map(ReceivedMailOpened event, GameClient viewer) {
         final MailView mail = event.mail();
         final Long cod = mail.codAdenaPending();
-        return ExReplyReceivedPost.builder()
+        return SExReplyReceivedPost.builder()
                 .mailId(P267MailNumbers.of(viewer).number(MailBox.RECEIVED, mail.mailId()))
                 .codPending(cod != null)
                 .returned(mail.returned())

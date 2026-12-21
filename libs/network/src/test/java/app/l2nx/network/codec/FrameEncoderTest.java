@@ -7,12 +7,12 @@ package app.l2nx.network.codec;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.codec.FrameCipher;
-import app.l2nx.codec.Frames;
-import app.l2nx.codec.test.TestAllocators;
-import app.l2nx.codec.test.XorTestCipher;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
+import app.l2nx.protocol.codec.FrameCipher;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.codec.test.TestAllocators;
+import app.l2nx.protocol.codec.test.XorTestCipher;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.AbstractByteBufAllocator;
 import io.netty.buffer.ByteBuf;
@@ -45,7 +45,7 @@ class FrameEncoderTest {
         }
 
         @ParameterizedTest
-        @MethodSource("app.l2nx.codec.test.TestAllocators#all")
+        @MethodSource("app.l2nx.protocol.codec.test.TestAllocators#all")
         void finish_shouldEncryptInPlace_whenBufferIsNotShared(ByteBufAllocator alloc) {
             final ByteBuf frame = payload(alloc, 0x11);
 
@@ -75,7 +75,7 @@ class FrameEncoderTest {
         }
 
         @ParameterizedTest
-        @MethodSource("app.l2nx.codec.test.TestAllocators#all")
+        @MethodSource("app.l2nx.protocol.codec.test.TestAllocators#all")
         void finish_shouldEncryptTheLastHolderInPlace_afterTheOthersReleased(ByteBufAllocator alloc) {
             final ByteBuf original = payload(alloc, 0x11);
             final ByteBuf last = Frames.share(original);
@@ -89,7 +89,7 @@ class FrameEncoderTest {
         }
 
         @ParameterizedTest
-        @MethodSource("app.l2nx.codec.test.TestAllocators#all")
+        @MethodSource("app.l2nx.protocol.codec.test.TestAllocators#all")
         void finish_shouldGrowForPadding_whenCipherNeedsTailroom(ByteBufAllocator alloc) {
             final ByteBuf frame = alloc.buffer(5)
                     .writeZero(Frames.HEADER)
@@ -105,7 +105,7 @@ class FrameEncoderTest {
         }
 
         @ParameterizedTest
-        @MethodSource("app.l2nx.codec.test.TestAllocators#all")
+        @MethodSource("app.l2nx.protocol.codec.test.TestAllocators#all")
         void finish_shouldReleaseAndFail_whenFrameHasNoHeaderRoom(ByteBufAllocator alloc) {
             final ByteBuf frame = alloc.buffer(1).writeByte(1);
 

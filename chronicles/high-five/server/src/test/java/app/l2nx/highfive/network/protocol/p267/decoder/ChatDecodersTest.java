@@ -11,7 +11,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.protocol.game.p267.ChatChannel;
-import app.l2nx.protocol.game.p267.clientpackets.Say2;
+import app.l2nx.protocol.game.p267.clientpackets.CSay2;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.function.Consumer;
@@ -23,7 +23,7 @@ class ChatDecodersTest {
     class Say2Decoding {
         @Test
         void say2_shouldReadTextAndChannel() {
-            final Say2 packet = Say2.builder()
+            final CSay2 packet = CSay2.builder()
                     .text("hi")
                     .channelCode(ChatChannel.GENERAL.code())
                     .build();
@@ -35,7 +35,7 @@ class ChatDecodersTest {
 
         @Test
         void say2_shouldReadTheTarget_whenWhispering() {
-            final Say2 packet = Say2.builder()
+            final CSay2 packet = CSay2.builder()
                     .text("psst")
                     .channelCode(ChatChannel.WHISPER.code())
                     .target("bob")
@@ -51,7 +51,7 @@ class ChatDecodersTest {
 
         @Test
         void say2_shouldLeaveTheTargetNull_whenTheWhisperNamesNobody() {
-            final Say2 packet = Say2.builder()
+            final CSay2 packet = CSay2.builder()
                     .text("psst")
                     .channelCode(ChatChannel.WHISPER.code())
                     .target(" ")
@@ -66,7 +66,7 @@ class ChatDecodersTest {
 
         @Test
         void say2_shouldLeaveTheTypeNull_whenTheChannelIsUnknown() {
-            final Say2 packet = Say2.builder().text("x").channelCode(99).build();
+            final CSay2 packet = CSay2.builder().text("x").channelCode(99).build();
 
             assertThat(decode(packet::encode, mock(GameConnection.class)))
                     .isEqualTo(SendChat.builder().text("x").build());
@@ -75,7 +75,7 @@ class ChatDecodersTest {
         @Test
         void say2_shouldKeepALongTargetForTheHandlerToAnswer() {
             final String target = "b".repeat(65);
-            final Say2 packet = Say2.builder()
+            final CSay2 packet = CSay2.builder()
                     .text("x")
                     .channelCode(ChatChannel.WHISPER.code())
                     .target(target)
@@ -92,7 +92,7 @@ class ChatDecodersTest {
         @Test
         void say2_shouldKeepALongTextForTheHandlerToCap() {
             final String text = "a".repeat(4096);
-            final Say2 packet = Say2.builder()
+            final CSay2 packet = CSay2.builder()
                     .text(text)
                     .channelCode(ChatChannel.SHOUT.code())
                     .build();

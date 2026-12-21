@@ -29,6 +29,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SSay2;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -79,7 +80,7 @@ public class CreatureSay extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SAY2.debug(this);
-        app.l2nx.protocol.game.p267.serverpackets.CreatureSay.builder()
+        SSay2.builder()
                 .senderId(sender == null ? 0 : sender.getObjectId())
                 .channel(P267ChatTypes.channel(chatType))
                 .senderName(senderName)

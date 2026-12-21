@@ -20,8 +20,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.protocol.game.p267.serverpackets.ActionFailed;
-import app.l2nx.protocol.game.p267.serverpackets.SystemMessage;
+import app.l2nx.protocol.game.p267.serverpackets.SActionFail;
+import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -42,7 +42,7 @@ class MessageMappersTest {
         @Test
         void map_shouldBeActionFailed() {
             assertThat(new ActionCancelledMapper().map(ActionCancelled.INSTANCE, null))
-                    .isSameAs(ActionFailed.INSTANCE);
+                    .isSameAs(SActionFail.INSTANCE);
         }
 
         @Test
@@ -63,8 +63,7 @@ class MessageMappersTest {
             final MessageShown event = MessageShown.of(MessageKey.CANNOT_RESTART_IN_COMBAT);
 
             assertThat(mapper.map(event, null))
-                    .isEqualTo(
-                            new SystemMessage(SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT.getId(), List.of()));
+                    .isEqualTo(new SSystemMsg(SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT.getId(), List.of()));
         }
 
         @Test
@@ -72,7 +71,7 @@ class MessageMappersTest {
             final MessageShown event = MessageShown.of(MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE);
 
             assertThat(mapper.map(event, null))
-                    .isEqualTo(new SystemMessage(
+                    .isEqualTo(new SSystemMsg(
                             SystemMessageId.ANOTHER_PERSON_HAS_LOGGED_IN_WITH_THE_SAME_ACCOUNT.getId(), List.of()));
         }
 
@@ -81,7 +80,7 @@ class MessageMappersTest {
         @MethodSource("parameters")
         void map_shouldTurnTheParameterIntoItsWireParameter(MessageParam param, SystemMessageParam expected) {
             assertThat(mapper.map(SystemMessageId.S1_2, List.of(param), null))
-                    .isEqualTo(new SystemMessage(SystemMessageId.S1_2.getId(), List.of(expected)));
+                    .isEqualTo(new SSystemMsg(SystemMessageId.S1_2.getId(), List.of(expected)));
         }
 
         static Stream<Arguments> parameters() {
@@ -205,7 +204,7 @@ class MessageMappersTest {
         }
 
         private SystemMessageParam map(MessageParam param) {
-            final SystemMessage message = (SystemMessage) mapper.map(SystemMessageId.S1_2, List.of(param), null);
+            final SSystemMsg message = (SSystemMsg) mapper.map(SystemMessageId.S1_2, List.of(param), null);
             assertThat(message.params()).hasSize(1);
             return message.params().getFirst();
         }

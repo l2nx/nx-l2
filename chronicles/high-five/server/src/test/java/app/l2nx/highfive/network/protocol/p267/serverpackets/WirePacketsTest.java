@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import static app.l2nx.codec.test.GoldenBytes.written;
 import static app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessageTest.d;
+import static app.l2nx.protocol.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -24,7 +24,8 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.network.codec.PacketWriter;
-import app.l2nx.protocol.game.p267.serverpackets.StatusUpdate.Attribute;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -162,30 +163,26 @@ class WirePacketsTest {
             final StatusUpdate legacy = new StatusUpdate(ID);
             legacy.addAttribute(StatusUpdate.MAX_HP, 1000);
             legacy.addAttribute(StatusUpdate.CUR_HP, 750);
-            final app.l2nx.protocol.game.p267.serverpackets.StatusUpdate wire =
-                    app.l2nx.protocol.game.p267.serverpackets.StatusUpdate.builder()
-                            .objectId(ID)
-                            .attributes(List.of(
-                                    Attribute.builder()
-                                            .id(StatusUpdate.MAX_HP)
-                                            .value(1000)
-                                            .build(),
-                                    Attribute.builder()
-                                            .id(StatusUpdate.CUR_HP)
-                                            .value(750)
-                                            .build()))
-                            .build();
+            final SStatusUpdate wire = SStatusUpdate.builder()
+                    .objectId(ID)
+                    .attributes(List.of(
+                            Attribute.builder()
+                                    .id(StatusUpdate.MAX_HP)
+                                    .value(1000)
+                                    .build(),
+                            Attribute.builder()
+                                    .id(StatusUpdate.CUR_HP)
+                                    .value(750)
+                                    .build()))
+                    .build();
 
             assertThat(hex(legacy)).isEqualTo(written(wire::write));
         }
 
         @Test
         void writeImpl_shouldEqualTheWireRecord_whenThereAreNoAttributes() {
-            final app.l2nx.protocol.game.p267.serverpackets.StatusUpdate wire =
-                    app.l2nx.protocol.game.p267.serverpackets.StatusUpdate.builder()
-                            .objectId(ID)
-                            .attributes(List.of())
-                            .build();
+            final SStatusUpdate wire =
+                    SStatusUpdate.builder().objectId(ID).attributes(List.of()).build();
 
             assertThat(hex(new StatusUpdate(ID))).isEqualTo(written(wire::write));
         }

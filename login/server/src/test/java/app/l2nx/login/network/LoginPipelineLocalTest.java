@@ -13,8 +13,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.codec.crypt.LittleEndianBlowfishCipher;
-import app.l2nx.codec.crypt.XorChecksum;
 import app.l2nx.login.account.AccountInfo;
 import app.l2nx.login.account.AccountRepository;
 import app.l2nx.login.account.AccountService;
@@ -40,6 +38,8 @@ import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.exec.BlockingTaskExecutor;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.protocol.codec.crypt.LittleEndianBlowfishCipher;
+import app.l2nx.protocol.codec.crypt.XorChecksum;
 import app.l2nx.protocol.login.c621.serverpackets.reason.LoginFailReason;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;

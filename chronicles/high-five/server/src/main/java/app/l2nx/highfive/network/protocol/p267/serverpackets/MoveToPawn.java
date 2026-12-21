@@ -26,12 +26,13 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SMoveToPawn;
 
 public class MoveToPawn extends ServerPacket {
-    private final app.l2nx.protocol.game.p267.serverpackets.MoveToPawn wire;
+    private final SMoveToPawn wire;
 
     public MoveToPawn(Creature creature, WorldObject target, int distance) {
-        wire = app.l2nx.protocol.game.p267.serverpackets.MoveToPawn.builder()
+        wire = SMoveToPawn.builder()
                 .objectId(creature.getObjectId())
                 .targetObjectId(target.getObjectId())
                 .distance(distance)

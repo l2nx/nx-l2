@@ -6,8 +6,6 @@ package app.l2nx.network.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.codec.FrameCipher;
-import app.l2nx.codec.Frames;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.OutboundQueue;
 import app.l2nx.network.channel.PipelineNames;
@@ -18,6 +16,8 @@ import app.l2nx.network.config.Transport;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
 import app.l2nx.network.transport.TransportResolver;
+import app.l2nx.protocol.codec.FrameCipher;
+import app.l2nx.protocol.codec.Frames;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;

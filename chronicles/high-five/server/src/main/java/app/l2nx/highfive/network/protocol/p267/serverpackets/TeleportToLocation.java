@@ -25,12 +25,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.STeleportToLocation;
 
 public class TeleportToLocation extends ServerPacket {
-    private final app.l2nx.protocol.game.p267.serverpackets.TeleportToLocation wire;
+    private final STeleportToLocation wire;
 
     public TeleportToLocation(WorldObject obj, int x, int y, int z, int heading) {
-        wire = app.l2nx.protocol.game.p267.serverpackets.TeleportToLocation.builder()
+        wire = STeleportToLocation.builder()
                 .objectId(obj.getObjectId())
                 .x(x)
                 .y(y)

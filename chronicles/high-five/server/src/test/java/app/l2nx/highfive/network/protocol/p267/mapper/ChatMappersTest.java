@@ -6,12 +6,12 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.codec.Frames;
-import app.l2nx.codec.test.GoldenBytes;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.codec.test.GoldenBytes;
 import app.l2nx.protocol.game.p267.ChatChannel;
-import app.l2nx.protocol.game.p267.serverpackets.CreatureSay;
+import app.l2nx.protocol.game.p267.serverpackets.SSay2;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
@@ -28,11 +28,11 @@ class ChatMappersTest {
             .senderName("A")
             .text("b")
             .build();
-    private static final CreatureSay SHOUT_PACKET = CreatureSay.builder()
+    private static final SSay2 SHOUT_PACKET = SSay2.builder()
             .senderId(HANDLE)
             .channel(ChatChannel.SHOUT)
             .senderName("A")
-            .messageId(CreatureSay.NO_MESSAGE)
+            .messageId(SSay2.NO_MESSAGE)
             .text("b")
             .parameters(List.of())
             .build();

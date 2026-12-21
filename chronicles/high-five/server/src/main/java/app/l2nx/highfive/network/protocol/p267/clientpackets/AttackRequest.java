@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.protocol.game.p267.clientpackets.CAttackRequest;
 
 public class AttackRequest extends ClientPacket {
     // cddddc
@@ -37,8 +38,7 @@ public class AttackRequest extends ClientPacket {
 
     @Override
     protected void readImpl() {
-        objectId = app.l2nx.protocol.game.p267.clientpackets.AttackRequest.decode(frame())
-                .objectId();
+        objectId = CAttackRequest.decode(frame()).objectId();
     }
 
     @Override

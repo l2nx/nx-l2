@@ -26,7 +26,6 @@
  */
 package app.l2nx.login.network;
 
-import app.l2nx.codec.Frames;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.protocol.c621.ServerListMapper;
 import app.l2nx.login.protocol.c621.model.ConnectionState;
@@ -39,6 +38,7 @@ import app.l2nx.network.channel.guard.ConnectionDeadlines;
 import app.l2nx.network.channel.guard.IdlePolicy;
 import app.l2nx.network.exec.SerialExecutor;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.login.c621.crypt.LoginFrameCipher;
 import app.l2nx.protocol.login.c621.serverpackets.AccountKicked;
 import app.l2nx.protocol.login.c621.serverpackets.LoginFail;

@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.wire;
 
-import app.l2nx.codec.Bodies;
-import app.l2nx.codec.Wire;
+import app.l2nx.protocol.codec.Bodies;
+import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 

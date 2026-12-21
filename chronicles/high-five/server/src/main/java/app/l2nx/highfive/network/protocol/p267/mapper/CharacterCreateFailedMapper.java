@@ -6,8 +6,8 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.protocol.game.p267.serverpackets.CharCreateFail;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterCreateFail;
 import app.l2nx.protocol.game.p267.serverpackets.reason.CharCreateFailReason;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +20,7 @@ public final class CharacterCreateFailedMapper implements OutboundMapper<Charact
 
     @Override
     public GameServerPacket map(CharacterCreateFailed event, GameClient viewer) {
-        return new CharCreateFail(
+        return new SCharacterCreateFail(
                 switch (event.reason()) {
                     case CREATION_FAILED -> CharCreateFailReason.REASON_CREATION_FAILED;
                     case TOO_MANY_CHARACTERS -> CharCreateFailReason.REASON_TOO_MANY_CHARACTERS;

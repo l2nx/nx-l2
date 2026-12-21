@@ -7,8 +7,6 @@ package app.l2nx.highfive.network.pipeline;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.codec.Frames;
-import app.l2nx.codec.crypt.GameXorCipher;
 import app.l2nx.engine.core.session.DrainScheduler;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionFactory;
@@ -31,6 +29,8 @@ import app.l2nx.network.channel.PipelineNames;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.codec.crypt.GameXorCipher;
 import io.micrometer.core.instrument.Counter;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;

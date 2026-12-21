@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SValidateLocation;
 
 public class ValidateLocation extends ServerPacket {
     private final int objectId;
@@ -39,7 +40,7 @@ public class ValidateLocation extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.VALIDATE_LOCATION.debug(this);
-        app.l2nx.protocol.game.p267.serverpackets.ValidateLocation.builder()
+        SValidateLocation.builder()
                 .objectId(objectId)
                 .x(loc.getX())
                 .y(loc.getY())

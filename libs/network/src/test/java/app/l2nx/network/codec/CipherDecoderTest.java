@@ -6,11 +6,11 @@ package app.l2nx.network.codec;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.codec.test.XorTestCipher;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.test.TestChannels;
+import app.l2nx.protocol.codec.test.XorTestCipher;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;

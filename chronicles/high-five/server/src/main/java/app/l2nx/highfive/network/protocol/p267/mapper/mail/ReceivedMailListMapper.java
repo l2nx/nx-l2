@@ -11,8 +11,8 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
-import app.l2nx.protocol.game.p267.serverpackets.ExShowReceivedPostList;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import app.l2nx.protocol.game.p267.serverpackets.SExShowReceivedPostList;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -31,11 +31,11 @@ public final class ReceivedMailListMapper implements OutboundMapper<ReceivedMail
                 .show(
                         MailBox.RECEIVED,
                         summaries.stream().map(MailSummary::mailId).toList());
-        final List<ExShowReceivedPostList.Mail> mails = new ArrayList<>(summaries.size());
+        final List<SExShowReceivedPostList.Mail> mails = new ArrayList<>(summaries.size());
         final int subjectChars = P267MailWire.listSubjectChars(summaries, P267MailWire.RECEIVED_LIST_MAIL_BYTES);
         for (int i = 0; i < numbers.length; i++) {
             final MailSummary mail = summaries.get(i);
-            mails.add(ExShowReceivedPostList.Mail.builder()
+            mails.add(SExShowReceivedPostList.Mail.builder()
                     .mailId(numbers[i])
                     .subject(P267MailWire.listSubject(mail.subject(), subjectChars))
                     .senderName(mail.counterpartName())
@@ -48,7 +48,7 @@ public final class ReceivedMailListMapper implements OutboundMapper<ReceivedMail
                     .sentBySystem(P267MailWire.sender(mail.type()))
                     .build());
         }
-        return new ExShowReceivedPostList(P267MailWire.unixSeconds(ClockBridge.wallMillis()), mails);
+        return new SExShowReceivedPostList(P267MailWire.unixSeconds(ClockBridge.wallMillis()), mails);
     }
 
     @Override

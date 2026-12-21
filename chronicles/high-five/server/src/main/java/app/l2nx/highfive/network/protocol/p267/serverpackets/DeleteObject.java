@@ -25,16 +25,17 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SDeleteObject;
 
 public class DeleteObject extends ServerPacket {
-    private final app.l2nx.protocol.game.p267.serverpackets.DeleteObject wire;
+    private final SDeleteObject wire;
 
     public DeleteObject(WorldObject obj) {
         this(obj.getObjectId());
     }
 
     public DeleteObject(int objectId) {
-        wire = new app.l2nx.protocol.game.p267.serverpackets.DeleteObject(objectId);
+        wire = new SDeleteObject(objectId);
     }
 
     @Override

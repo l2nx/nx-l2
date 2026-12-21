@@ -7,7 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
-import app.l2nx.protocol.game.p267.serverpackets.ServerClose;
+import app.l2nx.protocol.game.p267.serverpackets.SServerClose;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,7 +19,7 @@ public final class ServerClosedMapper implements OutboundMapper<ServerClosed> {
 
     @Override
     public GameServerPacket map(ServerClosed event, GameClient viewer) {
-        return ServerClose.INSTANCE;
+        return SServerClose.INSTANCE;
     }
 
     @Override

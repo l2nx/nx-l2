@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.wire;
 
-import app.l2nx.codec.Bodies;
+import app.l2nx.protocol.codec.Bodies;
 import io.netty.buffer.ByteBuf;
 
 public record SSsqInfo(int sky) implements WirePacket {

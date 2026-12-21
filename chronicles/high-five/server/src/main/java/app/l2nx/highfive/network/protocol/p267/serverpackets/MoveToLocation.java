@@ -25,12 +25,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SMoveToLocation;
 
 public class MoveToLocation extends ServerPacket {
-    private final app.l2nx.protocol.game.p267.serverpackets.MoveToLocation wire;
+    private final SMoveToLocation wire;
 
     public MoveToLocation(Creature creature) {
-        wire = app.l2nx.protocol.game.p267.serverpackets.MoveToLocation.builder()
+        wire = SMoveToLocation.builder()
                 .objectId(creature.getObjectId())
                 .targetX(creature.getXdestination())
                 .targetY(creature.getYdestination())

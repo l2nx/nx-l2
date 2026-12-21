@@ -25,12 +25,13 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SRevive;
 
 public class Revive extends ServerPacket {
-    private final app.l2nx.protocol.game.p267.serverpackets.Revive wire;
+    private final SRevive wire;
 
     public Revive(WorldObject obj) {
-        wire = new app.l2nx.protocol.game.p267.serverpackets.Revive(obj.getObjectId());
+        wire = new SRevive(obj.getObjectId());
     }
 
     @Override

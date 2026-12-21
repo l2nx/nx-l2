@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.protocol.game.p267.clientpackets.CRestartPoint;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -56,8 +57,7 @@ public class RequestRestartPoint extends ClientPacket {
 
     @Override
     protected void readImpl() {
-        requestedPointType = app.l2nx.protocol.game.p267.clientpackets.RequestRestartPoint.decode(frame())
-                .pointType();
+        requestedPointType = CRestartPoint.decode(frame()).pointType();
     }
 
     class DeathTask implements Runnable {

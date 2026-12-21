@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.protocol.game.p267.clientpackets.CAction;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -41,8 +42,7 @@ public class Action extends ClientPacket {
 
     @Override
     protected void readImpl() {
-        final app.l2nx.protocol.game.p267.clientpackets.Action packet =
-                app.l2nx.protocol.game.p267.clientpackets.Action.decode(frame());
+        final CAction packet = CAction.decode(frame());
         objectId = packet.objectId();
         actionId = packet.actionId();
     }

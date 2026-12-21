@@ -7,14 +7,14 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
-import app.l2nx.protocol.game.p267.clientpackets.CannotMoveAnymore;
-import app.l2nx.protocol.game.p267.clientpackets.MoveToLocation;
-import app.l2nx.protocol.game.p267.clientpackets.ValidatePosition;
+import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.game.p267.clientpackets.CCanNotMoveAnymore;
+import app.l2nx.protocol.game.p267.clientpackets.CMoveToLocation;
+import app.l2nx.protocol.game.p267.clientpackets.CValidatePosition;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.function.Consumer;
@@ -30,7 +30,7 @@ class MovementDecodersTest {
         @ParameterizedTest(name = "mode {0}")
         @CsvSource({"1,MOUSE", "0,KEYBOARD", "7,KEYBOARD"})
         void moveToLocation_shouldReadTargetOriginAndInput(int mode, MoveInput expected) {
-            final MoveToLocation packet = MoveToLocation.builder()
+            final CMoveToLocation packet = CMoveToLocation.builder()
                     .targetX(10)
                     .targetY(20)
                     .targetZ(30)
@@ -73,7 +73,7 @@ class MovementDecodersTest {
     class ValidatePositionDecoding {
         @Test
         void validatePosition_shouldDropTheVehicle() {
-            final ValidatePosition packet = ValidatePosition.builder()
+            final CValidatePosition packet = CValidatePosition.builder()
                     .x(5)
                     .y(6)
                     .z(7)
@@ -93,8 +93,8 @@ class MovementDecodersTest {
     class CannotMoveAnymoreDecoding {
         @Test
         void cannotMoveAnymore_shouldReadThePosition() {
-            final CannotMoveAnymore packet =
-                    CannotMoveAnymore.builder().x(5).y(6).z(7).heading(8).build();
+            final CCanNotMoveAnymore packet =
+                    CCanNotMoveAnymore.builder().x(5).y(6).z(7).heading(8).build();
 
             final Object actual = decode(packet::encode, frame -> MovementDecoders.cannotMoveAnymore(frame, null));
 

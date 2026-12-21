@@ -6,7 +6,6 @@ package app.l2nx.highfive.network;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
@@ -18,6 +17,7 @@ import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.RecordingExecutor;
 import app.l2nx.network.test.TestChannels;
+import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.time.Instant;

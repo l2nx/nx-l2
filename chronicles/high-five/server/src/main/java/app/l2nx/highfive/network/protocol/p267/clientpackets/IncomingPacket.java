@@ -4,8 +4,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.codec.PacketDecodeException;
-import app.l2nx.codec.Wire;
+import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import lombok.Getter;
 

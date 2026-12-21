@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SDie;
 
 public class Die extends ServerPacket {
     private final int objectId;
@@ -78,12 +79,11 @@ public class Die extends ServerPacket {
             }
         }
 
-        final app.l2nx.protocol.game.p267.serverpackets.Die.DieBuilder wire =
-                app.l2nx.protocol.game.p267.serverpackets.Die.builder()
-                        .objectId(objectId)
-                        .canTeleport(canTeleport)
-                        .sweepable(sweepable)
-                        .toFixed(staticRes);
+        final SDie.SDieBuilder wire = SDie.builder()
+                .objectId(objectId)
+                .canTeleport(canTeleport)
+                .sweepable(sweepable)
+                .toFixed(staticRes);
         if (canTeleport && (clan != null) && !jailed) {
             boolean isInCastleDefense = false;
             boolean isInFortDefense = false;

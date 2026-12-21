@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.DeleteFailure;
@@ -30,16 +29,17 @@ import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.login.view.AuthenticationFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.protocol.game.p267.serverpackets.CharCreateFail;
-import app.l2nx.protocol.game.p267.serverpackets.CharCreateOk;
-import app.l2nx.protocol.game.p267.serverpackets.CharDeleteFail;
-import app.l2nx.protocol.game.p267.serverpackets.CharDeleteSuccess;
-import app.l2nx.protocol.game.p267.serverpackets.CharSelected;
-import app.l2nx.protocol.game.p267.serverpackets.CharSelectionInfo;
-import app.l2nx.protocol.game.p267.serverpackets.LeaveWorld;
-import app.l2nx.protocol.game.p267.serverpackets.LoginFail;
-import app.l2nx.protocol.game.p267.serverpackets.RestartResponse;
-import app.l2nx.protocol.game.p267.serverpackets.ServerClose;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterCreateFail;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterCreateSuccess;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterDeleteFail;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterDeleteSuccess;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelected;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelectionInfo;
+import app.l2nx.protocol.game.p267.serverpackets.SLoginResult;
+import app.l2nx.protocol.game.p267.serverpackets.SLogoutOk;
+import app.l2nx.protocol.game.p267.serverpackets.SRestartResponse;
+import app.l2nx.protocol.game.p267.serverpackets.SServerClose;
 import app.l2nx.protocol.game.p267.serverpackets.reason.CharCreateFailReason;
 import app.l2nx.protocol.game.p267.serverpackets.reason.CharDeleteFailReason;
 import app.l2nx.protocol.game.p267.serverpackets.reason.LoginFailReason;
@@ -82,7 +82,7 @@ class CharacterMappersTest {
         @Test
         void map_shouldBeLoginFailWithSystemErrorLoginLater() {
             assertThat(new AuthenticationFailedMapper().map(AuthenticationFailed.INSTANCE, null))
-                    .isEqualTo(new LoginFail(LoginFailReason.SYSTEM_ERROR_LOGIN_LATER));
+                    .isEqualTo(new SLoginResult(LoginFailReason.SYSTEM_ERROR_LOGIN_LATER));
         }
 
         @Test
@@ -111,7 +111,7 @@ class CharacterMappersTest {
 
             assertThat(new CharacterListShownMapper(mock(ExperienceData.class)).map(event, null))
                     .usingRecursiveComparison()
-                    .isEqualTo(new CharSelectionInfo(ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, List.of()));
+                    .isEqualTo(new SCharacterSelectionInfo(ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, List.of()));
         }
 
         @Test
@@ -135,7 +135,7 @@ class CharacterMappersTest {
 
             assertThat(new CharacterListShownMapper(experience).map(event, null))
                     .usingRecursiveComparison()
-                    .isEqualTo(new CharSelectionInfo(
+                    .isEqualTo(new SCharacterSelectionInfo(
                             ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT,
                             List.of(
                                     slot().deleteSeconds(90).active(false).build(),
@@ -148,7 +148,7 @@ class CharacterMappersTest {
         @Test
         void map_shouldBeCharCreateOk_whenTheCharacterIsCreated() {
             assertThat(new CharacterCreatedMapper().map(CharacterCreated.INSTANCE, null))
-                    .isEqualTo(CharCreateOk.INSTANCE);
+                    .isEqualTo(SCharacterCreateSuccess.INSTANCE);
         }
 
         @ParameterizedTest(name = "{0} -> {1}")
@@ -162,13 +162,13 @@ class CharacterMappersTest {
         void map_shouldCarryTheClientReason_whenTheCharacterCreateFailed(
                 CreateFailure failure, CharCreateFailReason expected) {
             assertThat(new CharacterCreateFailedMapper().map(new CharacterCreateFailed(failure), null))
-                    .isEqualTo(new CharCreateFail(expected));
+                    .isEqualTo(new SCharacterCreateFail(expected));
         }
 
         @Test
         void map_shouldBeCharDeleteSuccess_whenTheCharacterIsDeleted() {
             assertThat(new CharacterDeletedMapper().map(CharacterDeleted.INSTANCE, null))
-                    .isEqualTo(CharDeleteSuccess.INSTANCE);
+                    .isEqualTo(SCharacterDeleteSuccess.INSTANCE);
         }
 
         @ParameterizedTest(name = "{0} -> {1}")
@@ -180,14 +180,14 @@ class CharacterMappersTest {
         void map_shouldCarryTheClientReason_whenTheCharacterDeleteFailed(
                 DeleteFailure failure, CharDeleteFailReason expected) {
             assertThat(new CharacterDeleteFailedMapper().map(new CharacterDeleteFailed(failure), null))
-                    .isEqualTo(new CharDeleteFail(expected));
+                    .isEqualTo(new SCharacterDeleteFail(expected));
         }
 
         @Test
         void map_shouldBeTheirFixedPackets_whenTheServerClosedOrTheWorldLeft() {
             assertThat(new ServerClosedMapper().map(ServerClosed.INSTANCE, null))
-                    .isEqualTo(ServerClose.INSTANCE);
-            assertThat(new WorldLeftMapper().map(WorldLeft.INSTANCE, null)).isEqualTo(LeaveWorld.INSTANCE);
+                    .isEqualTo(SServerClose.INSTANCE);
+            assertThat(new WorldLeftMapper().map(WorldLeft.INSTANCE, null)).isEqualTo(SLogoutOk.INSTANCE);
         }
 
         @Test
@@ -221,7 +221,7 @@ class CharacterMappersTest {
                     .build();
 
             assertThat(new CharacterSelectedMapper().map(event, null))
-                    .isEqualTo(CharSelected.builder()
+                    .isEqualTo(SCharacterSelected.builder()
                             .name("Alice")
                             .objectId(0x10000001)
                             .title("Knight")
@@ -270,8 +270,8 @@ class CharacterMappersTest {
         void map_shouldCarryTheAnswer() {
             final RestartAnsweredMapper mapper = new RestartAnsweredMapper();
 
-            assertThat(mapper.map(RestartAnswered.ACCEPTED, null)).isEqualTo(new RestartResponse(true));
-            assertThat(mapper.map(RestartAnswered.REFUSED, null)).isEqualTo(new RestartResponse(false));
+            assertThat(mapper.map(RestartAnswered.ACCEPTED, null)).isEqualTo(new SRestartResponse(true));
+            assertThat(mapper.map(RestartAnswered.REFUSED, null)).isEqualTo(new SRestartResponse(false));
         }
 
         @Test
@@ -356,11 +356,11 @@ class CharacterMappersTest {
                 .paperdoll(paperdoll());
     }
 
-    private static CharSelectionInfo.Slot.SlotBuilder slot() {
+    private static SCharacterSelectionInfo.Slot.SlotBuilder slot() {
         final List<Integer> items = Arrays.stream(ServerPacket.paperdollOrder())
                 .mapToObj(slot -> paperdoll().get(slot).itemId())
                 .toList();
-        return CharSelectionInfo.Slot.builder()
+        return SCharacterSelectionInfo.Slot.builder()
                 .name("Alice")
                 .objectId(0x10000001)
                 .login("alice")

@@ -74,9 +74,9 @@ Harness — консольное приложение Spring Boot в `tools/load
 поддержки TCP, и свой протокол пришлось бы делать через его внутренности на Scala; Locust и k6 потребовали бы заново
 написать codecs и шифры на Python или JavaScript; JMeter и Tsung моделируют запрос и ответ.
 
-- **Один codec на пакет.** Сервер и load bots используют одни и те же wire records из `protocols/login/c621` и
-  `protocols/game/p267`; ни одна раскладка пакета не написана дважды. Frame cipher логина, блок учётных данных и ключ
-  игрового канала приходят вместе с модулем протокола.
+- **Один codec на пакет.** Сервер и load bots используют одни и те же wire records из artifacts
+  `l2-protocol-login-c621-packet` и `l2-protocol-game-p267-packet`; ни одна раскладка пакета не написана дважды. Frame
+  cipher логина, блок учётных данных и ключ игрового канала приходят вместе с artifact протокола.
 - **Ядро, не зависящее от протокола.** Сценарии нагрузки говорят на языке intents (`Login`, `EnterWorld`, `MoveTo`,
   `Attack`, `UseSkill`, `ResurrectInPlace`, ...) и observations (объекты увидены, сдвинулись, умерли; свои HP и
   касты), никогда на языке пакетов. Их переводит client adapter своего протокола; `protocol-p267` — клиент High Five.

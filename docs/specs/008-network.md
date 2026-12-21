@@ -23,10 +23,10 @@ client protocol becomes an adapter in front of a game that knows no packets. Sta
 
 | Module / package                                                      | Holds                                                                                                                                          |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `libs/codec` (`app.l2nx.codec`)                                       | the wire codec: `Wire`, `Bodies`, `CodeTable`, `Frames`, `FrameCipher`, `PacketDecodeException`; `crypt`: cipher primitives, `GameFrameCipher` |
+| `l2-protocol-codec` (`app.l2nx.protocol.codec`)                       | artifact of `nx-gs-adapter` (§8): wire codec, frames, cipher primitives, `GameFrameCipher`                                                     |
 | `libs/network` (`app.l2nx.network`)                                   | bootstraps, transport selection, frame decoder, cipher handler, frame encoder, limits, metrics                                                 |
 | `libs/logging` (`app.l2nx.logging`)                                   | the rate-limited log every server, the network library and the load bots share                                                                 |
-| `protocols/{login,game}/<id>` (`app.l2nx.protocol.{login,game}.<id>`) | one wire protocol: opcodes, wire records with their codecs, the protocol's keys; the login protocol's frame cipher (§8 Wire codecs)            |
+| `l2-protocol-<login\|game>-<id>-packet`                               | artifact of `nx-gs-adapter` (§8): opcodes, wire records with their codecs, keys, the login frame cipher                                        |
 | `engine/core` `session`                                               | session queue, session states, command dispatch, `ClientPort` ([wiring-layout §4](003-engine-core/wiring-layout.md#4-layout))                  |
 | `login/server` `protocol/<variant>/`                                  | the login server's side of one login protocol: handshake, decoder, a handler per client packet, accepted states                                |
 | `libs/gslink` (`app.l2nx.gslink`)                                     | the GS-link contract: `.proto` (`l2nx.gslink.v1`), generated stubs, the shared-secret interceptors, `l2nx.gslink` settings                     |
@@ -36,24 +36,16 @@ client protocol becomes an adapter in front of a game that knows no packets. Sta
 | `chronicles/<c>/server` `network`                                     | game pipeline, version handshake, protocol registry, `gslink/` (the gRPC client of the GS-link, adapter of `LoginPort`)                        |
 | `chronicles/<c>/server` `network/protocol/<id>/`                      | one client protocol adapter: wire records to commands, view events to wire records                                                             |
 
-`libs/codec` and `libs/network` know no game rules and no protocol; they know bytes, frames and the Lineage 2 cipher
-primitives (LE Blowfish, rolling XOR, XOR checksum). The game frame cipher `GameFrameCipher` lives there too: the
-rolling XOR of a game connection, with the clear protocol version and key packet before it, is the same in every game
-protocol, which hands it only the key it builds from its key packet. The keys, opcodes and layouts of a protocol, and
-the frame cipher of the login protocol (static key, `Init` XOR pass, checksum), live in its `protocols/` module, so
-the load harness uses it as the server does ([spec 009](009-load-harness.md)) and a client outside this repository
-can use it too (§8 Wire codecs, Published protocol modules).
+The codec (`app.l2nx.protocol.codec`) and the protocols (`app.l2nx.protocol.{login,game}.<id>`) are artifacts of
+`nx-gs-adapter`, not modules of this repository (§8 [Published protocol modules](#published-protocol-modules)). The
+codec and `libs/network` know no game rules and no protocol; the keys, opcodes and layouts of a protocol, and the frame
+cipher of the login protocol, come with its artifact, which the server and the load bots share
+([spec 009](009-load-harness.md)).
 
-`libs/codec` is the codec library: it depends on Netty buffers (`netty-buffer`) only, and its malformed-input error
-`PacketDecodeException` is a plain `RuntimeException`, not a Netty codec type. `Wire` reads and writes the strings
-(UTF-16LE, terminated by a 0 unit and read with a cap, or sized by a leading unit count); `Bodies` turns a read past
-the end of a body into a `PacketDecodeException` and refuses a list count the rest of the body cannot hold. `Frames`
-writes a frame: header room, the payload, then `seal` encrypts it in place, appends the cipher's padding and checksum
-and writes the length. The transport (bootstraps, the frame decoder, pipeline handlers, limits, metrics, Spring
+The transport (bootstraps, the frame decoder, pipeline handlers, limits, metrics, Spring
 configuration) is `libs/network` on top of it: `FrameEncoder` seals through `Frames.seal` after copying a shared
 frame, and the tail handler treats `PacketDecodeException` as malformed input like a Netty `DecoderException`.
-`PacketWriter` stays in `libs/network`: only the High Five legacy packets use it. A
-`protocols/` module depends on `libs/codec` only, so its consumer does not pull the transport, Spring or Micrometer.
+`PacketWriter` stays in `libs/network`: only the High Five legacy packets use it.
 
 ## 3. Configuration
 
@@ -353,171 +345,47 @@ and is rejected the same way when it is missing; the legacy list shrinks as pack
 - **Completeness is tested:** every command a client can send has a handler, and every view event has a mapper or
   an explicit drop, in each adapter.
 - **The first adapter is `p267`,** the High Five client, accepting protocol versions 267, 268, 271 and 273.
-- **Further protocols** take their packet layouts from the Mobius builds of other chronicles and from a private
-  reference server consulted for packet layouts and behaviour only, under the originality policy of
-  [spec 001 §2](001-project-design.md#originality-policy).
+- **A further protocol** gets its packets in `nx-gs-adapter` (Published protocol modules below) and its server adapter
+  here.
 
 ### Wire codecs
 
-Each packet layout exists once, in `protocols/`, and serves both sides: the servers and the load bots of
+Each packet layout exists once, in the protocol artifacts below, and serves both sides: the servers and the load bots of
 [spec 009](009-load-harness.md). Packet libraries shared by servers and bots are built the same way elsewhere
-(MCProtocolLib, Velocity); a schema with generated codecs (Kaitai Struct, a DSL) does not fit Lineage 2's
-conditional fields and nested loops and has no Java writer.
+(MCProtocolLib, Velocity); a schema with generated codecs (Kaitai Struct, a DSL) does not fit Lineage 2's conditional
+fields and nested loops and has no Java writer.
 
-- **The record is its own codec.** A wire record holds the layout only: fields in wire order, strings with the
-  cap their decoder applies (none when the handler answers any length), wire enums (reason codes) as values of the protocol, no game types. A client packet has
-  `static decode(ByteBuf)` (server) and `encode(ByteBuf)` (load bot); a server packet has `write(ByteBuf)`
-  (server) and `static read(ByteBuf)` (load bot). Codecs are pure: no state, no clock, no I/O; decoding follows
-  §5 (capped strings, values copied, a short frame is a `PacketDecodeException`).
-- **Opcodes** are constants of the protocol module; which packet a side accepts in which state is that side's
-  decision, not the codec's.
-- **Keys and framing of a protocol** live in its module, over the primitives of `libs/codec`: the static key, the
-  `Init` XOR pass, the frame cipher, the credentials block and the scrambled RSA modulus of the login protocol, the
-  XOR keys of a game protocol. The game frame cipher itself is one for every game protocol, `GameFrameCipher` in
-  `libs/codec`: the protocol builds the key from its key packet and sets it. Each has both directions where both
-  sides need them.
-- **Golden tests** per codec (bytes to record and back) live in the protocol module and serve both sides.
-- **A server record the protocol module lacks** is written in the server first, in `network/protocol/p267/wire`, in
-  the module's own form (name, `write`, `read`, golden test), because the module moves to `nx-gs-adapter`
-  ([#259](https://github.com/l2nx/nx-l2/issues/259)), which releases it in batches, and a slice does not wait for one. The package depends on the codec and the protocol modules only (ArchUnit) and its golden bytes are captured from the
-  legacy packet before that is deleted, on the same input. The records move to the module as they are
-  ([nx-gs-adapter#93](https://github.com/l2nx/nx-gs-adapter/issues/93)); the package and its `WirePacket` interface go
-  once it is empty.
-  - **Rejected: writing the bytes in the mapper.** Every layout would be written a second time for the module.
-- **Names follow the client protocol, not the chronicle.** A chronicle is content; a client protocol is the wire of
-  one client family, and clients of other families (Essence, Grand Crusade) are to play the same chronicle through
-  their own adapters. A login protocol is `protocols/login/<revision>`, named by the revision the login server sends
-  in `Init` (`c621`); a game protocol is `protocols/game/p<version>`, named by the first protocol version its client
-  sends (`p267` for 267 to 273; later `p140`, `p557`). Its server adapter carries the same id
-  (`network/protocol/p267`).
-- **Modules:** `protocols/login/c621`, `protocols/game/p267`, which holds the XOR keys of the High Five client and,
-  from the first migrated slices on, its codecs, and `protocols/game/p557`, the wire records and XOR keys of the
-  Essence 557 client, shared by its server adapter ([#28](https://github.com/l2nx/nx-l2/issues/28)) and by external
-  clients. `p557` holds what a session needs from
-  the login to the world (`ProtocolVersion` to `EnterWorld`), the heartbeat (`NetPing`), the character's status
-  (`UserInfo`, `StatusUpdate`, `Die`, `Revive`, `TeleportToLocation`, `ExItemScore`, `ExUserInfoInvenWeight`, `AbnormalStatusUpdate`), movement (`MoveToLocation`, `StopMove`, `ValidateLocation`, `ValidatePosition`), the characters and clans in sight
-  (`ExCharInfo`, `PledgeInfo`, `NpcInfo`), combat (`Attack`, `MagicSkillLaunched`), automatic use of items (`ExAutoSoulShot`), the inventory (`ItemList`, `InventoryUpdate`), casts (`MagicSkillUse`, `MagicSkillCanceled`), teleport bookmarks
-  (`ExGetBookMarkInfo` and the client's `ExUserBookmark` decoder, which tells `RequestBookMarkSlotInfo` and `RequestTeleportBookMark`
-  apart by the sub-id and answers `null` for a sub-id without a record),
-  a refused request (`ActionFail`), the server's messages (`SystemMessage`), the session commands
-  (`Logout`, `RequestRestartPoint`, `Appearing`, `ExAutoPlaySetting`, `RequestTargetCanceld`), the requests the stock client sends while the
-  world loads and while it idles (§8 [Stock client forms of `p557`](#stock-client-forms-of-p557)) and the server's
-  closing packets. A record
-  carries only the fields its reference sources settle: what follows them is ignored on read and not sent on write
-  (the tail of `CharSelected`), and a value no source gives is written as 0 (the last bytes of `KeyPacket`).
-  `UserInfo` reads its components up to the inventory limit (`0x15`) and skips the unmodelled ones by their size,
-  since the components after it may come without one. An empty title or alliance name on the wire reads as `null`. A protection layer in front of the server (an outer cipher, padding of the first frames, the
-  HWID format) is not part of the protocol: the client that faces it adds it. The client packets of the enter-world
-  sequence follow the stock client's form instead (§8, [Stock client forms of `p557`](#stock-client-forms-of-p557)).
-
-#### Stock client forms of `p557`
-
-An external client that plays `p557` sends what the stock Essence 557 client sends, byte for byte, from
-`ProtocolVersion` to idling in the world: a filter in front of a server compares the form of the first packets with
-the real client's ([#231](https://github.com/l2nx/nx-l2/issues/231), part of
-[#223](https://github.com/l2nx/nx-l2/issues/223) for these packets). The sources of the forms are captures of the
-stock client against two servers (the same client and machine, 2026-12-01 and 2026-12-05), and the packet name table
-of the client itself, which matches the Mobius Essence 542 enum names for every opcode up to `0xD0:0x2DA`.
-
-- **A capture of the stock client is a reference source for client packets.** A field whose position and size the
-  captures settle is a field of the record, even when no source says what it means; it is no longer dropped as an
-  unread tail. Its name comes from a server source when one names it (Mobius, L2Emu, bohpts-core), otherwise
-  `unknown<N>` in wire order: the name says that the meaning is open, and the field is renamed when a source
-  settles it.
-- **Records carry the layout; the caller passes every value.** The AAC block of `ProtocolVersion`, the extension of
-  `AuthLogin`, the route and block of `EnterWorld` and the hardware strings of `RequestHardWareInfo` are values of
-  the client, its anti-cheat or its machine, not of the protocol; the captures come from one machine, so which of them
-  are the same on every machine is not known. The consumer that imitates a client keeps them (for the platform's
-  headless sessions, its protocol adapter); the server reads them and may ignore them.
-  - **Rejected: stock values as record defaults.** It would publish values of one machine and anti-cheat in an
-    open-source module as if they were the protocol's, and every consumer would send the same fingerprint.
-- **Decoding is strict on the stock form,** except `ProtocolVersion`: a body shorter than the stock form is a
-  `PacketDecodeException`, and bytes after it are ignored, as in every other record. A client of another protocol
-  sends only the version and must still get its refusal, so the fields after the version of `ProtocolVersion` are read
-  when the body has them all and are `0` and empty otherwise; a record with an empty AAC block and other non-zero
-  fields cannot be built, since its encoding would drop them. `AuthLogin` keeps the bytes between the language and the
-  HWID as `extension`, 0 to 12 bytes (the stock client sends 12); more is a `PacketDecodeException`.
-- **The hardware strings** of `RequestHardWareInfo` follow the empty title: an empty string on the wire reads as `null`
-  and `null` writes an empty string. No source settles their length; decoding caps each at 256 characters, far above
-  any machine name the captures show (§5).
-- **Golden bytes carry no personal values.** Captured bytes carry a login, a character, keys and the machine's
-  identity, and this repository is public. A golden is either a body of the stock length with made-up values, or a
-  frame of a recorded session (client or server side) with the login, the character, the object ids and the identity
-  replaced by made-up values (`p557`). A golden built from a reference layout and not yet seen in a capture says so in
-  its test name.
-- **Naming.** The opcode constant is the client's own name without `C_` (`C_EX_USER_BAN_INFO` →
-  `EX_USER_BAN_INFO`); the record is the Mobius Essence class, else the L2Emu class, else the opcode name in
-  PascalCase, like the records already here. The ex opcodes above `0x2DA` are not in the client's packet table: the
-  client's interface scripts send them, and no source names them. Their records are `ExUnnamed<opcode>`
-  (`ExUnnamed2F5`) and get a name when a source gives one.
-- **Out of scope:** what the server does with these packets. The `p557` server adapter decides which packets it
-  accepts in which state and answers them through [#28](https://github.com/l2nx/nx-l2/issues/28).
-
-Forms, body after the opcode (`c` byte, `h` short, `d` int, `q` long, `S` UTF-16LE string ending in `0`, `b[n]`
-bytes; all little-endian). Sources: `M` Mobius Essence 542 `readImpl`, `E` L2Emu 542, `B` bohpts-core 557 handler,
-`C` captures.
-
-| Opcode                                                    | Record                                  | Body                                                                                                                                                                                                                                                      | Sources                                                                                                                                      |
-| --------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0x0E`                                                    | `ProtocolVersion` (changed)             | `d` version 557, `d` unknown1 (0), `d` playOk2 (the `AuthLogin` value), `b[260]` aacBlock                                                                                                                                                                 | `C`; `M`, `B` read the version only                                                                                                          |
-| `0x2B`                                                    | `AuthLogin` (changed)                   | as now, plus `b[0..12]` extension between the language and the HWID                                                                                                                                                                                       | `C`, `B`                                                                                                                                     |
-| `0x11`                                                    | `EnterWorld` (changed)                  | `b[20]` tracert (5 IPv4 addresses), `d` unknown1..4, `b[64]` unknown5, `d` unknown6                                                                                                                                                                       | `M`, `E`, `C` (104 bytes)                                                                                                                    |
-| `0xB1`                                                    | `NetPing` (changed)                     | `d` token (echo), `d` unknown1, `d` unknown2                                                                                                                                                                                                              | `E`, `C` (12 bytes); `B` reads 0 or 4                                                                                                        |
-| `0xA6`                                                    | `RequestSkillCoolTime`                  | none                                                                                                                                                                                                                                                      | `M`, `C`                                                                                                                                     |
-| `0x65`                                                    | `RequestPledgeInfo`                     | `d` clanId                                                                                                                                                                                                                                                | `M`, `C`                                                                                                                                     |
-| `0x67`                                                    | `RequestPledgeCrest`                    | `d` clanId, `d` crestId                                                                                                                                                                                                                                   | `M`, `C`                                                                                                                                     |
-| `0xCB`                                                    | `GameGuardReply`                        | `b[17]` reply                                                                                                                                                                                                                                             | `C` (17 bytes); `M`, `E` read the first 12                                                                                                   |
-| `0xD0:0x01`                                               | `RequestManorList`                      | none                                                                                                                                                                                                                                                      | `M`, `C`                                                                                                                                     |
-| `0xD0:0x0D`                                               | `RequestAutoSoulShot`                   | `d` itemId, `d` enable (1, 0), `d` type                                                                                                                                                                                                                   | `M`, `C`                                                                                                                                     |
-| `0xD0:0x21`                                               | `RequestKeyMapping`                     | none                                                                                                                                                                                                                                                      | `M`, `C`                                                                                                                                     |
-| `0xD0:0x6D`                                               | `RequestPostItemFee`                    | `d` count, then count × (`d` unknown1, `q` itemCount)                                                                                                                                                                                                     | `M`, `C` (count 0)                                                                                                                           |
-| `0xD0:0xB1`                                               | `RequestHardWareInfo`                   | `S` macAddress, `d` windowsPlatformId, `d` windowsMajorVersion, `d` windowsMinorVersion, `d` windowsBuildNumber, `d` directxVersion, `d` directxRevision, `S` cpuName, `d` cpuSpeed, `d` cpuCoreCount, `d` unknown1..8, `S` vgaName, `S` vgaDriverVersion | `M`, `C` (every string decodes whole and the layout fills the 250 captured bytes exactly; the first string is not shaped like a MAC address) |
-| `0xD0:0x101`                                              | `ExSendSelectedQuestZoneID`             | `d` questZoneId (-1 seen)                                                                                                                                                                                                                                 | `M`, `E`, `C`                                                                                                                                |
-| `0xD0:0x10C`                                              | `ExBrVipProductListReq`                 | none                                                                                                                                                                                                                                                      | `C`; no handler in `M`                                                                                                                       |
-| `0xD0:0x10D`                                              | `RequestVipLuckGameInfo`                | none                                                                                                                                                                                                                                                      | `M`, `C`                                                                                                                                     |
-| `0xD0:0x160`                                              | `RequestUserBanInfo`                    | `d` unknown1 (grows over days)                                                                                                                                                                                                                            | `E`, `C`; no handler in `M`                                                                                                                  |
-| `0xD0:0x168`                                              | `ExRequestClassChangeVerifying`         | `d` classId                                                                                                                                                                                                                                               | `M`, `C`                                                                                                                                     |
-| `0xD0:0x24D`                                              | `RequestBRVersion`                      | `c` unknown1 (0)                                                                                                                                                                                                                                          | `E`, `C`; `M` reads nothing                                                                                                                  |
-| `0xD0:0x259`                                              | `RequestExTeleportUI`                   | none                                                                                                                                                                                                                                                      | `M`, `C`                                                                                                                                     |
-| `0xD0:0x2A4`                                              | `RequestAdenLabBossInfo`                | `d` bossId                                                                                                                                                                                                                                                | `M`, `C`                                                                                                                                     |
-| `0xD0:0x2AC`                                              | `RequestAdenLabTranscendentProbability` | `d` bossId                                                                                                                                                                                                                                                | `M`, `C`                                                                                                                                     |
-| `0xD0:0x2B1`                                              | `RequestCreateSlotProbList`             | `d` slot                                                                                                                                                                                                                                                  | `M`, `C`                                                                                                                                     |
-| `0xD0:0x2F5`                                              | `ExUnnamed2F5`                          | `d` unknown1                                                                                                                                                                                                                                              | `C`                                                                                                                                          |
-| `0xD0:0x312`, `0x319`, `0x329`, `0x32D`, `0x32F`, `0x348` | `ExUnnamed<opcode>`                     | none                                                                                                                                                                                                                                                      | `C`                                                                                                                                          |
-| `0xD0:0x331`, `0x335`, `0x337`                            | `ExUnnamed<opcode>`                     | `c` unknown1                                                                                                                                                                                                                                              | `C`                                                                                                                                          |
-| `0xD0:0x333`                                              | `ExUnnamed333`                          | `d` unknown1, `c` unknown2                                                                                                                                                                                                                                | `C`                                                                                                                                          |
-
-`CharacterSelect` (19 bytes with the opcode) and `ExAutoPlaySetting` already match the stock form.
+- **The record is its own codec:** a client packet has `decode` (server) and `encode` (load bot), a server packet
+  `write` (server) and `read` (load bot). Decoding follows §5: a short frame is a `PacketDecodeException`.
+- **Opcodes** are constants of the protocol; which packet a side accepts in which state is that side's decision, not the
+  codec's.
+- **Names follow the client protocol, not the chronicle.** A chronicle is content; a client protocol is the wire of one
+  client family, and clients of other families (Essence, Grand Crusade) are to play the same chronicle through their own
+  adapters. A login protocol is named by the revision the login server sends in `Init` (`c621`), a game protocol by the
+  first protocol version its client sends (`p267` for 267 to 273; later `p140`, `p557`); its server adapter carries the
+  same id (`network/protocol/p267`). Records carry the client's own packet names.
+- **A server record the artifact lacks** is written in the server first, in `network/protocol/p267/wire`, in the form of
+  the library (name, `write`, `read`, golden test), since a release there does not come with every slice. The package
+  depends on the codec and the protocol artifact only (ArchUnit).
+  - **Rejected: writing the bytes in the mapper.** Every layout would be written a second time for the library.
 
 #### Published protocol modules
 
-The protocol modules are published as Maven artifacts to the L2NX open-source repository (`maven-oss`, the same one
-the L2NX adapter is published to), together with the codec library they depend on, so that a client outside this
-repository plays the wire with the same records, keys and frame ciphers as the server. The first external consumer
-is the client side of the L2NX platform's headless sessions (a `protocol-adapter` on the client side, see the
-glossary), which logs in with `c621` and plays `p557`. A consumer gets wire records and ciphers only: game types and
-the mapping to its own commands and events stay in its adapter, as in the load harness.
+This repository owns no wire protocol: `nx-gs-adapter` owns and publishes the codec and the protocols (group `app.l2nx`,
+public repository `maven-oss`; its `wire-protocols` spec), and this build takes them at one version, `l2-protocol` in
+the version catalog.
 
-- **Why here:** the modules belong to the client protocols this server implements; their golden tests and the
-  server adapter keep them correct, so every consumer gets the layouts the server itself plays. Publishing is what
-  [spec 001 §2](001-project-design.md#licenses) foresees for the permissive modules: the protocol modules hold
-  Apache 2.0 and MIT files only.
-- **Rejected: a module in the platform's private libraries.** This repository is public and cannot depend on a
-  private library, so the server would keep its own copy and the layouts would exist twice for good.
-- **Rejected: a separate repository for the protocols.** It moves `c621` and `p267` away from the server that
-  owns and tests them, and every protocol change would cost a release and a bump on this side as well.
-
-Release mechanics:
-
-- **Artifacts:** group `app.l2nx`, artifact id = the module's jar name (`libs-codec`, `protocols-login-c621`,
-  `protocols-game-p267`, `protocols-game-p557`), with sources, javadoc and a GPG signature; the POM lists Apache 2.0, and MIT when a main
-  source file of the module carries the MIT header. The convention plugin `nx-l2.publishing-conventions` holds it all.
-- **One version for all of them,** the fallback `version` of that plugin (overridable by `-Pprotocols.version`), so
-  the modules pin each other by it. The Spring Boot BOM manages their versions inside the build only: the POM names
-  the resolved versions and no BOM, and test fixtures are not published.
-- **A `protocols/vX.Y.Z` tag on `main`** runs `.github/workflows/publish.yml`: it refuses a tag outside `main` or a
-  fallback that differs from the tag, checks every published module, then publishes them all. Release = bump the
-  fallback on `main`, then push the tag.
+- **Why there:** a platform command, its packets and their mapping change together, so the layouts live next to the
+  commands; a copy here would be a second one.
+- **One source for the group:** `app.l2nx` resolves from `maven-oss` only and `maven-oss` serves nothing else, so an
+  artifact of the same name elsewhere cannot take its place.
+- **Netty:** the codec requires a newer Netty than the Spring Boot BOM manages. The build imports `netty-bom` at that
+  version, since otherwise `netty-buffer` and `netty-common` alone would move and the Netty family would split. The pin
+  goes when the Spring Boot BOM catches up.
+- **An unpublished protocol** comes in from a sibling checkout: `./gradlew <tasks> --include-build ../nx-gs-adapter`.
+  Gradle substitutes each artifact with the project of the same name there.
+  - **Rejected: a conditional `includeBuild` in `settings.gradle.kts`:** the same command would build different code on
+    different machines.
 
 ### Legacy routes during the migration
 
@@ -599,8 +467,8 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
     and takes none. Callers wait on their virtual thread: the login lane or the GS-link database lane (§10). Worst case
     4 × 16.6 MiB ≈ 66 MiB of the distribution's `-Xmx256m`; the key and the heap are raised together. The wait is the
     timer `l2nx.login.password.wait`, the waiting hashes the gauge `l2nx.login.password.queued` (§11).
-- **Codecs and handlers:** the records, the frame cipher and the credentials block are `protocols/login/c621`
-  (§8 Wire codecs); `login/server` holds a handler per client record, which does what the packet means (RSA
+- **Codecs and handlers:** the records, the frame cipher and the credentials block are
+  `app.l2nx.protocol.login.c621` (§8 Wire codecs); `login/server` holds a handler per client record, which does what the packet means (RSA
   decrypt and account check for `RequestAuthLogin`), and sends server records. The login server has no ports or
   commands: it is one small process without slices, so the Netty idiom of a handler per message type suffices. The
   handlers and the server list mapper are beans, and `LoginRoutes`, the route table built from the handler beans, is
@@ -883,8 +751,8 @@ the client deadline, the executor and the event loops.
   only on the stream of the server its PlayOk named; one test over TLS with a test certificate.
 - **Leak detection** at `paranoid` in every test JVM, checked once after the JVM's last test: the check forces a
   full GC, which stops every test running beside it, so a check per test class stalls parallel tests for seconds.
-- **Golden tests** of the ciphers, of each adapter's decoders (bytes in, command out) and mappers (event in, bytes
-  out).
+- **Golden tests** of each adapter's decoders (bytes in, command out) and mappers (event in, bytes out); the
+  ciphers and the packet codecs are tested in `nx-gs-adapter`.
 - **Adapter completeness** (§8) and the legacy-route gate: references to server packet classes outside the
   adapter are an ArchUnit `FreezingArchRule` with its violation store in the repository (it only shrinks, like the
   slice layout store of [wiring-layout §4](003-engine-core/wiring-layout.md#verification)); inbound legacy opcodes

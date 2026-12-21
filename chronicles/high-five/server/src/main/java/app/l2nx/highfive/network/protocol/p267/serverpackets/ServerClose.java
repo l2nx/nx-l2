@@ -21,6 +21,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SServerClose;
 
 /**
  * @author devScarlet, mrTJO
@@ -33,6 +34,6 @@ public class ServerClose extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SERVER_CLOSE.debug(this);
-        app.l2nx.protocol.game.p267.serverpackets.ServerClose.INSTANCE.write(buffer.buffer());
+        SServerClose.INSTANCE.write(buffer.buffer());
     }
 }

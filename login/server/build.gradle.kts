@@ -6,7 +6,7 @@ plugins {
 dependencies {
     api(project(":libs:boot"))
     api(project(":libs:network"))
-    api(project(":protocols:login:c621"))
+    api(libs.l2.protocol.login.c621.packet)
     implementation(project(":libs:database"))
     implementation(project(":libs:gslink"))
     implementation(project(":libs:logging"))

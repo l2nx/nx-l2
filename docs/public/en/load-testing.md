@@ -75,9 +75,9 @@ own: no load tool speaks a stateful, encrypted, server-push binary protocol. Gat
 protocol goes through its Scala internals, Locust and k6 would need the codecs and ciphers again in Python or
 JavaScript, and JMeter and Tsung model request and response.
 
-- **One codec per packet.** Server and load bots use the same wire records of `protocols/login/c621` and
-  `protocols/game/p267`; no packet layout is written twice. The login frame cipher, the credentials block and the game
-  channel's key come with the protocol module.
+- **One codec per packet.** Server and load bots use the same wire records of the artifacts
+  `l2-protocol-login-c621-packet` and `l2-protocol-game-p267-packet`; no packet layout is written twice. The login frame
+  cipher, the credentials block and the game channel's key come with the protocol artifact.
 - **Protocol-agnostic core.** Load scenarios speak in intents (`Login`, `EnterWorld`, `MoveTo`, `Attack`, `UseSkill`,
   `ResurrectInPlace`, ...) and observations (objects seen, moved, dead; own HP and casts), never in packets. A client
   adapter per protocol maps them; `protocol-p267` is the High Five client.

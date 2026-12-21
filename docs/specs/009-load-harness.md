@@ -11,14 +11,14 @@ E6 (world partition as single writer). Issue: [#68](https://github.com/l2nx/nx-l
   Gatling has no TCP support and a custom protocol goes through its Scala internals; Locust and k6 would need the
   codecs and ciphers again in Python or JavaScript; JMeter and Tsung model request and response. Studios with such
   protocols write their own bot harness (CCP thin clients, Riot's mock clients, MY.GAMES). The harness reuses the
-  Netty client and cipher primitives of `libs/network` and the packet codecs, keys and framing of `protocols/*`
+  Netty client and cipher primitives of `libs/network` and the packet codecs, keys and framing of the protocol artifacts
   (§3).
 - **Protocol-agnostic core.** Load scenarios speak in load bot intents and observations, never in packets; a client
   adapter per protocol maps them, the client-side mirror of the server's ports and adapters
   ([spec 008 §8](008-network.md#8-ports-and-protocol-adapters)). A new protocol or chronicle adds a client adapter
   and, when its content differs, scenarios; the core, the report and the gate stay.
-- **Each packet layout exists once.** Server and load bot share the wire codecs of `protocols/`; no layout is
-  written twice and cross-checked.
+- **Each packet layout exists once.** Server and load bot share the wire codecs of the protocol artifacts; no
+  layout is written twice and cross-checked.
 - **Standard methodology:** latency from the intended send time (coordinated omission, HdrHistogram), a fixed
   population acting at a fixed rate, warm-up excluded, server meters queried from Prometheus over the measured phase
   with the PromQL a dashboard uses, repeated runs, a run invalid when the generator itself is saturated.
@@ -29,13 +29,13 @@ E6 (world partition as single writer). Issue: [#68](https://github.com/l2nx/nx-l
 
 | Module                     | Holds                                                                                                                                                                                                             |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `protocols/login/c621`     | login protocol revision c621: wire records and codecs, frame cipher, credentials block                                                                                                                            |
-| `protocols/game/p267`      | game protocol of the High Five client (267–273): wire records and codecs                                                                                                                                          |
+| `l2-protocol-login-c621-packet` | login protocol revision c621: wire records and codecs, frame cipher, credentials block (artifact)                                                                                                                 |
+| `l2-protocol-game-p267-packet` | game protocol of the High Five client (267–273): wire records and codecs (artifact)                                                                                                                               |
 | `tools/load/core`          | load bot model, the `ClientProtocol` and `ServerMeterWindow` ports, action scheduler, injection profiles, latency recording, report, gate                                                                         |
 | `tools/load/protocol-<id>` | client adapter of one client: wire records to intents and observations; `protocol-p267` pairs `login/c621` with `game/p267`                                                                                       |
 | `tools/load/app`           | Spring Boot command-line application: settings, load scenarios, seeding, the Prometheus client and the PromQL of the server values, the commands `run`, `gate`, `seed`, `db-create`, `db-snapshot` and `db-reset` |
 
-`tools/load/core` depends on neither Spring nor a chronicle nor `protocols/*`; the report and the gate are pure code
+`tools/load/core` depends on neither Spring nor a chronicle nor a protocol artifact; the report and the gate are pure code
 there; Prometheus, `RestClient` and the commands belong to the application. Server, login server, load bots and
 PostgreSQL run as separate processes.
 
@@ -45,15 +45,16 @@ The rule is [spec 008 §8 Wire codecs](008-network.md#wire-codecs); what the loa
 
 - **The record is its own codec:** a client packet's `encode` and a server packet's `read` are what a load bot
   uses, next to the `decode` and `write` the server uses. A legacy packet still used by legacy code calls them too.
-- **Keys and framing come with the protocol:** `protocols/login/c621` gives the load bot the client side of the login
+- **Keys and framing come with the protocol:** the `c621` artifact gives the load bot the client side of the login
   frame cipher and the credentials block encrypted with the scrambled RSA modulus from `Init`.
 - **Golden tests per codec** (bytes ↔ record) serve both sides.
-- **Who writes them:** `protocols/login/c621` holds the whole login protocol; the first `game/p267` codecs come with the first migrated slices (character, movement, chat, message). Combat packets
-  stay legacy routes there, so E0 extracts their layouts into `protocols/game/p267` codecs and points the legacy
-  packets at them, without migrating a slice (§10, P3).
+- **Who writes them:** `nx-gs-adapter`, which owns the protocols ([spec 008
+  §8](008-network.md#published-protocol-modules)); a layout missing there is added there first. Combat packets stay
+  legacy routes here, so their layouts are `p267` records that the legacy packets call, without migrating a slice (§10,
+  P3).
 - **`CharInfo`, `UserInfo` and `NpcInfo` are read by their head only.** A load bot needs the object id, the position, the dead
   flag and, for a character, the name; the rest of these layouts stays in the legacy packets until their slices migrate, because
-  moving them now would add allocations to the broadcast path this harness measures. `protocols/game/p267` holds a
+  moving them now would add allocations to the broadcast path this harness measures. The `p267` artifact holds a
   read-only head record of each, a deliberate exception to "each layout exists once": a golden test in the server
   module feeds the bytes of the real legacy packet to the head record, so a drift fails the build. `StatusUpdate` is the
   second exception, for the same reason: `broadcastStatusUpdate` serializes per listener, so the legacy packet keeps its
@@ -387,7 +388,7 @@ baseline × `max-step-p99-ratio` (1.10) and baseline plus `step-p99-floor` (10 m
 
 ## 9. Tests and trust
 
-- **Codecs:** golden tests in `protocols/*` (§3).
+- **Codecs:** golden tests in `nx-gs-adapter`; the server module checks the legacy packets against the records (§3).
 - **Client adapter:** intent → expected frame bytes; golden server frames → expected observations; every intent has
   an acknowledgement.
 - **Core** on a fake `ClientProtocol` with fault injection (`FakeProtocol`, test code of `tools/load/core`: stalls,

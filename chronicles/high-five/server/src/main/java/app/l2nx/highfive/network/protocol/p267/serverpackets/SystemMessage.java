@@ -33,6 +33,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.SystemMessageId.SMLocalisation;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -311,7 +312,7 @@ public class SystemMessage extends ServerPacket {
         toWire(client).write(buffer.buffer());
     }
 
-    public app.l2nx.protocol.game.p267.serverpackets.SystemMessage toWire(GameClient viewer) {
+    public SSystemMsg toWire(GameClient viewer) {
         final String lang = language(viewer);
         if (lang != null) {
             final SMLocalisation sml = systemMessageId.getLocalisation(lang);
@@ -320,7 +321,7 @@ public class SystemMessage extends ServerPacket {
                 for (int i = 0; i < paramIndex; i++) {
                     values[i] = params[i].getValue();
                 }
-                return new app.l2nx.protocol.game.p267.serverpackets.SystemMessage(
+                return new SSystemMsg(
                         SystemMessageId.S1_2.getId(),
                         List.of(new SystemMessageParam.Text(sml.getLocalisation(values))));
             }
@@ -334,7 +335,7 @@ public class SystemMessage extends ServerPacket {
             }
             wire.add(wireParam(param));
         }
-        return new app.l2nx.protocol.game.p267.serverpackets.SystemMessage(systemMessageId.getId(), wire);
+        return new SSystemMsg(systemMessageId.getId(), wire);
     }
 
     private static String language(GameClient viewer) {

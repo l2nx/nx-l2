@@ -44,13 +44,13 @@ checks, graceful shutdown и образ Docker. Данные хранятся в
 
 ## Структура
 
-Целевая структура; в репозитории есть `libs/boot`, `libs/codec`, `libs/database`, `libs/gslink`, `libs/logging`, `libs/network`, `engine/core`,
-`protocols/login/c621`, `protocols/game/p267`, `protocols/game/p557`, `login/`, `chronicles/high-five/` и `tools/load/`.
+Целевая структура; в репозитории есть `libs/boot`, `libs/database`, `libs/gslink`, `libs/logging`, `libs/network`,
+`engine/core`, `login/`, `chronicles/high-five/` и `tools/load/`. Сетевые протоколы (опкоды, кодеки пакетов, ключи,
+шифры) — это artifacts `l2-protocol-*` из [nx-gs-adapter](https://github.com/l2nx/nx-gs-adapter).
 
 ```
 libs/          инфраструктура без знаний о Lineage 2
 engine/        механики, общие для всех хроник
-protocols/     по каталогу на сетевой протокол: опкоды, кодеки пакетов, ключи (у login ещё шифр кадров), общие для серверов и нагрузочных ботов
 login/         один сервер логина для всех хроник
 chronicles/    по каталогу на хронику: server, scripts, datapack, boot
 tools/         подготовка данных из собственного клиента оператора; load/: нагрузочный стенд

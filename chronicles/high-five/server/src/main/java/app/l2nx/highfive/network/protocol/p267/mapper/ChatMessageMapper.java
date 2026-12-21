@@ -7,8 +7,8 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
-import app.l2nx.protocol.game.p267.serverpackets.CreatureSay;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import app.l2nx.protocol.game.p267.serverpackets.SSay2;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -23,11 +23,11 @@ public final class ChatMessageMapper implements OutboundMapper<ChatMessage> {
 
     @Override
     public GameServerPacket map(ChatMessage event, GameClient viewer) {
-        return CreatureSay.builder()
+        return SSay2.builder()
                 .senderId(event.senderHandle())
                 .channel(P267ChatTypes.channel(event.type()))
                 .senderName(speaker(event))
-                .messageId(CreatureSay.NO_MESSAGE)
+                .messageId(SSay2.NO_MESSAGE)
                 .text(event.text())
                 .parameters(List.of())
                 .build();

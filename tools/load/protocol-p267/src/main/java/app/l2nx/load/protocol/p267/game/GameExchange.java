@@ -4,9 +4,6 @@
  */
 package app.l2nx.load.protocol.p267.game;
 
-import app.l2nx.codec.Frames;
-import app.l2nx.codec.PacketDecodeException;
-import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
@@ -21,21 +18,24 @@ import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.PipelineNames;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import app.l2nx.protocol.game.p267.GameXorKeys;
-import app.l2nx.protocol.game.p267.clientpackets.AuthLogin;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterCreate;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterSelect;
-import app.l2nx.protocol.game.p267.clientpackets.EnterWorld;
-import app.l2nx.protocol.game.p267.clientpackets.ProtocolVersion;
-import app.l2nx.protocol.game.p267.clientpackets.RequestRestart;
-import app.l2nx.protocol.game.p267.serverpackets.CharCreateFail;
-import app.l2nx.protocol.game.p267.serverpackets.CharSelected;
-import app.l2nx.protocol.game.p267.serverpackets.CharSelectionInfo;
+import app.l2nx.protocol.game.p267.clientpackets.CCharacterCreate;
+import app.l2nx.protocol.game.p267.clientpackets.CCharacterSelect;
+import app.l2nx.protocol.game.p267.clientpackets.CEnterWorld;
+import app.l2nx.protocol.game.p267.clientpackets.CLogin;
+import app.l2nx.protocol.game.p267.clientpackets.CRestart;
+import app.l2nx.protocol.game.p267.clientpackets.CVersion;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerOpcode;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
-import app.l2nx.protocol.game.p267.serverpackets.KeyPacket;
-import app.l2nx.protocol.game.p267.serverpackets.LoginFail;
-import app.l2nx.protocol.game.p267.serverpackets.RestartResponse;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterCreateFail;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelected;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelectionInfo;
+import app.l2nx.protocol.game.p267.serverpackets.SLoginResult;
+import app.l2nx.protocol.game.p267.serverpackets.SRestartResponse;
+import app.l2nx.protocol.game.p267.serverpackets.SVersionCheck;
 import app.l2nx.protocol.game.p267.serverpackets.head.UserInfoHead;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -47,7 +47,7 @@ import java.util.function.LongSupplier;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * The game connection of one load bot, up to {@code EnterWorld}, then {@link GameWorld}. A listener call may close the
+ * The game connection of one load bot, up to {@code CEnterWorld}, then {@link GameWorld}. A listener call may close the
  * session synchronously, so {@link #detached} is checked after every one.
  */
 @Slf4j
@@ -56,7 +56,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
     static final int PROTOCOL_VERSION = 267;
 
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
-    private static final byte[] NO_ROUTE = new byte[EnterWorld.HOPS * EnterWorld.OCTETS];
+    private static final byte[] NO_ROUTE = new byte[CEnterWorld.HOPS * CEnterWorld.OCTETS];
     private static final int PAYLOAD_HINT = 128;
 
     private final GameFrameCipher cipher = GameFrameCipher.client();
@@ -68,7 +68,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
     private Phase phase = Phase.CONNECTING;
     private GameWorld world;
     private int characters;
-    private CharSelected selected;
+    private SCharacterSelected selected;
     private boolean detached;
 
     public GameExchange(GameTicket ticket, SessionListener listener, LongSupplier clock) {
@@ -116,7 +116,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
     public void channelActive(ChannelHandlerContext ctx) {
         if (!detached) {
             phase = Phase.AWAIT_KEY;
-            write(new ProtocolVersion(PROTOCOL_VERSION)::encode);
+            write(new CVersion(PROTOCOL_VERSION)::encode);
         }
         ctx.fireChannelActive();
     }
@@ -174,26 +174,26 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
         switch (phase) {
             case AWAIT_KEY -> {
                 if (opcode == GameServerOpcode.VERSION_CHECK) {
-                    key(KeyPacket.read(body));
+                    key(SVersionCheck.read(body));
                 }
             }
             case AWAIT_CHARACTERS -> {
                 if (opcode == GameServerOpcode.CHARACTER_SELECTION_INFO) {
-                    listed(CharSelectionInfo.read(body));
-                } else if (opcode == GameServerOpcode.LOGIN_FAIL) {
-                    fail(new IllegalStateException("The game server refused the session: " + LoginFail.read(body)));
+                    listed(SCharacterSelectionInfo.read(body));
+                } else if (opcode == GameServerOpcode.LOGIN_RESULT) {
+                    fail(new IllegalStateException("The game server refused the session: " + SLoginResult.read(body)));
                 }
             }
             case AWAIT_CREATED -> {
                 if (opcode == GameServerOpcode.CHARACTER_CREATE_SUCCESS) {
                     created();
                 } else if (opcode == GameServerOpcode.CHARACTER_CREATE_FAIL) {
-                    reject(IntentKind.CREATE_CHARACTER, CharCreateFail.read(body));
+                    reject(IntentKind.CREATE_CHARACTER, SCharacterCreateFail.read(body));
                 }
             }
             case AWAIT_SELECTED -> {
                 if (opcode == GameServerOpcode.CHARACTER_SELECTED) {
-                    selected(CharSelected.read(body));
+                    selected(SCharacterSelected.read(body));
                 }
             }
             case AWAIT_WORLD -> {
@@ -204,7 +204,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
             case IN_WORLD -> world.frame(opcode, body);
             case LOGGING_OUT -> {
                 if (opcode == GameServerOpcode.RESTART_RESPONSE) {
-                    loggedOut(RestartResponse.read(body));
+                    loggedOut(SRestartResponse.read(body));
                 } else {
                     world.frame(opcode, body);
                 }
@@ -213,14 +213,14 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
         }
     }
 
-    private void key(KeyPacket packet) {
+    private void key(SVersionCheck packet) {
         if (!packet.accepted()) {
             fail(new IllegalStateException("The game server refused protocol version " + PROTOCOL_VERSION));
             return;
         }
         cipher.setKey(GameXorKeys.fromSent(packet.key()));
         phase = Phase.AWAIT_CHARACTERS;
-        write(AuthLogin.builder()
+        write(CLogin.builder()
                 .login(ticket.account())
                 .playOk2(ticket.playOk2())
                 .playOk1(ticket.playOk1())
@@ -229,7 +229,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
                 .build()::encode);
     }
 
-    private void listed(CharSelectionInfo list) {
+    private void listed(SCharacterSelectionInfo list) {
         characters = list.slots().size();
         phase = Phase.CHARACTERS;
         listener.stateChanged(LoadBotState.CHARACTER_SELECT);
@@ -241,7 +241,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
             return;
         }
         phase = Phase.AWAIT_CREATED;
-        write(CharacterCreate.builder()
+        write(CCharacterCreate.builder()
                 .name(character.name())
                 .race(character.race())
                 .classId(character.classId())
@@ -267,10 +267,10 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
             return;
         }
         phase = Phase.AWAIT_SELECTED;
-        write(new CharacterSelect(intent.slot())::encode);
+        write(new CCharacterSelect(intent.slot())::encode);
     }
 
-    private void selected(CharSelected packet) {
+    private void selected(SCharacterSelected packet) {
         selected = packet;
         phase = Phase.SELECTED;
         listener.acknowledged(IntentKind.SELECT_CHARACTER);
@@ -285,7 +285,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
             return;
         }
         phase = Phase.AWAIT_WORLD;
-        write(new EnterWorld(NO_ROUTE)::encode);
+        write(new CEnterWorld(NO_ROUTE)::encode);
     }
 
     /** {@code UserInfo} is the first frame of the entry, which the server runs whole before any later packet. */
@@ -311,17 +311,17 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
         listener.stateChanged(LoadBotState.IN_GAME);
     }
 
-    /** {@code RequestRestart} stores the character like a logout and leaves the session at the list, then it closes. */
+    /** {@code CRestart} stores the character like a logout and leaves the session at the list, then it closes. */
     private void logout() {
         if (phase != Phase.IN_WORLD) {
             fail(cannotSend(IntentKind.LOGOUT));
             return;
         }
         phase = Phase.LOGGING_OUT;
-        write(RequestRestart.INSTANCE::encode);
+        write(CRestart.INSTANCE::encode);
     }
 
-    private void loggedOut(RestartResponse response) {
+    private void loggedOut(SRestartResponse response) {
         if (!response.accepted()) {
             // In combat: the character stays in the world until the server drops it with the connection.
             reject(IntentKind.LOGOUT, response);

@@ -11,12 +11,12 @@ import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterCreate;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterDelete;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterRestore;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterSelect;
-import app.l2nx.protocol.game.p267.clientpackets.EnterWorld;
-import app.l2nx.protocol.game.p267.clientpackets.RequestRestart;
+import app.l2nx.protocol.game.p267.clientpackets.CCharacterCreate;
+import app.l2nx.protocol.game.p267.clientpackets.CCharacterDelete;
+import app.l2nx.protocol.game.p267.clientpackets.CCharacterSelect;
+import app.l2nx.protocol.game.p267.clientpackets.CEnterWorld;
+import app.l2nx.protocol.game.p267.clientpackets.CRestart;
+import app.l2nx.protocol.game.p267.clientpackets.CRestoreCharacter;
 import io.netty.buffer.ByteBuf;
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -28,7 +28,7 @@ public final class CharacterDecoders {
     private CharacterDecoders() {}
 
     public static Object characterSelect(ByteBuf frame, GameConnection connection) {
-        return new SelectCharacter(CharacterSelect.decode(frame).slot());
+        return new SelectCharacter(CCharacterSelect.decode(frame).slot());
     }
 
     /**
@@ -36,7 +36,7 @@ public final class CharacterDecoders {
      * empty: the handler answers an invalid length as the client expects, where a decode error would drop the packet.
      */
     public static Object characterCreate(ByteBuf frame, GameConnection connection) {
-        final CharacterCreate packet = CharacterCreate.decode(frame);
+        final CCharacterCreate packet = CCharacterCreate.decode(frame);
         return CreateCharacter.builder()
                 .name(packet.name())
                 .female(packet.female())
@@ -48,11 +48,11 @@ public final class CharacterDecoders {
     }
 
     public static Object characterDelete(ByteBuf frame, GameConnection connection) {
-        return new DeleteCharacter(CharacterDelete.decode(frame).slot());
+        return new DeleteCharacter(CCharacterDelete.decode(frame).slot());
     }
 
     public static Object characterRestore(ByteBuf frame, GameConnection connection) {
-        return new RestoreCharacter(CharacterRestore.decode(frame).slot());
+        return new RestoreCharacter(CRestoreCharacter.decode(frame).slot());
     }
 
     public static Object gotoLobby(ByteBuf frame, GameConnection connection) {
@@ -60,16 +60,16 @@ public final class CharacterDecoders {
     }
 
     public static Object restart(ByteBuf frame, GameConnection connection) {
-        RequestRestart.decode(frame);
+        CRestart.decode(frame);
         return Restart.INSTANCE;
     }
 
     public static Object enterWorld(ByteBuf frame, GameConnection connection) {
-        final EnterWorld packet = EnterWorld.decode(frame);
-        final List<Inet4Address> route = new ArrayList<>(EnterWorld.HOPS);
-        for (int hop = 0; hop < EnterWorld.HOPS; hop++) {
-            final byte[] octets = new byte[EnterWorld.OCTETS];
-            for (int octet = 0; octet < EnterWorld.OCTETS; octet++) {
+        final CEnterWorld packet = CEnterWorld.decode(frame);
+        final List<Inet4Address> route = new ArrayList<>(CEnterWorld.HOPS);
+        for (int hop = 0; hop < CEnterWorld.HOPS; hop++) {
+            final byte[] octets = new byte[CEnterWorld.OCTETS];
+            for (int octet = 0; octet < CEnterWorld.OCTETS; octet++) {
                 octets[octet] = (byte) packet.octet(hop, octet);
             }
             try {

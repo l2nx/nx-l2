@@ -27,12 +27,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SMyTargetSelected;
 
 public class MyTargetSelected extends ServerPacket {
-    private final app.l2nx.protocol.game.p267.serverpackets.MyTargetSelected wire;
+    private final SMyTargetSelected wire;
 
     public MyTargetSelected(Player player, Creature target) {
-        wire = app.l2nx.protocol.game.p267.serverpackets.MyTargetSelected.builder()
+        wire = SMyTargetSelected.builder()
                 .objectId(
                         (target instanceof ControllableAirShip)
                                 ? ((ControllableAirShip) target).getHelmObjectId()

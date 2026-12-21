@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.protocol.game.p267.clientpackets.CMagicSkillUse;
 
 public class RequestMagicSkillUse extends ClientPacket {
     private int magicId;
@@ -39,8 +40,7 @@ public class RequestMagicSkillUse extends ClientPacket {
 
     @Override
     protected void readImpl() {
-        final app.l2nx.protocol.game.p267.clientpackets.RequestMagicSkillUse packet =
-                app.l2nx.protocol.game.p267.clientpackets.RequestMagicSkillUse.decode(frame());
+        final CMagicSkillUse packet = CMagicSkillUse.decode(frame());
         magicId = packet.skillId();
         ctrlPressed = packet.ctrlPressed();
         shiftPressed = packet.shiftPressed();

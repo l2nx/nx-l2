@@ -4,11 +4,11 @@
  */
 package app.l2nx.network.channel;
 
-import app.l2nx.codec.FrameCipher;
-import app.l2nx.codec.Frames;
 import app.l2nx.network.codec.FrameEncoder;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
+import app.l2nx.protocol.codec.FrameCipher;
+import app.l2nx.protocol.codec.Frames;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.PooledByteBufAllocator;

@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.pipeline;
 
-import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.command.Command;
@@ -18,6 +17,7 @@ import app.l2nx.network.channel.guard.UnknownOpcodes;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandler.Sharable;
 import io.netty.channel.ChannelHandlerContext;

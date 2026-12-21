@@ -4,8 +4,6 @@
  */
 package app.l2nx.network.bootstrap;
 
-import app.l2nx.codec.FrameCipher;
-import app.l2nx.codec.Frames;
 import app.l2nx.network.channel.OutboundQueue;
 import app.l2nx.network.channel.PipelineNames;
 import app.l2nx.network.channel.guard.ConnectionDeadlines;
@@ -15,6 +13,8 @@ import app.l2nx.network.codec.CipherDecoder;
 import app.l2nx.network.codec.FrameEncoder;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
+import app.l2nx.protocol.codec.FrameCipher;
+import app.l2nx.protocol.codec.Frames;
 import io.netty.channel.ChannelPipeline;
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import java.nio.ByteOrder;

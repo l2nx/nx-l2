@@ -6,7 +6,6 @@ package app.l2nx.network.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.codec.FrameCipher;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.OutboundQueue;
@@ -17,6 +16,7 @@ import app.l2nx.network.channel.guard.IdlePolicy;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
+import app.l2nx.protocol.codec.FrameCipher;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;

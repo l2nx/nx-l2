@@ -4,9 +4,9 @@
  */
 package app.l2nx.network.channel;
 
-import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.channel.ChannelHandler.Sharable;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;

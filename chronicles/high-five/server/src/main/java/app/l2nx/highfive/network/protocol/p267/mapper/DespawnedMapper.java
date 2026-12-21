@@ -6,8 +6,8 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.replication.view.Despawned;
-import app.l2nx.protocol.game.p267.serverpackets.DeleteObject;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import app.l2nx.protocol.game.p267.serverpackets.SDeleteObject;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,7 +19,7 @@ public final class DespawnedMapper implements OutboundMapper<Despawned> {
 
     @Override
     public GameServerPacket map(Despawned event, GameClient viewer) {
-        return new DeleteObject(event.handle());
+        return new SDeleteObject(event.handle());
     }
 
     @Override

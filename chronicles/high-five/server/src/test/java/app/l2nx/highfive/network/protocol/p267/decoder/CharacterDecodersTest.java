@@ -12,11 +12,12 @@ import app.l2nx.highfive.character.command.EnterWorld;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterCreate;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterDelete;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterRestore;
-import app.l2nx.protocol.game.p267.clientpackets.CharacterSelect;
-import app.l2nx.protocol.game.p267.clientpackets.RequestRestart;
+import app.l2nx.protocol.game.p267.clientpackets.CCharacterCreate;
+import app.l2nx.protocol.game.p267.clientpackets.CCharacterDelete;
+import app.l2nx.protocol.game.p267.clientpackets.CCharacterSelect;
+import app.l2nx.protocol.game.p267.clientpackets.CEnterWorld;
+import app.l2nx.protocol.game.p267.clientpackets.CRestart;
+import app.l2nx.protocol.game.p267.clientpackets.CRestoreCharacter;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.net.Inet4Address;
@@ -33,7 +34,7 @@ class CharacterDecodersTest {
         @Test
         void characterSelect_shouldMapTheSlot() {
             final Object actual =
-                    decode(new CharacterSelect(2)::encode, body -> CharacterDecoders.characterSelect(body, null));
+                    decode(new CCharacterSelect(2)::encode, body -> CharacterDecoders.characterSelect(body, null));
 
             assertThat(actual).isEqualTo(new SelectCharacter(2));
         }
@@ -43,7 +44,7 @@ class CharacterDecodersTest {
     class CharacterCreateDecoding {
         @Test
         void characterCreate_shouldKeepNameSexClassAndLooksAndDropRaceAndStats() {
-            final CharacterCreate packet = CharacterCreate.builder()
+            final CCharacterCreate packet = CCharacterCreate.builder()
                     .name("Hero")
                     .race(1)
                     .female(true)
@@ -74,7 +75,7 @@ class CharacterDecodersTest {
 
         @Test
         void characterCreate_shouldKeepAnEmptyNameForTheHandlerToAnswer() {
-            final CharacterCreate packet = CharacterCreate.builder().name("").build();
+            final CCharacterCreate packet = CCharacterCreate.builder().name("").build();
 
             final Object actual = decode(packet::encode, body -> CharacterDecoders.characterCreate(body, null));
 
@@ -87,7 +88,7 @@ class CharacterDecodersTest {
         @Test
         void characterDelete_shouldMapTheSlot() {
             final Object actual =
-                    decode(new CharacterDelete(1)::encode, body -> CharacterDecoders.characterDelete(body, null));
+                    decode(new CCharacterDelete(1)::encode, body -> CharacterDecoders.characterDelete(body, null));
 
             assertThat(actual).isEqualTo(new DeleteCharacter(1));
         }
@@ -95,7 +96,7 @@ class CharacterDecodersTest {
         @Test
         void characterRestore_shouldMapTheSlot() {
             final Object actual =
-                    decode(new CharacterRestore(4)::encode, body -> CharacterDecoders.characterRestore(body, null));
+                    decode(new CRestoreCharacter(4)::encode, body -> CharacterDecoders.characterRestore(body, null));
 
             assertThat(actual).isEqualTo(new RestoreCharacter(4));
         }
@@ -110,9 +111,8 @@ class CharacterDecodersTest {
                 trace[i] = (byte) (200 + i - (i > 10 ? 100 : 0));
             }
 
-            final EnterWorld actual = (EnterWorld) decode(
-                    new app.l2nx.protocol.game.p267.clientpackets.EnterWorld(trace)::encode,
-                    body -> CharacterDecoders.enterWorld(body, null));
+            final EnterWorld actual = (EnterWorld)
+                    decode(new CEnterWorld(trace)::encode, body -> CharacterDecoders.enterWorld(body, null));
 
             assertThat(actual)
                     .isEqualTo(new EnterWorld(Stream.of(
@@ -127,8 +127,7 @@ class CharacterDecodersTest {
 
         @Test
         void restart_shouldNeedNoPayload() {
-            final Object actual =
-                    decode(RequestRestart.INSTANCE::encode, body -> CharacterDecoders.restart(body, null));
+            final Object actual = decode(CRestart.INSTANCE::encode, body -> CharacterDecoders.restart(body, null));
 
             assertThat(actual).isEqualTo(Restart.INSTANCE);
         }

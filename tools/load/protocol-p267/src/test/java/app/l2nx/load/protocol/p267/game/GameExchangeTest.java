@@ -6,10 +6,6 @@ package app.l2nx.load.protocol.p267.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.codec.Frames;
-import app.l2nx.codec.PacketDecodeException;
-import app.l2nx.codec.crypt.GameFrameCipher;
-import app.l2nx.codec.test.GoldenBytes;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.Attack;
@@ -36,29 +32,34 @@ import app.l2nx.load.bot.observation.StatusChanged;
 import app.l2nx.load.protocol.p267.RecordingListener;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.Connections;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.codec.crypt.GameFrameCipher;
+import app.l2nx.protocol.codec.test.GoldenBytes;
 import app.l2nx.protocol.game.p267.ChatChannel;
 import app.l2nx.protocol.game.p267.GameXorKeys;
-import app.l2nx.protocol.game.p267.serverpackets.ActionFailed;
-import app.l2nx.protocol.game.p267.serverpackets.CharCreateFail;
-import app.l2nx.protocol.game.p267.serverpackets.CharCreateOk;
-import app.l2nx.protocol.game.p267.serverpackets.CharSelected;
-import app.l2nx.protocol.game.p267.serverpackets.CharSelectionInfo;
-import app.l2nx.protocol.game.p267.serverpackets.CreatureSay;
-import app.l2nx.protocol.game.p267.serverpackets.DeleteObject;
-import app.l2nx.protocol.game.p267.serverpackets.Die;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
-import app.l2nx.protocol.game.p267.serverpackets.KeyPacket;
-import app.l2nx.protocol.game.p267.serverpackets.LoginFail;
-import app.l2nx.protocol.game.p267.serverpackets.MagicSkillUse;
-import app.l2nx.protocol.game.p267.serverpackets.MoveToLocation;
-import app.l2nx.protocol.game.p267.serverpackets.MoveToPawn;
-import app.l2nx.protocol.game.p267.serverpackets.MyTargetSelected;
-import app.l2nx.protocol.game.p267.serverpackets.RestartResponse;
-import app.l2nx.protocol.game.p267.serverpackets.Revive;
-import app.l2nx.protocol.game.p267.serverpackets.StatusUpdate;
-import app.l2nx.protocol.game.p267.serverpackets.StopMove;
-import app.l2nx.protocol.game.p267.serverpackets.TeleportToLocation;
-import app.l2nx.protocol.game.p267.serverpackets.ValidateLocation;
+import app.l2nx.protocol.game.p267.serverpackets.SActionFail;
+import app.l2nx.protocol.game.p267.serverpackets.SAttack;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterCreateFail;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterCreateSuccess;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelected;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelectionInfo;
+import app.l2nx.protocol.game.p267.serverpackets.SDeleteObject;
+import app.l2nx.protocol.game.p267.serverpackets.SDie;
+import app.l2nx.protocol.game.p267.serverpackets.SLoginResult;
+import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
+import app.l2nx.protocol.game.p267.serverpackets.SMoveToLocation;
+import app.l2nx.protocol.game.p267.serverpackets.SMoveToPawn;
+import app.l2nx.protocol.game.p267.serverpackets.SMyTargetSelected;
+import app.l2nx.protocol.game.p267.serverpackets.SRestartResponse;
+import app.l2nx.protocol.game.p267.serverpackets.SRevive;
+import app.l2nx.protocol.game.p267.serverpackets.SSay2;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p267.serverpackets.SStopMove;
+import app.l2nx.protocol.game.p267.serverpackets.STeleportToLocation;
+import app.l2nx.protocol.game.p267.serverpackets.SValidateLocation;
+import app.l2nx.protocol.game.p267.serverpackets.SVersionCheck;
 import app.l2nx.protocol.game.p267.serverpackets.reason.CharCreateFailReason;
 import app.l2nx.protocol.game.p267.serverpackets.reason.LoginFailReason;
 import io.netty.buffer.ByteBuf;
@@ -139,7 +140,7 @@ class GameExchangeTest {
             sentHex();
 
             deliverClear(
-                    KeyPacket.builder().accepted(false).key(KEY).serverId(1).build());
+                    SVersionCheck.builder().accepted(false).key(KEY).serverId(1).build());
 
             assertFailed(IllegalStateException.class, "refused protocol version");
         }
@@ -148,7 +149,7 @@ class GameExchangeTest {
         void loginFail_shouldFail_whenTheGameServerRefusesTheSession() {
             authenticate();
 
-            deliver(new LoginFail(LoginFailReason.SYSTEM_ERROR_LOGIN_LATER));
+            deliver(new SLoginResult(LoginFailReason.SYSTEM_ERROR_LOGIN_LATER));
 
             assertFailed(IllegalStateException.class, "refused the session");
         }
@@ -196,7 +197,7 @@ class GameExchangeTest {
                     CreateCharacter.builder().name("load7").race(0).classId(10).build());
 
             assertThat(sentHex()).isEqualTo("0c" + s("load7") + d(0) + d(0) + d(10) + "00".repeat(9 * 4));
-            deliver(CharCreateOk.INSTANCE);
+            deliver(SCharacterCreateSuccess.INSTANCE);
             assertThat(listener.events()).endsWith("ack CREATE_CHARACTER");
             exchange.send(new SelectCharacter(0));
             assertThat(sentHex()).startsWith("12");
@@ -209,7 +210,7 @@ class GameExchangeTest {
             exchange.send(CreateCharacter.builder().name("load7").build());
             sentHex();
 
-            deliver(new CharCreateFail(CharCreateFailReason.REASON_NAME_ALREADY_EXISTS));
+            deliver(new SCharacterCreateFail(CharCreateFailReason.REASON_NAME_ALREADY_EXISTS));
 
             assertThat(listener.events()).endsWith("reject CREATE_CHARACTER", "state STOPPED");
             assertThat(client.isOpen()).isFalse();
@@ -291,7 +292,7 @@ class GameExchangeTest {
 
             assertThat(sentHex()).isEqualTo(expected);
             assertThat(client.outboundMessages()).isEmpty();
-            deliver(MyTargetSelected.builder().objectId(OTHER).build());
+            deliver(SMyTargetSelected.builder().objectId(OTHER).build());
             assertThat(client.outboundMessages())
                     .as("not before the flood protector's tick")
                     .isEmpty();
@@ -302,7 +303,7 @@ class GameExchangeTest {
         @Test
         void attack_shouldClickOnce_whenTheTargetIsAlreadySelected() {
             inWorld();
-            deliver(MyTargetSelected.builder().objectId(OTHER).build());
+            deliver(SMyTargetSelected.builder().objectId(OTHER).build());
 
             exchange.send(new Attack(OTHER));
 
@@ -316,7 +317,7 @@ class GameExchangeTest {
             inWorld();
             exchange.send(new Attack(OTHER));
             sentHex();
-            deliver(MyTargetSelected.builder().objectId(OTHER).build());
+            deliver(SMyTargetSelected.builder().objectId(OTHER).build());
 
             deliver(die(SELF));
             advance(GameWorld.CLICK_GAP.toMillis() * 2);
@@ -330,7 +331,7 @@ class GameExchangeTest {
             exchange.send(new Logout());
             assertThat(sentHex()).isEqualTo("57");
 
-            deliver(new RestartResponse(true));
+            deliver(new SRestartResponse(true));
 
             assertThat(listener.events()).endsWith("ack LOGOUT", "state CLOSING", "state STOPPED");
             assertThat(client.isOpen()).isFalse();
@@ -342,7 +343,7 @@ class GameExchangeTest {
             exchange.send(new Logout());
             sentHex();
 
-            deliver(new RestartResponse(false));
+            deliver(new SRestartResponse(false));
 
             assertThat(listener.events()).endsWith("reject LOGOUT", "state STOPPED");
         }
@@ -401,10 +402,10 @@ class GameExchangeTest {
         void statusUpdate_shouldKeepTheOtherValue_whenOnlyOneChanged() {
             inWorld();
 
-            deliver(StatusUpdate.builder()
+            deliver(SStatusUpdate.builder()
                     .objectId(SELF)
-                    .attributes(List.of(StatusUpdate.Attribute.builder()
-                            .id(StatusUpdate.CUR_MP)
+                    .attributes(List.of(SStatusUpdate.Attribute.builder()
+                            .id(SStatusUpdate.CUR_MP)
                             .value(120)
                             .build()))
                     .build());
@@ -420,10 +421,10 @@ class GameExchangeTest {
             inWorld();
             final int before = listener.events().size();
 
-            deliver(StatusUpdate.builder()
+            deliver(SStatusUpdate.builder()
                     .objectId(OTHER)
-                    .attributes(List.of(StatusUpdate.Attribute.builder()
-                            .id(StatusUpdate.CUR_HP)
+                    .attributes(List.of(SStatusUpdate.Attribute.builder()
+                            .id(SStatusUpdate.CUR_HP)
                             .value(1)
                             .build()))
                     .build());
@@ -437,7 +438,7 @@ class GameExchangeTest {
             final int before = listener.events().size();
 
             deliverRaw(out -> out.writeByte(0xFE).writeShortLE(0x1234).writeLongLE(-1));
-            deliver(new Revive(OTHER));
+            deliver(new SRevive(OTHER));
 
             assertThat(listener.events().subList(before, listener.events().size()))
                     .as("the rolling key stayed in step")
@@ -530,11 +531,11 @@ class GameExchangeTest {
         void chatEcho_shouldAcknowledgeTheSay() {
             inWorld();
 
-            deliver(CreatureSay.builder()
+            deliver(SSay2.builder()
                     .senderId(SELF)
                     .channel(ChatChannel.GENERAL)
                     .senderName("load7")
-                    .messageId(CreatureSay.NO_MESSAGE)
+                    .messageId(SSay2.NO_MESSAGE)
                     .text("Roaming around")
                     .build());
 
@@ -546,7 +547,7 @@ class GameExchangeTest {
             inWorld();
             final int before = listener.events().size();
 
-            // An NPC speaking by name id: a layout CreatureSay.read cannot parse.
+            // An NPC speaking by name id: a layout SSay2.read cannot parse.
             deliverRaw(out -> out.writeByte(0x4A).writeIntLE(OTHER).writeIntLE(99));
 
             assertThat(listener.events()).hasSize(before);
@@ -557,7 +558,7 @@ class GameExchangeTest {
         void revive_shouldAcknowledgeTheRevival_afterTheObservation() {
             inWorld();
 
-            deliver(new Revive(SELF));
+            deliver(new SRevive(SELF));
 
             assertThat(listener.events()).endsWith("observed " + new Revived(SELF), "ack REVIVE_AT_RESTART_POINT");
         }
@@ -567,7 +568,7 @@ class GameExchangeTest {
             inWorld();
             exchange.send(new ResurrectInPlace());
 
-            deliver(new Revive(SELF));
+            deliver(new SRevive(SELF));
 
             assertThat(listener.events()).endsWith("observed " + new Revived(SELF), "ack RESURRECT_IN_PLACE");
         }
@@ -579,7 +580,7 @@ class GameExchangeTest {
             sentHex();
             final int before = listener.events().size();
 
-            deliver(ActionFailed.INSTANCE);
+            deliver(SActionFail.INSTANCE);
 
             assertThat(listener.events())
                     .as("it follows every click, so it answers no intent")
@@ -630,13 +631,13 @@ class GameExchangeTest {
         @Test
         void teleport_shouldForgetTheSelectedTarget() {
             inWorld();
-            deliver(MyTargetSelected.builder().objectId(OTHER).build());
+            deliver(SMyTargetSelected.builder().objectId(OTHER).build());
             deliver(teleport(SELF, START));
             sentHex();
 
             exchange.send(new Attack(OTHER));
             sentHex();
-            deliver(MyTargetSelected.builder().objectId(OTHER).build());
+            deliver(SMyTargetSelected.builder().objectId(OTHER).build());
             advance(GameWorld.CLICK_GAP.toMillis());
 
             assertThat(sentHex()).as("two clicks again").isEqualTo(click(OTHER));
@@ -670,7 +671,7 @@ class GameExchangeTest {
         @Test
         void frameHandled_shouldReportTheTimeFromTheReadToTheHandling() {
             inWorld();
-            final ByteBuf frames = Unpooled.wrappedBuffer(encoded(new Revive(OTHER)), encoded(new Revive(OTHER)));
+            final ByteBuf frames = Unpooled.wrappedBuffer(encoded(new SRevive(OTHER)), encoded(new SRevive(OTHER)));
             listener.reacting(event -> ticker.advance(3, TimeUnit.MILLISECONDS));
             frameTimes.clear();
 
@@ -768,7 +769,7 @@ class GameExchangeTest {
                                 .build()),
                 Arguments.of(
                         "MoveToPawn of another object",
-                        frame(t -> t.deliver(MoveToPawn.builder()
+                        frame(t -> t.deliver(SMoveToPawn.builder()
                                 .objectId(OTHER)
                                 .targetObjectId(MONSTER)
                                 .distance(40)
@@ -777,14 +778,14 @@ class GameExchangeTest {
                                 .targetZ(there.z())
                                 .build())),
                         ObjectMoved.builder().objectId(OTHER).position(there).build()),
-                Arguments.of("DeleteObject", frame(t -> t.deliver(new DeleteObject(OTHER))), new ObjectGone(OTHER)),
+                Arguments.of("DeleteObject", frame(t -> t.deliver(new SDeleteObject(OTHER))), new ObjectGone(OTHER)),
                 Arguments.of(
                         "MoveToLocation of another object",
                         frame(t -> t.deliver(move(OTHER, there, START))),
                         ObjectMoved.builder().objectId(OTHER).position(there).build()),
                 Arguments.of(
                         "StopMove of another object",
-                        frame(t -> t.deliver(StopMove.builder()
+                        frame(t -> t.deliver(SStopMove.builder()
                                 .objectId(OTHER)
                                 .x(5_000)
                                 .y(6_000)
@@ -793,7 +794,7 @@ class GameExchangeTest {
                         ObjectMoved.builder().objectId(OTHER).position(there).build()),
                 Arguments.of(
                         "ValidateLocation of another object",
-                        frame(t -> t.deliver(ValidateLocation.builder()
+                        frame(t -> t.deliver(SValidateLocation.builder()
                                 .objectId(OTHER)
                                 .x(5_000)
                                 .y(6_000)
@@ -802,18 +803,18 @@ class GameExchangeTest {
                         ObjectMoved.builder().objectId(OTHER).position(there).build()),
                 Arguments.of("Die of another object", frame(t -> t.deliver(die(OTHER))), new Died(OTHER)),
                 Arguments.of("Die of the load bot", frame(t -> t.deliver(die(SELF))), new Died(SELF)),
-                Arguments.of("Revive of another object", frame(t -> t.deliver(new Revive(OTHER))), new Revived(OTHER)),
+                Arguments.of("Revive of another object", frame(t -> t.deliver(new SRevive(OTHER))), new Revived(OTHER)),
                 Arguments.of(
                         "StatusUpdate of the load bot",
-                        frame(t -> t.deliver(StatusUpdate.builder()
+                        frame(t -> t.deliver(SStatusUpdate.builder()
                                 .objectId(SELF)
                                 .attributes(List.of(
-                                        StatusUpdate.Attribute.builder()
-                                                .id(StatusUpdate.CUR_HP)
+                                        SStatusUpdate.Attribute.builder()
+                                                .id(SStatusUpdate.CUR_HP)
                                                 .value(40)
                                                 .build(),
-                                        StatusUpdate.Attribute.builder()
-                                                .id(StatusUpdate.CUR_MP)
+                                        SStatusUpdate.Attribute.builder()
+                                                .id(SStatusUpdate.CUR_MP)
                                                 .value(20)
                                                 .build()))
                                 .build())),
@@ -841,7 +842,7 @@ class GameExchangeTest {
     private void serverKey() {
         final byte[] key = GameXorKeys.fromSent(KEY);
         serverCipher.setKey(key);
-        deliver(KeyPacket.builder().accepted(true).key(KEY).serverId(1).build());
+        deliver(SVersionCheck.builder().accepted(true).key(KEY).serverId(1).build());
     }
 
     private void authenticate() {
@@ -910,7 +911,7 @@ class GameExchangeTest {
         deliverRaw(packet::write);
     }
 
-    private void deliverClear(KeyPacket packet) {
+    private void deliverClear(SVersionCheck packet) {
         deliverRaw(packet::write);
     }
 
@@ -972,20 +973,20 @@ class GameExchangeTest {
         return "1f" + d(target) + d(START.x()) + d(START.y()) + d(START.z()) + "00";
     }
 
-    private static CharSelectionInfo characterList(int characters) {
-        final List<CharSelectionInfo.Slot> slots = new ArrayList<>();
+    private static SCharacterSelectionInfo characterList(int characters) {
+        final List<SCharacterSelectionInfo.Slot> slots = new ArrayList<>();
         for (int i = 0; i < characters; i++) {
-            slots.add(CharSelectionInfo.Slot.builder()
+            slots.add(SCharacterSelectionInfo.Slot.builder()
                     .name("load7")
                     .login("load7")
-                    .paperdollItemIds(Collections.nCopies(CharSelectionInfo.PAPERDOLL_SLOTS, 0))
+                    .paperdollItemIds(Collections.nCopies(SCharacterSelectionInfo.PAPERDOLL_SLOTS, 0))
                     .build());
         }
-        return CharSelectionInfo.builder().maxCharacters(7).slots(slots).build();
+        return SCharacterSelectionInfo.builder().maxCharacters(7).slots(slots).build();
     }
 
-    private static CharSelected selected() {
-        return CharSelected.builder()
+    private static SCharacterSelected selected() {
+        return SCharacterSelected.builder()
                 .name("load7")
                 .objectId(SELF)
                 .currentHp(500.9)
@@ -993,8 +994,8 @@ class GameExchangeTest {
                 .build();
     }
 
-    private static MoveToLocation move(int objectId, Position target, Position origin) {
-        return MoveToLocation.builder()
+    private static SMoveToLocation move(int objectId, Position target, Position origin) {
+        return SMoveToLocation.builder()
                 .objectId(objectId)
                 .targetX(target.x())
                 .targetY(target.y())
@@ -1005,8 +1006,8 @@ class GameExchangeTest {
                 .build();
     }
 
-    private static TeleportToLocation teleport(int objectId, Position position) {
-        return TeleportToLocation.builder()
+    private static STeleportToLocation teleport(int objectId, Position position) {
+        return STeleportToLocation.builder()
                 .objectId(objectId)
                 .x(position.x())
                 .y(position.y())
@@ -1014,17 +1015,14 @@ class GameExchangeTest {
                 .build();
     }
 
-    private static Die die(int objectId) {
-        return Die.builder().objectId(objectId).build();
+    private static SDie die(int objectId) {
+        return SDie.builder().objectId(objectId).build();
     }
 
-    private static app.l2nx.protocol.game.p267.serverpackets.Attack attack(int attacker, int target) {
-        return app.l2nx.protocol.game.p267.serverpackets.Attack.builder()
+    private static SAttack attack(int attacker, int target) {
+        return SAttack.builder()
                 .attackerObjectId(attacker)
-                .hit(app.l2nx.protocol.game.p267.serverpackets.Attack.Hit.builder()
-                        .targetObjectId(target)
-                        .damage(10)
-                        .build())
+                .hit(SAttack.Hit.builder().targetObjectId(target).damage(10).build())
                 .x(START.x())
                 .y(START.y())
                 .z(START.z())
@@ -1032,8 +1030,8 @@ class GameExchangeTest {
                 .build();
     }
 
-    private static MagicSkillUse cast(int caster, int skillId) {
-        return MagicSkillUse.builder()
+    private static SMagicSkillUse cast(int caster, int skillId) {
+        return SMagicSkillUse.builder()
                 .objectId(caster)
                 .targetObjectId(OTHER)
                 .skillId(skillId)

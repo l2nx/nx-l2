@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
-import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.command.CancelMail;
 import app.l2nx.engine.mail.command.DeleteReceivedMail;
@@ -20,17 +19,18 @@ import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
 import app.l2nx.logging.RateLimitedLog;
-import app.l2nx.protocol.game.p267.clientpackets.RequestCancelPostAttachment;
-import app.l2nx.protocol.game.p267.clientpackets.RequestDeleteReceivedPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestDeleteSentPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestPostAttachment;
-import app.l2nx.protocol.game.p267.clientpackets.RequestPostItemList;
-import app.l2nx.protocol.game.p267.clientpackets.RequestReceivedPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestReceivedPostList;
-import app.l2nx.protocol.game.p267.clientpackets.RequestRejectPostAttachment;
-import app.l2nx.protocol.game.p267.clientpackets.RequestSendPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestSentPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestSentPostList;
+import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.game.p267.clientpackets.CExCancelSendPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExDeleteReceivedPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExDeleteSentPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExReceivePost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRejectPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestPostItemList;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestReceivedPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestReceivedPostList;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestSentPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestSentPostList;
+import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +48,7 @@ public final class MailDecoders {
     private MailDecoders() {}
 
     public static Object postItemList(ByteBuf frame, GameConnection connection) {
-        RequestPostItemList.decode(frame);
+        CExRequestPostItemList.decode(frame);
         return new ListMailableItems();
     }
 
@@ -57,9 +57,9 @@ public final class MailDecoders {
      * marked the mail cash on delivery, so a payment request of no adena reaches the handler as 0.
      */
     public static Object sendPost(ByteBuf frame, GameConnection connection) {
-        final RequestSendPost packet = RequestSendPost.decode(frame);
+        final CExSendPost packet = CExSendPost.decode(frame);
         final List<ItemCount> items = new ArrayList<>(packet.attachments().size());
-        for (RequestSendPost.Attachment attachment : packet.attachments()) {
+        for (CExSendPost.Attachment attachment : packet.attachments()) {
             items.add(new ItemCount(attachment.objectId(), attachment.count()));
         }
         final String body = packet.body();
@@ -73,47 +73,46 @@ public final class MailDecoders {
     }
 
     public static Object receivedPostList(ByteBuf frame, GameConnection connection) {
-        RequestReceivedPostList.decode(frame);
+        CExRequestReceivedPostList.decode(frame);
         return new ListReceivedMail();
     }
 
     public static Object deleteReceivedPost(ByteBuf frame, GameConnection connection) {
         return new DeleteReceivedMail(
-                mails(connection, RequestDeleteReceivedPost.decode(frame).mailIds()));
+                mails(connection, CExDeleteReceivedPost.decode(frame).mailIds()));
     }
 
     public static Object receivedPost(ByteBuf frame, GameConnection connection) {
         return new OpenReceivedMail(
-                mail(connection, RequestReceivedPost.decode(frame).mailId()));
+                mail(connection, CExRequestReceivedPost.decode(frame).mailId()));
     }
 
     public static Object postAttachment(ByteBuf frame, GameConnection connection) {
         return new ReceiveAttachments(
-                mail(connection, RequestPostAttachment.decode(frame).mailId()));
+                mail(connection, CExReceivePost.decode(frame).mailId()));
     }
 
     public static Object rejectPostAttachment(ByteBuf frame, GameConnection connection) {
-        return new ReturnMail(
-                mail(connection, RequestRejectPostAttachment.decode(frame).mailId()));
+        return new ReturnMail(mail(connection, CExRejectPost.decode(frame).mailId()));
     }
 
     public static Object sentPostList(ByteBuf frame, GameConnection connection) {
-        RequestSentPostList.decode(frame);
+        CExRequestSentPostList.decode(frame);
         return new ListSentMail();
     }
 
     public static Object deleteSentPost(ByteBuf frame, GameConnection connection) {
         return new DeleteSentMail(
-                mails(connection, RequestDeleteSentPost.decode(frame).mailIds()));
+                mails(connection, CExDeleteSentPost.decode(frame).mailIds()));
     }
 
     public static Object sentPost(ByteBuf frame, GameConnection connection) {
-        return new OpenSentMail(mail(connection, RequestSentPost.decode(frame).mailId()));
+        return new OpenSentMail(
+                mail(connection, CExRequestSentPost.decode(frame).mailId()));
     }
 
     public static Object cancelPostAttachment(ByteBuf frame, GameConnection connection) {
-        return new CancelMail(
-                mail(connection, RequestCancelPostAttachment.decode(frame).mailId()));
+        return new CancelMail(mail(connection, CExCancelSendPost.decode(frame).mailId()));
     }
 
     private static List<UUID> mails(GameConnection connection, List<Integer> numbers) {

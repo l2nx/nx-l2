@@ -7,8 +7,6 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
-import app.l2nx.codec.Frames;
-import app.l2nx.codec.test.GoldenBytes;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.network.protocol.p267.wire.SExNpcQuestHtmlMessage;
@@ -19,6 +17,8 @@ import app.l2nx.highfive.network.protocol.p267.wire.STutorialShowHtml;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
+import app.l2nx.protocol.codec.Frames;
+import app.l2nx.protocol.codec.test.GoldenBytes;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;

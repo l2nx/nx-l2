@@ -11,8 +11,8 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.protocol.game.p267.serverpackets.CharSelectionInfo;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelectionInfo;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -37,12 +37,12 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
     public GameServerPacket map(CharacterListShown event, GameClient viewer) {
         final List<CharacterSummary> characters = event.characters();
         final long now = ClockBridge.wallMillis();
-        final List<CharSelectionInfo.Slot> slots = new ArrayList<>(characters.size());
+        final List<SCharacterSelectionInfo.Slot> slots = new ArrayList<>(characters.size());
         for (int i = 0; i < characters.size(); i++) {
             slots.add(slot(event, characters.get(i), i == event.activeSlot(), now));
         }
         // 0 keeps the client from offering character creation.
-        return new CharSelectionInfo(ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, slots);
+        return new SCharacterSelectionInfo(ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, slots);
     }
 
     @Override
@@ -50,13 +50,13 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
         return 1_024;
     }
 
-    private CharSelectionInfo.Slot slot(
+    private SCharacterSelectionInfo.Slot slot(
             CharacterListShown event, CharacterSummary character, boolean active, long now) {
         final List<Integer> items = new ArrayList<>(PAPERDOLL_ORDER.length);
         for (int slot : PAPERDOLL_ORDER) {
             items.add(character.paperdollItemId(slot));
         }
-        return CharSelectionInfo.Slot.builder()
+        return SCharacterSelectionInfo.Slot.builder()
                 .name(character.name())
                 .objectId(character.objectId())
                 .login(event.login())

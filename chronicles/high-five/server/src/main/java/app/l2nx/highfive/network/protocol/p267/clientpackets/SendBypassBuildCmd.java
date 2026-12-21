@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.AdminCommandHandler;
+import app.l2nx.protocol.game.p267.clientpackets.CSysCmd2;
 
 /**
  * This class handles all GM commands triggered by //command
@@ -37,9 +38,7 @@ public class SendBypassBuildCmd extends ClientPacket {
 
     @Override
     protected void readImpl() {
-        command = app.l2nx.protocol.game.p267.clientpackets.SendBypassBuildCmd.decode(frame())
-                .command()
-                .trim();
+        command = CSysCmd2.decode(frame()).command().trim();
     }
 
     @Override

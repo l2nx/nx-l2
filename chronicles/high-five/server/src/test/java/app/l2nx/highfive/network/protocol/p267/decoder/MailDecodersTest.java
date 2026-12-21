@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.command.CancelMail;
 import app.l2nx.engine.mail.command.DeleteReceivedMail;
@@ -26,17 +25,18 @@ import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.p267.P267MailNumbers;
-import app.l2nx.protocol.game.p267.clientpackets.RequestCancelPostAttachment;
-import app.l2nx.protocol.game.p267.clientpackets.RequestDeleteReceivedPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestDeleteSentPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestPostAttachment;
-import app.l2nx.protocol.game.p267.clientpackets.RequestPostItemList;
-import app.l2nx.protocol.game.p267.clientpackets.RequestReceivedPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestReceivedPostList;
-import app.l2nx.protocol.game.p267.clientpackets.RequestRejectPostAttachment;
-import app.l2nx.protocol.game.p267.clientpackets.RequestSendPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestSentPost;
-import app.l2nx.protocol.game.p267.clientpackets.RequestSentPostList;
+import app.l2nx.protocol.codec.PacketDecodeException;
+import app.l2nx.protocol.game.p267.clientpackets.CExCancelSendPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExDeleteReceivedPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExDeleteSentPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExReceivePost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRejectPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestPostItemList;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestReceivedPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestReceivedPostList;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestSentPost;
+import app.l2nx.protocol.game.p267.clientpackets.CExRequestSentPostList;
+import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -80,19 +80,19 @@ class MailDecodersTest {
     class Lists {
         @Test
         void postItemList_shouldListTheMailableItems() {
-            assertThat(decode(RequestPostItemList.INSTANCE::encode, MailDecoders::postItemList))
+            assertThat(decode(CExRequestPostItemList.INSTANCE::encode, MailDecoders::postItemList))
                     .isEqualTo(new ListMailableItems());
         }
 
         @Test
         void receivedPostList_shouldListTheReceivedBox() {
-            assertThat(decode(RequestReceivedPostList.INSTANCE::encode, MailDecoders::receivedPostList))
+            assertThat(decode(CExRequestReceivedPostList.INSTANCE::encode, MailDecoders::receivedPostList))
                     .isEqualTo(new ListReceivedMail());
         }
 
         @Test
         void sentPostList_shouldListTheSentBox() {
-            assertThat(decode(RequestSentPostList.INSTANCE::encode, MailDecoders::sentPostList))
+            assertThat(decode(CExRequestSentPostList.INSTANCE::encode, MailDecoders::sentPostList))
                     .isEqualTo(new ListSentMail());
         }
     }
@@ -110,44 +110,44 @@ class MailDecodersTest {
             return Stream.of(
                     Arguments.of(
                             "RequestReceivedPost",
-                            (Consumer<ByteBuf>) new RequestReceivedPost(RECEIVED_NUMBER)::encode,
+                            (Consumer<ByteBuf>) new CExRequestReceivedPost(RECEIVED_NUMBER)::encode,
                             (InboundDecoder) MailDecoders::receivedPost,
                             new OpenReceivedMail(RECEIVED)),
                     Arguments.of(
                             "RequestPostAttachment",
-                            (Consumer<ByteBuf>) new RequestPostAttachment(RECEIVED_NUMBER)::encode,
+                            (Consumer<ByteBuf>) new CExReceivePost(RECEIVED_NUMBER)::encode,
                             (InboundDecoder) MailDecoders::postAttachment,
                             new ReceiveAttachments(RECEIVED)),
                     Arguments.of(
                             "RequestRejectPostAttachment",
-                            (Consumer<ByteBuf>) new RequestRejectPostAttachment(RECEIVED_NUMBER)::encode,
+                            (Consumer<ByteBuf>) new CExRejectPost(RECEIVED_NUMBER)::encode,
                             (InboundDecoder) MailDecoders::rejectPostAttachment,
                             new ReturnMail(RECEIVED)),
                     Arguments.of(
                             "RequestSentPost",
-                            (Consumer<ByteBuf>) new RequestSentPost(SENT_NUMBER)::encode,
+                            (Consumer<ByteBuf>) new CExRequestSentPost(SENT_NUMBER)::encode,
                             (InboundDecoder) MailDecoders::sentPost,
                             new OpenSentMail(SENT)),
                     Arguments.of(
                             "RequestCancelPostAttachment",
-                            (Consumer<ByteBuf>) new RequestCancelPostAttachment(SENT_NUMBER)::encode,
+                            (Consumer<ByteBuf>) new CExCancelSendPost(SENT_NUMBER)::encode,
                             (InboundDecoder) MailDecoders::cancelPostAttachment,
                             new CancelMail(SENT)),
                     Arguments.of(
                             "RequestDeleteReceivedPost",
-                            (Consumer<ByteBuf>) new RequestDeleteReceivedPost(List.of(RECEIVED_NUMBER))::encode,
+                            (Consumer<ByteBuf>) new CExDeleteReceivedPost(List.of(RECEIVED_NUMBER))::encode,
                             (InboundDecoder) MailDecoders::deleteReceivedPost,
                             new DeleteReceivedMail(List.of(RECEIVED))),
                     Arguments.of(
                             "RequestDeleteSentPost",
-                            (Consumer<ByteBuf>) new RequestDeleteSentPost(List.of(SENT_NUMBER))::encode,
+                            (Consumer<ByteBuf>) new CExDeleteSentPost(List.of(SENT_NUMBER))::encode,
                             (InboundDecoder) MailDecoders::deleteSentPost,
                             new DeleteSentMail(List.of(SENT))));
         }
 
         @Test
         void receivedPost_shouldBeMalformed_whenTheNumberWasNeverGiven() {
-            assertThatThrownBy(() -> decode(new RequestReceivedPost(UNKNOWN)::encode, MailDecoders::receivedPost))
+            assertThatThrownBy(() -> decode(new CExRequestReceivedPost(UNKNOWN)::encode, MailDecoders::receivedPost))
                     .isInstanceOf(PacketDecodeException.class)
                     .hasMessageContaining(String.valueOf(UNKNOWN));
         }
@@ -156,7 +156,7 @@ class MailDecodersTest {
         void sentPost_shouldBeMalformed_whenTheBoxWasShownAgainWithoutTheMail() {
             P267MailNumbers.of(connection).show(MailBox.SENT, List.of());
 
-            assertThatThrownBy(() -> decode(new RequestSentPost(SENT_NUMBER)::encode, MailDecoders::sentPost))
+            assertThatThrownBy(() -> decode(new CExRequestSentPost(SENT_NUMBER)::encode, MailDecoders::sentPost))
                     .isInstanceOf(PacketDecodeException.class);
         }
     }
@@ -165,7 +165,7 @@ class MailDecodersTest {
     class Delete {
         @Test
         void deleteReceivedPost_shouldDeleteTheKnownMails_whenOneNumberWasNeverGiven() {
-            final RequestDeleteReceivedPost packet = new RequestDeleteReceivedPost(List.of(UNKNOWN, RECEIVED_NUMBER));
+            final CExDeleteReceivedPost packet = new CExDeleteReceivedPost(List.of(UNKNOWN, RECEIVED_NUMBER));
 
             assertThat(decode(packet::encode, MailDecoders::deleteReceivedPost))
                     .isEqualTo(new DeleteReceivedMail(List.of(RECEIVED)));
@@ -174,7 +174,7 @@ class MailDecodersTest {
         @Test
         void deleteSentPost_shouldDeleteNothing_whenTheBoxWasShownAgainWithoutTheMails() {
             P267MailNumbers.of(connection).show(MailBox.SENT, List.of());
-            final RequestDeleteSentPost packet = new RequestDeleteSentPost(List.of(SENT_NUMBER, UNKNOWN));
+            final CExDeleteSentPost packet = new CExDeleteSentPost(List.of(SENT_NUMBER, UNKNOWN));
 
             assertThat(decode(packet::encode, MailDecoders::deleteSentPost)).isEqualTo(new DeleteSentMail(List.of()));
         }
@@ -182,11 +182,11 @@ class MailDecodersTest {
 
     @Nested
     class SendPost {
-        private static final RequestSendPost POST = RequestSendPost.builder()
+        private static final CExSendPost POST = CExSendPost.builder()
                 .receiverName("Bob")
                 .subject("Hi")
                 .body("Text")
-                .attachments(List.of(new RequestSendPost.Attachment(0x10000005, 3)))
+                .attachments(List.of(new CExSendPost.Attachment(0x10000005, 3)))
                 .build();
 
         @Test
@@ -202,7 +202,7 @@ class MailDecodersTest {
 
         @Test
         void sendPost_shouldTakeTheAmount_whenTheMailIsCashOnDelivery() {
-            final RequestSendPost packet =
+            final CExSendPost packet =
                     POST.toBuilder().cashOnDelivery(true).codAdena(500).build();
 
             assertThat(decode(packet::encode, MailDecoders::sendPost))
@@ -212,7 +212,7 @@ class MailDecodersTest {
 
         @Test
         void sendPost_shouldKeepAZeroAmountForTheHandlerToAnswer_whenTheMailIsCashOnDelivery() {
-            final RequestSendPost packet = POST.toBuilder().cashOnDelivery(true).build();
+            final CExSendPost packet = POST.toBuilder().cashOnDelivery(true).build();
 
             assertThat(decode(packet::encode, MailDecoders::sendPost))
                     .extracting(command -> ((SendMail) command).codAdena())
@@ -221,7 +221,7 @@ class MailDecodersTest {
 
         @Test
         void sendPost_shouldIgnoreTheAmount_whenTheMailIsNotCashOnDelivery() {
-            final RequestSendPost packet = POST.toBuilder().codAdena(500).build();
+            final CExSendPost packet = POST.toBuilder().codAdena(500).build();
 
             assertThat(decode(packet::encode, MailDecoders::sendPost))
                     .extracting(command -> ((SendMail) command).codAdena())
@@ -230,7 +230,7 @@ class MailDecodersTest {
 
         @Test
         void sendPost_shouldLeaveTheBodyNull_whenItIsBlank() {
-            final RequestSendPost packet = POST.toBuilder().body(" ").build();
+            final CExSendPost packet = POST.toBuilder().body(" ").build();
 
             assertThat(decode(packet::encode, MailDecoders::sendPost))
                     .extracting(command -> ((SendMail) command).body())

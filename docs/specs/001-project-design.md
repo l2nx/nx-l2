@@ -42,10 +42,10 @@ and 1005 MIT Java files in the core, plus 924 GPLv3 and 367 MIT scripts.
 
 **GPLv3 is pushed out, not kept** ([#1](https://github.com/l2nx/nx-l2/issues/1)):
 
-- **`libs/*`, `engine/*` and `protocols/*` hold no GPLv3 file.** They are Apache 2.0 / MIT from the first commit and
-  can be published as permissive artifacts for any emulator; `protocols/*` and the codec library under them are
-  published ([spec 008 §8](008-network.md#published-protocol-modules)). A Mobius GPLv3 file needed there is rewritten
-  first; until then it stays in its chronicle. CI fails on a GPLv3 file in any of them.
+- **`libs/*` and `engine/*` hold no GPLv3 file.** They are Apache 2.0 / MIT from the first commit and can be published
+  as permissive artifacts for any emulator; the wire protocols already are, by `nx-gs-adapter`
+  ([spec 008 §8](008-network.md#published-protocol-modules)). A Mobius GPLv3 file needed there is rewritten first; until
+  then it stays in its chronicle. CI fails on a GPLv3 file in any of them.
 - **A chronicle module turns permissive when its last GPLv3 file is rewritten.** CI prints the GPLv3 file count
   per module from the SPDX headers (§2, REUSE).
 - **While GPLv3 files remain, the build is distributed under GPLv3:** anyone may distribute and modify it, with
@@ -187,10 +187,9 @@ The move is mechanical because a chronicle is one self-contained directory (§4)
 ```
 libs/                 knows no game rules; reusable by any server
   boot                app.l2nx.boot        Spring Boot auto-configuration shared by the servers
-  codec               app.l2nx.codec       wire codec: packet reader and writer, frames, cipher primitives over Netty buffers
   database            app.l2nx.database    schema check, Instant/timestamptz bridge, PostgreSQL test fixtures (spec 006)
   logging             app.l2nx.logging     rate-limited log shared by servers, the network library and load bots
-  network             app.l2nx.network     Netty transport (framing, pipeline, limits, server/client) over the codec library
+  network             app.l2nx.network     Netty transport (framing, pipeline, limits, server/client) over the wire codec
   gslink              app.l2nx.gslink      GS-link gRPC contract (proto, stubs, secret interceptors)
   telemetry           app.l2nx.telemetry   Micrometer
 engine/               Lineage 2 mechanics shared by every chronicle
@@ -198,10 +197,6 @@ engine/               Lineage 2 mechanics shared by every chronicle
   adapter             app.l2nx.engine.adapter  L2NX adapter host
   mail                app.l2nx.engine.mail     the postbox shared by the chronicles (spec 010)
   core                app.l2nx.engine.core     partition runtime (spec 003); later what HF and Essence share
-protocols/            one client wire protocol each, named by client protocol version (spec 008 §8)
-  login/c621          app.l2nx.protocol.login.c621   login protocol revision c621
-  game/p267           app.l2nx.protocol.game.p267    game protocol of the High Five client (267–273)
-  game/p557           app.l2nx.protocol.game.p557    game protocol of the Essence 557 client
 login/
   server              app.l2nx.login       login logic, protocol variants, GS-link; Liquibase changelog
   boot                app.l2nx.login.boot  launcher; runtime files (config, data) in src/dist
@@ -224,10 +219,9 @@ build-logic/          Gradle convention plugins
 What goes where:
 
 - **`libs/`** holds infrastructure that knows no game rules. Login and every game server use it.
-- **`protocols/`** holds the wire of each client protocol, used by the servers and the load bots alike. Its
-  modules and the codec library under them (`libs/codec`: packet reader and writer over `ByteBuf`, frames, cipher
-  primitives; the transport `libs/network` builds on it) are published to `maven-oss` for clients outside this
-  repository ([spec 008 §8](008-network.md#published-protocol-modules)).
+- **Wire protocols and their codec** are not modules of this repository: they are the `l2-protocol-*` artifacts of
+  `nx-gs-adapter`, used by the servers and the load bots alike
+  ([spec 008 §8](008-network.md#published-protocol-modules)).
 - **`engine/`** knows _how_: moving, seeing a target, talking to L2NX.
 - **`chronicles/<chronicle>/server`** knows _what_ the chronicle is: classes, damage formulas, enchanting,
   olympiad, the chronicle's client packets. Today almost all Mobius code lands here; it moves into `engine/`
@@ -400,7 +394,8 @@ in the SPI (a mesh has none); passing doors as arguments of every query (every c
   and its codec; the client or launcher points at its port. There is no detection heuristic, and the server-list
   filter follows from the port.
 - **Layout inside `login/server`:** `protocol/<variant>/` (handshake, decoder, a handler per client packet) next to
-  the shared domain: accounts, bans, sessions, GS-link. The variant's wire records and cipher are `protocols/login/<variant>`.
+  the shared domain: accounts, bans, sessions, GS-link. The variant's wire records and cipher come from its protocol
+  artifact.
 - **GS-link login↔game** runs on gRPC ([spec 008 §10](008-network.md#10-gs-link)) and is the same for every
   chronicle. A game server reports its chronicle when it registers.
 

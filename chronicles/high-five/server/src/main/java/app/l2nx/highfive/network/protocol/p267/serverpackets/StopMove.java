@@ -25,9 +25,10 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SStopMove;
 
 public class StopMove extends ServerPacket {
-    private final app.l2nx.protocol.game.p267.serverpackets.StopMove wire;
+    private final SStopMove wire;
 
     public StopMove(Creature creature) {
         this(creature.getObjectId(), creature.getX(), creature.getY(), creature.getZ(), creature.getHeading());
@@ -41,7 +42,7 @@ public class StopMove extends ServerPacket {
      * @param heading
      */
     public StopMove(int objectId, int x, int y, int z, int heading) {
-        wire = app.l2nx.protocol.game.p267.serverpackets.StopMove.builder()
+        wire = SStopMove.builder()
                 .objectId(objectId)
                 .x(x)
                 .y(y)

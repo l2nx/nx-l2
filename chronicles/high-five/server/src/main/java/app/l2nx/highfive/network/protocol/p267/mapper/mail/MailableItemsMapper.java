@@ -9,9 +9,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.mapper.OutboundMapper;
-import app.l2nx.protocol.game.p267.serverpackets.ExReplyPostItemList;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.ItemBlock;
+import app.l2nx.protocol.game.p267.serverpackets.SExReplyPostItemList;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -37,7 +37,7 @@ public final class MailableItemsMapper implements OutboundMapper<MailableItems> 
                 items.add(P267MailWire.item(item));
             }
         }
-        return new ExReplyPostItemList(items);
+        return new SExReplyPostItemList(items);
     }
 
     @Override

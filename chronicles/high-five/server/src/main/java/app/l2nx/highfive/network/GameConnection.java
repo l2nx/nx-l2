@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network;
 
-import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.SessionTransport;
@@ -17,6 +16,7 @@ import app.l2nx.network.channel.guard.EventLoopTasks;
 import app.l2nx.network.channel.guard.IdlePolicy;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
+import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.local.SynchronizationStrategy;
 import io.netty.buffer.ByteBufAllocator;

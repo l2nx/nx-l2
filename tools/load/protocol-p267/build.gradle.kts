@@ -4,8 +4,8 @@ plugins {
 
 dependencies {
     api(project(":tools:load:core"))
-    implementation(project(":protocols:login:c621"))
-    implementation(project(":protocols:game:p267"))
+    implementation(libs.l2.protocol.login.c621.packet)
+    implementation(libs.l2.protocol.game.p267.packet)
     implementation(project(":libs:logging"))
     implementation(project(":libs:network"))
 

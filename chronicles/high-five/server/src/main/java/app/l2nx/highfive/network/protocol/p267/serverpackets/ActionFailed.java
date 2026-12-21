@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SActionFail;
 
 public class ActionFailed extends ServerPacket {
     public static final ActionFailed STATIC_PACKET = new ActionFailed();
@@ -33,6 +34,6 @@ public class ActionFailed extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.ACTION_FAIL.debug(this);
-        app.l2nx.protocol.game.p267.serverpackets.ActionFailed.INSTANCE.write(buffer.buffer());
+        SActionFail.INSTANCE.write(buffer.buffer());
     }
 }

@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -30,6 +29,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.protocol.codec.Frames;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import lombok.extern.slf4j.Slf4j;

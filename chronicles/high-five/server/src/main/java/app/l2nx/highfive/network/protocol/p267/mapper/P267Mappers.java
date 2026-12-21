@@ -4,10 +4,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
-import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
+import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;

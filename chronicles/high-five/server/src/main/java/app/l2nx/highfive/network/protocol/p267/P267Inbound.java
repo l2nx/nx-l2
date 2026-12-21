@@ -133,7 +133,7 @@ public final class P267Inbound {
     }
 
     private static void commands(OpcodeTable.Builder table) {
-        table.preAuthCommand(GameClientOpcode.AUTH_LOGIN.opcode(), Authenticate.class, LoginDecoders::authLogin);
+        table.preAuthCommand(GameClientOpcode.LOGIN.opcode(), Authenticate.class, LoginDecoders::authLogin);
         table.command(
                 GameClientOpcode.CHARACTER_SELECT.opcode(), SelectCharacter.class, CharacterDecoders::characterSelect);
         table.command(
@@ -141,16 +141,16 @@ public final class P267Inbound {
         table.command(
                 GameClientOpcode.CHARACTER_DELETE.opcode(), DeleteCharacter.class, CharacterDecoders::characterDelete);
         table.command(
-                GameClientOpcode.CHARACTER_RESTORE.opcode(),
+                GameClientOpcode.RESTORE_CHARACTER.opcode(),
                 RestoreCharacter.class,
                 CharacterDecoders::characterRestore);
-        table.command(GameClientOpcode.REQUEST_RESTART.opcode(), Restart.class, CharacterDecoders::restart);
+        table.command(GameClientOpcode.RESTART.opcode(), Restart.class, CharacterDecoders::restart);
         table.command(GameClientOpcode.ENTER_WORLD.opcode(), EnterWorld.class, CharacterDecoders::enterWorld);
         table.command(GameClientOpcode.MOVE_TO_LOCATION.opcode(), MoveTo.class, MovementDecoders::moveToLocation);
         table.command(
                 GameClientOpcode.VALIDATE_POSITION.opcode(), ReportPosition.class, MovementDecoders::validatePosition);
         table.command(
-                GameClientOpcode.CANNOT_MOVE_ANYMORE.opcode(), MoveBlocked.class, MovementDecoders::cannotMoveAnymore);
+                GameClientOpcode.CAN_NOT_MOVE_ANYMORE.opcode(), MoveBlocked.class, MovementDecoders::cannotMoveAnymore);
         table.command(GameClientOpcode.SAY2.opcode(), SendChat.class, ChatDecoders::say2);
         table.exCommand(REQUEST_GOTO_LOBBY, ListCharacters.class, CharacterDecoders::gotoLobby);
         mail(table);
@@ -158,39 +158,33 @@ public final class P267Inbound {
 
     private static void mail(OpcodeTable.Builder table) {
         table.exCommand(
-                GameClientExOpcode.REQUEST_POST_ITEM_LIST.opcode(),
+                GameClientExOpcode.EX_REQUEST_POST_ITEM_LIST.opcode(),
                 ListMailableItems.class,
                 MailDecoders::postItemList);
-        table.exCommand(GameClientExOpcode.REQUEST_SEND_POST.opcode(), SendMail.class, MailDecoders::sendPost);
+        table.exCommand(GameClientExOpcode.EX_SEND_POST.opcode(), SendMail.class, MailDecoders::sendPost);
         table.exCommand(
-                GameClientExOpcode.REQUEST_RECEIVED_POST_LIST.opcode(),
+                GameClientExOpcode.EX_REQUEST_RECEIVED_POST_LIST.opcode(),
                 ListReceivedMail.class,
                 MailDecoders::receivedPostList);
         table.exCommand(
-                GameClientExOpcode.REQUEST_DELETE_RECEIVED_POST.opcode(),
+                GameClientExOpcode.EX_DELETE_RECEIVED_POST.opcode(),
                 DeleteReceivedMail.class,
                 MailDecoders::deleteReceivedPost);
         table.exCommand(
-                GameClientExOpcode.REQUEST_RECEIVED_POST.opcode(), OpenReceivedMail.class, MailDecoders::receivedPost);
+                GameClientExOpcode.EX_REQUEST_RECEIVED_POST.opcode(),
+                OpenReceivedMail.class,
+                MailDecoders::receivedPost);
         table.exCommand(
-                GameClientExOpcode.REQUEST_POST_ATTACHMENT.opcode(),
-                ReceiveAttachments.class,
-                MailDecoders::postAttachment);
+                GameClientExOpcode.EX_RECEIVE_POST.opcode(), ReceiveAttachments.class, MailDecoders::postAttachment);
         table.exCommand(
-                GameClientExOpcode.REQUEST_REJECT_POST_ATTACHMENT.opcode(),
-                ReturnMail.class,
-                MailDecoders::rejectPostAttachment);
+                GameClientExOpcode.EX_REJECT_POST.opcode(), ReturnMail.class, MailDecoders::rejectPostAttachment);
         table.exCommand(
-                GameClientExOpcode.REQUEST_SENT_POST_LIST.opcode(), ListSentMail.class, MailDecoders::sentPostList);
+                GameClientExOpcode.EX_REQUEST_SENT_POST_LIST.opcode(), ListSentMail.class, MailDecoders::sentPostList);
         table.exCommand(
-                GameClientExOpcode.REQUEST_DELETE_SENT_POST.opcode(),
-                DeleteSentMail.class,
-                MailDecoders::deleteSentPost);
-        table.exCommand(GameClientExOpcode.REQUEST_SENT_POST.opcode(), OpenSentMail.class, MailDecoders::sentPost);
+                GameClientExOpcode.EX_DELETE_SENT_POST.opcode(), DeleteSentMail.class, MailDecoders::deleteSentPost);
+        table.exCommand(GameClientExOpcode.EX_REQUEST_SENT_POST.opcode(), OpenSentMail.class, MailDecoders::sentPost);
         table.exCommand(
-                GameClientExOpcode.REQUEST_CANCEL_POST_ATTACHMENT.opcode(),
-                CancelMail.class,
-                MailDecoders::cancelPostAttachment);
+                GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelPostAttachment);
     }
 
     private static InboundDecoder legacy(Supplier<? extends ClientPacket> supplier) {

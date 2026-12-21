@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.pipeline;
 
-import app.l2nx.codec.crypt.GameFrameCipher;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.highfive.network.GameClient;
@@ -18,6 +17,7 @@ import app.l2nx.network.channel.PipelineNames;
 import app.l2nx.network.channel.TailExceptionHandler;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
+import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelPipeline;
 import java.util.function.Consumer;

@@ -26,7 +26,8 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import app.l2nx.protocol.game.p267.serverpackets.MagicSkillUse.GroundLocation;
+import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
+import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse.GroundLocation;
 import java.util.List;
 
 /**
@@ -34,10 +35,10 @@ import java.util.List;
  * @author Mobius
  */
 public class MagicSkillUse extends ServerPacket {
-    private final app.l2nx.protocol.game.p267.serverpackets.MagicSkillUse wire;
+    private final SMagicSkillUse wire;
 
     public MagicSkillUse(Creature creature, Creature target, int skillId, int skillLevel, int hitTime, int reuseDelay) {
-        wire = app.l2nx.protocol.game.p267.serverpackets.MagicSkillUse.builder()
+        wire = SMagicSkillUse.builder()
                 .objectId(creature.getObjectId())
                 .targetObjectId(target.getObjectId())
                 .skillId(skillId)

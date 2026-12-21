@@ -68,7 +68,7 @@ final class LegacyRouteRules {
                 .onlyDependOnClassesThat()
                 .resideInAnyPackage(
                         root + SERVER_SIDE_RECORDS + "..",
-                        "app.l2nx.codec..",
+                        "app.l2nx.protocol.codec..",
                         "app.l2nx.protocol..",
                         "io.netty.buffer..",
                         "java..",

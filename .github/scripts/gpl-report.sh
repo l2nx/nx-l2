@@ -7,9 +7,9 @@ if [ -z "${files}" ]; then
 fi
 echo "GPLv3 files per module:"
 echo "${files}" | sed -E 's#/src/.*##' | sort | uniq -c
-forbidden=$(echo "${files}" | grep -E '^(libs|engine|protocols)/' || true)
+forbidden=$(echo "${files}" | grep -E '^(libs|engine)/' || true)
 if [ -n "${forbidden}" ]; then
-	echo "GPLv3 files are not allowed in libs/, engine/ and protocols/:"
+	echo "GPLv3 files are not allowed in libs/ and engine/:"
 	echo "${forbidden}"
 	exit 1
 fi

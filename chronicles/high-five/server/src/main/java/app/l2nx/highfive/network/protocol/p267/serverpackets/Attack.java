@@ -25,17 +25,18 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import app.l2nx.protocol.game.p267.serverpackets.Attack.Hit;
+import app.l2nx.protocol.game.p267.serverpackets.SAttack;
+import app.l2nx.protocol.game.p267.serverpackets.SAttack.Hit;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Attack extends ServerPacket {
     private final boolean soulshot;
     private final int ssGrade;
-    private final app.l2nx.protocol.game.p267.serverpackets.Attack.AttackBuilder wire;
+    private final SAttack.SAttackBuilder wire;
     private final List<Hit> extraHits = new ArrayList<>();
     private Hit firstHit;
-    private app.l2nx.protocol.game.p267.serverpackets.Attack packet;
+    private SAttack packet;
 
     /**
      * @param attacker
@@ -46,7 +47,7 @@ public class Attack extends ServerPacket {
     public Attack(Creature attacker, Creature target, boolean useShots, int ssGrade) {
         soulshot = useShots;
         this.ssGrade = ssGrade;
-        wire = app.l2nx.protocol.game.p267.serverpackets.Attack.builder()
+        wire = SAttack.builder()
                 .attackerObjectId(attacker.getObjectId())
                 .x(attacker.getX())
                 .y(attacker.getY())
