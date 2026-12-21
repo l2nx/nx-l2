@@ -15,8 +15,9 @@ The stage graph and the near-term track are drawn in the [README](../../../READM
 Owner decision of 2026-12-20 ([#262](https://github.com/l2nx/nx-l2/issues/262)): the engine work in front of the
 public test server (stage 6) is what guards data and stability; the rest waits until players are on it.
 
-- **Before the test server:** E6 part 2 (D7–D9), E4 (managers and runtime reads off the loop), E3 (freight send and the
-  item auction end on value transactions, the other transfers pinned as linked moves, [#155](https://github.com/l2nx/nx-l2/issues/155)),
+- **Before the test server:** E6 part 2 (D7–D9), E4 (managers and runtime reads off the loop), E3 done for the test server
+  (freight send and the item auction end on value transactions, the other transfers pinned as linked moves,
+  [#155](https://github.com/l2nx/nx-l2/issues/155)),
   E0 closed, the login and network hardening ([#88](https://github.com/l2nx/nx-l2/issues/88),
   [#89](https://github.com/l2nx/nx-l2/issues/89), [#93](https://github.com/l2nx/nx-l2/issues/93),
   [#94](https://github.com/l2nx/nx-l2/issues/94)).

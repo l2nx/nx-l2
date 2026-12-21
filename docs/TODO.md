@@ -6,8 +6,6 @@ lists what is open.
 ## Open
 
 - [#154](https://github.com/l2nx/nx-l2/issues/154) Hide Receive and Cancel on a settled mail with a client patch
-- [#264](https://github.com/l2nx/nx-l2/issues/264) An exchange completes with only part of the items when one item cannot move
-- [#265](https://github.com/l2nx/nx-l2/issues/265) A private store purchase keeps the whole price when one item cannot move
 - [#151](https://github.com/l2nx/nx-l2/issues/151) Engine core performance: regressions and improvements left for later
 - [#196](https://github.com/l2nx/nx-l2/issues/196) Check every mutation result in the item handlers touched by the pending item pass
 - [#197](https://github.com/l2nx/nx-l2/issues/197) Share one residence function implementation between clan halls, castles and forts
