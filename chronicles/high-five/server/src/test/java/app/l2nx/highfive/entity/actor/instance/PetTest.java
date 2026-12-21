@@ -5,7 +5,10 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -16,6 +19,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -23,33 +27,48 @@ import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.DropProtection;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.util.StatSet;
+import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -186,6 +205,126 @@ class PetTest {
 
             assertThat(actual).containsExactly("Rex", 55, 1_000L, true);
             verifyNoInteractions(pets);
+        }
+    }
+
+    @Nested
+    class DoPickupItem {
+        private final UUID dropperId = EntityIds.next();
+        private final UUID gainerId = EntityIds.next();
+        private final UUID otherGainerId = EntityIds.next();
+        private final Pet pet = mock(Pet.class);
+        private final PetInventory petInventory = mock(PetInventory.class);
+        private final Item dropped = mock(Item.class);
+        private final List<MockedStatic<?>> bridges = new ArrayList<>();
+
+        @BeforeEach
+        void petFacesADroppedItem() throws ReflectiveOperationException {
+            bind(FortSiegeManager.class, FortSiegeManager::getInstance);
+            bind(CursedWeaponsManager.class, CursedWeaponsManager::getInstance);
+            bind(ItemData.class, ItemData::getInstance);
+
+            final Field field = Pet.class.getDeclaredField("inventory");
+            field.setAccessible(true);
+            field.set(pet, petInventory);
+            when(petInventory.validateCapacity(dropped)).thenReturn(true);
+            when(pet.getOwner()).thenReturn(master);
+            when(pet.getAI()).thenReturn(mock(CreatureAI.class));
+            doCallRealMethod().when(pet).doPickupItem(any());
+
+            final DropProtection protection = mock(DropProtection.class);
+            when(protection.tryPickUp(pet)).thenReturn(true);
+            when(dropped.isItem()).thenReturn(true);
+            when(dropped.isSpawned()).thenReturn(true);
+            when(dropped.getDropProtection()).thenReturn(protection);
+            when(dropped.getTemplate()).thenReturn(mock(ItemTemplate.class));
+            when(dropped.getHolder()).thenReturn(new ItemHolding(() -> dropperId));
+        }
+
+        @AfterEach
+        void releaseSingletons() {
+            bridges.forEach(MockedStatic::close);
+        }
+
+        @Test
+        void doPickupItem_shouldLinkTheMasterWithTheDropper_whenThePetKeepsTheItem() {
+            when(petInventory.addItem(ItemProcessType.PICKUP, dropped, master, pet))
+                    .thenAnswer(_ -> {
+                        gain();
+                        return dropped;
+                    });
+
+            assertThat(linkedByThePickup()).containsExactlyInAnyOrder(dropperId, gainerId);
+        }
+
+        @Test
+        void doPickupItem_shouldLinkTheLooterThePartyChoseWithTheDropper_whenThePartySharesTheLoot() {
+            final Party party = mock(Party.class);
+            when(party.getDistributionType()).thenReturn(PartyDistributionType.RANDOM);
+            when(master.isInParty()).thenReturn(true);
+            when(master.getParty()).thenReturn(party);
+            doAnswer(_ -> {
+                        gain();
+                        return null;
+                    })
+                    .when(party)
+                    .distributeItem(master, dropped);
+
+            assertThat(linkedByThePickup()).containsExactlyInAnyOrder(dropperId, gainerId);
+        }
+
+        @Test
+        void doPickupItem_shouldLinkNobody_whenThePartySharesAFreshDrop() {
+            when(dropped.getHolder()).thenReturn(null);
+            theWholePartyGains();
+
+            assertThat(linkedByThePickup()).isEmpty();
+        }
+
+        @Test
+        void doPickupItem_shouldLinkThePartyMembers_whenTheDropperOfAStoredItemHasLeft() {
+            final int handle = registry.handleOf(EntityIds.next());
+            when(dropped.getHolder()).thenReturn(null);
+            when(dropped.getObjectId()).thenReturn(handle);
+            theWholePartyGains();
+
+            assertThat(linkedByThePickup()).containsExactlyInAnyOrder(gainerId, otherGainerId);
+        }
+
+        private void theWholePartyGains() {
+            final Party party = mock(Party.class);
+            when(party.getDistributionType()).thenReturn(PartyDistributionType.RANDOM);
+            when(master.isInParty()).thenReturn(true);
+            when(master.getParty()).thenReturn(party);
+            doAnswer(_ -> {
+                        gain();
+                        WorldPartition.writeBehind().join(otherGainerId);
+                        return null;
+                    })
+                    .when(party)
+                    .distributeItem(master, dropped);
+        }
+
+        // The container that gains the item joins the running move with its holder.
+        private void gain() {
+            WorldPartition.writeBehind().join(gainerId);
+        }
+
+        // A move that touched one holder links nothing, so two linked holders are the ends of one move.
+        private List<UUID> linkedByThePickup() {
+            return WorldLoopExtension.callInPass(() -> {
+                pet.doPickupItem(dropped);
+                return Stream.of(dropperId, gainerId, otherGainerId)
+                        .filter(WorldPartition.writeBehind()::isLinked)
+                        .toList();
+            });
+        }
+
+        private <T> void bind(Class<T> type, MockedStatic.Verification getInstance) {
+            final T instance = mock(type);
+            final MockedStatic<T> bridge = mockStatic(type);
+            bridge.when(getInstance).thenReturn(instance);
+            bridges.add(bridge);
         }
     }
 

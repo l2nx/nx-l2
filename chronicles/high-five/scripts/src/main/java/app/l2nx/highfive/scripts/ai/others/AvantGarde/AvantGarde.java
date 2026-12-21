@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -27,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -39,6 +44,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
 import java.util.List;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -184,34 +190,27 @@ public class AvantGarde extends Script {
                                         log.warn("Invalid Sub-Class Skill Id: {} for {}!", skillIdVar, player);
                                     }
                                 } else if (!qvar.isEmpty() && !qvar.equals("0")) {
-                                    if (StringUtils.isNumeric(qvar)) {
-                                        final int itemObjId = Integer.parseInt(qvar);
-                                        Item itemInstance =
-                                                player.getInventory().getItemByObjectId(itemObjId);
-                                        if (itemInstance != null) {
-                                            player.destroyItem(ItemProcessType.DESTROY, itemObjId, 1, player, false);
-                                        } else {
-                                            itemInstance = player.getWarehouse().getItemByObjectId(itemObjId);
-                                            if (itemInstance != null) {
-                                                log.warn(
-                                                        "Somehow {} put a certification book into warehouse!",
-                                                        player.getName());
-                                                player.getWarehouse()
-                                                        .destroyItem(
-                                                                ItemProcessType.DESTROY,
-                                                                itemInstance,
-                                                                1,
-                                                                player,
-                                                                false);
-                                            } else {
-                                                log.warn("Somehow {} deleted a certification book!", player.getName());
-                                            }
-                                        }
-
-                                        player.getVariables().set(qvarName, "0");
+                                    final int bookHandle = IdManager.getInstance()
+                                            .findHandle(UUID.fromString(qvar))
+                                            .orElse(0);
+                                    Item itemInstance = player.getInventory().getItemByObjectId(bookHandle);
+                                    if (itemInstance != null) {
+                                        player.destroyItem(ItemProcessType.DESTROY, bookHandle, 1, player, false);
                                     } else {
-                                        log.warn("Invalid item object Id: {} for {}!", qvar, player);
+                                        itemInstance = player.getWarehouse().getItemByObjectId(bookHandle);
+                                        if (itemInstance != null) {
+                                            log.warn(
+                                                    "Somehow {} put a certification book into warehouse!",
+                                                    player.getName());
+                                            player.getWarehouse()
+                                                    .destroyItem(
+                                                            ItemProcessType.DESTROY, itemInstance, 1, player, false);
+                                        } else {
+                                            log.warn("Somehow {} deleted a certification book!", player.getName());
+                                        }
                                     }
+
+                                    player.getVariables().set(qvarName, "0");
                                 }
                             }
                         }

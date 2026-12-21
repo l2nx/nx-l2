@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
@@ -21,9 +22,14 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
+import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -31,7 +37,10 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -49,12 +58,15 @@ import org.mockito.MockedStatic;
 class RequestAcquireSkillTest {
     private static final int SKILL_ID = 370;
     private static final int CRYSTAL_ID = 8;
+    private static final int BOOK_HANDLE = 268_435_610;
+    private static final String BOOK_VARIABLE = "EmergentAbility65-1";
 
     private final Player leader = mock(Player.class);
     private final GameClient client = mock(GameClient.class);
     private final Npc trainer = mock(Npc.class);
     private final Clan clan = mock(Clan.class);
     private final Skill skill = mock(Skill.class);
+    private final SkillLearn learn = mock(SkillLearn.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private boolean lifeCrystalNeeded;
 
@@ -71,11 +83,10 @@ class RequestAcquireSkillTest {
         final SkillData skills = mock(SkillData.class);
         when(skills.getSkill(SKILL_ID, 1)).thenReturn(skill);
         bind(SkillData.class, SkillData::getInstance, skills);
-        final SkillLearn learn = mock(SkillLearn.class);
         when(learn.getLevelUpSp()).thenReturn(100);
         when(learn.getRequiredItems()).thenReturn(Set.of(new ItemHolder(CRYSTAL_ID, 1)));
         final SkillTreeData trees = mock(SkillTreeData.class);
-        when(trees.getSkillLearn(AcquireSkillType.PLEDGE, SKILL_ID, 1, leader)).thenReturn(learn);
+        when(trees.getSkillLearn(any(), eq(SKILL_ID), eq(1), eq(leader))).thenReturn(learn);
         bind(SkillTreeData.class, SkillTreeData::getInstance, trees);
         bind(ItemData.class, ItemData::getInstance, mock(ItemData.class));
         bridges.add(mockStatic(VillageMaster.class));
@@ -109,9 +120,56 @@ class RequestAcquireSkillTest {
                     .when(clan)
                     .addNewSkill(skill);
 
-            WorldLoopExtension.runInPass(RequestAcquireSkillTest.this::learn);
+            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.PLEDGE));
 
             assertThat(actual).containsExactly("items taken, moving true", "skill learned, moving true");
+        }
+    }
+
+    @Nested
+    class Subclass {
+        private final UUID bookId = UUID.randomUUID();
+        private byte subclasses;
+
+        @BeforeEach
+        void playerHoldsACertificationBook() {
+            subclasses = PlayerConfig.MAX_SUBCLASS;
+            PlayerConfig.MAX_SUBCLASS = 1;
+            final IdManager ids = mock(IdManager.class);
+            when(ids.findHandle(bookId)).thenReturn(OptionalInt.of(BOOK_HANDLE));
+            bind(IdManager.class, IdManager::getInstance, ids);
+            final Item book = mock(Item.class);
+            when(book.getId()).thenReturn(CRYSTAL_ID);
+            final PlayerInventory inventory = mock(PlayerInventory.class);
+            when(inventory.getItemByObjectId(BOOK_HANDLE)).thenReturn(book);
+            when(inventory.getInventoryItemCount(CRYSTAL_ID, -1)).thenReturn(1L);
+            when(leader.getInventory()).thenReturn(inventory);
+            when(leader.destroyItemByItemId(any(), eq(CRYSTAL_ID), eq(1L), eq(trainer), eq(true)))
+                    .thenReturn(true);
+            when(leader.getQuestState("SubClassSkills")).thenReturn(mock(QuestState.class));
+            when(learn.getSkillId()).thenReturn(SKILL_ID);
+            when(learn.getSkillLevel()).thenReturn(1);
+            when(learn.getPreReqSkills()).thenReturn(Set.of());
+            when(skill.getId()).thenReturn(SKILL_ID);
+            when(skill.getDisplayId()).thenReturn(SKILL_ID);
+        }
+
+        @AfterEach
+        void restoreSubclasses() {
+            PlayerConfig.MAX_SUBCLASS = subclasses;
+        }
+
+        @Test
+        void run_shouldTeachTheSkillOfTheBook_whenTheVariableNamesItsId() {
+            final PlayerVariables variables = WorldLoopExtension.callInPass(
+                    () -> new PlayerVariables(UUID.randomUUID(), Map.of(BOOK_VARIABLE, bookId.toString())));
+            when(leader.getVariables()).thenReturn(variables);
+
+            WorldLoopExtension.runInPass(() -> learn(AcquireSkillType.SUBCLASS));
+
+            verify(leader).addSkill(skill, true);
+            assertThat(WorldLoopExtension.callInPass(() -> variables.getString(BOOK_VARIABLE)))
+                    .isEqualTo(SKILL_ID + ";");
         }
     }
 
@@ -121,9 +179,9 @@ class RequestAcquireSkillTest {
         bridges.add(bridge);
     }
 
-    private void learn() {
+    private void learn(AcquireSkillType type) {
         final ByteBuf frame =
-                Unpooled.buffer().writeIntLE(SKILL_ID).writeIntLE(1).writeIntLE(AcquireSkillType.PLEDGE.ordinal());
+                Unpooled.buffer().writeIntLE(SKILL_ID).writeIntLE(1).writeIntLE(type.ordinal());
         final RequestAcquireSkill packet = new RequestAcquireSkill();
         try {
             packet.decode(client, frame);

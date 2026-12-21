@@ -1,0 +1,94 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.scripts.ai.others.AvantGarde;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.variables.PlayerVariables;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
+@ResourceLock(WorldLoopExtension.LOCK)
+class AvantGardeTest {
+    private static final int BOOK_HANDLE = 268_435_621;
+    private static final String BOOK_VARIABLE = "ClassAbility75-1";
+
+    private byte subclasses;
+
+    @BeforeEach
+    void allowOneSubclass() {
+        subclasses = PlayerConfig.MAX_SUBCLASS;
+        PlayerConfig.MAX_SUBCLASS = 1;
+    }
+
+    @AfterEach
+    void restoreSubclasses() {
+        PlayerConfig.MAX_SUBCLASS = subclasses;
+    }
+
+    @Nested
+    class CancelCertification {
+        @Test
+        void onEvent_shouldTakeTheBookTheVariableNames_whenTheCertificationIsCancelled() {
+            final UUID bookId = UUID.randomUUID();
+            final PlayerInventory inventory = mock(PlayerInventory.class);
+            when(inventory.getItemByObjectId(BOOK_HANDLE)).thenReturn(mock(Item.class));
+            final Player player = mock(Player.class);
+            when(player.getInventory()).thenReturn(inventory);
+            when(player.hasSubClasses()).thenReturn(true);
+            when(player.getAdena()).thenReturn(Long.MAX_VALUE);
+            when(player.reduceAdena(any(), anyLong(), any(), anyBoolean())).thenReturn(true);
+            when(player.getQuestState("SubClassSkills")).thenReturn(mock(QuestState.class));
+            final IdManager ids = mock(IdManager.class);
+            when(ids.findHandle(bookId)).thenReturn(OptionalInt.of(BOOK_HANDLE));
+            final AvantGarde script = mock(AvantGarde.class, CALLS_REAL_METHODS);
+
+            final String actual;
+            try (MockedStatic<IdManager> idBridge = mockStatic(IdManager.class)) {
+                idBridge.when(IdManager::getInstance).thenReturn(ids);
+                actual = WorldLoopExtension.callInPass(() -> {
+                    final PlayerVariables variables =
+                            new PlayerVariables(UUID.randomUUID(), Map.of(BOOK_VARIABLE, bookId.toString()));
+                    when(player.getVariables()).thenReturn(variables);
+                    script.onEvent("CancelCertification", mock(Npc.class), player);
+                    return variables.getString(BOOK_VARIABLE);
+                });
+            }
+
+            verify(player).destroyItem(ItemProcessType.DESTROY, BOOK_HANDLE, 1, player, false);
+            assertThat(actual).isEqualTo("0");
+        }
+    }
+}

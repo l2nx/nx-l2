@@ -7,13 +7,15 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
-import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
+import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.PrimeShopTransactionRepository;
 import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Component;
@@ -28,6 +30,8 @@ public class PrimeShopManager {
     private final PrimeShopTransactionRepository transactionRepository;
     private final BackgroundQueries queries;
     private final IdManager ids;
+    // Purchases not committed yet, by the mark that holds the reads back.
+    private final Map<UUID, Integer> uncommitted = new HashMap<>();
 
     public PrimeShopManager(
             PrimeShopTransactionRepository transactionRepository, BackgroundQueries queries, IdManager ids) {
@@ -38,38 +42,45 @@ public class PrimeShopManager {
     }
 
     /**
-     * The purchase is written until it commits, and the reads of the character's purchases wait for it. The row is
-     * fixed here, so a retry minutes later stores the character that bought, whatever its handle names by then.
+     * Inside a move the purchase commits with what was paid for it, and reads of the character's purchases wait for the
+     * commit. The row is fixed here: a retry may run after the handle names another character.
      */
     public void recordPurchase(int characterId, int productId, int count) {
         WorldPartition.assertOwner();
-        insert(
-                characterId,
-                PrimeShopTransaction.builder()
-                        .id(EntityIds.next())
-                        .characterId(ids.findId(characterId).orElseThrow())
-                        .productId(productId)
-                        .quantity(count)
-                        .purchasedAt(ClockBridge.wallClock().instant())
-                        .build());
+        final PrimeShopTransaction purchase = PrimeShopTransaction.builder()
+                .id(EntityIds.next())
+                .characterId(ids.findId(characterId).orElseThrow())
+                .productId(productId)
+                .quantity(count)
+                .purchasedAt(ClockBridge.wallClock().instant())
+                .build();
+        final UUID purchases = purchasesOf(characterId);
+        if (uncommitted.merge(purchases, 1, Integer::sum) == 1) {
+            WorldPartition.inFlightAggregates().tryBegin(purchases);
+        }
+        final UnheldRow row = new UnheldRow() {
+            @Override
+            public UUID id() {
+                return purchase.id();
+            }
+
+            // Nothing to reconcile: the insert leaves a purchase stored by a commit whose answer was lost as it is.
+            @Override
+            public Write freeze(boolean reconcile) {
+                return () -> {
+                    transactionRepository.insert(purchase);
+                    return () -> committed(purchases);
+                };
+            }
+        };
+        WorldPartition.writeBehind().link(List.of(), List.of(row));
     }
 
-    private void insert(int characterId, PrimeShopTransaction purchase) {
-        final UUID purchases = purchasesOf(characterId);
-        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        if (!inFlight.tryBegin(purchases)) {
-            inFlight.whenIdle(purchases, () -> insert(characterId, purchase));
-            return;
+    private void committed(UUID purchases) {
+        if (uncommitted.merge(purchases, -1, Integer::sum) == 0) {
+            uncommitted.remove(purchases);
+            WorldPartition.inFlightAggregates().end(purchases);
         }
-        queries.runUntilCommitted(
-                "Prime shop purchase " + purchase.id() + " of character " + purchase.characterId(),
-                () -> {
-                    transactionRepository.insert(purchase);
-                    return purchases;
-                },
-                WorldPartition::offer,
-                inFlight::end,
-                refused -> inFlight.end(purchases));
     }
 
     /**

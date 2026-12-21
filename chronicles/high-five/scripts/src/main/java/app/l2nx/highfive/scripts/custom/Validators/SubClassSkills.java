@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -25,6 +29,7 @@ import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -33,6 +38,7 @@ import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Sub-class skills validator.<br>
@@ -185,11 +191,13 @@ public class SubClassSkills extends Script {
                 // found item
                 {
                     try {
-                        id = Integer.parseInt(qValue);
-                        if (id == 0) {
+                        if (qValue.equals("0")) {
                             continue;
                         }
 
+                        id = IdManager.getInstance()
+                                .findHandle(UUID.fromString(qValue))
+                                .orElse(0);
                         Item item = null;
                         if (certItems != null) {
                             // searching item in test array
@@ -224,10 +232,10 @@ public class SubClassSkills extends Script {
                                             + " - no cert item found in inventory",
                                     IllegalActionPunishmentType.NONE);
                         }
-                    } catch (NumberFormatException e) {
+                    } catch (IllegalArgumentException e) {
                         PunishmentManager.handleIllegalPlayerAction(
                                 player,
-                                "Invalid cert variable:" + qName + "=" + qValue + " - not a number",
+                                "Invalid cert variable:" + qName + "=" + qValue + " - not an item id",
                                 IllegalActionPunishmentType.NONE);
                     }
                 }

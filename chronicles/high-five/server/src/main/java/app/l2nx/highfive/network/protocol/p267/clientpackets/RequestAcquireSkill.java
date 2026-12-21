@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -34,6 +38,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -54,8 +59,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * Request Acquire Skill client packet implementation.
@@ -329,35 +334,28 @@ public class RequestAcquireSkill extends ClientPacket {
 
                 for (String varName : QUEST_VAR_NAMES) {
                     for (int i = 1; i <= PlayerConfig.MAX_SUBCLASS; i++) {
-                        final String itemOID = player.getVariables().getString(varName + i, "");
-                        if (!itemOID.isEmpty() && !itemOID.endsWith(";") && !itemOID.equals("0")) {
-                            if (StringUtils.isNumeric(itemOID)) {
-                                final int itemObjId = Integer.parseInt(itemOID);
-                                final Item item = player.getInventory().getItemByObjectId(itemObjId);
-                                if (item != null) {
-                                    for (ItemHolder itemIdCount : s.getRequiredItems()) {
-                                        if (item.getId() == itemIdCount.getId()) {
-                                            if (checkPlayerSkill(player, trainer, s)) {
-                                                giveSkill(player, trainer, skill);
+                        final String bookId = player.getVariables().getString(varName + i, "0");
+                        if (!bookId.endsWith(";") && !bookId.equals("0")) {
+                            final int bookHandle = IdManager.getInstance()
+                                    .findHandle(UUID.fromString(bookId))
+                                    .orElse(0);
+                            final Item item = player.getInventory().getItemByObjectId(bookHandle);
+                            if (item != null) {
+                                for (ItemHolder itemIdCount : s.getRequiredItems()) {
+                                    if (item.getId() == itemIdCount.getId()) {
+                                        if (checkPlayerSkill(player, trainer, s)) {
+                                            giveSkill(player, trainer, skill);
 
-                                                // Logging the given skill.
-                                                player.getVariables().set(varName + i, skill.getId() + ";");
-                                            }
-                                            return;
+                                            // Logging the given skill.
+                                            player.getVariables().set(varName + i, skill.getId() + ";");
                                         }
+                                        return;
                                     }
-                                } else {
-                                    log.warn(
-                                            "Inexistent item for object Id {}, for Sub-Class skill Id: {} level: {} for {}!",
-                                            itemObjId,
-                                            id,
-                                            level,
-                                            player);
                                 }
                             } else {
                                 log.warn(
-                                        "Invalid item object Id {}, for Sub-Class skill Id: {} level: {} for {}!",
-                                        itemOID,
+                                        "Inexistent item {}, for Sub-Class skill Id: {} level: {} for {}!",
+                                        bookId,
                                         id,
                                         level,
                                         player);

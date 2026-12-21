@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -26,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
@@ -231,7 +236,8 @@ public class SubclassCertification extends Script {
             smsg.addItemName(item);
             player.sendPacket(smsg);
 
-            player.getVariables().set(var, String.valueOf(item.getObjectId()));
+            player.getVariables()
+                    .set(var, IdManager.getInstance().idOf(item.getObjectId()).toString());
             htmltext = "GetAbility.html";
         }
 
