@@ -7,6 +7,7 @@ package app.l2nx.highfive.character.command;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterService;
@@ -35,6 +37,8 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.network.GameClient;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +71,7 @@ class CreateCharacterHandlerTest {
         ServerConfig.CHARNAME_TEMPLATE_PATTERN = Pattern.compile(".*");
         AllowedPlayerRacesConfig.ALLOW_HUMAN = true;
         when(client.port()).thenReturn(port);
+        when(client.session()).thenReturn(mock(Session.class));
         when(created.getObjectId()).thenReturn(OBJECT_ID);
         final PlayerTemplate template = mock(PlayerTemplate.class);
         when(template.getRace()).thenReturn(Race.HUMAN);
@@ -104,22 +109,44 @@ class CreateCharacterHandlerTest {
         AllowedPlayerRacesConfig.ALLOW_HUMAN = humansAllowed;
     }
 
+    private void create() {
+        handler.handle(
+                client,
+                CreateCharacter.builder()
+                        .name("Newcomer")
+                        .classId(PlayerClass.FIGHTER.getId())
+                        .build());
+    }
+
     @Nested
     class Handle {
         @Test
         void handle_shouldRefuseBeforeAnythingIsStored_whenASliceCannotBuildItsComponent() {
             doThrow(new IllegalStateException("broken slice")).when(slice).loaded(created);
 
-            handler.handle(
-                    client,
-                    CreateCharacter.builder()
-                            .name("Newcomer")
-                            .classId(PlayerClass.FIGHTER.getId())
-                            .build());
+            create();
 
             verify(port).emit(new CharacterCreateFailed(CreateFailure.CREATION_FAILED));
+            verify(created).stopAllTasks();
             verify(ids).releaseId(OBJECT_ID);
             verifyNoInteractions(rows);
+        }
+
+        @Test
+        void handle_shouldStopTheTimersOfTheNewPlayer_whenTheInsertIsRefused() {
+            doAnswer(call -> {
+                        call.<Consumer<Optional<CreateFailure>>>getArgument(2)
+                                .accept(Optional.of(CreateFailure.NAME_ALREADY_EXISTS));
+                        return null;
+                    })
+                    .when(rows)
+                    .insertCharacter(any(), anyInt(), any());
+
+            create();
+
+            verify(port).emit(new CharacterCreateFailed(CreateFailure.NAME_ALREADY_EXISTS));
+            verify(created).stopAllTasks();
+            verify(ids).releaseId(OBJECT_ID);
         }
     }
 }

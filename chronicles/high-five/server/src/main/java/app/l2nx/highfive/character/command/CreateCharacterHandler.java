@@ -65,6 +65,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerCreate;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.session.GameContexts;
 import java.util.Collection;
 import lombok.AccessLevel;
@@ -204,8 +205,10 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
 
         final Player newChar = Player.create(
                 template, client.getAccountId(), name, new PlayerAppearance(face, hairColor, hairStyle, female));
+        final CharacterEntity row;
         try {
             PlayerLifecycles.current().loaded(newChar);
+            row = newChar.insertRow();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Character {} could not be created", name, e);
             refuse(client, newChar, CreateFailure.CREATION_FAILED);
@@ -214,7 +217,7 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
         // Held until the insert answers, so the next command sees the character or its refusal.
         client.session().hold();
         PlayerPersistenceManager.getInstance()
-                .insertCharacter(newChar.insertRow(), ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, refusal -> {
+                .insertCharacter(row, ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, refusal -> {
                     // Released first: the slot refresh holds the session again.
                     client.session().release();
                     if (refusal.isPresent()) {
@@ -226,6 +229,8 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
     }
 
     private static void refuse(GameClient client, Player newChar, CreateFailure failure) {
+        // Its constructor starts a timer, which would hold the refused player until the restart.
+        newChar.stopAllTasks();
         IdManager.getInstance().releaseId(newChar.getObjectId());
         client.port().emit(new CharacterCreateFailed(failure));
     }

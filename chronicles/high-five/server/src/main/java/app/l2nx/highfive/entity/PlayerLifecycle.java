@@ -11,7 +11,9 @@ import java.util.List;
 public interface PlayerLifecycle {
     /**
      * The rows are in memory, the stats are not calculated yet: attaches the components the character starts with. A
-     * failure refuses the entry, since a save would take the rows of a missing component for deleted ones.
+     * failure refuses the entry, since a save would take the rows of a missing component for deleted ones. Runs for a
+     * new character as well, which has no rows; the player may be dropped afterwards without another call, so nothing is
+     * started here.
      */
     default void loaded(Player player) {}
 
