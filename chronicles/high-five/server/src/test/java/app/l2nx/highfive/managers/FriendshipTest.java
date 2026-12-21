@@ -16,11 +16,16 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
+import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
+import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
@@ -39,6 +44,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -48,10 +54,9 @@ class FriendshipTest {
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final CharacterRelationRepository relations = mock(CharacterRelationRepository.class);
     private final List<Runnable> executor = new ArrayList<>();
-    private final CharacterRelationsManager manager = new CharacterRelationsManager(
-            relations,
-            mock(CharacterRepository.class),
-            new BackgroundQueries(executor::add, mock(TaskScheduler.class)));
+    private final BackgroundQueries queries = new BackgroundQueries(executor::add, mock(TaskScheduler.class));
+    private final CharacterRelationsManager manager =
+            new CharacterRelationsManager(relations, mock(CharacterRepository.class), queries);
     private final UUID playerId = EntityIds.next();
     private final UUID friendId = EntityIds.next();
     private final Player player = mock(Player.class);
@@ -60,7 +65,18 @@ class FriendshipTest {
 
     @BeforeEach
     void setUp() {
-        new IdManager(registry);
+        final IdManager ids = new IdManager(registry);
+        new PlayerPersistenceManager(
+                mock(CharacterRepository.class),
+                mock(CharacterSkillSaveRepository.class),
+                mock(CharacterInstanceTimeRepository.class),
+                mock(ItemRepository.class),
+                mock(WorldMail.class),
+                ids,
+                registry,
+                mock(TransactionTemplate.class),
+                queries,
+                mock(CharInfoTable.class));
         when(player.getObjectId()).thenReturn(registry.handleOf(playerId));
         when(player.getCharacterId()).thenReturn(playerId);
         when(friend.getObjectId()).thenReturn(registry.handleOf(friendId));

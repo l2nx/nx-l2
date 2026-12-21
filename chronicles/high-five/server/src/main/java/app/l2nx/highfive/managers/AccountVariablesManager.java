@@ -11,7 +11,6 @@ import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,19 +44,14 @@ public class AccountVariablesManager {
                 .toList();
         return new AccountAggregate(
                 accountId,
-                List.of(new AggregatePart<>(
+                List.of(AggregatePart.keyed(
                         "account_variables",
-                        index(loaded),
-                        () -> index(variables.rows()),
+                        loaded,
+                        variables::rows,
+                        AccountVariable::id,
                         new TemplatePartWriter<>(template),
-                        held -> index(variableRepository.findAllWithoutPrefix(
-                                accountId, SecondaryPasswordAuth.VARIABLE_PREFIX)))));
-    }
-
-    private static Map<AccountVariable.Key, AccountVariable> index(Collection<AccountVariable> rows) {
-        final Map<AccountVariable.Key, AccountVariable> indexed = new HashMap<>();
-        rows.forEach(row -> indexed.put(row.id(), row));
-        return indexed;
+                        () -> variableRepository.findAllWithoutPrefix(
+                                accountId, SecondaryPasswordAuth.VARIABLE_PREFIX))));
     }
 
     public Map<String, String> findVariables(UUID accountId, String namePrefix) {

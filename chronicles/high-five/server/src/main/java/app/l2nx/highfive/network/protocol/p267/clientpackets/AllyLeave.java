@@ -67,7 +67,6 @@ public class AllyLeave extends ClientPacket {
         clan.setAllyPenaltyExpiryTime(
                 currentTime + (PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_LEAVED * 86400000),
                 Clan.PENALTY_TYPE_CLAN_LEAVED); // 24*60*60*1000 = 86400000
-        clan.updateClanInDB();
 
         player.sendPacket(SystemMessageId.YOU_HAVE_WITHDRAWN_FROM_THE_ALLIANCE);
     }

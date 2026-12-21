@@ -27,7 +27,6 @@ import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.SystemMessageId;
 
@@ -96,11 +95,10 @@ public class RequestSetPledgeCrest extends ClientPacket {
                 return;
             }
 
-            final Crest crest = CrestTable.getInstance().createCrest(data, CrestType.PLEDGE);
-            if (crest != null) {
+            CrestTable.getInstance().createCrest(clan, data, CrestType.PLEDGE, crest -> {
                 clan.changeClanCrest(crest.getId());
                 player.sendPacket(SystemMessageId.THE_CREST_WAS_SUCCESSFULLY_REGISTERED);
-            }
+            });
         }
     }
 }

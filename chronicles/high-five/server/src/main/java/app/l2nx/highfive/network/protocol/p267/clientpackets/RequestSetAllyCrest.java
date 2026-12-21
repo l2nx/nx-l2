@@ -26,7 +26,6 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.SystemMessageId;
 
@@ -80,11 +79,10 @@ public class RequestSetAllyCrest extends ClientPacket {
                 leaderClan.changeAllyCrest(0, false);
             }
         } else {
-            final Crest crest = CrestTable.getInstance().createCrest(data, CrestType.ALLY);
-            if (crest != null) {
+            CrestTable.getInstance().createCrest(leaderClan, data, CrestType.ALLY, crest -> {
                 leaderClan.changeAllyCrest(crest.getId(), false);
                 player.sendPacket(SystemMessageId.THE_CREST_WAS_SUCCESSFULLY_REGISTERED);
-            }
+            });
         }
     }
 }

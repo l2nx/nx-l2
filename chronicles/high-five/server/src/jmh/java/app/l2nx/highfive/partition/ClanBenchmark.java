@@ -5,45 +5,39 @@
 package app.l2nx.highfive.partition;
 
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.clan.StoredClan;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
-import app.l2nx.highfive.repository.clan.ClanNoticeRepository;
-import app.l2nx.highfive.repository.clan.ClanRankPrivilegeRepository;
-import app.l2nx.highfive.repository.clan.ClanRepository;
-import app.l2nx.highfive.repository.clan.ClanSkillRepository;
-import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
-import app.l2nx.highfive.repository.clan.ClanWarRepository;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
-import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
@@ -56,7 +50,6 @@ import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
@@ -85,27 +78,26 @@ public class ClanBenchmark {
         previous = WorldPartition.swap(loop);
         ClockBridge.bindLoops(clock);
 
-        final ClanRepository clans = mock(ClanRepository.class);
-        final CharacterRepository characters = mock(CharacterRepository.class);
-        when(clans.find(CLAN_ID))
-                .thenReturn(Optional.of(
-                        ClanRow.builder().clanId(CLAN_ID).name("Bench").build()));
+        final IdentityRegistry registry =
+                new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+        new IdManager(registry);
         final List<CharacterClanMember> rows = new ArrayList<>();
         for (int i = 0; i < MEMBERS; i++) {
             rows.add(
                     new CharacterClanMember(FIRST_ID + i, "member" + i, 40, 0, null, 6, 0, 0, 0, Sex.MALE, Race.HUMAN));
         }
-        when(characters.findClanMembers(CLAN_ID)).thenReturn(rows);
-        new ClanTable(
-                clans,
-                mock(ClanNoticeRepository.class),
-                mock(ClanRankPrivilegeRepository.class),
-                mock(ClanSkillRepository.class),
-                mock(ClanSubPledgeRepository.class),
-                mock(ClanWarRepository.class),
-                mock(CastleStateRepository.class),
-                characters,
-                mock(TransactionTemplate.class));
+        final StoredClan stored = StoredClan.builder()
+                .row(ClanRow.builder()
+                        .id(registry.idOf(CLAN_ID))
+                        .name("Bench")
+                        .leaderCharacterId(registry.idOf(FIRST_ID))
+                        .build())
+                .privileges(List.of())
+                .subPledges(List.of())
+                .skills(List.of())
+                .wars(List.of())
+                .members(rows)
+                .build();
         new ItemManager(
                 mock(ItemRepository.class),
                 mock(ItemAugmentationRepository.class),
@@ -114,7 +106,7 @@ public class ClanBenchmark {
                 mock(IdentityRegistry.class),
                 mock(WorldMail.class),
                 mock(BackgroundQueries.class));
-        clan = new Clan(CLAN_ID);
+        clan = new Clan(CLAN_ID, stored);
 
         for (int i = 0; i < WARS; i++) {
             clan.setEnemyClan(100 + i);

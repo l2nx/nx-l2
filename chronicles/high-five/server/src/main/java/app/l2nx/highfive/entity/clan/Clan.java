@@ -27,6 +27,8 @@
 package app.l2nx.highfive.entity.clan;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
+import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
+import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatService;
@@ -53,6 +55,7 @@ import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
@@ -79,11 +82,13 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillListAdd;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
+import app.l2nx.highfive.repository.clan.ClanSkillRepository;
+import app.l2nx.highfive.repository.clan.model.ClanNotice;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.clan.model.ClanSkill;
+import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -91,8 +96,9 @@ import it.unimi.dsi.fastutil.ints.IntCollection;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -124,7 +130,15 @@ public class Clan {
 
     private int id;
 
+    private final UUID persistentId;
+
     private ClanMember leader;
+
+    // The stored leader of a clan restored without its leader member, kept so a save does not lose it.
+    private UUID storedLeaderId;
+
+    // Skills restore could not place (unknown skill, missing sub-unit): kept so a save does not delete them.
+    private List<ClanSkill> unplacedSkills = List.of();
 
     /** Members by object id, in the order they were restored or joined. */
     private final Int2ObjectLinkedOpenHashMap<ClanMember> members = new Int2ObjectLinkedOpenHashMap<>();
@@ -196,15 +210,17 @@ public class Clan {
     private int siegeKills;
     private int siegeDeaths;
 
-    public Clan(int clanId) {
+    public Clan(int clanId, StoredClan stored) {
         id = clanId;
+        persistentId = stored.row().id();
         initializePrivs();
-        restore();
+        restore(stored);
         warehouse.restore();
     }
 
-    public Clan(int clanId, String clanName) {
+    public Clan(int clanId, UUID persistentId, String clanName) {
         id = clanId;
+        this.persistentId = persistentId;
         name = clanName;
         initializePrivs();
     }
@@ -450,16 +466,11 @@ public class Clan {
             exLeader.getClanPrivileges().disableAll();
             exLeader.broadcastUserInfo();
         } else {
-            final int exLeaderId = getLeaderId();
-            OfflineRows.whenSettled(exLeaderId, () -> lostLeadership(exLeaderId));
+            ClanTable.getInstance().changeMemberPrivileges(getLeaderId(), 0, this::lostLeadership);
         }
 
         setLeader(member);
-        if (newLeaderId != 0) {
-            setNewLeaderId(0, true);
-        }
-
-        updateClanInDB();
+        newLeaderId = 0;
 
         if (exLeader != null) {
             exLeader.setPledgeClass(ClanMember.calculatePledgeClass(exLeader));
@@ -477,8 +488,8 @@ public class Clan {
 
             newLeader.broadcastUserInfo();
         } else {
-            final int leaderId = getLeaderId();
-            OfflineRows.whenSettled(leaderId, () -> tookLeadership(leaderId));
+            ClanTable.getInstance()
+                    .changeMemberPrivileges(getLeaderId(), ClanPrivileges.getCompleteMask(), this::tookLeadership);
         }
 
         broadcastClanStatus();
@@ -488,26 +499,14 @@ public class Clan {
         log.info("Leader of Clan: {} changed to: {} ex leader: {}", getName(), member.getName(), exMember.getName());
     }
 
-    private void lostLeadership(int exLeaderId) {
-        final Player exLeader = World.getPlayer(exLeaderId);
-        if (exLeader == null) {
-            ClanTable.getInstance().updateMemberPrivileges(exLeaderId, 0);
-            return;
-        }
-
+    private void lostLeadership(Player exLeader) {
         exLeader.getClanPrivileges().disableAll();
         exLeader.setPledgeClass(ClanMember.calculatePledgeClass(exLeader));
         exLeader.broadcastUserInfo();
         exLeader.checkItemRestriction();
     }
 
-    private void tookLeadership(int leaderId) {
-        final Player newLeader = World.getPlayer(leaderId);
-        if (newLeader == null) {
-            ClanTable.getInstance().updateMemberPrivileges(leaderId, ClanPrivileges.getCompleteMask());
-            return;
-        }
-
+    private void tookLeadership(Player newLeader) {
         newLeader.setPledgeClass(ClanMember.calculatePledgeClass(newLeader));
         newLeader.getClanPrivileges().enableAll();
         if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
@@ -588,40 +587,23 @@ public class Clan {
         final int leadssubpledge = getLeaderSubPledge(objectId);
         if (leadssubpledge != 0) {
             getSubPledge(leadssubpledge).setLeaderId(0);
-            updateSubPledgeInDB(leadssubpledge);
         }
 
         if (exMember.getApprentice() != 0) {
             final ClanMember apprentice = getClanMember(exMember.getApprentice());
             if (apprentice != null) {
-                OfflineRows.whenSettled(apprentice.getObjectId(), () -> {
-                    if (apprentice.getPlayer() != null) {
-                        apprentice.getPlayer().setSponsor(0);
-                    } else {
-                        apprentice.setApprenticeAndSponsor(0, 0);
-                    }
-
-                    apprentice.saveApprenticeAndSponsor(0, 0);
-                });
+                apprentice.saveApprenticeAndSponsor(0, 0);
             }
         }
 
         if (exMember.getSponsor() != 0) {
             final ClanMember sponsor = getClanMember(exMember.getSponsor());
             if (sponsor != null) {
-                OfflineRows.whenSettled(sponsor.getObjectId(), () -> {
-                    if (sponsor.getPlayer() != null) {
-                        sponsor.getPlayer().setApprentice(0);
-                    } else {
-                        sponsor.setApprenticeAndSponsor(0, 0);
-                    }
-
-                    sponsor.saveApprenticeAndSponsor(0, 0);
-                });
+                sponsor.saveApprenticeAndSponsor(0, 0);
             }
         }
 
-        OfflineRows.whenSettled(objectId, () -> exMember.saveApprenticeAndSponsor(0, 0));
+        exMember.saveApprenticeAndSponsor(0, 0);
         if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
             CastleManager.getInstance().removeCirclet(exMember, getCastleId());
         }
@@ -629,14 +611,12 @@ public class Clan {
         final long createPenaltyEndsAt = getLeaderId() == objectId
                 ? ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS)
                 : 0;
-        OfflineRows.whenSettled(objectId, () -> {
-            final Player player = World.getPlayer(objectId);
-            if (player != null) {
-                leftWhileOnline(exMember, player, clanJoinExpiryTime);
-            } else {
-                removeMemberInDatabase(exMember.getObjectId(), clanJoinExpiryTime, createPenaltyEndsAt);
-            }
-        });
+        ClanTable.getInstance()
+                .removeMember(
+                        objectId,
+                        clanJoinExpiryTime,
+                        createPenaltyEndsAt,
+                        player -> leftWhileOnline(exMember, player, clanJoinExpiryTime));
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_CLAN_LEFT)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnPlayerClanLeft(exMember, this));
@@ -844,68 +824,147 @@ public class Clan {
     public void increaseBloodAllianceCount() {
         WorldPartition.assertOwner();
         bloodAllianceCount += SiegeManager.getInstance().getBloodAllianceReward();
-        updateBloodAllianceCountInDB();
+        joinMove();
     }
 
     public void resetBloodAllianceCount() {
         WorldPartition.assertOwner();
         bloodAllianceCount = 0;
-        updateBloodAllianceCountInDB();
-    }
-
-    public void updateBloodAllianceCountInDB() {
-        WorldPartition.assertOwner();
-        ClanTable.getInstance().updateBloodAllianceCount(id, bloodAllianceCount);
+        joinMove();
     }
 
     public void increaseBloodOathCount() {
         WorldPartition.assertOwner();
         bloodOathCount += FeatureConfig.FS_BLOOD_OATH_COUNT;
-        updateBloodOathCountInDB();
+        joinMove();
     }
 
     public void resetBloodOathCount() {
         WorldPartition.assertOwner();
         bloodOathCount = 0;
-        updateBloodOathCountInDB();
+        joinMove();
     }
 
-    public void updateBloodOathCountInDB() {
-        WorldPartition.assertOwner();
-        ClanTable.getInstance().updateBloodOathCount(id, bloodOathCount);
-    }
-
-    public void updateClanInDB() {
-        WorldPartition.assertOwner();
-        ClanTable.getInstance().updateClan(this);
-    }
-
-    public void store() {
-        WorldPartition.assertOwner();
-        ClanTable.getInstance().insertClan(this);
-    }
-
-    private void removeMemberInDatabase(int playerId, long clanJoinExpiryTime, long clanCreateExpiryTime) {
-        ClanTable.getInstance().removeMember(playerId, clanJoinExpiryTime, clanCreateExpiryTime);
-    }
-
-    private void restore() {
-        final ClanTable table = ClanTable.getInstance();
-        final Optional<ClanRow> stored = table.findClan(id);
-        if (stored.isEmpty()) {
-            log.warn("Clan {} is not stored.", id);
-            return;
+    /**
+     * Inside a move, the clan commits with the rest of it: reputation, level, skills and blood counts are paid or
+     * bought by its other side.
+     */
+    private void joinMove() {
+        if (WorldPartition.writeBehind().isMoving()) {
+            WorldPartition.writeBehind().link(List.of(persistentId), List.of());
         }
+    }
 
-        final ClanRow clanData = stored.get();
+    public UUID getPersistentId() {
+        WorldPartition.assertOwner();
+        return persistentId;
+    }
+
+    public ClanRow clanRow() {
+        WorldPartition.assertOwner();
+        return ClanRow.builder()
+                .id(persistentId)
+                .name(name)
+                .clanLevel(level)
+                .reputationScore(reputationScore)
+                .bloodAllianceCount(bloodAllianceCount)
+                .bloodOathCount(bloodOathCount)
+                .leaderCharacterId(leader == null ? storedLeaderId : idOrNull(leader.getObjectId()))
+                .newLeaderCharacterId(idOrNull(newLeaderId))
+                .allyClanId(idOrNull(allyId))
+                .allyName(allyName)
+                .crestId(nullIfZero(crestId))
+                .crestLargeId(nullIfZero(crestLargeId))
+                .allyCrestId(nullIfZero(allyCrestId))
+                .bidClanHallId(nullIfZero(auctionBiddedAt))
+                .allyPenaltyEndsAt(instantOrNull(allyPenaltyExpiryTime))
+                .allyPenaltyType(allyPenaltyExpiryTime == 0 ? null : nullIfZero(allyPenaltyType))
+                .characterPenaltyEndsAt(instantOrNull(charPenaltyExpiryTime))
+                .dissolvingEndsAt(instantOrNull(dissolvingExpiryTime))
+                .build();
+    }
+
+    /** A notice never written and disabled has no row. */
+    public List<ClanNotice> noticeRows() {
+        WorldPartition.assertOwner();
+        if ((notice == null) && !noticeEnabled) {
+            return List.of();
+        }
+        return List.of(ClanNotice.builder()
+                .clanId(persistentId)
+                .enabled(noticeEnabled)
+                .notice(notice)
+                .build());
+    }
+
+    /** A rank without privileges has no row: the load reads it as none. */
+    public List<RankPrivilege> privilegeRows() {
+        WorldPartition.assertOwner();
+        final List<RankPrivilege> rows = new ArrayList<>();
+        privs.forEach((rank, rankPrivs) -> {
+            if (rankPrivs.privs.getMask() != 0) {
+                rows.add(RankPrivilege.builder()
+                        .id(new RankPrivilege.Key(persistentId, rank))
+                        .privilegeMask(rankPrivs.privs.getMask())
+                        .build());
+            }
+        });
+        return rows;
+    }
+
+    public List<SubPledgeRow> subPledgeRows() {
+        WorldPartition.assertOwner();
+        final List<SubPledgeRow> rows = new ArrayList<>(subPledges.size());
+        subPledges.forEach((type, subPledge) -> rows.add(SubPledgeRow.builder()
+                .id(new SubPledgeRow.Key(persistentId, type))
+                .name(subPledge.name)
+                .leaderCharacterId(idOrNull(subPledge.leaderId))
+                .build()));
+        return rows;
+    }
+
+    public List<ClanSkill> skillRows() {
+        WorldPartition.assertOwner();
+        final List<ClanSkill> rows = new ArrayList<>(unplacedSkills);
+        skills.values().forEach(skill -> rows.add(skillRow(skill, ClanSkillRepository.CLAN_WIDE)));
+        subPledgeSkills.values().forEach(skill -> rows.add(skillRow(skill, 0)));
+        subPledges.forEach((type, subPledge) ->
+                subPledge.subPledgeSkills.values().forEach(skill -> rows.add(skillRow(skill, type))));
+        return rows;
+    }
+
+    private ClanSkill skillRow(Skill skill, int pledgeType) {
+        return ClanSkill.builder()
+                .id(new ClanSkill.Key(persistentId, skill.getId(), pledgeType))
+                .skillLevel(skill.getLevel())
+                .build();
+    }
+
+    /** The wars the clan declared; a clan that left memory names no row. */
+    public List<ClanWar> warRows() {
+        WorldPartition.assertOwner();
+        final List<ClanWar> rows = new ArrayList<>(warList.size());
+        warList.forEach(enemyClanId -> {
+            final UUID enemyId = idOrNull(enemyClanId);
+            if (enemyId != null) {
+                rows.add(new ClanWar(new ClanWar.Key(persistentId, enemyId)));
+            }
+        });
+        return rows;
+    }
+
+    private void restore(StoredClan stored) {
+        final ClanRow clanData = stored.row();
         setName(clanData.name());
-        setLevel(clanData.level());
-        setCastleId(table.findCastleIdOfOwner(id));
+        setLevel(clanData.clanLevel());
+        setCastleId(stored.castleId());
         bloodAllianceCount = clanData.bloodAllianceCount();
         bloodOathCount = clanData.bloodOathCount();
-        setAllyId(clanData.allyId());
+        setAllyId(handleOrZero(clanData.allyClanId()));
         setAllyName(clanData.allyName());
-        setAllyPenaltyExpiryTime(epochMillisOrZero(clanData.allyPenaltyEndsAt()), clanData.allyPenaltyType());
+        setAllyPenaltyExpiryTime(
+                epochMillisOrZero(clanData.allyPenaltyEndsAt()),
+                clanData.allyPenaltyType() == null ? 0 : clanData.allyPenaltyType());
         if (allyPenaltyExpiryTime < ClockBridge.wallMillis()) {
             setAllyPenaltyExpiryTime(0, 0);
         }
@@ -917,40 +976,51 @@ public class Clan {
 
         setDissolvingExpiryTime(epochMillisOrZero(clanData.dissolvingEndsAt()));
 
-        setCrestId(clanData.crestId());
-        setCrestLargeId(clanData.crestLargeId());
-        setAllyCrestId(clanData.allyCrestId());
+        setCrestId(zeroIfNull(clanData.crestId()));
+        setCrestLargeId(zeroIfNull(clanData.crestLargeId()));
+        setAllyCrestId(zeroIfNull(clanData.allyCrestId()));
 
         reputationScore = clanData.reputationScore();
-        setAuctionBiddedAt(clanData.bidClanHallId(), false);
-        setNewLeaderId(clanData.newLeaderId(), false);
+        auctionBiddedAt = zeroIfNull(clanData.bidClanHallId());
+        newLeaderId = handleOrZero(clanData.newLeaderCharacterId());
 
-        for (CharacterClanMember clanMember : table.findMembers(id)) {
+        final int leaderId = IdManager.getInstance().handleOf(clanData.leaderCharacterId());
+        for (CharacterClanMember clanMember : stored.members()) {
             final ClanMember member = new ClanMember(this, clanMember);
-            if (member.getObjectId() == clanData.leaderId()) {
+            if (member.getObjectId() == leaderId) {
                 setLeader(member);
             } else {
                 addClanMember(member);
             }
         }
+        if (leader == null) {
+            storedLeaderId = clanData.leaderCharacterId();
+        }
 
-        restoreSubPledges();
-        restoreRankPrivs();
-        restoreSkills();
-        restoreNotice();
+        restoreSubPledges(stored.subPledges());
+        restoreRankPrivs(stored.privileges());
+        restoreSkills(stored.skills());
+        if (stored.notice() != null) {
+            noticeEnabled = stored.notice().enabled();
+            notice = stored.notice().notice();
+        }
     }
 
-    private void restoreNotice() {
-        ClanTable.getInstance().findNotice(id).ifPresent(noticeData -> {
-            noticeEnabled = noticeData.enabled();
-            notice = noticeData.notice();
-        });
+    private static int handleOrZero(UUID id) {
+        return id == null ? 0 : IdManager.getInstance().handleOf(id);
+    }
+
+    private static UUID idOrNull(int handle) {
+        return handle <= 0 ? null : IdManager.getInstance().findId(handle).orElse(null);
+    }
+
+    private static int zeroIfNull(Integer value) {
+        return value == null ? 0 : value;
     }
 
     private void storeNotice(String noticeValue, boolean enabled) {
         final String notice =
                 StringUtils.isEmpty(noticeValue) ? null : StringUtils.left(noticeValue, MAX_NOTICE_LENGTH);
-        ClanTable.getInstance().storeNotice(id, notice, enabled);
         this.notice = notice;
         noticeEnabled = enabled;
     }
@@ -983,16 +1053,21 @@ public class Clan {
         return withoutTags.isEmpty() ? null : withoutTags;
     }
 
-    private void restoreSkills() {
-        for (ClanSkill row : ClanTable.getInstance().findSkills(id)) {
-            final Skill skill = SkillData.getInstance().getSkill(row.skillId(), row.skillLevel());
+    private void restoreSkills(List<ClanSkill> stored) {
+        final List<ClanSkill> unplaced = new ArrayList<>();
+        for (ClanSkill row : stored) {
+            final Skill skill = SkillData.getInstance().getSkill(row.id().skillId(), row.skillLevel());
             if (skill == null) {
                 log.warn(
-                        "Missing skill {} level {} for clan {}, skill skipped.", row.skillId(), row.skillLevel(), this);
+                        "Missing skill {} level {} for clan {}, skill skipped.",
+                        row.id().skillId(),
+                        row.skillLevel(),
+                        this);
+                unplaced.add(row);
                 continue;
             }
 
-            final int subType = row.pledgeType();
+            final int subType = row.id().pledgeType();
             if (subType == -2) {
                 skills.put(skill.getId(), skill);
             } else if (subType == 0) {
@@ -1003,9 +1078,11 @@ public class Clan {
                     subunit.addNewSkill(skill);
                 } else {
                     log.info("Missing subpledge {} for clan {}, skill skipped.", subType, this);
+                    unplaced.add(row);
                 }
             }
         }
+        unplacedSkills = List.copyOf(unplaced);
     }
 
     public List<Skill> getAllSkills() {
@@ -1052,7 +1129,7 @@ public class Clan {
                 oldSkill = subunit.subPledgeSkills.put(newSkill.getId(), newSkill);
             }
 
-            ClanTable.getInstance().storeSkill(id, newSkill.getId(), newSkill.getLevel(), subType);
+            joinMove();
 
             final SystemMessage sm = new SystemMessage(SystemMessageId.THE_CLAN_SKILL_S1_HAS_BEEN_ADDED);
             sm.addSkillName(newSkill.getId());
@@ -1453,9 +1530,11 @@ public class Clan {
         }
     }
 
-    private void restoreSubPledges() {
-        for (SubPledgeRow row : ClanTable.getInstance().findSubPledges(id)) {
-            subPledges.put(row.pledgeType(), new SubPledge(row.pledgeType(), row.name(), row.leaderId()));
+    private void restoreSubPledges(List<SubPledgeRow> stored) {
+        for (SubPledgeRow row : stored) {
+            subPledges.put(
+                    row.id().pledgeType(),
+                    new SubPledge(row.id().pledgeType(), row.name(), handleOrZero(row.leaderCharacterId())));
         }
     }
 
@@ -1510,7 +1589,6 @@ public class Clan {
 
         // The academy has no captain; 0 means leaderless.
         final int subPledgeLeaderId = pledgeType != SUBUNIT_ACADEMY ? leaderId : 0;
-        ClanTable.getInstance().insertSubPledge(id, pledgeType, subPledgeName, subPledgeLeaderId);
         final SubPledge subPledge = new SubPledge(pledgeType, subPledgeName, subPledgeLeaderId);
         subPledges.put(pledgeType, subPledge);
 
@@ -1559,15 +1637,9 @@ public class Clan {
         return pledgeType;
     }
 
-    public void updateSubPledgeInDB(int pledgeType) {
-        WorldPartition.assertOwner();
-        final SubPledge subPledge = subPledges.get(pledgeType);
-        ClanTable.getInstance().updateSubPledge(id, pledgeType, subPledge.name, subPledge.leaderId);
-    }
-
-    private void restoreRankPrivs() {
-        for (RankPrivilege row : ClanTable.getInstance().findRankPrivileges(id)) {
-            privs.get(row.powerGrade()).setPrivs(row.privilegeMask());
+    private void restoreRankPrivs(List<RankPrivilege> stored) {
+        for (RankPrivilege row : stored) {
+            privs.get(row.id().powerGrade()).setPrivs(row.privilegeMask());
         }
     }
 
@@ -1593,7 +1665,6 @@ public class Clan {
         }
 
         this.privs.get(rank).setPrivs(privs);
-        ClanTable.getInstance().storeRankPrivileges(id, rank, privs);
 
         try (Snapshot<Player> online = ScratchBuffers.empty()) {
             collectOnlineMembers(online, 0);
@@ -1666,7 +1737,7 @@ public class Clan {
         }
 
         broadcastToOnlineMembers(new PledgeShowInfoUpdate(this));
-        updateClanInDB();
+        joinMove();
     }
 
     private void switchOnlineMemberSkills(boolean disable) {
@@ -1683,12 +1754,10 @@ public class Clan {
         this.rank = rank;
     }
 
-    public void setAuctionBiddedAt(int id, boolean storeInDb) {
+    public void setAuctionBiddedAt(int id) {
         WorldPartition.assertOwner();
         auctionBiddedAt = id;
-        if (storeInDb) {
-            ClanTable.getInstance().updateBidClanHall(this.id, id);
-        }
+        joinMove();
     }
 
     public boolean checkClanJoinCondition(Player player, Player target, int pledgeType) {
@@ -1909,7 +1978,6 @@ public class Clan {
         setAllyId(id);
         setAllyName(allyName.trim());
         setAllyPenaltyExpiryTime(0, 0);
-        updateClanInDB();
 
         player.updateUserInfo();
 
@@ -1938,23 +2006,22 @@ public class Clan {
 
         broadcastToOnlineAllyMembers(new SystemMessage(SystemMessageId.THE_ALLIANCE_HAS_BEEN_DISSOLVED));
 
+        // Before the alliance goes: the crest is cleared on every clan of it, so none keeps the id of a deleted crest.
+        changeAllyCrest(0, false);
         final long currentTime = ClockBridge.wallMillis();
         for (Clan clan : ClanTable.getInstance().getClanAllies(getAllyId())) {
             if (clan.getId() != getId()) {
                 clan.setAllyId(0);
                 clan.setAllyName(null);
                 clan.setAllyPenaltyExpiryTime(0, 0);
-                clan.updateClanInDB();
             }
         }
 
         setAllyId(0);
         setAllyName(null);
-        changeAllyCrest(0, false);
         setAllyPenaltyExpiryTime(
                 currentTime + (PlayerConfig.ALT_CREATE_ALLY_DAYS_WHEN_DISSOLVED * 86400000),
                 PENALTY_TYPE_DISSOLVE_ALLY);
-        updateClanInDB();
     }
 
     /** One move: what the leader pays and the reputation spent commit with the new level. */
@@ -2172,9 +2239,8 @@ public class Clan {
 
     public void changeLevel(int level) {
         WorldPartition.assertOwner();
-        ClanTable.getInstance().updateLevel(id, level);
-
         setLevel(level);
+        joinMove();
         setRank(ClanTable.getInstance().getClanRank(this));
 
         if (this.leader.isOnline()) {
@@ -2201,22 +2267,14 @@ public class Clan {
         }
 
         setCrestId(crestId);
-
-        ClanTable.getInstance().updateCrest(id, crestId);
         broadcastOnlineMembersInfo();
     }
 
     /** A {@code crestId} of 0 removes the crest. */
     public void changeAllyCrest(int crestId, boolean onlyThisClan) {
         WorldPartition.assertOwner();
-        if (onlyThisClan) {
-            ClanTable.getInstance().updateAllyCrest(id, crestId);
-        } else {
-            if (allyCrestId != 0) {
-                CrestTable.getInstance().removeCrest(getAllyCrestId());
-            }
-
-            ClanTable.getInstance().updateAllyCrestOfAlliance(allyId, crestId);
+        if (!onlyThisClan && (allyCrestId != 0)) {
+            CrestTable.getInstance().removeCrest(getAllyCrestId());
         }
 
         if (onlyThisClan) {
@@ -2238,8 +2296,6 @@ public class Clan {
         }
 
         setCrestLargeId(crestId);
-
-        ClanTable.getInstance().updateLargeCrest(id, crestId);
         broadcastOnlineMembersInfo();
     }
 
@@ -2322,12 +2378,9 @@ public class Clan {
         return ObjectLists.unmodifiable(list);
     }
 
-    public void setNewLeaderId(int objectId, boolean storeInDb) {
+    public void setNewLeaderId(int objectId) {
         WorldPartition.assertOwner();
         newLeaderId = objectId;
-        if (storeInDb) {
-            updateClanInDB();
-        }
     }
 
     public Player getNewLeader() {

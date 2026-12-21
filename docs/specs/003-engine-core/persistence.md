@@ -309,8 +309,8 @@ flowchart TB
 
 - **E4 first step: the whole character.** The mechanism, every character part, the removal of every immediate write
   of character rows (about seventy call sites: item `updateDatabase`, skills, shortcuts, macros, quest variables,
-  relations, summons) and of the class-change reads. Then managers by groups, runtime reads on the loop, and finally
-  the meter at 0 under the E0 run with the ArchUnit rule against JDBC on loop threads switched on (#69).
+  relations, summons) and of the class-change reads. Then managers by groups with their runtime reads (§4.7), and
+  finally the meter at 0 under the E0 run with the ArchUnit rule against JDBC on loop threads switched on (#69).
 - **The lobby's character deletion** stays a separate `BackgroundQueries` operation: it deletes an offline character,
   not an aggregate in memory.
 - **Snapshot diff, not dirty flags.** Flags (item `storedInDb` / `lastChange`, the `changed` field of variables) need
@@ -334,6 +334,60 @@ flowchart TB
   turns the window into a load spike.
 - **No statement or lock timeouts as a stopgap** ([#104](https://github.com/l2nx/nx-l2/issues/104)): they only guarded
   the loop against JDBC that this step removes; nobody plays on the build meanwhile.
+
+### 4.7 World state off the loop
+
+E4 steps 2 and 3 ([#69](https://github.com/l2nx/nx-l2/issues/69)): the managers that write state and the reads the
+loop runs during play. Each manager moves by one of four routes, chosen by what memory holds:
+
+- **State a manager holds in memory is a world aggregate.** Clans, castles, forts, clan halls, sieges, Seven Signs,
+  the olympiad, bosses and the other managers that load their tables and change them in play become aggregates on the
+  write-behind of §4.1 to §4.4: parts built from the rows memory holds, registered when the manager loads, never
+  unregistered, saved by `saveAll` at shutdown. Their immediate writes go, and so does `LinkedRecord`: a move that
+  touches a character and a castle (tax into the treasury) links both aggregates (`WriteBehind.link`), the same
+  synchronous joint save an unheld row gets now.
+  - **One aggregate per entity a move or a value transaction may touch** (a clan, a castle, a fort, a clan hall): the
+    in-flight registry admits one write per aggregate, so a shared aggregate would serialize unrelated clans. Every
+    other manager is one aggregate for all its rows (Seven Signs, the olympiad, grand bosses): nothing contends
+    for it, and one aggregate per row would only multiply registrations.
+  - **Id:** an entity with a UUIDv7 key (a clan) uses it; an entity keyed by its static data id (castle 5) uses a
+    name-based UUID of its type and id (`UUID.nameUUIDFromBytes`), since the aggregate id is only the key of the
+    write-behind and in-flight registries and is never stored.
+- **Rows memory never holds are written by `BackgroundQueries`.** An append-only row (a hero diary entry, an olympiad
+  fight, petition feedback, a prime shop purchase) is a new key that nothing updates, so the order of its write
+  against other writes does not matter; a failure is logged, as the synchronous write logged it. Holding them in an
+  aggregate would keep every row ever written in memory. Bulk set-based writes over rows no aggregate holds (the
+  weekly raid point reset, the olympiad period's hero item purge) go the same way.
+- **A loaded character's rows are changed in memory, an absent character's by `BackgroundQueries` inside the
+  in-flight registry** (§3.1): `PlayerPersistenceManager.applyToCharacter` waits until the character is settled
+  (§6), applies the change in memory when it is in the world, and otherwise begins the character's in-flight mark,
+  writes off the loop and ends the mark when the write is done, so a selection meanwhile waits for it instead of
+  reading the rows before the write commits. A mark already in flight (a value transaction of an offline character)
+  makes it decide again once that write ends: a selection queued before it may have loaded the character.
+- **Runtime reads:** a read of data the server owns and can hold (forums and their posts, bulletin board favourites,
+  item variables) is loaded with its owner, at start or with the character, and answered from memory. A query over
+  data no one holds (olympiad rankings, lottery results, a premium or account lookup by name, a pet name taken) runs
+  through `BackgroundQueries.run` and the loop answers in its callback; the client waits for that answer as for any
+  server reply.
+- **The startup pass reads on the loop.** World loading runs as the first message of the loop before the game port
+  opens ([execution.md §7.1](execution.md#71-work-routed-into-the-world-partition-e6)): nobody plays yet, so its reads
+  stall nothing, and moving them off the loop would split the legacy constructors that arm timers. "No JDBC on a loop
+  thread" means none after it.
+- **A row whose existence others depend on is stored before memory shows it.** A new clan's row is inserted by
+  `BackgroundQueries` and the clan enters memory and the write-behind once it is stored: its members' characters,
+  castles and sieges reference it and are saved on their own windows. A creator who left meanwhile gets no clan and
+  the row is deleted again; the name and the creator are reserved while the insert runs. A crest, whose id the
+  database generates, is created the same way and is deleted again when its clan was dissolved meanwhile.
+- **A dissolved clan leaves the write-behind once no save of it is in flight;** its row is then deleted (its tables
+  cascade) under the clan's in-flight mark, the same write as an absent character's.
+- **A move that links a clan with a bid** writes the clan's aggregate before the bid row, while the clan row
+  references the bid: the foreign key `clans_bid_fkey` is deferred to the commit.
+- **A `TransactionTemplate` on the loop** (clan war removal, admin repair, cursed weapon removal from an absent
+  character) becomes one `BackgroundQueries` operation or part of an aggregate save, by the routes above.
+- Rejected: **an ordered write queue per manager** instead of aggregates, since it is own code that repeats what the
+  write-behind already gives (ordering per aggregate, retry, shutdown wait) without the diff; **fire-and-forget writes
+  of mutable rows on the executor**, since two writes of one row may run in either order on the pool and the older
+  state can win.
 
 ## 5. Outbox
 
@@ -363,7 +417,9 @@ rolled-back operation.
     removal, olympiad passes, hero items, item auction delivery to the winner's warehouse, cursed weapon removal,
     `destroyItemsOfTemplate`, admin teleport, repair, clan penalties, punishment access level, friend deletion): wait
     until the character is settled, then decide online or offline again, so a character in the world takes the
-    in-memory path (`OfflineRows.whenSettled`); `destroyItemsOfTemplate` deletes the rows of settled owners at once
+    in-memory path (`OfflineRows.whenSettled`); the offline path writes off the loop under the character's in-flight
+    mark (`PlayerPersistenceManager.applyToCharacter`, §4.7), so a selection waits for the write and a writer meeting
+    a mark in flight decides again once it ends; `destroyItemsOfTemplate` deletes the rows of settled owners at once
     and runs a per-owner step for each busy owner once it settles; the item auction creates the won item at delivery,
     after the winner settles, so no world object waits unowned;
   - **freight sent to a receiver by the database:** a receiver that is loading, or in memory without being in the

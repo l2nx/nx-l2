@@ -1210,11 +1210,12 @@ ALTER TABLE siegable_hall_flag_war_attacker_members
     ADD CONSTRAINT siegable_hall_flag_war_attacker_members_character_id_fkey
         FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE;
 
--- Clearing only bid_clan_hall_id when the bid row goes (outbid, cancelled, auction ended).
+-- Clearing only bid_clan_hall_id when the bid row goes (outbid, cancelled, auction ended). Deferred: a bid commits with
+-- the clan's save in one linked transaction, which writes the clan's aggregate before the bid row.
 ALTER TABLE clans
     ADD CONSTRAINT clans_bid_fkey
         FOREIGN KEY (bid_clan_hall_id, id) REFERENCES clan_hall_auction_bids (clan_hall_id, clan_id)
-            ON DELETE SET NULL (bid_clan_hall_id);
+            ON DELETE SET NULL (bid_clan_hall_id) DEFERRABLE INITIALLY DEFERRED;
 
 --changeset game:000-seed
 INSERT INTO seven_signs_status (id, current_cycle, festival_cycle, active_period) VALUES (0, 1, 1, 'COMPETITION');

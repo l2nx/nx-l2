@@ -67,7 +67,6 @@ public class RequestAnswerJoinAlly extends ClientPacket {
                 clan.setAllyName(requestorClan.getAllyName());
                 clan.setAllyPenaltyExpiryTime(0, 0);
                 clan.changeAllyCrest(requestorClan.getAllyCrestId(), true);
-                clan.updateClanInDB();
             }
         }
 

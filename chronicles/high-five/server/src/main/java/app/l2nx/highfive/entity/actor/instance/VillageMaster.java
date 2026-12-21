@@ -158,7 +158,7 @@ public class VillageMaster extends Folk {
                 return;
             }
 
-            ClanTable.getInstance().createClan(player, cmdParams);
+            ClanTable.getInstance().createClan(player, cmdParams, created -> {});
         } else if (actualCommand.equalsIgnoreCase("create_academy")) {
             if (cmdParams.isEmpty()) {
                 return;
@@ -242,7 +242,7 @@ public class VillageMaster extends Folk {
             } else {
                 final NpcHtmlMessage msg = new NpcHtmlMessage(getObjectId());
                 if (clan.getNewLeaderId() == 0) {
-                    clan.setNewLeaderId(member.getObjectId(), true);
+                    clan.setNewLeaderId(member.getObjectId());
                     msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-success.htm");
                 } else {
                     msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-in-progress.htm");
@@ -259,7 +259,7 @@ public class VillageMaster extends Folk {
             final Clan clan = player.getClan();
             final NpcHtmlMessage msg = new NpcHtmlMessage(getObjectId());
             if (clan.getNewLeaderId() != 0) {
-                clan.setNewLeaderId(0, true);
+                clan.setNewLeaderId(0);
                 msg.setFile(player, "data/scripts/village_master/ClanMaster/9000-07-canceled.htm");
             } else {
                 msg.setHtml(
@@ -867,7 +867,6 @@ public class VillageMaster extends Folk {
         }
 
         clan.setDissolvingExpiryTime(ClockBridge.wallMillis() + (PlayerConfig.ALT_CLAN_DISSOLVE_DAYS * 86400000));
-        clan.updateClanInDB();
 
         // The clan leader should take the XP penalty of a full death.
         player.calculateDeathExpPenalty(null, false);
@@ -882,7 +881,6 @@ public class VillageMaster extends Folk {
 
         final Clan clan = player.getClan();
         clan.setDissolvingExpiryTime(0);
-        clan.updateClanInDB();
     }
 
     private void createSubPledge(Player player, String clanName, String leaderName, int pledgeType, int minClanLvl) {
@@ -1000,7 +998,6 @@ public class VillageMaster extends Folk {
 
         subPledge.setName(pledgeName);
         final Clan clan = player.getClan();
-        clan.updateSubPledgeInDB(subPledge.getId());
         clan.broadcastClanStatus();
         player.sendMessage("Pledge name changed.");
     }
@@ -1040,7 +1037,6 @@ public class VillageMaster extends Folk {
         }
 
         subPledge.setLeaderId(member.getObjectId());
-        clan.updateSubPledgeInDB(subPledge.getId());
 
         final Player leaderPlayer = member.getPlayer();
         if (leaderPlayer != null) {

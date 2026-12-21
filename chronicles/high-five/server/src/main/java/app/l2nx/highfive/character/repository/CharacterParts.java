@@ -6,7 +6,6 @@ package app.l2nx.highfive.character.repository;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
-import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.StoredCharacter;
@@ -71,7 +70,6 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -251,13 +249,13 @@ public class CharacterParts {
                         CharacterOfflinePlayPartyMember::characterId,
                         () -> offlinePlayPartyMembers.findById(characterId).stream()
                                 .toList()),
-                part(
+                AggregatePart.keyed(
                         "character_offline_play_settings",
                         stored.offlinePlaySettings(),
                         player::offlinePlaySettingRows,
                         CharacterOfflinePlaySetting::id,
-                        () -> offlinePlaySettings.findAllByCharacterId(characterId),
-                        offlinePlaySettingWriter)));
+                        offlinePlaySettingWriter,
+                        () -> offlinePlaySettings.findAllByCharacterId(characterId))));
         // The account's premium and unlocks are rows of the account, not of the character.
         if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && !PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             parts.add(part(
@@ -307,13 +305,13 @@ public class CharacterParts {
                 () -> player.offlineTradeRow().stream().toList(),
                 OfflineTrade::characterId,
                 () -> offlineTrades.findById(characterId).stream().toList()));
-        parts.add(part(
+        parts.add(AggregatePart.keyed(
                 "character_offline_trade_items",
                 stored.offlineTradeItems(),
                 player::offlineTradeItemRows,
                 OfflineTradeItem::id,
-                () -> offlineTradeItems.findAllByCharacterId(characterId),
-                offlineTradeItemWriter));
+                offlineTradeItemWriter,
+                () -> offlineTradeItems.findAllByCharacterId(characterId)));
         return CharacterAggregate.builder()
                 .id(characterId)
                 .player(player)
@@ -386,18 +384,7 @@ public class CharacterParts {
             Supplier<Collection<R>> current,
             Function<R, K> key,
             Supplier<Collection<R>> stored) {
-        return part(table, loaded, current, key, stored, new TemplatePartWriter<>(template));
-    }
-
-    private static <K, R> AggregatePart<K, R> part(
-            String table,
-            Collection<R> loaded,
-            Supplier<Collection<R>> current,
-            Function<R, K> key,
-            Supplier<Collection<R>> stored,
-            PartWriter<R> writer) {
-        return new AggregatePart<>(
-                table, index(loaded, key), () -> index(current.get(), key), writer, held -> index(stored.get(), key));
+        return AggregatePart.keyed(table, loaded, current, key, new TemplatePartWriter<>(template), stored);
     }
 
     private static <R> List<R> byClass(Map<Integer, List<R>> rows) {
@@ -406,11 +393,5 @@ public class CharacterParts {
 
     private static <R> List<R> optional(R row) {
         return row == null ? List.of() : List.of(row);
-    }
-
-    private static <K, R> Map<K, R> index(Collection<R> rows, Function<R, K> key) {
-        final Map<K, R> indexed = new HashMap<>();
-        rows.forEach(row -> indexed.put(key.apply(row), row));
-        return indexed;
     }
 }

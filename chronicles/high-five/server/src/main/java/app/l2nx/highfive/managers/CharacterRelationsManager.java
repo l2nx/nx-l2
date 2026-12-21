@@ -5,11 +5,8 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
@@ -24,14 +21,12 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
  * Relations between characters. A loaded character's relations live in its memory and are saved with it; only the
  * side of a character not in memory is written here.
  */
-@Slf4j
 @Component
 @SingleWriter
 public class CharacterRelationsManager {
@@ -70,45 +65,19 @@ public class CharacterRelationsManager {
         forgetFriend(friendHandle, player.getObjectId(), player.getCharacterId(), loadedFriend);
     }
 
-    /**
-     * An offline friend's row is deleted as a write of that character: a load waits for it, so it cannot read the
-     * friendship the delete is about to remove.
-     */
     private void forgetFriend(int friendHandle, int playerHandle, UUID playerId, Consumer<Player> loadedFriend) {
-        OfflineRows.whenSettled(friendHandle, () -> {
-            final Player friend = World.getPlayer(friendHandle);
-            if (friend != null) {
-                friend.removeFriend(playerHandle);
-                loadedFriend.accept(friend);
-                return;
-            }
-            IdManager.getInstance().findId(friendHandle).ifPresent(friendId -> {
-                final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-                if (!inFlight.tryBegin(friendId)) {
-                    inFlight.whenIdle(friendId, () -> forgetFriend(friendHandle, playerHandle, playerId, loadedFriend));
-                    return;
-                }
-                queries.run(
-                        () -> {
-                            relationRepository.deleteById(CharacterRelation.Key.builder()
-                                    .characterId(friendId)
-                                    .targetCharacterId(playerId)
-                                    .relation(RelationType.FRIEND)
-                                    .build());
-                            return friendId;
+        PlayerPersistenceManager.getInstance()
+                .applyToCharacter(
+                        friendHandle,
+                        friend -> {
+                            friend.removeFriend(playerHandle);
+                            loadedFriend.accept(friend);
                         },
-                        WorldPartition::offer,
-                        inFlight::end,
-                        failure -> {
-                            log.error(
-                                    "Friendship of offline character {} with {} not deleted",
-                                    friendId,
-                                    playerId,
-                                    failure);
-                            inFlight.end(friendId);
-                        });
-            });
-        });
+                        friendId -> relationRepository.deleteById(CharacterRelation.Key.builder()
+                                .characterId(friendId)
+                                .targetCharacterId(playerId)
+                                .relation(RelationType.FRIEND)
+                                .build()));
     }
 
     /**

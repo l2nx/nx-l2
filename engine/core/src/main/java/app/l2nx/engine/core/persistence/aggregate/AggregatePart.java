@@ -58,6 +58,28 @@ public final class AggregatePart<K, R> {
         this.movable = movable;
     }
 
+    /**
+     * A part whose rows never leave the aggregate, indexed by {@code key}.
+     *
+     * @param stored the rows of this part in the database, read instead of the saved-rows after a failed save
+     */
+    public static <K, R> AggregatePart<K, R> keyed(
+            String table,
+            Collection<R> loaded,
+            Supplier<? extends Collection<R>> current,
+            Function<R, K> key,
+            PartWriter<R> writer,
+            Supplier<? extends Collection<R>> stored) {
+        return new AggregatePart<>(
+                table, index(loaded, key), () -> index(current.get(), key), writer, held -> index(stored.get(), key));
+    }
+
+    private static <K, R> Map<K, R> index(Collection<R> rows, Function<R, K> key) {
+        final Map<K, R> indexed = new HashMap<>();
+        rows.forEach(row -> indexed.put(key.apply(row), row));
+        return indexed;
+    }
+
     public String table() {
         return table;
     }

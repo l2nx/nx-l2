@@ -99,16 +99,19 @@ public class AdminPledge implements IAdminCommandHandler {
 
                         final long cet = player.getClanCreateExpiryTime();
                         player.setClanCreateExpiryTime(0);
-                        final Clan clan = ClanTable.getInstance().createClan(player, parameter);
-                        if (clan != null) {
-                            activeChar.sendSysMessage("Clan " + parameter + " created. Leader: " + player.getName());
-                            return true;
-                        }
+                        final String clanName = parameter;
+                        final Player leader = player;
+                        ClanTable.getInstance().createClan(leader, clanName, created -> {
+                            if (created) {
+                                activeChar.sendSysMessage("Clan " + clanName + " created. Leader: " + leader.getName());
+                                return;
+                            }
 
-                        player.setClanCreateExpiryTime(cet);
-                        activeChar.sendSysMessage("There was a problem while creating the clan.");
-                        showMainPage(activeChar);
-                        return false;
+                            leader.setClanCreateExpiryTime(cet);
+                            activeChar.sendSysMessage("There was a problem while creating the clan.");
+                            showMainPage(activeChar);
+                        });
+                        return true;
                     }
                     case "dismiss": {
                         ClanTable.getInstance().destroyClan(player.getClanId());

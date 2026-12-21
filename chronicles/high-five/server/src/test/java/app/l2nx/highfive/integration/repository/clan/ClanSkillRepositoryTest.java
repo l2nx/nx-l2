@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.model.ClanSkill;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -17,65 +18,53 @@ import org.junit.jupiter.api.Test;
 class ClanSkillRepositoryTest extends RepositoryTest {
     private static final int SKILL_ID = 370;
 
-    private final ClanSkillRepository repository = new ClanSkillRepository(JDBC, registry);
+    private final ClanSkillRepository repository = new ClanSkillRepository(JDBC);
 
-    private static ClanSkill skill(int level, int pledgeType) {
+    private static ClanSkill skill(UUID clanId, int level, int pledgeType) {
         return ClanSkill.builder()
-                .skillId(SKILL_ID)
+                .id(new ClanSkill.Key(clanId, SKILL_ID, pledgeType))
                 .skillLevel(level)
-                .pledgeType(pledgeType)
                 .build();
     }
 
     @Nested
-    class FindAll {
+    class FindAllByClanId {
         @Test
-        void findAll_shouldMapNullPledgeTypeToClanWide() {
+        void findAllByClanId_shouldMapNullPledgeTypeToClanWide() {
             final UUID clanId = insertClan();
             JDBC.sql("""
                 INSERT INTO clan_skills (clan_id, skill_id, skill_level, pledge_type)
                 VALUES (?, ?, 1, NULL), (?, ?, 2, 0), (?, ?, 3, 100)\
                 """)
-                    .param(clanId)
-                    .param(SKILL_ID)
-                    .param(clanId)
-                    .param(SKILL_ID)
-                    .param(clanId)
-                    .param(SKILL_ID)
+                    .params(clanId, SKILL_ID, clanId, SKILL_ID, clanId, SKILL_ID)
                     .update();
 
-            assertThat(repository.findAll(registry.handleOf(clanId)))
-                    .containsExactlyInAnyOrder(skill(1, CLAN_WIDE), skill(2, 0), skill(3, 100));
+            assertThat(repository.findAllByClanId(clanId))
+                    .containsExactlyInAnyOrder(skill(clanId, 1, CLAN_WIDE), skill(clanId, 2, 0), skill(clanId, 3, 100));
         }
     }
 
     @Nested
-    class Upsert {
+    class Write {
         @Test
-        void upsert_shouldStoreClanWideAsNull() {
+        void update_shouldChangeTheLevelOfThatPledgeOnly_whenTheSkillIsStoredForSeveralPledges() {
             final UUID clanId = insertClan();
+            repository.insert(List.of(skill(clanId, 1, CLAN_WIDE), skill(clanId, 1, 0), skill(clanId, 1, 100)));
 
-            repository.upsert(registry.handleOf(clanId), SKILL_ID, 1, CLAN_WIDE);
+            repository.update(List.of(skill(clanId, 2, CLAN_WIDE), skill(clanId, 3, 100)));
 
-            assertThat(JDBC.sql("SELECT pledge_type IS NULL FROM clan_skills WHERE clan_id = ?")
-                            .param(clanId)
-                            .query(Boolean.class)
-                            .single())
-                    .isTrue();
+            assertThat(repository.findAllByClanId(clanId))
+                    .containsExactlyInAnyOrder(skill(clanId, 2, CLAN_WIDE), skill(clanId, 1, 0), skill(clanId, 3, 100));
         }
 
         @Test
-        void upsert_shouldRaiseLevelOfThatPledgeOnly_whenSkillIsStoredForSeveralPledges() {
-            final int clanHandle = registry.handleOf(insertClan());
-            repository.upsert(clanHandle, SKILL_ID, 1, CLAN_WIDE);
-            repository.upsert(clanHandle, SKILL_ID, 1, 0);
-            repository.upsert(clanHandle, SKILL_ID, 1, 100);
+        void delete_shouldRemoveTheClanWideRow_whenItsPledgeTypeIsStoredAsNull() {
+            final UUID clanId = insertClan();
+            repository.insert(List.of(skill(clanId, 1, CLAN_WIDE), skill(clanId, 1, 0)));
 
-            repository.upsert(clanHandle, SKILL_ID, 2, CLAN_WIDE);
-            repository.upsert(clanHandle, SKILL_ID, 3, 100);
+            repository.delete(List.of(skill(clanId, 1, CLAN_WIDE)));
 
-            assertThat(repository.findAll(clanHandle))
-                    .containsExactlyInAnyOrder(skill(2, CLAN_WIDE), skill(1, 0), skill(3, 100));
+            assertThat(repository.findAllByClanId(clanId)).containsExactly(skill(clanId, 1, 0));
         }
     }
 }

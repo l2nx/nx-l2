@@ -12,7 +12,10 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -156,6 +159,42 @@ public class PlayerPersistenceManager {
                         log.error("Online status {} of character {} not written", status, characterId, failure);
                         inFlight.end(characterId);
                     });
+        });
+    }
+
+    /**
+     * Applies a change to a character: in memory once it is settled in the world, else to its rows off the loop as a
+     * write of that character, so a selection waits for the write instead of reading the rows it is about to change
+     * (persistence §4.7). A character never stored has no rows: nothing is written.
+     *
+     * @param absent takes the character's id on the task executor and reads nothing of the world; a failure is logged
+     */
+    public void applyToCharacter(int handle, Consumer<Player> inWorld, Consumer<UUID> absent) {
+        WorldPartition.assertOwner();
+        OfflineRows.whenSettled(handle, () -> {
+            final Player player = World.getPlayer(handle);
+            if (player != null) {
+                inWorld.accept(player);
+                return;
+            }
+            idManager.findId(handle).ifPresent(characterId -> {
+                final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+                if (!inFlight.tryBegin(characterId)) {
+                    inFlight.whenIdle(characterId, () -> applyToCharacter(handle, inWorld, absent));
+                    return;
+                }
+                queries.run(
+                        () -> {
+                            absent.accept(characterId);
+                            return characterId;
+                        },
+                        WorldPartition::offer,
+                        inFlight::end,
+                        failure -> {
+                            log.error("Rows of offline character {} not written", characterId, failure);
+                            inFlight.end(characterId);
+                        });
+            });
         });
     }
 

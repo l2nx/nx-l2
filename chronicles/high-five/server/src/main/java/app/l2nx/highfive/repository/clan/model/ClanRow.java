@@ -5,26 +5,36 @@
 package app.l2nx.highfive.repository.clan.model;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
-/** Ids are wire handles, 0 for none; times are {@code null} for none. */
+/**
+ * The stored base of a clan. Ids of other rows and times are {@code null} for none.
+ *
+ * @param allyClanId the alliance leader clan; the leader clan points to itself
+ * @param bidClanHallId the clan hall whose auction the clan bids at
+ * @param allyPenaltyType set exactly when {@code allyPenaltyEndsAt} is
+ */
+@Table("clans")
 @Builder(toBuilder = true)
 public record ClanRow(
-        int clanId,
+        @Id UUID id,
         String name,
-        int level,
+        int clanLevel,
         int reputationScore,
         int bloodAllianceCount,
         int bloodOathCount,
-        int leaderId,
-        int newLeaderId,
-        int allyId,
+        UUID leaderCharacterId,
+        UUID newLeaderCharacterId,
+        UUID allyClanId,
         String allyName,
-        int crestId,
-        int crestLargeId,
-        int allyCrestId,
-        int bidClanHallId,
+        Integer crestId,
+        Integer crestLargeId,
+        Integer allyCrestId,
+        Integer bidClanHallId,
         Instant allyPenaltyEndsAt,
-        int allyPenaltyType,
+        Integer allyPenaltyType,
         Instant characterPenaltyEndsAt,
         Instant dissolvingEndsAt) {}

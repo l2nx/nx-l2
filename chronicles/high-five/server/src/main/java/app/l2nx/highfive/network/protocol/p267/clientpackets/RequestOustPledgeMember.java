@@ -86,7 +86,6 @@ public class RequestOustPledgeMember extends ClientPacket {
                 ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_JOIN_DAYS));
         clan.setCharPenaltyExpiryTime(
                 ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_JOIN_DAYS));
-        clan.updateClanInDB();
 
         final SystemMessage sm = new SystemMessage(SystemMessageId.CLAN_MEMBER_S1_HAS_BEEN_EXPELLED);
         sm.addString(member.getName());

@@ -4,10 +4,18 @@
  */
 package app.l2nx.highfive.repository.clan.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Embedded;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * @param leaderId 0 for none; the academy never has one
+ * @param leaderCharacterId {@code null} for none; the academy never has one
  */
+@Table("clan_subpledges")
 @Builder(toBuilder = true)
-public record SubPledgeRow(int pledgeType, String name, int leaderId) {}
+public record SubPledgeRow(@Id @Embedded.Nullable Key id, String name, UUID leaderCharacterId) {
+    @Builder(toBuilder = true)
+    public record Key(UUID clanId, int pledgeType) {}
+}

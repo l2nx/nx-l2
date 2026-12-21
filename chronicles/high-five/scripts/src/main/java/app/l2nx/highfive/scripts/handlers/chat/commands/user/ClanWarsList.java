@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.repository.clan.model.WarOpponent;
 import java.util.List;
 
 /**
@@ -51,35 +50,35 @@ public class ClanWarsList implements IUserCommandHandler {
             return false;
         }
 
-        final List<WarOpponent> opponents;
+        final List<Clan> opponents;
 
         // Attack List
         if (id == 88) {
             player.sendPacket(SystemMessageId.CLANS_YOU_VE_DECLARED_WAR_ON);
-            opponents = ClanTable.getInstance().findDeclaredWarsOnly(clan.getId());
+            opponents = ClanTable.getInstance().getDeclaredWarsOnly(clan);
         }
         // Under Attack List
         else if (id == 89) {
             player.sendPacket(SystemMessageId.CLANS_THAT_HAVE_DECLARED_WAR_ON_YOU);
-            opponents = ClanTable.getInstance().findAttackersOnly(clan.getId());
+            opponents = ClanTable.getInstance().getAttackersOnly(clan);
         }
         // War List
         else {
             player.sendPacket(SystemMessageId.WAR_LIST);
-            opponents = ClanTable.getInstance().findMutualWars(clan.getId());
+            opponents = ClanTable.getInstance().getMutualWars(clan);
         }
 
-        for (WarOpponent opponent : opponents) {
+        for (Clan opponent : opponents) {
             final SystemMessage sm;
-            if (opponent.allyId() > 0) {
+            if (opponent.getAllyId() > 0) {
                 // Target With Ally
                 sm = new SystemMessage(SystemMessageId.S1_S2_ALLIANCE);
-                sm.addString(opponent.name());
-                sm.addString(opponent.allyName());
+                sm.addString(opponent.getName());
+                sm.addString(opponent.getAllyName());
             } else {
                 // Target Without Ally
                 sm = new SystemMessage(SystemMessageId.S1_NO_ALLIANCE_EXISTS);
-                sm.addString(opponent.name());
+                sm.addString(opponent.getName());
             }
 
             player.sendPacket(sm);

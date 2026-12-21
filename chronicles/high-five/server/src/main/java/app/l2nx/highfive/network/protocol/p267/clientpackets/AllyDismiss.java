@@ -84,7 +84,6 @@ public class AllyDismiss extends ClientPacket {
         leaderClan.setAllyPenaltyExpiryTime(
                 currentTime + (PlayerConfig.ALT_ACCEPT_CLAN_DAYS_WHEN_DISMISSED * 86400000),
                 Clan.PENALTY_TYPE_DISMISS_CLAN); // 24*60*60*1000 = 86400000
-        leaderClan.updateClanInDB();
 
         clan.setAllyId(0);
         clan.setAllyName(null);
@@ -92,7 +91,6 @@ public class AllyDismiss extends ClientPacket {
         clan.setAllyPenaltyExpiryTime(
                 currentTime + (PlayerConfig.ALT_ALLY_JOIN_DAYS_WHEN_DISMISSED * 86400000),
                 Clan.PENALTY_TYPE_CLAN_DISMISSED); // 24*60*60*1000 = 86400000
-        clan.updateClanInDB();
 
         player.sendPacket(SystemMessageId.YOU_HAVE_SUCCEEDED_IN_EXPELLING_THE_CLAN);
     }

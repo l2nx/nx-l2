@@ -24,6 +24,7 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
@@ -33,8 +34,8 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -50,9 +51,11 @@ public class CrestTable {
     private final Int2ObjectMap<Crest> crests = new Int2ObjectOpenHashMap<>();
 
     private final CrestRepository crestRepository;
+    private final BackgroundQueries queries;
 
-    public CrestTable(CrestRepository crestRepository) {
+    public CrestTable(CrestRepository crestRepository, BackgroundQueries queries) {
         this.crestRepository = crestRepository;
+        this.queries = queries;
         instance = this;
     }
 
@@ -127,36 +130,38 @@ public class CrestTable {
     }
 
     /**
-     * Creates a {@code Crest} object and inserts it in database and cache.
-     * @param data
-     * @param crestType
-     * @return {@code Crest} on success, {@code null} on failure.
+     * Stores the crest off the loop, since the database gives its id, and hands it over once stored. A failure is
+     * logged and hands nothing over; a crest whose clan was dissolved meanwhile is deleted again.
+     *
+     * @param created on the world loop, with the clan still in the world
      */
-    public Crest createCrest(byte[] data, CrestType crestType) {
+    public void createCrest(Clan owner, byte[] data, CrestType crestType, Consumer<Crest> created) {
         WorldPartition.assertOwner();
-        try {
-            final Crest crest = crestRepository.create(data, crestType);
+        queries.run(() -> crestRepository.create(data, crestType), WorldPartition::offer, crest -> {
+            if (ClanTable.getInstance().getClan(owner.getId()) != owner) {
+                deleteRow(crest.getId());
+                return;
+            }
             crests.put(crest.getId(), crest);
-            return crest;
-        } catch (DataAccessException e) {
-            log.warn("There was an error while saving crest in database:", e);
-        }
-
-        return null;
+            created.accept(crest);
+        });
     }
 
-    /**
-     * Removes crest from database and cache.
-     * @param crestId the id of crest to be removed.
-     */
     public void removeCrest(int crestId) {
         WorldPartition.assertOwner();
         crests.remove(crestId);
-        try {
-            crestRepository.delete(crestId);
-        } catch (DataAccessException e) {
-            log.warn("There was an error while deleting crest from database:", e);
-        }
+        deleteRow(crestId);
+    }
+
+    // The rows naming the crest lose it by ON DELETE SET NULL; memory already dropped it.
+    private void deleteRow(int crestId) {
+        queries.run(
+                () -> {
+                    crestRepository.delete(crestId);
+                    return crestId;
+                },
+                WorldPartition::offer,
+                deleted -> {});
     }
 
     // TODO: callers receive the bean through their constructor (#41).

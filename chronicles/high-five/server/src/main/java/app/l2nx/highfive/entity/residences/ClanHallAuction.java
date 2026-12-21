@@ -304,7 +304,7 @@ public class ClanHallAuction {
         if ((((highestBidderId > 0) && (bid > highestBidderMaxBid)) || ((highestBidderId == 0) && (bid >= startingBid)))
                 && takeItem(bidder, requiredAdena)) {
             updateInDB(bidder, bid);
-            bidder.getClan().setAuctionBiddedAt(id, true);
+            bidder.getClan().setAuctionBiddedAt(id);
             return;
         }
 
@@ -396,7 +396,7 @@ public class ClanHallAuction {
                     clan.getLeader().getPlayer().sendMessage("Congratulation you have won ClanHall!");
                 }
 
-                clan.setAuctionBiddedAt(0, true);
+                clan.setAuctionBiddedAt(0);
             }
         }
 
@@ -444,7 +444,7 @@ public class ClanHallAuction {
             deleteAuctionFromDB();
             final Clan clan = ClanTable.getInstance().getClan(highestBidderId);
             bidders.remove(highestBidderId);
-            clan.setAuctionBiddedAt(0, true);
+            clan.setAuctionBiddedAt(0);
             removeBids();
             ClanHallTable.getInstance().setOwner(id, clan);
         } else {
@@ -465,7 +465,7 @@ public class ClanHallAuction {
             final Clan clan = ClanTable.getInstance().getClan(bidder);
             returnItem(clan, cancelledBid.bid, true);
             if (clan != null) {
-                clan.setAuctionBiddedAt(0, true);
+                clan.setAuctionBiddedAt(0);
             }
         });
 

@@ -24,7 +24,6 @@ import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.network.SystemMessageId;
 
@@ -92,13 +91,12 @@ public class RequestExSetPledgeCrestLarge extends ClientPacket {
                 return;
             }
 
-            final Crest crest = CrestTable.getInstance().createCrest(data, CrestType.PLEDGE_LARGE);
-            if (crest != null) {
+            CrestTable.getInstance().createCrest(clan, data, CrestType.PLEDGE_LARGE, crest -> {
                 clan.changeLargeCrest(crest.getId());
                 player.sendPacket(
                         SystemMessageId
                                 .THE_CLAN_CREST_WAS_SUCCESSFULLY_REGISTERED_REMEMBER_ONLY_A_CLAN_THAT_OWNS_A_CLAN_HALL_OR_CASTLE_CAN_DISPLAY_A_CREST);
-            }
+            });
         }
     }
 }

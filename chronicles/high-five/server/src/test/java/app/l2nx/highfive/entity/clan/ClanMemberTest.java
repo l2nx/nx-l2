@@ -6,10 +6,14 @@ package app.l2nx.highfive.entity.clan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -29,6 +33,8 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -37,7 +43,7 @@ class ClanMemberTest {
     private static final int OBJECT_ID = 268_480_000;
     private static final int APPRENTICE_ID = 268_480_001;
 
-    private final Clan clan = new Clan(268_435_456, "Clan");
+    private final Clan clan = new Clan(268_435_456, EntityIds.next(), "Clan");
     private final ClanMember member = new ClanMember(clan, row(OBJECT_ID, "Stored", 0));
 
     private static CharacterClanMember row(int objectId, String name, int apprenticeId) {
@@ -167,16 +173,21 @@ class ClanMemberTest {
     @Nested
     class SaveApprenticeAndSponsor {
         @Test
-        void saveApprenticeAndSponsor_shouldSetThePlayersMemory_whenTheMemberIsOnline() {
+        void saveApprenticeAndSponsor_shouldHandTheChangeToTheMembersCharacter() {
+            final ClanTable table = mock(ClanTable.class);
+            try (MockedStatic<ClanTable> bridge = mockStatic(ClanTable.class)) {
+                bridge.when(ClanTable::getInstance).thenReturn(table);
+                WorldLoopExtension.runInPass(() -> member.saveApprenticeAndSponsor(APPRENTICE_ID, 0));
+            }
+            final ArgumentCaptor<Consumer<Player>> inWorld = ArgumentCaptor.captor();
+            verify(table).changeMemberApprenticeAndSponsor(eq(OBJECT_ID), eq(APPRENTICE_ID), eq(0), inWorld.capture());
             final Player player = player("Online", 40);
 
-            WorldLoopExtension.runInPass(() -> {
-                member.setPlayer(player);
-                member.saveApprenticeAndSponsor(APPRENTICE_ID, 0);
-            });
+            inWorld.getValue().accept(player);
 
             verify(player).setApprentice(APPRENTICE_ID);
             verify(player).setSponsor(0);
+            assertThat(WorldLoopExtension.callInPass(member::getApprentice)).isEqualTo(APPRENTICE_ID);
         }
     }
 }

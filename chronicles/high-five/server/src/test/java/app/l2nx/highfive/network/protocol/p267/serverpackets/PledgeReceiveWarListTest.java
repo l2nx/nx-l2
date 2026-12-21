@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -35,14 +36,14 @@ class PledgeReceiveWarListTest {
     private static final int GONE_ID = 3;
 
     private final ClanTable table = mock(ClanTable.class);
-    private final Clan clan = new Clan(1, "Owner");
+    private final Clan clan = new Clan(1, EntityIds.next(), "Owner");
     private MockedStatic<ClanTable> tableInstance;
 
     @BeforeEach
     void bindClanTable() {
         tableInstance = mockStatic(ClanTable.class);
         tableInstance.when(ClanTable::getInstance).thenReturn(table);
-        when(table.getClan(KNOWN_ID)).thenReturn(new Clan(KNOWN_ID, "Known"));
+        when(table.getClan(KNOWN_ID)).thenReturn(new Clan(KNOWN_ID, EntityIds.next(), "Known"));
     }
 
     @AfterEach

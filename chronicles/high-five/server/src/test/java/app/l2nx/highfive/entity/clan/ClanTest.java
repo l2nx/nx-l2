@@ -7,19 +7,19 @@ package app.l2nx.highfive.entity.clan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -29,8 +29,9 @@ import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -44,15 +45,20 @@ import app.l2nx.highfive.repository.clan.ClanRepository;
 import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
 import app.l2nx.highfive.repository.clan.ClanWarRepository;
+import app.l2nx.highfive.repository.clan.model.ClanNotice;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
-import app.l2nx.highfive.repository.clan.model.ClanUpdate;
+import app.l2nx.highfive.repository.clan.model.ClanSkill;
+import app.l2nx.highfive.repository.clan.model.ClanWar;
+import app.l2nx.highfive.repository.clan.model.RankPrivilege;
+import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -66,12 +72,10 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -83,12 +87,8 @@ class ClanTest {
     private static final int PRIVILEGES = 0b1011;
     private static final int MAX_NOTICE_LENGTH = 8192;
 
-    private final ClanRepository clanRepository = mock(ClanRepository.class);
-    private final ClanNoticeRepository notices = mock(ClanNoticeRepository.class);
-    private final ClanRankPrivilegeRepository rankPrivileges = mock(ClanRankPrivilegeRepository.class);
-    private final ClanSubPledgeRepository subPledges = mock(ClanSubPledgeRepository.class);
-    private final ClanSkillRepository skills = mock(ClanSkillRepository.class);
-    private final CharacterRepository characters = mock(CharacterRepository.class);
+    private final IdentityRegistry registry =
+            new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
 
     private MockedStatic<ItemManager> itemManager;
     private MockedStatic<CharSummonTable> charSummons;
@@ -96,22 +96,26 @@ class ClanTest {
 
     @BeforeEach
     void bindClanTable() {
+        new IdManager(registry);
         new ClanTable(
-                clanRepository,
-                notices,
-                rankPrivileges,
-                skills,
-                subPledges,
+                mock(ClanRepository.class),
+                mock(ClanNoticeRepository.class),
+                mock(ClanRankPrivilegeRepository.class),
+                mock(ClanSkillRepository.class),
+                mock(ClanSubPledgeRepository.class),
                 mock(ClanWarRepository.class),
                 mock(CastleStateRepository.class),
-                characters,
-                mock(TransactionTemplate.class));
+                mock(CharacterRepository.class),
+                mock(JdbcAggregateOperations.class),
+                registry,
+                mock(BackgroundQueries.class),
+                mock(PlayerPersistenceManager.class));
         // Restoring a clan restores its warehouse, which reads the pets of control items.
         charSummons = mockStatic(CharSummonTable.class);
         charSummons.when(CharSummonTable::getInstance).thenReturn(mock(CharSummonTable.class));
         itemManager = mockStatic(ItemManager.class);
         itemManager.when(ItemManager::getInstance).thenReturn(mock(ItemManager.class));
-        clan = new Clan(CLAN_ID, "Clan");
+        clan = new Clan(CLAN_ID, registry.idOf(CLAN_ID), "Clan");
     }
 
     @AfterEach
@@ -121,17 +125,26 @@ class ClanTest {
     }
 
     private Clan restoredClan(int leaderId, int... memberIds) {
-        final ClanRow row = ClanRow.builder()
-                .clanId(RESTORED_ID)
-                .name("Restored")
-                .level(1)
-                .leaderId(leaderId)
-                .build();
-        when(clanRepository.find(RESTORED_ID)).thenReturn(Optional.of(row));
-        when(characters.findClanMembers(RESTORED_ID))
-                .thenReturn(
-                        IntStream.of(memberIds).mapToObj(ClanTest::memberRow).toList());
-        return WorldLoopExtension.callInPass(() -> new Clan(RESTORED_ID));
+        return restoredClan(stored(leaderId, memberIds).build());
+    }
+
+    private Clan restoredClan(StoredClan stored) {
+        return WorldLoopExtension.callInPass(() -> new Clan(RESTORED_ID, stored));
+    }
+
+    private StoredClan.StoredClanBuilder stored(int leaderId, int... memberIds) {
+        return StoredClan.builder()
+                .row(ClanRow.builder()
+                        .id(registry.idOf(RESTORED_ID))
+                        .name("Restored")
+                        .clanLevel(1)
+                        .leaderCharacterId(registry.idOf(leaderId))
+                        .build())
+                .privileges(List.of())
+                .subPledges(List.of())
+                .skills(List.of())
+                .wars(List.of())
+                .members(IntStream.of(memberIds).mapToObj(ClanTest::memberRow).toList());
     }
 
     private static CharacterClanMember memberRow(int objectId) {
@@ -413,7 +426,7 @@ class ClanTest {
 
         @Test
         void isAtWarWith_shouldBeTrue_whenWarIsDeclaredOnClan() {
-            final Clan enemy = new Clan(CLAN_ID + 1, "Enemy");
+            final Clan enemy = new Clan(CLAN_ID + 1, registry.idOf(CLAN_ID + 1), "Enemy");
 
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 clan.setEnemyClan(enemy);
@@ -517,20 +530,33 @@ class ClanTest {
                 }
             });
 
-            verifyNoInteractions(rankPrivileges);
             assertThat(actual).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9);
         }
 
         @ParameterizedTest(name = "rank {0}")
         @ValueSource(ints = {1, 5, 9})
-        void setRankPrivs_shouldStorePrivileges_whenRankIsOneToNine(int rank) {
-            final int actual = WorldLoopExtension.callInPass(() -> {
+        void setRankPrivs_shouldGiveTheRankARow_whenRankIsOneToNine(int rank) {
+            final List<RankPrivilege> actual = WorldLoopExtension.callInPass(() -> {
                 clan.setRankPrivs(rank, PRIVILEGES);
-                return clan.getRankPrivs(rank).getMask();
+                return clan.privilegeRows();
             });
 
-            verify(rankPrivileges).upsert(CLAN_ID, rank, PRIVILEGES);
-            assertThat(actual).isEqualTo(PRIVILEGES);
+            assertThat(actual)
+                    .containsExactly(RankPrivilege.builder()
+                            .id(new RankPrivilege.Key(registry.idOf(CLAN_ID), rank))
+                            .privilegeMask(PRIVILEGES)
+                            .build());
+        }
+
+        @Test
+        void privilegeRows_shouldLeaveOutTheRank_whenItsPrivilegesAreCleared() {
+            final List<RankPrivilege> actual = WorldLoopExtension.callInPass(() -> {
+                clan.setRankPrivs(5, PRIVILEGES);
+                clan.setRankPrivs(5, 0);
+                return clan.privilegeRows();
+            });
+
+            assertThat(actual).isEmpty();
         }
 
         @Test
@@ -580,43 +606,39 @@ class ClanTest {
     @Nested
     class SetNotice {
         @Test
-        void setNotice_shouldStoreNull_whenNoticeIsEmpty() {
-            final String actual = WorldLoopExtension.callInPass(() -> {
+        void noticeRows_shouldHoldNone_whenNoticeIsEmptyAndDisabled() {
+            final List<ClanNotice> actual = WorldLoopExtension.callInPass(() -> {
                 clan.setNotice("");
-                return clan.getNotice();
+                return clan.noticeRows();
             });
 
-            verify(notices).upsert(CLAN_ID, null, false);
-            assertThat(actual).isNull();
-        }
-
-        @Test
-        void setNotice_shouldStoreNull_whenNoticeIsNull() {
-            WorldLoopExtension.runInPass(() -> clan.setNotice(null));
-
-            verify(notices).upsert(CLAN_ID, null, false);
+            assertThat(actual).isEmpty();
         }
 
         @Test
         void setNotice_shouldCutNoticeToLimit_whenNoticeIsLonger() {
-            final ArgumentCaptor<String> stored = ArgumentCaptor.forClass(String.class);
+            final List<ClanNotice> actual = WorldLoopExtension.callInPass(() -> {
+                clan.setNotice("a".repeat(MAX_NOTICE_LENGTH + 1));
+                return clan.noticeRows();
+            });
 
-            WorldLoopExtension.runInPass(() -> clan.setNotice("a".repeat(MAX_NOTICE_LENGTH + 1)));
-
-            verify(notices).upsert(eq(CLAN_ID), stored.capture(), anyBoolean());
-            assertThat(stored.getValue()).hasSize(MAX_NOTICE_LENGTH);
+            assertThat(actual.getFirst().notice()).hasSize(MAX_NOTICE_LENGTH);
         }
 
         @Test
         void setNoticeEnabled_shouldKeepNotice_whenNoticeIsStored() {
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
+            final List<ClanNotice> actual = WorldLoopExtension.callInPass(() -> {
                 clan.setNotice("Siege at eight");
                 clan.setNoticeEnabled(true);
-                return clan.isNoticeEnabled();
+                return clan.noticeRows();
             });
 
-            verify(notices).upsert(CLAN_ID, "Siege at eight", true);
-            assertThat(actual).isTrue();
+            assertThat(actual)
+                    .containsExactly(ClanNotice.builder()
+                            .clanId(registry.idOf(CLAN_ID))
+                            .enabled(true)
+                            .notice("Siege at eight")
+                            .build());
         }
     }
 
@@ -645,22 +667,20 @@ class ClanTest {
             assertThat(actual).isNull();
             verify(player).sendPacket(SystemMessageId.YOUR_CLAN_HAS_ALREADY_ESTABLISHED_A_CLAN_ACADEMY);
             verify(player, never()).sendMessage(anyString());
-            verify(subPledges).insert(anyInt(), anyInt(), anyString(), anyInt());
         }
 
         @Test
         void createSubPledge_shouldKeepAcademyLeaderless_whenLeaderIsRequested() {
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
-                final Clan.SubPledge created =
-                        clan.createSubPledge(player, Clan.SUBUNIT_ACADEMY, REQUESTED_LEADER_ID, "Academy");
-                return List.of(
-                        created.getLeaderId(),
-                        clan.getSubPledge(Clan.SUBUNIT_ACADEMY).getLeaderId(),
-                        clan.getAllSubPledges().size());
+            final List<SubPledgeRow> actual = WorldLoopExtension.callInPass(() -> {
+                clan.createSubPledge(player, Clan.SUBUNIT_ACADEMY, REQUESTED_LEADER_ID, "Academy");
+                return clan.subPledgeRows();
             });
 
-            verify(subPledges).insert(CLAN_ID, Clan.SUBUNIT_ACADEMY, "Academy", 0);
-            assertThat(actual).containsExactly(0, 0, 1);
+            assertThat(actual)
+                    .containsExactly(SubPledgeRow.builder()
+                            .id(new SubPledgeRow.Key(registry.idOf(CLAN_ID), Clan.SUBUNIT_ACADEMY))
+                            .name("Academy")
+                            .build());
         }
 
         @Test
@@ -683,92 +703,86 @@ class ClanTest {
     }
 
     @Nested
-    class LevelUpClan {
-        private static final int LEADER_ID = 268_435_471;
+    class JoinMove {
+        // The side that pays or gets paid in a move: the move links nothing when it touches the clan alone.
+        private static final UUID PAYER = EntityIds.next();
 
-        @Test
-        void levelUpClan_shouldWriteTheLevelWithTheLeadersPayment_inOneMove() {
-            final Clan restored = restoredClan(LEADER_ID, LEADER_ID);
-            final Player leader = mock(Player.class);
-            when(leader.isClanLeader()).thenReturn(true);
-            when(leader.getSp()).thenReturn(100_000L);
-            when(leader.getAdena()).thenReturn(2_500_000L);
-            final List<String> actual = new ArrayList<>();
-            when(leader.reduceAdena(eq(ItemProcessType.FEE), eq(2_500_000L), any(), eq(true)))
-                    .thenAnswer(_ -> {
-                        actual.add("adena paid, moving "
-                                + WorldPartition.writeBehind().isMoving());
-                        return true;
-                    });
-            doAnswer(_ -> actual.add("level written, moving "
-                            + WorldPartition.writeBehind().isMoving()))
-                    .when(clanRepository)
-                    .updateLevel(RESTORED_ID, 2);
-
-            WorldLoopExtension.runInPass(() -> restored.levelUpClan(leader));
-            WorldLoopExtension.passAfter(Duration.ZERO);
-
-            assertThat(actual).containsExactly("adena paid, moving true", "level written, moving false");
-        }
-    }
-
-    @Nested
-    class ReputationScore {
-        @Test
-        void takeReputationScore_shouldWriteTheScoreWithTheMove_whenTakenInsideOne() {
-            WorldLoopExtension.runInPass(() -> {
-                WorldPartition.writeBehind().move(() -> clan.takeReputationScore(100));
-                verify(clanRepository, never()).update(any());
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("changes")
+        void change_shouldLinkTheClanToTheMove_whenMadeInsideOne(Consumer<Clan> change) {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                WorldPartition.writeBehind().move(() -> {
+                    WorldPartition.writeBehind().link(List.of(PAYER), List.of());
+                    change.accept(clan);
+                });
+                return WorldPartition.writeBehind().isLinked(clan.getPersistentId());
             });
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
-            final ArgumentCaptor<ClanUpdate> written = ArgumentCaptor.forClass(ClanUpdate.class);
-            verify(clanRepository).update(written.capture());
-            assertThat(written.getValue().reputationScore()).isEqualTo(-100);
+            assertThat(actual).isTrue();
         }
-    }
 
-    @Nested
-    class LearnedSkill {
-        @Test
-        void addNewSkill_shouldWriteTheSkillWithTheMove_whenLearnedInsideOne() {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("changes")
+        void change_shouldLeaveTheClanToItsWindow_whenMadeOutsideAMove(Consumer<Clan> change) {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                change.accept(clan);
+                return WorldPartition.writeBehind().isLinked(clan.getPersistentId());
+            });
+
+            assertThat(actual).isFalse();
+        }
+
+        static Stream<Named<Consumer<Clan>>> changes() {
             final Skill skill = mock(Skill.class);
             when(skill.getId()).thenReturn(370);
             when(skill.getLevel()).thenReturn(1);
-
-            WorldLoopExtension.runInPass(() -> {
-                WorldPartition.writeBehind().move(() -> clan.addNewSkill(skill));
-                verify(skills, never()).upsert(anyInt(), anyInt(), anyInt(), anyInt());
-            });
-            WorldLoopExtension.passAfter(Duration.ZERO);
-
-            verify(skills).upsert(CLAN_ID, 370, 1, -2);
+            return Stream.of(
+                    Named.of("takeReputationScore", c -> c.takeReputationScore(100)),
+                    Named.of("addNewSkill", c -> c.addNewSkill(skill)),
+                    Named.of("resetBloodAllianceCount", Clan::resetBloodAllianceCount),
+                    Named.of("resetBloodOathCount", Clan::resetBloodOathCount),
+                    Named.of("setAuctionBiddedAt", c -> c.setAuctionBiddedAt(22)));
         }
     }
 
     @Nested
-    class BloodCount {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("resets")
-        void reset_shouldWriteTheCountWithTheMove_whenTheCountIsHandedOutInsideOne(
-                Consumer<Clan> reset, Consumer<ClanRepository> write) {
-            WorldLoopExtension.runInPass(() -> {
-                WorldPartition.writeBehind().move(() -> reset.accept(clan));
-                write.accept(verify(clanRepository, never()));
-            });
-            WorldLoopExtension.passAfter(Duration.ZERO);
+    class Rows {
+        @Test
+        void skillRows_shouldKeepTheSkillsRestoreCouldNotPlace() {
+            final ClanSkill unknown = ClanSkill.builder()
+                    .id(new ClanSkill.Key(registry.idOf(RESTORED_ID), 999_999, ClanSkillRepository.CLAN_WIDE))
+                    .skillLevel(1)
+                    .build();
+            final Clan restored =
+                    restoredClan(stored(10, 10).skills(List.of(unknown)).build());
 
-            write.accept(verify(clanRepository));
+            final List<ClanSkill> actual = WorldLoopExtension.callInPass(restored::skillRows);
+
+            assertThat(actual).containsExactly(unknown);
         }
 
-        static Stream<Arguments> resets() {
-            return Stream.of(
-                    Arguments.of(
-                            Named.of("resetBloodAllianceCount", (Consumer<Clan>) Clan::resetBloodAllianceCount),
-                            (Consumer<ClanRepository>) repository -> repository.updateBloodAllianceCount(CLAN_ID, 0)),
-                    Arguments.of(
-                            Named.of("resetBloodOathCount", (Consumer<Clan>) Clan::resetBloodOathCount),
-                            (Consumer<ClanRepository>) repository -> repository.updateBloodOathCount(CLAN_ID, 0)));
+        @Test
+        void warRows_shouldHoldTheWarsTheClanDeclared() {
+            final Clan enemy = new Clan(CLAN_ID + 1, registry.idOf(CLAN_ID + 1), "Enemy");
+
+            final List<ClanWar> actual = WorldLoopExtension.callInPass(() -> {
+                clan.setEnemyClan(enemy);
+                enemy.setEnemyClan(clan);
+                clan.setAttackerClan(enemy);
+                return clan.warRows();
+            });
+
+            assertThat(actual)
+                    .containsExactly(new ClanWar(new ClanWar.Key(registry.idOf(CLAN_ID), registry.idOf(CLAN_ID + 1))));
+        }
+
+        @Test
+        void clanRow_shouldKeepTheStoredLeader_whenTheClanWasRestoredWithoutIt() {
+            final Clan restored = restoredClan(10, 20);
+
+            final ClanRow actual = WorldLoopExtension.callInPass(restored::clanRow);
+
+            assertThat(actual.leaderCharacterId()).isEqualTo(registry.idOf(10));
         }
     }
 }

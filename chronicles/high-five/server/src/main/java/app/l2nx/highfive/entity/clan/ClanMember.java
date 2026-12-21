@@ -31,7 +31,6 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.managers.SiegeManager;
-import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 
@@ -173,20 +172,8 @@ public class ClanMember {
     public void setPledgeType(int pledgeType) {
         WorldPartition.assertOwner();
         this.pledgeType = pledgeType;
-        OfflineRows.whenSettled(getObjectId(), this::applyPledgeType);
-    }
-
-    private void applyPledgeType() {
-        if (player != null) {
-            player.setPledgeType(pledgeType);
-        } else {
-            updatePledgeType();
-        }
-    }
-
-    public void updatePledgeType() {
-        WorldPartition.assertOwner();
-        ClanTable.getInstance().updateMemberPledgeType(getObjectId(), pledgeType);
+        ClanTable.getInstance()
+                .changeMemberPledgeType(getObjectId(), pledgeType, inWorld -> inWorld.setPledgeType(pledgeType));
     }
 
     public int getPowerGrade() {
@@ -197,20 +184,8 @@ public class ClanMember {
     public void setPowerGrade(int powerGrade) {
         WorldPartition.assertOwner();
         this.powerGrade = powerGrade;
-        OfflineRows.whenSettled(getObjectId(), this::applyPowerGrade);
-    }
-
-    private void applyPowerGrade() {
-        if (player != null) {
-            player.setPowerGrade(powerGrade);
-        } else {
-            updatePowerGrade();
-        }
-    }
-
-    public void updatePowerGrade() {
-        WorldPartition.assertOwner();
-        ClanTable.getInstance().updateMemberPowerGrade(getObjectId(), powerGrade);
+        ClanTable.getInstance()
+                .changeMemberPowerGrade(getObjectId(), powerGrade, inWorld -> inWorld.setPowerGrade(powerGrade));
     }
 
     public void setApprenticeAndSponsor(int apprenticeID, int sponsorID) {
@@ -581,13 +556,13 @@ public class ClanMember {
         return pledgeClass;
     }
 
+    /** In the member's memory once it is settled in the world, else in its rows. */
     public void saveApprenticeAndSponsor(int apprentice, int sponsor) {
         WorldPartition.assertOwner();
-        if (player != null) {
-            player.setApprentice(apprentice);
-            player.setSponsor(sponsor);
-        } else {
-            ClanTable.getInstance().updateMemberApprenticeAndSponsor(getObjectId(), apprentice, sponsor);
-        }
+        setApprenticeAndSponsor(apprentice, sponsor);
+        ClanTable.getInstance().changeMemberApprenticeAndSponsor(getObjectId(), apprentice, sponsor, inWorld -> {
+            inWorld.setApprentice(apprentice);
+            inWorld.setSponsor(sponsor);
+        });
     }
 }

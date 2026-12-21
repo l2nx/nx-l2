@@ -34,7 +34,6 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.data.SchemeBufferTable;
-import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.login.ListingStatus;
@@ -300,8 +299,6 @@ public class Shutdown {
         log.info("Olympiad System: Data saved.");
         Hero.getInstance().shutdown();
         log.info("Hero System: Data saved.");
-        ClanTable.getInstance().shutdown();
-        log.info("Clan System: Data saved.");
 
         CursedWeaponsManager.getInstance().saveData();
         log.info("Cursed Weapons Manager: Data saved.");

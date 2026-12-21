@@ -192,7 +192,7 @@ class ClanHallAuctionTest {
 
             verify(warehouse).destroyItemByItemId(ItemProcessType.BUY, ADENA_ID, BID, bidder, bidder);
             verify(warehouse, never()).addItem(any(), anyInt(), anyLong(), any(), any());
-            verify(bidderClan).setAuctionBiddedAt(HALL, true);
+            verify(bidderClan).setAuctionBiddedAt(HALL);
             assertThat(actual).isEqualTo(BIDDER_CLAN);
         }
 

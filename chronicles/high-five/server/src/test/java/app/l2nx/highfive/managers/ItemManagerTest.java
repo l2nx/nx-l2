@@ -6,6 +6,7 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -17,6 +18,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
@@ -36,10 +38,12 @@ import app.l2nx.highfive.repository.clan.ClanRepository;
 import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
 import app.l2nx.highfive.repository.clan.ClanWarRepository;
+import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.ItemVariableRepository;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
@@ -60,10 +64,11 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemManagerTest {
     private static final int EVENT_ITEM = 20_000_001;
@@ -221,7 +226,14 @@ class ItemManagerTest {
 
     private ItemContainer loadClanWarehouse() {
         final int clanId = registry.allocateTransient();
-        when(clans.findAllClanIds()).thenReturn(List.of(clanId));
+        // A stored clan's warehouse writes its unheld items, as any holder with a row does.
+        when(items.save(any(ItemEntity.class))).thenAnswer(call -> call.getArgument(0));
+        when(clans.findAll())
+                .thenReturn(List.of(ClanRow.builder()
+                        .id(registry.idOf(clanId))
+                        .name("Warehouse")
+                        .leaderCharacterId(EntityIds.next())
+                        .build()));
         final ClanTable table = new ClanTable(
                 clans,
                 mock(ClanNoticeRepository.class),
@@ -231,7 +243,10 @@ class ItemManagerTest {
                 mock(ClanWarRepository.class),
                 mock(CastleStateRepository.class),
                 mock(CharacterRepository.class),
-                mock(TransactionTemplate.class));
+                mock(JdbcAggregateOperations.class),
+                registry,
+                mock(BackgroundQueries.class),
+                mock(PlayerPersistenceManager.class));
         return WorldLoopExtension.callInPass(() -> {
             table.load();
             return table.getClan(clanId).getWarehouse();
