@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialCloseHtml;
 
 public class RequestTutorialLinkHtml extends ClientPacket {
     private String bypass;
@@ -44,7 +43,7 @@ public class RequestTutorialLinkHtml extends ClientPacket {
         }
 
         if (bypass.equalsIgnoreCase("close")) {
-            player.sendPacket(TutorialCloseHtml.STATIC_PACKET);
+            player.closeTutorialHtml();
         }
 
         final IBypassHandler handler = BypassHandler.getInstance().getHandler(bypass);

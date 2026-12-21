@@ -22,22 +22,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.enums.HtmlActionScope;
 import app.l2nx.network.codec.PacketWriter;
 
 public class TutorialCloseHtml extends ServerPacket {
     public static final TutorialCloseHtml STATIC_PACKET = new TutorialCloseHtml();
 
     private TutorialCloseHtml() {}
-
-    @Override
-    public void runImpl(Player player) {
-        if (player != null) {
-            player.clearHtmlActions(HtmlActionScope.TUTORIAL_HTML);
-        }
-    }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {

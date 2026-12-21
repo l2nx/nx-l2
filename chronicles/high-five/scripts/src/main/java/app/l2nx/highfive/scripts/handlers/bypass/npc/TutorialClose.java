@@ -22,7 +22,6 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialCloseHtml;
 
 /**
  * @author UnAfraid
@@ -34,7 +33,7 @@ public class TutorialClose implements IBypassHandler {
 
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
-        player.sendPacket(TutorialCloseHtml.STATIC_PACKET);
+        player.closeTutorialHtml();
         return false;
     }
 

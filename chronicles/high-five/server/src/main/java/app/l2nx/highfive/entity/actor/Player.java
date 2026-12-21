@@ -310,6 +310,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetBookMarkInfoPa
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExQuestItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
@@ -356,6 +357,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.TargetUnselected;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeOtherDone;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TradeStart;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialCloseHtml;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
@@ -432,7 +434,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -9988,26 +9989,18 @@ public class Player extends Playable {
         }
     }
 
-    public void broadcastSnoop(ChatType type, String name, String text, CreatureSay cs) {
-        WorldPartition.assertOwner();
-        if (!snoopListener.isEmpty()) {
-            snoop(new Snoop(getObjectId(), getName(), type, name, text), port -> port.legacy(cs));
-        }
-    }
-
     public void broadcastSnoop(ChatMessage message) {
         WorldPartition.assertOwner();
-        if (!snoopListener.isEmpty()) {
-            snoop(new Snoop(getObjectId(), getName(), message), port -> port.emit(message));
+        if (snoopListener.isEmpty()) {
+            return;
         }
-    }
 
-    // The snooper's port runs no send-time side effect, so two GMs snooping each other cannot loop.
-    private void snoop(Snoop line, Consumer<ClientPort> forward) {
+        final Snoop line = new Snoop(getObjectId(), getName(), message);
+        // To the port, not through ChatService: two GMs snooping each other must not loop.
         try (Snapshot<Player> snoopers = ScratchBuffers.snapshot(snoopListener)) {
             for (Player snooper : snoopers) {
                 final ClientPort port = snooper.getPort();
-                forward.accept(port);
+                port.emit(message);
                 port.legacy(line);
             }
         }
@@ -12597,10 +12590,21 @@ public class Player extends Playable {
         itemListTask = WorldPartition.loop()
                 .schedule(
                         () -> {
-                            sendPacket(new ItemList(this, open));
+                            sendItemListNow(open);
                         },
                         250,
                         TimeUnit.MILLISECONDS);
+    }
+
+    /** The item window shows quest items from a list of their own, which follows the item list. */
+    public void sendItemListNow(boolean open) {
+        sendPacket(new ItemList(this, open));
+        sendPacket(new ExQuestItemList(this));
+    }
+
+    public void closeTutorialHtml() {
+        clearHtmlActions(HtmlActionScope.TUTORIAL_HTML);
+        sendPacket(TutorialCloseHtml.STATIC_PACKET);
     }
 
     public void stopAllTasks() {

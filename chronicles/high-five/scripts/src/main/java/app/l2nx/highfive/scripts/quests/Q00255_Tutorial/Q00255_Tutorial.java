@@ -40,7 +40,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialCloseHtml;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialEnableClientEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowHtml;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
@@ -2926,7 +2925,7 @@ public class Q00255_Tutorial extends Quest {
     }
 
     private void closeTutorialHtml(Player player) {
-        player.sendPacket(TutorialCloseHtml.STATIC_PACKET);
+        player.closeTutorialHtml();
     }
 
     private int getDominionSiegeID(Player talker) {

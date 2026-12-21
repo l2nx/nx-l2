@@ -24,7 +24,6 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -90,12 +89,5 @@ public class CreatureSay extends ServerPacket {
                 .parameters(parameters)
                 .build()
                 .write(buffer.buffer());
-    }
-
-    @Override
-    public void runImpl(Player player) {
-        if (player != null) {
-            player.broadcastSnoop(chatType, senderName, text, this);
-        }
     }
 }
