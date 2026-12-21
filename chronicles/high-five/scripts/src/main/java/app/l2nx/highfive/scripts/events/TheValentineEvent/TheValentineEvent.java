@@ -36,7 +36,8 @@ public class TheValentineEvent extends LongTimeEvent {
     private static final int RECIPE = 20191;
 
     // Misc
-    private static final String COMPLETED = TheValentineEvent.class.getSimpleName() + "_completed";
+    /** The start of the run the player took the recipe in: the event comes back every year. */
+    private static final String RECEIVED_IN = TheValentineEvent.class.getSimpleName() + "_receivedIn";
 
     private TheValentineEvent() {
         addStartNpc(NPC);
@@ -48,10 +49,11 @@ public class TheValentineEvent extends LongTimeEvent {
     public String onEvent(String event, Npc npc, Player player) {
         String htmltext = event;
         if (event.equalsIgnoreCase("4301-3.htm")) {
-            if (player.getVariables().getBoolean(COMPLETED, false)) {
+            final long run = startDate.getTime();
+            if (player.getVariables().getLong(RECEIVED_IN, 0) == run) {
                 htmltext = "4301-4.htm";
             } else {
-                player.getVariables().set(COMPLETED, true);
+                player.getVariables().set(RECEIVED_IN, run);
                 giveItems(player, RECIPE, 1);
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }
