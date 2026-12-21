@@ -75,6 +75,8 @@ servers from MariaDB.
   `NNN-seed` for the seeded rows) and it is edited in place; there are no
   migrations on top. Upgrading between pre-1.0 versions means recreating the database, and release notes say so. A
   Liquibase checksum error on an existing pre-1.0 database means exactly this.
+  One exception: a changeset that spans tables of the chronicle and of engine modules lives in `after-engine/`, where no
+  baseline reaches both (the platform ids of [spec 013 §5](013-l2nx-adapter.md#5-platform-id)).
 - **From 1.0 the baseline is frozen.** Changes are new `NNN-<name>.sql` files, applied changesets are never edited,
   and migrations are forward-only: the operator backs up before upgrading, a downgrade is not supported.
 - The imported `sql/` directories (`login/server/sql`, `chronicles/high-five/datapack/sql`) and `spring.sql.init` are

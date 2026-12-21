@@ -245,7 +245,7 @@ class ItemRepositoryTest extends RepositoryTest {
         }
 
         @Test
-        void deleteVoidNotSavedOnGround_shouldKeepTheRowsTheGroundGetsBack() {
+        void deleteVoid_shouldKeepTheRowsTheGroundGetsBack() {
             final UUID saved = insertItem(null, SWORD, ItemLocation.VOID, null, null);
             final UUID lost = insertItem(null, SWORD, ItemLocation.VOID, null, null);
             JDBC.sql("""
@@ -253,7 +253,7 @@ class ItemRepositoryTest extends RepositoryTest {
                 VALUES (?, ?, 1, 0, 0, 0, 0, false)\
                 """).params(saved, SWORD).update();
 
-            repository.deleteVoidNotSavedOnGround();
+            repository.deleteVoid();
 
             assertThat(repository.findSavedOnGround()).containsKey(saved).doesNotContainKey(lost);
             assertThat(count("SELECT count(*) FROM items WHERE id = ?", lost)).isZero();

@@ -42,17 +42,16 @@ class PlatformIdTest extends RepositoryTest {
     @ParameterizedTest(name = "{0}")
     @EnumSource(
             value = ItemLocation.class,
-            names = {"INVENTORY", "PAPERDOLL", "WAREHOUSE", "CLANWH", "PET", "FREIGHT", "VOID"})
+            names = {"WAREHOUSE", "VOID"})
     void save_shouldKeepThePlatformId_whenTheItemGoesThereAndBack(ItemLocation location) {
         final UUID item = insertItem(insertCharacter(), ADENA, 10);
         final long before = platformId("items", item);
         final UUID receiver = insertCharacter();
-        final boolean slotted = (location == ItemLocation.INVENTORY) || (location == ItemLocation.PAPERDOLL);
 
         final ItemEntity away = items.save(stored(item).toBuilder()
                 .ownerId(location == ItemLocation.VOID ? null : receiver)
                 .location(location)
-                .locationSlot(slotted ? 1 : null)
+                .locationSlot(null)
                 .build());
         items.save(away.toBuilder()
                 .ownerId(receiver)

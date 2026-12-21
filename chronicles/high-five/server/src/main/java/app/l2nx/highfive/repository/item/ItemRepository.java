@@ -26,8 +26,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -55,7 +53,7 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     private static final String BY_OWNER = "owner_id = :owner";
     private static final String BY_OWNER_OR_HELD = "owner_id = :owner OR id IN (:held)";
     private static final String BY_OWNER_AND_LOCATIONS = "owner_id = :owner AND location IN (:locations)";
-    private static final String SAVED_ON_GROUND = "id IN (SELECT id FROM ground_items)";
+    private static final String BY_IDS = "id IN (:ids)";
     private static final String SELECT_AUGMENTATIONS =
             "SELECT item_id, augmentation_id FROM item_augmentations WHERE item_id IN (:items)";
     private static final String SELECT_ELEMENTALS =
@@ -83,9 +81,13 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     private static final String UNEQUIP_ALL =
             "UPDATE items SET location = 'INVENTORY', version = version + 1 WHERE owner_id = ? AND location ="
                     + " 'PAPERDOLL'";
-    private static final String DELETE_VOID = "DELETE FROM items WHERE location = 'VOID'";
-    private static final String AND_NOT_SAVED_ON_GROUND =
-            " AND NOT EXISTS (SELECT 1 FROM ground_items g WHERE g.id = items.id)";
+    private static final String DELETE_VOID = """
+        DELETE FROM items i
+        WHERE i.location = 'VOID' AND NOT EXISTS (SELECT 1 FROM ground_items g WHERE g.id = i.id)\
+        """;
+    private static final String SELECT_SAVED_ON_GROUND = "SELECT i.id FROM items i JOIN ground_items g ON g.id = i.id";
+    // PostgreSQL takes at most 65,535 parameters in a statement.
+    private static final int IDS_PER_QUERY = 10_000;
     private static final String DELETE_BY_OWNER = "DELETE FROM items WHERE owner_id = ? RETURNING id";
     private static final String DELETE_BY_OWNER_AND_TEMPLATE =
             "DELETE FROM items WHERE owner_id = ? AND item_template_id = ?";
@@ -305,19 +307,21 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .update();
     }
 
-    /** Rows of items dropped on the ground, for a start that restores none of them. */
+    /** Rows of dropped items the ground does not get back at start. */
     public void deleteVoid() {
         jdbcClient.sql(DELETE_VOID).update();
     }
 
-    /** Rows of dropped items the ground does not get back at start. */
-    public void deleteVoidNotSavedOnGround() {
-        jdbcClient.sql(DELETE_VOID + AND_NOT_SAVED_ON_GROUND).update();
-    }
-
     /** The rows of the items saved on the ground, wherever a row says its item is. */
     public Map<UUID, ItemEntity> findSavedOnGround() {
-        return find(SAVED_ON_GROUND, Map.of()).stream().collect(Collectors.toMap(ItemEntity::id, Function.identity()));
+        final List<UUID> ids =
+                jdbcClient.sql(SELECT_SAVED_ON_GROUND).query(UUID.class).list();
+        final Map<UUID, ItemEntity> rows = new HashMap<>();
+        for (int from = 0; from < ids.size(); from += IDS_PER_QUERY) {
+            final List<UUID> part = ids.subList(from, Math.min(from + IDS_PER_QUERY, ids.size()));
+            find(BY_IDS, Map.of("ids", part)).forEach(item -> rows.put(item.id(), item));
+        }
+        return rows;
     }
 
     private List<Integer> deletedHandles(int handle, String sql) {

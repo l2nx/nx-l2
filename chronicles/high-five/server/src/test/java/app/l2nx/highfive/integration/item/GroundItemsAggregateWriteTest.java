@@ -184,12 +184,31 @@ class GroundItemsAggregateWriteTest extends RepositoryTest {
 
             restart();
 
-            final Item actual = (Item) World.findObject(registry.handleOf(dropped));
-            assertThat(actual.getVersion()).isEqualTo(7);
-            assertThat(actual.getCount()).isEqualTo(100);
-            assertThat(actual.isSpawned()).isTrue();
-            assertThat(actual.isAugmented()).isTrue();
-            assertThat(actual.getElementals()).hasSize(1);
+            WorldLoopExtension.runInPass(() -> {
+                final Item actual = (Item) World.findObject(registry.handleOf(dropped));
+                assertThat(actual.getVersion()).isEqualTo(7);
+                assertThat(actual.getCount()).isEqualTo(100);
+                assertThat(actual.isSpawned()).isTrue();
+                assertThat(actual.isAugmented()).isTrue();
+                assertThat(actual.getElementals()).hasSize(1);
+            });
+        }
+
+        @Test
+        void load_shouldKeepTheRowOfASavedItem_whenSavingIsOff() {
+            final UUID dropped = insertGroundItem();
+            insertItemRow(dropped, null, ItemLocation.VOID);
+            GeneralConfig.SAVE_DROPPED_ITEM = false;
+
+            restart();
+
+            WorldLoopExtension.runInPass(() ->
+                    assertThat(World.findObject(registry.handleOf(dropped))).isNull());
+            assertThat(JDBC.sql("SELECT version FROM items WHERE id = ?")
+                            .param(dropped)
+                            .query(Long.class)
+                            .single())
+                    .isEqualTo(7);
         }
 
         @Test
@@ -199,7 +218,8 @@ class GroundItemsAggregateWriteTest extends RepositoryTest {
 
             restart();
 
-            assertThat(World.findObject(registry.handleOf(pickedUp))).isNull();
+            WorldLoopExtension.runInPass(() ->
+                    assertThat(World.findObject(registry.handleOf(pickedUp))).isNull());
             save();
             assertThat(groundRows.existsById(pickedUp)).isFalse();
         }

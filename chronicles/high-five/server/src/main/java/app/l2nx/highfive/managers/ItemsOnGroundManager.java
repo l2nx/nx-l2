@@ -90,12 +90,11 @@ public class ItemsOnGroundManager {
             emptyTable();
         }
 
+        itemRepository.deleteVoid();
         if (!GeneralConfig.SAVE_DROPPED_ITEM) {
-            itemRepository.deleteVoid();
             return;
         }
 
-        itemRepository.deleteVoidNotSavedOnGround();
         final Map<UUID, ItemEntity> itemRows = itemRepository.findSavedOnGround();
         final List<GroundItem> stored = groundItemRepository.findAll();
         int count = 0;

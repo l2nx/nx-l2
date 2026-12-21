@@ -334,7 +334,8 @@ flowchart TB
     only an item created in memory (version 0) is inserted.
   - **A dropped item stays held by its dropper** while the dropper is loaded, written as owner `NULL`, location
     `VOID`; the row is kept, not deleted, so the character who picks the item up writes it with a version-checked
-    update. Server start deletes every `VOID` row, and a ground item restored by `SaveDroppedItem` starts a new row.
+    update. Server start deletes the `VOID` rows except those of the items `SaveDroppedItem` puts back on the ground:
+    they are restored from their rows.
 - **Items move between aggregates** when one changes owner between loaded characters (trade, warehouse, drop and
   pickup): the giver's part drops it from its current and saved rows, the receiver's part gains it as current with
   its version. Two saves of the moved item in flight at once cannot both win: the stale one fails with
