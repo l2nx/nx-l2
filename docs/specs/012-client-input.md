@@ -1,8 +1,9 @@
 # 012 — Client input is not trusted
 
-Status: 2026-12-21, delivered for the exchange of two players, private stores and requests between players
+Status: 2026-12-21, delivered for the exchange of two players, private stores, requests between players and
+dialog actions
 ([#323](https://github.com/l2nx/nx-l2/issues/323), [#327](https://github.com/l2nx/nx-l2/issues/327),
-[#329](https://github.com/l2nx/nx-l2/issues/329)).
+[#329](https://github.com/l2nx/nx-l2/issues/329), [#322](https://github.com/l2nx/nx-l2/issues/322)).
 
 ## 1. Threat model
 
@@ -55,12 +56,38 @@ the distance, jail, karma and refusal checks of the exchange request.
 
 Neither refusal punishes: the owner may have changed the store, or destroyed the recipe, after the customer opened it.
 
-**Known limit.** A purchase names an item by handle, count and price. An owner who closes the store, spoils the item and
+### 3.4 A dialog action runs only when the server offered it
+
+The server keeps the actions of every page it sends, per window, and runs a bypass or a link only when it finds it there
+(`Player.validateHtmlAction`); an action of an NPC page also needs that NPC within reach. The tutorial window is a window
+like any other: its two packets look only at the tutorial's own actions (`Player.isTutorialAction`), so an NPC action
+cannot lose its range check by coming through them.
+
+*Before:* the tutorial packets passed any text to the scripts, so a client could call any event that listens to them.
+
+### 3.5 An event that gives value checks what its page checked
+
+An offered action stays valid until its window shows another page. A player can meet the conditions, open the page, get
+rid of the items and click; or click twice when the event answers in the other window (`.htm` opens the quest window,
+`.html` the NPC window) or with no page. So an event that gives items, adena, experience, a class or a paid teleport:
+
+- repeats the condition of the page that offers it: step, items, class, clan leadership;
+- takes before it gives, and gives only when the take succeeded;
+- moves the quest on in the same event, so a second click finds another step.
+
+A finished quest has no step: `QuestState.exitQuest` resets it together with the variables. It used to stay until relog,
+so `isCond` of the last step held for a completed quest.
+
+## 4. Known limit
+
+A purchase names an item by handle, count and price. An owner who closes the store, spoils the item and
 lists it again at the same price still sells it to a customer whose old window is open. The `trade` slice closes this by
 tying a purchase to the list that was shown.
 
-## 4. Rejected
+## 5. Rejected
 
 - **One object shared by both players instead of two lists.** The better model, but it belongs to the `exchange`
   slice, which rewrites this anyway; the pair check closes the hole now and in one place.
 - **One request slot per kind.** Lets several windows open at once, which the client does not show.
+- **A one-time token in every action.** Stops a repeated click but not a click after the conditions are gone, which is
+  the larger half, and every page and script would have to carry it.
