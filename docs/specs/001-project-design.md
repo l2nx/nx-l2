@@ -345,9 +345,11 @@ constraints).
 
 ## 6. L2NX integration
 
-- **`engine/adapter` hosts the adapter:** `ServiceLoader` discovery, lifecycle, JDBC source, commands and events.
+Design: [spec 013](013-l2nx-adapter.md).
+
+- **`engine/adapter` hosts the adapter:** lifecycle, settings, connections, commands and events.
 - **A chronicle supplies only chronicle data through an SPI:** class and item mapping, hook points.
-- **Integration is active only when platform credentials are configured.** Without them the server runs as a
+- **Integration is active only when it is enabled with platform credentials.** Without them the server runs as a
   plain emulator.
 - **The engine tracks the latest adapter release.** An adapter release triggers:
   1. a bump in `nx-l2`;

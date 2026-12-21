@@ -32,7 +32,6 @@ flowchart TB
     simulation thread (drop, craft);
   - unique across servers: merging worlds and transferring characters copy rows without renumbering the ledger and
     every reference;
-  - a global key towards the platform (adapter, web) without a server prefix;
   - time-ordered, so B-tree inserts stay local like a sequence's.
 
   The cost is 16 bytes instead of 8 per key, negligible at this database size.
@@ -41,6 +40,9 @@ flowchart TB
 - **Introduced in the PostgreSQL baseline** (stage 3, migration step E2): the schema is written once with UUIDv7
   keys rather than migrated twice. This replaces the `int` character id in about sixty tables and in scripts, and the
   Mobius start-up scan that loads every used object id into a bit set.
+
+- **Towards the platform** characters, clans, items and mails carry a second, numeric identity, since the platform's
+  contracts name entities by `long` ([spec 013 §5](../013-l2nx-adapter.md#5-platform-id)).
 
 ## 2. Wire handles
 
@@ -595,7 +597,7 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
 
 Events for the platform (adapter, Kafka) that follow from value operations are written into an outbox table in the
 same transaction and published from there after commit. An event is neither lost after a commit nor sent for a
-rolled-back operation.
+rolled-back operation. Mechanism: [spec 013 §6](../013-l2nx-adapter.md#6-events).
 
 ## 6. Schema rules
 
