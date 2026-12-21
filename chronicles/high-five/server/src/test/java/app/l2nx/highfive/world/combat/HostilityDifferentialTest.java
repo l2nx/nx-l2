@@ -122,7 +122,7 @@ class HostilityDifferentialTest {
         doReturn(template).when(npc).getTemplate();
         doReturn(false).when(npc).isFakePlayer();
         setField(npc, "objectId", 3);
-        setField(npc, "team", Team.NONE);
+        setField(npc, Creature.class, "team", Team.NONE, Team.class);
         setField(npc, "disposition", disposition);
         return npc;
     }
