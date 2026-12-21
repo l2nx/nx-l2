@@ -6,6 +6,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hard_wide:34;hard_swift:33;hard_ugly:33" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -19,6 +21,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hard_wide:34;hard_swift:33;hard_ugly:33" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -32,6 +36,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hard_wide:34;hard_swift:33;hard_ugly:33" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -45,6 +51,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hard_wide:34;hard_swift:33;hard_ugly:33" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -58,6 +66,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hard_wide:34;hard_swift:33;hard_ugly:33" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -71,6 +81,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="133" />
+		<set name="fish_groups" val="swift:55;wide:20;ugly:20;fish_box:5" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -84,6 +96,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hard_swift:55;hard_wide:23;hard_ugly:22" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -97,6 +111,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="66" />
+		<set name="fish_groups" val="swift:55;wide:20;ugly:20;fish_box:5" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -110,6 +126,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="133" />
+		<set name="fish_groups" val="wide:55;swift:20;ugly:20;fish_box:5" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -123,6 +141,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hard_wide:55;hard_ugly:23;hard_swift:22" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -136,6 +156,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="66" />
+		<set name="fish_groups" val="wide:55;swift:20;ugly:20;fish_box:5" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -149,6 +171,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="133" />
+		<set name="fish_groups" val="ugly:56;wide:20;swift:19;fish_box:5" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -162,6 +186,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hard_ugly:55;hard_swift:23;hard_wide:22" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -175,6 +201,8 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="66" />
+		<set name="fish_groups" val="ugly:56;wide:20;swift:19;fish_box:5" />
+		<set name="is_night_lure" val="true" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -714,6 +742,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="hs_fish:100" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />

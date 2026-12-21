@@ -291,6 +291,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="133" />
+		<set name="fish_groups" val="swift:55;wide:20;ugly:20;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -305,6 +306,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="swift:55;wide:20;ugly:20;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -319,6 +321,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="66" />
+		<set name="fish_groups" val="swift:55;wide:20;ugly:20;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -333,6 +336,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="133" />
+		<set name="fish_groups" val="wide:55;swift:20;ugly:20;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -347,6 +351,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="wide:55;swift:20;ugly:20;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -361,6 +366,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="66" />
+		<set name="fish_groups" val="wide:55;swift:20;ugly:20;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -375,6 +381,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="133" />
+		<set name="fish_groups" val="ugly:56;wide:20;swift:19;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -389,6 +396,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="ugly:56;wide:20;swift:19;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -403,6 +411,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="66" />
+		<set name="fish_groups" val="ugly:56;wide:20;swift:19;fish_box:5" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />
@@ -417,6 +426,7 @@
 		<set name="default_action" val="EQUIP" />
 		<set name="etcitem_type" val="LURE" />
 		<set name="guts_check_multiplier" val="100" />
+		<set name="fish_groups" val="wide:25;swift:25;ugly:25;fish_box:25" />
 		<set name="bodypart" val="lhand" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LIQUID" />

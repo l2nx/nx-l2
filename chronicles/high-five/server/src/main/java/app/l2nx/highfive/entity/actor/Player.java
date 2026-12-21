@@ -255,6 +255,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerTransform
 import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.fishing.Fish;
+import app.l2nx.highfive.mechanics.fishing.FishGroup;
 import app.l2nx.highfive.mechanics.fishing.Fishing;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.multisell.PreparedListContainer;
@@ -10487,7 +10488,7 @@ public class Player extends Playable {
         return super.deleteMe();
     }
 
-    public void startFishing(int x, int y, int z) {
+    public void startFishing(int x, int y, int z, boolean hotSprings) {
         WorldPartition.assertOwner();
         stopMove(null);
         setImmobilized(true);
@@ -10496,25 +10497,30 @@ public class Player extends Playable {
         fishY = y;
         fishZ = z;
 
-        final int lvl = getRandomFishLvl();
-        final int grade = getRandomFishGrade();
-        final int group = getRandomFishGroup(grade);
-        final List<Fish> fish = FishData.getInstance().getFish(lvl, group, grade);
-        if ((fish == null) || fish.isEmpty()) {
+        final int fishingLevel = getFishingLevel();
+        final int level = getRandomFishLvl(fishingLevel);
+        final List<Fish> fishOfLevel = FishData.getInstance().getFish(level);
+        if (fishOfLevel.isEmpty()) {
             sendMessage("Error - Fish are not defined");
             endFishing(false);
             return;
         }
 
-        this.fish = fish.get(ClockBridge.random().nextInt(fish.size()));
-        fish.clear();
-        sendPacket(SystemMessageId.YOU_CAST_YOUR_LINE_AND_START_TO_FISH);
         // Night lures only catch at night, ordinary lures only during the day.
-        if (GameTimeTaskManager.getInstance().isNight() != lure.isNightLure()) {
-            this.fish = this.fish.withFishGroup(-1);
+        final boolean nightLure = lure.getEtcItem().isNightLure();
+        Fish biting = null;
+        if (GameTimeTaskManager.getInstance().isNight() == nightLure) {
+            biting = getRandomFish(level, hotSprings);
+            // Hot Springs fish start at level 20: a roll below it must not cost an angler of that level the lure.
+            if (biting == null) {
+                biting = getRandomFish(fishingLevel, hotSprings);
+            }
         }
 
-        broadcastPacket(new ExFishingStart(this, this.fish.getFishGroup(), x, y, z, lure.isNightLure()));
+        // Without a bite the player still waits, as long as for a fish of the level.
+        fish = biting != null ? biting : fishOfLevel.getFirst().withFishGroup(FishGroup.NONE);
+        sendPacket(SystemMessageId.YOU_CAST_YOUR_LINE_AND_START_TO_FISH);
+        broadcastPacket(new ExFishingStart(this, fish.getFishGroup().getClientId(), x, y, z, nightLure));
         sendPacket(new PlaySound(1, "SF_P_01", 0, 0, 0, 0, 0));
         startLookingForFishTask();
     }
@@ -10550,215 +10556,37 @@ public class Player extends Playable {
         }
     }
 
-    private int getRandomFishGrade() {
-        switch (lure.getId()) {
-            case 7807: // green for beginners
-            case 7808: // purple for beginners
-            case 7809: // yellow for beginners
-            case 8486: // prize-winning for beginners
-            {
-                return 0;
-            }
-            case 8485: // prize-winning luminous
-            case 8506: // green luminous
-            case 8509: // purple luminous
-            case 8512: // yellow luminous
-            {
-                return 2;
-            }
-            default: {
-                return 1;
-            }
+    /** {@code null} when the lure catches no fish of this level here. */
+    private Fish getRandomFish(int level, boolean hotSprings) {
+        final Map<FishGroup, Integer> weights = lure.getEtcItem().getFishGroups();
+        final List<Fish> candidates = FishData.getInstance().getFish(level).stream()
+                .filter(f -> weights.containsKey(f.getFishGroup()))
+                .filter(f -> hotSprings || (f.getFishGroup() != FishGroup.HS_FISH))
+                .toList();
+        if (candidates.isEmpty()) {
+            return null;
         }
-    }
 
-    private int getRandomFishGroup(int group) {
-        final int check = ClockBridge.random().nextInt(100);
-        int type = 1;
-        switch (group) {
-            case 0: // fish for novices
-            {
-                switch (lure.getId()) {
-                    case 7807: // green lure, preferred by fast-moving (nimble) fish (type 5)
-                    {
-                        if (check <= 54) {
-                            type = 5;
-                        } else if (check <= 77) {
-                            type = 4;
-                        } else {
-                            type = 6;
-                        }
-                        break;
-                    }
-                    case 7808: // purple lure, preferred by fat fish (type 4)
-                    {
-                        if (check <= 54) {
-                            type = 4;
-                        } else if (check <= 77) {
-                            type = 6;
-                        } else {
-                            type = 5;
-                        }
-                        break;
-                    }
-                    case 7809: // yellow lure, preferred by ugly fish (type 6)
-                    {
-                        if (check <= 54) {
-                            type = 6;
-                        } else if (check <= 77) {
-                            type = 5;
-                        } else {
-                            type = 4;
-                        }
-                        break;
-                    }
-                    case 8486: // prize-winning fishing lure for beginners
-                    {
-                        if (check <= 33) {
-                            type = 4;
-                        } else if (check <= 66) {
-                            type = 5;
-                        } else {
-                            type = 6;
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case 1: // normal fish
-            {
-                switch (lure.getId()) {
-                    case 7610:
-                    case 7611:
-                    case 7612:
-                    case 7613: {
-                        type = 3;
-                        break;
-                    }
-                    case 6519: // all theese lures (green) are prefered by fast-moving (nimble) fish (type 1)
-                    case 8505:
-                    case 6520:
-                    case 6521:
-                    case 8507: {
-                        if (check <= 54) {
-                            type = 1;
-                        } else if (check <= 74) {
-                            type = 0;
-                        } else if (check <= 94) {
-                            type = 2;
-                        } else {
-                            type = 3;
-                        }
-                        break;
-                    }
-                    case 6522: // all theese lures (purple) are prefered by fat fish (type 0)
-                    case 8508:
-                    case 6523:
-                    case 6524:
-                    case 8510: {
-                        if (check <= 54) {
-                            type = 0;
-                        } else if (check <= 74) {
-                            type = 1;
-                        } else if (check <= 94) {
-                            type = 2;
-                        } else {
-                            type = 3;
-                        }
-                        break;
-                    }
-                    case 6525: // all theese lures (yellow) are prefered by ugly fish (type 2)
-                    case 8511:
-                    case 6526:
-                    case 6527:
-                    case 8513: {
-                        if (check <= 55) {
-                            type = 2;
-                        } else if (check <= 74) {
-                            type = 1;
-                        } else if (check <= 94) {
-                            type = 0;
-                        } else {
-                            type = 3;
-                        }
-                        break;
-                    }
-                    case 8484: // prize-winning fishing lure
-                    {
-                        if (check <= 33) {
-                            type = 0;
-                        } else if (check <= 66) {
-                            type = 1;
-                        } else {
-                            type = 2;
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case 2: // upper grade fish, luminous lure
-            {
-                switch (lure.getId()) {
-                    case 8506: // green lure, preferred by fast-moving (nimble) fish (type 8)
-                    {
-                        if (check <= 54) {
-                            type = 8;
-                        } else if (check <= 77) {
-                            type = 7;
-                        } else {
-                            type = 9;
-                        }
-                        break;
-                    }
-                    case 8509: // purple lure, preferred by fat fish (type 7)
-                    {
-                        if (check <= 54) {
-                            type = 7;
-                        } else if (check <= 77) {
-                            type = 9;
-                        } else {
-                            type = 8;
-                        }
-                        break;
-                    }
-                    case 8512: // yellow lure, preferred by ugly fish (type 9)
-                    {
-                        if (check <= 54) {
-                            type = 9;
-                        } else if (check <= 77) {
-                            type = 8;
-                        } else {
-                            type = 7;
-                        }
-                        break;
-                    }
-                    case 8485: // prize-winning fishing lure
-                    {
-                        if (check <= 33) {
-                            type = 7;
-                        } else if (check <= 66) {
-                            type = 8;
-                        } else {
-                            type = 9;
-                        }
-                        break;
-                    }
-                }
+        int roll = ClockBridge.random()
+                .nextInt(candidates.stream()
+                        .mapToInt(f -> weights.get(f.getFishGroup()))
+                        .sum());
+        for (Fish candidate : candidates) {
+            roll -= weights.get(candidate.getFishGroup());
+            if (roll < 0) {
+                return candidate;
             }
         }
 
-        return type;
+        throw new IllegalStateException("The roll exceeds the weights of " + candidates);
     }
 
-    private int getRandomFishLvl() {
-        int skillLevel = getSkillLevel(1315 /* Fishing Expertise */);
+    private int getFishingLevel() {
         final BuffInfo info = getEffectList().getBuffInfoBySkillId(2274 /* Fisherman's Potion */);
-        if (info != null) {
-            skillLevel = (int) info.getSkill().getPower();
-        }
+        return info != null ? (int) info.getSkill().getPower() : getSkillLevel(1315 /* Fishing Expertise */);
+    }
 
+    private int getRandomFishLvl(int skillLevel) {
         if (skillLevel <= 0) {
             return 1;
         }
@@ -10785,7 +10613,8 @@ public class Player extends Playable {
     public void startFishCombat(boolean isNoob, boolean isUpperGrade) {
         WorldPartition.assertOwner();
         // Every night lure fights like a night catch, the fish turns deceptive and reverses reeling and pumping.
-        fishCombat = new Fishing(this, fish, isNoob, isUpperGrade || lure.isNightLure(), lure.getId());
+        fishCombat = new Fishing(
+                this, fish, isNoob, isUpperGrade || lure.getEtcItem().isNightLure(), lure.getId());
     }
 
     public void endFishing(boolean win) {

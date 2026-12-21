@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -30,8 +34,25 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public class FishingZone extends ZoneType {
+    private boolean hotSprings;
+
     public FishingZone(int id) {
         super(id);
+    }
+
+    @Override
+    public void setParameter(String name, String value) {
+        WorldPartition.assertOwner();
+        if (name.equals("hot_springs")) {
+            hotSprings = Boolean.parseBoolean(value);
+        } else {
+            super.setParameter(name, value);
+        }
+    }
+
+    public boolean isHotSprings() {
+        WorldPartition.assertOwner();
+        return hotSprings;
     }
 
     @Override

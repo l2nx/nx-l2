@@ -23,6 +23,7 @@
 												<xs:enumeration value="enterMsgId" />
 												<xs:enumeration value="eventId" />
 												<xs:enumeration value="fortId" />
+												<xs:enumeration value="hot_springs" />
 												<xs:enumeration value="HpRegenBonus" />
 												<xs:enumeration value="initialDelay" />
 												<xs:enumeration value="instanceId" />

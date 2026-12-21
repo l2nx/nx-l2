@@ -34,7 +34,8 @@ class StaticDataSchemaTest {
         "data/Forts.xml, data/xsd/Forts.xsd",
         "data/ClanHalls.xml, data/xsd/ClanHalls.xsd",
         "data/SiegableClanHalls.xml, data/xsd/SiegableClanHalls.xsd",
-        "data/Territories.xml, data/xsd/Territories.xsd"
+        "data/Territories.xml, data/xsd/Territories.xsd",
+        "data/zones/fishing.xml, data/xsd/zones.xsd"
     })
     void validate_shouldAcceptDatapackFile(String xml, String xsd) throws Exception {
         assertValid(new File(xml), xsd);

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -26,9 +30,15 @@ import app.l2nx.highfive.entity.item.holders.ExtractableProduct;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.mechanics.fishing.FishGroup;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,6 +47,9 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class EtcItem extends ItemTemplate {
+    // Six digits at most, so the sum of the weights fits an int.
+    private static final Pattern FISH_GROUP_WEIGHT = Pattern.compile("([a-z_]+):([1-9]\\d{0,5})");
+
     @Getter
     private String handlerName;
 
@@ -61,6 +74,16 @@ public class EtcItem extends ItemTemplate {
      */
     @Getter
     private int gutsCheckMultiplier;
+
+    /**
+     * Relative weights of the fish groups the lure catches. Empty for an item that is no lure and for a lure with
+     * invalid weights; the item load refuses the latter.
+     */
+    @Getter
+    private Map<FishGroup, Integer> fishGroups;
+
+    @Getter
+    private boolean nightLure;
 
     /**
      * Constructor for EtcItem.
@@ -98,6 +121,8 @@ public class EtcItem extends ItemTemplate {
         handlerName = set.getString("handler", null); // ! null !
 
         gutsCheckMultiplier = set.getInt("guts_check_multiplier", 0);
+        fishGroups = parseFishGroups(set.getString("fish_groups", null));
+        nightLure = set.getBoolean("is_night_lure", false);
 
         extractableCountMin = set.getInt("extractableCountMin", 0);
         extractableCountMax = set.getInt("extractableCountMax", 0);
@@ -109,6 +134,25 @@ public class EtcItem extends ItemTemplate {
                 || (((getDefaultAction() == ActionType.SPIRITSHOT) || (getDefaultAction() == ActionType.SOULSHOT))
                         && (getName() != null)
                         && getName().contains("Blessed"));
+    }
+
+    private static Map<FishGroup, Integer> parseFishGroups(String value) {
+        if (value == null) {
+            return Map.of();
+        }
+
+        final Map<FishGroup, Integer> weights = new EnumMap<>(FishGroup.class);
+        for (String pair : value.split(";")) {
+            final Matcher matcher = FISH_GROUP_WEIGHT.matcher(pair);
+            final FishGroup group = matcher.matches()
+                    ? FishGroup.ofDatapackName(matcher.group(1)).orElse(null)
+                    : null;
+            if ((group == null) || (weights.put(group, Integer.valueOf(matcher.group(2))) != null)) {
+                return Map.of();
+            }
+        }
+
+        return Collections.unmodifiableMap(weights);
     }
 
     /**
