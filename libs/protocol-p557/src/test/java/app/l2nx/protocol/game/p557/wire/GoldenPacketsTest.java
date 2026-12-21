@@ -1,0 +1,219 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.protocol.game.p557.wire;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import app.l2nx.protocol.codec.PacketDecodeException;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/** Every row of {@code golden-packets.csv} is written byte for byte by its record and, where it is read, read back. */
+class GoldenPacketsTest {
+    private static final Map<String, List<String>> ROWS = load();
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("goldens")
+    void packet_shouldWriteItsFrameAndReadItsBody(
+            String name, WirePacket packet, Function<ByteBuf, ? extends WirePacket> reader) {
+        final List<String> row = ROWS.get(name);
+
+        assertThat(written(packet)).isEqualTo(row.getFirst() + row.getLast());
+        if (reader != null) {
+            final ByteBuf body = body(row.getLast());
+            assertThat(reader.apply(body)).isEqualTo(packet);
+            assertThat(body.isReadable()).isFalse();
+        }
+    }
+
+    @Test
+    void rows_shouldAllHaveARecord() {
+        assertThat(goldens().map(arguments -> arguments.get()[0])).containsExactlyInAnyOrderElementsOf(ROWS.keySet());
+    }
+
+    @Test
+    void read_shouldFail_whenTheListCountExceedsTheBody() {
+        final String head = ROWS.get("SCharacterSelectionInfo").getLast().substring(0, 32);
+
+        assertThatThrownBy(() -> SCharacterSelectionInfo.read(body(head))).isInstanceOf(PacketDecodeException.class);
+        assertThatThrownBy(() -> SNewCharacterSuccess.read(body("ffffff7f"))).isInstanceOf(PacketDecodeException.class);
+    }
+
+    @Test
+    void decode_shouldFail_whenAClientPacketIsCutShort() {
+        assertThatThrownBy(() -> CCharacterCreate.decode(body("41000000"))).isInstanceOf(PacketDecodeException.class);
+        assertThatThrownBy(() -> CCharacterDelete.decode(body("0200"))).isInstanceOf(PacketDecodeException.class);
+        assertThatThrownBy(() -> CExCheckCharName.decode(body("4100"))).isInstanceOf(PacketDecodeException.class);
+    }
+
+    static Stream<Arguments> goldens() {
+        return Stream.of(
+                golden("SCharacterSelectionInfo", characterList(), SCharacterSelectionInfo::read),
+                golden("SCharacterSelected", selected(), SCharacterSelected::read),
+                golden("SLoginResultSuccess", SLoginResult.SUCCESS, SLoginResult::read),
+                unconfirmed("SLoginResultFailure", SLoginResult.SYSTEM_ERROR_LOGIN_LATER, SLoginResult::read),
+                unconfirmed("SNewCharacterSuccess", templates(), SNewCharacterSuccess::read),
+                unconfirmed("SCharacterCreateSuccess", SCharacterCreateSuccess.INSTANCE, null),
+                unconfirmed(
+                        "SCharacterCreateFail",
+                        new SCharacterCreateFail(SCharacterCreateFail.NAME_ALREADY_EXISTS),
+                        SCharacterCreateFail::read),
+                unconfirmed("SCharacterDeleteSuccess", SCharacterDeleteSuccess.INSTANCE, null),
+                unconfirmed(
+                        "SCharacterDeleteFail",
+                        new SCharacterDeleteFail(SCharacterDeleteFail.CLAN_LEADER),
+                        SCharacterDeleteFail::read),
+                unconfirmed("SRestartResponse", new SRestartResponse(true), SRestartResponse::read),
+                unconfirmed("SExCheckCharName", new SExCheckCharName(SExCheckCharName.FREE), SExCheckCharName::read),
+                unconfirmed("CNewCharacter", CNewCharacter.INSTANCE, null),
+                unconfirmed(
+                        "CCharacterCreate",
+                        CCharacterCreate.builder()
+                                .name("Alice")
+                                .race(1)
+                                .female(true)
+                                .classId(18)
+                                .hairStyle(2)
+                                .hairColor(3)
+                                .face(1)
+                                .build(),
+                        CCharacterCreate::decode),
+                unconfirmed("CCharacterDelete", new CCharacterDelete(2), CCharacterDelete::decode),
+                unconfirmed("CRestoreCharacter", new CRestoreCharacter(2), CRestoreCharacter::decode),
+                unconfirmed("CExCharacterBack", CExCharacterBack.INSTANCE, null),
+                unconfirmed("CRestart", CRestart.INSTANCE, null),
+                unconfirmed("CExCheckCharName", new CExCheckCharName("Alice"), CExCheckCharName::decode));
+    }
+
+    private static Arguments golden(String name, WirePacket packet, Function<ByteBuf, ? extends WirePacket> reader) {
+        return Arguments.of(name, packet, reader);
+    }
+
+    private static Arguments unconfirmed(
+            String name, WirePacket packet, Function<ByteBuf, ? extends WirePacket> reader) {
+        return golden(name + "NotConfirmedByAClient", packet, reader);
+    }
+
+    private static SCharacterSelectionInfo characterList() {
+        // The recorded characters wear items in the slots 1 to 7 and 9 to 14.
+        final List<Integer> worn = IntStream.range(0, SCharacterSelectionInfo.PAPERDOLL_SLOTS)
+                .mapToObj(slot -> (slot >= 1) && (slot <= 14) && (slot != 8) ? 1001 + slot : 0)
+                .toList();
+        final SCharacterSelectionInfo.Slot alice = SCharacterSelectionInfo.Slot.builder()
+                .name("Alice")
+                .objectId(0x10000001)
+                .login("alice")
+                .playOk1(7)
+                .race(3)
+                .baseClassId(44)
+                .serverId(1)
+                .x(-71338)
+                .y(258271)
+                .z(-3104)
+                .currentHp(80.5)
+                .currentMp(30.25)
+                .sp(1234)
+                .exp(836_000)
+                .expPercent(0.25)
+                .level(20)
+                .paperdollItemIds(worn)
+                .enchants(Collections.nCopies(SCharacterSelectionInfo.ENCHANTED_ARMOR, 0))
+                .maxHp(120)
+                .maxMp(60)
+                .classId(44)
+                .lastPlayed(true)
+                .vitalityPoints(1)
+                .available(true)
+                .hairAccessoryShown(true)
+                .lastAccessSeconds(1_700_000_000)
+                .drawnHairColor(1)
+                .build();
+        return SCharacterSelectionInfo.builder()
+                .maxCharacters(7)
+                .creationBlocked(false)
+                .slots(List.of(
+                        alice,
+                        alice.toBuilder()
+                                .name("Bob")
+                                .objectId(0x10000002)
+                                .hairStyle(1)
+                                .hairColor(3)
+                                .face(1)
+                                .lastPlayed(false)
+                                .drawnHairColor(4)
+                                .build()))
+                .build();
+    }
+
+    private static SCharacterSelected selected() {
+        return SCharacterSelected.builder()
+                .name("Alice")
+                .objectId(0x10000001)
+                .playOk1(7)
+                .race(3)
+                .classId(44)
+                .x(-71338)
+                .y(258271)
+                .z(-3104)
+                .currentHp(80.5)
+                .currentMp(30.25)
+                .sp(1234)
+                .exp(836_000)
+                .level(20)
+                .gameMinute(615)
+                .build();
+    }
+
+    private static SNewCharacterSuccess templates() {
+        return new SNewCharacterSuccess(List.of(SNewCharacterSuccess.Template.builder()
+                .race(1)
+                .classId(18)
+                .strength(36)
+                .dexterity(35)
+                .constitution(36)
+                .intelligence(23)
+                .wit(14)
+                .mentality(26)
+                .build()));
+    }
+
+    private static ByteBuf body(String hex) {
+        return Unpooled.wrappedBuffer(HexFormat.of().parseHex(hex));
+    }
+
+    private static String written(WirePacket packet) {
+        final ByteBuf out = Unpooled.buffer();
+        packet.write(out);
+        return HexFormat.of().formatHex(out.array(), 0, out.readableBytes());
+    }
+
+    private static Map<String, List<String>> load() {
+        try (var csv = GoldenPacketsTest.class.getResourceAsStream("golden-packets.csv")) {
+            return new String(csv.readAllBytes(), StandardCharsets.UTF_8)
+                    .lines()
+                    .filter(line -> !line.isBlank() && !line.startsWith("#"))
+                    .map(line -> line.split(",", -1))
+                    .collect(Collectors.toMap(cells -> cells[0], cells -> List.of(cells[1], cells[2])));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

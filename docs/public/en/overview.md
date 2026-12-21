@@ -45,7 +45,8 @@ Every stage ends with a server that builds and a client that logs in and plays.
 
 ## Layout
 
-The target layout; the repository has `libs/boot`, `libs/database`, `libs/gslink`, `libs/logging`, `libs/network`,
+The target layout; the repository has `libs/boot`, `libs/database`, `libs/gslink`, `libs/logging`,
+`libs/network`, `libs/protocol-p557`,
 `engine/core`, `login/`, `chronicles/high-five/` and `tools/load/`. The wire protocols (opcodes, packet codecs, keys,
 ciphers) are the `l2-protocol-*` artifacts of [nx-gs-adapter](https://github.com/l2nx/nx-gs-adapter).
 
