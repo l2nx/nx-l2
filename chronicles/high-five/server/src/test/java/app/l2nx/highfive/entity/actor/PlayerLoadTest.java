@@ -61,6 +61,7 @@ import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -1181,6 +1182,18 @@ class PlayerLoadTest {
             });
 
             assertThat(actual).containsExactly(List.of(), false);
+        }
+
+        @Test
+        void deleteMe_shouldDropTheCommunityBoardBypassOfThePlayer() {
+            final String actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                CommunityBoardHandler.getInstance().addBypass(player, "Home", "_bbshome");
+                player.deleteMe();
+                return CommunityBoardHandler.getInstance().removeBypass(player);
+            });
+
+            assertThat(actual).isNull();
         }
     }
 

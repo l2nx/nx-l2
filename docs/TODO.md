@@ -155,4 +155,3 @@ lists what is open.
 - [#274](https://github.com/l2nx/nx-l2/issues/274) Gracia seed stop keeps the deleted npcs in the seed registry
 - [#275](https://github.com/l2nx/nx-l2/issues/275) Deathmatch end fails when no participant is left
 - [#276](https://github.com/l2nx/nx-l2/issues/276) Partner request timeout clears a newer request
-- [#277](https://github.com/l2nx/nx-l2/issues/277) Community board keeps the last bypass of every player who logged out

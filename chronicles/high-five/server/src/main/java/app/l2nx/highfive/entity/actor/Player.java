@@ -204,6 +204,7 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -10410,6 +10411,7 @@ public class Player extends Playable {
 
         getEffectList().stopAllToggles();
         SummonEffectTable.getInstance().release(this);
+        CommunityBoardHandler.getInstance().removeBypass(this);
 
         try {
             inventory.deleteMe();
