@@ -76,6 +76,9 @@ counters (Ekimus, Tiat) and timers; stage state controls which instance (Hall of
 or defence) is open; Energy Seeds and Star Stones are the loot loop.
 Sub-features: SoD stages · SoI stages · SoA (annihilation) · kill counters · attack/defence instances · energy seeds.
 
+Heart of Infinity attack in nx-l2: Ekimus' defence and HP regeneration scale with the living tumors, and the attack fails when
+nobody hits him for 180 s. The multipliers and the 180 s come from the L2-scripts emulator line; retail values are not published.
+
 | Chronicle | Present | Builds (evidence)          | Difference |
 | --------- | ------- | -------------------------- | ---------- |
 | Interlude | no      | mobius-il, acis            | —          |

@@ -80,6 +80,7 @@ public class HeartInfinityAttack extends Script {
         private boolean bossAttacked = false;
         private long startTime = 0;
         private ScheduledFuture<?> timerTask;
+        private ScheduledFuture<?> idleTask;
         private long tumorRespawnTime = 180 * 1000;
         private boolean conquestBegun = false;
         private boolean conquestEnded = false;
@@ -202,6 +203,16 @@ public class HeartInfinityAttack extends Script {
             this.timerTask = timerTask;
         }
 
+        public ScheduledFuture<?> getIdleTask() {
+            WorldPartition.assertOwner();
+            return idleTask;
+        }
+
+        public void setIdleTask(ScheduledFuture<?> idleTask) {
+            WorldPartition.assertOwner();
+            this.idleTask = idleTask;
+        }
+
         public long getTumorRespawnTime() {
             WorldPartition.assertOwner();
             return tumorRespawnTime;
@@ -255,8 +266,10 @@ public class HeartInfinityAttack extends Script {
     private static final int HOUND = 29151;
     private static final int COFFIN = 18710;
 
-    // Ekimus' template multipliers by living tumors (index): the only published table, of the L2-scripts / L2Jts line;
-    // retail only says the tumors energize him.
+    // Seconds; taken from the L2-scripts emulator line.
+    private static final int EKIMUS_IDLE_LIMIT = 180;
+
+    // Ekimus' multipliers by living tumor count (the index); L2-scripts / L2Jts numbers, retail publishes none.
     private static final double[] P_DEF_BY_TUMORS = {0.06, 0.15, 0.3, 0.4, 0.6, 0.9, 1};
     private static final double[] M_DEF_BY_TUMORS = {0.12, 0.3, 0.7, 1.0, 1.5, 1.9, 2};
     private static final double[] HP_REGEN_BY_TUMORS = {0.25, 1.0, 2.0, 2.5, 3.0, 3.5, 4};
@@ -570,6 +583,29 @@ public class HeartInfinityAttack extends Script {
         world.setStartTime(ClockBridge.gameMillis());
         world.setTimerTask(WorldPartition.loop()
                 .scheduleAtFixedRate(new TimerTask(world), 298 * 1000, 5 * 60 * 1000, TimeUnit.MILLISECONDS));
+        // Delayed so it does not replace the start message on screen; a hit meanwhile cancels the announcement.
+        world.setIdleTask(WorldPartition.loop().schedule(() -> announceIdleLimit(world), 8, TimeUnit.SECONDS));
+    }
+
+    private void announceIdleLimit(HIAWorld world) {
+        restartIdleLimit(world);
+        broadCastPacket(
+                world,
+                new ExShowScreenMessage(
+                        NpcStringId
+                                .THERE_IS_NO_PARTY_CURRENTLY_CHALLENGING_EKIMUS_N_IF_NO_PARTY_ENTERS_WITHIN_S1_SECONDS_THE_ATTACK_ON_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
+                        2,
+                        8000,
+                        String.valueOf(EKIMUS_IDLE_LIMIT)));
+    }
+
+    private void restartIdleLimit(HIAWorld world) {
+        world.getIdleTask().cancel(false);
+        world.setIdleTask(WorldPartition.loop()
+                .schedule(
+                        () -> endConquest(world, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE),
+                        EKIMUS_IDLE_LIMIT,
+                        TimeUnit.SECONDS));
     }
 
     @Override
@@ -697,7 +733,9 @@ public class HeartInfinityAttack extends Script {
                 }
             }
 
-            if (npc.getId() == EKIMUS) {
+            // A hit reaches the script one pass later, when the conquest may be over.
+            if ((npc.getId() == EKIMUS) && !world.isConquestEnded()) {
+                restartIdleLimit(world);
                 for (Npc mob : world.getHounds()) {
                     mob.asMonster().addDamageHate(attacker, 0, 500);
                     mob.setRunning();
@@ -782,7 +820,9 @@ public class HeartInfinityAttack extends Script {
             }
 
             if (npc.getId() == EKIMUS) {
-                conquestConclusion(world);
+                endConquest(
+                        world,
+                        NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
                 SeedOfInfinityManager.notifyEkimusKill();
                 playMovie(world, Movie.SC_ECHMUS_SUCCESS);
             }
@@ -830,23 +870,7 @@ public class HeartInfinityAttack extends Script {
         public void run() {
             final long time = ((world.getStartTime() + (25 * 60 * 1000)) - ClockBridge.gameMillis()) / 60000;
             if (time == 0) {
-                broadCastPacket(
-                        world,
-                        new ExShowScreenMessage(
-                                NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, 2, 8000));
-                if (world != null) {
-                    world.setConquestEnded(true);
-                    final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-                    if (inst != null) {
-                        inst.removeNpcs();
-                        if (inst.getPlayerCount() == 0) {
-                            inst.setDuration(5 * 60000);
-                        } else {
-                            inst.setDuration(5 * 60000);
-                            inst.setEmptyDestroyTime(5 * 60000);
-                        }
-                    }
-                }
+                endConquest(world, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
             } else {
                 for (int[] spawn : ROOMS_BOSSES) {
                     for (int i = 0; i < spawn[6]; i++) {
@@ -944,17 +968,10 @@ public class HeartInfinityAttack extends Script {
                         TimeUnit.MILLISECONDS);
     }
 
-    protected void conquestConclusion(HIAWorld world) {
-        if (world.getTimerTask() != null) {
-            world.getTimerTask().cancel(false);
-        }
-
-        broadCastPacket(
-                world,
-                new ExShowScreenMessage(
-                        NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                        2,
-                        8000));
+    private void endConquest(HIAWorld world, NpcStringId result) {
+        world.getTimerTask().cancel(false);
+        world.getIdleTask().cancel(false);
+        broadCastPacket(world, new ExShowScreenMessage(result, 2, 8000));
         world.setConquestEnded(true);
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if (inst != null) {

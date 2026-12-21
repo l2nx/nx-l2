@@ -15,6 +15,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -67,9 +68,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-// The script runs on a mock with its real handlers: spawns answer with mock npcs and a real Ekimus, and queue
-// onSpawn for the next pass, as the engine does, for the ids the script subscribes to. Static Quest helpers are mocked,
-// so getRandom answers 0.
+// A tumor's onSpawn runs on the next pass, as in the engine. Quest statics are mocked, so getRandom answers 0.
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock(ClockBridgeExtension.LOCK)
@@ -83,6 +82,8 @@ class HeartInfinityAttackTest {
     private static final Duration SOUL_COFFIN_DELAY = Duration.ofSeconds(8);
     private static final Duration ENTRANCE_MOVIE = Duration.ofSeconds(20);
     private static final Duration ENTRANCE_CONQUEST = Duration.ofMillis(62_500);
+    private static final Duration IDLE_ANNOUNCEMENT = Duration.ofSeconds(8);
+    private static final Duration EKIMUS_IDLE_LIMIT = Duration.ofSeconds(180);
 
     // A loop per test: the conquest leaves its timers scheduled.
     @RegisterExtension
@@ -161,7 +162,7 @@ class HeartInfinityAttackTest {
         void handleEkimusStats_shouldGiveTheFullScaleBack_whenATumorRevives() {
             beginConquest(world);
             killTumors(world, 1);
-            WorldLoopExtension.passAfter(TUMOR_REVIVAL);
+            passFighting(TUMOR_REVIVAL, world);
 
             final double[] actual = WorldLoopExtension.callInPass(() -> stats(ekimus.get(world)));
 
@@ -192,7 +193,7 @@ class HeartInfinityAttackTest {
                 WorldLoopExtension.runInPass(() -> script.onKill(ekimus.get(ended), mock(Player.class), false));
             }
 
-            WorldLoopExtension.passAfter(TUMOR_REVIVAL);
+            passFighting(TUMOR_REVIVAL, world);
 
             assertThat(tumors.get(world)).hasSize(7);
         }
@@ -207,10 +208,10 @@ class HeartInfinityAttackTest {
             killTumors(world, 1);
             killTumors(other, 1);
 
-            WorldLoopExtension.passAfter(TUMOR_REVIVAL);
+            passFighting(TUMOR_REVIVAL, world, other);
             final int delayed = tumors.get(world).size();
             final int undelayed = tumors.get(other).size();
-            WorldLoopExtension.passAfter(SOUL_COFFIN_DELAY);
+            passFighting(SOUL_COFFIN_DELAY, world, other);
 
             assertThat(undelayed).as("tumors of the other instance at 180 s").isEqualTo(7);
             assertThat(delayed).as("tumors of the delayed instance at 180 s").isEqualTo(6);
@@ -236,14 +237,13 @@ class HeartInfinityAttackTest {
         void notifyTumorRevival_shouldReleaseTheHounds_whenNoTumorLived() {
             beginConquest(world);
             killTumors(world, 6);
-            WorldLoopExtension.passAfter(TUMOR_REVIVAL);
+            passFighting(TUMOR_REVIVAL, world);
 
             final List<List<Boolean>> actual = WorldLoopExtension.callInPass(() -> houndStates(world));
 
             assertThat(actual).hasSize(2).containsOnly(List.of(false, false, false, false));
         }
 
-        // Movement, skills and attack disabled, invulnerable.
         private List<List<Boolean>> houndStates(InstanceWorld target) {
             return hounds.get(target).stream()
                     .map(hound -> List.of(
@@ -257,16 +257,15 @@ class HeartInfinityAttackTest {
 
     @Nested
     class Warp {
-        // The first warp happens at the only dead tumor; the second after it revived, with another one dead.
         @Test
         void onEvent_shouldWarpToADeadTumor_whenAnotherOneRevived() {
             final Player leader = partyLeader(world);
             beginConquest(world);
             killTumors(world, 1);
             WorldLoopExtension.runInPass(() -> script.onEvent("warp", null, leader));
-            WorldLoopExtension.passAfter(TUMOR_REVIVAL.minusSeconds(60));
+            passFighting(TUMOR_REVIVAL.minusSeconds(60), world);
             WorldLoopExtension.runInPass(() -> script.onKill(tumors.get(world).get(1), mock(Player.class), false));
-            WorldLoopExtension.passAfter(Duration.ofSeconds(60));
+            passFighting(Duration.ofSeconds(60), world);
 
             WorldLoopExtension.runInPass(() -> script.onEvent("warp", null, leader));
 
@@ -274,6 +273,65 @@ class HeartInfinityAttackTest {
             verify(leader, times(2)).teleToLocation(actual.capture(), eq(true));
             assertThat(actual.getValue()).isEqualTo(tumors.get(world).get(1).getLocation());
         }
+    }
+
+    @Nested
+    class EkimusIdle {
+        @Test
+        void conquestBegins_shouldFailTheConquest_whenNobodyAttacksEkimusInTime() {
+            final Instance instance = instances.get(1);
+            beginConquest(world);
+            WorldLoopExtension.passAfter(IDLE_ANNOUNCEMENT);
+            WorldLoopExtension.passAfter(EKIMUS_IDLE_LIMIT.minusSeconds(1));
+            verify(instance, never()).removeNpcs();
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+            verify(instance).removeNpcs();
+            verify(instance).setDuration(5 * 60_000);
+        }
+
+        @Test
+        void onAttack_shouldRestartTheIdleLimit() {
+            final Instance instance = instances.get(1);
+            beginConquest(world);
+            WorldLoopExtension.passAfter(IDLE_ANNOUNCEMENT);
+            WorldLoopExtension.passAfter(EKIMUS_IDLE_LIMIT.minusSeconds(60));
+
+            hitEkimus(world);
+
+            WorldLoopExtension.passAfter(EKIMUS_IDLE_LIMIT.minusSeconds(1));
+            verify(instance, never()).removeNpcs();
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            verify(instance).removeNpcs();
+        }
+
+        @Test
+        void onAttack_shouldNotEndTheConquestAgain_whenAHitArrivesAfterItsEnd() {
+            final Instance instance = instances.get(1);
+            beginConquest(world);
+            WorldLoopExtension.passAfter(IDLE_ANNOUNCEMENT);
+            WorldLoopExtension.passAfter(EKIMUS_IDLE_LIMIT);
+
+            hitEkimus(world);
+            WorldLoopExtension.passAfter(EKIMUS_IDLE_LIMIT);
+
+            verify(instance).removeNpcs();
+        }
+    }
+
+    // Ekimus is hit halfway through the step, so the conquest does not fail on his idle limit meanwhile.
+    private void passFighting(Duration step, InstanceWorld... fought) {
+        final Duration half = step.dividedBy(2);
+        WorldLoopExtension.passAfter(half);
+        for (InstanceWorld target : fought) {
+            hitEkimus(target);
+        }
+        WorldLoopExtension.passAfter(step.minus(half));
+    }
+
+    private void hitEkimus(InstanceWorld target) {
+        WorldLoopExtension.runInPass(() -> script.onAttack(ekimus.get(target), mock(Player.class), 1, false, null));
     }
 
     private Player partyLeader(InstanceWorld target) {
