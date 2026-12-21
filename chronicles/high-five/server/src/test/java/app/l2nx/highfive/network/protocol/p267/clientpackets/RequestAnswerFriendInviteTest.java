@@ -4,11 +4,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -18,6 +20,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
@@ -45,15 +48,13 @@ class RequestAnswerFriendInviteTest {
     private final Player player = mock(Player.class);
     private final Player requestor = mock(Player.class);
     private final GameClient client = mock(GameClient.class);
+    private final CharacterRelationRepository relations = mock(CharacterRelationRepository.class);
     private MockedStatic<World> world;
     private MockedStatic<CharInfoTable> names;
 
     @BeforeEach
     void setUp() {
-        new CharacterRelationsManager(
-                mock(CharacterRelationRepository.class),
-                mock(CharacterRepository.class),
-                mock(BackgroundQueries.class));
+        new CharacterRelationsManager(relations, mock(CharacterRepository.class), mock(BackgroundQueries.class));
         when(client.getPlayer()).thenReturn(player);
         when(player.getActiveRequester()).thenReturn(requestor);
         when(player.getObjectId()).thenReturn(PLAYER);
@@ -94,6 +95,19 @@ class RequestAnswerFriendInviteTest {
         verify(player).sendPacket(expectedForPlayer);
         verify(player).setActiveRequester(null);
         verify(requestor).onTransactionResponse();
+    }
+
+    @Test
+    void run_shouldStoreNoFriend_whenTheRequesterIsGone() {
+        when(player.getActiveRequester()).thenReturn(null);
+
+        WorldLoopExtension.runInPass(this::accept);
+
+        verify(player, never()).addFriend(anyInt());
+        verify(requestor, never()).addFriend(anyInt());
+        verify(player, never()).sendPacket(any(SystemMessageId.class));
+        verify(player, never()).sendPacket(any(ServerPacket.class));
+        verifyNoInteractions(relations);
     }
 
     @Test

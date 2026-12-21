@@ -143,6 +143,36 @@ class PlayerTest {
     }
 
     @Nested
+    @ExtendWith(ClockBridgeExtension.class)
+    @ResourceLock(ClockBridgeExtension.LOCK)
+    class ActiveRequester {
+        private final Player requester = mock(Player.class, CALLS_REAL_METHODS);
+
+        @Test
+        void getActiveRequester_shouldKeepTheRequester_whileItIsOnlineAndTheRequestRuns() {
+            final Player actual = WorldLoopExtension.callInPass(() -> {
+                requester.setOnlineStatus(true, false);
+                requester.onTransactionRequest(player);
+                return player.getActiveRequester();
+            });
+
+            assertThat(actual).isSameAs(requester);
+        }
+
+        @Test
+        void getActiveRequester_shouldForgetTheRequester_whenItLeftTheWorld() {
+            final Player actual = WorldLoopExtension.callInPass(() -> {
+                requester.setOnlineStatus(true, false);
+                requester.onTransactionRequest(player);
+                requester.setOnlineStatus(false, false);
+                return player.getActiveRequester();
+            });
+
+            assertThat(actual).isNull();
+        }
+    }
+
+    @Nested
     class AutoSoulShots {
         @Test
         void getAutoSoulShot_shouldBeAReadOnlySnapshot() {

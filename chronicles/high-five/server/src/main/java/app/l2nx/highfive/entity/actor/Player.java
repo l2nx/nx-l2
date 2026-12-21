@@ -5826,7 +5826,9 @@ public class Player extends Playable {
 
     public Player getActiveRequester() {
         WorldPartition.assertOwner();
-        if ((activeRequester != null) && activeRequester.isRequestExpired() && (activeTradeList == null)) {
+        // A requester that left the world can no longer answer or be stored: a relog is a new object.
+        if ((activeRequester != null)
+                && (!activeRequester.isOnline() || (activeRequester.isRequestExpired() && (activeTradeList == null)))) {
             activeRequester = null;
         }
 
