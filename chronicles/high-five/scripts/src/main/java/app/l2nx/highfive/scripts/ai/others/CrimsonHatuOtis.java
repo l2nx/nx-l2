@@ -20,11 +20,11 @@
 package app.l2nx.highfive.scripts.ai.others;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.NpcStringId;
 
 /**
  * AI for Kamaloka (33) - Crimson Hatu Otis

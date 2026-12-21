@@ -20,13 +20,13 @@
 package app.l2nx.highfive.scripts.ai.areas.DenOfEvil;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.NpcStringId;
 
 /**
  * Frightened Ragna Orc AI.

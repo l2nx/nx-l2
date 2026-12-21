@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.undergroundColiseum;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.data.SpawnTable;
@@ -34,7 +35,6 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
-import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;

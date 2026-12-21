@@ -24,6 +24,7 @@ package app.l2nx.highfive.network;
 
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.mechanics.clientstrings.Builder;
+import app.l2nx.highfive.message.ClientString;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.io.File;
 import java.lang.reflect.Field;

@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.TerritoryWarScripts;
 
-import app.l2nx.highfive.network.NpcStringId;
+import app.l2nx.highfive.chat.NpcStringId;
 
 /**
  * Weaken the magic! (736)

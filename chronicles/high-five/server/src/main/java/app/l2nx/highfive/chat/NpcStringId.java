@@ -20,10 +20,11 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.network;
+package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.mechanics.clientstrings.Builder;
+import app.l2nx.highfive.message.ClientString;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;

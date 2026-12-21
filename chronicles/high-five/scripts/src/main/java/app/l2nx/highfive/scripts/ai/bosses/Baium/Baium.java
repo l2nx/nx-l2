@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.ai.bosses.Baium;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
@@ -42,7 +43,6 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
-import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;

@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.GmListTable;
@@ -82,7 +83,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.scripting.ScriptEngine;

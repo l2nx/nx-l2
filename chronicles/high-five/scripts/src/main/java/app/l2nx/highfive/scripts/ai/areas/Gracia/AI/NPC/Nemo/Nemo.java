@@ -19,12 +19,12 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo;
 
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 
 /**

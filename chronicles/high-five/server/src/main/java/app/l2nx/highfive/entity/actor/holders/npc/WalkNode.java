@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.entity.actor.holders.npc;
 
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.network.NpcStringId;
 import lombok.Getter;
 
 /**

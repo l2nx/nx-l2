@@ -20,13 +20,13 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.NpcStringId;
 import java.util.LinkedHashSet;
 import java.util.Set;
 

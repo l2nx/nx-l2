@@ -22,9 +22,9 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.Arrays;
 import java.util.List;
