@@ -79,6 +79,9 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     private HashMap<String, Object> scripts;
 
+    // Keys and components in turn, read and written by ComponentKey only; null while there is none.
+    Object[] components;
+
     public WorldObject(int objectId) {
         setInstanceType(InstanceType.WorldObject);
         this.objectId = objectId;

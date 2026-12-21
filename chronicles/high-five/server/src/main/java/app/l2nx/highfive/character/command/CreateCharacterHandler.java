@@ -46,6 +46,7 @@ import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
@@ -203,6 +204,13 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
 
         final Player newChar = Player.create(
                 template, client.getAccountId(), name, new PlayerAppearance(face, hairColor, hairStyle, female));
+        try {
+            PlayerLifecycles.current().loaded(newChar);
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            log.error("Character {} could not be created", name, e);
+            refuse(client, newChar, CreateFailure.CREATION_FAILED);
+            return;
+        }
         // Held until the insert answers, so the next command sees the character or its refusal.
         client.session().hold();
         PlayerPersistenceManager.getInstance()
@@ -210,12 +218,16 @@ class CreateCharacterHandler implements ContextCommandHandler<GameClient, Create
                     // Released first: the slot refresh holds the session again.
                     client.session().release();
                     if (refusal.isPresent()) {
-                        IdManager.getInstance().releaseId(newChar.getObjectId());
-                        client.port().emit(new CharacterCreateFailed(refusal.get()));
+                        refuse(client, newChar, refusal.get());
                         return;
                     }
                     created(client, newChar);
                 });
+    }
+
+    private static void refuse(GameClient client, Player newChar, CreateFailure failure) {
+        IdManager.getInstance().releaseId(newChar.getObjectId());
+        client.port().emit(new CharacterCreateFailed(failure));
     }
 
     private void created(GameClient client, Player newChar) {

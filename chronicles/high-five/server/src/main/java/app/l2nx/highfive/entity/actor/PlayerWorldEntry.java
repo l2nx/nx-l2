@@ -46,6 +46,7 @@ import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -161,6 +162,7 @@ public final class PlayerWorldEntry {
                 IdManager.getInstance()
                         .findId(player.getObjectId())
                         .ifPresent(id -> WorldPartition.loadedCharacters().entered(id, player));
+                PlayerLifecycles.current().entered(player);
             }
         }
     }

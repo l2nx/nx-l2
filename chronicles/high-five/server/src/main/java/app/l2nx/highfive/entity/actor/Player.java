@@ -93,7 +93,9 @@ import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.ClientView;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -6637,6 +6639,9 @@ public class Player extends Playable {
         SummonEffectTable.getInstance().restoreServitorEffects(player, stored.summonSkillSaves());
         player.restoreInstanceTimes(stored.instanceTimes());
 
+        // Before the current values: a component may raise their maximums.
+        PlayerLifecycles.current().loaded(player);
+
         player.setCurrentCp(currentCp);
         player.setCurrentHp(currentHp);
         player.setCurrentMp(currentMp);
@@ -9158,18 +9163,27 @@ public class Player extends Playable {
         }
     }
 
-    /** Index 0 is the base class, 1-3 the sub-classes. */
-    public void setActiveClass(int classIndex) {
+    /**
+     * Index 0 is the base class, 1-3 the sub-classes.
+     * @return {@code false} when the character keeps the class it has
+     */
+    public boolean setActiveClass(int classIndex) {
         WorldPartition.assertOwner();
         if (changingClass) {
-            return;
+            return false;
         }
 
         changingClass = true;
 
         try {
             if (transformation != null) {
-                return;
+                return false;
+            }
+
+            final Optional<List<ComponentKey.Attachment<?>>> switched =
+                    PlayerLifecycles.current().switching(this, classIndex);
+            if (switched.isEmpty()) {
+                return false;
             }
 
             // Item skills go before saving: the worn items can differ next time this class is chosen.
@@ -9212,11 +9226,12 @@ public class Player extends Playable {
                             classIndex,
                             e.getMessage(),
                             e);
-                    return;
+                    return false;
                 }
             }
 
             this.classIndex = classIndex;
+            switched.get().forEach(attachment -> attachment.attachTo(this));
             keepClassRows(leftClassIndex, leftSkillSaves);
             setLearningClass(getPlayerClass());
 
@@ -9282,6 +9297,8 @@ public class Player extends Playable {
             broadcastPacket(new SocialAction(getObjectId(), SocialAction.LEVEL_UP));
             sendPacket(new SkillCoolTime(this));
             sendPacket(new ExStorageMaxCount(this));
+            PlayerLifecycles.current().classChanged(this);
+            return true;
         } finally {
             changingClass = false;
         }
@@ -9962,6 +9979,8 @@ public class Player extends Playable {
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOGOUT, this)) {
             EventDispatcher.getInstance().notifyEventAsync(new OnPlayerLogout(this), this);
         }
+
+        PlayerLifecycles.current().leaving(this);
 
         try {
             for (ZoneType zone : ZoneManager.getInstance().getZones(this)) {

@@ -28,6 +28,8 @@ import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
+import app.l2nx.highfive.entity.PlayerLifecycle;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -55,6 +57,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -411,6 +414,52 @@ class WorldLifecycleTest {
             lifecycle.stop();
 
             assertThat(writtenAtShutdown).containsExactly(2);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void stop_shouldLetTheSlicesLeave_beforeTheSaves(boolean loopStopsFirst) throws Exception {
+            final PlayerLifecycle slice = mock(PlayerLifecycle.class);
+            final WorldLifecycle withSlice = new WorldLifecycle(
+                    runtime,
+                    loader,
+                    shutdown,
+                    onlinePlayers,
+                    List.of(new PlayerLifecycles(List.of(slice)), writeBehind));
+            final Player player = mock(Player.class);
+            when(player.getObjectId()).thenReturn(PLAYER_ID);
+            when(player.isPlayer()).thenReturn(true);
+            when(player.asPlayer()).thenReturn(player);
+            final RowWriter writer = new RowWriter(0);
+            final List<String> steps = new ArrayList<>();
+            doAnswer(invocation -> steps.add("left after " + writer.written.size() + " rows"))
+                    .when(slice)
+                    .leaving(player);
+            doAnswer(invocation -> {
+                        steps.add("shut down after " + writer.written.size() + " rows");
+                        PlayerLifecycles.current().leaving(player);
+                        World.removeObject(player);
+                        return null;
+                    })
+                    .when(shutdown)
+                    .run();
+            withSlice.start();
+            try {
+                registerChanged(writer);
+                onTheWorldLoop(() -> {
+                    World.addObject(player);
+                    PlayerLifecycles.current().entered(player);
+                });
+
+                if (loopStopsFirst) {
+                    runtime.stop();
+                }
+                withSlice.stop();
+
+                assertThat(steps).containsExactly("left after 0 rows", "shut down after 1 rows");
+            } finally {
+                new PlayerLifecycles(List.of()).install(null);
+            }
         }
 
         @Test

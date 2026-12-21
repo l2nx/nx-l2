@@ -9,6 +9,8 @@ import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
+import app.l2nx.highfive.entity.PlayerLifecycles;
+import app.l2nx.highfive.entity.World;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
@@ -101,9 +103,15 @@ class WorldLifecycle implements SmartLifecycle {
      * come only after every commit, since a party member leaving changes the rows of the others.
      */
     private static void saveAllThen(Runnable afterAllCommitted) {
-        whenNoneInFlight(
-                WorldPartition.inFlightAggregates(),
-                () -> WorldPartition.writeBehind().saveAll(afterAllCommitted));
+        whenNoneInFlight(WorldPartition.inFlightAggregates(), () -> {
+            leaveAll();
+            WorldPartition.writeBehind().saveAll(afterAllCommitted);
+        });
+    }
+
+    // Before the saves, which are the last ones: the disconnects that follow save nobody again.
+    private static void leaveAll() {
+        World.getPlayers().forEach(PlayerLifecycles.current()::leaving);
     }
 
     static void whenNoneInFlight(InFlightAggregates inFlight, Runnable done) {
@@ -144,6 +152,7 @@ class WorldLifecycle implements SmartLifecycle {
     // any disconnect changes memory.
     private void shutDownInHook() {
         if (!worldShutDown) {
+            leaveAll();
             WorldPartition.writeBehind().saveAll(() -> {});
             shutDownWorld();
         }

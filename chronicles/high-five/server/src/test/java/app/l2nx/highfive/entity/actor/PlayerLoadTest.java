@@ -13,6 +13,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
@@ -43,6 +44,9 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.PlayerLifecycle;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -270,6 +274,23 @@ class PlayerLoadTest {
             });
 
             assertThat(actual).isFalse();
+        }
+
+        @Test
+        void load_shouldFailAndLeaveNothingBehind_whenASliceCannotBuildItsComponent() {
+            final IllegalStateException failure = new IllegalStateException("bad row");
+            final PlayerLifecycle failing = mock(PlayerLifecycle.class);
+            doThrow(failure).when(failing).loaded(any());
+
+            withSlices(List.of(failing), () -> {
+                assertThatThrownBy(() -> Player.load(stored(null))).isSameAs(failure);
+
+                assertThat(World.findObject(registry.findHandle(adenaId).orElseThrow()))
+                        .isNull();
+                assertThat(WorldPartition.loadedGameAccounts().isLoaded(accountId))
+                        .isFalse();
+                return null;
+            });
         }
 
         @Test
@@ -955,6 +976,44 @@ class PlayerLoadTest {
 
     @Nested
     class SetActiveClass {
+        private final ComponentKey<String> key = ComponentKey.of(String.class);
+
+        @Test
+        void setActiveClass_shouldKeepTheClassItsRowsAndItsComponents_whenTheLastSliceCannotSwitch() {
+            final Skill subclassSkill = skill(1177, 5);
+            when(skills.getSkill(1177, 5)).thenReturn(subclassSkill);
+            when(hennas.getHenna(20)).thenReturn(mock(Henna.class));
+            final PlayerLifecycle switching = mock(PlayerLifecycle.class);
+            when(switching.switching(any(), eq(1))).thenReturn(List.of(key.with("rows of class 1")));
+            final PlayerLifecycle failing = mock(PlayerLifecycle.class);
+            when(failing.switching(any(), eq(1))).thenThrow(new IllegalStateException("bad row"));
+
+            withSlices(List.of(switching, failing), () -> {
+                final Player player = Player.load(withSubclass(stored(null).toBuilder())
+                        .skills(Map.of(1, List.of(skillRow(1, 1177, 5))))
+                        .hennas(Map.of(1, List.of(hennaRow(1, 2, 20))))
+                        .build());
+                key.attach(player, "rows of class 0");
+                final List<Object> before = classState(player);
+
+                assertThat(player.setActiveClass(1)).isFalse();
+
+                assertThat(classState(player)).isEqualTo(before);
+                assertThat(player.isChangingClass()).isFalse();
+                return null;
+            });
+        }
+
+        private List<Object> classState(Player player) {
+            return List.of(
+                    player.getClassIndex(),
+                    player.getPlayerClass(),
+                    player.skillRows(),
+                    player.hennaRows(),
+                    player.shortcutRows(),
+                    key.get(player));
+        }
+
         @Test
         void setActiveClass_shouldTakeTheRowsOfTheNewClassFromMemory_withoutARead() {
             final Skill subclassSkill = skill(1177, 5);
@@ -1803,6 +1862,14 @@ class PlayerLoadTest {
                 .questVariables(worldEntry.questVariables() == null ? List.of() : worldEntry.questVariables())
                 .transmogItemIds(worldEntry.transmogItemIds() == null ? List.of() : worldEntry.transmogItemIds())
                 .build();
+    }
+
+    private <T> T withSlices(List<PlayerLifecycle> slices, Supplier<T> body) {
+        final PlayerLifecycles bound = new PlayerLifecycles(slices);
+        try (MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class)) {
+            lifecycles.when(PlayerLifecycles::current).thenReturn(bound);
+            return inWorld(body);
+        }
     }
 
     private <T> T inWorld(Supplier<T> body) {

@@ -34,6 +34,7 @@ import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
@@ -124,6 +125,7 @@ public class OfflinePlayTable {
 
                     AutoPlayTaskManager.getInstance().startAutoPlay(player);
                     AutoUseTaskManager.getInstance().startAutoUseTask(player);
+                    PlayerLifecycles.current().entered(player);
 
                     nPlayers++;
                 } catch (Exception e) {

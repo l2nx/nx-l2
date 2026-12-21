@@ -529,8 +529,9 @@ public class VillageMaster extends Folk {
                         }
                     }
 
-                    player.setActiveClass(paramOne);
-                    player.sendPacket(SystemMessageId.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
+                    if (player.setActiveClass(paramOne)) {
+                        player.sendPacket(SystemMessageId.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
+                    }
                     return;
                 }
                 case 6: {
