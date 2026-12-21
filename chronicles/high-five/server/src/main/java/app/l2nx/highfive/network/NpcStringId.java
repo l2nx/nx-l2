@@ -24,7 +24,6 @@ package app.l2nx.highfive.network;
 
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.mechanics.clientstrings.Builder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -19707,9 +19706,6 @@ public class NpcStringId {
     private byte paramCount;
     private NSLocalisation[] localisations;
 
-    @Getter
-    private ExShowScreenMessage staticScreenMessage;
-
     protected NpcStringId(int id) {
         this.id = id;
         localisations = EMPTY_NSL_ARRAY;
@@ -19737,10 +19733,6 @@ public class NpcStringId {
 
         if (params > 10) {
             throw new IllegalArgumentException("Maximum param count exceeded: " + params);
-        }
-
-        if (params != 0) {
-            staticScreenMessage = null;
         }
 
         paramCount = (byte) params;
@@ -19771,10 +19763,6 @@ public class NpcStringId {
 
     public void removeAllLocalisations() {
         localisations = EMPTY_NSL_ARRAY;
-    }
-
-    public void setStaticSystemMessage(ExShowScreenMessage ns) {
-        staticScreenMessage = ns;
     }
 
     @Override
