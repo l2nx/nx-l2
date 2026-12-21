@@ -13,10 +13,10 @@ import io.micrometer.core.instrument.TimeGauge;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
 
-/** The gauge is published by the tick, so a scrape never reads the loop's registrations from its own thread. */
+/** The gauge is published by a loop timer, so a scrape never reads the loop's registrations from its own thread. */
 @Component
 class WriteBehindSystem implements WorldSystem {
-    private static final long TICK_MILLIS = 1_000;
+    private static final long GAUGE_MILLIS = 1_000;
 
     private final AggregateWriter writer;
     private final PersistenceProperties properties;
@@ -39,12 +39,9 @@ class WriteBehindSystem implements WorldSystem {
                 writer, WorldPartition.inFlightAggregates(), loop, properties.writeBehindInterval(), registry);
         WorldPartition.install(writeBehind);
         loop.scheduleAtFixedRate(
-                () -> {
-                    writeBehind.tick();
-                    unsavedAgeMillis = writeBehind.unsavedAge().toMillis();
-                },
-                TICK_MILLIS,
-                TICK_MILLIS,
+                () -> unsavedAgeMillis = writeBehind.unsavedAge().toMillis(),
+                GAUGE_MILLIS,
+                GAUGE_MILLIS,
                 TimeUnit.MILLISECONDS);
     }
 }

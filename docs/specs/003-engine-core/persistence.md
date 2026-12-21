@@ -271,7 +271,7 @@ difference to the executor, which writes it through Spring Data JDBC repositorie
 
 ```mermaid
 flowchart TB
-    Timer["Loop timer, every 1 s"] -->|"aggregate due, not in flight"| Diff["Diff rows against saved-rows (loop)"]
+    Timer["Window timer of the aggregate"] -->|"not in flight"| Diff["Diff rows against saved-rows (loop)"]
     Diff -->|"empty"| Skip["Nothing to write"]
     Diff -->|"row-changes"| Write["One transaction on the task executor"]
     Write -->|"commit"| Saved["Saved-rows replaced, in-flight ended (loop)"]
@@ -341,10 +341,14 @@ flowchart TB
 ### 4.3 Schedule and ordering
 
 - **Window 30 s per aggregate** (`write-behind-interval`, configurable), staggered by an offset from the aggregate's
-  id so saves spread evenly; a 1 s loop timer starts the aggregates that are due.
+  id so saves spread evenly. Each aggregate has its own entry on the loop's game timer queue: at 10,000 characters
+  about 333 windows end per second, a few in every pass, and `deadline-budget` bounds the pass. A walk over all
+  aggregates once a second put all 333 diffs into one pass, estimated at 40 to 195 ms. Characters who log in together
+  save apart, since the offset comes from the random part of the id.
 - **One write in flight per aggregate** (`InFlightAggregates`, the in-flight registry of §3.1 generalized from
   characters): a save and a value transaction share it, and a value transaction occupies every aggregate it touches.
-  An aggregate due while in flight is started on a later check. Different aggregates write in parallel.
+  An aggregate whose window ends while it is in flight is asked again a second later, a member of a linked move starts
+  its whole group. Different aggregates write in parallel.
 - **Commit mode:** a periodic save runs `SET LOCAL synchronous_commit = off`, so a PostgreSQL crash may lose a fraction
   of a second of them; logout, unload and shutdown saves commit synchronously. Values are not affected: value
   transactions always commit synchronously (§3).

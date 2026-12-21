@@ -5,6 +5,7 @@
 package app.l2nx.engine.core.persistence.aggregate;
 
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
 import io.micrometer.core.instrument.Meter.MeterProvider;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -13,12 +14,14 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -38,7 +41,7 @@ import org.springframework.util.backoff.BackOffExecution;
 public final class WriteBehind {
     public static final String DIFF = "l2nx.persistence.diff";
     public static final String UNSAVED_AGE = "l2nx.persistence.unsaved.age";
-    private static final long CLEAN = Long.MIN_VALUE;
+    private static final long BUSY_RETRY_MILLIS = 1_000;
 
     private final AggregateWriter writer;
     private final InFlightAggregates inFlight;
@@ -46,6 +49,8 @@ public final class WriteBehind {
     private final long intervalMillis;
     private final MeterProvider<Timer> diffs;
     private final Map<UUID, Registration> registered = new HashMap<>();
+    // Value: dirty since. Insertion order keeps the oldest first.
+    private final LinkedHashMap<Registration, Long> dirty = new LinkedHashMap<>();
     private final Map<UUID, Linked> linked = new HashMap<>();
     private final Map<UnheldRow, Linked> linkedRows = new HashMap<>();
     // A row written again waits for the group writing it now, whose commit hands the row its version.
@@ -66,13 +71,21 @@ public final class WriteBehind {
                 .withRegistry(registry);
     }
 
+    /** The first window ends at an offset of the id, so aggregates registered together do not save together. */
     public void register(Aggregate aggregate) {
+        unregister(aggregate.id());
         final long offset = Math.floorMod(aggregate.id().getLeastSignificantBits(), intervalMillis);
-        registered.put(aggregate.id(), new Registration(aggregate, loop.wallNow() + offset));
+        final Registration registration = new Registration(aggregate, loop.gameNow() + offset);
+        registered.put(aggregate.id(), registration);
+        arm(registration, registration.due);
     }
 
     public void unregister(UUID aggregateId) {
-        registered.remove(aggregateId);
+        final Registration registration = registered.remove(aggregateId);
+        if (registration != null) {
+            registration.timer.cancel(false);
+            dirty.remove(registration);
+        }
     }
 
     public Optional<Aggregate> find(UUID aggregateId) {
@@ -91,29 +104,26 @@ public final class WriteBehind {
         return aggregate.parts().stream().anyMatch(part -> !part.changes().isEmpty());
     }
 
-    public void tick() {
-        final long now = loop.wallNow();
-        final List<Registration> due = new ArrayList<>();
-        for (Registration registration : registered.values()) {
-            if (registration.due <= now) {
-                due.add(registration);
-            }
-        }
-        // Collected first: an empty diff ends the mark at once, which runs waiting work that may unregister.
-        for (Registration registration : due) {
-            final Linked group = linked.get(registration.aggregate.id());
-            if (group != null) {
-                registration.due = nextDue(registration, now);
-                request(group);
-            } else if (inFlight.tryBegin(registration.aggregate.id())) {
-                registration.due = nextDue(registration, now);
-                start(registration.aggregate, CommitMode.PERIODIC, outcome -> {});
-            }
-        }
+    private void arm(Registration registration, long deadline) {
+        registration.timer =
+                loop.schedule(() -> windowEnded(registration), deadline - loop.gameNow(), TimeUnit.MILLISECONDS);
     }
 
-    private long nextDue(Registration registration, long now) {
-        return registration.due + ((now - registration.due) / intervalMillis + 1) * intervalMillis;
+    private void windowEnded(Registration registration) {
+        final UUID aggregateId = registration.aggregate.id();
+        final long now = loop.gameNow();
+        final Linked group = linked.get(aggregateId);
+        if ((group == null) && !inFlight.tryBegin(aggregateId)) {
+            arm(registration, now + BUSY_RETRY_MILLIS);
+            return;
+        }
+        registration.due = TimerQueue.nextFixedRateDeadline(registration.due, intervalMillis, now);
+        arm(registration, registration.due);
+        if (group != null) {
+            request(group);
+        } else {
+            start(registration.aggregate, CommitMode.PERIODIC, outcome -> {});
+        }
     }
 
     /**
@@ -129,7 +139,7 @@ public final class WriteBehind {
         if (linking.isEmpty()) {
             loop.defer(this::startLinking);
         }
-        Linked group = new Linked(loop.wallNow());
+        Linked group = new Linked(loop.gameNow());
         groups.add(group);
         linking.add(group);
         for (UUID aggregateId : aggregateIds) {
@@ -243,13 +253,8 @@ public final class WriteBehind {
     }
 
     public Duration unsavedAge() {
-        final long now = loop.wallNow();
-        long oldest = now;
-        for (Registration registration : registered.values()) {
-            if (registration.dirtySince != CLEAN) {
-                oldest = Math.min(oldest, registration.dirtySince);
-            }
-        }
+        final long now = loop.gameNow();
+        long oldest = dirty.isEmpty() ? now : dirty.firstEntry().getValue();
         for (Linked group : groups) {
             oldest = Math.min(oldest, group.linkedAt);
         }
@@ -344,7 +349,7 @@ public final class WriteBehind {
         if (group.writing || group.waiting || !group.requested || linking.contains(group)) {
             return;
         }
-        final long now = loop.wallNow();
+        final long now = loop.gameNow();
         if (now < group.notBefore) {
             if (!group.timer) {
                 group.timer = true;
@@ -424,8 +429,8 @@ public final class WriteBehind {
         }
         for (LinkedMember member : members) {
             final Registration registration = registered.get(member.aggregate().id());
-            if (!member.isEmpty() && (registration.dirtySince == CLEAN)) {
-                registration.dirtySince = loop.wallNow();
+            if (!member.isEmpty()) {
+                dirty.putIfAbsent(registration, loop.gameNow());
             }
         }
         writer.writeLinked(
@@ -492,7 +497,7 @@ public final class WriteBehind {
         final Registration registration = registered.get(aggregate.id());
         if (registration != null) {
             registration.reconcile = false;
-            registration.dirtySince = CLEAN;
+            dirty.remove(registration);
         }
     }
 
@@ -506,7 +511,7 @@ public final class WriteBehind {
         group.reconcile = true;
         group.writing = false;
         group.requested = true;
-        group.notBefore = loop.wallNow() + group.pauses.nextBackOff();
+        group.notBefore = loop.gameNow() + group.pauses.nextBackOff();
         Linked survivor = group;
         for (UUID member : List.copyOf(group.members)) {
             final Linked other = linked.get(member);
@@ -549,8 +554,8 @@ public final class WriteBehind {
             finish(aggregate, changes, new SaveOutcome.Committed(), onOutcome);
             return;
         }
-        if (registration != null && registration.dirtySince == CLEAN) {
-            registration.dirtySince = loop.wallNow();
+        if (registration != null) {
+            dirty.putIfAbsent(registration, loop.gameNow());
         }
         writer.write(
                 aggregate,
@@ -584,7 +589,7 @@ public final class WriteBehind {
                     final Registration registration = registered.get(aggregate.id());
                     if (registration != null) {
                         registration.reconcile = false;
-                        registration.dirtySince = CLEAN;
+                        dirty.remove(registration);
                     }
                 }
                 onOutcome.accept(outcome);
@@ -603,7 +608,7 @@ public final class WriteBehind {
                     committed(aggregate.parts().get(i), changes.get(i));
                 }
                 if (registration != null) {
-                    registration.dirtySince = CLEAN;
+                    dirty.remove(registration);
                 }
             } else if (registration != null) {
                 registration.reconcile = true;
@@ -629,7 +634,7 @@ public final class WriteBehind {
     private static final class Registration {
         private final Aggregate aggregate;
         private long due;
-        private long dirtySince = CLEAN;
+        private ScheduledFuture<?> timer;
         private boolean reconcile;
 
         private Registration(Aggregate aggregate, long due) {

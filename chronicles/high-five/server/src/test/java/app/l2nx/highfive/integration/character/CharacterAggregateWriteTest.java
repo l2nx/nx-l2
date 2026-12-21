@@ -315,7 +315,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                             new SimpleMeterRegistry()),
                     new InFlightAggregates(),
                     loop,
-                    Duration.ofSeconds(30),
+                    WorldLoopExtension.NO_WINDOW,
                     new SimpleMeterRegistry());
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of());
 
@@ -1076,7 +1076,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 new AggregateWriter(JDBC_TEMPLATE, transactions, Runnable::run, new SimpleMeterRegistry()),
                 new InFlightAggregates(),
                 loop,
-                Duration.ofSeconds(30),
+                WorldLoopExtension.NO_WINDOW,
                 new SimpleMeterRegistry());
     }
 

@@ -126,7 +126,7 @@ class WriteBehindSystemTest {
     @Nested
     class Install {
         @Test
-        void install_shouldSaveTheDueAggregates_everySecond() {
+        void install_shouldSaveAnAggregate_whenItsWindowEnds() {
             passUntil(1);
             assertThat(written).isEmpty();
 
@@ -135,7 +135,7 @@ class WriteBehindSystemTest {
         }
 
         @Test
-        void install_shouldPublishTheUnsavedAge_afterEachTick() {
+        void install_shouldPublishTheUnsavedAge_everySecond() {
             failing = true;
 
             passUntil(32);

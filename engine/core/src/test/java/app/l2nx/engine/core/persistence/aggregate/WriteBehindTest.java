@@ -12,6 +12,10 @@ import static org.mockito.Mockito.verify;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.LoopBinding;
+import app.l2nx.engine.core.loop.timer.TimeBase;
+import io.micrometer.core.instrument.MockClock;
+import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -44,7 +49,13 @@ class WriteBehindTest {
     private static final UUID UNHELD = new UUID(0, 0);
 
     private final ManualGameClock clock = new ManualGameClock(WALL_START, ZoneOffset.UTC);
-    private final Loop loop = new Loop("test", clock, 42, EngineProperties.defaults(), new SimpleMeterRegistry());
+    // Its monotonic clock stands still, so a stall of the test machine defers no timer to the next pass.
+    private final Loop loop = new Loop(
+            "test",
+            clock,
+            42,
+            EngineProperties.defaults(),
+            new SimpleMeterRegistry(SimpleConfig.DEFAULT, new MockClock()));
     private final Queue<Runnable> executor = new ArrayDeque<>();
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
@@ -89,6 +100,11 @@ class WriteBehindTest {
         public void delete(Collection<Integer> rows) {}
     }
 
+    @BeforeEach
+    void bindLoop() {
+        LoopBinding.bindToCurrentThread(loop);
+    }
+
     private Map<String, Integer> registerChanged(UUID id) {
         final Map<String, Integer> memory = new HashMap<>(Map.of("level", 2));
         writeBehind.register(new TestAggregate(
@@ -109,7 +125,6 @@ class WriteBehindTest {
     private void tickAt(long millis) {
         clock.advance(Duration.ofMillis(millis - (clock.wallClock().millis() - WALL_START.toEpochMilli())));
         runPass();
-        writeBehind.tick();
         runWrites();
     }
 
@@ -123,9 +138,9 @@ class WriteBehindTest {
     }
 
     @Nested
-    class Tick {
+    class Window {
         @Test
-        void tick_shouldStagger_byAggregateId() {
+        void window_shouldStagger_byAggregateId() {
             registerChanged(FIRST);
             registerChanged(SECOND);
 
@@ -139,8 +154,51 @@ class WriteBehindTest {
             assertThat(written).containsExactly(FIRST, SECOND);
         }
 
+        // The worst login storm: 10,000 characters registered in one pass.
         @Test
-        void tick_shouldSkip_whenInFlight() {
+        void window_shouldSpreadTheDiffs_whenManyAggregatesRegisterTogether() {
+            final SplittableRandom ids = new SplittableRandom(42);
+            final int[] diffs = new int[1];
+            for (int i = 0; i < 10_000; i++) {
+                writeBehind.register(new TestAggregate(
+                        new UUID(ids.nextLong(), ids.nextLong()),
+                        List.of(new AggregatePart<>(
+                                "test_rows",
+                                Map.of("level", 1),
+                                () -> {
+                                    diffs[0]++;
+                                    return Map.of("level", 1);
+                                },
+                                new RecordingWriter(FIRST),
+                                held -> Map.of("level", 1)))));
+            }
+
+            int most = 0;
+            // One millisecond short of the window, so that nobody comes due twice.
+            for (int millis = 9; millis < 30_000; millis += 10) {
+                final int before = diffs[0];
+                clock.advance(Duration.ofMillis(millis == 9 ? 9 : 10));
+                runPass();
+                most = Math.max(most, diffs[0] - before);
+            }
+
+            assertThat(diffs[0]).as("each saved once per window").isEqualTo(10_000);
+            assertThat(most).as("diffs of the fullest pass, 3.3 on average").isLessThanOrEqualTo(20);
+        }
+
+        @Test
+        void window_shouldNotSaveAnUnregisteredAggregate() {
+            registerChanged(FIRST);
+            writeBehind.unregister(FIRST);
+
+            tickAt(2_000);
+
+            assertThat(written).isEmpty();
+            assertThat(loop.timers(TimeBase.GAME).size()).isZero();
+        }
+
+        @Test
+        void window_shouldSkip_whenInFlight() {
             registerChanged(FIRST);
             inFlight.tryBegin(FIRST);
 
@@ -154,7 +212,7 @@ class WriteBehindTest {
         }
 
         @Test
-        void tick_shouldSaveOncePerWindow_afterAWriteInFlightForSeveralWindows() {
+        void window_shouldSaveOncePerWindow_afterAWriteInFlightForSeveralWindows() {
             final Map<String, Integer> memory = registerChanged(FIRST);
             inFlight.tryBegin(FIRST);
             tickAt(2_000);
@@ -172,7 +230,7 @@ class WriteBehindTest {
         }
 
         @Test
-        void tick_shouldDoNoWrite_whenDiffEmpty() {
+        void window_shouldDoNoWrite_whenDiffEmpty() {
             registerChanged(FIRST).put("level", 1);
 
             tickAt(2_000);
@@ -541,7 +599,7 @@ class WriteBehindTest {
         }
 
         @Test
-        void tick_shouldNotSaveAMemberAlone_whileItsGroupWaitsForAnotherMember() {
+        void window_shouldNotSaveAMemberAlone_whileItsGroupWaitsForAnotherMember() {
             registerChanged(FIRST);
             registerChanged(SECOND);
             inFlight.tryBegin(SECOND);
@@ -646,7 +704,7 @@ class WriteBehindTest {
         }
 
         @Test
-        void tick_shouldNotStartAFailedGroup_beforeItsPauseEnds() {
+        void window_shouldNotStartAFailedGroup_beforeItsPauseEnds() {
             registerChanged(FIRST);
             registerChanged(SECOND);
             failing = true;

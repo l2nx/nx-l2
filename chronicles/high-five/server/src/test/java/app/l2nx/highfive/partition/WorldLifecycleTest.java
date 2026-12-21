@@ -82,7 +82,7 @@ class WorldLifecycleTest {
                     mock(JdbcTemplate.class), mock(PlatformTransactionManager.class), Runnable::run, registry),
             WorldPartition.inFlightAggregates(),
             loop,
-            Duration.ofSeconds(30),
+            WorldLoopExtension.NO_WINDOW,
             registry));
     private final WorldLifecycle lifecycle =
             new WorldLifecycle(runtime, loader, shutdown, onlinePlayers, List.of(system, writeBehind));

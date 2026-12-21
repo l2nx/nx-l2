@@ -43,6 +43,9 @@ public final class WorldLoopExtension
     public static final Instant WALL_START = Instant.parse("2026-01-05T12:00:00Z");
     public static final long SEED = 42L;
 
+    /** Long enough that no aggregate comes due by itself: under a short interval a random id makes some runs save. */
+    public static final Duration NO_WINDOW = Duration.ofDays(365_000);
+
     private static final Namespace NAMESPACE = Namespace.create(WorldLoopExtension.class);
     private static final String WORLD = "world";
     private static final String PREVIOUS = "previous";
@@ -201,18 +204,31 @@ public final class WorldLoopExtension
     }
 
     public static void installWriteBehind(AggregateWriter writer) {
-        runInPass(() -> install(writer, WorldPartition.loop()));
+        runInPass(() -> {
+            dropAggregates();
+            install(writer, WorldPartition.loop());
+        });
+    }
+
+    // The window of an aggregate is a timer of the loop: left armed, it keeps what earlier tests loaded in memory.
+    private static void dropAggregates() {
+        final WriteBehind writeBehind = WorldPartition.writeBehind();
+        writeBehind.aggregates().forEach(aggregate -> writeBehind.unregister(aggregate.id()));
     }
 
     private static void install(AggregateWriter writer, Loop loop) {
         WorldPartition.install(new WriteBehind(
-                writer, WorldPartition.inFlightAggregates(), loop, Duration.ofSeconds(30), new SimpleMeterRegistry()));
+                writer, WorldPartition.inFlightAggregates(), loop, NO_WINDOW, new SimpleMeterRegistry()));
     }
 
     private static void unbind(ExtensionContext context) {
         if (boundByEnclosingClass(context)) {
             return;
         }
+
+        final World world = context.getStore(NAMESPACE).get(WORLD, World.class);
+        world.loop().execute(WorldLoopExtension::dropAggregates);
+        world.runPass();
 
         final Previous previous = context.getStore(NAMESPACE).get(PREVIOUS, Previous.class);
         current = previous.world().orElse(null);
