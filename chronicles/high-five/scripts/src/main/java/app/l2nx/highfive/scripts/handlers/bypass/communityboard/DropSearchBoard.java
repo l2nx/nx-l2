@@ -42,6 +42,7 @@ import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.util.HtmlUtil;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,6 +59,7 @@ import java.util.concurrent.TimeUnit;
 public class DropSearchBoard implements IParseBoardHandler {
     private static final String NAVIGATION_PATH = "data/html/CommunityBoard/Custom/navigation.html";
     private static final String[] COMMAND = {"_bbs_search_item", "_bbs_search_drop", "_bbs_npc_trace"};
+    private static final int DROPS_PER_PAGE = 14;
 
     private class CBDropHolder {
         final int itemId;
@@ -163,22 +165,18 @@ public class DropSearchBoard implements IParseBoardHandler {
             case "_bbs_search_drop": {
                 final DecimalFormat chanceFormat = new DecimalFormat("0.00##");
                 final int itemId = Integer.parseInt(params[1]);
-                int page = Integer.parseInt(params[2]);
-                final List<CBDropHolder> list = DROP_INDEX_CACHE.get(itemId);
-                int pages = list.size() / 14;
-                if (pages == 0) {
-                    pages++;
-                }
-
-                final int start = (page - 1) * 14;
-                final int end = Math.min(list.size() - 1, start + 14);
+                final int page = Math.max(1, Integer.parseInt(params[2]));
+                final List<CBDropHolder> list = DROP_INDEX_CACHE.getOrDefault(itemId, List.of());
+                final int pages = Math.max(1, HtmlUtil.countPageNumber(list.size(), DROPS_PER_PAGE));
+                final int start = (page - 1) * DROPS_PER_PAGE;
+                final int end = Math.min(list.size(), start + DROPS_PER_PAGE);
                 final StringBuilder builder = new StringBuilder();
                 final PlayerStat stat = player.getStat();
                 final double dropAmountAdenaEffectBonus = stat.getBonusDropAdenaMultiplier();
                 final double dropAmountEffectBonus = stat.getBonusDropAmountMultiplier();
                 final double dropRateEffectBonus = stat.getBonusDropRateMultiplier();
                 final double spoilRateEffectBonus = stat.getBonusSpoilRateMultiplier();
-                for (int index = start; index <= end; index++) {
+                for (int index = start; index < end; index++) {
                     final CBDropHolder cbDropHolder = list.get(index);
 
                     // real time server rate calculations
@@ -286,11 +284,11 @@ public class DropSearchBoard implements IParseBoardHandler {
                 builder.setLength(0);
 
                 builder.append("<tr>");
-                for (page = 1; page <= pages; page++) {
+                for (int pageLink = 1; pageLink <= pages; pageLink++) {
                     builder.append("<td>")
-                            .append("<a action=\"bypass -h _bbs_search_drop " + itemId + " " + page
+                            .append("<a action=\"bypass -h _bbs_search_drop " + itemId + " " + pageLink
                                     + " $order $level\">")
-                            .append(page)
+                            .append(pageLink)
                             .append("</a>")
                             .append("</td>");
                 }
