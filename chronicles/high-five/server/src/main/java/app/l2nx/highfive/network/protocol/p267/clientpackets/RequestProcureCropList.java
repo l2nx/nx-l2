@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -77,12 +81,13 @@ public class RequestProcureCropList extends ClientPacket {
 
     // One move: the crops sold, the reward and the stock of every manor that bought them commit together.
     private void sell() {
-        if (items == null) {
+        final Player player = getPlayer();
+        if (player == null) {
             return;
         }
 
-        final Player player = getPlayer();
-        if (player == null) {
+        if (items == null) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
@@ -107,14 +112,7 @@ public class RequestProcureCropList extends ClientPacket {
         int slots = 0;
         int weight = 0;
         for (CropHolder i : items) {
-            final Item item = player.getInventory().getItemByObjectId(i.getObjectId());
-            if ((item == null) || (item.getCount() < i.getCount()) || (item.getId() != i.getId())) {
-                player.sendPacket(ActionFailed.STATIC_PACKET);
-                return;
-            }
-
-            final CropProcure cp = i.getCropProcure();
-            if ((cp == null) || (cp.getAmount() < i.getCount())) {
+            if (!isSellable(player, i)) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 return;
             }
@@ -145,34 +143,26 @@ public class RequestProcureCropList extends ClientPacket {
             }
 
             final long rewardItemCount = i.getPrice() / rewardPrice;
-            if (rewardItemCount < 1) {
-                final SystemMessage sm = new SystemMessage(SystemMessageId.FAILED_IN_TRADING_S2_OF_S1_CROPS);
-                sm.addItemName(i.getId());
-                sm.addLong(i.getCount());
-                player.sendPacket(sm);
+            // Again: the lines before may have sold this item or used the stock up.
+            if ((rewardItemCount < 1) || !isSellable(player, i)) {
+                tellFailed(player, i);
                 continue;
             }
 
             // Fee for selling to other manors.
             final long fee = (castleId == i.getManorId()) ? 0 : ((long) (i.getPrice() * 0.05));
             if ((fee != 0) && (player.getAdena() < fee)) {
-                SystemMessage sm = new SystemMessage(SystemMessageId.FAILED_IN_TRADING_S2_OF_S1_CROPS);
-                sm.addItemName(i.getId());
-                sm.addLong(i.getCount());
-                player.sendPacket(sm);
-
-                sm = new SystemMessage(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                player.sendPacket(sm);
+                tellFailed(player, i);
+                player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                 continue;
             }
 
-            final CropProcure cp = i.getCropProcure();
-            if (!cp.decreaseAmount(i.getCount())
-                    || ((fee > 0) && !player.reduceAdena(ItemProcessType.FEE, fee, manager, true))
+            if (((fee > 0) && !player.reduceAdena(ItemProcessType.FEE, fee, manager, true))
                     || !player.destroyItem(ItemProcessType.FEE, i.getObjectId(), i.getCount(), manager, true)) {
                 continue;
             }
 
+            i.getCropProcure().decreaseAmount(i.getCount());
             player.addItem(ItemProcessType.REWARD, i.getRewardId(), rewardItemCount, manager, true);
             buyingManors.add(i.getManorId());
         }
@@ -180,6 +170,23 @@ public class RequestProcureCropList extends ClientPacket {
         for (int manorId : buyingManors) {
             manor.joinMove(manorId);
         }
+    }
+
+    private static boolean isSellable(Player player, CropHolder crop) {
+        final Item item = player.getInventory().getItemByObjectId(crop.getObjectId());
+        final CropProcure cp = crop.getCropProcure();
+        return (item != null)
+                && (item.getId() == crop.getId())
+                && (item.getCount() >= crop.getCount())
+                && (cp != null)
+                && (cp.getAmount() >= crop.getCount());
+    }
+
+    private static void tellFailed(Player player, CropHolder crop) {
+        final SystemMessage sm = new SystemMessage(SystemMessageId.FAILED_IN_TRADING_S2_OF_S1_CROPS);
+        sm.addItemName(crop.getId());
+        sm.addLong(crop.getCount());
+        player.sendPacket(sm);
     }
 
     private class CropHolder extends UniqueItemHolder {

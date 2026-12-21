@@ -80,6 +80,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -122,6 +123,8 @@ public class Castle extends AbstractResidence {
     private final ResidenceFunctions<CastleFunction> function = new ResidenceFunctions<>();
 
     private int ticketBuyCount = 0;
+
+    private Instant manorPeriodStartedAt;
 
     private boolean firstMidVictory = false;
 
@@ -269,19 +272,20 @@ public class Castle extends AbstractResidence {
         World.broadcastToAllOnlinePlayers(msg);
     }
 
-    public void addToTreasury(long amountValue) {
+    public void depositTax(long tax) {
         WorldPartition.assertOwner();
+        requireNotNegative(tax);
         if (ownerId <= 0) {
             return;
         }
 
-        long amount = amountValue;
+        long amount = tax;
         if (getName().equalsIgnoreCase("Schuttgart") || getName().equalsIgnoreCase("Goddard")) {
             final Castle rune = CastleManager.getInstance().getCastle("rune");
             if (rune != null) {
                 final long runeTax = (long) (amount * rune.getTaxRate());
                 if (rune.getOwnerId() > 0) {
-                    rune.addToTreasury(runeTax);
+                    rune.depositTax(runeTax);
                 }
 
                 amount -= runeTax;
@@ -296,38 +300,43 @@ public class Castle extends AbstractResidence {
             if (aden != null) {
                 final long adenTax = (long) (amount * aden.getTaxRate());
                 if (aden.getOwnerId() > 0) {
-                    aden.addToTreasury(adenTax);
+                    aden.depositTax(adenTax);
                 }
 
                 amount -= adenTax;
             }
         }
 
-        addToTreasuryNoTax(amount);
+        deposit(amount);
     }
 
-    public boolean addToTreasuryNoTax(long amountValue) {
+    public void deposit(long amount) {
         WorldPartition.assertOwner();
+        requireNotNegative(amount);
         if (ownerId <= 0) {
+            return;
+        }
+
+        treasury = amount > (PlayerConfig.MAX_ADENA - treasury) ? PlayerConfig.MAX_ADENA : treasury + amount;
+        WorldPartition.writeBehind().join(persistentId);
+    }
+
+    public boolean withdraw(long amount) {
+        WorldPartition.assertOwner();
+        requireNotNegative(amount);
+        if ((ownerId <= 0) || (treasury < amount)) {
             return false;
         }
 
-        long amount = amountValue;
-        if (amount < 0) {
-            amount *= -1;
-            if (treasury < amount) {
-                return false;
-            }
-
-            treasury -= amount;
-        } else if ((treasury + amount) > PlayerConfig.MAX_ADENA) {
-            treasury = PlayerConfig.MAX_ADENA;
-        } else {
-            treasury += amount;
-        }
-
+        treasury -= amount;
         WorldPartition.writeBehind().join(persistentId);
         return true;
+    }
+
+    private static void requireNotNegative(long amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Negative amount of adena: " + amount);
+        }
     }
 
     public void banishForeigners() {
@@ -486,6 +495,10 @@ public class Castle extends AbstractResidence {
 
     public void setTaxPercent(int taxPercent) {
         WorldPartition.assertOwner();
+        if ((taxPercent < 0) || (taxPercent > 100)) {
+            throw new IllegalArgumentException("Tax outside 0 to 100 percent: " + taxPercent);
+        }
+
         this.taxPercent = taxPercent;
         taxRate = this.taxPercent / 100.0;
     }
@@ -530,6 +543,7 @@ public class Castle extends AbstractResidence {
         treasury = state.treasury();
         showNpcCrest = state.showNpcCrest();
         ticketBuyCount = state.ticketBuyCount();
+        manorPeriodStartedAt = state.manorPeriodStartedAt();
         taxRate = taxPercent / 100.0;
         ownerId = state.ownerClanId() == null ? 0 : IdManager.getInstance().handleOf(state.ownerClanId());
     }
@@ -625,6 +639,14 @@ public class Castle extends AbstractResidence {
                 // owner column is unique.
                 held.ownerId = 0;
                 WorldPartition.writeBehind().link(List.of(held.persistentId, persistentId), List.of());
+            }
+
+            if (clan.getId() != ownerId) {
+                // The new owner's treasury must not pay the previous clan's plan.
+                WorldPartition.writeBehind().move(() -> {
+                    WorldPartition.writeBehind().join(persistentId);
+                    CastleManorManager.getInstance().clearNextPlan(getResidenceId());
+                });
             }
 
             ownerId = clan.getId();
@@ -802,6 +824,20 @@ public class Castle extends AbstractResidence {
         ticketBuyCount = count;
     }
 
+    /**
+     * @return the scheduled moment of the last period change, {@code null} when the castle never had a period
+     */
+    public Instant getManorPeriodStartedAt() {
+        WorldPartition.assertOwner();
+        return manorPeriodStartedAt;
+    }
+
+    public void setManorPeriodStartedAt(Instant manorPeriodStartedAt) {
+        WorldPartition.assertOwner();
+        this.manorPeriodStartedAt = manorPeriodStartedAt;
+        WorldPartition.writeBehind().join(persistentId);
+    }
+
     public int getTrapUpgradeLevel(int towerIndex) {
         WorldPartition.assertOwner();
         final TowerSpawn spawn =
@@ -838,6 +874,7 @@ public class Castle extends AbstractResidence {
                 .registrationOver(timeRegistrationOver)
                 .showNpcCrest(showNpcCrest)
                 .ticketBuyCount(ticketBuyCount)
+                .manorPeriodStartedAt(manorPeriodStartedAt)
                 .build());
     }
 

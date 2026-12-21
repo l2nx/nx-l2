@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,6 +24,7 @@
 package app.l2nx.highfive.data.holders;
 
 import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Simple class for storing info for Selling Buffs system.
@@ -30,14 +35,11 @@ public class SellBuffHolder {
     private final int skillId;
 
     @Getter
+    @Setter
     private long price;
 
     public SellBuffHolder(int skillId, long price) {
         this.skillId = skillId;
-        this.price = price;
-    }
-
-    public void setPrice(int price) {
         this.price = price;
     }
 }

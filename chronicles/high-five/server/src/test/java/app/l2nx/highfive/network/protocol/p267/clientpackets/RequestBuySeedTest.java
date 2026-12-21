@@ -113,11 +113,10 @@ class RequestBuySeedTest {
                                 + WorldPartition.writeBehind().isMoving());
                         return true;
                     });
-            when(castle.addToTreasuryNoTax(200L)).thenAnswer(_ -> {
-                actual.add("treasury filled, moving "
-                        + WorldPartition.writeBehind().isMoving());
-                return true;
-            });
+            doAnswer(_ -> actual.add("treasury filled, moving "
+                            + WorldPartition.writeBehind().isMoving()))
+                    .when(castle)
+                    .deposit(200L);
 
             WorldLoopExtension.runInPass(() -> buy(4));
 

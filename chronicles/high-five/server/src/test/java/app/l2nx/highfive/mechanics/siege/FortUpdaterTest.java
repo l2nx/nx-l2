@@ -6,14 +6,19 @@ package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -67,16 +72,35 @@ class FortUpdaterTest {
                     .thenAnswer(_ -> {
                         actual.add("fee taken, moving "
                                 + WorldPartition.writeBehind().isMoving());
-                        return null;
+                        return mock(Item.class);
                     });
-            when(castle.addToTreasuryNoTax(anyLong())).thenAnswer(_ -> {
-                actual.add("fee paid, moving " + WorldPartition.writeBehind().isMoving());
-                return true;
-            });
+            doAnswer(_ -> actual.add(
+                            "fee paid, moving " + WorldPartition.writeBehind().isMoving()))
+                    .when(castle)
+                    .deposit(anyLong());
 
             WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, FortUpdaterType.PERIODIC_UPDATE).run());
 
             assertThat(actual).containsExactly("fee taken, moving true", "fee paid, moving true");
+        }
+
+        @Test
+        void run_shouldPayTheCastleNothing_whenTheFeeWasNotTaken() {
+            WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, FortUpdaterType.PERIODIC_UPDATE).run());
+
+            verify(castle, never()).deposit(anyLong());
+            verify(fort, never()).raiseSupplyLeveL();
+            verify(fort).setFortState(1, 0);
+        }
+
+        @Test
+        void run_shouldKeepTheContract_whenTheConfiguredFeeIsZero() {
+            FeatureConfig.FS_FEE_FOR_CASTLE = 0;
+
+            WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, FortUpdaterType.PERIODIC_UPDATE).run());
+
+            verify(fort).raiseSupplyLeveL();
+            verify(fort, never()).setFortState(anyInt(), anyInt());
         }
     }
 }

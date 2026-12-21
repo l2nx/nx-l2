@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -66,6 +70,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * Castle Chamberlain AI.
@@ -425,6 +430,10 @@ public class CastleChamberlain extends Script {
                         && (player.getClanId() == npc.getCastle().getOwnerId()));
     }
 
+    private static long typedAmount(StringTokenizer st) {
+        return st.hasMoreTokens() ? NumberUtils.toLong(st.nextToken()) : 0;
+    }
+
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         final Castle castle = npc.getCastle();
@@ -690,9 +699,9 @@ public class CastleChamberlain extends Script {
                         htmltext = "chamberlain-08.html";
                     } else {
                         final HtmlDialog html;
-                        final int tax = (st.hasMoreTokens()) ? Integer.parseInt(st.nextToken()) : 0;
+                        final int tax = (st.hasMoreTokens()) ? NumberUtils.toInt(st.nextToken(), -1) : 0;
                         final int taxLimit = getTaxLimit();
-                        if (tax > taxLimit) {
+                        if ((tax < 0) || (tax > taxLimit)) {
                             html = getHtmlPacket(player, npc, "castletoohightaxrate.html");
                             html.replace("%tax_limit%", Integer.toString(taxLimit));
                         } else {
@@ -733,15 +742,20 @@ public class CastleChamberlain extends Script {
             }
             case "deposit": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT)) {
-                    final long amount = (st.hasMoreTokens()) ? Long.parseLong(st.nextToken()) : 0;
-                    if ((amount > 0) && (amount < PlayerConfig.MAX_ADENA)) {
-                        if (player.getAdena() >= amount) {
-                            WorldPartition.writeBehind().move(() -> {
-                                takeItems(player, Inventory.ADENA_ID, amount);
-                                castle.addToTreasuryNoTax(amount);
-                            });
-                        } else {
+                    final long amount = typedAmount(st);
+                    // A GM passes as the owner of a castle nobody owns, which holds no treasury.
+                    if ((amount > 0) && (castle.getOwnerId() > 0)) {
+                        if (amount > (PlayerConfig.MAX_ADENA - castle.getTreasury())) {
+                            player.sendPacket(
+                                    SystemMessageId.YOU_HAVE_EXCEEDED_THE_STORAGE_CAPACITY_OF_THE_CASTLE_S_VAULT);
+                        } else if (player.getAdena() < amount) {
                             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                        } else {
+                            WorldPartition.writeBehind().move(() -> {
+                                if (takeItems(player, Inventory.ADENA_ID, amount)) {
+                                    castle.deposit(amount);
+                                }
+                            });
                         }
                     }
 
@@ -753,12 +767,22 @@ public class CastleChamberlain extends Script {
             }
             case "withdraw": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT)) {
-                    final long amount = (st.hasMoreTokens()) ? Long.parseLong(st.nextToken()) : 0;
-                    if (amount <= castle.getTreasury()) {
-                        WorldPartition.writeBehind().move(() -> {
-                            castle.addToTreasuryNoTax((-1) * amount);
-                            giveAdena(player, amount, false);
-                        });
+                    final long amount = typedAmount(st);
+                    if (amount <= 0) {
+                        htmltext = "chamberlain-01.html";
+                    } else if (amount <= castle.getTreasury()) {
+                        if (amount
+                                > (PlayerConfig.MAX_ADENA
+                                        - player.getInventory().getAdenaIncludingPending())) {
+                            player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+                        } else {
+                            WorldPartition.writeBehind().move(() -> {
+                                if (castle.withdraw(amount)) {
+                                    giveAdena(player, amount, false);
+                                }
+                            });
+                        }
+
                         htmltext = "chamberlain-01.html";
                     } else {
                         final HtmlDialog html = getHtmlPacket(player, npc, "castlenotenoughbalance.html");

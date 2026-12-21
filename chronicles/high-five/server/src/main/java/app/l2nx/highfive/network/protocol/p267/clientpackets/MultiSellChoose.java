@@ -497,7 +497,7 @@ public class MultiSellChoose extends ClientPacket {
 
                 // finally, give the tax to the castle...
                 if ((npc != null) && (entry.getTaxAmount() > 0)) {
-                    npc.getCastle().addToTreasury(entry.getTaxAmount() * amount);
+                    npc.getCastle().depositTax(entry.getTaxAmount() * amount);
                 }
                 break;
             }

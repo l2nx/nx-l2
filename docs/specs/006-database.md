@@ -137,7 +137,7 @@ later, together with the module that owns them.
   | --------------------------- | --------------------------------------------------------------------- |
   | `raid_boss_states`          | respawn time, HP, MP                                                  |
   | `grand_boss_states`         | status, respawn time, HP, MP, position and heading of a living boss   |
-  | `castle_states`             | owner, treasury, tax, siege date and the other values the game writes |
+  | `castle_states`             | owner, treasury, tax, siege date, start of the manor period and the other values the game writes |
   | `fort_states`               | owner, state, supply and siege values the game writes                 |
   | `clan_hall_states`          | owner, lease paid until, auction values the game writes               |
   | `siegable_clan_hall_states` | owner, next siege                                                     |
