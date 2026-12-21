@@ -24,6 +24,8 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.zone.type.ClanHallZone;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
@@ -224,6 +226,45 @@ class ClanHallTest {
             });
 
             assertThat(actual).containsExactly(2, null, null, true, List.of());
+        }
+    }
+
+    @Nested
+    class Zones {
+        private final ClanHallZone first = mock(ClanHallZone.class);
+        private final ClanHallZone second = mock(ClanHallZone.class);
+        private MockedStatic<ZoneManager> zoneManager;
+
+        // A hall drawn as two polygons, as clan halls 26 to 30 are.
+        @BeforeEach
+        void bindTwoPolygons() {
+            final ZoneManager zones = mock(ZoneManager.class);
+            when(zones.getZonesByResidenceId(HALL, ClanHallZone.class)).thenReturn(List.of(first, second));
+            zoneManager = mockStatic(ZoneManager.class);
+            zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
+        }
+
+        @AfterEach
+        void releaseZoneManager() {
+            zoneManager.close();
+        }
+
+        @Test
+        void banishForeigners_shouldBanishFromEveryPolygonOfTheHall() {
+            WorldLoopExtension.runInPass(() -> new AuctionableHall(hallOwnedBy(OWNER), List.of()).banishForeigners());
+
+            verify(first).banishForeigners(OWNER);
+            verify(second).banishForeigners(OWNER);
+        }
+
+        @Test
+        void checkIfInZone_shouldFindAPointInTheSecondPolygon() {
+            when(second.isInsideZone(10, 20, 30)).thenReturn(true);
+
+            final boolean actual = WorldLoopExtension.callInPass(
+                    () -> new AuctionableHall(hallOwnedBy(OWNER), List.of()).checkIfInZone(10, 20, 30));
+
+            assertThat(actual).isTrue();
         }
     }
 

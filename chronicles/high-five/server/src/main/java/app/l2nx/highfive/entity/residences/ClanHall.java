@@ -181,6 +181,11 @@ public abstract class ClanHall {
         return ZoneManager.getInstance().getZoneByResidenceId(id, zoneType());
     }
 
+    // Every polygon the hall is drawn as counts as the hall.
+    private List<? extends ClanHallZone> zones() {
+        return ZoneManager.getInstance().getZonesByResidenceId(id, zoneType());
+    }
+
     /** The exact class of this hall's zone, which the zone manager indexes by clan hall id. */
     protected Class<? extends ClanHallZone> zoneType() {
         return ClanHallZone.class;
@@ -223,7 +228,12 @@ public abstract class ClanHall {
 
     public boolean checkIfInZone(int x, int y, int z) {
         WorldPartition.assertOwner();
-        return getZone().isInsideZone(x, y, z);
+        for (ClanHallZone zone : zones()) {
+            if (zone.isInsideZone(x, y, z)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void free() {
@@ -295,11 +305,12 @@ public abstract class ClanHall {
 
     public void banishForeigners() {
         WorldPartition.assertOwner();
-        final ClanHallZone zone = getZone();
-        if (zone != null) {
-            zone.banishForeigners(ownerId);
-        } else {
+        final List<? extends ClanHallZone> zones = zones();
+        if (zones.isEmpty()) {
             LoggerFactory.getLogger(getClass()).warn("Zone is null for clan hall: {} {}", id, name);
+        }
+        for (ClanHallZone zone : zones) {
+            zone.banishForeigners(ownerId);
         }
     }
 

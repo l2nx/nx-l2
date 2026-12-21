@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.form.ZoneCuboid;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
+import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
@@ -270,17 +271,37 @@ class ZoneManagerTest {
                 registry.put(castle.getId(), castle);
                 registry.put(siege.getId(), siege);
                 registry.put(300_001, stadium(300_001, "Orbis Arena"));
-                final Map<Class<? extends ZoneType>, Int2ObjectMap<ZoneType>> index = new HashMap<>();
+                final Map<Class<? extends ZoneType>, Int2ObjectMap<List<ZoneType>>> index = new HashMap<>();
 
                 ZoneManager.indexResidences(List.of(registry), index);
 
                 return List.of(
                         index.keySet(),
-                        index.get(CastleZone.class).get(3) == castle,
-                        index.get(SiegeZone.class).get(3) == siege);
+                        index.get(CastleZone.class).get(3).equals(List.of(castle)),
+                        index.get(SiegeZone.class).get(3).equals(List.of(siege)));
             });
 
             assertThat(actual).containsExactly(Set.of(CastleZone.class, SiegeZone.class), true, true);
+        }
+
+        @Test
+        void indexResidences_shouldKeepEveryPolygonOfAClanHall() {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final ClanHallZone first = new ClanHallZone(12_026);
+                first.setParameter("clanHallId", "26");
+                final ClanHallZone second = new ClanHallZone(12_027);
+                second.setParameter("clanHallId", "26");
+                final Int2ObjectMap<ZoneType> registry = new Int2ObjectLinkedOpenHashMap<>();
+                registry.put(first.getId(), first);
+                registry.put(second.getId(), second);
+                final Map<Class<? extends ZoneType>, Int2ObjectMap<List<ZoneType>>> index = new HashMap<>();
+
+                ZoneManager.indexResidences(List.of(registry), index);
+
+                return index.get(ClanHallZone.class).get(26).equals(List.of(first, second));
+            });
+
+            assertThat(actual).isTrue();
         }
     }
 

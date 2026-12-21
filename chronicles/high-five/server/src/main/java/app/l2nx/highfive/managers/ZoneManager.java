@@ -103,7 +103,8 @@ public class ZoneManager implements IXmlReader {
     // Linked, as getZoneById(int) returns the first type holding an id (ids repeat across types).
     private final Map<Class<? extends ZoneType>, Int2ObjectMap<ZoneType>> classZones = new LinkedHashMap<>();
     // Residence id (siege object id for SiegeZone); rebuilt per load, so holders look zones up, never keep them.
-    private final Map<Class<? extends ZoneType>, Int2ObjectMap<ZoneType>> residenceZones = new HashMap<>();
+    // A clan hall may be drawn as several polygons, each a zone of its own under the same hall id.
+    private final Map<Class<? extends ZoneType>, Int2ObjectMap<List<ZoneType>>> residenceZones = new HashMap<>();
     private final Map<String, NpcSpawnTerritory> spawnTerritories = new LinkedHashMap<>();
     private final DynamicZoneIds dynamicIds = new DynamicZoneIds();
     private List<Item> debugItems;
@@ -441,10 +442,9 @@ public class ZoneManager implements IXmlReader {
         log.info("Last static id {}.", maxId.getAsInt());
     }
 
-    // TODO: index every zone of a type when a clan hall is drawn as two polygons; only the last is kept.
     static void indexResidences(
             Collection<Int2ObjectMap<ZoneType>> registry,
-            Map<Class<? extends ZoneType>, Int2ObjectMap<ZoneType>> residenceZones) {
+            Map<Class<? extends ZoneType>, Int2ObjectMap<List<ZoneType>>> residenceZones) {
         residenceZones.clear();
         for (Int2ObjectMap<ZoneType> zones : registry) {
             for (ZoneType zone : zones.values()) {
@@ -457,7 +457,8 @@ public class ZoneManager implements IXmlReader {
                 if (residenceId > 0) {
                     residenceZones
                             .computeIfAbsent(zone.getClass(), _ -> new Int2ObjectLinkedOpenHashMap<>())
-                            .put(residenceId, zone);
+                            .computeIfAbsent(residenceId, _ -> new ArrayList<>())
+                            .add(zone);
                 }
             }
         }
@@ -625,11 +626,18 @@ public class ZoneManager implements IXmlReader {
      * The zone of a residence by id (siege object id for a {@link SiegeZone}), matched on the exact class; {@code null}
      * when it has none.
      */
-    @SuppressWarnings("unchecked")
     public <T extends ZoneType> T getZoneByResidenceId(int residenceId, Class<T> zoneType) {
         WorldPartition.assertOwner();
-        final Int2ObjectMap<ZoneType> zones = residenceZones.get(zoneType);
-        return zones == null ? null : (T) zones.get(residenceId);
+        final List<T> zones = getZonesByResidenceId(residenceId, zoneType);
+        return zones.isEmpty() ? null : zones.getFirst();
+    }
+
+    /** Every zone of a residence matched on the exact class, in load order; empty when it has none. */
+    @SuppressWarnings("unchecked")
+    public <T extends ZoneType> List<T> getZonesByResidenceId(int residenceId, Class<T> zoneType) {
+        WorldPartition.assertOwner();
+        final Int2ObjectMap<List<ZoneType>> zones = residenceZones.get(zoneType);
+        return zones == null ? List.of() : (List<T>) List.copyOf(zones.getOrDefault(residenceId, List.of()));
     }
 
     /**
