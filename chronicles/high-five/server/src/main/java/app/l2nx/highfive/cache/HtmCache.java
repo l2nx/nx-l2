@@ -23,11 +23,11 @@
 package app.l2nx.highfive.cache;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -176,7 +176,7 @@ public class HtmCache {
         }
 
         if ((player != null) && player.isGM() && GeneralConfig.GM_DEBUG_HTML_PATHS) {
-            player.sendPacket(new CreatureSay(null, ChatType.GENERAL, "HTML", newPath.substring(5)));
+            ChatService.notice(player, ChatType.GENERAL, "HTML", newPath.substring(5));
         }
 
         return content;

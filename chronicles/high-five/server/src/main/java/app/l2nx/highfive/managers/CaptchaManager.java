@@ -23,6 +23,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ServerConfig;
@@ -41,7 +42,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest;
 import app.l2nx.highfive.partition.BackgroundTasks;
@@ -279,8 +279,8 @@ public class CaptchaManager {
                 player.sendPacket(soundForTeleport.getPacket());
                 GmListTable.getInstance()
                         .getAllGms(true)
-                        .forEach(gm -> gm.sendPacket(new CreatureSay(
-                                null, ChatType.ALLIANCE, "Punishment", player.getName() + " has been teleported.")));
+                        .forEach(gm -> ChatService.notice(
+                                gm, ChatType.ALLIANCE, "Punishment", player.getName() + " has been teleported."));
                 log.warn("{}[TELEPORT] Wrong Captcha maybe boting?", player);
                 break;
             }
@@ -289,8 +289,8 @@ public class CaptchaManager {
                     Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
                     GmListTable.getInstance()
                             .getAllGms(true)
-                            .forEach(gm -> gm.sendPacket(new CreatureSay(
-                                    null, ChatType.ALLIANCE, "Punishment", player.getName() + " has been kicked.")));
+                            .forEach(gm -> ChatService.notice(
+                                    gm, ChatType.ALLIANCE, "Punishment", player.getName() + " has been kicked."));
                     log.warn("{}[KICK] Wrong Captcha maybe boting?", player);
                     return;
                 }
@@ -302,8 +302,8 @@ public class CaptchaManager {
                 player.sendPacket(soundForJail.getPacket());
                 GmListTable.getInstance()
                         .getAllGms(true)
-                        .forEach(gm -> gm.sendPacket(new CreatureSay(
-                                null, ChatType.ALLIANCE, "Punishment", player.getName() + " has been jailed.")));
+                        .forEach(gm -> ChatService.notice(
+                                gm, ChatType.ALLIANCE, "Punishment", player.getName() + " has been jailed."));
                 log.warn("{}[JAIL] Wrong Captcha maybe boting?", player);
                 break;
             }
@@ -311,8 +311,8 @@ public class CaptchaManager {
                 changeAccessLevel(player);
                 GmListTable.getInstance()
                         .getAllGms(true)
-                        .forEach(gm -> gm.sendPacket(new CreatureSay(
-                                null, ChatType.ALLIANCE, "Punishment", player.getName() + " has been banned.")));
+                        .forEach(gm -> ChatService.notice(
+                                gm, ChatType.ALLIANCE, "Punishment", player.getName() + " has been banned."));
                 log.warn("{}[BAN] Wrong Captcha maybe boting?", player);
                 break;
             }

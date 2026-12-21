@@ -55,7 +55,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChairSit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskCoupleAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopManageList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -461,11 +460,9 @@ public class RequestActionUse extends ClientPacket {
             case 1001: // Sin Eater - Ultimate Bombastic Buster
             {
                 if (validateSummon(player, summon, true) && (summon.getId() == SIN_EATER_ID)) {
-                    summon.broadcastPacket(new NpcSay(
-                            summon.getObjectId(),
+                    summon.say(
                             ChatType.NPC_GENERAL,
-                            summon.getId(),
-                            NPC_STRINGS[ClockBridge.random().nextInt(NPC_STRINGS.length)]));
+                            NPC_STRINGS[ClockBridge.random().nextInt(NPC_STRINGS.length)]);
                 }
                 break;
             }

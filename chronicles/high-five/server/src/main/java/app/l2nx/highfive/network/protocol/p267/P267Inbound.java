@@ -23,6 +23,7 @@ import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
 import app.l2nx.highfive.chat.command.SendChat;
+import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.movement.command.MoveBlocked;
@@ -46,6 +47,7 @@ import app.l2nx.highfive.network.protocol.p267.decoder.ChatDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.MovementDecoders;
+import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
 import app.l2nx.highfive.session.GameContext;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientOpcode;
@@ -152,6 +154,7 @@ public final class P267Inbound {
         table.command(
                 GameClientOpcode.CAN_NOT_MOVE_ANYMORE.opcode(), MoveBlocked.class, MovementDecoders::cannotMoveAnymore);
         table.command(GameClientOpcode.SAY2.opcode(), SendChat.class, ChatDecoders::say2);
+        table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
         table.exCommand(REQUEST_GOTO_LOBBY, ListCharacters.class, CharacterDecoders::gotoLobby);
         mail(table);
     }

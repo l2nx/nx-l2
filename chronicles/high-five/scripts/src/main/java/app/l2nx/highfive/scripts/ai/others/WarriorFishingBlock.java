@@ -79,7 +79,7 @@ public class WarriorFishingBlock extends Script {
                     npc.decayMe();
                 } else {
                     final Player target = obj.asPlayer();
-                    npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_SPAWN), target.getName());
+                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_SPAWN), target.getName());
                     npc.asAttackable().addDamageHate(target, 0, 2000);
                     npc.getAI().notifyActionAttacked(target);
                     npc.addAttackerToAttackByList(target);
@@ -100,13 +100,13 @@ public class WarriorFishingBlock extends Script {
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
         if (getRandom(100) < CHANCE_TO_SHOUT_ON_ATTACK) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_ATTACK));
+            npc.say(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_ATTACK));
         }
     }
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_KILL));
+        npc.say(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_KILL));
         cancelQuestTimer("DESPAWN", npc, killer);
     }
 

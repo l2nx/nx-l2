@@ -87,7 +87,7 @@ public class Minigame extends Script {
 
                 takeItems(player, UNLIT_TORCHLIGHT, 1);
                 giveItems(player, TORCHLIGHT, 1);
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.THE_FURNACE_WILL_GO_OUT_WATCH_AND_SEE);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_FURNACE_WILL_GO_OUT_WATCH_AND_SEE);
                 room.getManager().setTarget(player);
                 room.setParticipant(player);
                 room.setStarted(true);
@@ -138,7 +138,7 @@ public class Minigame extends Script {
                     startQuestTimer("timer", TIMER_INTERVAL * 1000, npc, null);
                     room.setCurrentPot(room.getCurrentPot() + 1);
                 } else {
-                    room.getManager().broadcastSay(ChatType.NPC_GENERAL, NpcStringId.NOW_LIGHT_THE_FURNACE_S_FIRE);
+                    room.getManager().say(ChatType.NPC_GENERAL, NpcStringId.NOW_LIGHT_THE_FURNACE_S_FIRE);
                     room.burnThemAll();
                     startQuestTimer("off", 2000, npc, null);
                     final ConsumerEventListener listener = new ConsumerEventListener(
@@ -152,18 +152,17 @@ public class Minigame extends Script {
                 break;
             }
             case "hurry_up": {
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.THERE_S_ABOUT_1_MINUTE_LEFT);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.THERE_S_ABOUT_1_MINUTE_LEFT);
                 startQuestTimer("hurry_up2", 60000, npc, null);
                 break;
             }
             case "hurry_up2": {
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.THERE_S_JUST_10_SECONDS_LEFT);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.THERE_S_JUST_10_SECONDS_LEFT);
                 startQuestTimer("expire", 10000, npc, null);
                 break;
             }
             case "expire": {
-                npc.broadcastSay(
-                        ChatType.NPC_GENERAL, NpcStringId.TIME_IS_UP_AND_YOU_HAVE_FAILED_ANY_MORE_WILL_BE_DIFFICULT);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.TIME_IS_UP_AND_YOU_HAVE_FAILED_ANY_MORE_WILL_BE_DIFFICULT);
                 break;
             }
             case "end": {
@@ -240,7 +239,7 @@ public class Minigame extends Script {
                                 room.setCurrentPot(room.getCurrentPot() + 1);
                             } else {
                                 addSpawn(TREASURE_BOX, room.getParticipant().getLocation(), true, 0);
-                                room.getManager().broadcastSay(ChatType.NPC_GENERAL, NpcStringId.OH_YOU_VE_SUCCEEDED);
+                                room.getManager().say(ChatType.NPC_GENERAL, NpcStringId.OH_YOU_VE_SUCCEEDED);
                                 room.setCurrentPot(0);
                                 room.burnThemAll();
                                 startQuestTimer("off", 2000, room.getManager(), null);
@@ -248,7 +247,7 @@ public class Minigame extends Script {
                             }
                         } else if (room.getAttemptNumber() == MAX_ATTEMPTS) {
                             room.getManager()
-                                    .broadcastSay(
+                                    .say(
                                             ChatType.NPC_GENERAL,
                                             NpcStringId.AH_I_VE_FAILED_GOING_FURTHER_WILL_BE_DIFFICULT);
                             room.burnThemAll();
@@ -259,7 +258,7 @@ public class Minigame extends Script {
                             startQuestTimer("end", 4000, room.getManager(), null);
                         } else if (room.getAttemptNumber() < MAX_ATTEMPTS) {
                             room.getManager()
-                                    .broadcastSay(
+                                    .say(
                                             ChatType.NPC_GENERAL,
                                             NpcStringId.AH_IS_THIS_FAILURE_BUT_IT_LOOKS_LIKE_I_CAN_KEEP_GOING);
                             room.burnThemAll();

@@ -32,7 +32,6 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -136,12 +135,10 @@ public class FortCommander extends Defender {
                     }
 
                     if (npcString != null) {
-                        final NpcSay ns = new NpcSay(getObjectId(), ChatType.NPC_SHOUT, getId(), npcString);
-                        if (npcString.getParamCount() == 1) {
-                            ns.addStringParameter(attacker.getName());
-                        }
-
-                        broadcastPacket(ns);
+                        say(
+                                ChatType.NPC_SHOUT,
+                                npcString,
+                                (npcString.getParamCount() == 1) ? attacker.getName() : null);
                         setCanTalk(false);
                         WorldPartition.loop().schedule(new ScheduleTalkTask(), 10000, TimeUnit.MILLISECONDS);
                     }

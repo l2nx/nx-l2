@@ -36,7 +36,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -882,7 +881,7 @@ public abstract class AbstractSagaQuest extends Quest {
     }
 
     private void autoChat(Npc npc, String text) {
-        npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.GENERAL, npc.getId(), text));
+        npc.say(ChatType.GENERAL, text);
     }
 
     private void cast(Npc npc, Creature target, int skillId, int level) {

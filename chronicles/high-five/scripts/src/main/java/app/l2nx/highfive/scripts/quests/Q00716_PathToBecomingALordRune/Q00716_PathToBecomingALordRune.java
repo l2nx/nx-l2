@@ -30,7 +30,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00021_HiddenTruth.Q00021_HiddenTruth;
 import app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth.Q00025_HidingBehindTheTruth;
 import java.util.ArrayList;
@@ -205,14 +204,11 @@ public class Q00716_PathToBecomingALordRune extends Quest {
                     }
                     case 8: {
                         if (castleOwner != null) {
-                            final NpcSay packet = new NpcSay(
-                                    npc.getObjectId(),
+                            npc.say(
                                     ChatType.NPC_SHOUT,
-                                    npc.getId(),
                                     NpcStringId
-                                            .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_RUNE_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_RUNE);
-                            packet.addStringParameter(player.getName());
-                            npc.broadcastPacket(packet);
+                                            .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_RUNE_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_RUNE,
+                                    player.getName());
                             htmltext = "35509-12.html";
                             qs.exitQuest(true, true);
                         }

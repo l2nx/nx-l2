@@ -9,7 +9,9 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
+import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
 import app.l2nx.protocol.game.p267.ChatChannel;
 import app.l2nx.protocol.game.p267.clientpackets.CSay2;
 import io.netty.buffer.ByteBuf;
@@ -19,6 +21,19 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ChatDecodersTest {
+    @Test
+    void snoopQuit_shouldNameTheSnoopedPlayer() {
+        final ByteBuf frame = Unpooled.buffer();
+        try {
+            new CSnoopQuit(0x10000002).encode(frame);
+            assertThat(frame.readUnsignedByte()).isEqualTo((short) 0xB4);
+
+            assertThat(ChatDecoders.snoopQuit(frame, null)).isEqualTo(new StopSnooping(0x10000002));
+        } finally {
+            frame.release();
+        }
+    }
+
     @Nested
     class Say2Decoding {
         @Test

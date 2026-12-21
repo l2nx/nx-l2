@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -92,7 +91,7 @@ public class PolymorphingOnAttack extends Script {
                     && (getRandom(100) < tmp.get(2))) {
                 if (tmp.get(3) >= 0) {
                     final NpcStringId npcString = MOBTEXTS[tmp.get(3)][getRandom(MOBTEXTS[tmp.get(3)].length)];
-                    npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, npcString));
+                    npc.say(ChatType.NPC_GENERAL, npcString);
                 }
 
                 npc.deleteMe();

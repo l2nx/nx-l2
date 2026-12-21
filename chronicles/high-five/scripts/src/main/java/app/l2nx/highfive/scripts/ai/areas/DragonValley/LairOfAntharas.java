@@ -77,7 +77,7 @@ public class LairOfAntharas extends Script {
                 npc.setScriptValue(1);
             }
 
-            npc.broadcastSay(
+            npc.say(
                     ChatType.NPC_SHOUT,
                     NpcStringId
                             .WHO_S_THERE_IF_YOU_DISTURB_THE_TEMPER_OF_THE_GREAT_LAND_DRAGON_ANTHARAS_I_WILL_NEVER_FORGIVE_YOU);
@@ -91,7 +91,7 @@ public class LairOfAntharas extends Script {
                 if (getRandom(100) > KNIGHT_CHANCE) {
                     final Npc newKnight = addSpawn(DRAGON_KNIGHT2, npc, false, 0, true);
                     npc.deleteMe();
-                    newKnight.broadcastSay(
+                    newKnight.say(
                             ChatType.NPC_SHOUT, NpcStringId.THOSE_WHO_SET_FOOT_IN_THIS_PLACE_SHALL_NOT_LEAVE_ALIVE);
                     addAttackDesire(newKnight, killer);
                 }
@@ -101,8 +101,7 @@ public class LairOfAntharas extends Script {
                 if (getRandom(100) > KNIGHT_CHANCE) {
                     final Npc eliteKnight = addSpawn(ELITE_DRAGON_KNIGHT, npc, false, 0, true);
                     npc.deleteMe();
-                    eliteKnight.broadcastSay(
-                            ChatType.NPC_SHOUT, NpcStringId.IF_YOU_WISH_TO_SEE_HELL_I_WILL_GRANT_YOU_YOUR_WISH);
+                    eliteKnight.say(ChatType.NPC_SHOUT, NpcStringId.IF_YOU_WISH_TO_SEE_HELL_I_WILL_GRANT_YOU_YOUR_WISH);
                     addAttackDesire(eliteKnight, killer);
                 }
                 break;

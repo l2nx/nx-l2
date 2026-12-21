@@ -38,7 +38,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
@@ -237,11 +236,9 @@ public abstract class Chamber extends InstanceScript {
                     + 1200000)); // Add 20 min to instance time if raid room is reached
             for (Npc npc : instance.getNpcs()) {
                 if (npc.getId() == ROOM_GATEKEEPER_LAST) {
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(),
+                    npc.say(
                             ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.TWENTY_MINUTES_ARE_ADDED_TO_THE_REMAINING_TIME_IN_THE_INSTANT_ZONE));
+                            NpcStringId.TWENTY_MINUTES_ARE_ADDED_TO_THE_REMAINING_TIME_IN_THE_INSTANT_ZONE);
                 }
             }
         } else {

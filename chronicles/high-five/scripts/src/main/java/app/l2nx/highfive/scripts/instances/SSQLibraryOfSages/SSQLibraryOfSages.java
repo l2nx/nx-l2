@@ -99,7 +99,7 @@ public class SSQLibraryOfSages extends InstanceScript {
                 case "FOLLOW": {
                     npc.setRunning();
                     npc.getAI().startFollow(player);
-                    npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS));
+                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS));
                     startQuestTimer("FOLLOW", 10000, npc, player);
                     break;
                 }

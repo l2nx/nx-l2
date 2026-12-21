@@ -43,7 +43,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -746,11 +745,7 @@ public class HeartInfinityDefence extends Script {
         if (coffinsCreated == 20) {
             conquestConclusion(world);
         } else {
-            preawakenedEchmus.broadcastPacket(new NpcSay(
-                    preawakenedEchmus.getObjectId(),
-                    ChatType.SHOUT,
-                    preawakenedEchmus.getId(),
-                    NpcStringId.BRING_MORE_MORE_SOULS));
+            preawakenedEchmus.say(ChatType.SHOUT, NpcStringId.BRING_MORE_MORE_SOULS);
             final ExShowScreenMessage message = new ExShowScreenMessage(
                     NpcStringId
                             .THE_SOUL_COFFIN_HAS_AWAKENED_EKIMUS_IF_S1_MORE_SOUL_COFFIN_S_ARE_CREATED_THE_DEFENSE_OF_THE_HEART_OF_IMMORTALITY_WILL_FAIL,

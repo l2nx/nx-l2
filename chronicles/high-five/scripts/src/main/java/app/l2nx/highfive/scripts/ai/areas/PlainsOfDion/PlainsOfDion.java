@@ -61,9 +61,9 @@ public class PlainsOfDion extends Script {
         if (npc.isScriptValue(0)) {
             final int i = getRandom(5);
             if (i < 2) {
-                npc.broadcastSay(ChatType.NPC_GENERAL, MONSTERS_MSG[i], player.getName());
+                npc.say(ChatType.NPC_GENERAL, MONSTERS_MSG[i], player.getName());
             } else {
-                npc.broadcastSay(ChatType.NPC_GENERAL, MONSTERS_MSG[i]);
+                npc.say(ChatType.NPC_GENERAL, MONSTERS_MSG[i]);
             }
 
             World.forEachVisibleObjectInRange(
@@ -73,7 +73,7 @@ public class PlainsOfDion extends Script {
                                 && !obj.isDead()
                                 && Geo.canSee(npc, obj)) {
                             addAttackDesire(obj, player);
-                            obj.broadcastSay(ChatType.NPC_GENERAL, MONSTERS_ASSIST_MSG[getRandom(3)]);
+                            obj.say(ChatType.NPC_GENERAL, MONSTERS_ASSIST_MSG[getRandom(3)]);
                         }
                     });
             npc.setScriptValue(1);

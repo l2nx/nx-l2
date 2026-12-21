@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -63,13 +62,11 @@ public class GeneralDilios extends Script {
         if (event.startsWith("command_")) {
             int value = Integer.parseInt(event.substring(8));
             if (value < 6) {
-                general.broadcastPacket(new NpcSay(
-                        general.getObjectId(), ChatType.NPC_GENERAL, GENERAL_ID, NpcStringId.STABBING_THREE_TIMES));
+                general.say(ChatType.NPC_GENERAL, NpcStringId.STABBING_THREE_TIMES);
                 startQuestTimer("guard_animation_0", 3400, null, null);
             } else {
                 value = -1;
-                general.broadcastPacket(
-                        new NpcSay(general.getObjectId(), ChatType.NPC_SHOUT, GENERAL_ID, getRandomEntry(DILIOS_TEXT)));
+                general.say(ChatType.NPC_SHOUT, getRandomEntry(DILIOS_TEXT));
             }
 
             startQuestTimer("command_" + (value + 1), 60000, null, null);

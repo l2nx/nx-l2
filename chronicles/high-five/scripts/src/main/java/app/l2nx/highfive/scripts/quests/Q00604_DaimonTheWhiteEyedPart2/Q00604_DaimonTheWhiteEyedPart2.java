@@ -32,7 +32,6 @@ import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -80,11 +79,7 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         if ("DESPAWN".equals(event)) {
             if (isDaimonSpawned()) {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getTemplate().getDisplayId(),
-                        NpcStringId.CAN_LIGHT_EXIST_WITHOUT_DARKNESS));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.CAN_LIGHT_EXIST_WITHOUT_DARKNESS);
                 npc.deleteMe();
             }
 
@@ -212,11 +207,7 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
     @Override
     public void onSpawn(Npc npc) {
         startQuestTimer("DESPAWN", 1200000, npc, null);
-        npc.broadcastPacket(new NpcSay(
-                npc.getObjectId(),
-                ChatType.NPC_GENERAL,
-                npc.getTemplate().getDisplayId(),
-                NpcStringId.WHO_IS_CALLING_ME));
+        npc.say(ChatType.NPC_GENERAL, NpcStringId.WHO_IS_CALLING_ME);
     }
 
     @Override

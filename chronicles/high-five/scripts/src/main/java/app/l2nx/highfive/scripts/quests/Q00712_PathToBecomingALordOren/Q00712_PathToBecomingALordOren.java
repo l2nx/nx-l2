@@ -31,7 +31,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Path to Becoming a Lord - Oren (712)
@@ -103,14 +102,11 @@ public class Q00712_PathToBecomingALordOren extends Quest {
             }
             case "35226-06.html": {
                 if (castleOwner != null) {
-                    final NpcSay packet = new NpcSay(
-                            npc.getObjectId(),
+                    npc.say(
                             ChatType.NPC_SHOUT,
-                            npc.getId(),
                             NpcStringId
-                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_OREN_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_OREN);
-                    packet.addStringParameter(player.getName());
-                    npc.broadcastPacket(packet);
+                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_OREN_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_OREN,
+                            player.getName());
                     qs.exitQuest(true, true);
                 }
                 break;

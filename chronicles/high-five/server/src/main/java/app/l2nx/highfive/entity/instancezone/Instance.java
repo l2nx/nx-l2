@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.instancezone;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -39,7 +40,6 @@ import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.ArrayUtil;
@@ -851,7 +851,7 @@ public class Instance {
     }
 
     protected void doCheckTimeUp(int value) {
-        CreatureSay cs = null;
+        String notice = null;
         int timeLeft;
         int interval;
         int remaining = value;
@@ -889,18 +889,18 @@ public class Instance {
         } else if (remaining > 30000) {
             timeLeft = remaining / 1000;
             interval = 30000;
-            cs = new CreatureSay(null, ChatType.ALLIANCE, "Notice", timeLeft + " seconds left.");
+            notice = timeLeft + " seconds left.";
             remaining -= 30000;
         } else {
             timeLeft = remaining / 1000;
             interval = 10000;
-            cs = new CreatureSay(null, ChatType.ALLIANCE, "Notice", timeLeft + " seconds left.");
+            notice = timeLeft + " seconds left.";
             remaining -= 10000;
         }
 
-        if (cs != null) {
-            final CreatureSay notice = cs;
-            forEachPlayerInside(false, player -> player.sendPacket(notice));
+        if (notice != null) {
+            final String text = notice;
+            forEachPlayerInside(false, player -> ChatService.notice(player, ChatType.ALLIANCE, "Notice", text));
         }
 
         cancelTimer();

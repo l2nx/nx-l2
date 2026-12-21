@@ -27,7 +27,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
 
 /**
@@ -65,11 +64,7 @@ public class Q00196_SevenSignsSealOfTheEmperor extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         if ((npc.getId() == MERCHANT_OF_MAMMON) && "DESPAWN".equals(event)) {
             busy = false;
-            npc.broadcastPacket(new NpcSay(
-                    npc.getObjectId(),
-                    ChatType.NPC_GENERAL,
-                    npc.getId(),
-                    NpcStringId.THE_ANCIENT_PROMISE_TO_THE_EMPEROR_HAS_BEEN_FULFILLED));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_ANCIENT_PROMISE_TO_THE_EMPEROR_HAS_BEEN_FULFILLED);
             npc.deleteMe();
             return super.onEvent(event, npc, player);
         }
@@ -98,11 +93,7 @@ public class Q00196_SevenSignsSealOfTheEmperor extends Quest {
                         busy = true;
                         npc.setScriptValue(1);
                         final Npc merchant = addSpawn(MERCHANT_OF_MAMMON, 109743, 219975, -3512, 0, false, 0, false);
-                        merchant.broadcastPacket(new NpcSay(
-                                merchant.getObjectId(),
-                                ChatType.NPC_GENERAL,
-                                merchant.getId(),
-                                NpcStringId.WHO_DARES_SUMMON_THE_MERCHANT_OF_MAMMON));
+                        merchant.say(ChatType.NPC_GENERAL, NpcStringId.WHO_DARES_SUMMON_THE_MERCHANT_OF_MAMMON);
                         htmltext = "30969-06.html";
                         startQuestTimer("DESPAWN", 120000, merchant, null);
                     } else {

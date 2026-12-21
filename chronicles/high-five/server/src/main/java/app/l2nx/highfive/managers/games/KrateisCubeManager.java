@@ -41,7 +41,6 @@ import app.l2nx.highfive.mechanics.krateisCube.KrateiCubePlayer;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiMsgType;
 import app.l2nx.highfive.mechanics.krateisCube.KrateisReward;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -470,17 +469,16 @@ public class KrateisCubeManager implements IXmlReader {
         final long lastTime = nextMatchTime - ClockBridge.wallMillis();
         switch (state) {
             case INITIALIZED: {
-                final CreatureSay msg = new CreatureSay(
-                        manager, ChatType.NPC_SHOUT, NpcStringId.YOU_HAVE_S1_MINUTE_S_TO_REGISTER_FOR_THE_MATCH);
-                msg.addStringParameter(String.valueOf(!halfAnHour ? 57 : 27));
-                manager.broadcastPacket(msg);
+                manager.say(
+                        ChatType.NPC_SHOUT,
+                        NpcStringId.YOU_HAVE_S1_MINUTE_S_TO_REGISTER_FOR_THE_MATCH,
+                        String.valueOf(!halfAnHour ? 57 : 27));
                 break;
             }
             case REGISTRATION_5: {
-                manager.broadcastPacket(new CreatureSay(
-                        manager,
+                manager.say(
                         ChatType.NPC_SHOUT,
-                        NpcStringId.THERE_ARE_5_MINUTES_REMAINING_TO_REGISTER_FOR_KRATEI_S_CUBE_MATCH));
+                        NpcStringId.THERE_ARE_5_MINUTES_REMAINING_TO_REGISTER_FOR_KRATEI_S_CUBE_MATCH);
                 msgTask = WorldPartition.loop()
                         .schedule(
                                 () -> getManagerMessage(KrateiMsgType.REGISTRATION_3),
@@ -489,10 +487,9 @@ public class KrateisCubeManager implements IXmlReader {
                 break;
             }
             case REGISTRATION_3: {
-                manager.broadcastPacket(new CreatureSay(
-                        manager,
+                manager.say(
                         ChatType.NPC_SHOUT,
-                        NpcStringId.THERE_ARE_3_MINUTES_REMAINING_TO_REGISTER_FOR_KRATEI_S_CUBE_MATCH));
+                        NpcStringId.THERE_ARE_3_MINUTES_REMAINING_TO_REGISTER_FOR_KRATEI_S_CUBE_MATCH);
                 msgTask = WorldPartition.loop()
                         .schedule(
                                 () -> getManagerMessage(KrateiMsgType.REGISTRATION_1),
@@ -501,22 +498,17 @@ public class KrateisCubeManager implements IXmlReader {
                 break;
             }
             case REGISTRATION_1: {
-                manager.broadcastPacket(new CreatureSay(
-                        manager,
+                manager.say(
                         ChatType.NPC_SHOUT,
-                        NpcStringId.THERE_ARE_1_MINUTES_REMAINING_TO_REGISTER_FOR_KRATEI_S_CUBE_MATCH));
+                        NpcStringId.THERE_ARE_1_MINUTES_REMAINING_TO_REGISTER_FOR_KRATEI_S_CUBE_MATCH);
                 break;
             }
             case PREPATING: {
-                final CreatureSay msg3 =
-                        new CreatureSay(manager, ChatType.NPC_SHOUT, NpcStringId.THE_MATCH_WILL_BEGIN_IN_S1_MINUTE_S);
-                msg3.addStringParameter(String.valueOf(3));
-                manager.broadcastPacket(msg3);
+                manager.say(ChatType.NPC_SHOUT, NpcStringId.THE_MATCH_WILL_BEGIN_IN_S1_MINUTE_S, String.valueOf(3));
                 break;
             }
             case STARTED: {
-                manager.broadcastPacket(
-                        new CreatureSay(manager, ChatType.NPC_SHOUT, NpcStringId.THE_MATCH_WILL_BEGIN_SHORTLY));
+                manager.say(ChatType.NPC_SHOUT, NpcStringId.THE_MATCH_WILL_BEGIN_SHORTLY);
                 break;
             }
         }

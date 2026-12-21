@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -117,11 +116,10 @@ public class Q00065_CertifiedSoulBreaker extends Quest {
             if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
                 npc0.getVariables().set("SPAWNED", false);
                 if (c0 != null) {
-                    npc.broadcastPacket(new NpcSay(
-                                    npc,
-                                    ChatType.NPC_GENERAL,
-                                    NpcStringId.S1_I_WILL_BE_BACK_SOON_STAY_THERE_AND_DON_T_YOU_DARE_WANDER_OFF)
-                            .addStringParameter(c0.getAppearance().getVisibleName()));
+                    npc.say(
+                            ChatType.NPC_GENERAL,
+                            NpcStringId.S1_I_WILL_BE_BACK_SOON_STAY_THERE_AND_DON_T_YOU_DARE_WANDER_OFF,
+                            c0.getAppearance().getVisibleName());
                 }
             }
 
@@ -299,15 +297,14 @@ public class Q00065_CertifiedSoulBreaker extends Quest {
                             katenar.getVariables().set("player0", killer);
                             katenar.getVariables().set("npc0", npc);
                             qs.setMemoState(13);
-                            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.GRR_I_VE_BEEN_HIT));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.GRR_I_VE_BEEN_HIT);
                         }
                     } else {
                         if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
                             npc0.getVariables().set("SPAWNED", false);
                         }
 
-                        npc.broadcastPacket(new NpcSay(
-                                npc, ChatType.NPC_GENERAL, NpcStringId.GRR_WHO_ARE_YOU_AND_WHY_HAVE_YOU_STOPPED_ME));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.GRR_WHO_ARE_YOU_AND_WHY_HAVE_YOU_STOPPED_ME);
                     }
                 }
             }
@@ -572,18 +569,17 @@ public class Q00065_CertifiedSoulBreaker extends Quest {
     public void onSpawn(Npc npc) {
         if (npc.getId() == SUSPICIOUS_MAN) {
             startQuestTimer("DESPAWN_5", 5000, npc, null);
-            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.DRATS_HOW_COULD_I_BE_SO_WRONG));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.DRATS_HOW_COULD_I_BE_SO_WRONG);
             npc.setRunning();
             npc.getAI().setIntentionMoveTo(MOVE_TO);
         } else if (npc.getId() == GUARDIAN_ANGEL) {
             final Player c0 = npc.getVariables().getObject("player0", Player.class);
             startQuestTimer("DESPAWN_70", 70000, npc, null);
             if (c0 != null) {
-                npc.broadcastPacket(new NpcSay(
-                                npc,
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.S1_STEP_BACK_FROM_THE_CONFOUNDED_BOX_I_WILL_TAKE_IT_MYSELF)
-                        .addStringParameter(c0.getAppearance().getVisibleName()));
+                npc.say(
+                        ChatType.NPC_GENERAL,
+                        NpcStringId.S1_STEP_BACK_FROM_THE_CONFOUNDED_BOX_I_WILL_TAKE_IT_MYSELF,
+                        c0.getAppearance().getVisibleName());
             }
         }
     }

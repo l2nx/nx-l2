@@ -42,7 +42,6 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -206,13 +205,11 @@ public class SavingSanta extends LongTimeEvent {
 
                 if (result == 0) {
                     // Oh. I'm bored.
-                    npc.broadcastPacket(
-                            new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[15]));
+                    npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[15]);
                 } else if ((result == -1) || (result == 2)) {
                     // Now!! Those of you who lost, go away!
                     // What a bunch of losers.
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[6 + getRandom(2)]));
+                    npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[6 + getRandom(2)]);
                     pl.broadcastSkillPacket(new MagicSkillUse(pl, pl, 23023, 1, 3000, 1), pl);
                     pl.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, 23022);
                 } else if ((result == 1) || (result == -2)) {
@@ -231,35 +228,28 @@ public class SavingSanta extends LongTimeEvent {
                         // Agh!! I wasn't going to do that!
                         // You're cursed!! Oh.. What?
                         // Have you done nothing but rock-paper-scissors??
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[10 + getRandom(4)]));
+                        npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[10 + getRandom(4)]);
                     } else if (level == 3) {
                         SkillData.getInstance().getSkill(23018, 1).applyEffects(pl, pl);
 
                         // Stop it, no more... I did it because I was too lonely...
-                        npc.broadcastPacket(
-                                new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[13]));
+                        npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[13]);
                     } else if (level == 4) {
                         World.broadcastToAllOnlinePlayers(
                                 new SystemMessage(SystemMessageId.YOU_HAVE_DEFEATED_THOMAS_D_TURKEY_AND_RESCUED_SANTA));
 
                         // I have to release Santa... How infuriating!!!
                         // I hate happy Merry Christmas!!!
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[14 + getRandom(2)]));
+                        npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[14 + getRandom(2)]);
 
                         startQuestTimer("SantaSpawn", 120000, null, null);
                         final Npc holidaySled = addSpawn(HOLIDAY_SLED_ID, 117935, -126003, -2585, 54625, false, 12000);
 
                         // Message from Santa Claus: Many blessings to $s1, who saved me~
-                        final NpcSay santaSaved = new NpcSay(
-                                holidaySled.getObjectId(), ChatType.NPC_SHOUT, holidaySled.getId(), NPC_STRINGS[28]);
-                        santaSaved.addStringParameter(pl.getName());
-                        holidaySled.broadcastPacket(santaSaved);
+                        holidaySled.say(ChatType.NPC_SHOUT, NPC_STRINGS[28], pl.getName());
 
                         // Oh ho ho.... Merry Christmas!!
-                        holidaySled.broadcastPacket(new NpcSay(
-                                holidaySled.getObjectId(), ChatType.NPC_GENERAL, holidaySled.getId(), NPC_STRINGS[17]));
+                        holidaySled.say(ChatType.NPC_GENERAL, NPC_STRINGS[17]);
 
                         if (getRandom(100) > 90) {
                             jackPot = true;
@@ -365,8 +355,7 @@ public class SavingSanta extends LongTimeEvent {
                 // Now! Why don't you take up the challenge?
                 // Come on, I'll take all of you on!
                 // How about it? I think I won?
-                npc.broadcastPacket(
-                        new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[getRandom(6)]));
+                npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[getRandom(6)]);
             } else {
                 if (!santaFree) {
                     World.broadcastToAllOnlinePlayers(new SystemMessage(
@@ -385,8 +374,7 @@ public class SavingSanta extends LongTimeEvent {
                 // Now! Why don't you take up the challenge?
                 // Come on, I'll take all of you on!
                 // How about it? I think I won?
-                npc.broadcastPacket(
-                        new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[getRandom(6)]));
+                npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[getRandom(6)]);
             } else {
                 if (!santaFree) {
                     World.broadcastToAllOnlinePlayers(new SystemMessage(
@@ -402,24 +390,22 @@ public class SavingSanta extends LongTimeEvent {
             npc.broadcastPacket(new SocialAction(npc.getObjectId(), 1));
 
             // Merry Christmas~ Thank you for rescuing me from that wretched Turkey.
-            npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[21]));
+            npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[21]);
         } else if (event.equalsIgnoreCase("SantaRewarding2")) {
             startQuestTimer("SantaRewarding3", 5000, npc, player);
 
             // I have a gift for $s1.
-            final NpcSay iHaveAGift = new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[23]);
-            iHaveAGift.addStringParameter(player.getName());
-            npc.broadcastPacket(iHaveAGift);
+            npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[23], player.getName());
         } else if (event.equalsIgnoreCase("SantaRewarding3")) {
             npc.broadcastPacket(new SocialAction(npc.getObjectId(), 2));
             if (jackPot) {
                 // Take a look at the inventory. Perhaps there might be a big present~
-                npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[25]));
+                npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[25]);
                 player.addItem(ItemProcessType.REWARD, BR_XMAS_PRESENT_JACKPOT, 1, player, true);
                 jackPot = false;
             } else {
                 // Take a look at the inventory. I hope you like the gift I gave you.
-                npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[24]));
+                npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[24]);
                 player.addItem(ItemProcessType.REWARD, BR_XMAS_PRESENT_NORMAL, 1, player, true);
             }
         } else if (event.equalsIgnoreCase("SantaBlessings") && SANTAS_HELPER_AUTOBUFF) {
@@ -713,7 +699,7 @@ public class SavingSanta extends LongTimeEvent {
         // FIXME: Increase Thomas D. Turkey aggro rage.
         if (npc.getId() == THOMAS_D_TURKEY_ID) {
             // I guess you came to rescue Santa. But you picked the wrong person.
-            npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NPC_STRINGS[8]));
+            npc.say(ChatType.NPC_GENERAL, NPC_STRINGS[8]);
         }
     }
 

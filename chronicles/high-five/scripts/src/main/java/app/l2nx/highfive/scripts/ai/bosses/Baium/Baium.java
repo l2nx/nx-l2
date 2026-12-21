@@ -320,8 +320,7 @@ public class Baium extends Script {
             case EVENT_PLAYER_KILL: {
                 if ((npc != null) && (player != null) && player.isInsideRadius3D(npc, PLAYER_PORT_RADIUS)) {
                     rimZone().broadcastPacket(new SocialAction(npc.getObjectId(), 1));
-                    npc.broadcastSay(
-                            ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_WAKE_ME_NOW_YOU_SHALL_DIE, player.getName());
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_WAKE_ME_NOW_YOU_SHALL_DIE, player.getName());
                     npc.setTarget(player);
                     npc.doCast(SKILL_BAIUM_PRESENT.getSkill());
                 }

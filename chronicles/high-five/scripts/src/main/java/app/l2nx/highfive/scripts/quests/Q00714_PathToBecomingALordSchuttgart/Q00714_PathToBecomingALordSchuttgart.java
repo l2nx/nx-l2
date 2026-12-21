@@ -29,7 +29,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager.Q00114_ResurrectionOfAnOldManager;
 import app.l2nx.highfive.scripts.quests.Q00120_PavelsLastResearch.Q00120_PavelsLastResearch;
 import app.l2nx.highfive.scripts.quests.Q00121_PavelTheGiant.Q00121_PavelTheGiant;
@@ -96,14 +95,11 @@ public class Q00714_PathToBecomingALordSchuttgart extends Quest {
             }
             case "35555-08.html": {
                 if (castle.getOwner().getLeader().getPlayer() != null) {
-                    final NpcSay packet = new NpcSay(
-                            npc.getObjectId(),
+                    npc.say(
                             ChatType.NPC_SHOUT,
-                            npc.getId(),
                             NpcStringId
-                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_SCHUTTGART_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_SCHUTTGART);
-                    packet.addStringParameter(player.getName());
-                    npc.broadcastPacket(packet);
+                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_SCHUTTGART_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_SCHUTTGART,
+                            player.getName());
                     qs.exitQuest(true, true);
                 }
                 break;

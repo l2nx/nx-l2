@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -97,7 +98,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Die;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList;
@@ -445,12 +445,12 @@ public final class PlayerWorldEntry {
         AnnouncementsTable.getInstance().showAnnouncements(player);
 
         if ((ServerConfig.SERVER_RESTART_SCHEDULE_ENABLED) && (ServerConfig.SERVER_RESTART_SCHEDULE_MESSAGE)) {
-            player.sendPacket(new CreatureSay(
-                    null,
+            ChatService.notice(
+                    player,
                     ChatType.BATTLEFIELD,
                     "[SERVER]",
                     "Next restart is scheduled at "
-                            + ServerRestartManager.getInstance().getNextRestartTime() + "."));
+                            + ServerRestartManager.getInstance().getNextRestartTime() + ".");
         }
 
         if (showClanNotice) {

@@ -30,7 +30,6 @@ import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -127,10 +126,9 @@ public class Q00610_MagicalPowerOfWaterPart2 extends Quest {
             }
         } else {
             if (event.equals("despawn_ashutar")) {
-                npc.broadcastPacket(new NpcSay(
-                        npc,
+                npc.say(
                         ChatType.NPC_GENERAL,
-                        NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED));
+                        NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED);
                 npc.deleteMe();
                 despawnOnUnload(addSpawn(VARKA_TOTEM, 105452, -36775, -1050, 34000, false, 0, true));
             } else if (event.equals("spawn_npc")) {
@@ -211,12 +209,10 @@ public class Q00610_MagicalPowerOfWaterPart2 extends Quest {
 
         npc.deleteMe();
         final Npc ashutar = despawnOnUnload(addSpawn(ASHUTAR, 104825, -36926, -1136, 0, false, 0));
-        ashutar.broadcastPacket(
-                new NpcSay(
-                        ashutar,
-                        ChatType.NPC_GENERAL,
-                        NpcStringId
-                                .THE_MAGICAL_POWER_OF_WATER_COMES_FROM_THE_POWER_OF_STORM_AND_HAIL_IF_YOU_DARE_TO_CONFRONT_IT_ONLY_DEATH_WILL_AWAIT_YOU));
+        ashutar.say(
+                ChatType.NPC_GENERAL,
+                NpcStringId
+                        .THE_MAGICAL_POWER_OF_WATER_COMES_FROM_THE_POWER_OF_STORM_AND_HAIL_IF_YOU_DARE_TO_CONFRONT_IT_ONLY_DEATH_WILL_AWAIT_YOU);
         startQuestTimer("despawn_ashutar", 1200000, ashutar, null);
         return "31560-02.html";
     }

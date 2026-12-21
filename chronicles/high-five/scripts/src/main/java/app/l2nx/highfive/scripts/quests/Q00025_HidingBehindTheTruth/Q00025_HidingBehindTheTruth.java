@@ -29,7 +29,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00024_InhabitantsOfTheForestOfTheDead.Q00024_InhabitantsOfTheForestOfTheDead;
 import java.util.HashMap;
 
@@ -283,12 +282,10 @@ public class Q00025_HidingBehindTheTruth extends Quest {
                 break;
             }
             case "SAY_TRIYOL": {
-                npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.GENERAL,
-                                npc.getId(),
-                                NpcStringId.THAT_BOX_WAS_SEALED_BY_MY_MASTER_S1_DON_T_TOUCH_IT)
-                        .addStringParameter(player.getName()));
+                npc.say(
+                        ChatType.GENERAL,
+                        NpcStringId.THAT_BOX_WAS_SEALED_BY_MY_MASTER_S1_DON_T_TOUCH_IT,
+                        player.getName());
                 break;
             }
             case "DESPAWN_TRIYOL": {
@@ -384,11 +381,9 @@ public class Q00025_HidingBehindTheTruth extends Quest {
                     && (attacker.getObjectId() == npc.getScriptValue())) {
                 giveItems(attacker, TOTEM_DOLL3, 1);
                 qs.setCond(8, true);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
+                npc.say(
                         ChatType.GENERAL,
-                        npc.getId(),
-                        NpcStringId.YOU_VE_ENDED_MY_IMMORTAL_LIFE_YOU_RE_PROTECTED_BY_THE_FEUDAL_LORD_AREN_T_YOU));
+                        NpcStringId.YOU_VE_ENDED_MY_IMMORTAL_LIFE_YOU_RE_PROTECTED_BY_THE_FEUDAL_LORD_AREN_T_YOU);
 
                 final Npc brokenDesk = npc.getVariables().getObject("Q00025", Npc.class);
                 if (brokenDesk != null) {

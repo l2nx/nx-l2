@@ -44,7 +44,6 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -619,25 +618,19 @@ public class HallOfErosionAttack extends Script {
                     final int[] spawn = COHEMENES_SPAWN[getRandom(0, COHEMENES_SPAWN.length - 1)];
                     final Npc n = addSpawn(
                             spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
-                    n.broadcastPacket(
-                            new NpcSay(
-                                    n.getObjectId(),
-                                    ChatType.SHOUT,
-                                    n.getId(),
-                                    NpcStringId
-                                            .C_MON_C_MON_SHOW_YOUR_FACE_YOU_LITTLE_RATS_LET_ME_SEE_WHAT_THE_DOOMED_WEAKLINGS_ARE_SCHEMING));
+                    n.say(
+                            ChatType.SHOUT,
+                            NpcStringId
+                                    .C_MON_C_MON_SHOW_YOUR_FACE_YOU_LITTLE_RATS_LET_ME_SEE_WHAT_THE_DOOMED_WEAKLINGS_ARE_SCHEMING);
                     world.setCohemenes(n);
                 }
             }
 
             if (npc.getId() == COHEMENES) {
-                npc.broadcastPacket(
-                        new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.SHOUT,
-                                npc.getId(),
-                                NpcStringId
-                                        .KEU_I_WILL_LEAVE_FOR_NOW_BUT_DON_T_THINK_THIS_IS_OVER_THE_SEED_OF_INFINITY_CAN_NEVER_DIE));
+                npc.say(
+                        ChatType.SHOUT,
+                        NpcStringId
+                                .KEU_I_WILL_LEAVE_FOR_NOW_BUT_DON_T_THINK_THIS_IS_OVER_THE_SEED_OF_INFINITY_CAN_NEVER_DIE);
                 for (Player plr : world.getAllowed()) {
                     if (plr != null) {
                         final QuestState qs = plr.getQuestState(Q00696_ConquerTheHallOfErosion.class.getSimpleName());

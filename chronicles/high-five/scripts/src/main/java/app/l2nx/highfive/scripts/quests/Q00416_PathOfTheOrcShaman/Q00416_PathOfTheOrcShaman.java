@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import java.util.HashMap;
 import java.util.Map;
@@ -278,12 +277,10 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
                     qs.setMemoState(104);
                     qs.setCond(15, true);
                     if (getRandom(100) < 66) {
-                        npc.broadcastPacket(new NpcSay(
-                                        npc.getObjectId(),
-                                        ChatType.NPC_GENERAL,
-                                        npc.getId(),
-                                        NpcStringId.MY_DEAR_FRIEND_OF_S1_WHO_HAS_GONE_ON_AHEAD_OF_ME)
-                                .addStringParameter(qs.getPlayer().getName()));
+                        npc.say(
+                                ChatType.NPC_GENERAL,
+                                NpcStringId.MY_DEAR_FRIEND_OF_S1_WHO_HAS_GONE_ON_AHEAD_OF_ME,
+                                qs.getPlayer().getName());
                     }
                     break;
                 }
@@ -291,13 +288,11 @@ public class Q00416_PathOfTheOrcShaman extends Quest {
                     qs.setMemoState(106);
                     qs.setCond(17, true);
                     if (getRandom(100) < 66) {
-                        npc.broadcastPacket(new NpcSay(
-                                        npc.getObjectId(),
-                                        ChatType.NPC_GENERAL,
-                                        npc.getId(),
-                                        NpcStringId
-                                                .LISTEN_TO_TEJAKAR_GANDI_YOUNG_OROKA_THE_SPIRIT_OF_THE_SLAIN_LEOPARD_IS_CALLING_YOU_S1)
-                                .addStringParameter(qs.getPlayer().getName()));
+                        npc.say(
+                                ChatType.NPC_GENERAL,
+                                NpcStringId
+                                        .LISTEN_TO_TEJAKAR_GANDI_YOUNG_OROKA_THE_SPIRIT_OF_THE_SLAIN_LEOPARD_IS_CALLING_YOU_S1,
+                                qs.getPlayer().getName());
                     }
                     break;
                 }

@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -328,21 +327,12 @@ public class Core extends Script {
 
         if (firstAttacked) {
             if (getRandom(100) == 0) {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NpcStringId.REMOVING_INTRUDERS));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.REMOVING_INTRUDERS);
             }
         } else {
             firstAttacked = true;
-            npc.broadcastPacket(new NpcSay(
-                    npc.getObjectId(),
-                    ChatType.NPC_GENERAL,
-                    npc.getId(),
-                    NpcStringId.A_NON_PERMITTED_TARGET_HAS_BEEN_DISCOVERED));
-            npc.broadcastPacket(new NpcSay(
-                    npc.getObjectId(),
-                    ChatType.NPC_GENERAL,
-                    npc.getId(),
-                    NpcStringId.INTRUDER_REMOVAL_SYSTEM_INITIATED));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.A_NON_PERMITTED_TARGET_HAS_BEEN_DISCOVERED);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.INTRUDER_REMOVAL_SYSTEM_INITIATED);
         }
     }
 
@@ -359,11 +349,9 @@ public class Core extends Script {
         if (npcId == CORE_NPC_ID) {
             final int objectId = npc.getObjectId();
             npc.broadcastPacket(new PlaySound(1, "BS02_D", 1, objectId, npc.getX(), npc.getY(), npc.getZ()));
-            npc.broadcastPacket(
-                    new NpcSay(objectId, ChatType.NPC_GENERAL, npcId, NpcStringId.A_FATAL_ERROR_HAS_OCCURRED));
-            npc.broadcastPacket(
-                    new NpcSay(objectId, ChatType.NPC_GENERAL, npcId, NpcStringId.SYSTEM_IS_BEING_SHUT_DOWN));
-            npc.broadcastPacket(new NpcSay(objectId, ChatType.NPC_GENERAL, npcId, NpcStringId.EMPTY));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.A_FATAL_ERROR_HAS_OCCURRED);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.SYSTEM_IS_BEING_SHUT_DOWN);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.EMPTY);
 
             firstAttacked = false;
 

@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -298,7 +297,7 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
             case "30766-04.html": {
                 qs.setMemoState(8100);
                 qs.setCond(9, true);
-                npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.BLOOD_AND_HONOR));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.BLOOD_AND_HONOR);
                 startQuestTimer("SPAWN_WITCH", 5000, npc, player);
                 htmltext = event;
                 break;
@@ -341,9 +340,9 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
             }
             case "SPAWN_WITCH": {
                 final Npc athrea = addSpawn(WITCH_ATHREA, 160688, 21296, -3714, 0, false, 180000);
-                athrea.broadcastPacket(new NpcSay(athrea, ChatType.NPC_GENERAL, NpcStringId.WAR_AND_DEATH));
+                athrea.say(ChatType.NPC_GENERAL, NpcStringId.WAR_AND_DEATH);
                 final Npc kalis = addSpawn(WITCH_KALIS, 160690, 21176, -3712, 0, false, 180000);
-                kalis.broadcastPacket(new NpcSay(kalis, ChatType.NPC_GENERAL, NpcStringId.AMBITION_AND_POWER));
+                kalis.say(ChatType.NPC_GENERAL, NpcStringId.AMBITION_AND_POWER);
                 break;
             }
             case "DESPAWN": {
@@ -434,10 +433,9 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
             case IMPERIAL_GRAVEKEEPER: {
                 if ((leaderQS.getMemoState() < 8511) || (leaderQS.getMemoState() >= 8500)) {
                     final Npc coffer = addSpawn(IMPERIAL_COFFER, npc.getX(), npc.getY(), npc.getZ(), 0, true, 180000);
-                    coffer.broadcastPacket(new NpcSay(
-                            coffer,
+                    coffer.say(
                             ChatType.NPC_GENERAL,
-                            NpcStringId.CURSE_OF_THE_GODS_ON_THE_ONE_THAT_DEFILES_THE_PROPERTY_OF_THE_EMPIRE));
+                            NpcStringId.CURSE_OF_THE_GODS_ON_THE_ONE_THAT_DEFILES_THE_PROPERTY_OF_THE_EMPIRE);
                 }
                 break;
             }

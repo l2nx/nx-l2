@@ -33,7 +33,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
@@ -301,13 +300,10 @@ public class Q00456_DontKnowDontCare extends Quest {
 
         giveItems(player, reward, count);
         final ItemTemplate item = ItemData.getInstance().getTemplate(reward);
-        final NpcSay packet = new NpcSay(
-                npc.getObjectId(),
+        npc.say(
                 ChatType.NPC_GENERAL,
-                npc.getId(),
-                NpcStringId.S1_RECEIVED_A_S2_ITEM_AS_A_REWARD_FROM_THE_SEPARATED_SOUL);
-        packet.addStringParameter(player.getName());
-        packet.addStringParameter(item.getName());
-        npc.broadcastPacket(packet);
+                NpcStringId.S1_RECEIVED_A_S2_ITEM_AS_A_REWARD_FROM_THE_SEPARATED_SOUL,
+                player.getName(),
+                item.getName());
     }
 }

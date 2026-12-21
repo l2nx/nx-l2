@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.util.ArrayUtil;
@@ -418,12 +417,7 @@ public class FeedableBeasts extends Script {
             // also, perform a rare random chat
             if (getRandom(20) == 0) {
                 final NpcStringId message = NpcStringId.getNpcStringId(getRandom(2024, 2029));
-                final NpcSay packet = new NpcSay(nextNpc, ChatType.GENERAL, message);
-                if (message.getParamCount() > 0) // player name, $s1
-                {
-                    packet.addStringParameter(player.getName());
-                }
-                nextNpc.broadcastPacket(packet);
+                nextNpc.say(ChatType.GENERAL, message, (message.getParamCount() > 0) ? player.getName() : null);
             }
             // @formatter:off
             /*
@@ -540,13 +534,7 @@ public class FeedableBeasts extends Script {
             // rare random talk...
             if (getRandom(20) == 0) {
                 final NpcStringId message = getRandomEntry(TEXT[growthLevel]);
-                final NpcSay packet = new NpcSay(npc, ChatType.GENERAL, message);
-                if (message.getParamCount() > 0) // player name, $s1
-                {
-                    packet.addStringParameter(caster.getName());
-                }
-
-                npc.broadcastPacket(packet);
+                npc.say(ChatType.GENERAL, message, (message.getParamCount() > 0) ? caster.getName() : null);
             }
 
             if ((growthLevel > 0) && (FEED_INFO.get(objectId) != caster.getObjectId())) {
@@ -564,12 +552,7 @@ public class FeedableBeasts extends Script {
             if (skillId == beast.getFoodType()) {
                 beast.onReceiveFood();
                 final NpcStringId message = getRandomEntry(TAMED_TEXT);
-                final NpcSay packet = new NpcSay(npc, ChatType.GENERAL, message);
-                if (message.getParamCount() > 0) {
-                    packet.addStringParameter(caster.getName());
-                }
-
-                beast.broadcastPacket(packet);
+                npc.say(ChatType.GENERAL, message, (message.getParamCount() > 0) ? caster.getName() : null);
             }
         }
     }

@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -328,10 +327,9 @@ public class Q00228_TestOfMagus extends Quest {
                 case SINGING_FLOWER_PHANTASM: {
                     if (hasQuestItems(killer, LILAC_CHARM) && !hasQuestItems(killer, GOLDEN_SEED_1ST)) {
                         giveItems(killer, GOLDEN_SEED_1ST, 1);
-                        npc.broadcastPacket(new NpcSay(
-                                npc,
+                        npc.say(
                                 ChatType.NPC_GENERAL,
-                                NpcStringId.I_AM_A_TREE_OF_NOTHING_A_TREE_THAT_KNOWS_WHERE_TO_RETURN));
+                                NpcStringId.I_AM_A_TREE_OF_NOTHING_A_TREE_THAT_KNOWS_WHERE_TO_RETURN);
                         playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         if (hasQuestItems(killer, GOLDEN_SEED_2ND, GOLDEN_SEED_3RD)) {
                             qs.setCond(4);
@@ -342,10 +340,9 @@ public class Q00228_TestOfMagus extends Quest {
                 case SINGING_FLOWER_NIGTMATE: {
                     if (hasQuestItems(killer, LILAC_CHARM) && !hasQuestItems(killer, GOLDEN_SEED_2ND)) {
                         giveItems(killer, GOLDEN_SEED_2ND, 1);
-                        npc.broadcastPacket(new NpcSay(
-                                npc,
+                        npc.say(
                                 ChatType.NPC_GENERAL,
-                                NpcStringId.I_AM_A_CREATURE_THAT_SHOWS_THE_TRUTH_OF_THE_PLACE_DEEP_IN_MY_HEART));
+                                NpcStringId.I_AM_A_CREATURE_THAT_SHOWS_THE_TRUTH_OF_THE_PLACE_DEEP_IN_MY_HEART);
                         playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         if (hasQuestItems(killer, GOLDEN_SEED_1ST, GOLDEN_SEED_3RD)) {
                             qs.setCond(4);
@@ -356,10 +353,9 @@ public class Q00228_TestOfMagus extends Quest {
                 case SINGING_FLOWER_DARKLING: {
                     if (hasQuestItems(killer, LILAC_CHARM) && !hasQuestItems(killer, GOLDEN_SEED_3RD)) {
                         giveItems(killer, GOLDEN_SEED_3RD, 1);
-                        npc.broadcastPacket(new NpcSay(
-                                npc,
+                        npc.say(
                                 ChatType.NPC_GENERAL,
-                                NpcStringId.I_AM_A_MIRROR_OF_DARKNESS_A_VIRTUAL_IMAGE_OF_DARKNESS));
+                                NpcStringId.I_AM_A_MIRROR_OF_DARKNESS_A_VIRTUAL_IMAGE_OF_DARKNESS);
                         playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         if (hasQuestItems(killer, GOLDEN_SEED_1ST, GOLDEN_SEED_2ND)) {
                             qs.setCond(4);

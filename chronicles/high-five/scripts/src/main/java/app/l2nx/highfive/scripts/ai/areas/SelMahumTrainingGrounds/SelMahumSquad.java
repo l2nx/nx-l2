@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds;
 
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -189,7 +190,7 @@ public class SelMahumSquad extends Script {
                             addSpawn(STOVE, receiver.getX(), receiver.getY(), receiver.getZ() + 100, 0, false, 0);
                     stove.setSummoner(receiver);
                     startQuestTimer("notify_dinner", 2000, receiver, null); // @SCE_DINNER_EAT
-                    sender.broadcastSay(ChatType.NPC_GENERAL, CHEF_FSTRINGS[getRandom(2)], 1250);
+                    sender.sayInRange(1250, ChatType.NPC_GENERAL, NpcLine.localized(CHEF_FSTRINGS[getRandom(2)]));
                 }
                 break;
             }
@@ -234,7 +235,7 @@ public class SelMahumSquad extends Script {
                     receiver.setRandomWalking(false); // Moving to fire - i_ai0 = 1
                     receiver.getVariables().set("BUSY_STATE", 1); // Eating - i_ai3 = 1
                     receiver.setRunning();
-                    receiver.broadcastSay(
+                    receiver.say(
                             ChatType.NPC_GENERAL,
                             (getRandom(3) < 1) ? NpcStringId.LOOKS_DELICIOUS : NpcStringId.LET_S_GO_EAT);
                     final Location loc = sender.getPointInRange(100, 200);

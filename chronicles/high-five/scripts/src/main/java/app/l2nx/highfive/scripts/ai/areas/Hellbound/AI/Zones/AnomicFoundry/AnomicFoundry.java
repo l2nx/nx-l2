@@ -121,7 +121,7 @@ public class AnomicFoundry extends Script {
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
         int atkIndex = this.atkIndex.containsKey(npc.getObjectId()) ? this.atkIndex.get(npc.getObjectId()) : 0;
         if (atkIndex == 0) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.ENEMY_INVASION_HURRY_UP);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.ENEMY_INVASION_HURRY_UP);
             cancelQuestTimer("return_laborer", npc, null);
             startQuestTimer("return_laborer", 60000, npc, null);
             if (respawnTime > respawnMin) {
@@ -155,7 +155,7 @@ public class AnomicFoundry extends Script {
             SpawnTable.getInstance().removeSpawn(npc.getSpawn());
         } else if (npc.getId() == LABORER) {
             if (getRandom(10000) < 8000) {
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.PROCESS_SHOULDN_T_BE_DELAYED_BECAUSE_OF_ME);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.PROCESS_SHOULDN_T_BE_DELAYED_BECAUSE_OF_ME);
                 if (respawnTime < respawnMax) {
                     respawnTime += 10000;
                 } else if ((respawnTime >= respawnMax) && (getQuestTimer("reset_respawn_time", null, null) == null)) {

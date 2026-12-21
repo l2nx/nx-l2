@@ -98,7 +98,7 @@ public class SilentValley extends Script {
             case CHEST: {
                 if (!isSummon && npc.isScriptValue(0)) {
                     npc.setScriptValue(1);
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.YOU_WILL_BE_CURSED_FOR_SEEKING_THE_TREASURE);
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_WILL_BE_CURSED_FOR_SEEKING_THE_TREASURE);
                     npc.setTarget(player);
                     npc.doCast(BETRAYAL.getSkill());
                 } else if (isSummon || (getRandom(100) < CHEST_DIE_CHANCE)) {

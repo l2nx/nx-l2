@@ -670,20 +670,19 @@ public class IceQueensCastleBattle extends InstanceScript {
 
                             switch (getRandom(4)) {
                                 case 0: {
-                                    npc.broadcastSay(
-                                            ChatType.SHOUT, NpcStringId.ARCHER_GIVE_YOUR_BREATH_FOR_THE_INTRUDER);
+                                    npc.say(ChatType.SHOUT, NpcStringId.ARCHER_GIVE_YOUR_BREATH_FOR_THE_INTRUDER);
                                     break;
                                 }
                                 case 1: {
-                                    npc.broadcastSay(ChatType.SHOUT, NpcStringId.MY_KNIGHTS_SHOW_YOUR_LOYALTY);
+                                    npc.say(ChatType.SHOUT, NpcStringId.MY_KNIGHTS_SHOW_YOUR_LOYALTY);
                                     break;
                                 }
                                 case 2: {
-                                    npc.broadcastSay(ChatType.SHOUT, NpcStringId.I_CAN_TAKE_IT_NO_LONGER);
+                                    npc.say(ChatType.SHOUT, NpcStringId.I_CAN_TAKE_IT_NO_LONGER);
                                     break;
                                 }
                                 case 3: {
-                                    npc.broadcastSay(ChatType.SHOUT, NpcStringId.ARCHER_HEED_MY_CALL);
+                                    npc.say(ChatType.SHOUT, NpcStringId.ARCHER_HEED_MY_CALL);
                                     for (int i = 0; i < 3; i++) {
                                         final Attackable breath = addSpawn(
                                                         BREATH,

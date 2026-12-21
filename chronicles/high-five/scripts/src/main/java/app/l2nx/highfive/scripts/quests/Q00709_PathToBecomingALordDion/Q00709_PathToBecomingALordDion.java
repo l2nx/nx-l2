@@ -31,7 +31,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.ArrayUtil;
 
 /**
@@ -125,13 +124,10 @@ public class Q00709_PathToBecomingALordDion extends Quest {
             }
             case "35142-10.html": {
                 if (castleOwner != null) {
-                    final NpcSay packet = new NpcSay(
-                            npc.getObjectId(),
+                    npc.say(
                             ChatType.NPC_SHOUT,
-                            npc.getId(),
-                            NpcStringId.S1_HAS_BECOME_LORD_OF_THE_TOWN_OF_DION_LONG_MAY_HE_REIGN);
-                    packet.addStringParameter(player.getName());
-                    npc.broadcastPacket(packet);
+                            NpcStringId.S1_HAS_BECOME_LORD_OF_THE_TOWN_OF_DION_LONG_MAY_HE_REIGN,
+                            player.getName());
                     qs.exitQuest(true, true);
                 }
                 break;

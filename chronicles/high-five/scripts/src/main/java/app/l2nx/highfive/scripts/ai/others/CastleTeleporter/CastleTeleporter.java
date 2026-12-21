@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.ai.others.CastleTeleporter;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.World;
@@ -27,7 +28,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Castle Teleporter AI.
@@ -68,18 +68,16 @@ public class CastleTeleporter extends Script {
 
         if (event.equalsIgnoreCase("TELEPORT_EXECUTE")) {
             final int region = MapRegionData.getInstance().getMapRegionLocId(npc.getX(), npc.getY());
-            final NpcSay msg = new NpcSay(
-                    npc,
-                    ChatType.NPC_SHOUT,
-                    NpcStringId.THE_DEFENDERS_OF_S1_CASTLE_WILL_BE_TELEPORTED_TO_THE_INNER_CASTLE);
-            msg.addStringParameter(npc.getCastle().getName());
+            final NpcLine line = NpcLine.localized(
+                    NpcStringId.THE_DEFENDERS_OF_S1_CASTLE_WILL_BE_TELEPORTED_TO_THE_INNER_CASTLE,
+                    npc.getCastle().getName());
             npc.getCastle().oustAllPlayers();
             npc.setScriptValue(0);
 
             // TODO: Is it possible to get all the players for that region, instead of all players?
             for (Player pl : World.getPlayers()) {
                 if (region == MapRegionData.getInstance().getMapRegionLocId(pl)) {
-                    pl.sendPacket(msg);
+                    npc.sayTo(pl, ChatType.NPC_SHOUT, line);
                 }
             }
         }

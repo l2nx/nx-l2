@@ -30,7 +30,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
@@ -274,7 +273,7 @@ public class Q00227_TestOfTheReformer extends Quest {
                 }
                 case CRIMSON_WEREWOLF: {
                     if ((skill == null) || !SKILLS.contains(skill.getId())) {
-                        npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.COWARDLY_GUY));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.COWARDLY_GUY);
                         npc.deleteMe();
                     }
 
@@ -368,8 +367,7 @@ public class Q00227_TestOfTheReformer extends Quest {
                 }
                 case ARURAUNE: {
                     if (!hasQuestItems(killer, HUGE_NAIL)) {
-                        npc.broadcastPacket(new NpcSay(
-                                npc, ChatType.NPC_GENERAL, NpcStringId.THE_CONCEALED_TRUTH_WILL_ALWAYS_BE_REVEALED));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_CONCEALED_TRUTH_WILL_ALWAYS_BE_REVEALED);
                         giveItems(killer, HUGE_NAIL, 1);
                         playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                         qs.setMemoState(3);

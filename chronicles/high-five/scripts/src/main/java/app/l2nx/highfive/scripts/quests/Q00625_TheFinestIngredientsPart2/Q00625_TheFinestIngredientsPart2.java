@@ -35,7 +35,6 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -85,11 +84,7 @@ public class Q00625_TheFinestIngredientsPart2 extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         if (event.equals("NPC_TALK")) {
             if (isBumbalumpSpawned()) {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getTemplate().getDisplayId(),
-                        NpcStringId.OOOH));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.OOOH);
             }
 
             return null;
@@ -240,11 +235,7 @@ public class Q00625_TheFinestIngredientsPart2 extends Quest {
     @Override
     public void onSpawn(Npc npc) {
         startQuestTimer("NPC_TALK", 1000 * 1200, npc, null);
-        npc.broadcastPacket(new NpcSay(
-                npc.getObjectId(),
-                ChatType.NPC_GENERAL,
-                npc.getTemplate().getDisplayId(),
-                NpcStringId.I_SMELL_SOMETHING_DELICIOUS));
+        npc.say(ChatType.NPC_GENERAL, NpcStringId.I_SMELL_SOMETHING_DELICIOUS);
     }
 
     @Override

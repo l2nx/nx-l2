@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -403,8 +402,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                         case 0: {
                             npc.getVariables().set("lastAttacker", attacker.getObjectId());
                             if (!hasQuestItems(attacker, SCEPTER_OF_TANTOS)) {
-                                npc.broadcastPacket(
-                                        new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.IS_IT_A_LACKEY_OF_KAKAI));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.IS_IT_A_LACKEY_OF_KAKAI);
                                 npc.setScriptValue(1);
                             }
                             break;
@@ -421,8 +419,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                         case 0: {
                             npc.getVariables().set("lastAttacker", attacker.getObjectId());
                             if (!hasQuestItems(attacker, SCEPTER_OF_TANTOS)) {
-                                npc.broadcastPacket(new NpcSay(
-                                        npc, ChatType.NPC_GENERAL, NpcStringId.HOW_REGRETFUL_UNJUST_DISHONOR));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_REGRETFUL_UNJUST_DISHONOR);
                                 npc.setScriptValue(1);
                             }
                             break;
@@ -430,8 +427,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                         case 1: {
                             if (!hasQuestItems(attacker, SCEPTER_OF_TANTOS)
                                     && (npc.getCurrentHp() < (npc.getMaxHp() / 3))) {
-                                npc.broadcastPacket(
-                                        new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.INDIGNANT_AND_UNFAIR_DEATH));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.INDIGNANT_AND_UNFAIR_DEATH);
                                 npc.setScriptValue(2);
                             }
                             break;
@@ -556,7 +552,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case RAGNA_ORC_SEER: {
                     if (hasQuestItems(killer, TANAPIS_ORDER) && !hasQuestItems(killer, SCEPTER_OF_TANTOS)) {
                         addSpawn(REVENANT_OF_TANTOS_CHIEF, npc, true, 200000);
-                        npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.TOO_LATE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.TOO_LATE);
                     }
                     break;
                 }
@@ -619,8 +615,7 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 case REVENANT_OF_TANTOS_CHIEF: {
                     if (hasQuestItems(killer, TANAPIS_ORDER) && !hasQuestItems(killer, SCEPTER_OF_TANTOS)) {
                         giveItems(killer, SCEPTER_OF_TANTOS, 1);
-                        npc.broadcastPacket(
-                                new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.I_LL_GET_REVENGE_SOMEDAY));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.I_LL_GET_REVENGE_SOMEDAY);
                         qs.setCond(10, true);
                     }
                     break;

@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.custom.events.CaptureTheFlag;
 
 import static java.util.concurrent.TimeUnit.MINUTES;
 
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -63,7 +64,6 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
@@ -1275,11 +1275,10 @@ public class CtF extends Event {
                 PVP_WORLD.broadcastPacket(
                         new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, MapUtil.sortByValue(PLAYER_SCORES, true)));
 
-                final CreatureSay cs = new CreatureSay(
-                        killer, ChatType.WHISPER, killer.getName(), "I have killed " + killedPlayer.getName() + "!");
+                final String report = "I have killed " + killedPlayer.getName() + "!";
                 for (Player activeChar : getParticipantTeam(killer)) {
                     if (activeChar != null) {
-                        activeChar.sendPacket(cs);
+                        ChatService.notice(activeChar, ChatType.WHISPER, killer.getName(), report);
                     }
                 }
             }

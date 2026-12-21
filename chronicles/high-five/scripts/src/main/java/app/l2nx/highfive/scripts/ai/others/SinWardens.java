@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -55,11 +54,7 @@ public class SinWardens extends Script {
                 killedCount++;
 
                 if (killedCount == 5) {
-                    master.broadcastPacket(new NpcSay(
-                            master.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            master.getId(),
-                            NpcStringId.WE_MIGHT_NEED_NEW_SLAVES_I_LL_BE_BACK_SOON_SO_WAIT));
+                    master.say(ChatType.NPC_GENERAL, NpcStringId.WE_MIGHT_NEED_NEW_SLAVES_I_LL_BE_BACK_SOON_SO_WAIT);
                     master.doDie(killer);
                     killedMinionsCount.remove(master.getObjectId());
                 } else {

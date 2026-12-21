@@ -38,14 +38,12 @@ import lombok.extern.slf4j.Slf4j;
 public class FakePlayerData {
 
     private Map<String, String> fakePlayerNames = Map.of();
-    private Map<String, Integer> fakePlayerIds = Map.of();
     private Set<String> talkableFakePlayerNames = Set.of();
 
     protected FakePlayerData() {}
 
     void load(Collection<NpcTemplate> templates) {
         final Map<String, String> loadingNames = new HashMap<>();
-        final Map<String, Integer> loadingIds = new HashMap<>();
         final Set<String> loadingTalkableNames = new HashSet<>();
         for (NpcTemplate template : templates) {
             if (!template.isFakePlayer()) {
@@ -54,7 +52,6 @@ public class FakePlayerData {
 
             final String name = template.getName();
             final String lowercaseName = name.toLowerCase();
-            loadingIds.put(name, template.getId());
             loadingNames.put(lowercaseName, name);
             if (template.getFakePlayerInfo().isTalkable()) {
                 loadingTalkableNames.add(lowercaseName);
@@ -62,25 +59,15 @@ public class FakePlayerData {
         }
 
         fakePlayerNames = Map.copyOf(loadingNames);
-        fakePlayerIds = Map.copyOf(loadingIds);
         talkableFakePlayerNames = Set.copyOf(loadingTalkableNames);
     }
 
     public void report() {
         if (FakePlayersConfig.FAKE_PLAYERS_ENABLED) {
-            log.info("Loaded {} templates.", fakePlayerIds.size());
+            log.info("Loaded {} templates.", fakePlayerNames.size());
         } else {
             log.info("Disabled.");
         }
-    }
-
-    /**
-     * Retrieves the NPC ID associated with the given fake player name.
-     * @param name the name of the fake player
-     * @return the NPC ID corresponding to the given name, or {@code null} if no match is found
-     */
-    public int getNpcIdByName(String name) {
-        return fakePlayerIds.get(name);
     }
 
     /**

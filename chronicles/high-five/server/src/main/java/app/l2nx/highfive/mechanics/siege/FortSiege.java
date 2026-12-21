@@ -51,7 +51,6 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
 import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeStart;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -607,8 +606,7 @@ public class FortSiege implements Siegable {
                     }
 
                     if (npcString != null) {
-                        instance.broadcastPacket(
-                                new NpcSay(instance.getObjectId(), ChatType.NPC_SHOUT, instance.getId(), npcString));
+                        instance.say(ChatType.NPC_SHOUT, npcString);
                     }
                 }
             }

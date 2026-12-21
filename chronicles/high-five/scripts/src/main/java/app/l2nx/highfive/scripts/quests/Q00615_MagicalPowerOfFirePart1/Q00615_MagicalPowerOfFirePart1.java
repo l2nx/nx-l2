@@ -27,7 +27,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Magical Power of Fire - Part 1 (615)
@@ -123,8 +122,7 @@ public class Q00615_MagicalPowerOfFirePart1 extends Quest {
                 break;
             }
             case "eye_despawn": {
-                npc.broadcastPacket(
-                        new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.ASEFA_HAS_ALREADY_SEEN_YOUR_FACE));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.ASEFA_HAS_ALREADY_SEEN_YOUR_FACE);
                 npc.deleteMe();
                 break;
             }
@@ -141,7 +139,7 @@ public class Q00615_MagicalPowerOfFirePart1 extends Quest {
             npc.setTarget(attacker);
             npc.doCast(GOW.getSkill());
             final Npc eye = addSpawn(ASEFA_EYE, npc);
-            eye.broadcastPacket(new NpcSay(eye, ChatType.NPC_GENERAL, NpcStringId.YOU_CAN_T_AVOID_THE_EYES_OF_ASEFA));
+            eye.say(ChatType.NPC_GENERAL, NpcStringId.YOU_CAN_T_AVOID_THE_EYES_OF_ASEFA);
             startQuestTimer("eye_despawn", 10000, eye, attacker);
         }
     }

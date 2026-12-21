@@ -19,13 +19,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 
 /**
@@ -68,8 +68,7 @@ public class RequestPetitionCancel extends ClientPacket {
                     final String msgContent = player.getName() + " has canceled a pending petition.";
                     GmListTable.getInstance()
                             .getAllGms(true)
-                            .forEach(gm -> gm.sendPacket(
-                                    new CreatureSay(player, ChatType.HERO_VOICE, "Petition System", msgContent)));
+                            .forEach(gm -> ChatService.notice(gm, ChatType.HERO_VOICE, "Petition System", msgContent));
                 } else {
                     player.sendPacket(SystemMessageId.FAILED_TO_CANCEL_PETITION_PLEASE_TRY_AGAIN_LATER);
                 }

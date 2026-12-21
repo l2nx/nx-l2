@@ -338,7 +338,8 @@ public class SystemMessage extends ServerPacket {
         return new SSystemMsg(systemMessageId.getId(), wire);
     }
 
-    private static String language(GameClient viewer) {
+    /** @return {@code null} when the client's own text serves */
+    public static String language(GameClient viewer) {
         if (!MultilingualSupportConfig.MULTILANG_ENABLE || (viewer == null)) {
             return null;
         }

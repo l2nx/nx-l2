@@ -40,7 +40,6 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
@@ -98,7 +97,6 @@ public abstract class AirShipController extends Script {
 
     private ScheduledFuture<?> departSchedule = null;
 
-    private NpcSay arrivalMessage = null;
     private static final int DEPART_INTERVAL = 300000; // 5 min
     private static final int LICENSE = 13559;
 
@@ -159,15 +157,9 @@ public abstract class AirShipController extends Script {
                     ship.executePath(arrivalPath);
                 }
 
-                if (arrivalMessage == null) {
-                    arrivalMessage = new NpcSay(
-                            npc.getObjectId(),
-                            ChatType.NPC_SHOUT,
-                            npc.getId(),
-                            NpcStringId.THE_AIRSHIP_HAS_BEEN_SUMMONED_IT_WILL_AUTOMATICALLY_DEPART_IN_5_MINUTES);
-                }
-
-                npc.broadcastPacket(arrivalMessage);
+                npc.say(
+                        ChatType.NPC_SHOUT,
+                        NpcStringId.THE_AIRSHIP_HAS_BEEN_SUMMONED_IT_WILL_AUTOMATICALLY_DEPART_IN_5_MINUTES);
             } else {
                 busy = false;
             }

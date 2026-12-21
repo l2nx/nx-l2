@@ -22,24 +22,22 @@ class FakePlayerDataTest {
         @Test
         void load_shouldReplaceEveryName_whenReloaded() {
             final FakePlayerData data = new FakePlayerData();
-            data.load(List.of(fakePlayer(80001, "Alice", true)));
+            data.load(List.of(fakePlayer("Alice", true)));
 
-            data.load(List.of(fakePlayer(80002, "Bob", false)));
+            data.load(List.of(fakePlayer("Bob", false)));
 
             assertThat(data.getProperName("alice")).isNull();
             assertThat(data.isTalkable("alice")).isFalse();
             assertThat(data.getProperName("bob")).isEqualTo("Bob");
-            assertThat(data.getNpcIdByName("Bob")).isEqualTo(80002);
             assertThat(data.isTalkable("bob")).isFalse();
         }
     }
 
-    private static NpcTemplate fakePlayer(int npcId, String name, boolean talkable) {
+    private static NpcTemplate fakePlayer(String name, boolean talkable) {
         final FakePlayerHolder info = mock(FakePlayerHolder.class);
         when(info.isTalkable()).thenReturn(talkable);
         final NpcTemplate template = mock(NpcTemplate.class);
         when(template.isFakePlayer()).thenReturn(true);
-        when(template.getId()).thenReturn(npcId);
         when(template.getName()).thenReturn(name);
         when(template.getFakePlayerInfo()).thenReturn(info);
         return template;

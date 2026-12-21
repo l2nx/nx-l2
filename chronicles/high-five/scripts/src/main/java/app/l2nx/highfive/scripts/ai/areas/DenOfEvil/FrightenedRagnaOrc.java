@@ -57,8 +57,7 @@ public class FrightenedRagnaOrc extends Script {
             startQuestTimer("say", (getRandom(5) + 3) * 1000, npc, null, true);
         } else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.2)) && npc.isScriptValue(1)) {
             startQuestTimer("reward", 10000, npc, attacker);
-            npc.broadcastSay(
-                    ChatType.NPC_GENERAL, NpcStringId.WAIT_WAIT_STOP_SAVE_ME_AND_I_LL_GIVE_YOU_10_000_000_ADENA);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.WAIT_WAIT_STOP_SAVE_ME_AND_I_LL_GIVE_YOU_10_000_000_ADENA);
             npc.setScriptValue(2);
         }
     }
@@ -67,7 +66,7 @@ public class FrightenedRagnaOrc extends Script {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final NpcStringId msg =
                 getRandomBoolean() ? NpcStringId.UGH_A_CURSE_UPON_YOU : NpcStringId.I_REALLY_DIDN_T_WANT_TO_FIGHT;
-        npc.broadcastSay(ChatType.NPC_GENERAL, msg);
+        npc.say(ChatType.NPC_GENERAL, msg);
         cancelQuestTimer("say", npc, null);
         cancelQuestTimer("reward", npc, player);
     }
@@ -83,7 +82,7 @@ public class FrightenedRagnaOrc extends Script {
 
                 final NpcStringId msg =
                         getRandomBoolean() ? NpcStringId.I_DON_T_WANT_TO_FIGHT : NpcStringId.IS_THIS_REALLY_NECESSARY;
-                npc.broadcastSay(ChatType.NPC_GENERAL, msg);
+                npc.say(ChatType.NPC_GENERAL, msg);
                 break;
             }
             case "reward": {
@@ -93,7 +92,7 @@ public class FrightenedRagnaOrc extends Script {
                                 ? NpcStringId.TH_THANKS_I_COULD_HAVE_BECOME_GOOD_FRIENDS_WITH_YOU
                                 : NpcStringId
                                         .I_LL_GIVE_YOU_10_000_000_ADENA_LIKE_I_PROMISED_I_MIGHT_BE_AN_ORC_WHO_KEEPS_MY_PROMISES;
-                        npc.broadcastSay(ChatType.NPC_GENERAL, msg);
+                        npc.say(ChatType.NPC_GENERAL, msg);
                         npc.setScriptValue(3);
                         npc.doCast(SKILL.getSkill());
                         for (int i = 0; i < 10; i++) {
@@ -103,14 +102,14 @@ public class FrightenedRagnaOrc extends Script {
                         final NpcStringId msg = getRandomBoolean()
                                 ? NpcStringId.TH_THANKS_I_COULD_HAVE_BECOME_GOOD_FRIENDS_WITH_YOU
                                 : NpcStringId.SORRY_BUT_THIS_IS_ALL_I_HAVE_GIVE_ME_A_BREAK;
-                        npc.broadcastSay(ChatType.NPC_GENERAL, msg);
+                        npc.say(ChatType.NPC_GENERAL, msg);
                         npc.setScriptValue(3);
                         npc.doCast(SKILL.getSkill());
                         for (int i = 0; i < 10; i++) {
                             npc.asAttackable().dropItem(player, Inventory.ADENA_ID, ADENA);
                         }
                     } else {
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 getRandomBoolean()
                                         ? NpcStringId.THANKS_BUT_THAT_THING_ABOUT_10_000_000_ADENA_WAS_A_LIE_SEE_YA

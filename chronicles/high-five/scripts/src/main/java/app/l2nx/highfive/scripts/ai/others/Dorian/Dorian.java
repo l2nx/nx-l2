@@ -53,7 +53,7 @@ public class Dorian extends Script {
                 takeItems(pl, SILVER_CROSS, -1);
                 giveItems(pl, BROKEN_SILVER_CROSS, 1);
                 qs.setCond(4, true);
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.THAT_SIGN);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.THAT_SIGN);
             }
         }
     }

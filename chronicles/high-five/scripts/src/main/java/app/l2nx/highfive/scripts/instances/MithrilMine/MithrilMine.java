@@ -111,7 +111,7 @@ public class MithrilMine extends InstanceScript {
                         kegor.setWalking();
                         kegor.setTarget(player);
                         kegor.getAI().setIntentionFollow(player);
-                        kegor.broadcastSay(
+                        kegor.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId
                                         .I_CAN_FINALLY_TAKE_A_BREATHER_BY_THE_WAY_WHO_ARE_YOU_HMM_I_THINK_I_KNOW_WHO_SENT_YOU);
@@ -150,7 +150,7 @@ public class MithrilMine extends InstanceScript {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
         if (npc.getId() == KEGOR) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.HOW_COULD_I_FALL_IN_A_PLACE_LIKE_THIS);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_COULD_I_FALL_IN_A_PLACE_LIKE_THIS);
             InstanceManager.getInstance().getInstance(world.getInstanceId()).setDuration(1000);
         } else {
             if (npc.isScriptValue(1)) {

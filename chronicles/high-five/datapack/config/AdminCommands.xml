@@ -376,8 +376,6 @@
 	<!-- ADMIN MESSAGES -->
 	<admin command="msg" description="Displays a system message based on its ID." accessLevel="100" />
 
-	<!-- ADMIN FAKE PLAYERS -->
-
 	<!-- ADMIN ONLINE -->
 	<admin command="online" description="Display a list of all currently online players." accessLevel="100" />
 

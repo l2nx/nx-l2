@@ -31,7 +31,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00196_SevenSignsSealOfTheEmperor.Q00196_SevenSignsSealOfTheEmperor;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -234,18 +233,12 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
 
                         if ((caster != null) && (caster.getId() == ANAKIM)) {
                             if (caster.isScriptValue(0)) {
-                                caster.broadcastPacket(new NpcSay(
-                                        caster.getObjectId(),
+                                caster.say(
                                         ChatType.NPC_SHOUT,
-                                        caster.getId(),
-                                        NpcStringId.YOU_SUCH_A_FOOL_THE_VICTORY_OVER_THIS_WAR_BELONGS_TO_SHILIEN));
+                                        NpcStringId.YOU_SUCH_A_FOOL_THE_VICTORY_OVER_THIS_WAR_BELONGS_TO_SHILIEN);
                                 caster.setScriptValue(1);
                             } else if (getRandom(100) < 10) {
-                                caster.broadcastPacket(new NpcSay(
-                                        caster.getObjectId(),
-                                        ChatType.NPC_SHOUT,
-                                        caster.getId(),
-                                        getRandomEntry(LILITH_SHOUT)));
+                                caster.say(ChatType.NPC_SHOUT, getRandomEntry(LILITH_SHOUT));
                             }
                         }
                     }
@@ -257,71 +250,54 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
 
                         if ((caster != null) && (caster.getId() == 32715)) {
                             if (caster.isScriptValue(0)) {
-                                caster.broadcastPacket(new NpcSay(
-                                        caster.getObjectId(),
-                                        ChatType.NPC_SHOUT,
-                                        caster.getId(),
-                                        NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD));
+                                caster.say(ChatType.NPC_SHOUT, NpcStringId.FOR_THE_ETERNITY_OF_EINHASAD);
                                 if (LocationUtil.checkIfInRange(2000, caster, player, true)) {
-                                    player.sendPacket(new NpcSay(
-                                            caster.getObjectId(),
+                                    caster.sayTo(
+                                            player,
                                             ChatType.WHISPER,
-                                            caster.getId(),
-                                            NpcStringId.MY_POWER_S_WEAKENING_HURRY_AND_TURN_ON_THE_SEALING_DEVICE));
+                                            NpcStringId.MY_POWER_S_WEAKENING_HURRY_AND_TURN_ON_THE_SEALING_DEVICE);
                                 }
 
                                 caster.setScriptValue(1);
                             } else if (getRandom(100) < 10) {
                                 switch (getRandom(3)) {
                                     case 0: {
-                                        caster.broadcastPacket(
-                                                new NpcSay(
-                                                        caster.getObjectId(),
-                                                        ChatType.NPC_SHOUT,
-                                                        caster.getId(),
-                                                        NpcStringId
-                                                                .DEAR_SHILLIEN_S_OFFSPRINGS_YOU_ARE_NOT_CAPABLE_OF_CONFRONTING_US));
+                                        caster.say(
+                                                ChatType.NPC_SHOUT,
+                                                NpcStringId
+                                                        .DEAR_SHILLIEN_S_OFFSPRINGS_YOU_ARE_NOT_CAPABLE_OF_CONFRONTING_US);
                                         if (LocationUtil.checkIfInRange(2000, caster, player, true)) {
-                                            player.sendPacket(new NpcSay(
-                                                    caster.getObjectId(),
+                                            caster.sayTo(
+                                                    player,
                                                     ChatType.WHISPER,
-                                                    caster.getId(),
-                                                    NpcStringId.ALL_4_SEALING_DEVICES_MUST_BE_TURNED_ON));
+                                                    NpcStringId.ALL_4_SEALING_DEVICES_MUST_BE_TURNED_ON);
                                         }
                                         break;
                                     }
                                     case 1: {
-                                        caster.broadcastPacket(new NpcSay(
-                                                caster.getObjectId(),
+                                        caster.say(
                                                 ChatType.NPC_SHOUT,
-                                                caster.getId(),
-                                                NpcStringId.I_LL_SHOW_YOU_THE_REAL_POWER_OF_EINHASAD));
+                                                NpcStringId.I_LL_SHOW_YOU_THE_REAL_POWER_OF_EINHASAD);
                                         if (LocationUtil.checkIfInRange(2000, caster, player, true)) {
-                                            player.sendPacket(
-                                                    new NpcSay(
-                                                            caster.getObjectId(),
-                                                            ChatType.WHISPER,
-                                                            caster.getId(),
-                                                            NpcStringId
-                                                                    .LILITH_S_ATTACK_IS_GETTING_STRONGER_GO_AHEAD_AND_TURN_IT_ON));
+                                            caster.sayTo(
+                                                    player,
+                                                    ChatType.WHISPER,
+                                                    NpcStringId
+                                                            .LILITH_S_ATTACK_IS_GETTING_STRONGER_GO_AHEAD_AND_TURN_IT_ON);
                                         }
                                         break;
                                     }
                                     case 2: {
-                                        caster.broadcastPacket(
-                                                new NpcSay(
-                                                        caster.getObjectId(),
-                                                        ChatType.NPC_SHOUT,
-                                                        caster.getId(),
-                                                        NpcStringId
-                                                                .DEAR_MILITARY_FORCE_OF_LIGHT_GO_DESTROY_THE_OFFSPRINGS_OF_SHILLIEN));
+                                        caster.say(
+                                                ChatType.NPC_SHOUT,
+                                                NpcStringId
+                                                        .DEAR_MILITARY_FORCE_OF_LIGHT_GO_DESTROY_THE_OFFSPRINGS_OF_SHILLIEN);
                                         if (LocationUtil.checkIfInRange(2000, caster, player, true)) {
-                                            player.sendPacket(new NpcSay(
-                                                            caster.getObjectId(),
-                                                            ChatType.WHISPER,
-                                                            caster.getId(),
-                                                            NpcStringId.DEAR_S1_GIVE_ME_MORE_STRENGTH)
-                                                    .addStringParameter(player.getName()));
+                                            caster.sayTo(
+                                                    player,
+                                                    ChatType.WHISPER,
+                                                    NpcStringId.DEAR_S1_GIVE_ME_MORE_STRENGTH,
+                                                    player.getName());
                                         }
                                         break;
                                     }
@@ -345,11 +321,7 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
             case LILIM_BUTCHER:
             case LILIM_GUARD_KNIGHT: {
                 if (npc.isScriptValue(0)) {
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.THIS_PLACE_ONCE_BELONGED_TO_LORD_SHILEN));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.THIS_PLACE_ONCE_BELONGED_TO_LORD_SHILEN);
                     npc.setScriptValue(1);
                 }
                 break;
@@ -357,11 +329,7 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
             case LILIM_MAGUS:
             case LILIM_GREAT_MAGUS: {
                 if (npc.isScriptValue(0)) {
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.WHO_DARES_ENTER_THIS_PLACE));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.WHO_DARES_ENTER_THIS_PLACE);
                     npc.setScriptValue(1);
                 }
                 break;
@@ -369,19 +337,16 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
             case LILIM_KNIGHT_ERRANT:
             case LILIM_KNIGHT: {
                 if (npc.isScriptValue(0)) {
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(),
+                    npc.say(
                             ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.THOSE_WHO_ARE_AFRAID_SHOULD_GET_AWAY_AND_THOSE_WHO_ARE_BRAVE_SHOULD_FIGHT));
+                            NpcStringId.THOSE_WHO_ARE_AFRAID_SHOULD_GET_AWAY_AND_THOSE_WHO_ARE_BRAVE_SHOULD_FIGHT);
                     npc.setScriptValue(1);
                 }
                 break;
             }
             case LILIM_SLAYER: {
                 if (npc.isScriptValue(0)) {
-                    npc.broadcastPacket(
-                            new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NpcStringId.LEAVE_NOW));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.LEAVE_NOW);
                     npc.setScriptValue(1);
                 }
                 break;
@@ -422,26 +387,17 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
         switch (npc.getId()) {
             case LILIM_MAGUS:
             case LILIM_GREAT_MAGUS: {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.LORD_SHILEN_SOME_DAY_YOU_WILL_ACCOMPLISH_THIS_MISSION));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.LORD_SHILEN_SOME_DAY_YOU_WILL_ACCOMPLISH_THIS_MISSION);
                 break;
             }
             case LILIM_KNIGHT_ERRANT:
             case LILIM_KNIGHT:
             case LILIM_GUARD_KNIGHT: {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.WHY_ARE_YOU_GETTING_IN_OUR_WAY));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.WHY_ARE_YOU_GETTING_IN_OUR_WAY);
                 break;
             }
             case LILIM_SLAYER: {
-                npc.broadcastPacket(
-                        new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NpcStringId.FOR_SHILEN));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.FOR_SHILEN);
                 break;
             }
         }

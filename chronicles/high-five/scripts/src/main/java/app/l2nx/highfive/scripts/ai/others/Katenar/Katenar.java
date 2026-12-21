@@ -63,7 +63,7 @@ public class Katenar extends Script {
                 if (qs.isMemoState(14)) {
                     if ((npc0 != null) && !npc.getVariables().getBoolean("SPAWNED", false)) {
                         npc0.getVariables().set("SPAWNED", false);
-                        npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.GOOD_LUCK);
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.GOOD_LUCK);
                     }
 
                     npc.deleteMe();
@@ -109,7 +109,7 @@ public class Katenar extends Script {
         startQuestTimer("CREATED_50", 50000, npc, null);
         final Player player = npc.getVariables().getObject("player0", Player.class);
         if (player != null) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.I_AM_LATE);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.I_AM_LATE);
         }
     }
 

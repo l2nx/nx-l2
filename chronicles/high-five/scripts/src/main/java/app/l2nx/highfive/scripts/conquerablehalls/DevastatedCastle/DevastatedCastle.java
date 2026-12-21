@@ -62,11 +62,11 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
     public void onSpawn(Npc npc) {
         WorldPartition.assertOwner();
         if (npc.getId() == MIKHAIL) {
-            npc.broadcastSay(
+            npc.say(
                     ChatType.NPC_SHOUT,
                     NpcStringId.GLORY_TO_ADEN_THE_KINGDOM_OF_THE_LION_GLORY_TO_SIR_GUSTAV_OUR_IMMORTAL_LORD);
         } else if (npc.getId() == DIETRICH) {
-            npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.SOLDIERS_OF_GUSTAV_GO_FORTH_AND_DESTROY_THE_INVADERS);
+            npc.say(ChatType.NPC_SHOUT, NpcStringId.SOLDIERS_OF_GUSTAV_GO_FORTH_AND_DESTROY_THE_INVADERS);
         }
     }
 
@@ -83,7 +83,7 @@ public class DevastatedCastle extends ClanHallSiegeEngine {
         }
 
         if (!npc.isCastingNow() && (npc.getCurrentHp() < (npc.getMaxHp() / 12))) {
-            npc.broadcastSay(
+            npc.say(
                     ChatType.NPC_GENERAL,
                     NpcStringId.THIS_IS_UNBELIEVABLE_HAVE_I_REALLY_BEEN_DEFEATED_I_SHALL_RETURN_AND_TAKE_YOUR_HEAD);
             npc.getAI().setIntentionCast(SkillData.getInstance().getSkill(4235, 1), npc);

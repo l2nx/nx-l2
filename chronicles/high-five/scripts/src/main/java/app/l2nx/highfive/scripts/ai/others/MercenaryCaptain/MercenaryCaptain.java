@@ -167,14 +167,14 @@ public class MercenaryCaptain extends Script {
             }
         } else if (event.equalsIgnoreCase("say") && !npc.isDecayed()) {
             if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.CHARGE_CHARGE_CHARGE);
+                npc.say(ChatType.NPC_SHOUT, NpcStringId.CHARGE_CHARGE_CHARGE);
             } else if (getRandom(2) == 0) {
-                npc.broadcastSay(
+                npc.say(
                         ChatType.NPC_SHOUT,
                         NpcStringId
                                 .COURAGE_AMBITION_PASSION_MERCENARIES_WHO_WANT_TO_REALIZE_THEIR_DREAM_OF_FIGHTING_IN_THE_TERRITORY_WAR_COME_TO_ME_FORTUNE_AND_GLORY_ARE_WAITING_FOR_YOU);
             } else {
-                npc.broadcastSay(
+                npc.say(
                         ChatType.NPC_SHOUT,
                         NpcStringId
                                 .DO_YOU_WISH_TO_FIGHT_ARE_YOU_AFRAID_NO_MATTER_HOW_HARD_YOU_TRY_YOU_HAVE_NOWHERE_TO_RUN_BUT_IF_YOU_FACE_IT_HEAD_ON_OUR_MERCENARY_TROOP_WILL_HELP_YOU_OUT);

@@ -85,7 +85,7 @@ public class MonasteryOfSilence extends Script {
                 World.forEachVisibleObjectInRange(npc, Npc.class, 400, character -> {
                     if ((getRandom(100) < 30) && !character.isDead() && !character.isInCombat()) {
                         if ((character.getId() == CAPTAIN) && (getRandom(100) < 10) && npc.isScriptValue(0)) {
-                            character.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(SOLINA_KNIGHTS_MSG));
+                            character.say(ChatType.NPC_GENERAL, getRandomEntry(SOLINA_KNIGHTS_MSG));
                             character.setScriptValue(1);
                             startQuestTimer("TIMER", 10000, character, null);
                         } else if (character.getId() == KNIGHT) {
@@ -141,7 +141,7 @@ public class MonasteryOfSilence extends Script {
                     }
 
                     npc.setScriptValue(1);
-                    npc.broadcastSay(ChatType.GENERAL, NpcStringId.FOR_THE_GLORY_OF_SOLINA);
+                    npc.say(ChatType.GENERAL, NpcStringId.FOR_THE_GLORY_OF_SOLINA);
                     addAttackDesire(addSpawn(KNIGHT, npc), player);
                 }
                 break;
@@ -217,7 +217,7 @@ public class MonasteryOfSilence extends Script {
             }
 
             if (!npc.isInCombat()) {
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.YOU_CANNOT_CARRY_A_WEAPON_WITHOUT_AUTHORIZATION);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_CANNOT_CARRY_A_WEAPON_WITHOUT_AUTHORIZATION);
             }
 
             addAttackDesire(npc, player);
@@ -229,7 +229,7 @@ public class MonasteryOfSilence extends Script {
         if (skill.hasEffectType(EffectType.AGGRESSION) && (!targets.isEmpty())) {
             for (WorldObject obj : targets) {
                 if (obj.equals(npc)) {
-                    npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(DIVINITY_MSG), caster.getName());
+                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(DIVINITY_MSG), caster.getName());
                     addAttackDesire(npc, caster);
                     break;
                 }

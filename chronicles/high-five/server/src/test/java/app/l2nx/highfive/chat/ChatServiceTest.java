@@ -25,7 +25,8 @@ class ChatServiceTest {
             .text("b")
             .build();
 
-    private final ChatService service = new ChatService();
+    private final Snooping snooping = mock(Snooping.class);
+    private final ChatService service = new ChatService(snooping);
 
     @Nested
     class Message {
@@ -73,11 +74,11 @@ class ChatServiceTest {
 
             service.deliverAll(List.of(first, second), MESSAGE);
 
-            final InOrder order = inOrder(firstPort, first, secondPort, second);
+            final InOrder order = inOrder(firstPort, secondPort, snooping);
             order.verify(firstPort).emit(MESSAGE);
-            order.verify(first).broadcastSnoop(MESSAGE);
+            order.verify(snooping).forward(first, MESSAGE);
             order.verify(secondPort).emit(MESSAGE);
-            order.verify(second).broadcastSnoop(MESSAGE);
+            order.verify(snooping).forward(second, MESSAGE);
         }
     }
 }

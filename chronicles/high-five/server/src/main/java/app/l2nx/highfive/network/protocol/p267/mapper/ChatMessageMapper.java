@@ -10,6 +10,7 @@ import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SSay2;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -26,7 +27,8 @@ public final class ChatMessageMapper implements OutboundMapper<ChatMessage> {
         return SSay2.builder()
                 .senderId(event.senderHandle())
                 .channel(P267ChatTypes.channel(event.type()))
-                .senderName(speaker(event))
+                // Without a name the record writes a name id, which the client reads as a garbled name.
+                .senderName(Objects.requireNonNullElse(speaker(event), ""))
                 .messageId(SSay2.NO_MESSAGE)
                 .text(event.text())
                 .parameters(List.of())

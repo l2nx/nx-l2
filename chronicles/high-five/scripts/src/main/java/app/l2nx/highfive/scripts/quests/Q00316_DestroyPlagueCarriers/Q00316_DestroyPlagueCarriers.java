@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -103,7 +102,7 @@ public class Q00316_DestroyPlagueCarriers extends Quest {
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
         if (npc.isScriptValue(0)) {
-            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.WHY_DO_YOU_OPPRESS_US_SO));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.WHY_DO_YOU_OPPRESS_US_SO);
             npc.setScriptValue(1);
         }
     }

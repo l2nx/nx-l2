@@ -30,7 +30,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -408,7 +407,7 @@ public class Q00420_LittleWing extends Quest {
         if ((qs != null) && (getQuestItemsCount(attacker, DELUXE_FAIRY_STONE) > 0) && (getRandom(100) < 30)) {
             takeItems(attacker, DELUXE_FAIRY_STONE, -1);
             playSound(attacker, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.THE_STONE_THE_ELVEN_STONE_BROKE));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_STONE_THE_ELVEN_STONE_BROKE);
         }
     }
 

@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -123,8 +122,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         }
 
         if (atcGludio != null) {
-            atcGludio.broadcastPacket(
-                    new NpcSay(atcGludio.getObjectId(), ChatType.NPC_SHOUT, atcGludio.getId(), npcString));
+            atcGludio.say(ChatType.NPC_SHOUT, npcString);
         }
     }
 
@@ -135,8 +133,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         }
 
         if (atcGracia != null) {
-            atcGracia.broadcastPacket(
-                    new NpcSay(atcGracia.getObjectId(), ChatType.NPC_SHOUT, atcGracia.getId(), npcStringId));
+            atcGracia.say(ChatType.NPC_SHOUT, npcStringId);
         }
     }
 

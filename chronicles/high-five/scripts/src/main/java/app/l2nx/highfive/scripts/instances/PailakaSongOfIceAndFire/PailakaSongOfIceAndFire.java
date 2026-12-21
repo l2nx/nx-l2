@@ -82,7 +82,7 @@ public class PailakaSongOfIceAndFire extends InstanceScript {
                 break;
             }
             case "GARGOS_LAUGH": {
-                npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.OHH_OH_OH);
+                npc.say(ChatType.NPC_SHOUT, NpcStringId.OHH_OH_OH);
                 break;
             }
             case "TELEPORT": {

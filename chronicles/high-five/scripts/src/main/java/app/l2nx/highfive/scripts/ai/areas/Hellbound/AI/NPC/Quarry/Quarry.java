@@ -96,7 +96,7 @@ public class Quarry extends Script {
                     }
                 }
 
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.HUN_HUNGRY);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.HUN_HUNGRY);
                 npc.doDie(npc);
                 break;
             }
@@ -154,7 +154,7 @@ public class Quarry extends Script {
                     && (npc.getAI().getIntention() == Intention.FOLLOW)
                     && (HellboundEngine.getInstance().getLevel() == 5)) {
                 startQuestTimer("DECAY", 1000, npc, null);
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.THANK_YOU_FOR_THE_RESCUE_IT_S_A_SMALL_GIFT);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.THANK_YOU_FOR_THE_RESCUE_IT_S_A_SMALL_GIFT);
             }
         }
     }

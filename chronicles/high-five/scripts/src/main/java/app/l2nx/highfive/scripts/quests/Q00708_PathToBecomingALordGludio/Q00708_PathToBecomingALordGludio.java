@@ -31,7 +31,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Path to Becoming a Lord - Gludio (708)
@@ -113,13 +112,10 @@ public class Q00708_PathToBecomingALordGludio extends Quest {
             case "30332-05.html": {
                 takeItems(player, HEADLESS_KNIGHT_ARMOR, 1);
                 qs.setCond(8);
-                npc.broadcastPacket(
-                        new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.NPC_SHOUT,
-                                npc.getId(),
-                                NpcStringId
-                                        .LISTEN_YOU_VILLAGERS_OUR_LIEGE_WHO_WILL_SOON_BECOME_A_LORD_HAS_DEFEATED_THE_HEADLESS_KNIGHT_YOU_CAN_NOW_REST_EASY));
+                npc.say(
+                        ChatType.NPC_SHOUT,
+                        NpcStringId
+                                .LISTEN_YOU_VILLAGERS_OUR_LIEGE_WHO_WILL_SOON_BECOME_A_LORD_HAS_DEFEATED_THE_HEADLESS_KNIGHT_YOU_CAN_NOW_REST_EASY);
                 break;
             }
             case "30298-05.html": {
@@ -136,13 +132,10 @@ public class Q00708_PathToBecomingALordGludio extends Quest {
             }
             case "35100-12.html": {
                 if (castleOwner != null) {
-                    final NpcSay packet = new NpcSay(
-                            npc.getObjectId(),
+                    npc.say(
                             ChatType.NPC_SHOUT,
-                            npc.getId(),
-                            NpcStringId.S1_HAS_BECOME_LORD_OF_THE_TOWN_OF_GLUDIO_LONG_MAY_HE_REIGN);
-                    packet.addStringParameter(player.getName());
-                    npc.broadcastPacket(packet);
+                            NpcStringId.S1_HAS_BECOME_LORD_OF_THE_TOWN_OF_GLUDIO_LONG_MAY_HE_REIGN,
+                            player.getName());
                     qs.exitQuest(true, true);
                 }
                 break;

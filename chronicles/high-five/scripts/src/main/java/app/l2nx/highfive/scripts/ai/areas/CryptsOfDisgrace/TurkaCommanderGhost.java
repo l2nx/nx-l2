@@ -46,14 +46,14 @@ public class TurkaCommanderGhost extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.WHO_HAS_AWAKENED_US_FROM_OUR_SLUMBER);
+        npc.say(ChatType.NPC_SHOUT, NpcStringId.WHO_HAS_AWAKENED_US_FROM_OUR_SLUMBER);
         startQuestTimer(SHOUT_TIMER, 5000, npc, null);
     }
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         if (event.equals(SHOUT_TIMER) && (npc != null) && !npc.isDead()) {
-            npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.ALL_WILL_PAY_A_SEVERE_PRICE_TO_ME_AND_THESE_HERE);
+            npc.say(ChatType.NPC_SHOUT, NpcStringId.ALL_WILL_PAY_A_SEVERE_PRICE_TO_ME_AND_THESE_HERE);
         }
 
         return super.onEvent(event, npc, player);
@@ -61,7 +61,7 @@ public class TurkaCommanderGhost extends Script {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.ALL_IS_VANITY_BUT_THIS_CANNOT_BE_THE_END);
+        npc.say(ChatType.NPC_SHOUT, NpcStringId.ALL_IS_VANITY_BUT_THIS_CANNOT_BE_THE_END);
     }
 
     public static void main(String[] args) {

@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -105,7 +104,7 @@ public class Q00171_ActsOfEvil extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         if ("DESPAWN".equals(event)) {
             if (npc != null) {
-                npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.YOU_SHOULD_CONSIDER_GOING_BACK));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_SHOULD_CONSIDER_GOING_BACK);
                 npc.deleteMe();
             }
 

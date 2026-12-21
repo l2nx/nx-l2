@@ -162,7 +162,6 @@ public enum ClientPackets {
     MULTI_SELL_CHOOSE(0xB0, MultiSellChoose::new),
     REQUEST_REMAIN_TIME(0xB2, null),
     BYPASS_USER_CMD(0xB3, BypassUserCmd::new),
-    SNOOP_QUIT(0xB4, SnoopQuit::new),
     REQUEST_RECIPE_BOOK_OPEN(0xB5, RequestRecipeBookOpen::new),
     REQUEST_RECIPE_BOOK_DESTROY(0xB6, RequestRecipeBookDestroy::new),
     REQUEST_RECIPE_ITEM_MAKE_INFO(0xB7, RequestRecipeItemMakeInfo::new),

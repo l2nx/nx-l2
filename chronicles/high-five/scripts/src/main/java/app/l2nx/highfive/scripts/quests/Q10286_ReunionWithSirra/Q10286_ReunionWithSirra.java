@@ -29,7 +29,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
 
 /**
@@ -87,11 +86,7 @@ public class Q10286_ReunionWithSirra extends Quest {
                 if (qs.isMemoState(1)) {
                     final Npc sirra =
                             addSpawn(SIRRA, -23905, -8790, -5384, 56238, false, 0, false, npc.getInstanceId());
-                    sirra.broadcastPacket(new NpcSay(
-                            sirra.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            sirra.getId(),
-                            NpcStringId.YOU_ADVANCED_BRAVELY_BUT_GOT_SUCH_A_TINY_RESULT_HOHOHO));
+                    sirra.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ADVANCED_BRAVELY_BUT_GOT_SUCH_A_TINY_RESULT_HOHOHO);
                     qs.set("ex", 1);
                     qs.setCond(3, true);
                     htmltext = event;

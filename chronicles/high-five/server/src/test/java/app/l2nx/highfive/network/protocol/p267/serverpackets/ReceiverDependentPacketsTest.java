@@ -11,7 +11,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -62,8 +61,6 @@ class ReceiverDependentPacketsTest {
         static Stream<Arguments> packets() {
             final Stream<Arguments> packets = Stream.of(
                     Arguments.of("NpcInfo", (Supplier<ServerPacket>) () -> new NpcInfo(npc(), mock(Player.class))),
-                    Arguments.of("NpcSay", (Supplier<ServerPacket>)
-                            () -> new NpcSay(OBJECT_ID, ChatType.NPC_GENERAL, NPC_ID, "hi")),
                     Arguments.of(
                             "ExShowScreenMessage", (Supplier<ServerPacket>) () -> new ExShowScreenMessage("hi", 1000)),
                     Arguments.of(

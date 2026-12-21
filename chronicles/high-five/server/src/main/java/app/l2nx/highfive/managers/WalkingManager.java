@@ -428,9 +428,9 @@ public class WalkingManager implements IXmlReader {
         walk.calculateNextNode(npc);
         walk.setBlocked(true); // Cleared by ArrivedTask; keeps the walk check task off during the node delay.
         if (node.getNpcString() != null) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, node.getNpcString());
+            npc.say(ChatType.NPC_GENERAL, node.getNpcString());
         } else if (!node.getChatText().isEmpty()) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, node.getChatText());
+            npc.say(ChatType.NPC_GENERAL, node.getChatText());
         }
 
         final int objectId = npc.getObjectId();

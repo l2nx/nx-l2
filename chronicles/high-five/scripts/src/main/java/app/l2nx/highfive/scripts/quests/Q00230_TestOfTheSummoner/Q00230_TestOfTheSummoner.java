@@ -22,7 +22,6 @@ package app.l2nx.highfive.scripts.quests.Q00230_TestOfTheSummoner;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -31,7 +30,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
@@ -532,13 +530,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
 
                             final QuestState qs = getQuestState(attacker, false);
                             if (hasQuestItems(attacker, CRYSTAL_OF_STARTING_1ST) && (qs != null) && qs.isStarted()) {
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.WHHIISSHH));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.WHHIISSHH);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_1ST, -1);
                                 giveItems(attacker, CRYSTAL_OF_INPROGRESS_1ST, 1);
                                 addAttackDesire(npc, attacker.getSummon(), 100000);
@@ -555,13 +547,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
                                     && (qs != null)
                                     && qs.isStarted()) {
                                 npc.setScriptValue(2);
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.RULE_VIOLATION));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.RULE_VIOLATION);
                                 takeItems(attacker, CRYSTAL_OF_INPROGRESS_1ST, -1);
                                 giveItems(attacker, CRYSTAL_OF_FOUL_1ST, 1);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_1ST, -1);
@@ -585,13 +571,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
 
                             final QuestState qs = getQuestState(attacker, false);
                             if (hasQuestItems(attacker, CRYSTAL_OF_STARTING_3RD) && (qs != null) && qs.isStarted()) {
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.START_DUEL));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.START_DUEL);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_3RD, -1);
                                 giveItems(attacker, CRYSTAL_OF_INPROGRESS_3RD, 1);
                                 addAttackDesire(npc, attacker.getSummon(), 100000);
@@ -608,13 +588,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
                                     && (qs != null)
                                     && qs.isStarted()) {
                                 npc.setScriptValue(2);
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.RULE_VIOLATION));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.RULE_VIOLATION);
                                 takeItems(attacker, CRYSTAL_OF_INPROGRESS_3RD, -1);
                                 giveItems(attacker, CRYSTAL_OF_FOUL_3RD, 1);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_3RD, -1);
@@ -638,13 +612,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
 
                             final QuestState qs = getQuestState(attacker, false);
                             if (hasQuestItems(attacker, CRYSTAL_OF_STARTING_5TH) && (qs != null) && qs.isStarted()) {
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.SO_SHALL_WE_START));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.SO_SHALL_WE_START);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_5TH, -1);
                                 giveItems(attacker, CRYSTAL_OF_INPROGRESS_5TH, 1);
                                 addAttackDesire(npc, attacker.getSummon(), 100000);
@@ -661,13 +629,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
                                     && (qs != null)
                                     && qs.isStarted()) {
                                 npc.setScriptValue(2);
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.RULE_VIOLATION));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.RULE_VIOLATION);
                                 takeItems(attacker, CRYSTAL_OF_INPROGRESS_5TH, -1);
                                 giveItems(attacker, CRYSTAL_OF_FOUL_5TH, 1);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_5TH, -1);
@@ -691,13 +653,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
 
                             final QuestState qs = getQuestState(attacker, false);
                             if (hasQuestItems(attacker, CRYSTAL_OF_STARTING_2ND) && (qs != null) && qs.isStarted()) {
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.WHISH_FIGHT));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.WHISH_FIGHT);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_2ND, -1);
                                 giveItems(attacker, CRYSTAL_OF_INPROGRESS_2ND, 1);
                                 addAttackDesire(npc, attacker.getSummon(), 100000);
@@ -714,13 +670,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
                                     && (qs != null)
                                     && qs.isStarted()) {
                                 npc.setScriptValue(2);
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.RULE_VIOLATION));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.RULE_VIOLATION);
                                 takeItems(attacker, CRYSTAL_OF_INPROGRESS_2ND, -1);
                                 giveItems(attacker, CRYSTAL_OF_FOUL_2ND, 1);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_2ND, -1);
@@ -744,13 +694,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
 
                             final QuestState qs = getQuestState(attacker, false);
                             if (hasQuestItems(attacker, CRYSTAL_OF_STARTING_4TH) && (qs != null) && qs.isStarted()) {
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.START_DUEL));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.START_DUEL);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_4TH, -1);
                                 giveItems(attacker, CRYSTAL_OF_INPROGRESS_4TH, 1);
                                 addAttackDesire(npc, attacker.getSummon(), 100000);
@@ -767,13 +711,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
                                     && (qs != null)
                                     && qs.isStarted()) {
                                 npc.setScriptValue(2);
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.RULE_VIOLATION));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.RULE_VIOLATION);
                                 takeItems(attacker, CRYSTAL_OF_INPROGRESS_4TH, -1);
                                 giveItems(attacker, CRYSTAL_OF_FOUL_4TH, 1);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_4TH, -1);
@@ -797,13 +735,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
 
                             final QuestState qs = getQuestState(attacker, false);
                             if (hasQuestItems(attacker, CRYSTAL_OF_STARTING_6TH) && (qs != null) && qs.isStarted()) {
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.I_LL_WALK_ALL_OVER_YOU));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.I_LL_WALK_ALL_OVER_YOU);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_6TH, -1);
                                 giveItems(attacker, CRYSTAL_OF_INPROGRESS_6TH, 1);
                                 addAttackDesire(npc, attacker.getSummon(), 100000);
@@ -820,13 +752,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
                                     && (qs != null)
                                     && qs.isStarted()) {
                                 npc.setScriptValue(2);
-                                World.broadcastToVisiblePlayers(
-                                        npc,
-                                        new NpcSay(
-                                                npc.getObjectId(),
-                                                ChatType.NPC_GENERAL,
-                                                npc.getTemplate().getDisplayId(),
-                                                NpcStringId.RULE_VIOLATION));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.RULE_VIOLATION);
                                 takeItems(attacker, CRYSTAL_OF_INPROGRESS_6TH, -1);
                                 giveItems(attacker, CRYSTAL_OF_FOUL_6TH, 1);
                                 takeItems(attacker, CRYSTAL_OF_STARTING_6TH, -1);
@@ -938,7 +864,7 @@ public class Q00230_TestOfTheSummoner extends Quest {
                 case PAKO_THE_CAT: {
                     final MonsterData data = MONSTERS.get(npc.getId());
                     if (hasQuestItems(killer, data.getCrystalOfInprogress())) {
-                        npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, data.getNpcStringId()));
+                        npc.say(ChatType.NPC_GENERAL, data.getNpcStringId());
                         takeItems(killer, data.getCrystalOfInprogress(), 1);
                         giveItems(killer, data.getCrystalOfVictory(), 1);
                         playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);

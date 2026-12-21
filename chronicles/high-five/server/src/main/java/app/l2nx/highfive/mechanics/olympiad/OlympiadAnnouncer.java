@@ -74,7 +74,7 @@ public class OlympiadAnnouncer implements Runnable {
                 for (Spawn spawn : SpawnTable.getInstance().getSpawns(OLY_MANAGER)) {
                     final Npc manager = spawn.getLastSpawn();
                     if (manager != null) {
-                        manager.broadcastSay(ChatType.NPC_SHOUT, npcString, arenaId);
+                        manager.say(ChatType.NPC_SHOUT, npcString, arenaId);
                     }
                 }
                 break;

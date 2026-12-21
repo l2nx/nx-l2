@@ -26,15 +26,12 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 
 /**
- * This class handles following admin commands: - targetsay <message> = makes talk a Creature
+ * This class handles following admin commands: - targetsay <message> = makes a player or an NPC talk
  * @author nonom
  */
 public class AdminTargetSay implements IAdminCommandHandler {
@@ -45,21 +42,20 @@ public class AdminTargetSay implements IAdminCommandHandler {
         if (command.startsWith("admin_targetsay")) {
             try {
                 final WorldObject obj = activeChar.getTarget();
-                if ((obj instanceof StaticObject) || !obj.isCreature()) {
+                if ((obj == null) || !(obj.isPlayer() || obj.isNpc())) {
                     activeChar.sendPacket(SystemMessageId.INVALID_TARGET);
                     return false;
                 }
 
                 final String message = command.substring(16);
-                final Creature target = obj.asCreature();
-                if (target.isPlayer()) {
-                    final Player speaker = target.asPlayer();
+                if (obj.isPlayer()) {
+                    final Player speaker = obj.asPlayer();
                     final ChatMessage line = ChatService.message(speaker, ChatType.GENERAL, message);
                     final ChatService chat = ChatService.getInstance();
                     speaker.forEachViewer(viewer -> chat.deliver(viewer, line));
                     chat.deliver(speaker, line);
                 } else {
-                    target.broadcastPacket(new CreatureSay(target, ChatType.NPC_GENERAL, target.getName(), message));
+                    obj.asNpc().say(ChatType.NPC_GENERAL, message);
                 }
             } catch (StringIndexOutOfBoundsException e) {
                 activeChar.sendSysMessage("Usage: //targetsay <text>");

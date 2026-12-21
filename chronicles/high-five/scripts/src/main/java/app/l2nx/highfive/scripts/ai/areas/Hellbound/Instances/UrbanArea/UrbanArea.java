@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -36,7 +37,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
@@ -163,16 +163,16 @@ public class UrbanArea extends InstanceScript {
             } else if (event.equalsIgnoreCase("break_chains")) {
                 if (!npc.isAffectedBySkill(STONE.getSkillId())
                         || world.getParameters().getBoolean("isAmaskariDead", false)) {
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[0]);
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[2]);
+                    npc.say(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[0]);
+                    npc.say(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[2]);
                 } else {
                     cancelQuestTimer("rebuff", npc, null);
                     if (npc.isAffectedBySkill(STONE.getSkillId())) {
                         npc.stopSkillEffects(SkillFinishType.SILENT, STONE.getSkillId());
                     }
 
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[0]);
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[1]);
+                    npc.say(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[0]);
+                    npc.say(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[1]);
                     HellboundEngine.getInstance().updateTrust(10, true);
                     npc.scheduleDespawn(3000);
 
@@ -216,7 +216,7 @@ public class UrbanArea extends InstanceScript {
     public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
         final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
         if ((world != null) && !npc.isBusy()) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, NPCSTRING_ID[0]);
+            npc.say(ChatType.NPC_GENERAL, NPCSTRING_ID[0]);
             npc.setBusy(true);
 
             final Npc spawnedAmaskari = world.getParameters().getObject("spawnedAmaskari", Npc.class);
@@ -263,7 +263,7 @@ public class UrbanArea extends InstanceScript {
             }
 
             if (msgId >= 0) {
-                npc.broadcastSay(ChatType.NPC_GENERAL, NPCSTRING_ID[msgId], range);
+                npc.sayInRange(range, ChatType.NPC_GENERAL, NpcLine.localized(NPCSTRING_ID[msgId]));
             }
 
             npc.setBusy(true);
@@ -378,11 +378,9 @@ public class UrbanArea extends InstanceScript {
                     final Npc spawnedAmaskari = world.getParameters().getObject("spawnedAmaskari", Npc.class);
                     if ((spawnedAmaskari != null) && !spawnedAmaskari.isDead()) {
                         spawnedAmaskari.teleToLocation(caller.getLocation());
-                        spawnedAmaskari.broadcastPacket(new NpcSay(
-                                spawnedAmaskari.getObjectId(),
+                        spawnedAmaskari.say(
                                 ChatType.NPC_GENERAL,
-                                spawnedAmaskari.getId(),
-                                NpcStringId.I_LL_MAKE_YOU_FEEL_SUFFERING_LIKE_A_FLAME_THAT_IS_NEVER_EXTINGUISHED));
+                                NpcStringId.I_LL_MAKE_YOU_FEEL_SUFFERING_LIKE_A_FLAME_THAT_IS_NEVER_EXTINGUISHED);
                     }
                 }
             }

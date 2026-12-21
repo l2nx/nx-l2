@@ -34,7 +34,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
 import java.util.Map;
@@ -345,8 +344,7 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                         } else if (getRandom(100) < 6) // Retail is < 2
                         {
                             if (hasQuestItems(attacker, FAIRY_LEAF)) {
-                                npc.broadcastPacket(
-                                        new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.GIVE_ME_A_FAIRY_LEAF));
+                                npc.say(ChatType.NPC_GENERAL, NpcStringId.GIVE_ME_A_FAIRY_LEAF);
                                 takeItems(attacker, FAIRY_LEAF, 1);
                                 qs.setMemoState(qs.getMemoState() + data.memoStateValue);
                                 qs.unset("hits");
@@ -363,19 +361,17 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                 } else {
                     switch (getRandom(3)) {
                         case 0: {
-                            npc.broadcastPacket(
-                                    new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.WHY_DO_YOU_BOTHER_ME_AGAIN));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.WHY_DO_YOU_BOTHER_ME_AGAIN);
                             break;
                         }
                         case 1: {
-                            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, data.message));
+                            npc.say(ChatType.NPC_GENERAL, data.message);
                             break;
                         }
                         case 2: {
-                            npc.broadcastPacket(new NpcSay(
-                                    npc,
+                            npc.say(
                                     ChatType.NPC_GENERAL,
-                                    NpcStringId.LEAVE_NOW_BEFORE_YOU_INCUR_THE_WRATH_OF_THE_GUARDIAN_GHOST));
+                                    NpcStringId.LEAVE_NOW_BEFORE_YOU_INCUR_THE_WRATH_OF_THE_GUARDIAN_GHOST);
                             break;
                         }
                     }

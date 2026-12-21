@@ -269,7 +269,7 @@ public class PrimevalIsle extends Script {
     public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
         if (npc.isScriptValue(0)) {
             npc.setScriptValue(1);
-            npc.broadcastSay(ChatType.NPC_GENERAL, "?");
+            npc.say(ChatType.NPC_GENERAL, "?");
             npc.asAttackable().clearAggroList();
             startQuestTimer("TREX_ATTACK", 6000, npc, player);
         }

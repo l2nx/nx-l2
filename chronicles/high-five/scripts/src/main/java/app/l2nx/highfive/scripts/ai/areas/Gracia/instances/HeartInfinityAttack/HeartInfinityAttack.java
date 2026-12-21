@@ -52,7 +52,6 @@ import app.l2nx.highfive.mechanics.stats.functions.StatFunction;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -573,11 +572,9 @@ public class HeartInfinityAttack extends Script {
                         8000));
         world.setEkimus(addSpawn(EKIMUS, -179537, 208854, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.getEkimus()
-                .broadcastPacket(new NpcSay(
-                        world.getEkimus().getObjectId(),
+                .say(
                         ChatType.SHOUT,
-                        world.getEkimus().getId(),
-                        NpcStringId.I_SHALL_ACCEPT_YOUR_CHALLENGE_S1_COME_AND_DIE_IN_THE_ARMS_OF_IMMORTALITY));
+                        NpcStringId.I_SHALL_ACCEPT_YOUR_CHALLENGE_S1_COME_AND_DIE_IN_THE_ARMS_OF_IMMORTALITY);
         world.addHounds(addSpawn(HOUND, -179224, 209624, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.addHounds(addSpawn(HOUND, -179880, 209464, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.setStartTime(ClockBridge.gameMillis());

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PvpConfig;
@@ -31,7 +32,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -107,11 +107,11 @@ public class FindPvP implements IBypassHandler {
                 }
 
                 if (biggestAllyId == allyId) {
-                    player.sendPacket(new CreatureSay(
-                            null,
+                    ChatService.notice(
+                            player,
                             ChatType.WHISPER,
                             target.getName(),
-                            "Sorry, your clan/ally is outnumbering the place already so you can't move there."));
+                            "Sorry, your clan/ally is outnumbering the place already so you can't move there.");
                     return true;
                 }
             }
@@ -127,8 +127,8 @@ public class FindPvP implements IBypassHandler {
                 player.startPvPFlag();
             }
         } else {
-            player.sendPacket(new CreatureSay(
-                    null, ChatType.WHISPER, target.getName(), "Sorry, I can't find anyone in flag status right now."));
+            ChatService.notice(
+                    player, ChatType.WHISPER, target.getName(), "Sorry, I can't find anyone in flag status right now.");
         }
 
         return false;

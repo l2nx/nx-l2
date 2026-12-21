@@ -30,7 +30,6 @@ import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -127,10 +126,9 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
             }
         } else {
             if (event.equals("despawn_nastron")) {
-                npc.broadcastPacket(new NpcSay(
-                        npc,
+                npc.say(
                         ChatType.NPC_GENERAL,
-                        NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED));
+                        NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED);
                 npc.deleteMe();
                 despawnOnUnload(addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true));
             } else if (event.equals("spawn_npc")) {
@@ -211,12 +209,10 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
 
         npc.deleteMe();
         final Npc nastron = despawnOnUnload(addSpawn(NASTRON, 142528, -82528, -6496, 0, false, 0));
-        nastron.broadcastPacket(
-                new NpcSay(
-                        nastron,
-                        ChatType.NPC_GENERAL,
-                        NpcStringId
-                                .THE_MAGICAL_POWER_OF_FIRE_IS_ALSO_THE_POWER_OF_FLAMES_AND_LAVA_IF_YOU_DARE_TO_CONFRONT_IT_ONLY_DEATH_WILL_AWAIT_YOU));
+        nastron.say(
+                ChatType.NPC_GENERAL,
+                NpcStringId
+                        .THE_MAGICAL_POWER_OF_FIRE_IS_ALSO_THE_POWER_OF_FLAMES_AND_LAVA_IF_YOU_DARE_TO_CONFRONT_IT_ONLY_DEATH_WILL_AWAIT_YOU);
         startQuestTimer("despawn_nastron", 1200000, nastron, null);
         return "31558-02.html";
     }

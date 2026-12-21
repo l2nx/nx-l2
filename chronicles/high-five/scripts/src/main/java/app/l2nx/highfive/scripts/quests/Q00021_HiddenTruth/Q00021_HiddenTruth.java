@@ -30,7 +30,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
 import java.util.ArrayList;
 import java.util.List;
@@ -151,8 +150,7 @@ public class Q00021_HiddenTruth extends Quest {
                         playSound(player, QuestSound.SKILLSOUND_HORROR_2);
                     } else {
                         final Npc ghost = addSpawn(GHOST_OF_VON_HELLMAN, GHOST_LOC, false, 0);
-                        ghost.broadcastPacket(new NpcSay(
-                                ghost.getObjectId(), ChatType.GENERAL, ghost.getId(), NpcStringId.WHO_AWOKE_ME));
+                        ghost.say(ChatType.GENERAL, NpcStringId.WHO_AWOKE_ME);
                         GHOST_SPAWNED = true;
                         startQuestTimer("DESPAWN_GHOST", 1000 * 300, ghost, null);
                         qs.setCond(2);
@@ -166,12 +164,10 @@ public class Q00021_HiddenTruth extends Quest {
                         final Npc page = addSpawn(GHOST_OF_VON_HELLMANS_PAGE, PAGE_LOC, false, 0);
                         pages.add(page);
                         page.setScriptValue(player.getObjectId());
-                        page.broadcastPacket(new NpcSay(
-                                        page.getObjectId(),
-                                        ChatType.NPC_GENERAL,
-                                        page.getId(),
-                                        NpcStringId.MY_MASTER_HAS_INSTRUCTED_ME_TO_BE_YOUR_GUIDE_S1)
-                                .addStringParameter(player.getName()));
+                        page.say(
+                                ChatType.NPC_GENERAL,
+                                NpcStringId.MY_MASTER_HAS_INSTRUCTED_ME_TO_BE_YOUR_GUIDE_S1,
+                                player.getName());
                         WalkingManager.getInstance().startMoving(page, PAGE_ROUTE_NAME);
                         qs.setCond(3);
                         htmltext = event;

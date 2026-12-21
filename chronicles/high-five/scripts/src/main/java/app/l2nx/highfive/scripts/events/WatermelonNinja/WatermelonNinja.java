@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
@@ -461,48 +460,43 @@ public class WatermelonNinja extends LongTimeEvent {
 
     private void dontHitMeText(Npc npc) {
         if (getRandom(100) < 80) {
-            npc.broadcastPacket(new CreatureSay(
-                    npc, ChatType.NPC_GENERAL, npc.getName(), getRandomEntry(INITIAL_WATERMELONS_TEXT)));
+            npc.say(ChatType.NPC_GENERAL, getRandomEntry(INITIAL_WATERMELONS_TEXT));
         }
     }
 
     private void initialSpawnText(Npc npc) {
-        npc.broadcastPacket(
-                new CreatureSay(npc, ChatType.NPC_GENERAL, npc.getName(), getRandomEntry(INITIAL_SPAWN_TEXT)));
+        npc.say(ChatType.NPC_GENERAL, getRandomEntry(INITIAL_SPAWN_TEXT));
     }
 
     private void evolveSpawnText(Npc npc) {
-        npc.broadcastPacket(
-                new CreatureSay(npc, ChatType.NPC_GENERAL, npc.getName(), getRandomEntry(EVOLVE_SPAWN_TEXT)));
+        npc.say(ChatType.NPC_GENERAL, getRandomEntry(EVOLVE_SPAWN_TEXT));
     }
 
     private void dieText(Npc npc) {
-        npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, npc.getName(), getRandomEntry(DIE_TEXT)));
+        npc.say(ChatType.NPC_GENERAL, getRandomEntry(DIE_TEXT));
     }
 
     private void watermelonText(Npc npc) {
         if (getRandom(100) < 80) {
-            npc.broadcastPacket(
-                    new CreatureSay(npc, ChatType.NPC_GENERAL, npc.getName(), getRandomEntry(WATERMELON_TEXT)));
+            npc.say(ChatType.NPC_GENERAL, getRandomEntry(WATERMELON_TEXT));
         }
     }
 
     private void chronoText(Npc npc) {
         if (getRandom(100) < 80) {
-            npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, npc.getName(), getRandomEntry(CHRONO_TEXT)));
+            npc.say(ChatType.NPC_GENERAL, getRandomEntry(CHRONO_TEXT));
         }
     }
 
     private void noChronoText(Npc npc) {
         if (getRandom(100) < 80) {
-            npc.broadcastPacket(
-                    new CreatureSay(npc, ChatType.NPC_GENERAL, npc.getName(), getRandomEntry(NOCHRONO_TEXT)));
+            npc.say(ChatType.NPC_GENERAL, getRandomEntry(NOCHRONO_TEXT));
         }
     }
 
     private void nectarText(Npc npc) {
         if (getRandom(100) < 80) {
-            npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, npc.getName(), getRandomEntry(NECTAR_TEXT)));
+            npc.say(ChatType.NPC_GENERAL, getRandomEntry(NECTAR_TEXT));
         }
     }
 

@@ -80,7 +80,7 @@ public class TeleportToFantasy extends Script {
                     player.teleToLocation(TELEPORTER_LOCATIONS.get(returnId));
                     player.getVariables().remove(FANTASY_RETURN);
                 } else {
-                    npc.broadcastSay(
+                    npc.say(
                             ChatType.GENERAL,
                             "If your means of arrival was a bit unconventional, then I'll be sending you back to Rune Township, which is the nearest town.");
                     player.teleToLocation(TELEPORTER_LOCATIONS.get(31320)); // Rune

@@ -48,7 +48,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
@@ -357,11 +356,9 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
     public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
         if ((npc.getId() >= NPC_KNIGHT) && (npc.getId() <= NPC_WARRIOR)) {
             if (npc.getCurrentHp() <= (npc.getMaxHp() * 0.1)) {
-                npc.broadcastPacket(
-                        new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), STRINGID_INJURED[1]));
+                npc.say(ChatType.NPC_GENERAL, STRINGID_INJURED[1]);
             } else if (npc.getCurrentHp() <= (npc.getMaxHp() * 0.4)) {
-                npc.broadcastPacket(
-                        new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), STRINGID_INJURED[0]));
+                npc.say(ChatType.NPC_GENERAL, STRINGID_INJURED[0]);
             }
             return;
         }
@@ -390,8 +387,7 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
         if ((npc.getId() >= NPC_KNIGHT) && (npc.getId() <= NPC_WARRIOR)) {
-            npc.broadcastPacket(new NpcSay(
-                    npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), STRINGID_DIE[npc.getId() - 36562]));
+            npc.say(ChatType.NPC_GENERAL, STRINGID_DIE[npc.getId() - 36562]);
 
             // All other friendly NPCs do suicide - start timer
             startQuestTimer("suicide", 1500, npc, null);
@@ -403,8 +399,7 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
         if (tmpworld instanceof CAUWorld) {
             final CAUWorld world = (CAUWorld) tmpworld;
             if (ArrayUtil.contains(BOSSES, npc.getId())) {
-                npc.broadcastPacket(
-                        new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), STRINGID_BOSS_DEATH));
+                npc.say(ChatType.NPC_GENERAL, STRINGID_BOSS_DEATH);
             }
 
             if ((tmpworld.getStatus() == 3)
@@ -442,14 +437,10 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
             startQuestTimer("buff", 120000, npc, null);
             startQuestTimer("check_for_foes", 120000, npc, null);
             if (npc.getId() == NPC_KNIGHT) {
-                npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), STRINGID_WELCOME));
+                npc.say(ChatType.NPC_GENERAL, STRINGID_WELCOME);
             }
         } else if (Arrays.binarySearch(BOSSES, npc.getId()) >= 0) {
-            npc.broadcastPacket(new NpcSay(
-                    npc.getObjectId(),
-                    ChatType.NPC_GENERAL,
-                    npc.getId(),
-                    STRINGID_BOSS_SPAWN[Arrays.binarySearch(BOSSES, npc.getId())]));
+            npc.say(ChatType.NPC_GENERAL, STRINGID_BOSS_SPAWN[Arrays.binarySearch(BOSSES, npc.getId())]);
         }
     }
 
@@ -684,8 +675,7 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
                             cancelQuestTimer("check_for_foes", npc, null);
                             cancelQuestTimer("buff", npc, null);
                             if (npc.getId() == NPC_KNIGHT) {
-                                npc.broadcastPacket(
-                                        new NpcSay(npc.getObjectId(), ChatType.SHOUT, npc.getId(), STRINGID_WIN));
+                                npc.say(ChatType.SHOUT, STRINGID_WIN);
                             }
                         }
                     }

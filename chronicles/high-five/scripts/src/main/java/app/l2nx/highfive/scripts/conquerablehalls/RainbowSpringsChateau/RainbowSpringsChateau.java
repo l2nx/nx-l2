@@ -743,7 +743,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     public void onSpawn(Npc npc) {
         WorldPartition.assertOwner();
         if (npc.getId() == ENRAGED_YETI) {
-            npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.OOOH_WHO_POURED_NECTAR_ON_MY_HEAD_WHILE_I_WAS_SLEEPING);
+            npc.say(ChatType.NPC_SHOUT, NpcStringId.OOOH_WHO_POURED_NECTAR_ON_MY_HEAD_WHILE_I_WAS_SLEEPING);
         }
 
         if (ArrayUtil.contains(GOURDS, npc.getId())) {

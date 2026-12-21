@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -349,61 +348,42 @@ public class Q00334_TheWishingPotion extends Quest {
         switch (npc.getId()) {
             case GRIMA: {
                 startQuestTimer("2336002", 1000 * 200, npc, null);
-                npc.broadcastPacket(new NpcSay(npc.getObjectId(), ChatType.SHOUT, npc.getId(), NpcStringId.OH_OH_OH));
+                npc.say(ChatType.SHOUT, NpcStringId.OH_OH_OH);
                 break;
             }
             case SUCCUBUS_OF_SEDUCTION: {
                 startQuestTimer("2336003", 1000 * 200, npc, null);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(), ChatType.SHOUT, npc.getId(), NpcStringId.DO_YOU_WANT_US_TO_LOVE_YOU_OH));
+                npc.say(ChatType.SHOUT, NpcStringId.DO_YOU_WANT_US_TO_LOVE_YOU_OH);
                 break;
             }
             case GREAT_DEMON_KING: {
                 startQuestTimer("2336007", 1000 * 600, npc, null);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(), ChatType.SHOUT, npc.getId(), NpcStringId.WHO_KILLED_MY_UNDERLING_DEVIL));
+                npc.say(ChatType.SHOUT, NpcStringId.WHO_KILLED_MY_UNDERLING_DEVIL);
                 break;
             }
             case DLORD_ALEXANDROSANCHES: {
                 startQuestTimer("2336004", 1000 * 200, npc, null);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.SHOUT,
-                        npc.getId(),
-                        NpcStringId.WHO_IS_CALLING_THE_LORD_OF_DARKNESS));
+                npc.say(ChatType.SHOUT, NpcStringId.WHO_IS_CALLING_THE_LORD_OF_DARKNESS);
                 break;
             }
             case ABYSSKING_BONAPARTERIUS: {
                 startQuestTimer("2336005", 1000 * 200, npc, null);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(), ChatType.SHOUT, npc.getId(), NpcStringId.I_AM_A_GREAT_EMPIRE_BONAPARTERIUS));
+                npc.say(ChatType.SHOUT, NpcStringId.I_AM_A_GREAT_EMPIRE_BONAPARTERIUS);
                 break;
             }
             case EVILOVERLORD_RAMSEBALIUS: {
                 startQuestTimer("2336006", 1000 * 200, npc, null);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.SHOUT,
-                        npc.getId(),
-                        NpcStringId.LET_YOUR_HEAD_DOWN_BEFORE_THE_LORD));
+                npc.say(ChatType.SHOUT, NpcStringId.LET_YOUR_HEAD_DOWN_BEFORE_THE_LORD);
                 break;
             }
             case FAIRY_RUPINA: {
                 startQuestTimer("2336001", 120 * 1000, npc, null);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.SHOUT,
-                        npc.getId(),
-                        NpcStringId.I_WILL_MAKE_YOUR_LOVE_COME_TRUE_LOVE_LOVE_LOVE));
+                npc.say(ChatType.SHOUT, NpcStringId.I_WILL_MAKE_YOUR_LOVE_COME_TRUE_LOVE_LOVE_LOVE);
                 break;
             }
             case WISDOM_CHEST: {
                 startQuestTimer("2336007", 120 * 1000, npc, null);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.SHOUT,
-                        npc.getId(),
-                        NpcStringId.I_HAVE_WISDOM_IN_ME_I_AM_THE_BOX_OF_WISDOM));
+                npc.say(ChatType.SHOUT, NpcStringId.I_HAVE_WISDOM_IN_ME_I_AM_THE_BOX_OF_WISDOM);
                 break;
             }
         }
@@ -420,37 +400,23 @@ public class Q00334_TheWishingPotion extends Quest {
                 break;
             }
             case DLORD_ALEXANDROSANCHES: {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.SHOUT,
-                        npc.getId(),
-                        NpcStringId.OH_IT_S_NOT_AN_OPPONENT_OF_MINE_HA_HA_HA));
+                npc.say(ChatType.SHOUT, NpcStringId.OH_IT_S_NOT_AN_OPPONENT_OF_MINE_HA_HA_HA);
                 npc.deleteMe();
                 break;
             }
             case ABYSSKING_BONAPARTERIUS: {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.SHOUT,
-                        npc.getId(),
-                        NpcStringId.OH_IT_S_NOT_AN_OPPONENT_OF_MINE_HA_HA_HA));
+                npc.say(ChatType.SHOUT, NpcStringId.OH_IT_S_NOT_AN_OPPONENT_OF_MINE_HA_HA_HA);
                 npc.deleteMe();
                 break;
             }
             case EVILOVERLORD_RAMSEBALIUS: {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.SHOUT,
-                        npc.getId(),
-                        NpcStringId.OH_IT_S_NOT_AN_OPPONENT_OF_MINE_HA_HA_HA));
+                npc.say(ChatType.SHOUT, NpcStringId.OH_IT_S_NOT_AN_OPPONENT_OF_MINE_HA_HA_HA);
                 npc.deleteMe();
                 break;
             }
             case WISDOM_CHEST: {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(), ChatType.SHOUT, npc.getId(), NpcStringId.DON_T_INTERRUPT_MY_REST_AGAIN));
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(), ChatType.SHOUT, npc.getId(), NpcStringId.YOU_RE_A_GREAT_DEVIL_NOW));
+                npc.say(ChatType.SHOUT, NpcStringId.DON_T_INTERRUPT_MY_REST_AGAIN);
+                npc.say(ChatType.SHOUT, NpcStringId.YOU_RE_A_GREAT_DEVIL_NOW);
                 npc.deleteMe();
                 break;
             }
@@ -617,29 +583,17 @@ public class Q00334_TheWishingPotion extends Quest {
                         return "30738-14.html";
                     }
                     case 2336008: {
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.SHOUT,
-                                npc.getId(),
-                                NpcStringId.OK_EVERYBODY_PRAY_FERVENTLY));
+                        npc.say(ChatType.SHOUT, NpcStringId.OK_EVERYBODY_PRAY_FERVENTLY);
                         startQuestTimer("2336009", 4 * 1000, npc, player);
                         break;
                     }
                     case 2336009: {
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.SHOUT,
-                                npc.getId(),
-                                NpcStringId.BOTH_HANDS_TO_HEAVEN_EVERYBODY_YELL_TOGETHER));
+                        npc.say(ChatType.SHOUT, NpcStringId.BOTH_HANDS_TO_HEAVEN_EVERYBODY_YELL_TOGETHER);
                         startQuestTimer("2336010", 4 * 1000, npc, player);
                         break;
                     }
                     case 2336010: {
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.SHOUT,
-                                npc.getId(),
-                                NpcStringId.ONE_TWO_MAY_YOUR_DREAMS_COME_TRUE));
+                        npc.say(ChatType.SHOUT, NpcStringId.ONE_TWO_MAY_YOUR_DREAMS_COME_TRUE);
                         int i0 = 0;
                         switch (qs.getInt(I_QUEST0)) {
                             case 1: {
@@ -981,11 +935,7 @@ public class Q00334_TheWishingPotion extends Quest {
                 }
                 case DLORD_ALEXANDROSANCHES: {
                     if (qs.isMemoState(2) && (qs.getInt(FLAG) == 3)) {
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.SHOUT,
-                                npc.getId(),
-                                NpcStringId.BONAPARTERIUS_ABYSS_KING_WILL_PUNISH_YOU));
+                        npc.say(ChatType.SHOUT, NpcStringId.BONAPARTERIUS_ABYSS_KING_WILL_PUNISH_YOU);
                         if (getRandom(2) == 0) {
                             addSpawn(ABYSSKING_BONAPARTERIUS, npc, true, 0, false);
                         } else {
@@ -1012,11 +962,7 @@ public class Q00334_TheWishingPotion extends Quest {
                 }
                 case ABYSSKING_BONAPARTERIUS: {
                     if (qs.isMemoState(2) && (qs.getInt(FLAG) == 3)) {
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.SHOUT,
-                                npc.getId(),
-                                NpcStringId.REVENGE_IS_OVERLORD_RAMSEBALIUS_OF_THE_EVIL_WORLD));
+                        npc.say(ChatType.SHOUT, NpcStringId.REVENGE_IS_OVERLORD_RAMSEBALIUS_OF_THE_EVIL_WORLD);
                         if (getRandom(2) == 0) {
                             addSpawn(EVILOVERLORD_RAMSEBALIUS, npc, true, 0, false);
                         } else {
@@ -1045,8 +991,7 @@ public class Q00334_TheWishingPotion extends Quest {
                 }
                 case EVILOVERLORD_RAMSEBALIUS: {
                     if (qs.isMemoState(2) && (qs.getInt(FLAG) == 3)) {
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(), ChatType.SHOUT, npc.getId(), NpcStringId.OH_GREAT_DEMON_KING));
+                        npc.say(ChatType.SHOUT, NpcStringId.OH_GREAT_DEMON_KING);
                         if (getRandom(2) == 0) {
                             addSpawn(GREAT_DEMON_KING, npc, true, 0, false);
                         } else {

@@ -69,16 +69,16 @@ public class Amaskari extends Script {
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         if (event.equalsIgnoreCase("stop_toggle")) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[2]);
+            npc.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[2]);
             npc.asMonster().clearAggroList();
             npc.asMonster().getAI().setIntentionActive();
             npc.setInvul(false);
             // npc.doCast(INVINCIBILITY.getSkill())
         } else if (event.equalsIgnoreCase("onspawn_msg") && (npc != null) && !npc.isDead()) {
             if (getRandom(100) > 20) {
-                npc.broadcastSay(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[2]);
+                npc.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[2]);
             } else if (getRandom(100) > 40) {
-                npc.broadcastSay(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[3]);
+                npc.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[3]);
             }
 
             startQuestTimer("onspawn_msg", (getRandom(8) + 1) * 30000, npc, null);
@@ -90,10 +90,10 @@ public class Amaskari extends Script {
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
         if ((npc.getId() == AMASKARI) && (getRandom(1000) < 25)) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[0]);
+            npc.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[0]);
             for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
                 if ((minion != null) && !minion.isDead() && (getRandom(10) == 0)) {
-                    minion.broadcastSay(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[0]);
+                    minion.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[0]);
                     minion.setCurrentHp(minion.getCurrentHp() - (minion.getCurrentHp() / 5));
                 }
             }
@@ -105,7 +105,7 @@ public class Amaskari extends Script {
         if (npc.getId() == AMASKARI_PRISONER) {
             final Monster master = npc.asMonster().getLeader();
             if ((master != null) && !master.isDead()) {
-                master.broadcastSay(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[1]);
+                master.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[1]);
                 final BuffInfo info = master.getEffectList().getBuffInfoBySkillId(BUFF_ID);
                 if ((info != null) && (info.getSkill().getAbnormalLevel() == 3) && master.isInvul()) {
                     master.setCurrentHp(master.getCurrentHp() + (master.getCurrentHp() / 5));
@@ -117,7 +117,7 @@ public class Amaskari extends Script {
                     } else if (info.getSkill().getAbnormalLevel() < 3) {
                         master.doCast(BUFF[info.getSkill().getAbnormalLevel()].getSkill());
                     } else {
-                        master.broadcastSay(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[3]);
+                        master.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[3]);
                         // master.doCast(INVINCIBILITY.getSkill())
                         master.setInvul(true);
                         startQuestTimer("stop_toggle", 10000, master, null);
@@ -128,7 +128,7 @@ public class Amaskari extends Script {
             for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
                 if ((minion != null) && !minion.isDead()) {
                     if (getRandom(1000) > 300) {
-                        minion.broadcastSay(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[1]);
+                        minion.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[1]);
                     }
 
                     HellboundEngine.getInstance().updateTrust(30, true);

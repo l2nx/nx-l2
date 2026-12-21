@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Dangerous Seduction (170)
@@ -76,11 +75,7 @@ public class Q00170_DangerousSeduction extends Quest {
         if ((qs != null) && qs.isCond(1)) {
             qs.setCond(2, true);
             giveItems(player, NIGHTMARE_CRYSTAL, 1);
-            npc.broadcastPacket(new NpcSay(
-                    npc.getObjectId(),
-                    ChatType.NPC_GENERAL,
-                    npc.getId(),
-                    NpcStringId.SEND_MY_SOUL_TO_LICH_KING_ICARUS));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.SEND_MY_SOUL_TO_LICH_KING_ICARUS);
         }
     }
 

@@ -70,8 +70,7 @@ public class Ranku extends Script {
         if (npc.getId() == RANKU) {
             for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
                 if ((minion != null) && !minion.isDead() && !MY_TRACKING_SET.contains(minion.getObjectId())) {
-                    minion.broadcastSay(
-                            ChatType.NPC_GENERAL, NpcStringId.DON_T_KILL_ME_PLEASE_SOMETHING_S_STRANGLING_ME);
+                    minion.say(ChatType.NPC_GENERAL, NpcStringId.DON_T_KILL_ME_PLEASE_SOMETHING_S_STRANGLING_ME);
                     startQuestTimer("checkup", 1000, npc, null);
                     MY_TRACKING_SET.add(minion.getObjectId());
                 }

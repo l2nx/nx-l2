@@ -94,7 +94,7 @@ public class Natives extends Script {
             if (event.equalsIgnoreCase("open_door")) {
                 if (getQuestItemsCount(player, MARK_OF_BETRAYAL) >= 10) {
                     takeItems(player, MARK_OF_BETRAYAL, 10);
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.ALRIGHT_NOW_LEODAS_IS_YOURS);
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.ALRIGHT_NOW_LEODAS_IS_YOURS);
                     HellboundEngine.getInstance().updateTrust(-50, true);
 
                     for (int doorId : DOORS) {
@@ -120,7 +120,7 @@ public class Natives extends Script {
                 }
             }
         } else if ((npc.getId() == NATIVE) && event.equalsIgnoreCase("hungry_death")) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.HUN_HUNGRY);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.HUN_HUNGRY);
             npc.doDie(null);
         } else if (npc.getId() == INCASTLE) {
             if (event.equalsIgnoreCase("FreeSlaves")) {

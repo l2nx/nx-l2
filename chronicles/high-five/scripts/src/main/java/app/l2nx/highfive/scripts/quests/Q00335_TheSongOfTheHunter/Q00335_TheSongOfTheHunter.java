@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -1930,10 +1929,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 false,
                                 0,
                                 true);
-                        npc.broadcastPacket(new CreatureSay(
-                                npc,
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE);
                     }
                     break;
                 }
@@ -1950,10 +1946,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 false,
                                 0,
                                 true);
-                        npc.broadcastPacket(new CreatureSay(
-                                npc,
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE);
                     }
                     break;
                 }
@@ -2002,10 +1995,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 false,
                                 0,
                                 true);
-                        npc.broadcastPacket(new CreatureSay(
-                                npc,
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE);
                     }
                     break;
                 }
@@ -2022,10 +2012,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 false,
                                 0,
                                 true);
-                        npc.broadcastPacket(new CreatureSay(
-                                npc,
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE);
                     }
                     break;
                 }
@@ -2042,10 +2029,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 false,
                                 0,
                                 true);
-                        npc.broadcastPacket(new CreatureSay(
-                                npc,
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.SHOW_ME_THE_PRETTY_SPARKLING_THINGS_THEY_RE_ALL_MINE);
                     }
 
                     if (hasQuestItems(qs.getPlayer(), SECOND_CIRCLE_REQUEST_2A)
@@ -2086,7 +2070,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                             playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         }
 
-                        npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD);
                     }
 
                     if (hasQuestItems(qs.getPlayer(), SECOND_CIRCLE_REQUEST_8C)
@@ -2095,7 +2079,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                             playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         }
 
-                        npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD);
                     }
 
                     if (hasQuestItems(qs.getPlayer(), SECOND_CIRCLE_REQUEST_10C)
@@ -2104,7 +2088,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                             playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         }
 
-                        npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD);
                     }
 
                     if (hasQuestItems(qs.getPlayer(), SECOND_CIRCLE_REQUEST_3B)
@@ -2113,7 +2097,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                             playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         }
 
-                        npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD);
                     }
 
                     if (hasQuestItems(qs.getPlayer(), SECOND_CIRCLE_REQUEST_5C)
@@ -2122,7 +2106,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                             playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                         }
 
-                        npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.PRETTY_GOOD);
                     }
                     break;
                 }
@@ -2148,8 +2132,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 false,
                                 0,
                                 true);
-                        npc.broadcastPacket(new CreatureSay(
-                                npc, ChatType.NPC_GENERAL, NpcStringId.WE_LL_TAKE_THE_PROPERTY_OF_THE_ANCIENT_EMPIRE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.WE_LL_TAKE_THE_PROPERTY_OF_THE_ANCIENT_EMPIRE);
                     }
                     break;
                 }
@@ -2175,8 +2158,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 false,
                                 0,
                                 true);
-                        npc.broadcastPacket(new CreatureSay(
-                                npc, ChatType.NPC_GENERAL, NpcStringId.WE_LL_TAKE_THE_PROPERTY_OF_THE_ANCIENT_EMPIRE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.WE_LL_TAKE_THE_PROPERTY_OF_THE_ANCIENT_EMPIRE);
                     }
                     break;
                 }
@@ -2202,8 +2184,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 false,
                                 0,
                                 true);
-                        npc.broadcastPacket(new CreatureSay(
-                                npc, ChatType.NPC_GENERAL, NpcStringId.WE_LL_TAKE_THE_PROPERTY_OF_THE_ANCIENT_EMPIRE));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.WE_LL_TAKE_THE_PROPERTY_OF_THE_ANCIENT_EMPIRE);
                     }
                     break;
                 }

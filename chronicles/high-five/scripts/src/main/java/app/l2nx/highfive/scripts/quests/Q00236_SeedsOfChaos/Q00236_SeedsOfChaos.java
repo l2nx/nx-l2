@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth.Q00025_HidingBehindTheTruth;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -118,7 +117,7 @@ public class Q00236_SeedsOfChaos extends Quest {
             if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
                 npc0.getVariables().set("SPAWNED", false);
                 if (c0 != null) {
-                    npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO);
                 }
             }
 
@@ -128,7 +127,7 @@ public class Q00236_SeedsOfChaos extends Quest {
             final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
             if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
                 npc0.getVariables().set("SPAWNED", false);
-                npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.GRAAAH_WE_RE_BEING_ATTACKED));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.GRAAAH_WE_RE_BEING_ATTACKED);
             }
 
             npc.deleteMe();
@@ -139,7 +138,7 @@ public class Q00236_SeedsOfChaos extends Quest {
             if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
                 npc0.getVariables().set("SPAWNED", false);
                 if (c0 != null) {
-                    npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO);
                 }
             }
 
@@ -151,7 +150,7 @@ public class Q00236_SeedsOfChaos extends Quest {
             if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
                 npc0.getVariables().set("SPAWNED", false);
                 if (c0 != null) {
-                    npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO);
                 }
             }
 
@@ -161,7 +160,7 @@ public class Q00236_SeedsOfChaos extends Quest {
             final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
             if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
                 npc0.getVariables().set("SPAWNED", false);
-                npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.GRAAAH_WE_RE_BEING_ATTACKED));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.GRAAAH_WE_RE_BEING_ATTACKED);
             }
 
             npc.deleteMe();
@@ -452,8 +451,7 @@ public class Q00236_SeedsOfChaos extends Quest {
                             npc0.getVariables().set("SPAWNED", false);
                         }
 
-                        npc.broadcastPacket(new NpcSay(
-                                npc, ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS);
                         npc.deleteMe();
                     }
                 }
@@ -468,8 +466,7 @@ public class Q00236_SeedsOfChaos extends Quest {
                             npc0.getVariables().set("SPAWNED", false);
                         }
 
-                        npc.broadcastPacket(
-                                new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.IN_THAT_CASE_I_WISH_YOU_GOOD_LUCK));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.IN_THAT_CASE_I_WISH_YOU_GOOD_LUCK);
                         npc.deleteMe();
                     }
                 }
@@ -483,8 +480,7 @@ public class Q00236_SeedsOfChaos extends Quest {
                         npc0.getVariables().set("SPAWNED", false);
                     }
 
-                    npc.broadcastPacket(new NpcSay(
-                            npc, ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS);
                     npc.deleteMe();
                 }
                 break;
@@ -498,8 +494,7 @@ public class Q00236_SeedsOfChaos extends Quest {
                             npc0.getVariables().set("SPAWNED", false);
                         }
 
-                        npc.broadcastPacket(new NpcSay(
-                                npc, ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS);
                         npc.deleteMe();
                     }
                 }
@@ -514,7 +509,7 @@ public class Q00236_SeedsOfChaos extends Quest {
                             npc0.getVariables().set("SPAWNED", false);
                         }
 
-                        npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.SAFE_TRAVELS));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.SAFE_TRAVELS);
                         npc.deleteMe();
                     }
                 }
@@ -943,22 +938,26 @@ public class Q00236_SeedsOfChaos extends Quest {
                 final Player c0 = npc.getVariables().getObject("player0", Player.class);
                 startQuestTimer("KATENAR_120", 120000, npc, null);
                 if (c0 != null) {
-                    npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.S1_FINALLY_WE_MEET)
-                            .addStringParameter(c0.getAppearance().getVisibleName()));
+                    npc.say(
+                            ChatType.NPC_GENERAL,
+                            NpcStringId.S1_FINALLY_WE_MEET,
+                            c0.getAppearance().getVisibleName());
                 }
                 break;
             }
             case HARKILGAMED: {
                 startQuestTimer("HARKILGAMED_120", 120000, npc, null);
-                npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.HMM_IS_SOMEONE_APPROACHING));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.HMM_IS_SOMEONE_APPROACHING);
                 break;
             }
             case KATENAR_A: {
                 final Player c0 = npc.getVariables().getObject("player0", Player.class);
                 startQuestTimer("KATENAR_A_120", 120000, npc, null);
                 if (c0 != null) {
-                    npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.S1_DID_YOU_WAIT_FOR_LONG)
-                            .addStringParameter(c0.getAppearance().getVisibleName()));
+                    npc.say(
+                            ChatType.NPC_GENERAL,
+                            NpcStringId.S1_DID_YOU_WAIT_FOR_LONG,
+                            c0.getAppearance().getVisibleName());
                 }
                 break;
             }
@@ -966,8 +965,10 @@ public class Q00236_SeedsOfChaos extends Quest {
                 final Player c0 = npc.getVariables().getObject("player0", Player.class);
                 startQuestTimer("KATENAR_B_120", 120000, npc, null);
                 if (c0 != null) {
-                    npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.DID_YOU_BRING_WHAT_I_ASKED_S1)
-                            .addStringParameter(c0.getAppearance().getVisibleName()));
+                    npc.say(
+                            ChatType.NPC_GENERAL,
+                            NpcStringId.DID_YOU_BRING_WHAT_I_ASKED_S1,
+                            c0.getAppearance().getVisibleName());
                 }
                 break;
             }
@@ -975,8 +976,10 @@ public class Q00236_SeedsOfChaos extends Quest {
                 final Player c0 = npc.getVariables().getObject("player0", Player.class);
                 startQuestTimer("HARKILGAMED_A_120", 120000, npc, null);
                 if (c0 != null) {
-                    npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.S1_HAS_EVERYTHING_BEEN_FOUND)
-                            .addStringParameter(c0.getAppearance().getVisibleName()));
+                    npc.say(
+                            ChatType.NPC_GENERAL,
+                            NpcStringId.S1_HAS_EVERYTHING_BEEN_FOUND,
+                            c0.getAppearance().getVisibleName());
                 }
                 break;
             }

@@ -329,7 +329,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                             spawnNextWave(player);
                         }
 
-                        npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.THE_MONSTERS_HAVE_SPAWNED);
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_MONSTERS_HAVE_SPAWNED);
                     } else {
                         final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                         html.setFile(player, "data/scripts/ai/areas/ImperialTomb/FourSepulchers/Gatekeeper-no.html");
@@ -358,7 +358,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                         npc.getAI().setIntentionMoveTo(destination);
                     }
 
-                    npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(VICTIM_MSG));
+                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(VICTIM_MSG));
                     startQuestTimer("VICTIM_FLEE", 3000, npc, null, false);
                 }
 
@@ -403,7 +403,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                     Npc manager = World.getNpc(managerId);
                     if (manager != null) {
                         for (NpcStringId message : MANAGER_MESSAGES) {
-                            manager.broadcastSay(ChatType.NPC_SHOUT, message);
+                            manager.say(ChatType.NPC_SHOUT, message);
                         }
                     } else {
                         log.warn("Four Sepulcher Manager with ID {} is missing!", managerId);
@@ -494,7 +494,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                     }
                 }
 
-                npc.broadcastSay(ChatType.NPC_GENERAL, CHARM_MSG.get(npc.getId()));
+                npc.say(ChatType.NPC_GENERAL, CHARM_MSG.get(npc.getId()));
                 break;
             }
             case CONQUEROR_BOSS:

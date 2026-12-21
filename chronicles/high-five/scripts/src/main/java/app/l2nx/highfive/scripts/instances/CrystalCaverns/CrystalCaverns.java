@@ -57,7 +57,6 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FlyToLocation;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
@@ -1555,12 +1554,10 @@ public class CrystalCaverns extends InstanceScript {
                     world.getAlarm().disableCoreAI(true);
                     world.getAlarm().setImmobilized(true);
                     world.getAlarm()
-                            .broadcastPacket(
-                                    new CreatureSay(
-                                            world.getAlarm(),
-                                            ChatType.SHOUT,
-                                            NpcStringId
-                                                    .AN_ALARM_HAS_BEEN_SET_OFF_EVERYBODY_WILL_BE_IN_DANGER_IF_THEY_ARE_NOT_TAKEN_CARE_OF_IMMEDIATELY));
+                            .say(
+                                    ChatType.SHOUT,
+                                    NpcStringId
+                                            .AN_ALARM_HAS_BEEN_SET_OFF_EVERYBODY_WILL_BE_IN_DANGER_IF_THEY_ARE_NOT_TAKEN_CARE_OF_IMMEDIATELY);
                 }
             } else if (event.equalsIgnoreCase("baylor_skill")) {
                 if (world.getBaylor() == null) {
@@ -1575,12 +1572,10 @@ public class CrystalCaverns extends InstanceScript {
                             && !npc.isAffectedBySkill(5225)) {
                         if ((nowHp < (maxHp * 0.15)) && (world.getRaidStatus() == 2)) {
                             npc.doCast(SkillData.getInstance().getSkill(5225, 1));
-                            npc.broadcastPacket(new CreatureSay(
-                                    npc, ChatType.SHOUT, NpcStringId.DEMON_KING_BELETH_GIVE_ME_THE_POWER_AAAHH));
+                            npc.say(ChatType.SHOUT, NpcStringId.DEMON_KING_BELETH_GIVE_ME_THE_POWER_AAAHH);
                         } else if ((rand < 10) || (nowHp < (maxHp * 0.15))) {
                             npc.doCast(SkillData.getInstance().getSkill(5225, 1));
-                            npc.broadcastPacket(new CreatureSay(
-                                    npc, ChatType.SHOUT, NpcStringId.DEMON_KING_BELETH_GIVE_ME_THE_POWER_AAAHH));
+                            npc.say(ChatType.SHOUT, NpcStringId.DEMON_KING_BELETH_GIVE_ME_THE_POWER_AAAHH);
                             startQuestTimer("baylor_remove_invul", 30000, world.getBaylor(), null);
                         }
                     } else if ((nowHp < (maxHp * 0.3))
@@ -1625,7 +1620,7 @@ public class CrystalCaverns extends InstanceScript {
                     startQuestTimer("getFood", 2000, npc, null);
                 } else {
                     if (getRandom(100) < 5) {
-                        npc.broadcastPacket(new CreatureSay(npc, ChatType.SHOUT, NpcStringId.AH_I_M_HUNGRY));
+                        npc.say(ChatType.SHOUT, NpcStringId.AH_I_M_HUNGRY);
                     }
 
                     startQuestTimer("autoFood", 2000, npc, null);
@@ -1839,9 +1834,15 @@ public class CrystalCaverns extends InstanceScript {
                             DOOR_OPENING_TRAP[3],
                             DOOR_OPENING_TRAP[4],
                             world.getInstanceId());
-                    trap.broadcastSay(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId.YOU_HAVE_FINALLY_COME_HERE_BUT_YOU_WILL_NOT_BE_ABLE_TO_FIND_THE_SECRET_ROOM);
+                    // Nobody sees the trap itself, so it has no viewers of its own.
+                    World.forEachVisibleObject(
+                            trap,
+                            Player.class,
+                            viewer -> trap.sayTo(
+                                    viewer,
+                                    ChatType.NPC_SHOUT,
+                                    NpcStringId
+                                            .YOU_HAVE_FINALLY_COME_HERE_BUT_YOU_WILL_NOT_BE_ABLE_TO_FIND_THE_SECRET_ROOM));
                 }
             } else if (world.getStatus() == 8) {
                 for (int i = 0; i < 4; i++) {

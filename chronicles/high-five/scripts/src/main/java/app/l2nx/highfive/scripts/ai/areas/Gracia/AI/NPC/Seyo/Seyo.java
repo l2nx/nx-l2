@@ -63,7 +63,7 @@ public class Seyo extends Script {
             case "TRICKERY_TIMER": {
                 if (npc.isScriptValue(1)) {
                     npc.setScriptValue(0);
-                    npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(TEXT));
+                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(TEXT));
                 }
                 break;
             }
@@ -77,12 +77,12 @@ public class Seyo extends Script {
                     takeItems(player, STONE_FRAGMENT, 1);
                     if (getRandom(100) == 0) {
                         giveItems(player, STONE_FRAGMENT, 100);
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId.AMAZING_S1_TOOK_100_OF_THESE_SOUL_STONE_FRAGMENTS_WHAT_A_COMPLETE_SWINDLER,
                                 player.getName());
                     } else {
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId.HMM_HEY_DID_YOU_GIVE_S1_SOMETHING_BUT_IT_WAS_JUST_1_HAHA,
                                 player.getName());
@@ -102,19 +102,19 @@ public class Seyo extends Script {
                     takeItems(player, STONE_FRAGMENT, 5);
                     final int chance = getRandom(100);
                     if (chance < 20) {
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId.AHEM_S1_HAS_NO_LUCK_AT_ALL_TRY_PRAYING,
                                 player.getName());
                     } else if (chance < 80) {
                         giveItems(player, STONE_FRAGMENT, 1);
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId.IT_S_BETTER_THAN_LOSING_IT_ALL_RIGHT_OR_DOES_THIS_FEEL_WORSE);
                     } else {
                         final int itemCount = getRandom(10, 16);
                         giveItems(player, STONE_FRAGMENT, itemCount);
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId.S1_PULLED_ONE_WITH_S2_DIGITS_LUCKY_NOT_BAD,
                                 player.getName(),
@@ -136,18 +136,17 @@ public class Seyo extends Script {
                     final int chance = getRandom(10000);
                     if (chance == 0) {
                         giveItems(player, STONE_FRAGMENT, 10000);
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId
                                         .AH_IT_S_OVER_WHAT_KIND_OF_GUY_IS_THAT_DAMN_FINE_YOU_S1_TAKE_IT_AND_GET_OUTTA_HERE,
                                 player.getName());
                     } else if (chance < 10) {
                         giveItems(player, STONE_FRAGMENT, 1);
-                        npc.broadcastSay(
-                                ChatType.NPC_GENERAL, NpcStringId.YOU_DON_T_FEEL_BAD_RIGHT_ARE_YOU_SAD_BUT_DON_T_CRY);
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_DON_T_FEEL_BAD_RIGHT_ARE_YOU_SAD_BUT_DON_T_CRY);
                     } else {
                         giveItems(player, STONE_FRAGMENT, getRandom(1, 100));
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId.A_BIG_PIECE_IS_MADE_UP_OF_LITTLE_PIECES_SO_HERE_S_A_LITTLE_PIECE);
                     }

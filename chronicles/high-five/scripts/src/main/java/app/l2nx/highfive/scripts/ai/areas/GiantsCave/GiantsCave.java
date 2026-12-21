@@ -48,9 +48,9 @@ public class GiantsCave extends Script {
         if (event.equals("ATTACK") && (player != null) && (npc != null) && !npc.isDead()) {
             if (npc.getId() == SCOUTS[0]) // Gamlin
             {
-                npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.INTRUDER_DETECTED);
+                npc.say(ChatType.NPC_SHOUT, NpcStringId.INTRUDER_DETECTED);
             } else {
-                npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.OH_GIANTS_AN_INTRUDER_HAS_BEEN_DISCOVERED);
+                npc.say(ChatType.NPC_SHOUT, NpcStringId.OH_GIANTS_AN_INTRUDER_HAS_BEEN_DISCOVERED);
             }
 
             World.forEachVisibleObjectInRange(npc, Attackable.class, 450, characters -> {
@@ -79,9 +79,9 @@ public class GiantsCave extends Script {
         if (npc.isScriptValue(0)) {
             npc.setScriptValue(1);
             if (getRandomBoolean()) {
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.YOU_GUYS_ARE_DETECTED);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_GUYS_ARE_DETECTED);
             } else {
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.WHAT_KIND_OF_CREATURES_ARE_YOU);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.WHAT_KIND_OF_CREATURES_ARE_YOU);
             }
 
             startQuestTimer("ATTACK", 6000, npc, player);

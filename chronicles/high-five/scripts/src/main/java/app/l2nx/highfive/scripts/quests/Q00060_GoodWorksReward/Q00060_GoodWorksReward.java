@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00211_TrialOfTheChallenger.Q00211_TrialOfTheChallenger;
 import app.l2nx.highfive.scripts.quests.Q00212_TrialOfDuty.Q00212_TrialOfDuty;
 import app.l2nx.highfive.scripts.quests.Q00213_TrialOfTheSeeker.Q00213_TrialOfTheSeeker;
@@ -117,7 +116,7 @@ public class Q00060_GoodWorksReward extends Quest {
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         if ("DESPAWN".equals(event)) {
-            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.YOU_HAVE_GOOD_LUCK_I_SHALL_RETURN));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_HAVE_GOOD_LUCK_I_SHALL_RETURN);
             final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
             if (npc0 != null) {
                 npc0.getVariables().set("SPAWNED", false);
@@ -1029,11 +1028,9 @@ public class Q00060_GoodWorksReward extends Quest {
                 if (killer.getObjectId() == npc.getVariables().getInt("PLAYER_ID", 0)) {
                     qs.setMemoState(2);
                     qs.setCond(2, true);
-                    npc.broadcastPacket(
-                            new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.YOU_ARE_STRONG_THIS_WAS_A_MISTAKE));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ARE_STRONG_THIS_WAS_A_MISTAKE);
                 } else {
-                    npc.broadcastPacket(new NpcSay(
-                            npc, ChatType.NPC_GENERAL, NpcStringId.WHO_ARE_YOU_TO_JOIN_IN_THE_BATTLE_HOW_UPSETTING));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.WHO_ARE_YOU_TO_JOIN_IN_THE_BATTLE_HOW_UPSETTING);
                 }
             }
         }
@@ -1157,9 +1154,10 @@ public class Q00060_GoodWorksReward extends Quest {
         startQuestTimer("DESPAWN", 60000, npc, null);
         final Player player = npc.getVariables().getObject("player0", Player.class);
         if ((player != null) && player.isPlayer()) {
-            npc.broadcastPacket(
-                    new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.S1_I_MUST_KILL_YOU_BLAME_YOUR_OWN_CURIOSITY)
-                            .addStringParameter(player.getAppearance().getVisibleName()));
+            npc.say(
+                    ChatType.NPC_GENERAL,
+                    NpcStringId.S1_I_MUST_KILL_YOU_BLAME_YOUR_OWN_CURIOSITY,
+                    player.getAppearance().getVisibleName());
         }
     }
 }

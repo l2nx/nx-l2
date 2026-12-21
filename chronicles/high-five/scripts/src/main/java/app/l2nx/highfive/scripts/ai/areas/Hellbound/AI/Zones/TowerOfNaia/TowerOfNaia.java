@@ -472,7 +472,7 @@ public class TowerOfNaia extends Script {
                     MinionList.spawnMinion(lock, 18493);
                 }
 
-                controller.broadcastSay(
+                controller.say(
                         ChatType.NPC_GENERAL, NpcStringId.EMERGENCY_EMERGENCY_THE_OUTER_WALL_IS_WEAKENING_RAPIDLY);
                 counter -= 10;
             }
@@ -550,7 +550,7 @@ public class TowerOfNaia extends Script {
                         final String el = ELEMENTS_NAME[Arrays.binarySearch(ELEMENTS, npcId)];
                         for (Npc spore : sporeSpawn) {
                             if ((spore != null) && !spore.isDead() && (spore.getId() == npcId)) {
-                                spore.broadcastSay(ChatType.NPC_GENERAL, SPORES_NPCSTRING_ID[getRandom(4)], el);
+                                spore.say(ChatType.NPC_GENERAL, SPORES_NPCSTRING_ID[getRandom(4)], el);
                             }
                         }
                     }

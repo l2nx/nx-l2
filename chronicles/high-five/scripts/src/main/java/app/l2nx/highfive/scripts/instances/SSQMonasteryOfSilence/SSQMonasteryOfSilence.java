@@ -283,11 +283,11 @@ public class SSQMonasteryOfSilence extends InstanceScript {
                             player.getQuestState(Q10294_SevenSignsToTheMonasteryOfSilence.class.getSimpleName());
                     final QuestState qs10295 = player.getQuestState(Q10295_SevenSignsSolinasTomb.class.getSimpleName());
                     if ((qs10294 != null) && qs10294.isStarted()) {
-                        npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS_Q010294));
+                        npc.say(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS_Q010294));
                     }
 
                     if ((qs10295 != null) && qs10295.isMemoState(1)) {
-                        npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS_Q010295));
+                        npc.say(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS_Q010295));
                     }
 
                     startQuestTimer("DIALOG", 10000, npc, player);

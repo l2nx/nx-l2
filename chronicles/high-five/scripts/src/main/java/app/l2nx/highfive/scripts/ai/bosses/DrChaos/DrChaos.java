@@ -233,8 +233,7 @@ public class DrChaos extends Script {
                         paranoiaCountdown -= 1;
 
                         if (paranoiaCountdown == PARANOIA_FIRST_MESSAGE_THRESHOLD) {
-                            npc.broadcastSay(
-                                    ChatType.NPC_GENERAL, "How dare you trespass into my territory! Have you no fear?");
+                            npc.say(ChatType.NPC_GENERAL, "How dare you trespass into my territory! Have you no fear?");
                         }
 
                         if (paranoiaCountdown <= 0) {
@@ -325,7 +324,7 @@ public class DrChaos extends Script {
     @Override
     public void onKill(Npc npc, Player player, boolean isPet) {
         cancelQuestTimer("golem_despawn", npc, null);
-        npc.broadcastSay(ChatType.NPC_GENERAL, "Urggh! You will pay dearly for this insult.");
+        npc.say(ChatType.NPC_GENERAL, "Urggh! You will pay dearly for this insult.");
 
         final long respawnTime =
                 (BASE_RESPAWN_HOURS + getRandom(-RANDOM_RESPAWN_VARIATION_HOURS, RANDOM_RESPAWN_VARIATION_HOURS))
@@ -378,7 +377,7 @@ public class DrChaos extends Script {
                 }
             }
 
-            npc.broadcastSay(ChatType.NPC_GENERAL, message);
+            npc.say(ChatType.NPC_GENERAL, message);
         }
     }
 
@@ -393,7 +392,7 @@ public class DrChaos extends Script {
             cancelQuestTimer("paranoia_activity", npc, null);
 
             npc.getAI().setIntentionMoveTo(CHAOS_BOX_LOCATION);
-            npc.broadcastSay(ChatType.NPC_GENERAL, "Fools! Why haven't you fled yet? Prepare to learn a lesson!");
+            npc.say(ChatType.NPC_GENERAL, "Fools! Why haven't you fled yet? Prepare to learn a lesson!");
 
             startQuestTimer("1", 2000, npc, null, false);
             startQuestTimer("2", 4000, npc, null, false);

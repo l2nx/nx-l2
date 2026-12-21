@@ -23,71 +23,30 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SSay2;
-import java.util.ArrayList;
-import java.util.List;
 
 public class CreatureSay extends ServerPacket {
-    private final Creature sender;
     private final ChatType chatType;
-    private String senderName = null;
-    private String text = null;
-    private int charId = 0;
-    private int messageId = -1;
-    private List<String> parameters;
-
-    public CreatureSay(Creature sender, ChatType chatType, String senderName, String text) {
-        this.sender = sender;
-        this.chatType = chatType;
-        this.senderName = senderName;
-        this.text = text;
-    }
-
-    public CreatureSay(Creature sender, ChatType chatType, NpcStringId npcStringId) {
-        this.sender = sender;
-        this.chatType = chatType;
-        messageId = npcStringId.getId();
-        if (sender != null) {
-            senderName = sender.getName();
-        }
-    }
+    private final int charId;
+    private final int messageId;
 
     public CreatureSay(ChatType chatType, int charId, SystemMessageId systemMessageId) {
-        sender = null;
         this.chatType = chatType;
         this.charId = charId;
         messageId = systemMessageId.getId();
-    }
-
-    /**
-     * String parameter for argument S1,S2,.. in npcstring-e.dat
-     * @param text
-     */
-    public void addStringParameter(String text) {
-        if (parameters == null) {
-            parameters = new ArrayList<>();
-        }
-
-        parameters.add(text);
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SAY2.debug(this);
         SSay2.builder()
-                .senderId(sender == null ? 0 : sender.getObjectId())
                 .channel(P267ChatTypes.channel(chatType))
-                .senderName(senderName)
                 .senderNameId(charId)
                 .messageId(messageId)
-                .text(text)
-                .parameters(parameters)
                 .build()
                 .write(buffer.buffer());
     }

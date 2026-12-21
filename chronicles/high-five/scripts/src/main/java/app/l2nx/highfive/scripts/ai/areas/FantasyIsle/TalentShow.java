@@ -263,7 +263,7 @@ public class TalentShow extends Script {
         if (HAS_STARTED) {
             switch (npc.getId()) {
                 case 32433: {
-                    npc.broadcastSay(ChatType.NPC_SHOUT, MESSAGES[0]);
+                    npc.say(ChatType.NPC_SHOUT, MESSAGES[0]);
                     startQuestTimer("1", 30000, npc, null);
                     break;
                 }
@@ -314,7 +314,7 @@ public class TalentShow extends Script {
         } else if ((npc != null) && HAS_STARTED) {
             // TODO switch on event
             if (event.equalsIgnoreCase("6")) {
-                npc.broadcastSay(ChatType.NPC_SHOUT, MESSAGES[6]);
+                npc.say(ChatType.NPC_SHOUT, MESSAGES[6]);
                 npc.getAI().setIntentionMoveTo(new Location(-56511, -56647, -2008, 36863));
                 npc.broadcastPacket(new PlaySound(1, "NS22_F", 0, 0, 0, 0, 0));
                 addSpawn(SINGERS[0], -56344, -56328, -2008, 32768, false, 224000);
@@ -328,7 +328,7 @@ public class TalentShow extends Script {
             } else if (event.equalsIgnoreCase("7")) {
                 switch (npc.getId()) {
                     case 32433: {
-                        npc.broadcastSay(ChatType.NPC_SHOUT, MESSAGES[7]);
+                        npc.say(ChatType.NPC_SHOUT, MESSAGES[7]);
                         npc.getAI().setIntentionMoveTo(new Location(-56698, -56430, -2008, 32768));
                         startQuestTimer("8", 12000, npc, null);
                         break;
@@ -355,7 +355,7 @@ public class TalentShow extends Script {
             } else if (event.equalsIgnoreCase("11")) {
                 switch (npc.getId()) {
                     case 32433: {
-                        npc.broadcastSay(ChatType.NPC_SHOUT, MESSAGES[11]);
+                        npc.say(ChatType.NPC_SHOUT, MESSAGES[11]);
                         npc.getAI().setIntentionMoveTo(new Location(-56698, -56430, -2008, 32768));
                         startQuestTimer("12", 5000, npc, null);
                         break;
@@ -370,7 +370,7 @@ public class TalentShow extends Script {
                         "social1", 2000, addSpawn(INDIVIDUALS[0], -56700, -56385, -2008, 32768, false, 49000), null);
                 startQuestTimer("15", 7000, npc, null);
             } else if (event.equalsIgnoreCase("17")) {
-                npc.broadcastSay(ChatType.NPC_SHOUT, MESSAGES[16]);
+                npc.say(ChatType.NPC_SHOUT, MESSAGES[16]);
                 startQuestTimer(
                         "social1", 2000, addSpawn(INDIVIDUALS[1], -56700, -56340, -2008, 32768, false, 32000), null);
                 startQuestTimer("18", 9000, npc, null);
@@ -387,7 +387,7 @@ public class TalentShow extends Script {
                 addSpawn(SHOWSTUFF[3], -56652, -56307, -2000, 32768, false, 20900);
                 addSpawn(SHOWSTUFF[4], -56672, -56272, -2000, 32768, false, 20900);
             } else if (event.equalsIgnoreCase("28")) {
-                npc.broadcastSay(ChatType.NPC_SHOUT, MESSAGES[23]);
+                npc.say(ChatType.NPC_SHOUT, MESSAGES[23]);
                 startQuestTimer("social1", 1, npc, null);
             } else if (event.equalsIgnoreCase("29")) {
                 npc.getAI().setIntentionMoveTo(new Location(-56730, -56340, -2008, 32768));
@@ -401,7 +401,7 @@ public class TalentShow extends Script {
             } else if (TALKS.containsKey(event)) {
                 final ShoutInfo si = TALKS.get(event);
                 if (si != null) {
-                    npc.broadcastSay(ChatType.NPC_SHOUT, si.getNpcStringId());
+                    npc.say(ChatType.NPC_SHOUT, si.getNpcStringId());
                     startQuestTimer(si.getNextEvent(), si.getTime(), npc, null);
                 }
             } else if (WALKS.containsKey(event)) {

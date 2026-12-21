@@ -29,7 +29,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q10284_AcquisitionOfDivineSword.Q10284_AcquisitionOfDivineSword;
 
 /**
@@ -95,11 +94,9 @@ public class Q10285_MeetingSirra extends Quest {
                 if (qs.isMemoState(1) && (qs.getInt("ex") == 2)) {
                     final Npc sirra =
                             addSpawn(SIRRA, -23905, -8790, -5384, 56238, false, 0, false, npc.getInstanceId());
-                    sirra.broadcastPacket(new NpcSay(
-                            sirra.getObjectId(),
+                    sirra.say(
                             ChatType.NPC_GENERAL,
-                            sirra.getId(),
-                            NpcStringId.THERE_S_NOTHING_YOU_CAN_T_SAY_I_CAN_T_LISTEN_TO_YOU_ANYMORE));
+                            NpcStringId.THERE_S_NOTHING_YOU_CAN_T_SAY_I_CAN_T_LISTEN_TO_YOU_ANYMORE);
                     qs.set("ex", 3);
                     qs.setCond(5, true);
                     htmltext = event;

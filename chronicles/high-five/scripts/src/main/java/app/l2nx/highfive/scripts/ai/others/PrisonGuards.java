@@ -85,14 +85,14 @@ public class PrisonGuards extends Script {
             } else {
                 npc.setTarget(player);
                 npc.doCast(STONE.getSkill());
-                npc.broadcastSay(ChatType.GENERAL, NpcStringId.IT_S_NOT_EASY_TO_OBTAIN);
+                npc.say(ChatType.GENERAL, NpcStringId.IT_S_NOT_EASY_TO_OBTAIN);
             }
         } else {
             if (!player.isAffectedBySkill(TIMER)
                     && (npc.calculateDistance2D(npc.getSpawn().getLocation()) < 2000)) {
                 npc.setTarget(player);
                 npc.doCast(STONE.getSkill());
-                npc.broadcastSay(ChatType.GENERAL, NpcStringId.YOU_RE_OUT_OF_YOUR_MIND_COMING_HERE);
+                npc.say(ChatType.GENERAL, NpcStringId.YOU_RE_OUT_OF_YOUR_MIND_COMING_HERE);
             }
         }
     }

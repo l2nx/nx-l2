@@ -146,7 +146,7 @@ public class Venom extends Script {
             case "tower_check": {
                 if (CastleManager.getInstance().getCastleById(CASTLE).getSiege().getControlTowerCount() <= 1) {
                     changeLocation(MoveTo.THRONE);
-                    massymore.broadcastSay(
+                    massymore.say(
                             ChatType.NPC_SHOUT,
                             NpcStringId
                                     .OH_NO_THE_DEFENSES_HAVE_FAILED_IT_IS_TOO_DANGEROUS_TO_REMAIN_INSIDE_THE_CASTLE_FLEE_EVERY_MAN_FOR_HIMSELF);
@@ -255,7 +255,7 @@ public class Venom extends Script {
                 venom.disableSkill(VENOM_TELEPORT.getSkill(), -1);
                 venom.disableSkill(RANGE_TELEPORT.getSkill(), -1);
                 venom.doRevive();
-                npc.broadcastSay(
+                npc.say(
                         ChatType.NPC_SHOUT,
                         NpcStringId
                                 .WHO_DARES_TO_COVET_THE_THRONE_OF_OUR_CASTLE_LEAVE_IMMEDIATELY_OR_YOU_WILL_PAY_THE_PRICE_OF_YOUR_AUDACITY_WITH_YOUR_VERY_OWN_BLOOD);
@@ -298,7 +298,7 @@ public class Venom extends Script {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         updateStatus(DEAD);
-        npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.IT_S_NOT_OVER_YET_IT_WON_T_BE_OVER_LIKE_THIS_NEVER);
+        npc.say(ChatType.NPC_SHOUT, NpcStringId.IT_S_NOT_OVER_YET_IT_WON_T_BE_OVER_LIKE_THIS_NEVER);
         if (!CastleManager.getInstance().getCastleById(CASTLE).getSiege().isInProgress()) {
             final Npc cube = addSpawn(TELEPORT_CUBE, CUBE, false, 0);
             startQuestTimer("cube_despawn", 120000, cube, null);

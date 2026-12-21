@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.custom.Transmog;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -46,7 +47,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemAdd;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -246,11 +246,11 @@ public class Transmog extends Script {
         final Set<Integer> itemIds = playerTransmogs.computeIfAbsent(bodypart, _ -> new HashSet<>());
         if (itemIds.add(itemTemplate.getDisplayId())) {
             player.unlockTransmog(itemTemplate.getDisplayId());
-            player.sendPacket(new CreatureSay(
-                    null,
+            ChatService.notice(
+                    player,
                     ChatType.WHISPER,
                     "[Transmog]",
-                    itemTemplate.getName() + " has been added to your appearance collection."));
+                    itemTemplate.getName() + " has been added to your appearance collection.");
         }
     }
 

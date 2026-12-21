@@ -29,7 +29,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00196_SevenSignsSealOfTheEmperor.Q00196_SevenSignsSealOfTheEmperor;
 
 /**
@@ -66,11 +65,7 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
         if ((npc.getId() == SHILENS_EVIL_THOUGHTS) && "despawn".equals(event)) {
             if (!npc.isDead()) {
                 busy = false;
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE);
                 npc.deleteMe();
             }
 
@@ -149,19 +144,13 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
             case "32595-04.html": {
                 if (qs.isCond(3)) {
                     busy = true;
-                    npc.broadcastPacket(new NpcSay(
-                                    npc.getObjectId(),
-                                    ChatType.NPC_GENERAL,
-                                    npc.getId(),
-                                    NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP)
-                            .addStringParameter(player.getName()));
+                    npc.say(
+                            ChatType.NPC_GENERAL,
+                            NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP,
+                            player.getName());
                     final Monster monster = addSpawn(SHILENS_EVIL_THOUGHTS, 152520, -57502, -3408, 0, false, 0, false)
                             .asMonster();
-                    monster.broadcastPacket(new NpcSay(
-                            monster.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            monster.getId(),
-                            NpcStringId.YOU_ARE_NOT_THE_OWNER_OF_THAT_ITEM));
+                    monster.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ARE_NOT_THE_OWNER_OF_THAT_ITEM);
                     monster.setRunning();
                     monster.addDamageHate(player, 0, 999);
                     monster.getAI().setIntentionAttack(player);
@@ -220,12 +209,10 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
 
         busy = false;
         cancelQuestTimers("despawn");
-        npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU)
-                .addStringParameter(partyMember.getName()));
+        npc.say(
+                ChatType.NPC_GENERAL,
+                NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU,
+                partyMember.getName());
     }
 
     @Override

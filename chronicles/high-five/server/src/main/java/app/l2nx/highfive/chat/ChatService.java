@@ -17,7 +17,10 @@ public class ChatService {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static ChatService instance;
 
-    ChatService() {
+    private final Snooping snooping;
+
+    ChatService(Snooping snooping) {
+        this.snooping = snooping;
         instance = this;
     }
 
@@ -44,9 +47,26 @@ public class ChatService {
                 .build();
     }
 
+    /**
+     * A line of the server in a chat channel; it is nobody's talk, so it is not snooped.
+     *
+     * @param speaker the name shown before the line, {@code null} for none
+     */
+    public static void notice(Player receiver, ChatType type, String speaker, String text) {
+        receiver.getPort().emit(ChatMessage.ofServer(type, speaker, text));
+    }
+
+    public void snoop(Player snooper, Player snooped) {
+        snooping.start(snooper, snooped);
+    }
+
+    public void forget(Player player) {
+        snooping.forget(player);
+    }
+
     public void deliver(Player receiver, ChatMessage message) {
         receiver.getPort().emit(message);
-        receiver.broadcastSnoop(message);
+        snooping.forward(receiver, message);
     }
 
     public void deliverAll(Collection<Player> receivers, ChatMessage message) {

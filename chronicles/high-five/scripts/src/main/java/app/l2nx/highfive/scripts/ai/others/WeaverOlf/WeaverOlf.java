@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Weaver Olf - Pins And Pouch Unseal AI.
@@ -181,11 +180,7 @@ public class WeaverOlf extends Script {
                     } else if (rand <= CHANCES[3]) {
                         giveItems(player, itemIds[4], 1);
                     } else {
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.NPC_GENERAL,
-                                npc.getId(),
-                                NpcStringId.WHAT_A_PREDICAMENT_MY_ATTEMPTS_WERE_UNSUCCESSFUL));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.WHAT_A_PREDICAMENT_MY_ATTEMPTS_WERE_UNSUCCESSFUL);
                     }
                 } else {
                     return npc.getId() + "-low.htm";

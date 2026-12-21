@@ -75,7 +75,7 @@ public class CrimsonHatuOtis extends Script {
             npc.setScriptValue(1);
             startQuestTimer("SKILL", 5000, npc, null);
         } else if (npc.isScriptValue(1) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.3))) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.I_VE_HAD_IT_UP_TO_HERE_WITH_YOU_I_LL_TAKE_CARE_OF_YOU);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.I_VE_HAD_IT_UP_TO_HERE_WITH_YOU_I_LL_TAKE_CARE_OF_YOU);
             npc.setScriptValue(2);
             startQuestTimer("BUFF", 1000, npc, null);
         }

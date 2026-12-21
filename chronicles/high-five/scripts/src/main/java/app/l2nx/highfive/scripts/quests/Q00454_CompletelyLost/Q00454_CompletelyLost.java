@@ -42,7 +42,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -71,11 +70,11 @@ public class Q00454_CompletelyLost extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         switch (event) {
             case "SAY_TIMER1": {
-                broadcastNpcSay(npc, NpcStringId.GASP);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.GASP);
                 break;
             }
             case "SAY_TIMER2": {
-                broadcastNpcSay(npc, NpcStringId.SOB_TO_SEE_ERMIAN_AGAIN_CAN_I_GO_TO_MY_FAMILY_NOW);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.SOB_TO_SEE_ERMIAN_AGAIN_CAN_I_GO_TO_MY_FAMILY_NOW);
                 startQuestTimer("EXPIRED_TIMER", 2000, npc, null);
                 break;
             }
@@ -578,21 +577,12 @@ public class Q00454_CompletelyLost extends Quest {
     }
 
     /**
-     * Broadcast NPC string to all known players.
-     * @param npc the NPC
-     * @param stringId the NPC String
-     */
-    private void broadcastNpcSay(Npc npc, NpcStringId stringId) {
-        World.broadcastToVisiblePlayers(npc, new NpcSay(npc, ChatType.NPC_GENERAL, stringId));
-    }
-
-    /**
      * Send a whisper to the given player.
      * @param npc the NPC
      * @param player the player
      * @param stringId the NPC String
      */
     private void whisper(Npc npc, Player player, NpcStringId stringId) {
-        player.sendPacket(new NpcSay(npc.getObjectId(), ChatType.WHISPER, npc.getId(), stringId));
+        npc.sayTo(player, ChatType.WHISPER, stringId);
     }
 }

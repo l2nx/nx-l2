@@ -51,7 +51,7 @@ public class AltarGatekeeper extends Script {
         }
 
         lastShoutAt = now;
-        npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.THE_DOOR_TO_THE_3RD_FLOOR_OF_THE_ALTAR_IS_NOW_OPEN);
+        npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_DOOR_TO_THE_3RD_FLOOR_OF_THE_ALTAR_IS_NOW_OPEN);
     }
 
     public static void main(String[] args) {

@@ -92,17 +92,17 @@ public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
             case "teleportPlayer": {
                 switch (npc.getId()) {
                     case GUARDS_OF_THE_DAWN: {
-                        npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.INTRUDER_PROTECT_THE_PRIESTS_OF_DAWN);
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.INTRUDER_PROTECT_THE_PRIESTS_OF_DAWN);
                         break;
                     }
                     case GUARDS_OF_THE_DAWN_2: {
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId.HOW_DARE_YOU_INTRUDE_WITH_THAT_TRANSFORMATION_GET_LOST);
                         break;
                     }
                     case GUARDS_OF_THE_DAWN_3: {
-                        npc.broadcastSay(
+                        npc.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId.WHO_ARE_YOU_A_NEW_FACE_LIKE_YOU_CAN_T_APPROACH_THIS_PLACE);
                         break;

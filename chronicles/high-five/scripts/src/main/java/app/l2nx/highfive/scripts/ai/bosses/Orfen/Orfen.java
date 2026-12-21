@@ -38,7 +38,6 @@ import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Collection;
@@ -326,10 +325,7 @@ public class Orfen extends Script {
                 && (getRandom(SKILL_SEE_REACTION_CHANCE) == 0)
                 && npc.isInsideRadius2D(originalCaster, TELEPORT_SKILL_MAX_RANGE)) {
             final int messageIndex = getRandom(4);
-            final NpcSay packet =
-                    new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), ORFEN_MESSAGES[messageIndex]);
-            packet.addStringParameter(caster.getName());
-            npc.broadcastPacket(packet);
+            npc.say(ChatType.NPC_GENERAL, ORFEN_MESSAGES[messageIndex], caster.getName());
 
             originalCaster.teleToLocation(npc.getLocation());
             npc.setTarget(originalCaster);
@@ -385,10 +381,7 @@ public class Orfen extends Script {
                     && !npc.isInsideRadius2D(attacker, TELEPORT_SKILL_MIN_RANGE)
                     && (getRandom(ORFEN_ATTACK_TELEPORT_CHANCE) == 0)) {
                 final int messageIndex = getRandom(3);
-                final NpcSay packet =
-                        new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npcId, ORFEN_MESSAGES[messageIndex]);
-                packet.addStringParameter(attacker.getName());
-                npc.broadcastPacket(packet);
+                npc.say(ChatType.NPC_GENERAL, ORFEN_MESSAGES[messageIndex], attacker.getName());
 
                 attacker.teleToLocation(npc.getLocation());
                 npc.setTarget(attacker);

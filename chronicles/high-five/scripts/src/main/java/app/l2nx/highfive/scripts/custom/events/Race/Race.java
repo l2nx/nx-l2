@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.custom.events.Race;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
@@ -32,7 +33,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashSet;
@@ -357,7 +357,7 @@ public class Race extends Event {
     }
 
     private void sendMessage(Player player, String text) {
-        player.sendPacket(new CreatureSay(npc, ChatType.BATTLEFIELD, npc.getName(), text));
+        npc.sayTo(player, ChatType.BATTLEFIELD, new NpcLine.Text(text));
     }
 
     private void showMenu(Player player) {

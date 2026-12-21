@@ -36,7 +36,6 @@ import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.ArrayList;
 import java.util.List;
@@ -613,11 +612,9 @@ public class DarkCloudMansion extends InstanceScript {
             thisNpc.count = 0;
             fifthRoom.npcList.add(thisNpc);
             if ((temp[idx] == 1) && (getRandom(100) < 95)) {
-                thisNpc.npc.broadcastPacket(new NpcSay(
-                        thisNpc.npc.getObjectId(), ChatType.GENERAL, thisNpc.npc.getId(), getRandomEntry(spawnChat)));
+                thisNpc.npc.say(ChatType.GENERAL, getRandomEntry(spawnChat));
             } else if ((temp[idx] != 1) && (getRandom(100) < 67)) {
-                thisNpc.npc.broadcastPacket(new NpcSay(
-                        thisNpc.npc.getObjectId(), ChatType.GENERAL, thisNpc.npc.getId(), getRandomEntry(spawnChat)));
+                thisNpc.npc.say(ChatType.GENERAL, getRandomEntry(spawnChat));
             }
 
             idx++;
@@ -690,22 +687,14 @@ public class DarkCloudMansion extends InstanceScript {
                 if (mob.count == 0) {
                     mob.count = 1;
                     if (mob.status == 1) {
-                        mob.npc.broadcastPacket(new NpcSay(
-                                mob.npc.getObjectId(),
-                                ChatType.NPC_GENERAL,
-                                mob.npc.getId(),
-                                getRandomEntry(successChat)));
+                        mob.npc.say(ChatType.NPC_GENERAL, getRandomEntry(successChat));
                         fifthRoom.founded += 1;
                         startQuestTimer("decayMe", 1500, npc, player);
                     } else {
                         fifthRoom.reset = 1;
                         mob.npc.disableCoreAI(false);
                         mob.npc.getAI().setIntentionAttack(player);
-                        mob.npc.broadcastPacket(new NpcSay(
-                                mob.npc.getObjectId(),
-                                ChatType.NPC_GENERAL,
-                                mob.npc.getId(),
-                                getRandomEntry(faildChat)));
+                        mob.npc.say(ChatType.NPC_GENERAL, getRandomEntry(faildChat));
                         startQuestTimer("decayChatBelethSamples", 4000, npc, player);
                         startQuestTimer("decayBelethSamples", 4500, npc, player);
                     }
@@ -824,11 +813,7 @@ public class DarkCloudMansion extends InstanceScript {
             } else if (event.equalsIgnoreCase("decayChatBelethSamples")) {
                 for (DMCNpc mob : fifthRoom.npcList) {
                     if (mob.status == 1) {
-                        mob.npc.broadcastPacket(new NpcSay(
-                                mob.npc.getObjectId(),
-                                ChatType.NPC_GENERAL,
-                                mob.npc.getId(),
-                                getRandomEntry(decayChat)));
+                        mob.npc.say(ChatType.NPC_GENERAL, getRandomEntry(decayChat));
                     }
                 }
             } else if (event.equalsIgnoreCase("respawnFifth")) {

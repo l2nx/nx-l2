@@ -12,6 +12,11 @@ import lombok.Builder;
 @Builder(toBuilder = true)
 public record ChatMessage(int senderHandle, ChatType type, String senderName, String recipientName, String text)
         implements ViewEvent {
+    /** @param speaker the shown name, {@code null} when the client shows none */
+    public static ChatMessage ofServer(ChatType type, String speaker, String text) {
+        return ChatMessage.builder().type(type).senderName(speaker).text(text).build();
+    }
+
     public ChatMessage echoTo(String recipientName) {
         return toBuilder().recipientName(recipientName).build();
     }

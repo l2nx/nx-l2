@@ -30,6 +30,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.announce.Announcement;
@@ -37,7 +38,6 @@ import app.l2nx.highfive.mechanics.announce.AnnouncementType;
 import app.l2nx.highfive.mechanics.announce.AutoAnnouncement;
 import app.l2nx.highfive.mechanics.announce.EventAnnouncement;
 import app.l2nx.highfive.mechanics.announce.IAnnouncement;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.AnnouncementRepository;
 import app.l2nx.highfive.repository.world.model.AnnouncementRow;
@@ -128,11 +128,11 @@ public class AnnouncementsTable {
     private void sendAnnouncements(Player player, AnnouncementType type) {
         for (IAnnouncement announce : announcements.values()) {
             if (announce.isValid() && (announce.getType() == type)) {
-                player.sendPacket(new CreatureSay(
-                        null,
+                ChatService.notice(
+                        player,
                         type == AnnouncementType.CRITICAL ? ChatType.CRITICAL_ANNOUNCE : ChatType.ANNOUNCEMENT,
                         player.getName(),
-                        announce.getContent()));
+                        announce.getContent());
             }
         }
     }

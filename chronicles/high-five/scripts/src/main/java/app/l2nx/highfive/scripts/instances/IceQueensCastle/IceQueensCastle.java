@@ -93,7 +93,7 @@ public class IceQueensCastle extends InstanceScript {
                 break;
             }
             case "TIMER_BLIZZARD": {
-                npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.I_CAN_NO_LONGER_STAND_BY);
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.I_CAN_NO_LONGER_STAND_BY);
                 npc.stopMove(null);
                 npc.setTarget(player);
                 npc.doCast(ETHERNAL_BLIZZARD.getSkill());
@@ -138,7 +138,7 @@ public class IceQueensCastle extends InstanceScript {
                     startQuestTimer("ATTACK_KNIGHT", 5000, npc, null);
                 }
             });
-            npc.broadcastSay(
+            npc.say(
                     ChatType.NPC_GENERAL,
                     NpcStringId.S1_MAY_THE_PROTECTION_OF_THE_GODS_BE_UPON_YOU,
                     creature.getName());

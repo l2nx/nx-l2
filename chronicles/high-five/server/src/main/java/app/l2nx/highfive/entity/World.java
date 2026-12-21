@@ -27,6 +27,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -37,7 +38,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -934,11 +934,6 @@ public class World {
         sendToVisiblePlayers(object, false, UNBOUNDED, packet);
     }
 
-    public static void broadcastToVisiblePlayersInRange(WorldObject object, ServerPacket packet, int range) {
-        WorldPartition.checkOwner();
-        sendToVisiblePlayers(object, false, range, packet);
-    }
-
     public static void broadcastToSelfAndVisiblePlayers(WorldObject object, ServerPacket packet) {
         WorldPartition.checkOwner();
         sendToVisiblePlayers(object, true, UNBOUNDED, packet);
@@ -1006,7 +1001,7 @@ public class World {
     public static void broadcastToAllOnlinePlayers(String text, boolean isCritical) {
         WorldPartition.checkOwner();
         broadcastToAllOnlinePlayers(
-                new CreatureSay(null, isCritical ? ChatType.CRITICAL_ANNOUNCE : ChatType.ANNOUNCEMENT, "", text));
+                ChatMessage.ofServer(isCritical ? ChatType.CRITICAL_ANNOUNCE : ChatType.ANNOUNCEMENT, null, text));
     }
 
     public static void broadcastToAllOnlinePlayersOnScreen(String text) {

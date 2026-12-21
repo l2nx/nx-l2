@@ -25,7 +25,9 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -108,7 +110,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeShopMsg;
@@ -1633,33 +1634,48 @@ public class Npc extends Creature {
         }
     }
 
-    public void broadcastSay(ChatType chatType, String text) {
+    public void say(ChatType type, String text) {
         WorldPartition.assertOwner();
-        World.broadcastToVisiblePlayers(this, new NpcSay(this, chatType, text));
+        say(type, new NpcLine.Text(text));
     }
 
-    public void broadcastSay(ChatType chatType, NpcStringId npcStringId, String... parameters) {
+    public void say(ChatType type, NpcStringId string, String... parameters) {
         WorldPartition.assertOwner();
-        final NpcSay npcSay = new NpcSay(this, chatType, npcStringId);
-        if (parameters != null) {
-            for (String parameter : parameters) {
-                if (parameter != null) {
-                    npcSay.addStringParameter(parameter);
-                }
+        say(type, NpcLine.localized(string, parameters));
+    }
+
+    private void say(ChatType type, NpcLine line) {
+        final NpcSpoke speech = speech(type, line);
+        forEachViewer(player -> player.getPort().emit(speech));
+    }
+
+    public void sayInRange(int range, ChatType type, NpcLine line) {
+        WorldPartition.assertOwner();
+        final NpcSpoke speech = speech(type, line);
+        forEachViewer(player -> {
+            if (isInsideRadius3D(player, range)) {
+                player.getPort().emit(speech);
             }
-        }
-
-        World.broadcastToVisiblePlayers(this, npcSay);
+        });
     }
 
-    public void broadcastSay(ChatType chatType, String text, int radius) {
+    public void sayTo(Player player, ChatType type, NpcStringId string, String... parameters) {
         WorldPartition.assertOwner();
-        World.broadcastToVisiblePlayersInRange(this, new NpcSay(this, chatType, text), radius);
+        sayTo(player, type, NpcLine.localized(string, parameters));
     }
 
-    public void broadcastSay(ChatType chatType, NpcStringId npcStringId, int radius) {
+    public void sayTo(Player player, ChatType type, NpcLine line) {
         WorldPartition.assertOwner();
-        World.broadcastToVisiblePlayersInRange(this, new NpcSay(this, chatType, npcStringId), radius);
+        player.getPort().emit(speech(type, line));
+    }
+
+    private NpcSpoke speech(ChatType type, NpcLine line) {
+        return NpcSpoke.builder()
+                .npcHandle(getObjectId())
+                .npcDisplayId(getTemplate().getDisplayId())
+                .type(type)
+                .line(line)
+                .build();
     }
 
     @Override

@@ -6,8 +6,10 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
+import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267ChatTypes;
+import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.protocol.game.p267.clientpackets.CSay2;
 import io.netty.buffer.ByteBuf;
@@ -35,5 +37,9 @@ public final class ChatDecoders {
                 .type(type)
                 .target(((target == null) || target.isBlank()) ? null : target)
                 .build();
+    }
+
+    public static Object snoopQuit(ByteBuf frame, GameConnection connection) {
+        return new StopSnooping(CSnoopQuit.decode(frame).snoopedId());
     }
 }

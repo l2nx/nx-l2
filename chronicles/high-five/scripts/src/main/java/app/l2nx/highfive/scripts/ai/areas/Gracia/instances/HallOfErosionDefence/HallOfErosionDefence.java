@@ -44,7 +44,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -644,7 +643,7 @@ public class HallOfErosionDefence extends Script {
         if ((tumorKillCount == 4) && !soulwagonSpawned) {
             soulwagonSpawned = true;
             final Npc soul = addSpawn(25636, npc.getLocation(), world.getInstanceId());
-            soul.broadcastPacket(new NpcSay(soul.getObjectId(), ChatType.SHOUT, soul.getId(), NpcStringId.HA_HA_HA));
+            soul.say(ChatType.SHOUT, NpcStringId.HA_HA_HA);
         }
     }
 

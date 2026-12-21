@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.custom.FactionSystem;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -132,7 +133,7 @@ public class FactionSystem extends Script {
             }
             case "SPEAK": {
                 if (npc != null) {
-                    npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(TEXTS), 1500);
+                    npc.sayInRange(1500, ChatType.NPC_GENERAL, new NpcLine.Text(getRandomEntry(TEXTS)));
                 }
                 break;
             }

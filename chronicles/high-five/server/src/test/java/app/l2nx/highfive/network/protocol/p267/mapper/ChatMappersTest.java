@@ -58,6 +58,15 @@ class ChatMappersTest {
                             .build());
         }
 
+        /** The bytes were captured from the legacy announcement. */
+        @Test
+        void map_shouldKeepTheLegacyBytes_whenTheServerSpeaksWithoutAName() {
+            final SSay2 actual =
+                    (SSay2) new ChatMessageMapper().map(ChatMessage.ofServer(ChatType.ANNOUNCEMENT, null, "Hi"), null);
+
+            assertThat(GoldenBytes.written(actual::write)).isEqualTo("4a000000000a0000000000ffffffff480069000000");
+        }
+
         @Test
         void serialize_shouldWriteTheRecordThroughTheAdapterTable() {
             final ByteBuf frame = new P267Mappers(List.of(new ChatMessageMapper()))

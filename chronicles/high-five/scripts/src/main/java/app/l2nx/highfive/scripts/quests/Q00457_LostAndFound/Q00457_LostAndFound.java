@@ -32,8 +32,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import java.util.List;
 
 /**
@@ -93,20 +91,18 @@ public class Q00457_LostAndFound extends Quest {
                 break;
             }
             case "TALK_TIME": {
-                broadcastNpcSay(npc, player, NpcStringId.AH_I_THINK_I_REMEMBER_THIS_PLACE, false);
+                npc.say(ChatType.GENERAL, NpcStringId.AH_I_THINK_I_REMEMBER_THIS_PLACE);
                 break;
             }
             case "TALK_TIME2": {
-                broadcastNpcSay(npc, player, NpcStringId.WHAT_WERE_YOU_DOING_HERE, false);
+                npc.say(ChatType.GENERAL, NpcStringId.WHAT_WERE_YOU_DOING_HERE);
                 startQuestTimer("TALK_TIME3", 10 * 1000, npc, player);
                 break;
             }
             case "TALK_TIME3": {
-                broadcastNpcSay(
-                        npc,
-                        player,
-                        NpcStringId.I_GUESS_YOU_RE_THE_SILENT_TYPE_THEN_ARE_YOU_LOOKING_FOR_TREASURE_LIKE_ME,
-                        false);
+                npc.say(
+                        ChatType.GENERAL,
+                        NpcStringId.I_GUESS_YOU_RE_THE_SILENT_TYPE_THEN_ARE_YOU_LOOKING_FOR_TREASURE_LIKE_ME);
                 break;
             }
             case "TIME_LIMIT": {
@@ -121,10 +117,10 @@ public class Q00457_LostAndFound extends Quest {
                         startQuestTimer("STOP", 2000, npc, player);
                         qs.exitQuest(QuestType.DAILY);
                     } else if (npc.isScriptValue(0)) {
-                        broadcastNpcSay(npc, player, NpcStringId.HEY_DON_T_GO_SO_FAST, true);
+                        npc.sayTo(player, ChatType.WHISPER, NpcStringId.HEY_DON_T_GO_SO_FAST);
                         npc.setScriptValue(1);
                     } else if (npc.isScriptValue(1)) {
-                        broadcastNpcSay(npc, player, NpcStringId.IT_S_HARD_TO_FOLLOW, true);
+                        npc.sayTo(player, ChatType.WHISPER, NpcStringId.IT_S_HARD_TO_FOLLOW);
                         npc.setScriptValue(2);
                     } else if (npc.isScriptValue(2)) {
                         startQuestTimer("STOP", 2000, npc, player);
@@ -138,8 +134,7 @@ public class Q00457_LostAndFound extends Quest {
                         startQuestTimer("STOP", 1000, npc, player);
                         startQuestTimer("BYE", 3000, npc, player);
                         cancelQuestTimer("CHECK", npc, player);
-                        npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, NpcStringId.AH_FRESH_AIR));
-                        broadcastNpcSay(npc, player, NpcStringId.AH_FRESH_AIR, false);
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.AH_FRESH_AIR);
                         if (qs.isStarted()) {
                             giveItems(player, PACKAGED_BOOK, 1);
                             qs.exitQuest(QuestType.DAILY, true);
@@ -216,11 +211,5 @@ public class Q00457_LostAndFound extends Quest {
     @Override
     public void onSpawn(Npc npc) {
         escortCheckers = SpawnTable.getInstance().getSpawns(ESCORT_CHECKER);
-    }
-
-    private void broadcastNpcSay(Npc npc, Player player, NpcStringId stringId, boolean whisper) {
-        ((whisper) ? player : npc)
-                .sendPacket(new NpcSay(
-                        npc.getObjectId(), ((whisper) ? ChatType.WHISPER : ChatType.GENERAL), npc.getId(), stringId));
     }
 }

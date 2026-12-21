@@ -93,21 +93,21 @@ public class Rooney extends Script {
             final int aiVal = npc.getScriptValue();
             switch (aiVal) {
                 case 1: {
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.HURRY_HURRY);
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HURRY_HURRY);
                     break;
                 }
                 case 2: {
-                    npc.broadcastSay(
+                    npc.say(
                             ChatType.NPC_GENERAL,
                             NpcStringId.I_AM_NOT_THAT_TYPE_OF_PERSON_WHO_STAYS_IN_ONE_PLACE_FOR_A_LONG_TIME);
                     break;
                 }
                 case 3: {
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.IT_S_HARD_FOR_ME_TO_KEEP_STANDING_LIKE_THIS);
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.IT_S_HARD_FOR_ME_TO_KEEP_STANDING_LIKE_THIS);
                     break;
                 }
                 case 4: {
-                    npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.WHY_DON_T_I_GO_THAT_WAY_THIS_TIME);
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.WHY_DON_T_I_GO_THAT_WAY_THIS_TIME);
                     break;
                 }
                 default: {
@@ -127,7 +127,7 @@ public class Rooney extends Script {
     @Override
     public void onCreatureSee(Npc npc, Creature creature) {
         if (creature.isPlayer() && npc.isScriptValue(0)) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.WELCOME);
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.WELCOME);
             startQuestTimer("TELEPORT", 60000, npc, null);
             npc.setScriptValue(1);
         }

@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -380,10 +379,9 @@ public class Q00229_TestOfWitchcraft extends Quest {
                             && hasQuestItems(attacker, ALEXANDRIAS_BOOK, LARAS_MEMO)
                             && !hasQuestItems(attacker, AKLANTOTH_3RD_GEM)) {
                         npc.setScriptValue(1);
-                        npc.broadcastPacket(new NpcSay(
-                                npc,
+                        npc.say(
                                 ChatType.NPC_GENERAL,
-                                NpcStringId.I_ABSOLUTELY_CANNOT_GIVE_IT_TO_YOU_IT_IS_MY_PRECIOUS_JEWEL));
+                                NpcStringId.I_ABSOLUTELY_CANNOT_GIVE_IT_TO_YOU_IT_IS_MY_PRECIOUS_JEWEL);
                     }
                     break;
                 }
@@ -392,17 +390,15 @@ public class Q00229_TestOfWitchcraft extends Quest {
                             && hasQuestItems(attacker, LEOPOLDS_JOURNAL)
                             && !hasQuestItems(attacker, AKLANTOTH_4TH_GEM, AKLANTOTH_5TH_GEM, AKLANTOTH_6TH_GEM)) {
                         npc.setScriptValue(1);
-                        npc.broadcastPacket(new NpcSay(
-                                npc,
+                        npc.say(
                                 ChatType.NPC_GENERAL,
-                                NpcStringId.I_ABSOLUTELY_CANNOT_GIVE_IT_TO_YOU_IT_IS_MY_PRECIOUS_JEWEL));
+                                NpcStringId.I_ABSOLUTELY_CANNOT_GIVE_IT_TO_YOU_IT_IS_MY_PRECIOUS_JEWEL);
                     }
                     break;
                 }
                 case DREVANUL_PRINCE_ZERUEL: {
                     if (hasQuestItems(attacker, BRIMSTONE_1ST)) {
-                        npc.broadcastPacket(
-                                new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.I_LL_TAKE_YOUR_LIVES_LATER));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.I_LL_TAKE_YOUR_LIVES_LATER);
                         npc.deleteMe();
                         qs.setCond(5, true);
                     } else if (hasQuestItems(
@@ -410,7 +406,7 @@ public class Q00229_TestOfWitchcraft extends Quest {
                             && npc.isScriptValue(0)
                             && checkWeapon(attacker)) {
                         npc.setScriptValue(1);
-                        npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.THAT_SWORD_IS_REALLY));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.THAT_SWORD_IS_REALLY);
                     }
                     break;
                 }
@@ -521,12 +517,10 @@ public class Q00229_TestOfWitchcraft extends Quest {
                 case DREVANUL_PRINCE_ZERUEL: {
                     if (hasQuestItems(killer, ORIMS_INSTRUCTIONS, BRIMSTONE_2ND, SWORD_OF_BINDING, SOULTRAP_CRYSTAL)
                             && (npc.getKillingBlowWeapon() == SWORD_OF_BINDING)) {
-                        npc.broadcastPacket(
-                                new NpcSay(
-                                        npc,
-                                        ChatType.NPC_GENERAL,
-                                        NpcStringId
-                                                .NO_I_HAVEN_T_COMPLETELY_FINISHED_THE_COMMAND_FOR_DESTRUCTION_AND_SLAUGHTER_YET));
+                        npc.say(
+                                ChatType.NPC_GENERAL,
+                                NpcStringId
+                                        .NO_I_HAVEN_T_COMPLETELY_FINISHED_THE_COMMAND_FOR_DESTRUCTION_AND_SLAUGHTER_YET);
                         takeItems(killer, SOULTRAP_CRYSTAL, 1);
                         giveItems(killer, PURGATORY_KEY, 1);
                         giveItems(killer, ZERUEL_BIND_CRYSTAL, 1);

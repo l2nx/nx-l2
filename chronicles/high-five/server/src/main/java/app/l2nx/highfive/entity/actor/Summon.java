@@ -25,6 +25,10 @@ package app.l2nx.highfive.entity.actor;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.SummonAI;
+import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -1100,5 +1104,16 @@ public abstract class Summon extends Playable {
         sb.append(") Owner: ");
         sb.append(owner);
         return sb.toString();
+    }
+
+    public void say(ChatType type, NpcStringId string) {
+        WorldPartition.assertOwner();
+        final NpcSpoke speech = NpcSpoke.builder()
+                .npcHandle(getObjectId())
+                .npcDisplayId(getId())
+                .type(type)
+                .line(NpcLine.localized(string))
+                .build();
+        forEachViewer(player -> player.getPort().emit(speech));
     }
 }

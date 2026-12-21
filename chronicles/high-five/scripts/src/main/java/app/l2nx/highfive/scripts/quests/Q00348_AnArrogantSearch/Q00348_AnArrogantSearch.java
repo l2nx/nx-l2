@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * An Arrogant Search (348)
@@ -348,22 +347,14 @@ public class Q00348_AnArrogantSearch extends Quest {
             case ARK_GUARDIAN_ELBEROTH: {
                 if (!npc.getVariables().getBoolean(I_QUEST0, false)) {
                     npc.getVariables().set(I_QUEST0, true);
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.SORRY_ABOUT_THIS_BUT_I_MUST_KILL_YOU_NOW));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.SORRY_ABOUT_THIS_BUT_I_MUST_KILL_YOU_NOW);
                 }
                 break;
             }
             case ARK_GUARDIAN_SHADOWFANG: {
                 if (!npc.getVariables().getBoolean(I_QUEST0, false)) {
                     npc.getVariables().set(I_QUEST0, true);
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.I_SHALL_DRENCH_THIS_MOUNTAIN_WITH_YOUR_BLOOD));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.I_SHALL_DRENCH_THIS_MOUNTAIN_WITH_YOUR_BLOOD);
                 }
                 break;
             }
@@ -382,31 +373,23 @@ public class Q00348_AnArrogantSearch extends Quest {
                                 qs.setCond(19, true);
                             }
 
-                            npc.broadcastPacket(new NpcSay(
-                                    npc.getObjectId(),
+                            npc.say(
                                     ChatType.NPC_GENERAL,
-                                    npc.getId(),
-                                    NpcStringId.HA_THAT_WAS_FUN_IF_YOU_WISH_TO_FIND_THE_KEY_SEARCH_THE_CORPSE));
+                                    NpcStringId.HA_THAT_WAS_FUN_IF_YOU_WISH_TO_FIND_THE_KEY_SEARCH_THE_CORPSE);
                             npc.deleteMe();
                         }
                     } else if ((((qs.getMemoStateEx(1) % 100) / 10) == 2)) {
-                        npc.broadcastPacket(
-                                new NpcSay(
-                                        npc.getObjectId(),
-                                        ChatType.NPC_GENERAL,
-                                        npc.getId(),
-                                        NpcStringId
-                                                .WE_DON_T_HAVE_ANY_FURTHER_BUSINESS_TO_DISCUSS_HAVE_YOU_SEARCHED_THE_CORPSE_FOR_THE_KEY));
+                        npc.say(
+                                ChatType.NPC_GENERAL,
+                                NpcStringId
+                                        .WE_DON_T_HAVE_ANY_FURTHER_BUSINESS_TO_DISCUSS_HAVE_YOU_SEARCHED_THE_CORPSE_FOR_THE_KEY);
                         npc.deleteMe();
                     }
                 } else if (hasAtLeastOneQuestItem(attacker, FIRST_KEY_OF_ARK, BLOOD_OF_SAINT)) {
-                    npc.broadcastPacket(
-                            new NpcSay(
-                                    npc.getObjectId(),
-                                    ChatType.NPC_GENERAL,
-                                    npc.getId(),
-                                    NpcStringId
-                                            .WE_DON_T_HAVE_ANY_FURTHER_BUSINESS_TO_DISCUSS_HAVE_YOU_SEARCHED_THE_CORPSE_FOR_THE_KEY));
+                    npc.say(
+                            ChatType.NPC_GENERAL,
+                            NpcStringId
+                                    .WE_DON_T_HAVE_ANY_FURTHER_BUSINESS_TO_DISCUSS_HAVE_YOU_SEARCHED_THE_CORPSE_FOR_THE_KEY);
                     npc.deleteMe();
                 }
                 break;
@@ -488,11 +471,7 @@ public class Q00348_AnArrogantSearch extends Quest {
 
                         giveItems(qs.getPlayer(), SECOND_KEY_OF_ARK, 1);
                         playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.NPC_GENERAL,
-                                npc.getId(),
-                                NpcStringId.YOU_FOOLS_WILL_GET_WHAT_S_COMING_TO_YOU));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_FOOLS_WILL_GET_WHAT_S_COMING_TO_YOU);
                     }
                     break;
                 }
@@ -509,11 +488,7 @@ public class Q00348_AnArrogantSearch extends Quest {
 
                         giveItems(qs.getPlayer(), THIRD_KEY_OF_ARK, 1);
                         playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        npc.broadcastPacket(new NpcSay(
-                                npc.getObjectId(),
-                                ChatType.NPC_GENERAL,
-                                npc.getId(),
-                                NpcStringId.YOU_GUYS_WOULDN_T_KNOW_THE_SEVEN_SEALS_ARE_ARRRGH));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_GUYS_WOULDN_T_KNOW_THE_SEVEN_SEALS_ARE_ARRRGH);
                     }
                     break;
                 }
@@ -601,30 +576,18 @@ public class Q00348_AnArrogantSearch extends Quest {
         switch (npc.getId()) {
             case ARK_GUARDIAN_ELBEROTH: {
                 npc.getVariables().set(I_QUEST0, false);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.THAT_DOESN_T_BELONG_TO_YOU_DON_T_TOUCH_IT));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.THAT_DOESN_T_BELONG_TO_YOU_DON_T_TOUCH_IT);
                 startQuestTimer("DESPAWN", 600000, npc, null);
                 break;
             }
             case ARK_GUARDIAN_SHADOWFANG: {
                 npc.getVariables().set(I_QUEST0, false);
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.GET_OUT_OF_MY_SIGHT_YOU_INFIDELS));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.GET_OUT_OF_MY_SIGHT_YOU_INFIDELS);
                 startQuestTimer("DESPAWN", 600000, npc, null);
                 break;
             }
             case ANGEL_KILLER: {
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.I_HAVE_THE_KEY_WHY_DON_T_YOU_COME_AND_TAKE_IT));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.I_HAVE_THE_KEY_WHY_DON_T_YOU_COME_AND_TAKE_IT);
                 startQuestTimer("DESPAWN", 600000, npc, null);
             }
         }

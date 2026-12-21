@@ -28,7 +28,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Getter;
@@ -166,11 +165,11 @@ public class Q00463_IMustBeaGenius extends Quest {
             }
 
             if (msg) {
-                final NpcSay ns = new NpcSay(
-                        npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NpcStringId.ATT_ATTACK_S1_RO_ROGUE_S2);
-                ns.addStringParameter(player.getName());
-                ns.addStringParameter(String.valueOf(number));
-                npc.broadcastPacket(ns);
+                npc.say(
+                        ChatType.NPC_GENERAL,
+                        NpcStringId.ATT_ATTACK_S1_RO_ROGUE_S2,
+                        player.getName(),
+                        String.valueOf(number));
 
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 if (getQuestItemsCount(player, CORPSE_LOG) == qs.getInt("number")) {

@@ -24,13 +24,10 @@
 package app.l2nx.highfive.mechanics.siege.clanhalls;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.SiegableHallData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -46,7 +43,6 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
@@ -472,17 +468,6 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     public int getFameFrequency() {
         WorldPartition.assertOwner();
         return ConquerableHallSiegeConfig.CHS_FAME_FREQUENCY;
-    }
-
-    public void broadcastNpcSay(Npc npc, ChatType type, NpcStringId messageId) {
-        WorldPartition.assertOwner();
-        final NpcSay npcSay = new NpcSay(npc.getObjectId(), type, npc.getId(), messageId);
-        final int sourceRegion = MapRegionData.getInstance().getMapRegionLocId(npc);
-        for (Player pc : World.getPlayers()) {
-            if ((pc != null) && (MapRegionData.getInstance().getMapRegionLocId(pc) == sourceRegion)) {
-                pc.sendPacket(npcSay);
-            }
-        }
     }
 
     public Location getInnerSpawnLoc(Player player) {

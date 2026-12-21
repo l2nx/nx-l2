@@ -32,7 +32,6 @@ import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Sin Eater AI.
@@ -137,7 +136,7 @@ public class SinEater extends Script {
     }
 
     private void broadcastSummonSay(Summon summon, NpcStringId npcstringId) {
-        summon.broadcastPacket(new NpcSay(summon.getObjectId(), ChatType.NPC_GENERAL, summon.getId(), npcstringId));
+        summon.say(ChatType.NPC_GENERAL, npcstringId);
     }
 
     public static void main(String[] args) {

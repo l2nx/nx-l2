@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Seed of Evil (158)
@@ -69,7 +68,7 @@ public class Q00158_SeedOfEvil extends Quest {
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
         if (npc.isScriptValue(0)) {
-            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_CHALLENGE_ME));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_DARE_YOU_CHALLENGE_ME);
             npc.setScriptValue(1);
         }
     }
@@ -82,8 +81,7 @@ public class Q00158_SeedOfEvil extends Quest {
             qs.setCond(2, true);
         }
 
-        npc.broadcastPacket(
-                new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.THE_POWER_OF_LORD_BELETH_RULES_THE_WHOLE_WORLD));
+        npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_POWER_OF_LORD_BELETH_RULES_THE_WHOLE_WORLD);
     }
 
     @Override

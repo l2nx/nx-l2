@@ -238,9 +238,9 @@ public class CabaleBuffer extends Script {
 
     public void broadcastSay(Npc npc, NpcStringId message, String param, int chance) {
         if (chance == -1) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, message);
+            npc.say(ChatType.NPC_GENERAL, message);
         } else if (getRandom(10000) < chance) {
-            npc.broadcastSay(ChatType.NPC_GENERAL, message, param);
+            npc.say(ChatType.NPC_GENERAL, message, param);
         }
     }
 

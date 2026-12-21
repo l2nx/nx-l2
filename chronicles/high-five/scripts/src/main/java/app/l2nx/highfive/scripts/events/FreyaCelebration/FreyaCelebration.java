@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.ArrayUtil;
 import java.util.List;
@@ -109,18 +108,15 @@ public class FreyaCelebration extends LongTimeEvent {
 
         if ((npc.getId() == FREYA) && targets.contains(npc) && ArrayUtil.contains(SKILLS, skill.getId())) {
             if (getRandom(100) < 5) {
-                final CreatureSay cs = new CreatureSay(
-                        npc,
+                npc.say(
                         ChatType.NPC_GENERAL,
                         NpcStringId
-                                .DEAR_S1_THINK_OF_THIS_AS_MY_APPRECIATION_FOR_THE_GIFT_TAKE_THIS_WITH_YOU_THERE_S_NOTHING_STRANGE_ABOUT_IT_IT_S_JUST_A_BIT_OF_MY_CAPRICIOUSNESS);
-                cs.addStringParameter(caster.getName());
-
-                npc.broadcastPacket(cs);
+                                .DEAR_S1_THINK_OF_THIS_AS_MY_APPRECIATION_FOR_THE_GIFT_TAKE_THIS_WITH_YOU_THERE_S_NOTHING_STRANGE_ABOUT_IT_IT_S_JUST_A_BIT_OF_MY_CAPRICIOUSNESS,
+                        caster.getName());
 
                 caster.addItem(ItemProcessType.REWARD, FREYA_GIFT, 1, npc, true);
             } else if (getRandom(10) < 2) {
-                npc.broadcastPacket(new CreatureSay(npc, ChatType.NPC_GENERAL, getRandomEntry(FREYA_TEXT)));
+                npc.say(ChatType.NPC_GENERAL, getRandomEntry(FREYA_TEXT));
             }
         }
     }

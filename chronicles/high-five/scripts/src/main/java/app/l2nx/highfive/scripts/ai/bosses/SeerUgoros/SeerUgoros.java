@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.ai.bosses.SeerUgoros;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -34,7 +35,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00288_HandleWithCare.Q00288_HandleWithCare;
 import app.l2nx.highfive.scripts.quests.Q00423_TakeYourBestShot.Q00423_TakeYourBestShot;
@@ -123,14 +123,10 @@ public class SeerUgoros extends Script {
             case "ugoros_attack": {
                 if (attacker != null) {
                     changeAttackTarget(attacker);
-                    final NpcSay packet = new NpcSay(
-                            ugoros.getObjectId(),
+                    ugoros.say(
                             ChatType.NPC_GENERAL,
-                            ugoros.getId(),
-                            NpcStringId
-                                    .WELCOME_S1_LET_US_SEE_IF_YOU_HAVE_BROUGHT_A_WORTHY_OFFERING_FOR_THE_BLACK_ABYSS);
-                    packet.addStringParameter(attacker.getName());
-                    ugoros.broadcastPacket(packet);
+                            NpcStringId.WELCOME_S1_LET_US_SEE_IF_YOU_HAVE_BROUGHT_A_WORTHY_OFFERING_FOR_THE_BLACK_ABYSS,
+                            attacker.getName());
                     if (thinkTask != null) {
                         thinkTask.cancel(true);
                     }
@@ -147,13 +143,10 @@ public class SeerUgoros extends Script {
                         weed = null;
                         weedAttack = false;
                         ugoros.getStatus().setCurrentHp(ugoros.getStatus().getCurrentHp() + (ugoros.getMaxHp() * 0.2));
-                        ugoros.broadcastPacket(
-                                new NpcSay(
-                                        ugoros.getObjectId(),
-                                        ChatType.NPC_GENERAL,
-                                        ugoros.getId(),
-                                        NpcStringId
-                                                .WHAT_A_FORMIDABLE_FOE_BUT_I_HAVE_THE_ABYSS_WEED_GIVEN_TO_ME_BY_THE_BLACK_ABYSS_LET_ME_SEE));
+                        ugoros.say(
+                                ChatType.NPC_GENERAL,
+                                NpcStringId
+                                        .WHAT_A_FORMIDABLE_FOE_BUT_I_HAVE_THE_ABYSS_WEED_GIVEN_TO_ME_BY_THE_BLACK_ABYSS_LET_ME_SEE);
                     } else {
                         startQuestTimer("weed_check", 2000, null, null);
                     }
@@ -226,11 +219,9 @@ public class SeerUgoros extends Script {
             weedKilledByPlayer = true;
 
             // Complain
-            ugoros.broadcastPacket(new NpcSay(
-                    ugoros.getObjectId(),
+            ugoros.say(
                     ChatType.NPC_GENERAL,
-                    ugoros.getId(),
-                    NpcStringId.NO_HOW_DARE_YOU_STOP_ME_FROM_USING_THE_ABYSS_WEED_DO_YOU_KNOW_WHAT_YOU_HAVE_DONE));
+                    NpcStringId.NO_HOW_DARE_YOU_STOP_ME_FROM_USING_THE_ABYSS_WEED_DO_YOU_KNOW_WHAT_YOU_HAVE_DONE);
 
             // Cancel current think-task
             if (thinkTask != null) {
@@ -279,10 +270,7 @@ public class SeerUgoros extends Script {
             return;
         }
 
-        final NpcSay npcSay = new NpcSay(npc.getObjectId(), ChatType.NPC_SHOUT, npc.getId(), npcString);
-        World.forEachVisibleObjectInRange(npc, Player.class, 6000, player -> {
-            player.sendPacket(npcSay);
-        });
+        npc.sayInRange(6000, ChatType.NPC_SHOUT, NpcLine.localized(npcString));
     }
 
     private class ThinkTask implements Runnable {

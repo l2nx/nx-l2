@@ -90,7 +90,7 @@ public class NevitsHerald extends Script {
                 npc.doCast(FALL_OF_THE_DRAGON.getSkill());
             }
         } else if (event.equalsIgnoreCase("text_spam")) {
-            npc.broadcastSay(ChatType.SHOUT, SPAM[getRandom(0, SPAM.length - 1)]);
+            npc.say(ChatType.SHOUT, SPAM[getRandom(0, SPAM.length - 1)]);
             startQuestTimer("text_spam", 60000, npc, null);
         } else if (event.equalsIgnoreCase("despawn")) {
             for (Npc spawn : SPAWNS) {

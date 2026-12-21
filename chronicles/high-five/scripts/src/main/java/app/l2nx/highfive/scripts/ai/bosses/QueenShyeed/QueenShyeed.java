@@ -83,7 +83,7 @@ public class QueenShyeed extends Script {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.broadcastSay(ChatType.NPC_GENERAL, NpcStringId.SHYEED_S_CRY_IS_STEADILY_DYING_DOWN);
+        npc.say(ChatType.NPC_GENERAL, NpcStringId.SHYEED_S_CRY_IS_STEADILY_DYING_DOWN);
         startRespawn();
         pcBuffZone().setEnabled(true);
     }

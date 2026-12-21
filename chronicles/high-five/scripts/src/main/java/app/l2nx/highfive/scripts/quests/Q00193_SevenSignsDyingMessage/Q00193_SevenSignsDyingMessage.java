@@ -31,7 +31,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt.Q00192_SevenSignsSeriesOfDoubt;
 
 /**
@@ -71,11 +70,7 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
         if ((npc.getId() == SHILENS_EVIL_THOUGHTS) && "despawn".equals(event)) {
             if (!npc.isDead()) {
                 busy = false;
-                npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE);
                 npc.deleteMe();
             }
 
@@ -149,21 +144,14 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
                 htmltext = "32569-14.html";
                 if (qs.isCond(4)) {
                     busy = true;
-                    final NpcSay ns = new NpcSay(
-                            npc.getObjectId(),
+                    npc.say(
                             ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP);
-                    ns.addStringParameter(player.getName());
-                    npc.broadcastPacket(ns);
+                            NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP,
+                            player.getName());
                     startQuestTimer("heal", 30000 - getRandom(20000), npc, player);
                     final Monster monster = addSpawn(SHILENS_EVIL_THOUGHTS, 82425, 47232, -3216, 0, false, 0, false)
                             .asMonster();
-                    monster.broadcastPacket(new NpcSay(
-                            monster.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            monster.getId(),
-                            NpcStringId.YOU_ARE_NOT_THE_OWNER_OF_THAT_ITEM));
+                    monster.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ARE_NOT_THE_OWNER_OF_THAT_ITEM);
                     monster.setRunning();
                     monster.addDamageHate(player, 0, 999);
                     monster.getAI().setIntentionAttack(player);
@@ -173,13 +161,7 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
             }
             case "heal": {
                 if (!npc.isInsideRadius3D(player, 600)) {
-                    final NpcSay ns = new NpcSay(
-                            npc.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.LOOK_HERE_S1_DON_T_FALL_TOO_FAR_BEHIND);
-                    ns.addStringParameter(player.getName());
-                    npc.broadcastPacket(ns);
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.LOOK_HERE_S1_DON_T_FALL_TOO_FAR_BEHIND, player.getName());
                 } else if (!player.isDead()) {
                     npc.setTarget(player);
                     npc.doCast(NPC_HEAL.getSkill());
@@ -222,12 +204,10 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
         busy = false;
         cancelQuestTimers("despawn");
         cancelQuestTimers("heal");
-        npc.broadcastPacket(new NpcSay(
-                        npc.getObjectId(),
-                        ChatType.NPC_GENERAL,
-                        npc.getId(),
-                        NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU)
-                .addStringParameter(partyMember.getName()));
+        npc.say(
+                ChatType.NPC_GENERAL,
+                NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU,
+                partyMember.getName());
     }
 
     @Override

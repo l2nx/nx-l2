@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -1186,11 +1185,7 @@ public class Q00234_FatesWhisper extends Quest {
             takeItems(attacker, Q_PIPETTE_KNIFE, 1);
             giveItems(attacker, Q_RED_PIPETTE_KNIFE, 1);
             playSound(attacker, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            npc.broadcastPacket(new NpcSay(
-                    npc.getObjectId(),
-                    ChatType.GENERAL,
-                    npc.getId(),
-                    NpcStringId.WHO_DARES_TO_TRY_AND_STEAL_MY_NOBLE_BLOOD));
+            npc.say(ChatType.GENERAL, NpcStringId.WHO_DARES_TO_TRY_AND_STEAL_MY_NOBLE_BLOOD);
         }
     }
 

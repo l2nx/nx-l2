@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
@@ -177,10 +176,10 @@ public class Q00403_PathOfTheRogue extends Quest {
                         npc.setScriptValue(2);
                     } else {
                         if (npc.getId() == CATS_EYE_BANDIT) {
-                            attacker.sendPacket(new NpcSay(
-                                    npc,
+                            npc.sayTo(
+                                    attacker,
                                     ChatType.NPC_GENERAL,
-                                    NpcStringId.YOU_CHILDISH_FOOL_DO_YOU_THINK_YOU_CAN_CATCH_ME));
+                                    NpcStringId.YOU_CHILDISH_FOOL_DO_YOU_THINK_YOU_CAN_CATCH_ME);
                         }
 
                         npc.setScriptValue(1);
@@ -207,8 +206,7 @@ public class Q00403_PathOfTheRogue extends Quest {
                 && npc.isScriptValue(1)
                 && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
             if (npc.getId() == CATS_EYE_BANDIT) {
-                npc.broadcastPacket(new NpcSay(
-                        npc, ChatType.NPC_GENERAL, NpcStringId.I_MUST_DO_SOMETHING_ABOUT_THIS_SHAMEFUL_INCIDENT));
+                npc.say(ChatType.NPC_GENERAL, NpcStringId.I_MUST_DO_SOMETHING_ABOUT_THIS_SHAMEFUL_INCIDENT);
                 if (hasQuestItems(killer, MOST_WANTED_LIST)) {
                     final int randomItem = getRandomEntry(STOLEN_ITEMS);
                     if (!hasQuestItems(killer, randomItem)) {

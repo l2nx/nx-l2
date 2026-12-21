@@ -34,7 +34,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -274,19 +273,19 @@ public class Q00501_ProofOfClanAlliance extends Quest {
                         final Npc arthea = summoner.asNpc();
                         if ((lqs.getInt("flag") == 3) && arthea.isScriptValue(15)) {
                             lqs.set("flag", lqs.getInt("flag") + 1);
-                            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.BINGO));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.BINGO);
                         } else if ((lqs.getInt("flag") == 2) && arthea.isScriptValue(14)) {
                             lqs.set("flag", lqs.getInt("flag") + 1);
-                            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.BINGO));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.BINGO);
                         } else if ((lqs.getInt("flag") == 1) && arthea.isScriptValue(13)) {
                             lqs.set("flag", lqs.getInt("flag") + 1);
-                            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.BINGO));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.BINGO);
                         } else if ((lqs.getInt("flag") == 0) && arthea.isScriptValue(12)) {
                             lqs.set("flag", lqs.getInt("flag") + 1);
-                            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.BINGO));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.BINGO);
                         } else if ((lqs.getInt("flag") < 4) && (getRandom(4) == 0)) {
                             lqs.set("flag", lqs.getInt("flag") + 1);
-                            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.BINGO));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.BINGO);
                         }
 
                         arthea.setScriptValue(arthea.getScriptValue() + 1);

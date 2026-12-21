@@ -64,7 +64,7 @@ public class TimakOrcTroopLeader extends Script {
                     }
 
                     if (!found) {
-                        npc.broadcastSay(ChatType.NPC_GENERAL, getRandomEntry(ON_ATTACK_MSG));
+                        npc.say(ChatType.NPC_GENERAL, getRandomEntry(ON_ATTACK_MSG));
                         addMinion(monster, is.getId());
                         break;
                     }

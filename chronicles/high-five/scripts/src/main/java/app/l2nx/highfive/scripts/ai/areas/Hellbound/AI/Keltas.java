@@ -147,8 +147,7 @@ public class Keltas extends Script {
         if (event.equalsIgnoreCase("despawn")) {
             final Npc keltas = spawnedKeltas;
             if ((keltas != null) && !keltas.isDead()) {
-                keltas.broadcastSay(
-                        ChatType.NPC_SHOUT, NpcStringId.THAT_IS_IT_FOR_TODAY_LET_S_RETREAT_EVERYONE_PULL_BACK);
+                keltas.say(ChatType.NPC_SHOUT, NpcStringId.THAT_IS_IT_FOR_TODAY_LET_S_RETREAT_EVERYONE_PULL_BACK);
                 keltas.deleteMe();
                 keltas.getSpawn().decreaseCount(keltas);
                 despawnMinions();
@@ -167,7 +166,7 @@ public class Keltas extends Script {
     @Override
     public void onSpawn(Npc npc) {
         spawnedKeltas = npc.asMonster();
-        spawnedKeltas.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.GUYS_SHOW_THEM_OUR_POWER);
+        spawnedKeltas.say(ChatType.NPC_SHOUT, NpcStringId.GUYS_SHOW_THEM_OUR_POWER);
         spawnMinions();
         startQuestTimer("despawn", 1800000, null, null);
     }

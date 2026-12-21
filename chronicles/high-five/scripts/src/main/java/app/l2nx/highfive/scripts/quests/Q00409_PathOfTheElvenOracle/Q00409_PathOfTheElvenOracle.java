@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -154,22 +153,19 @@ public class Q00409_PathOfTheElvenOracle extends Quest {
                 case 0: {
                     switch (npc.getId()) {
                         case LIZARDMAN_WARRIOR: {
-                            npc.broadcastPacket(
-                                    new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS);
                             break;
                         }
                         case LIZARDMAN_SCOUT: {
-                            npc.broadcastPacket(
-                                    new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS);
                             break;
                         }
                         case LIZARDMAN_SOLDIER: {
-                            npc.broadcastPacket(
-                                    new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS);
                             break;
                         }
                         case TAMIL: {
-                            npc.broadcastPacket(new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.AS_YOU_WISH_MASTER));
+                            npc.say(ChatType.NPC_GENERAL, NpcStringId.AS_YOU_WISH_MASTER);
                             break;
                         }
                     }
@@ -198,8 +194,7 @@ public class Q00409_PathOfTheElvenOracle extends Quest {
             switch (npc.getId()) {
                 case LIZARDMAN_WARRIOR: {
                     if (!hasQuestItems(killer, LIZARD_CAPTAIN_ORDER)) {
-                        npc.broadcastPacket(
-                                new NpcSay(npc, ChatType.NPC_GENERAL, NpcStringId.ARRGHH_WE_SHALL_NEVER_SURRENDER));
+                        npc.say(ChatType.NPC_GENERAL, NpcStringId.ARRGHH_WE_SHALL_NEVER_SURRENDER);
                         giveItems(killer, LIZARD_CAPTAIN_ORDER, 1);
                         qs.setCond(3, true);
                     }

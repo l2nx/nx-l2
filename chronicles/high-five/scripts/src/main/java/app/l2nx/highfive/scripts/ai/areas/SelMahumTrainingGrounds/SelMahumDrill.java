@@ -192,7 +192,7 @@ public class SelMahumDrill extends Script {
 
                     if (ArrayUtil.contains(MAHUM_SOLDIERS, receiver.getId())) {
                         if (getRandom(4) < 1) {
-                            receiver.broadcastSay(ChatType.NPC_GENERAL, SOLDIER_FSTRINGS[getRandom(2)]);
+                            receiver.say(ChatType.NPC_GENERAL, SOLDIER_FSTRINGS[getRandom(2)]);
                         }
 
                         if (receiver.canBeAttacked()) {
@@ -214,7 +214,7 @@ public class SelMahumDrill extends Script {
                 }
                 case "ATTACKED": {
                     if (ArrayUtil.contains(MAHUM_CHIEFS, receiver.getId())) {
-                        receiver.broadcastSay(ChatType.NPC_GENERAL, CHIEF_FSTRINGS[getRandom(2)]);
+                        receiver.say(ChatType.NPC_GENERAL, CHIEF_FSTRINGS[getRandom(2)]);
                     }
                     break;
                 }

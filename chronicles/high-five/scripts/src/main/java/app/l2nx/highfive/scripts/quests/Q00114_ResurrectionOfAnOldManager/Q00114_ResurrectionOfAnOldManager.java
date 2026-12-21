@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00121_PavelTheGiant.Q00121_PavelTheGiant;
 
 /**
@@ -218,12 +217,10 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
                 if ((golem == null) || golem.isDead()) {
                     golem = addSpawn(GUARDIAN, 96977, -110625, -3280, 0, false, 0)
                             .asAttackable();
-                    golem.broadcastPacket(new NpcSay(
-                                    golem.getObjectId(),
-                                    ChatType.NPC_GENERAL,
-                                    golem.getId(),
-                                    NpcStringId.YOU_S1_YOU_ATTACKED_WENDY_PREPARE_TO_DIE)
-                            .addStringParameter(player.getName()));
+                    golem.say(
+                            ChatType.NPC_GENERAL,
+                            NpcStringId.YOU_S1_YOU_ATTACKED_WENDY_PREPARE_TO_DIE,
+                            player.getName());
                     golem.setRunning();
                     golem.addDamageHate(player, 0, 999);
                     golem.getAI().setIntentionAttack(player);
@@ -315,13 +312,10 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
             }
             case "golem_despawn": {
                 qs.unset("spawned");
-                golem.broadcastPacket(new NpcSay(
-                                golem.getObjectId(),
-                                ChatType.NPC_GENERAL,
-                                golem.getId(),
-                                NpcStringId
-                                        .S1_YOUR_ENEMY_WAS_DRIVEN_OUT_I_WILL_NOW_WITHDRAW_AND_AWAIT_YOUR_NEXT_COMMAND)
-                        .addStringParameter(player.getName()));
+                golem.say(
+                        ChatType.NPC_GENERAL,
+                        NpcStringId.S1_YOUR_ENEMY_WAS_DRIVEN_OUT_I_WILL_NOW_WITHDRAW_AND_AWAIT_YOUR_NEXT_COMMAND,
+                        player.getName());
                 golem.deleteMe();
                 golem = null;
                 htmltext = null;
@@ -383,11 +377,7 @@ public class Q00114_ResurrectionOfAnOldManager extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isCond(10) && (qs.getInt("spawned") == 1)) {
-            npc.broadcastPacket(new NpcSay(
-                    npc.getObjectId(),
-                    ChatType.NPC_GENERAL,
-                    npc.getId(),
-                    NpcStringId.THIS_ENEMY_IS_FAR_TOO_POWERFUL_FOR_ME_TO_FIGHT_I_MUST_WITHDRAW));
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.THIS_ENEMY_IS_FAR_TOO_POWERFUL_FOR_ME_TO_FIGHT_I_MUST_WITHDRAW);
             qs.setCond(11, true);
             qs.unset("spawned");
             cancelQuestTimers("golem_despawn");

@@ -56,7 +56,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -1491,12 +1490,10 @@ public class SevenSignsFestival implements CharacterRowHolder {
      */
     public void sendMessageToAll(NpcStringId npcString, Npc npc) {
         WorldPartition.assertOwner();
-        final CreatureSay cs = new CreatureSay(npc, ChatType.NPC_SHOUT, npcString);
-        if (npcString.getParamCount() == 1) {
-            cs.addStringParameter(String.valueOf(getMinsToNextFestival()));
-        }
-
-        npc.broadcastPacket(cs);
+        npc.say(
+                ChatType.NPC_SHOUT,
+                npcString,
+                (npcString.getParamCount() == 1) ? String.valueOf(getMinsToNextFestival()) : null);
     }
 
     /**
@@ -2044,15 +2041,14 @@ public class SevenSignsFestival implements CharacterRowHolder {
         public void sendMessageToParticipants(NpcStringId npcStringId) {
             WorldPartition.assertOwner();
             if ((participants != null) && !participants.isEmpty()) {
-                witchInst.broadcastPacket(new CreatureSay(witchInst, ChatType.NPC_GENERAL, npcStringId));
+                witchInst.say(ChatType.NPC_GENERAL, npcStringId);
             }
         }
 
         public void sendMessageToParticipants(String npcString) {
             WorldPartition.assertOwner();
             if ((participants != null) && !participants.isEmpty()) {
-                witchInst.broadcastPacket(
-                        new CreatureSay(witchInst, ChatType.NPC_GENERAL, "Festival Witch", npcString));
+                witchInst.say(ChatType.NPC_GENERAL, npcString);
             }
         }
 

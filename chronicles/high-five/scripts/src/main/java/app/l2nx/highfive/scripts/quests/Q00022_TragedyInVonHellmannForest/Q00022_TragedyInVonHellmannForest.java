@@ -29,7 +29,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00021_HiddenTruth.Q00021_HiddenTruth;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -166,12 +165,7 @@ public class Q00022_TragedyInVonHellmannForest extends Quest {
                         final Npc ghost2 = addSpawn(GHOST_OF_PRIEST, PRIEST_LOC, true, 0);
                         ghost2.setScriptValue(player.getObjectId());
                         startQuestTimer("DESPAWN_GHOST2", 1000 * 120, ghost2, player);
-                        ghost2.broadcastPacket(new NpcSay(
-                                        ghost2.getObjectId(),
-                                        ChatType.NPC_GENERAL,
-                                        ghost2.getId(),
-                                        NpcStringId.DID_YOU_CALL_ME_S1)
-                                .addStringParameter(player.getName()));
+                        ghost2.say(ChatType.NPC_GENERAL, NpcStringId.DID_YOU_CALL_ME_S1, player.getName());
                         if (((cond == 5) || (cond == 6)) && hasQuestItems(player, LOST_SKULL_OF_ELF)) {
                             takeItems(player, LOST_SKULL_OF_ELF, -1);
                             qs.setCond(7, true);
@@ -206,11 +200,7 @@ public class Q00022_TragedyInVonHellmannForest extends Quest {
             case "DESPAWN_GHOST2": {
                 tifarenOwner = 0;
                 if (npc.getScriptValue() != 0) {
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.I_M_CONFUSED_MAYBE_IT_S_TIME_TO_GO_BACK));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.I_M_CONFUSED_MAYBE_IT_S_TIME_TO_GO_BACK);
                 }
 
                 npc.deleteMe();

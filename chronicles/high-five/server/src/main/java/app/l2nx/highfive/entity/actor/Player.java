@@ -40,8 +40,8 @@ import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -301,7 +301,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ChangeWaitType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
@@ -349,7 +348,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortcutInit;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Snoop;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
@@ -697,9 +695,6 @@ public class Player extends Playable {
     private final Shortcuts shortcuts = new Shortcuts(this);
 
     private final MacroList macros = new MacroList(this);
-
-    private final ObjectLinkedOpenHashSet<Player> snoopListener = new ObjectLinkedOpenHashSet<>(1);
-    private final ObjectLinkedOpenHashSet<Player> snoopedPlayer = new ObjectLinkedOpenHashSet<>(1);
 
     private final Henna[] hennaList = new Henna[3];
 
@@ -8609,12 +8604,12 @@ public class Player extends Playable {
         sendPacket(new SystemMessage(SendMessageLocalisationData.getLocalisation(this, message)));
     }
 
-    /** With the GM startup builder-hide config enabled the message goes out as a localized say packet. */
+    /** With the GM startup builder-hide config enabled the message goes out as a localized chat line. */
     public void sendSysMessage(String message) {
         WorldPartition.assertOwner();
         if (GeneralConfig.GM_STARTUP_BUILDER_HIDE) {
-            sendPacket(new CreatureSay(
-                    null, ChatType.GENERAL, "SYS", SendMessageLocalisationData.getLocalisation(this, message)));
+            ChatService.notice(
+                    this, ChatType.GENERAL, "SYS", SendMessageLocalisationData.getLocalisation(this, message));
         } else {
             sendMessage(message);
         }
@@ -9807,43 +9802,6 @@ public class Player extends Playable {
         }
     }
 
-    public void broadcastSnoop(ChatMessage message) {
-        WorldPartition.assertOwner();
-        if (snoopListener.isEmpty()) {
-            return;
-        }
-
-        final Snoop line = new Snoop(getObjectId(), getName(), message);
-        // To the port, not through ChatService: two GMs snooping each other must not loop.
-        try (Snapshot<Player> snoopers = ScratchBuffers.snapshot(snoopListener)) {
-            for (Player snooper : snoopers) {
-                final ClientPort port = snooper.getPort();
-                port.emit(message);
-                port.legacy(line);
-            }
-        }
-    }
-
-    public void addSnooper(Player pci) {
-        WorldPartition.assertOwner();
-        snoopListener.add(pci);
-    }
-
-    public void removeSnooper(Player pci) {
-        WorldPartition.assertOwner();
-        snoopListener.remove(pci);
-    }
-
-    public void addSnooped(Player pci) {
-        WorldPartition.assertOwner();
-        snoopedPlayer.add(pci);
-    }
-
-    public void removeSnooped(Player pci) {
-        WorldPartition.assertOwner();
-        snoopedPlayer.remove(pci);
-    }
-
     public void addHtmlAction(HtmlActionScope scope, String action) {
         WorldPartition.assertOwner();
         htmlActionCaches[scope.ordinal()].add(action);
@@ -10227,17 +10185,7 @@ public class Player extends Playable {
             clan.broadcastToOtherOnlineMembers(new PledgeShowMemberListUpdate(this), this);
         }
 
-        try (Snapshot<Player> snooped = ScratchBuffers.snapshot(snoopedPlayer)) {
-            for (Player player : snooped) {
-                player.removeSnooper(this);
-            }
-        }
-
-        try (Snapshot<Player> snoopers = ScratchBuffers.snapshot(snoopListener)) {
-            for (Player player : snoopers) {
-                player.removeSnooped(this);
-            }
-        }
+        ChatService.getInstance().forget(this);
 
         try {
             notifyFriends();

@@ -59,17 +59,17 @@ public class Lindvior extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         switch (event) {
             case "tomaris_shout1": {
-                npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.HUH_THE_SKY_LOOKS_FUNNY_WHAT_S_THAT);
+                npc.say(ChatType.NPC_SHOUT, NpcStringId.HUH_THE_SKY_LOOKS_FUNNY_WHAT_S_THAT);
                 break;
             }
             case "artius_shout": {
-                npc.broadcastSay(
+                npc.say(
                         ChatType.NPC_SHOUT,
                         NpcStringId.A_POWERFUL_SUBORDINATE_IS_BEING_HELD_BY_THE_BARRIER_ORB_THIS_REACTION_MEANS);
                 break;
             }
             case "tomaris_shout2": {
-                npc.broadcastSay(ChatType.NPC_SHOUT, NpcStringId.BE_CAREFUL_SOMETHING_S_COMING);
+                npc.say(ChatType.NPC_SHOUT, NpcStringId.BE_CAREFUL_SOMETHING_S_COMING);
                 break;
             }
             case "lindvior_scene": {

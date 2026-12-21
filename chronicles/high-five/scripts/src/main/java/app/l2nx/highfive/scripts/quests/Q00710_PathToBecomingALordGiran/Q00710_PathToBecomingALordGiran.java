@@ -29,7 +29,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Path to Becoming a Lord - Giran (710)
@@ -91,14 +90,11 @@ public class Q00710_PathToBecomingALordGiran extends Quest {
             }
             case "35184-07.html": {
                 if (castle.getOwner().getLeader().getPlayer() != null) {
-                    final NpcSay packet = new NpcSay(
-                            npc.getObjectId(),
+                    npc.say(
                             ChatType.NPC_SHOUT,
-                            npc.getId(),
                             NpcStringId
-                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_GIRAN_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_GIRAN);
-                    packet.addStringParameter(player.getName());
-                    npc.broadcastPacket(packet);
+                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_GIRAN_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_GIRAN,
+                            player.getName());
                     qs.exitQuest(true, true);
                 }
                 break;

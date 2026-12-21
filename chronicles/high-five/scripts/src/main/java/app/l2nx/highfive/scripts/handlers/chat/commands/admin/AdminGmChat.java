@@ -78,9 +78,7 @@ public class AdminGmChat implements IAdminCommandHandler {
             return;
         }
 
-        final Player player = target.asPlayer();
-        player.addSnooper(activeChar);
-        activeChar.addSnooped(player);
+        ChatService.getInstance().snoop(activeChar, target.asPlayer());
     }
 
     @Override

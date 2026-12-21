@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -243,9 +242,10 @@ public class Q00064_CertifiedBerserker extends Quest {
                 case DIVINE_EMISSARY: {
                     if (qs.isMemoState(9) && (getRandom(100) < 20)) {
                         final Npc kamael = addSpawn(HARKILGAMED, npc, true, 60000);
-                        kamael.broadcastPacket(new NpcSay(
-                                        kamael, ChatType.NPC_GENERAL, NpcStringId.S1_DID_YOU_COME_TO_HELP_ME)
-                                .addStringParameter(killer.getAppearance().getVisibleName()));
+                        kamael.say(
+                                ChatType.NPC_GENERAL,
+                                NpcStringId.S1_DID_YOU_COME_TO_HELP_ME,
+                                killer.getAppearance().getVisibleName());
                         playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     }
                     break;

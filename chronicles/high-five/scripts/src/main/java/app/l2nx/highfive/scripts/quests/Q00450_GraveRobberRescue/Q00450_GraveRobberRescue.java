@@ -30,7 +30,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 
 /**
  * Grave Robber Rescue (450)
@@ -139,14 +138,9 @@ public class Q00450_GraveRobberRescue extends Quest {
                 htmltext = "32651-01.html";
             } else {
                 if (getRandom(100) < 50) {
-                    npc.broadcastPacket(
-                            new NpcSay(npc.getObjectId(), ChatType.NPC_GENERAL, npc.getId(), NpcStringId.GRUNT_OH));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.GRUNT_OH);
                 } else {
-                    npc.broadcastPacket(new NpcSay(
-                            npc.getObjectId(),
-                            ChatType.NPC_GENERAL,
-                            npc.getId(),
-                            NpcStringId.GRUNT_WHAT_S_WRONG_WITH_ME));
+                    npc.say(ChatType.NPC_GENERAL, NpcStringId.GRUNT_WHAT_S_WRONG_WITH_ME);
                 }
 
                 npc.deleteMe();
