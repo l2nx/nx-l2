@@ -44,6 +44,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.Tra
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import app.l2nx.highfive.world.combat.Disposition;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -75,6 +76,7 @@ public class Trap extends Npc {
     public Trap(NpcTemplate template, int instanceId, int lifeTime) {
         super(template);
         setInstanceType(InstanceType.Trap);
+        setDisposition(Disposition.FEATURE);
         setInstanceId(instanceId);
         setName(template.getName());
         setInvul(false);
@@ -254,12 +256,6 @@ public class Trap extends Npc {
     public Skill getSkill() {
         WorldPartition.assertOwner();
         return skill.getSkill();
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return !canBeSeen(attacker);
     }
 
     @Override

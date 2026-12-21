@@ -99,10 +99,8 @@ public class Q00384_WarehouseKeepersPastime extends Quest {
         addStartNpc(CLIFF);
         addTalkId(CLIFF, WAREHOUSE_CHIEF_BAXT);
         addKillId(
-                WAREHOUSE_CHIEF_BAXT,
                 DUST_WIND,
                 INNERSEN,
-                CLIFF,
                 CONGERER,
                 CARINKAIN,
                 CONNABI,

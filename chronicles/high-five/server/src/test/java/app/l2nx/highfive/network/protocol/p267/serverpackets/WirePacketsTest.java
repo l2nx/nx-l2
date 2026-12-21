@@ -23,6 +23,7 @@ import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
@@ -231,9 +232,11 @@ class WirePacketsTest {
             final Player player = mock(Player.class);
             when(player.getLevel()).thenReturn(20);
             when(target.getLevel()).thenReturn(29);
-            when(target.isAutoAttackable(player)).thenReturn(true);
+            try (MockedStatic<Hostility> hostility = mockStatic(Hostility.class)) {
+                hostility.when(() -> Hostility.attacksOnClick(player, target)).thenReturn(true);
 
-            assertThat(hex(new MyTargetSelected(player, target))).isEqualTo("b9" + d(TARGET_ID) + "f7ff" + d(0));
+                assertThat(hex(new MyTargetSelected(player, target))).isEqualTo("b9" + d(TARGET_ID) + "f7ff" + d(0));
+            }
         }
     }
 

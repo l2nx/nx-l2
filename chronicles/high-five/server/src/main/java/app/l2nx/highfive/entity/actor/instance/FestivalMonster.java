@@ -50,12 +50,6 @@ public class FestivalMonster extends Monster {
     }
 
     @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return !(attacker instanceof FestivalMonster);
-    }
-
-    @Override
     public boolean isAggressive() {
         WorldPartition.assertOwner();
         return true;

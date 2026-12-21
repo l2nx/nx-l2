@@ -82,16 +82,6 @@ public class Block extends Monster {
     }
 
     @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if (attacker.isPlayer()) {
-            return attacker.isPlayer() && (attacker.asPlayer().getBlockCheckerArena() > -1);
-        }
-
-        return true;
-    }
-
-    @Override
     public boolean doDie(Creature killer) {
         WorldPartition.assertOwner();
         return false;

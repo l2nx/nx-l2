@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collection;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -160,7 +161,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         }
 
         // Los Check Here
-        return (actor.isAutoAttackable(currentTarget) && Geo.canSee(actor, currentTarget));
+        return (Hostility.attacksOnClick(currentTarget, actor) && Geo.canSee(actor, currentTarget));
     }
 
     /** Guards woken by the same crowd think apart from each other: ids are handed out in sequence. */

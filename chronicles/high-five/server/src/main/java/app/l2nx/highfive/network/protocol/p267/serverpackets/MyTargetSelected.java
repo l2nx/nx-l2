@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SMyTargetSelected;
 
@@ -38,7 +39,7 @@ public class MyTargetSelected extends ServerPacket {
                         (target instanceof ControllableAirShip)
                                 ? ((ControllableAirShip) target).getHelmObjectId()
                                 : target.getObjectId())
-                .color(target.isAutoAttackable(player) ? (player.getLevel() - target.getLevel()) : 0)
+                .color(Hostility.attacksOnClick(player, target) ? (player.getLevel() - target.getLevel()) : 0)
                 .build();
     }
 

@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MoveToPawn;
+import app.l2nx.highfive.world.combat.Hostility;
 
 public class NpcClick implements IActionClickHandler {
     /**
@@ -70,14 +71,14 @@ public class NpcClick implements IActionClickHandler {
             player.setTarget(target);
 
             // Check if the player is attackable (without a forced attack).
-            if (target.isAutoAttackable(player)) {
+            if (Hostility.attacksOnClick(player, target)) {
                 npc.getAI(); // wake up ai
             }
         } else if (interact) {
             // Check if the player is attackable (without a forced attack) and isn't dead.
-            if (target.isAutoAttackable(player) && !target.asCreature().isAlikeDead()) {
+            if (Hostility.attacksOnClick(player, target) && !target.asCreature().isAlikeDead()) {
                 player.getAI().setIntentionAttack(target);
-            } else if (!target.isAutoAttackable(player)) {
+            } else if (!Hostility.attacksOnClick(player, target)) {
                 // Calculate the distance between the Player and the Npc.
                 if (!npc.canInteract(player)) {
                     player.getAI().setIntentionInteract(target);

@@ -52,21 +52,6 @@ public class FortCommander extends Defender {
     }
 
     @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if ((attacker == null) || !attacker.isPlayer()) {
-            return false;
-        }
-
-        final boolean isFort = ((getFort() != null)
-                && (getFort().getResidenceId() > 0)
-                && getFort().getSiege().isInProgress()
-                && !getFort().getSiege().checkIsDefender(attacker.asPlayer().getClan()));
-
-        return isFort;
-    }
-
-    @Override
     public void addDamageHate(Creature attacker, long damage, long aggro) {
         WorldPartition.assertOwner();
         if (attacker == null) {

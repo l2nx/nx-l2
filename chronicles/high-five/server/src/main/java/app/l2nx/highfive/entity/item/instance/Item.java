@@ -1087,12 +1087,6 @@ public class Item extends WorldObject {
         ItemManaTaskManager.getInstance().add(this);
     }
 
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
     public List<AbstractFunction> getStatFuncs(Creature creature) {
         WorldPartition.assertOwner();
         return template.getStatFuncs(this, creature);

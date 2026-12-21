@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTal
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow;
+import app.l2nx.highfive.world.combat.Hostility;
 
 public class SummonClick implements IActionClickHandler {
     @Override
@@ -54,7 +55,7 @@ public class SummonClick implements IActionClickHandler {
         } else if (player.getTarget() != target) {
             player.setTarget(target);
         } else if (interact) {
-            if (target.isAutoAttackable(player)) {
+            if (Hostility.attacksOnClick(player, target)) {
                 player.getAI().setIntentionAttack(target);
                 player.onActionRequest();
             } else {

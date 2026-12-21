@@ -136,10 +136,8 @@ import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
-import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.EventMonster;
-import app.l2nx.highfive.entity.actor.instance.FriendlyMob;
 import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -272,7 +270,6 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
@@ -403,6 +400,7 @@ import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
@@ -2688,9 +2686,10 @@ public class Player extends Playable {
         }
 
         forEachViewer(target -> {
-            target.sendPacket(new RelationChanged(this, getRelation(target), isAutoAttackable(target)));
+            target.sendPacket(new RelationChanged(this, getRelation(target), Hostility.attacksOnClick(target, this)));
             if (hasSummon()) {
-                target.sendPacket(new RelationChanged(summon, getRelation(target), isAutoAttackable(target)));
+                target.sendPacket(
+                        new RelationChanged(summon, getRelation(target), Hostility.attacksOnClick(target, this)));
             }
         });
     }
@@ -6105,7 +6104,7 @@ public class Player extends Playable {
     public void sendRelationIfChanged(Player viewer) {
         WorldPartition.assertOwner();
         final int relation = getRelation(viewer);
-        final boolean autoAttackable = isAutoAttackable(viewer);
+        final boolean autoAttackable = Hostility.attacksOnClick(viewer, this);
         final RelationCache known = getKnownRelation(viewer.getObjectId());
         if ((known != null) && (known.relation() == relation) && (known.autoAttackable() == autoAttackable)) {
             return;
@@ -6121,9 +6120,10 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         updateUserInfo();
         forEachViewer(player -> {
-            player.sendPacket(new RelationChanged(this, getRelation(player), isAutoAttackable(player)));
+            player.sendPacket(new RelationChanged(this, getRelation(player), Hostility.attacksOnClick(player, this)));
             if (hasSummon()) {
-                player.sendPacket(new RelationChanged(summon, getRelation(player), isAutoAttackable(player)));
+                player.sendPacket(
+                        new RelationChanged(summon, getRelation(player), Hostility.attacksOnClick(player, this)));
             }
         });
     }
@@ -6135,9 +6135,10 @@ public class Player extends Playable {
         sendPacket(su);
 
         forEachViewer(player -> {
-            player.sendPacket(new RelationChanged(this, getRelation(player), isAutoAttackable(player)));
+            player.sendPacket(new RelationChanged(this, getRelation(player), Hostility.attacksOnClick(player, this)));
             if (hasSummon()) {
-                player.sendPacket(new RelationChanged(summon, getRelation(player), isAutoAttackable(player)));
+                player.sendPacket(
+                        new RelationChanged(summon, getRelation(player), Hostility.attacksOnClick(player, this)));
             }
         });
     }
@@ -7546,135 +7547,6 @@ public class Player extends Playable {
     }
 
     @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if (attacker == null) {
-            return false;
-        }
-
-        if (isInvisible() && isGM()) {
-            return false;
-        }
-
-        if ((attacker == this) || (attacker == summon)) {
-            return false;
-        }
-
-        if (attacker instanceof FriendlyMob) {
-            return false;
-        }
-
-        if (attacker.isMonster()) {
-            return true;
-        }
-
-        final Player attackerPlayer = attacker.asPlayer();
-        if (attacker.isPlayable()
-                && (duelState == Duel.DUELSTATE_DUELLING)
-                && (getDuelId() == attackerPlayer.getDuelId())) {
-            return true;
-        }
-
-        // The party check precedes the olympiad check so party members cannot autoattack each other in olympiad.
-        if (isInParty() && attacker.isPlayer() && party.containsPlayer(attacker.asPlayer())) {
-            return false;
-        }
-
-        if (attacker.isPlayer() && attackerPlayer.isInOlympiadMode()) {
-            return inOlympiadMode && olympiadStart && (attacker.asPlayer().getOlympiadGameId() == getOlympiadGameId());
-        }
-
-        if (isOnEvent()) {
-            return isOnSoloEvent() || (getTeam() != attacker.getTeam());
-        }
-
-        if (attacker.isPlayable()) {
-            if (isInsideZone(ZoneId.PEACE) || isInsideZone(ZoneId.NO_PVP)) {
-                return false;
-            }
-
-            final Clan clan = getClan();
-            final Clan attackerClan = attackerPlayer.getClan();
-            if ((clan != null) && (attackerClan != null)) {
-                if (clan != attackerClan) {
-                    final Siege siege = SiegeManager.getInstance().getSiege(getX(), getY(), getZ());
-                    if (siege != null) {
-                        if (siege.checkIsDefender(attackerClan) && siege.checkIsDefender(clan)) {
-                            return false;
-                        }
-
-                        if (siege.checkIsAttacker(attackerClan) && siege.checkIsAttacker(clan)) {
-                            // If first mid victory is achieved, attackers can attack attackers.
-                            final Castle castle = CastleManager.getInstance().getCastleById(siegeSide);
-                            return (castle != null) && castle.isFirstMidVictory();
-                        }
-                    }
-                }
-
-                if ((getWantsPeace() == 0)
-                        && (attackerPlayer.getWantsPeace() == 0)
-                        && !isAcademyMember()
-                        && clan.isAtWarWith(attackerPlayer.getClanId())
-                        && attackerClan.isAtWarWith(getClanId())) {
-                    return true;
-                }
-            }
-
-            // Arenas (not siege zones) are checked after party but before clan/ally: there, clan/ally members can
-            // autoattack unless partied.
-            if ((isInsideZone(ZoneId.PVP) && attackerPlayer.isInsideZone(ZoneId.PVP))
-                    && !(isInsideZone(ZoneId.SIEGE) && attackerPlayer.isInsideZone(ZoneId.SIEGE))) {
-                return true;
-            }
-
-            if ((clan != null) && clan.isMember(attacker.getObjectId())) {
-                return false;
-            }
-
-            if (attacker.isPlayer() && (getAllyId() != 0) && (getAllyId() == attackerPlayer.getAllyId())) {
-                return false;
-            }
-
-            if (isInsideZone(ZoneId.PVP)
-                    && attackerPlayer.isInsideZone(ZoneId.PVP)
-                    && isInsideZone(ZoneId.SIEGE)
-                    && attackerPlayer.isInsideZone(ZoneId.SIEGE)) {
-                return true;
-            }
-
-            if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                    && ((isGood() && attackerPlayer.isEvil()) || (isEvil() && attackerPlayer.isGood()))) {
-                return true;
-            }
-        }
-
-        if ((attacker instanceof Defender) && (this.clan != null)) {
-            final Siege siege = SiegeManager.getInstance().getSiege(this);
-            return (siege != null) && siege.checkIsAttacker(this.clan);
-        }
-
-        if (attacker instanceof Guard) {
-            if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                    && FactionSystemConfig.FACTION_GUARDS_ENABLED
-                    && ((good && attacker.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
-                            || (evil
-                                    && attacker.asNpc()
-                                            .getTemplate()
-                                            .isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)))) {
-                return true;
-            }
-
-            return (getKarma() > 0); // Guards attack only PK players.
-        }
-
-        if ((getKarma() > 0) || (pvpFlag > 0)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    @Override
     public boolean useMagic(Skill skill, boolean forceUse, boolean dontMove) {
         WorldPartition.assertOwner();
         if (skill.isPassive()) {
@@ -7924,7 +7796,7 @@ public class Player extends Playable {
                 return false;
             }
 
-            if (!target.canBeAttacked() && !getAccessLevel().allowPeaceAttack() && !target.isDoor()) {
+            if (!Hostility.mayAttack(target) && !getAccessLevel().allowPeaceAttack() && !target.isDoor()) {
                 sendPacket(ActionFailed.STATIC_PACKET);
                 return false;
             }
@@ -7934,7 +7806,7 @@ public class Player extends Playable {
                 return false;
             }
 
-            if (!target.isAutoAttackable(this) && !forceUse) {
+            if (!Hostility.attacksOnClick(this, target) && !forceUse) {
                 switch (sklTargetType) {
                     case AURA:
                     case FRONT_AURA:

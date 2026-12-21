@@ -121,6 +121,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
+import app.l2nx.highfive.world.combat.Disposition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.io.File;
@@ -152,7 +153,7 @@ public class Npc extends Creature {
     private int fortIndex = -2;
 
     private boolean inTown = false;
-    private boolean autoAttackable = false;
+    private Disposition disposition = Disposition.PEACEFUL;
     private long lastSocialBroadcast = 0;
     /** Milliseconds. */
     private static final int MINIMUM_SOCIAL_INTERVAL = 6000;
@@ -255,9 +256,14 @@ public class Npc extends Creature {
         this.decayed = decayed;
     }
 
-    public void setAutoAttackable(boolean autoAttackable) {
+    public Disposition getDisposition() {
         WorldPartition.assertOwner();
-        this.autoAttackable = autoAttackable;
+        return disposition;
+    }
+
+    public void setDisposition(Disposition disposition) {
+        WorldPartition.assertOwner();
+        this.disposition = disposition;
     }
 
     public void setRandomAnimationEnabled(boolean randomAnimationEnabled) {
@@ -466,12 +472,6 @@ public class Npc extends Creature {
     }
 
     @Override
-    public boolean canBeAttacked() {
-        WorldPartition.assertOwner();
-        return NpcConfig.ALT_ATTACKABLE_NPCS;
-    }
-
-    @Override
     public int getLevel() {
         WorldPartition.assertOwner();
         return getTemplate().getLevel();
@@ -507,12 +507,6 @@ public class Npc extends Creature {
         if (isSpawned()) {
             Replication.markChanged(this, StateChange.APPEARANCE);
         }
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return autoAttackable;
     }
 
     public boolean isWarehouse() {

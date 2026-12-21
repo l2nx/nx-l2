@@ -42,6 +42,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
@@ -138,7 +139,7 @@ public class AutoPlayTaskManager {
                                     && !summon.isDisabled()
                                     && (summon.getAI().getIntention() != Intention.ATTACK)
                                     && (summon.getAI().getIntention() != Intention.CAST)
-                                    && creature.isAutoAttackable(player)
+                                    && Hostility.attacksOnClick(player, creature)
                                     && Geo.canSee(player, creature)) {
                                 summon.getAI().setIntentionAttack(creature);
                             }
@@ -161,7 +162,7 @@ public class AutoPlayTaskManager {
                                     && !player.isMoving()
                                     && !player.isDisabled()) {
                                 if (player.getAI().getIntention() != Intention.ATTACK) {
-                                    if (creature.isAutoAttackable(player)) {
+                                    if (Hostility.attacksOnClick(player, creature)) {
                                         if (!Geo.canSee(player, creature)) {
                                             player.setTarget(null);
                                             continue PLAY;
@@ -332,11 +333,11 @@ public class AutoPlayTaskManager {
             switch (mode) {
                 case 1: // Monster
                 {
-                    return creature.isMonster() && !creature.isRaid() && creature.isAutoAttackable(player);
+                    return creature.isMonster() && !creature.isRaid() && Hostility.attacksOnClick(player, creature);
                 }
                 case 2: // Characters
                 {
-                    return creature.isPlayable() && creature.isAutoAttackable(player);
+                    return creature.isPlayable() && Hostility.attacksOnClick(player, creature);
                 }
                 case 3: // NPC
                 {
@@ -345,7 +346,7 @@ public class AutoPlayTaskManager {
                 default: // Any Target
                 {
                     return (creature.isNpc() && !creature.isInsideZone(ZoneId.PEACE))
-                            || (creature.isPlayable() && creature.isAutoAttackable(player));
+                            || (creature.isPlayable() && Hostility.attacksOnClick(player, creature));
                 }
             }
         }

@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -42,7 +43,7 @@ public class ServerObjectInfo extends ServerPacket {
     public ServerObjectInfo(Npc activeChar, Creature actor) {
         this.activeChar = activeChar;
         displayId = this.activeChar.getTemplate().getDisplayId();
-        attackable = this.activeChar.isAutoAttackable(actor);
+        attackable = Hostility.attacksOnClick(actor, this.activeChar);
         collisionHeight = this.activeChar.getCollisionHeight();
         collisionRadius = this.activeChar.getCollisionRadius();
         x = this.activeChar.getX();

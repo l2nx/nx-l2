@@ -8,6 +8,7 @@ import static app.l2nx.protocol.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -25,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
+import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerOpcode;
 import app.l2nx.protocol.game.p267.serverpackets.head.CharInfoHead;
@@ -142,6 +144,13 @@ class InfoHeadsTest {
 
     @Nested
     class NpcInfoPacket {
+        private final MockedStatic<Hostility> hostility = mockStatic(Hostility.class);
+
+        @AfterEach
+        void tearDown() {
+            hostility.close();
+        }
+
         @Test
         void writeImpl_shouldGiveTheHeadItsFields() {
             final NpcTemplate template = mock(NpcTemplate.class);
@@ -153,7 +162,9 @@ class InfoHeadsTest {
             when(npc.getZ()).thenReturn(Z);
             when(npc.getTemplate()).thenReturn(template);
             when(npc.getTeam()).thenReturn(Team.NONE);
-            when(npc.isAutoAttackable(any(Creature.class))).thenReturn(true);
+            hostility
+                    .when(() -> Hostility.attacksOnClick(any(Creature.class), eq(npc)))
+                    .thenReturn(true);
             when(npc.isAlikeDead()).thenReturn(true);
 
             final NpcInfoHead actual =

@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 
 /**
  * This class manages all Guards in the world. It inherits all methods from Attackable and adds some more such as tracking PK and aggressive Monster.
@@ -45,26 +46,7 @@ public class Guard extends Attackable {
     public Guard(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.Guard);
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if (attacker.isMonster() && !attacker.isFakePlayer()) {
-            return true;
-        }
-
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                && FactionSystemConfig.FACTION_GUARDS_ENABLED
-                && attacker.isPlayable()) {
-            final Player player = attacker.asPlayer();
-            if ((player.isGood() && getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
-                    || (player.isEvil() && getTemplate().isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME))) {
-                return true;
-            }
-        }
-
-        return super.isAutoAttackable(attacker);
+        setDisposition(Disposition.GUARD);
     }
 
     @Override

@@ -59,11 +59,17 @@ flowchart LR
     systems, and no game rule asks whether there is a session.
   - `looks` holds the form shown: the model of an NPC template or the figure of a character (race, class, hair, items). A fake
     player and a decoy are NPCs with the figure of a character. A mapper chooses the packet by the form, never by the kind.
-- **Hostility.** One rules class answers `mayAttack(a, b)` and `aggressiveTo(npc, target)` from data: kinds, controllers, clan,
-  siege side, zone. It reads the template flag `attackable`, which nothing reads today: `false` means that a plain click does not attack. A forced
-  attack on such an NPC stays possible as the server option says; whether an NPC takes damage follows from its role and not from its class
-  ([#353](https://github.com/l2nx/nx-l2/issues/353)). The relation belongs to a pair, so it is never state of one entity, and the shared state of an entity can be
-  serialized once for all viewers.
+- **Hostility.** One rules class, `Hostility` in `world.combat`, answers four questions: `attacksOnClick(attacker, target)`, `mayAttack(target)`,
+  `aggressiveTo(npc, target)` and `takesDamage(npc)`. The relation belongs to a pair, so it is never state of one entity, and the shared state of
+  an entity can be serialized once for all viewers.
+  - The rules of a question stand in their order of precedence, and the first one that applies answers. `HostilityTest` is that order as a table.
+  - The side an NPC takes is data, its `Disposition` (peaceful, dummy, monster, guard, escort, friendly, defender, siege feature). A script changes the
+    disposition, never a flag beside it.
+  - Whether an NPC takes damage follows from its disposition and not from its class ([#353](https://github.com/l2nx/nx-l2/issues/353)): a peaceful NPC
+    loses no HP by any way, a hit, an area, a reflection or a damage over time.
+  - Range, sight and stealth are what an AI perceives, not hostility: the AI asks for them itself.
+  - `Hostility` still asks the class of siege objects, traps and beasts. These cases become dispositions or checks of their slice with steps 4 and 9. The
+    template flag `attackable`, which nothing reads, gets its meaning with the roles of step 4.
 - **NPC roles.** What an NPC offers in a talk is a stateless handler chosen by the template's `type`, registered as a bean.
   `Class.forName` goes away; the datapack does not change.
 - **Place** is a space (the open world or one reflection) with coordinates in it. Both change in one step: `World.enter`, `World.move`, `World.leave`. Nothing

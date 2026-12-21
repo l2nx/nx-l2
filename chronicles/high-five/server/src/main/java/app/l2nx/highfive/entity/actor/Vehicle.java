@@ -462,12 +462,6 @@ public abstract class Vehicle extends Creature {
     }
 
     @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
-    @Override
     public void detachAI() {
         WorldPartition.assertOwner();
     }

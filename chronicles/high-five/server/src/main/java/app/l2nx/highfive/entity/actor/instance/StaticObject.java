@@ -145,12 +145,6 @@ public class StaticObject extends Creature {
         return null;
     }
 
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
     /** 0 = default textures, 1 = alternate textures. */
     public void setMeshIndex(int meshIndex) {
         WorldPartition.assertOwner();

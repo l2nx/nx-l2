@@ -161,6 +161,7 @@ import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -1532,7 +1533,7 @@ public abstract class Creature extends WorldObject {
                         continue;
                     }
 
-                    if (!obj.isAutoAttackable(this)) {
+                    if (!Hostility.attacksOnClick(this, obj)) {
                         continue;
                     }
 
@@ -3939,7 +3940,7 @@ public abstract class Creature extends WorldObject {
         }
 
         if ((player.getTarget() != null)
-                && !player.getTarget().canBeAttacked()
+                && !Hostility.mayAttack(player.getTarget())
                 && !player.getAccessLevel().allowPeaceAttack()) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
@@ -4364,7 +4365,7 @@ public abstract class Creature extends WorldObject {
                 && (target != null)
                 && (this.target == target)
                 && this.target.isCreature()
-                && target.canBeAttacked()
+                && Hostility.mayAttack(target)
                 && (!isPlayer() || !asPlayer().isAutoPlaying())) {
             final Intention nextIntention = getAI().getNextIntention();
             if (nextIntention != Intention.MOVE_TO) {

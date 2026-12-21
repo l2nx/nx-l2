@@ -15,7 +15,6 @@ import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
@@ -171,11 +170,6 @@ public class WorldBenchmark {
     private static final class GridObject extends WorldObject {
         GridObject(int objectId) {
             super(objectId);
-        }
-
-        @Override
-        public boolean isAutoAttackable(Creature attacker) {
-            return false;
         }
 
         @Override

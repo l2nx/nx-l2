@@ -41,6 +41,8 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
@@ -55,6 +57,7 @@ public class SiegeFlag extends Npc {
     public SiegeFlag(Player player, NpcTemplate template, boolean advanced, boolean outPost) {
         super(template);
         setInstanceType(InstanceType.SiegeFlag);
+        setDisposition(Disposition.FEATURE);
 
         if (TerritoryWarManager.getInstance().isTWInProgress()) {
             clan = player.getClan();
@@ -112,18 +115,6 @@ public class SiegeFlag extends Npc {
     }
 
     @Override
-    public boolean canBeAttacked() {
-        WorldPartition.assertOwner();
-        return !isInvul();
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return !isInvul();
-    }
-
-    @Override
     public boolean doDie(Creature killer) {
         WorldPartition.assertOwner();
         if (!super.doDie(killer)) {
@@ -158,7 +149,7 @@ public class SiegeFlag extends Npc {
         if (this != player.getTarget()) {
             player.setTarget(this);
         } else if (interact) {
-            if (isAutoAttackable(player) && (Math.abs(player.getZ() - getZ()) < 100)) {
+            if (Hostility.attacksOnClick(player, this) && (Math.abs(player.getZ() - getZ()) < 100)) {
                 player.getAI().setIntentionAttack(this);
             } else {
                 player.sendPacket(ActionFailed.STATIC_PACKET);

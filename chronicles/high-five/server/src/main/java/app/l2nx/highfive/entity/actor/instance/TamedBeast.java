@@ -40,6 +40,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMove;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -197,12 +198,6 @@ public class TamedBeast extends FeedableBeast {
         foodType = 0;
         remainingTime = 0;
         return true;
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return !freyaBeast;
     }
 
     public void addBeastSkill(Skill skill) {
@@ -490,7 +485,7 @@ public class TamedBeast extends FeedableBeast {
         if (this != player.getTarget()) {
             player.setTarget(this);
         } else if (interact) {
-            if (isAutoAttackable(player) && (Math.abs(player.getZ() - getZ()) < 100)) {
+            if (Hostility.attacksOnClick(player, this) && (Math.abs(player.getZ() - getZ()) < 100)) {
                 player.getAI().setIntentionAttack(this);
             } else {
                 player.sendPacket(ActionFailed.STATIC_PACKET);

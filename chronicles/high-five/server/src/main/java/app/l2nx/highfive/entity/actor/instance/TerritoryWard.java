@@ -34,6 +34,8 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
+import app.l2nx.highfive.world.combat.Hostility;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -41,36 +43,9 @@ import lombok.extern.slf4j.Slf4j;
 public class TerritoryWard extends Attackable {
     public TerritoryWard(NpcTemplate template) {
         super(template);
+        setDisposition(Disposition.FEATURE);
 
         disableCoreAI(true);
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if (isInvul()) {
-            return false;
-        }
-
-        if ((getCastle() == null) || !getCastle().getZone().isActive()) {
-            return false;
-        }
-
-        final Player actingPlayer = attacker.asPlayer();
-        if (actingPlayer == null) {
-            return false;
-        }
-
-        if (actingPlayer.getSiegeSide() == 0) {
-            return false;
-        }
-
-        if (TerritoryWarManager.getInstance()
-                .isAllyField(actingPlayer, getCastle().getResidenceId())) {
-            return false;
-        }
-
-        return true;
     }
 
     @Override
@@ -174,7 +149,7 @@ public class TerritoryWard extends Attackable {
         if (this != player.getTarget()) {
             player.setTarget(this);
         } else if (interact) {
-            if (isAutoAttackable(player) && (Math.abs(player.getZ() - getZ()) < 100)) {
+            if (Hostility.attacksOnClick(player, this) && (Math.abs(player.getZ() - getZ()) < 100)) {
                 player.getAI().setIntentionAttack(this);
             } else {
                 player.sendPacket(ActionFailed.STATIC_PACKET);

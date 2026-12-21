@@ -29,26 +29,20 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 
 /**
  * @author GKR
  */
 @SingleWriter
 public class QuestGuard extends Guard {
-    private boolean autoAttackable = true;
-
     private boolean passive = false;
 
     public QuestGuard(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.QuestGuard);
+        setDisposition(Disposition.ESCORT);
         setCanReturnToSpawnPoint(false);
-    }
-
-    @Override
-    public void setAutoAttackable(boolean autoAttackable) {
-        WorldPartition.assertOwner();
-        this.autoAttackable = autoAttackable;
     }
 
     public boolean isPassive() {
@@ -103,11 +97,5 @@ public class QuestGuard extends Guard {
         if (!passive && !attacker.isPlayer()) {
             super.addDamageHate(attacker, damage, aggro);
         }
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return autoAttackable && !attacker.isPlayer();
     }
 }

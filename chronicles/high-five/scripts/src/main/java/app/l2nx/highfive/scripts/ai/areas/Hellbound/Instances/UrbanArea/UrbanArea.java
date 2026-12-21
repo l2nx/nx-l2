@@ -41,6 +41,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Disposition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -203,7 +204,7 @@ public class UrbanArea extends InstanceScript {
     public void onSpawn(Npc npc) {
         if (npc.getId() == DOWNTOWN_NATIVE) {
             ((QuestGuard) npc).setPassive(true);
-            ((QuestGuard) npc).setAutoAttackable(false);
+            npc.setDisposition(Disposition.PEACEFUL);
             STONE.getSkill().applyEffects(npc, npc);
             startQuestTimer("rebuff", 357000, npc, null);
         } else if ((npc.getId() == TOWN_GUARD) || (npc.getId() == KEYMASTER)) {

@@ -85,6 +85,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.ArrayUtil;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -163,7 +164,8 @@ public abstract class Summon extends Playable {
         sendPacket(new RelationChanged(this, owner.getRelation(owner), false));
         forEachViewer(player -> {
             if (player != owner) {
-                player.sendPacket(new RelationChanged(this, owner.getRelation(player), isAutoAttackable(player)));
+                player.sendPacket(
+                        new RelationChanged(this, owner.getRelation(player), Hostility.attacksOnClick(player, this)));
             }
         });
         final Party party = owner.getParty();
@@ -521,12 +523,6 @@ public abstract class Summon extends Playable {
         return followStatus;
     }
 
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return (owner != null) && owner.isAutoAttackable(attacker);
-    }
-
     public int getControlObjectId() {
         WorldPartition.assertOwner();
         return 0;
@@ -690,15 +686,15 @@ public abstract class Summon extends Playable {
             }
 
             if (target.isDoor()) {
-                if (!target.isAutoAttackable(owner)) {
+                if (!Hostility.attacksOnClick(owner, target)) {
                     return false;
                 }
             } else {
-                if (!target.canBeAttacked() && !owner.getAccessLevel().allowPeaceAttack()) {
+                if (!Hostility.mayAttack(target) && !owner.getAccessLevel().allowPeaceAttack()) {
                     return false;
                 }
 
-                if (!target.isAutoAttackable(this)
+                if (!Hostility.attacksOnClick(this, target)
                         && !forceUse
                         && !target.isNpc()
                         && (skill.getTargetType() != TargetType.AURA)
@@ -973,7 +969,7 @@ public abstract class Summon extends Playable {
         }
 
         // Summons can attack NPCs even when the owner cannot.
-        if (!target.isAutoAttackable(owner) && !ctrlPressed && !target.isNpc()) {
+        if (!Hostility.attacksOnClick(owner, target) && !ctrlPressed && !target.isNpc()) {
             setFollowStatus(false);
             getAI().setIntentionFollow(target);
             sendPacket(SystemMessageId.INVALID_TARGET);

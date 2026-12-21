@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -313,7 +314,7 @@ public class AutoUseTaskManager {
                                 break SKILLS;
                             }
 
-                            if (target.isInsideZone(ZoneId.PEACE) || !target.isAutoAttackable(player)) {
+                            if (target.isInsideZone(ZoneId.PEACE) || !Hostility.attacksOnClick(player, target)) {
                                 break SKILLS;
                             }
 

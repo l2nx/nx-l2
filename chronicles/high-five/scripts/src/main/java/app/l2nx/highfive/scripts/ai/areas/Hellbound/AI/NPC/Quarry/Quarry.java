@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
+import app.l2nx.highfive.world.combat.Disposition;
 
 /**
  * Quarry AI.
@@ -73,7 +74,7 @@ public class Quarry extends Script {
             case "FollowMe": {
                 npc.getAI().setIntentionFollow(player);
                 npc.setTarget(player);
-                npc.setAutoAttackable(true);
+                npc.setDisposition(Disposition.ESCORT);
                 npc.setRHandId(9136);
                 npc.setWalking();
 
@@ -89,7 +90,7 @@ public class Quarry extends Script {
                     if (zone.getId() == 40108) {
                         npc.setTarget(null);
                         npc.getAI().setIntentionActive();
-                        npc.setAutoAttackable(false);
+                        npc.setDisposition(Disposition.PEACEFUL);
                         npc.setRHandId(0);
                         npc.teleToLocation(npc.getSpawn().getLocation());
                         return null;
@@ -111,7 +112,7 @@ public class Quarry extends Script {
                         }
                     }
 
-                    npc.setAutoAttackable(false);
+                    npc.setDisposition(Disposition.PEACEFUL);
                     npc.getSpawn().decreaseCount(npc);
                     HellboundEngine.getInstance().updateTrust(TRUST, true);
                     npc.deleteMe();
@@ -124,7 +125,7 @@ public class Quarry extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        npc.setAutoAttackable(false);
+        npc.setDisposition(Disposition.PEACEFUL);
         if (npc instanceof QuestGuard) {
             ((QuestGuard) npc).setPassive(true);
         }
@@ -141,7 +142,7 @@ public class Quarry extends Script {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.setAutoAttackable(false);
+        npc.setDisposition(Disposition.PEACEFUL);
     }
 
     @Override
