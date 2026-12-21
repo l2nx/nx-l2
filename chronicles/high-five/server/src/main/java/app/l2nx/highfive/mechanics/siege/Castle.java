@@ -411,9 +411,9 @@ public class Castle extends AbstractResidence {
             if (oldOwner != null) {
                 if (formerOwner == null) {
                     formerOwner = oldOwner;
-                    if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
-                        CastleManager.getInstance().removeCirclet(formerOwner, getResidenceId());
-                    }
+                }
+                if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
+                    CastleManager.getInstance().removeCirclet(oldOwner, getResidenceId());
                 }
 
                 try {
