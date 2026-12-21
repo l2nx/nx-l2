@@ -4,12 +4,18 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import static app.l2nx.highfive.mechanics.fishing.FishGroup.FISH_BOX;
+import static app.l2nx.highfive.mechanics.fishing.FishGroup.HS_FISH;
+import static app.l2nx.highfive.mechanics.fishing.FishGroup.SWIFT;
+import static app.l2nx.highfive.mechanics.fishing.FishGroup.UGLY;
+import static app.l2nx.highfive.mechanics.fishing.FishGroup.WIDE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -18,11 +24,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.enums.player.RequestKind;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -36,6 +44,7 @@ import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.fishing.Fish;
+import app.l2nx.highfive.mechanics.fishing.FishGroup;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
@@ -45,6 +54,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
+import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -62,6 +72,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -669,7 +680,7 @@ class PlayerTest {
             final Fish fish = mock(Fish.class);
             when(fish.getGutsCheckTime()).thenReturn(GUTS_CHECK_TIME);
             when(fish.getFishGrade()).thenReturn(1);
-            when(fish.getFishGroup()).thenReturn(1);
+            when(fish.getFishGroup()).thenReturn(FishGroup.SWIFT);
             when(fish.getStartCombatTime()).thenReturn(60);
             install("fish", fish);
             final EtcItem template = mock(EtcItem.class);
@@ -686,6 +697,119 @@ class PlayerTest {
             final ScheduledFuture<?> task = read("taskForFish");
             assertThat((Future<?>) task).as("bite-check task").isNotNull();
             assertThat(task.getDelay(TimeUnit.MILLISECONDS)).isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    @ExtendWith(ClockBridgeExtension.class)
+    @ResourceLock(ClockBridgeExtension.LOCK)
+    class StartFishing {
+        // A cast of a player with Fishing Expertise 27 is for a fish of level 26 or 27, without it for one of level 1.
+        private static final int MASTER = 27;
+        private static final int NOVICE = 0;
+
+        @ParameterizedTest(name = "roll {0} -> {1}")
+        @CsvSource({
+            "0, SWIFT",
+            "54, SWIFT",
+            "55, UGLY",
+            "74, UGLY",
+            "75, WIDE",
+            "94, WIDE",
+            "95, FISH_BOX",
+            "99, FISH_BOX"
+        })
+        void startFishing_shouldPickTheGroupByWeight(int roll, FishGroup expected) {
+            final Item lure = lure(false, Map.of(SWIFT, 55, WIDE, 20, UGLY, 20, FISH_BOX, 5));
+            final RandomGenerator random = mock(RandomGenerator.class);
+            when(random.nextInt(100)).thenReturn(roll);
+
+            final FishGroup actual;
+            try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+                clock.when(ClockBridge::random).thenReturn(random);
+                actual = cast(lure, NOVICE, false, false);
+            }
+
+            assertThat(actual).isEqualTo(expected);
+        }
+
+        @ParameterizedTest(name = "expertise {0}, Hot Springs {1} -> {2}")
+        @CsvSource({"27, true, HS_FISH", "27, false, NONE", "0, true, NONE"})
+        void startFishing_shouldCatchTheHotSpringsFishOnlyInTheHotSpringsAtItsLevel(
+                int expertise, boolean hotSprings, FishGroup expected) {
+            final Item lure = lure(false, Map.of(HS_FISH, 100));
+
+            final FishGroup actual = cast(lure, expertise, hotSprings, false);
+
+            assertThat(actual).isEqualTo(expected);
+        }
+
+        @Test
+        void startFishing_shouldCatchTheHotSpringsFish_whenTheRollFallsBelowItsFirstLevel() {
+            final Item lure = lure(false, Map.of(HS_FISH, 100));
+            final RandomGenerator random = mock(RandomGenerator.class);
+            // 60 of 100 is one level below the angler's.
+            when(random.nextInt(100)).thenReturn(60);
+
+            final FishGroup actual;
+            try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+                clock.when(ClockBridge::random).thenReturn(random);
+                actual = cast(lure, 20, true, false);
+            }
+
+            assertThat(actual).isEqualTo(HS_FISH);
+        }
+
+        @Test
+        void startFishing_shouldCatchAnotherGroupOfTheLure_whenTheHotSpringsFishIsOutOfReach() {
+            final Item lure = lure(false, Map.of(HS_FISH, 100_000, SWIFT, 1));
+
+            final FishGroup actual = cast(lure, MASTER, false, false);
+
+            assertThat(actual).isEqualTo(SWIFT);
+        }
+
+        @ParameterizedTest(name = "night lure {0}, night {1} -> {2}")
+        @CsvSource({"true, true, SWIFT", "true, false, NONE", "false, true, NONE", "false, false, SWIFT"})
+        void startFishing_shouldBiteOnlyAtTheTimeOfTheLure(boolean nightLure, boolean night, FishGroup expected) {
+            final Item lure = lure(nightLure, Map.of(SWIFT, 1));
+
+            final FishGroup actual = cast(lure, NOVICE, false, night);
+
+            assertThat(actual).isEqualTo(expected);
+        }
+
+        private static Item lure(boolean nightLure, Map<FishGroup, Integer> fishGroups) {
+            final EtcItem template = mock(EtcItem.class);
+            when(template.isNightLure()).thenReturn(nightLure);
+            when(template.getFishGroups()).thenReturn(fishGroups);
+            final Item lure = mock(Item.class);
+            when(lure.getEtcItem()).thenReturn(template);
+            return lure;
+        }
+
+        private FishGroup cast(Item lure, int expertise, boolean hotSprings, boolean night) {
+            install("lure", lure);
+            final EffectList effects = mock(EffectList.class);
+            final GameTimeTaskManager time = mock(GameTimeTaskManager.class);
+            WorldLoopExtension.runInPass(() -> {
+                doNothing().when(player).stopMove(null);
+                doNothing().when(player).setImmobilized(true);
+                doNothing().when(player).sendPacket(any(SystemMessageId.class));
+                doNothing().when(player).sendPacket(any(ServerPacket.class));
+                doNothing().when(player).broadcastPacket(any(ServerPacket.class));
+                doNothing().when(player).startLookingForFishTask();
+                doReturn(effects).when(player).getEffectList();
+                doReturn(expertise).when(player).getSkillLevel(1315);
+                when(time.isNight()).thenReturn(night);
+                try (MockedStatic<GameTimeTaskManager> bridge = mockStatic(GameTimeTaskManager.class)) {
+                    bridge.when(GameTimeTaskManager::getInstance).thenReturn(time);
+                    player.startFishing(0, 0, 0, hotSprings);
+                }
+            });
+
+            final Fish fish = read("fish");
+            return fish.getFishGroup();
         }
     }
 

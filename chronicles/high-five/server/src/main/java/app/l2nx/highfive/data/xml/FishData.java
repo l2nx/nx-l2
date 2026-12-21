@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -26,10 +30,7 @@ import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -41,12 +42,8 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class FishData implements IXmlReader {
-    private Map<Integer, Fish> fishNormal = Map.of();
-    private Map<Integer, Fish> fishEasy = Map.of();
-    private Map<Integer, Fish> fishHard = Map.of();
-    private Map<Integer, Fish> loadingFishNormal;
-    private Map<Integer, Fish> loadingFishEasy;
-    private Map<Integer, Fish> loadingFishHard;
+    private List<Fish> fishes = List.of();
+    private List<Fish> loadingFishes;
 
     /**
      * Instantiates a new fish data.
@@ -57,17 +54,11 @@ public class FishData implements IXmlReader {
 
     @Override
     public void load() {
-        loadingFishEasy = new HashMap<>();
-        loadingFishNormal = new HashMap<>();
-        loadingFishHard = new HashMap<>();
+        loadingFishes = new ArrayList<>();
         parseDatapackFile("data/stats/fishing/fishes.xml");
-        fishEasy = Collections.unmodifiableMap(loadingFishEasy);
-        fishNormal = Collections.unmodifiableMap(loadingFishNormal);
-        fishHard = Collections.unmodifiableMap(loadingFishHard);
-        loadingFishEasy = null;
-        loadingFishNormal = null;
-        loadingFishHard = null;
-        log.info("Loaded {} fishes.", (fishEasy.size() + fishNormal.size() + fishHard.size()));
+        fishes = List.copyOf(loadingFishes);
+        loadingFishes = null;
+        log.info("Loaded {} fishes.", fishes.size());
     }
 
     @Override
@@ -92,68 +83,15 @@ public class FishData implements IXmlReader {
                             continue;
                         }
 
-                        switch (fish.getFishGrade()) {
-                            case 0: {
-                                loadingFishEasy.put(fish.getFishId(), fish);
-                                break;
-                            }
-                            case 1: {
-                                loadingFishNormal.put(fish.getFishId(), fish);
-                                break;
-                            }
-                            case 2: {
-                                loadingFishHard.put(fish.getFishId(), fish);
-                                break;
-                            }
-                        }
+                        loadingFishes.add(fish);
                     }
                 }
             }
         }
     }
 
-    /**
-     * Gets the fish.
-     * @param level the fish Level
-     * @param group the fish Group
-     * @param grade the fish Grade
-     * @return List of Fish that can be fished
-     */
-    public List<Fish> getFish(int level, int group, int grade) {
-        final List<Fish> result = new ArrayList<>();
-        Map<Integer, Fish> fish = null;
-        switch (grade) {
-            case 0: {
-                fish = fishEasy;
-                break;
-            }
-            case 1: {
-                fish = fishNormal;
-                break;
-            }
-            case 2: {
-                fish = fishHard;
-                break;
-            }
-            default: {
-                log.warn("Unmanaged fish grade!");
-                return result;
-            }
-        }
-
-        for (Fish f : fish.values()) {
-            if ((f.getFishLevel() != level) || (f.getFishGroup() != group)) {
-                continue;
-            }
-
-            result.add(f);
-        }
-
-        if (result.isEmpty()) {
-            log.warn("Cannot find any fish for level: {} group: {} and grade: {}!", level, group, grade);
-        }
-
-        return result;
+    public List<Fish> getFish(int level) {
+        return fishes.stream().filter(fish -> fish.getFishLevel() == level).toList();
     }
 
     /**

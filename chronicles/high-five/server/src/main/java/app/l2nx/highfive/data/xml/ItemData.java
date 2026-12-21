@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -116,14 +120,16 @@ public class ItemData {
             }
         }
 
-        final List<Integer> luresWithoutMultiplier = loadingEtcItems.values().stream()
-                .filter(item -> (item.getItemType() == EtcItemType.LURE) && (item.getGutsCheckMultiplier() <= 0))
+        final List<Integer> incompleteLures = loadingEtcItems.values().stream()
+                .filter(item -> (item.getItemType() == EtcItemType.LURE)
+                        && ((item.getGutsCheckMultiplier() <= 0)
+                                || item.getFishGroups().isEmpty()))
                 .map(EtcItem::getId)
                 .sorted()
                 .toList();
-        if (!luresWithoutMultiplier.isEmpty()) {
+        if (!incompleteLures.isEmpty()) {
             throw new IllegalStateException(
-                    "Lures without a positive guts_check_multiplier: " + luresWithoutMultiplier);
+                    "Lures without a positive guts_check_multiplier or valid fish_groups weights: " + incompleteLures);
         }
 
         // Log the highest item ID and create a fast lookup array based on this value.

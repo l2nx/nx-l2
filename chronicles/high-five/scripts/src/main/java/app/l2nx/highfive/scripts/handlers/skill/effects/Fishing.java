@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -183,7 +187,7 @@ public class Fishing extends AbstractEffect {
         }
 
         player.setLure(equipedLeftHand);
-        player.startFishing(baitX, baitY, baitZ);
+        player.startFishing(baitX, baitY, baitZ, fishingZone.isHotSprings());
     }
 
     /**

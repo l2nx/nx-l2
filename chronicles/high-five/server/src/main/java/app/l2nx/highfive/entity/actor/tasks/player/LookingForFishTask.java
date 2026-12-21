@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -21,6 +25,7 @@ package app.l2nx.highfive.entity.actor.tasks.player;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.fishing.FishGroup;
 
 /**
  * Task dedicated for looking for fishes.
@@ -30,7 +35,7 @@ public class LookingForFishTask implements Runnable {
     private final Player player;
     private final boolean noob;
     private final boolean upperGrade;
-    private final int fishGroup;
+    private final FishGroup fishGroup;
     private final double fishGutsCheck;
     private final long endTaskTime;
 
@@ -38,7 +43,7 @@ public class LookingForFishTask implements Runnable {
             Player player,
             int startCombatTime,
             double fishGutsCheck,
-            int fishGroup,
+            FishGroup fishGroup,
             boolean isNoob,
             boolean isUpperGrade) {
         this.player = player;
@@ -57,7 +62,7 @@ public class LookingForFishTask implements Runnable {
                 return;
             }
 
-            if (fishGroup == -1) {
+            if (fishGroup == FishGroup.NONE) {
                 return;
             }
 

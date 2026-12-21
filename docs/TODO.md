@@ -128,7 +128,5 @@ lists what is open.
 - [#272](https://github.com/l2nx/nx-l2/issues/272) Enchant skill group reload disagrees with the route levels of loaded skills
 - [#273](https://github.com/l2nx/nx-l2/issues/273) Admin command rights default a missing description to an empty string
 - [#274](https://github.com/l2nx/nx-l2/issues/274) Gracia seed stop keeps the deleted npcs in the seed registry
-- [#303](https://github.com/l2nx/nx-l2/issues/303) Hot Springs Lure never catches the Hot Springs fish
-- [#304](https://github.com/l2nx/nx-l2/issues/304) Lures 8496–8504 catch the default fish group and are not night lures
-- [#305](https://github.com/l2nx/nx-l2/issues/305) Event bait and Special Bait catch ordinary fish instead of raising the treasure chest chance
 - [#319](https://github.com/l2nx/nx-l2/issues/319) A client can move onto any boat by id, an unknown id throws
+- [#338](https://github.com/l2nx/nx-l2/issues/338) Fish type of the Hot Springs fish is not verified against the client
