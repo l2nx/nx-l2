@@ -14,6 +14,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -120,6 +121,8 @@ class GameServerLinkTest {
             assertThat(info.getMaxPlayers()).isEqualTo(100);
             assertThat(info.getGameServerLink()).isSameAs(link);
             verify(repository).create(1, HEX_ID);
+            // The chronicle is written on the database lane.
+            databaseLanes.awaitIdle();
             verify(repository).updateChronicle(1, "high-five");
         }
 
@@ -157,7 +160,8 @@ class GameServerLinkTest {
 
             link(new RecordingStreamObserver<>(), true).onNext(register(1, HEX_ID, false, "high-five"));
 
-            verify(repository, timeout(VERIFY_MILLIS).times(1)).updateChronicle(1, "high-five");
+            databaseLanes.awaitIdle();
+            verify(repository, times(1)).updateChronicle(1, "high-five");
         }
 
         @Test
@@ -168,7 +172,8 @@ class GameServerLinkTest {
             link(nextResponses, true).onNext(register(1, HEX_ID, false, "essence"));
 
             nextResponses.next();
-            verify(repository, timeout(VERIFY_MILLIS)).updateChronicle(1, "essence");
+            databaseLanes.awaitIdle();
+            verify(repository).updateChronicle(1, "essence");
             assertThat(table.getRegisteredGameServerById(1).getChronicle()).isEqualTo("essence");
         }
 
