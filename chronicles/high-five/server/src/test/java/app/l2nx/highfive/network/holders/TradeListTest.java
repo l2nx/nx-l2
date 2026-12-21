@@ -306,6 +306,33 @@ class TradeListTest {
             assertThat(actual).containsExactly(0, 1);
         }
 
+        @Test
+        void confirm_shouldEndTheTradeAndMoveNothing_whenAnItemIsNoLongerWhatThePartnerSaw() {
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                World.addObject(owner);
+                World.addObject(player);
+                final Item offered = held(ownerInventory, sword, 1);
+                offered.setEnchantLevel(16);
+                final TradeList list = tradeOf(owner, player);
+                list.addItem(offered.getObjectId(), 1);
+                tradeOf(player, owner).confirm();
+                offered.setEnchantLevel(0);
+                try {
+                    list.confirm();
+                    return new long[] {
+                        ownerInventory.getInventoryItemCount(SWORD_ID, -1),
+                        playerInventory.getInventoryItemCount(SWORD_ID, -1)
+                    };
+                } finally {
+                    World.removeObject(owner);
+                    World.removeObject(player);
+                }
+            });
+
+            assertThat(actual).containsExactly(1, 0);
+            verify(owner).cancelActiveTrade();
+        }
+
         private TradeList tradeOf(Player trader, Player partner) {
             final TradeList list = new TradeList(trader);
             list.setPartner(partner);

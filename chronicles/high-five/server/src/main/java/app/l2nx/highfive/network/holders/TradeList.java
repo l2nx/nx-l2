@@ -365,6 +365,8 @@ public class TradeList {
                 partnerList.lock();
                 lock();
                 if (!partnerList.validate() || !validate()) {
+                    // Both lists are locked by now, and a locked one cannot be cancelled by its player.
+                    owner.cancelActiveTrade();
                     return false;
                 }
 
@@ -400,7 +402,7 @@ public class TradeList {
         // Check for Item validity.
         for (TradeItem titem : items) {
             final Item item = owner.checkItemManipulation(titem.getObjectId(), titem.getCount(), "transfer");
-            if ((item == null) || (item.getCount() < 1)) {
+            if ((item == null) || (item.getCount() < 1) || !titem.shows(item)) {
                 log.warn("{}: Invalid Item in TradeList", owner.getName());
                 return false;
             }

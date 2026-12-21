@@ -123,6 +123,23 @@ public class TradeItem {
         enchantOptions = item.getEnchantOptions();
     }
 
+    /** @return whether the item is still what this entry shows; its count is not compared */
+    public boolean shows(Item current) {
+        if ((enchant != current.getEnchantLevel())
+                || (attackElementType != current.getAttackElementType())
+                || (attackElementPower != current.getAttackElementPower())) {
+            return false;
+        }
+
+        for (byte i = 0; i < elemDefAttr.length; i++) {
+            if (elemDefAttr[i] != current.getElementDefAttr(i)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public int getElementDefAttr(byte i) {
         return elemDefAttr[i];
     }
