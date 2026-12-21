@@ -18,7 +18,6 @@ lists what is open.
 - [#152](https://github.com/l2nx/nx-l2/issues/152) ItemContainer.getItems copies the container on every call
 - [#157](https://github.com/l2nx/nx-l2/issues/157) Remaining group and clan member copies on cold paths
 - [#162](https://github.com/l2nx/nx-l2/issues/162) Clan hall sale returns a deposit that was never taken
-- [#163](https://github.com/l2nx/nx-l2/issues/163) Ekimus ignores the tumor count: stat scaling hook is empty
 - [#1](https://github.com/l2nx/nx-l2/issues/1) Push GPLv3 out of the build
 - [#2](https://github.com/l2nx/nx-l2/issues/2) Essence chronicle and shared core extraction
 - [#3](https://github.com/l2nx/nx-l2/issues/3) Interlude chronicle

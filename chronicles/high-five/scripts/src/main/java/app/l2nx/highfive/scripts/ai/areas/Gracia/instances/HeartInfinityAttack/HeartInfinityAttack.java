@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -41,6 +45,9 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.mechanics.stats.functions.FuncMul;
+import app.l2nx.highfive.mechanics.stats.functions.StatFunction;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.Movie;
@@ -198,6 +205,12 @@ public class HeartInfinityAttack extends Script {
     private static final int EKIMUS = 29150;
     private static final int HOUND = 29151;
     private static final int COFFIN = 18710;
+
+    // Ekimus' template multipliers by living tumors (index): the only published table, of the L2-scripts / L2Jts line;
+    // retail only says the tumors energize him.
+    private static final double[] P_DEF_BY_TUMORS = {0.06, 0.15, 0.3, 0.4, 0.6, 0.9, 1};
+    private static final double[] M_DEF_BY_TUMORS = {0.12, 0.3, 0.7, 1.0, 1.5, 1.9, 2};
+    private static final double[] HP_REGEN_BY_TUMORS = {0.25, 1.0, 2.0, 2.5, 3.0, 3.5, 4};
 
     private long tumorRespawnTime;
     private boolean conquestBegun = false;
@@ -833,8 +846,6 @@ public class HeartInfinityAttack extends Script {
                             2,
                             8000));
         }
-
-        handleEkimusStats(world);
     }
 
     private class RegenerationCoffinSpawn implements Runnable {
@@ -860,58 +871,14 @@ public class HeartInfinityAttack extends Script {
     }
 
     private void handleEkimusStats(HIAWorld world) {
-        // TODO: apply getStatMultiplier(world) scaling to Ekimus stats (#163).
-    }
-
-    @SuppressWarnings("unused")
-    private double[] getStatMultiplier(HIAWorld world) {
-        final double[] a = new double[3];
-        switch (world.getTumorCount()) {
-            case 6: {
-                a[0] = 2;
-                a[1] = 1;
-                a[2] = 4;
-                break;
-            }
-            case 5: {
-                a[0] = 1.9;
-                a[1] = 0.9;
-                a[2] = 3.5;
-                break;
-            }
-            case 4: {
-                a[0] = 1.5;
-                a[1] = 0.6;
-                a[2] = 3.0;
-                break;
-            }
-            case 3: {
-                a[0] = 1.0;
-                a[1] = 0.4;
-                a[2] = 2.5;
-                break;
-            }
-            case 2: {
-                a[0] = 0.7;
-                a[1] = 0.3;
-                a[2] = 2.0;
-                break;
-            }
-            case 1: {
-                a[0] = 0.3;
-                a[1] = 0.15;
-                a[2] = 1.0;
-                break;
-            }
-            case 0: {
-                a[0] = 0.12;
-                a[1] = 0.06;
-                a[2] = 0.25;
-                break;
-            }
-        }
-
-        return a;
+        final Npc ekimus = world.getEkimus();
+        final int tumors = world.getTumorCount();
+        final int order = StatFunction.MUL.getOrder();
+        ekimus.removeStatsOwner(world);
+        ekimus.addStatFuncs(List.of(
+                new FuncMul(Stat.POWER_DEFENCE, order, world, P_DEF_BY_TUMORS[tumors], null),
+                new FuncMul(Stat.MAGIC_DEFENCE, order, world, M_DEF_BY_TUMORS[tumors], null),
+                new FuncMul(Stat.REGENERATE_HP_RATE, order, world, HP_REGEN_BY_TUMORS[tumors], null)));
     }
 
     public void notifyEkimusRoomEntrance(HIAWorld world) {
