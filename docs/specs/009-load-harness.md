@@ -32,7 +32,7 @@ E6 (world partition as single writer). Issue: [#68](https://github.com/l2nx/nx-l
 | `l2-protocol-login-c621-packet` | login protocol revision c621: wire records and codecs, frame cipher, credentials block (artifact)                                                                                                                 |
 | `l2-protocol-game-p267-packet` | game protocol of the High Five client (267–273): wire records and codecs (artifact)                                                                                                                               |
 | `tools/load/core`          | load bot model, the `ClientProtocol` and `ServerMeterWindow` ports, action scheduler, injection profiles, latency recording, report, gate                                                                         |
-| `tools/load/protocol-<id>` | client adapter of one client: wire records to intents and observations; `protocol-p267` pairs `login/c621` with `game/p267`                                                                                       |
+| `tools/load/protocol-<id>` | client adapter of one client: wire records to intents and observations; `protocol-p557` holds the `c621` login exchange and the 557 client, `protocol-p267` adds the High Five client                                                                                    |
 | `tools/load/app`           | Spring Boot command-line application: settings, load scenarios, seeding, the Prometheus client and the PromQL of the server values, the commands `run`, `gate`, `seed`, `db-create`, `db-snapshot` and `db-reset` |
 
 `tools/load/core` depends on neither Spring nor a chronicle nor a protocol artifact; the report and the gate are pure code
@@ -49,7 +49,8 @@ The rule is [spec 008 §8 Wire codecs](008-network.md#wire-codecs); what the loa
   frame cipher and the credentials block encrypted with the scrambled RSA modulus from `Init`.
 - **Golden tests per codec** (bytes ↔ record) serve both sides.
 - **Who writes them:** `nx-gs-adapter`, which owns the protocols ([spec 008
-  §8](008-network.md#published-protocol-modules)); a layout missing there is added there first. Combat packets stay
+  §8](008-network.md#published-protocol-modules)); a layout missing there waits for its release in
+  `libs/protocol-p557`, shared by the server and the load bot. Combat packets stay
   legacy routes here, so their layouts are `p267` records that the legacy packets call, without migrating a slice (§10,
   P3).
 - **`CharInfo`, `UserInfo` and `NpcInfo` are read by their head only.** A load bot needs the object id, the position, the dead
@@ -185,7 +186,7 @@ Each account holds two characters, so one template serves every scenario: slot 0
 `load-crowd-pvp`, slot 1 in the hunting spot of `load-pve`. The kit is level 75, a Gladiator with Fatal Strike or a
 Sorcerer with Prominence, alternating by pairs of indexes so that both teams get both. A run
 whose load bots lack an account fails on `LoginFail` instead of creating it unmeasured. The template also holds the game
-server's registration on the login server, so `l2nx.load.p267.server-id` names the server registered while seeding
+server's registration on the login server, so `l2nx.load.c621.server-id` names the server registered while seeding
 (until [#84](https://github.com/l2nx/nx-l2/issues/84), a rebuilt game server registers under a new id).
 
 ## 7. Measurement and report

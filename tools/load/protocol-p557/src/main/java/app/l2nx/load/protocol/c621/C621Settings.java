@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.load.protocol.p267;
+package app.l2nx.load.protocol.c621;
 
 import java.net.InetSocketAddress;
 import java.time.Duration;
@@ -10,10 +10,10 @@ import lombok.Builder;
 
 /** @param serverId the game server a load bot picks from the server list; one byte on the wire */
 @Builder(toBuilder = true)
-public record P267Settings(InetSocketAddress login, int serverId, Duration connectTimeout) {
+public record C621Settings(InetSocketAddress login, int serverId, Duration connectTimeout) {
     private static final int MAX_SERVER_ID = 0xFF;
 
-    public P267Settings {
+    public C621Settings {
         if (login == null) {
             throw new IllegalArgumentException("The login server address is required");
         }

@@ -2,12 +2,11 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.load.protocol.p267;
+package app.l2nx.load.protocol.c621;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.load.bot.intent.Login;
-import app.l2nx.load.protocol.p267.game.GameTicket;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import app.l2nx.protocol.login.c621.clientpackets.AuthGameGuard;
 import app.l2nx.protocol.login.c621.clientpackets.LoginClientOpcode;
@@ -185,7 +184,7 @@ class LoginExchangeTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.load.protocol.p267.LoginExchangeTest#loginRefusals")
+        @MethodSource("app.l2nx.load.protocol.c621.LoginExchangeTest#loginRefusals")
         void refusal_shouldRejectTheLogin_thenStop(LoginServerPacket refusal) {
             authenticate();
             exchange.login(LOGIN);
@@ -295,7 +294,7 @@ class LoginExchangeTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.load.protocol.p267.LoginExchangeTest#selectionRefusals")
+        @MethodSource("app.l2nx.load.protocol.c621.LoginExchangeTest#selectionRefusals")
         void refusal_shouldRejectTheSelection_thenStop(LoginServerPacket refusal) {
             listServers();
             exchange.selectServer();
@@ -312,7 +311,7 @@ class LoginExchangeTest {
     @Nested
     class Errors {
         @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.load.protocol.p267.LoginExchangeTest#undecodableFrames")
+        @MethodSource("app.l2nx.load.protocol.c621.LoginExchangeTest#undecodableFrames")
         void read_shouldFail_whenTheFrameDoesNotDecode(String name, Consumer<ByteBuf> payload) {
             deliver(LoginServerSide.init());
             sent(LoginClientOpcode.AUTH_GAME_GUARD, AuthGameGuard::decode);

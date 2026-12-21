@@ -11,6 +11,7 @@ configurations.configureEach {
 dependencies {
     implementation(project(":tools:load:core"))
     implementation(project(":tools:load:protocol-p267"))
+    implementation(project(":tools:load:protocol-p557"))
     implementation(libs.commons.lang3)
     implementation(libs.postgresql)
     implementation(libs.spring.boot)

@@ -14,6 +14,9 @@ import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.Entered;
 import app.l2nx.load.bot.observation.StatusChanged;
 import app.l2nx.load.protocol.SessionListener;
+import app.l2nx.load.protocol.c621.GameLink;
+import app.l2nx.load.protocol.c621.GameTicket;
+import app.l2nx.load.protocol.c621.ReadClock;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.Connections;
@@ -51,7 +54,7 @@ import lombok.extern.slf4j.Slf4j;
  * session synchronously, so {@link #detached} is checked after every one.
  */
 @Slf4j
-public final class GameExchange extends ChannelInboundHandlerAdapter {
+public final class GameExchange extends ChannelInboundHandlerAdapter implements GameLink {
     /** The oldest of the High Five clients the protocol stands for. */
     static final int PROTOCOL_VERSION = 267;
 
@@ -78,6 +81,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
         readClock = new ReadClock(clock);
     }
 
+    @Override
     public void install(Channel channel) {
         this.channel = channel;
         channel.pipeline().addLast(ReadClock.NAME, readClock);
@@ -86,6 +90,7 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
         channel.pipeline().addLast(PipelineNames.SESSION, this);
     }
 
+    @Override
     public void send(Intent intent) {
         if (detached) {
             return;
@@ -103,11 +108,12 @@ public final class GameExchange extends ChannelInboundHandlerAdapter {
         }
     }
 
-    /** Ignored once the session is closed: closing fails a pending connect. */
+    @Override
     public void connectFailed(Throwable cause) {
         fail(cause);
     }
 
+    @Override
     public void close() {
         detach();
     }

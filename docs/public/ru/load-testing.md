@@ -75,11 +75,12 @@ Harness — консольное приложение Spring Boot в `tools/load
 написать codecs и шифры на Python или JavaScript; JMeter и Tsung моделируют запрос и ответ.
 
 - **Один codec на пакет.** Сервер и load bots используют одни и те же wire records из artifacts
-  `l2-protocol-login-c621-packet` и `l2-protocol-game-p267-packet`; ни одна раскладка пакета не написана дважды. Frame
+  `l2-protocol-login-c621-packet`, `l2-protocol-game-p267-packet` и `l2-protocol-game-p557-packet`; ни одна раскладка пакета не написана дважды. Frame
   cipher логина, блок учётных данных и ключ игрового канала приходят вместе с artifact протокола.
 - **Ядро, не зависящее от протокола.** Сценарии нагрузки говорят на языке intents (`Login`, `EnterWorld`, `MoveTo`,
   `Attack`, `UseSkill`, `ResurrectInPlace`, ...) и observations (объекты увидены, сдвинулись, умерли; свои HP и
-  касты), никогда на языке пакетов. Их переводит client adapter своего протокола; `protocol-p267` — клиент High Five.
+  касты), никогда на языке пакетов. Их переводит client adapter своего протокола: `protocol-p267` для клиента
+  High Five, `protocol-p557` для клиента 557 (до выбранного персонажа).
 - **Потоки.** Load bots живут на event loops Netty по числу ядер harness, на Linux через native epoll. Load bot
   выполняет всю свою логику на event loop своего соединения, поэтому не держит блокировок.
 - **Lifecycle.** `LOGIN_CONNECT → LOGIN_AUTH → SERVER_LIST → GAME_CONNECT → CHARACTER_SELECT → ENTERING → IN_GAME →

@@ -2,13 +2,12 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.load.protocol.p267;
+package app.l2nx.load.protocol.c621;
 
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.Login;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.protocol.SessionListener;
-import app.l2nx.load.protocol.p267.game.GameTicket;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.bootstrap.L2Pipeline;
 import app.l2nx.network.channel.Connections;
@@ -100,7 +99,7 @@ public final class LoginExchange extends ChannelInboundHandlerAdapter {
         }
         final RequestAuthLogin packet;
         try {
-            // The High Five client sends the one-block layout; its login fits 14 bytes of UTF-8.
+            // Both the High Five and the 557 client send the one-block layout; its login fits 14 bytes of UTF-8.
             packet = Credentials.builder()
                     .user(intent.account())
                     .password(intent.password())
@@ -352,7 +351,7 @@ public final class LoginExchange extends ChannelInboundHandlerAdapter {
     }
 
     private IllegalStateException cannotSend(IntentKind kind) {
-        return new IllegalStateException("Protocol p267 cannot send " + kind + " in login phase " + phase);
+        return new IllegalStateException("The login protocol c621 cannot send " + kind + " in login phase " + phase);
     }
 
     private void write(Consumer<ByteBuf> packet) {

@@ -39,7 +39,7 @@ l2nx:
     in-memory:
       step-delay: 10ms
       ack-latency: 5ms
-    p267:
+    c621:
       login-host: 127.0.0.1
       login-port: 2106
       server-id: 1

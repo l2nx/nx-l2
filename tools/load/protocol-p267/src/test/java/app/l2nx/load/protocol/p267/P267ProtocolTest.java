@@ -16,6 +16,10 @@ import app.l2nx.load.bot.intent.SelectServer;
 import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.protocol.ClientSession;
+import app.l2nx.load.protocol.c621.C621Settings;
+import app.l2nx.load.protocol.c621.FakeLoginServer;
+import app.l2nx.load.protocol.c621.LoginServerSide;
+import app.l2nx.load.protocol.c621.RecordingListener;
 import io.netty.channel.EventLoop;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.MultiThreadIoEventLoopGroup;
@@ -210,7 +214,7 @@ class P267ProtocolTest {
     }
 
     private P267Protocol protocol(InetSocketAddress login) {
-        return new P267Protocol(P267Settings.builder()
+        return new P267Protocol(C621Settings.builder()
                 .login(login)
                 .serverId(LoginServerSide.SERVER_ID)
                 .connectTimeout(Duration.ofSeconds(5))

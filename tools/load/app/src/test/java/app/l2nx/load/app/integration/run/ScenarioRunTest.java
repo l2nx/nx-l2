@@ -12,13 +12,16 @@ import app.l2nx.load.app.LoadApplication;
 import app.l2nx.load.app.LoadProperties;
 import app.l2nx.load.app.integration.database.LoadPostgres;
 import app.l2nx.load.app.scenario.CrowdPvpLoadScenario;
+import app.l2nx.load.app.scenario.LoginStormLoadScenario;
 import app.l2nx.load.app.scenario.PveLoadScenario;
 import app.l2nx.load.app.scenario.RoamLoadScenario;
 import app.l2nx.load.app.seed.model.CharacterKit;
 import app.l2nx.load.app.seed.model.CharacterPlan;
 import app.l2nx.load.bot.intent.IntentKind;
+import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.protocol.p267.P267Protocol;
+import app.l2nx.load.protocol.p557.P557Protocol;
 import app.l2nx.load.report.ReportWriter;
 import app.l2nx.load.report.model.RunSummary;
 import java.io.IOException;
@@ -163,6 +166,14 @@ class ScenarioRunTest {
         assertThat(crowd.intents().get(IntentKind.USE_SKILL).acknowledged())
                 .as("casts")
                 .isPositive();
+
+        final RunSummary p557 = summary(play(
+                P557Protocol.ID,
+                LoginStormLoadScenario.ID,
+                "--l2nx.load.login-storm.final-state=" + LoadBotState.ENTERING));
+        assertThat(p557.reachedFinalState()).as("selected a character").isEqualTo(BOTS);
+        assertThat(p557.stoppedShare()).as("stopped").isZero();
+        assertThat(p557.rejectedShare()).as("rejected").isZero();
     }
 
     private static void assertFought(RunSummary actual) {
@@ -175,10 +186,13 @@ class ScenarioRunTest {
     }
 
     private Path play(String scenario) throws IOException, InterruptedException {
+        return play(P267Protocol.ID, scenario);
+    }
+
+    private Path play(String protocol, String scenario, String... options) throws IOException, InterruptedException {
         assertThat(harness("db-reset")).isZero();
         startServers(scenario, "load");
-        final int exit = harness(
-                "run",
+        final List<String> arguments = new ArrayList<>(List.of(
                 "--l2nx.load.scenario=" + scenario,
                 "--l2nx.load.ramp=5s",
                 "--l2nx.load.warm-up=2s",
@@ -187,7 +201,9 @@ class ScenarioRunTest {
                 "--l2nx.load.seed=42",
                 // A Windows timer tick alone can exceed the default, and this test is about the servers.
                 "--l2nx.load.max-generator-lag-p99=1s",
-                "--l2nx.load.prometheus.max-clock-skew=5s");
+                "--l2nx.load.prometheus.max-clock-skew=5s"));
+        arguments.addAll(List.of(options));
+        final int exit = harness(protocol, "run", arguments);
         stopServers();
         assertThat(exit).isZero();
         return reportOf(scenario);
@@ -332,9 +348,13 @@ class ScenarioRunTest {
     }
 
     private int harness(String command, String... options) {
+        return harness(P267Protocol.ID, command, List.of(options));
+    }
+
+    private int harness(String protocol, String command, List<String> options) {
         final List<String> arguments = new ArrayList<>(List.of(
                 command,
-                "--l2nx.load.protocol=" + P267Protocol.ID,
+                "--l2nx.load.protocol=" + protocol,
                 "--l2nx.load.bots=" + BOTS,
                 "--l2nx.load.event-loop-threads=2",
                 "--l2nx.load.output-dir=" + root.resolve("reports"),
@@ -345,9 +365,9 @@ class ScenarioRunTest {
                 "--l2nx.load.database.template=" + database.template()));
         // The database commands run with the servers down, before their ports exist; they keep the defaults.
         if (!servers.isEmpty()) {
-            arguments.add("--l2nx.load.p267.login-host=127.0.0.1");
-            arguments.add("--l2nx.load.p267.login-port=" + loginPort);
-            arguments.add("--l2nx.load.p267.server-id=" + serverId);
+            arguments.add("--l2nx.load.c621.login-host=127.0.0.1");
+            arguments.add("--l2nx.load.c621.login-port=" + loginPort);
+            arguments.add("--l2nx.load.c621.server-id=" + serverId);
         }
         if (prometheus != null) {
             arguments.add("--l2nx.load.prometheus.url=" + prometheusUrl());
@@ -358,7 +378,7 @@ class ScenarioRunTest {
             arguments.add("--l2nx.load.prometheus.targets[1].metrics-url=http://127.0.0.1:" + loginManagementPort
                     + "/actuator/prometheus");
         }
-        arguments.addAll(List.of(options));
+        arguments.addAll(options);
         return SpringApplication.exit(SpringApplication.run(LoadApplication.class, arguments.toArray(String[]::new)));
     }
 
