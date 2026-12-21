@@ -306,11 +306,10 @@ public class CursedWeaponsManager implements CharacterRowHolder {
                             player.setPkKills(pkKills);
                             player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
                         },
+                        // A write repeated after a lost commit finds the weapon gone already.
                         characterId -> transactionTemplate.executeWithoutResult(status -> {
                             cursedWeaponRepository.deleteById(itemId);
-                            if (itemRepository.deleteByOwner(characterId, itemId) != 1) {
-                                log.warn("Error while deleting cursed weapon {} from {}", itemId, characterId);
-                            }
+                            itemRepository.deleteByOwner(characterId, itemId);
                             if (!characterRepository.updateKarmaAndPkKills(characterId, karma, pkKills)) {
                                 log.warn("Error while updating karma & pkkills for {}", characterId);
                             }

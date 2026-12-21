@@ -204,9 +204,11 @@ public class CrestTable {
         deleteRow(crestId);
     }
 
-    // The rows naming the crest lose it by ON DELETE SET NULL; memory already dropped it.
+    // The rows naming the crest lose it by ON DELETE SET NULL; memory already dropped it. A delete by id repeats
+    // safely.
     private void deleteRow(int crestId) {
-        queries.run(
+        queries.runUntilCommitted(
+                "Delete of crest " + crestId,
                 () -> {
                     crestRepository.delete(crestId);
                     return crestId;

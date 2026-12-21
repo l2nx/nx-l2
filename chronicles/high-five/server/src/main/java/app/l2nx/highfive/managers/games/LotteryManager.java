@@ -292,7 +292,8 @@ public class LotteryManager {
             final int lotteryId = id;
             final int drawnEnchant = enchant;
             final int drawnType2 = type2;
-            queries.run(
+            // Tried again until it answers: without the tickets the draw pays nobody.
+            queries.runUntilAnswered(
                     () -> itemRepository.findLotteryTickets(TICKET_ITEM_ID, lotteryId),
                     WorldPartition::offer,
                     tickets -> finish(lotteryId, drawnEnchant, drawnType2, tickets));

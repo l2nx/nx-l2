@@ -24,6 +24,10 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +44,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -99,13 +104,15 @@ class CursedWeaponsManagerTest {
 
     @Nested
     class RemoveFromOfflinePlayer {
-        @Test
-        void removeFromOfflinePlayer_shouldTakeTheWeaponAndGiveBackTheKarma_asAWriteOfTheAbsentCharacter() {
-            final int holder = 268_500_001;
-            final UUID holderId = UUID.randomUUID();
-            final ItemRepository items = mock(ItemRepository.class);
-            final CharacterRepository characters = mock(CharacterRepository.class);
-            final CursedWeaponRepository weapons = mock(CursedWeaponRepository.class);
+        private final int holder = 268_500_001;
+        private final UUID holderId = UUID.randomUUID();
+        private final ItemRepository items = mock(ItemRepository.class);
+        private final CharacterRepository characters = mock(CharacterRepository.class);
+        private final CursedWeaponRepository weapons = mock(CursedWeaponRepository.class);
+        private final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+
+        /** @return the write of the absent holder, which the manager handed to the persistence */
+        private Consumer<UUID> absentWrite() {
             final TransactionTemplate transactions = mock(TransactionTemplate.class);
             doAnswer(call -> {
                         call.<Consumer<TransactionStatus>>getArgument(0).accept(null);
@@ -113,7 +120,6 @@ class CursedWeaponsManagerTest {
                     })
                     .when(transactions)
                     .executeWithoutResult(any());
-            final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
             final CursedWeaponsManager manager = new CursedWeaponsManager(
                     weapons,
                     characters,
@@ -132,13 +138,36 @@ class CursedWeaponsManagerTest {
             }
             final ArgumentCaptor<Consumer<UUID>> absent = ArgumentCaptor.captor();
             verify(persistence).applyToCharacter(eq(holder), any(), absent.capture());
+            return absent.getValue();
+        }
+
+        @Test
+        void removeFromOfflinePlayer_shouldTakeTheWeaponAndGiveBackTheKarma_asAWriteOfTheAbsentCharacter() {
+            final Consumer<UUID> absent = absentWrite();
             verifyNoInteractions(items, characters, weapons);
 
-            absent.getValue().accept(holderId);
+            absent.accept(holderId);
 
             verify(items).deleteByOwner(holderId, 8190);
             verify(characters).updateKarmaAndPkKills(holderId, 10, 2);
             verify(weapons).deleteById(8190);
+        }
+
+        @Test
+        void removeFromOfflinePlayer_shouldLogNoWarning_whenARepeatedWriteFindsTheWeaponGone() {
+            when(items.deleteByOwner(holderId, 8190)).thenReturn(0);
+            when(characters.updateKarmaAndPkKills(holderId, 10, 2)).thenReturn(true);
+            final Logger logger = (Logger) LoggerFactory.getLogger(CursedWeaponsManager.class);
+            final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+            try {
+                absentWrite().accept(holderId);
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list).noneMatch(event -> event.getLevel() == Level.WARN);
         }
     }
 }

@@ -5,7 +5,12 @@
 package app.l2nx.highfive.integration.minigame;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
@@ -22,9 +27,12 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.minigame.LotteryRepository;
+import app.l2nx.highfive.repository.minigame.model.Lottery;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +65,11 @@ class LotteryAggregateWriteTest extends RepositoryTest {
     private static final Duration UNTIL_THE_DRAW = Duration.ofDays(1);
 
     private final LotteryRepository lotteryRows = DATA.repository(LotteryRepository.class);
+    private final ItemRepository itemRows =
+            spy(new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry)));
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
+    // Retries of a failed read, as the scheduler would run them after their pause.
+    private final List<Runnable> retries = new ArrayList<>();
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
     private boolean lotteryAllowed;
@@ -92,10 +105,7 @@ class LotteryAggregateWriteTest extends RepositoryTest {
 
     private LotteryManager load() {
         final LotteryManager loaded = new LotteryManager(
-                lotteryRows,
-                new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry)),
-                new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)),
-                DATA.template());
+                lotteryRows, itemRows, new BackgroundQueries(Runnable::run, scheduler), DATA.template());
         WorldLoopExtension.runInPass(loaded::load);
         return loaded;
     }
@@ -145,6 +155,27 @@ class LotteryAggregateWriteTest extends RepositoryTest {
 
             assertStoredAsMemoryHolds();
             assertThat(lotteryRows.findAll()).hasSize(1);
+        }
+
+        @Test
+        void save_shouldStoreTheDraw_whenTheTicketReadAnswersOnlyOnARetry() {
+            when(scheduler.getClock()).thenReturn(Clock.systemUTC());
+            when(scheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(call -> {
+                retries.add(call.getArgument(0));
+                return null;
+            });
+            doThrow(new IllegalStateException("database down"))
+                    .doCallRealMethod()
+                    .when(itemRows)
+                    .findLotteryTickets(anyInt(), anyInt());
+            WorldLoopExtension.passAfter(UNTIL_THE_DRAW);
+
+            retries.removeFirst().run();
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            save();
+
+            assertThat(lotteryRows.findAll()).filteredOn(Lottery::finished).hasSize(2);
+            assertStoredAsMemoryHolds();
         }
 
         @Test

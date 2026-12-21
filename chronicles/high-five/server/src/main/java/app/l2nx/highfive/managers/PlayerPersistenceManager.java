@@ -171,7 +171,8 @@ public class PlayerPersistenceManager {
      * write of that character, so a selection waits for the write instead of reading the rows it is about to change
      * (persistence §4.7). A character never stored has no rows: nothing is written.
      *
-     * @param absent takes the character's id on the task executor and reads nothing of the world; a failure is logged
+     * @param absent takes the character's id on the task executor and reads nothing of the world; tried again until it
+     *     commits, holding the character meanwhile, so it must be idempotent; a constraint refusal releases it
      */
     public void applyToCharacter(int handle, Consumer<Player> inWorld, Consumer<UUID> absent) {
         WorldPartition.assertOwner();
@@ -187,17 +188,15 @@ public class PlayerPersistenceManager {
                     inFlight.whenIdle(characterId, () -> applyToCharacter(handle, inWorld, absent));
                     return;
                 }
-                queries.run(
+                queries.runUntilCommitted(
+                        "Rows of offline character " + characterId,
                         () -> {
                             absent.accept(characterId);
                             return characterId;
                         },
                         WorldPartition::offer,
                         inFlight::end,
-                        failure -> {
-                            log.error("Rows of offline character {} not written", characterId, failure);
-                            inFlight.end(characterId);
-                        });
+                        refusal -> inFlight.end(characterId));
             });
         });
     }

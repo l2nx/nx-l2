@@ -7,9 +7,11 @@ package app.l2nx.highfive.data.sql;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,7 +21,9 @@ import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.crest.CrestRepository;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -43,8 +47,8 @@ class CrestTableTest {
     private final CrestRepository repository = mock(CrestRepository.class);
     // Database work waits here until the test runs it, as the task executor would off the loop.
     private final List<Runnable> offLoop = new ArrayList<>();
-    private final CrestTable table =
-            new CrestTable(repository, new BackgroundQueries(offLoop::add, mock(TaskScheduler.class)));
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
+    private final CrestTable table = new CrestTable(repository, new BackgroundQueries(offLoop::add, scheduler));
     private final ClanTable clans = mock(ClanTable.class);
     private final Clan clan = mock(Clan.class);
     private MockedStatic<ClanTable> clanTable;
@@ -122,6 +126,30 @@ class CrestTableTest {
             assertThat(WorldLoopExtension.callInPass(() -> table.getCrest(NEW_CREST)))
                     .isNotNull();
             verify(clan, never()).setCrestId(0);
+        }
+    }
+
+    @Nested
+    class RemoveCrest {
+        @Test
+        void removeCrest_shouldDeleteTheRowAgain_untilTheDeleteCommits() {
+            // A retry is handed to the executor as soon as it is scheduled.
+            when(scheduler.getClock()).thenReturn(Clock.systemUTC());
+            when(scheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(call -> {
+                offLoop.add(call.getArgument(0));
+                return null;
+            });
+            doThrow(new IllegalStateException("database down"))
+                    .doNothing()
+                    .when(repository)
+                    .delete(CREST);
+
+            WorldLoopExtension.runInPass(() -> table.removeCrest(CREST));
+            while (!offLoop.isEmpty()) {
+                runOffLoop(0);
+            }
+
+            verify(repository, times(2)).delete(CREST);
         }
     }
 }

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -34,6 +35,8 @@ import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +45,7 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -50,8 +54,10 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
+import org.mockito.MockedStatic;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -326,6 +332,86 @@ class PlayerPersistenceManagerTest {
 
             WorldLoopExtension.runInPass(() -> manager.markOnlineStatus(CHARACTER_ID, OnlineStatus.OFFLINE, LOGOUT));
 
+            assertThat(inFlight()).isFalse();
+        }
+
+        private boolean inFlight() {
+            return WorldLoopExtension.callInPass(
+                    () -> WorldPartition.inFlightAggregates().isInFlight(CHARACTER_ID));
+        }
+    }
+
+    @Nested
+    class ApplyToCharacter {
+        private final TaskScheduler scheduler = mock(TaskScheduler.class);
+        // Retries of a failed write, as the scheduler would run them after their pause.
+        private final List<Runnable> retries = new ArrayList<>();
+        private final List<UUID> written = new ArrayList<>();
+        private PlayerPersistenceManager retrying;
+        private MockedStatic<IdManager> idBridge;
+
+        @BeforeEach
+        void createRetryingManager() {
+            idBridge = mockStatic(IdManager.class);
+            idBridge.when(IdManager::getInstance).thenReturn(ids);
+            when(scheduler.getClock()).thenReturn(Clock.systemUTC());
+            when(scheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(call -> {
+                retries.add(call.getArgument(0));
+                return null;
+            });
+            retrying = new PlayerPersistenceManager(
+                    characters,
+                    skillSaves,
+                    instanceTimes,
+                    items,
+                    mail,
+                    ids,
+                    registry,
+                    transactions,
+                    new BackgroundQueries(Runnable::run, scheduler),
+                    names,
+                    List.of(rowHolder));
+        }
+
+        @AfterEach
+        void releaseTheCharacter() {
+            WorldLoopExtension.runInPass(() -> {
+                if (WorldPartition.inFlightAggregates().isInFlight(CHARACTER_ID)) {
+                    WorldPartition.inFlightAggregates().end(CHARACTER_ID);
+                }
+            });
+            idBridge.close();
+        }
+
+        private void applyFailingOnce(RuntimeException failure) {
+            WorldLoopExtension.runInPass(() -> retrying.applyToCharacter(OBJECT_ID, _ -> {}, characterId -> {
+                written.add(characterId);
+                if (written.size() == 1) {
+                    throw failure;
+                }
+            }));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+        }
+
+        @Test
+        void applyToCharacter_shouldWriteAgainHoldingTheCharacter_untilTheWriteCommits() {
+            applyFailingOnce(new IllegalStateException("database down"));
+            final boolean heldMeanwhile = inFlight();
+
+            retries.removeFirst().run();
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(heldMeanwhile).isTrue();
+            assertThat(written).containsExactly(CHARACTER_ID, CHARACTER_ID);
+            assertThat(inFlight()).isFalse();
+        }
+
+        @Test
+        void applyToCharacter_shouldReleaseTheCharacter_whenTheDatabaseRefusesTheWrite() {
+            applyFailingOnce(new DataIntegrityViolationException("refused"));
+
+            assertThat(written).containsExactly(CHARACTER_ID);
+            assertThat(retries).isEmpty();
             assertThat(inFlight()).isFalse();
         }
 
