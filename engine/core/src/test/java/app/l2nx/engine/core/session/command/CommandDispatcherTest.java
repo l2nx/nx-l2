@@ -205,8 +205,6 @@ class CommandDispatcherTest {
                         Session.Limits.builder()
                                 .queueLimit(16)
                                 .perDrain(16)
-                                .perSecond(200)
-                                .burst(16)
                                 .failureLimit(10)
                                 .failureWindow(Duration.ofSeconds(60))
                                 .build(),

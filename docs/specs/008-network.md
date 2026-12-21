@@ -76,13 +76,15 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
 | `inbound-queue-limit`                  | 256            | session queue capacity (§5)                                                                                                                        |
 | `packets-per-drain`                    | 16             | items one session drain run executes before the session is `AUTHED` (§5)                                                                           |
 | `max-concurrent-drains`                | 32             | session drains of sessions not yet `AUTHED` running at once (§5)                                                                                   |
-| `packets-per-second`                   | 200            | sustained inbound packets per session, at most 10^9 (Bucket4j's fastest refill); burst = `inbound-queue-limit`                                     |
+| `rate-limit.packets.burst` / `.per-second` | 80 / 40 (login 16 / 8) | inbound frames per connection, at the pipeline edge (§5); over it the connection is throttled                                      |
+| `rate-limit.bytes.burst` / `.per-second`   | 256 KB / 64 KB (login 16 KB / 8 KB) | inbound bytes per connection, the same way; the burst is at least `max-frame`                                         |
+| `rate-limit.throttles-before-close`    | 3              | throttles within one minute that close the connection as a flood                                                                                   |
 | `decode-error-limit.count` / `.window` | 10 / 60 s      | decode errors after authentication, and failed commands or packets, tolerated per session before the connection is closed                          |
 | `write-buffer-low` / `-high`           | 32 KB / 128 KB | Netty write watermarks                                                                                                                             |
 | `outbound-limit`                       | 1 MB           | pending outbound bytes per connection (queue plus channel buffer)                                                                                  |
 | `slow-client-timeout`                  | 10 s           | longest time a connection may stay unwritable                                                                                                      |
-| `connections-per-ip`                   | 10             | concurrent connections from one address                                                                                                            |
-| `accept-per-ip-per-second`             | 5              | new connections from one address                                                                                                                   |
+| `connections-per-ip`                   | 10             | concurrent connections from one source: an IPv4 address or an IPv6 /64 (one host holds a whole /64)                                                |
+| `accept-per-ip-per-second`             | 5              | new connections from one source (as above)                                                                                                        |
 | `max-connections`                      | 10000          | concurrent connections per server                                                                                                                  |
 | `shutdown-quiet-period` / `-timeout`   | 2 s / 15 s     | the quiet period of the event loop groups / the bound of each shutdown wait: the client waits share one, every later step has one of its own (§12) |
 
@@ -104,6 +106,18 @@ Game connection, in order:
    `initChannel` before any byte is read.
 2. **Frame decoder:** `LengthFieldBasedFrameDecoder`, little-endian, 2-byte length that counts itself
    (`lengthAdjustment = -2`, `initialBytesToStrip = 2`), `max-frame`.
+   - **Rate limit** (`rate-limit`, right behind it, on both servers): every frame pays one packet and its length in
+     bytes into two Bucket4j local buckets of the connection, before anything can drop it (an empty keep-alive, an
+     unknown, ignored or unauthenticated packet), so garbage costs the same as a packet. A frame over a bucket is
+     still passed on and leaves a debt: the connection stops reading (auto-read off, TCP pushes back on the client)
+     until the debt is paid, so a legitimate burst only waits and nothing is lost. More than
+     `rate-limit.throttles-before-close` throttles within a minute, or a debt longer than that minute (one read can
+     carry thousands of small frames), close the connection as a `flood`. While a
+     connection is not reading, a read idle neither pings nor counts a miss, and the shutdown's stop of reading wins
+     over a pending resume. The game protocol charges the expensive packets more after the opcode lookup (chat
+     `Say2`, `RequestBypassToServer`, trade, private store and `MultiSellChoose` 4 in all, the move request 2), on
+     the same bucket; gameplay intervals stay with the datapack's flood protectors. Industry baseline: L2J's packet
+     queue (burst 13, peak 80, 40 a second on average), Paper's packet limiter (about 70 a second).
 3. **Cipher decoder:** decrypts the frame in place; the frame is a retained slice of the decoder's cumulation and is
    writable.
 4. **Frame encoder, idle, outbound queue, deadlines:** the frame encoder frames and encrypts what leaves; the
@@ -125,7 +139,8 @@ Game connection, in order:
    item needs from the game (a selected character, a character in the world) is checked when it runs (§8 Session
    states), never here. It only parses: a decoder caps a string unless the handler answers any length (a login is capped; a character name, a chat text and a whisper target are bounded by the frame alone, so the handler can answer them), values it keeps are copied, and the
    frame is released before the command is enqueued; commands never hold a `ByteBuf`.
-   - An unknown opcode is counted and dropped, logged rate-limited, never with a stack trace.
+   - An unknown opcode is counted and dropped, logged rate-limited, never with a stack trace; more than five within a
+     minute close the connection as `malformed` (both servers), so garbage cannot keep a connection alive.
    - A known opcode without a handler is counted as `ignored` and dropped.
    - The client's `NetPing` answer is consumed on the IO thread (it only proves the connection alive); it never
      reaches the session.
@@ -137,10 +152,9 @@ Game connection, in order:
    - A decode error closes the connection before authentication; after it such errors are counted and more than
      `decode-error-limit` closes it. A decoder returning neither a command nor a legacy packet
      is a server bug: it reaches the tail handler, which logs its stack and closes with `error`.
-6. **Session handler:** rate-limits the session (`packets-per-second`, a Bucket4j local bucket) and offers the
-   command to the session queue, a bounded SPSC queue of `inbound-queue-limit`
-   ([execution.md §3](003-engine-core/execution.md#3-inbox-and-session-queues)). A full queue or an empty bucket is
-   a flood and closes the connection.
+6. **Session handler:** offers the command to the session queue, a bounded SPSC queue of `inbound-queue-limit`
+   ([execution.md §3](003-engine-core/execution.md#3-inbox-and-session-queues)). A full queue is a flood and closes
+   the connection; the rate itself is bounded at the edge (step 2).
 
 **Who drains the session queue.** One drain per session runs at a time, so a session's commands execute strictly in
 order. Before the world partition exists (E6), the drain runs on the bounded virtual-thread executor of `libs/network`
@@ -528,7 +542,7 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
 - **Cipher:**
   - outbound: the encoder pads the payload to 8 bytes, appends the XOR checksum, encrypts with Blowfish and fills
     in the length after padding; `Init` instead gets the XOR pass with a random key and the static Blowfish key;
-  - inbound: Blowfish decrypt, then checksum verification; a bad checksum closes the connection with `error` and a
+  - inbound: Blowfish decrypt, then checksum verification; a bad checksum closes the connection as `malformed` and a
     rate-limited warning;
   - session key bytes are 1..255: the client reads the key from `Init` up to its first zero byte, so a zero inside
     the key would leave the two sides with different keys;
@@ -545,8 +559,18 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   spends one hash and counts as a failed login. `AccountService` checks the password on the executor above. A login
   of an unknown account spends one hash too, so the answer time does not tell which logins exist; the hash it is
   matched against is encoded once when the service starts. `l2nx.login.ban.failed-logins` failed logins from one
-  address ban it for `ban.duration`; the count lapses once `ban.failed-logins-window` passes without a failure (a
-  Caffeine cache expiring after write) and resets on a successful login. A stored hash with
+  source (an IPv4 address, an IPv6 /64, which a ban of an IPv6 address covers too) ban it for `ban.duration`; the
+  count lapses once `ban.failed-logins-window` passes without a failure (a Caffeine cache expiring after write), and a
+  successful login does not reset it, so logging in to a throwaway account in between does not clear it. Failed
+  passwords also back off per account and source (`l2nx.login.login-backoff.initial` 1 s, doubling, `.max` 15 min):
+  an attempt inside the backoff is refused with "try again later" before the password is checked, so it spends no
+  hash, and a success resets it; an attacker slows only their own source, and the owner logs in from theirs. Only a
+  soft bound is per account: more than `.account-failures-per-minute` (20) failures from all sources hold every source
+  for `.account-backoff` (5 s), except the source of the account's last successful login (`accounts.last_ip`), so a
+  host rotating through the /64s of a larger IPv6 prefix cannot hold the owner out. The hold is checked after the
+  account is read and before the hash. A database error is not a failed password: it counts toward no backoff and no
+  ban. Backoff, not lockout, as OWASP and NIST 800-63B advise: a lockout would let anyone
+  lock a player out. A stored hash with
   weaker parameters than the encoder's is re-encoded after a successful login. A password change from a game server
   (§10) refuses a new password the client cannot send back intact (more than 16 UTF-8 bytes, a zero character, an
   unpaired surrogate, whitespace at its edges, which the credentials block trims), compares the typed old password
@@ -756,6 +780,7 @@ Micrometer, per server:
 | `l2nx.network.legacy.packets`    | counter | `type`, `direction`                                                                                                                                                                                |
 | `l2nx.network.decode.errors`     | counter | `state`                                                                                                                                                                                            |
 | `l2nx.network.dropped`           | counter | `reason` (`banned`, `connections-per-ip`, `accept-rate`, `max-connections`, `unknown-opcode`, `unauthenticated`, `wrong-state`, `ignored`, `closed`, `unhandled`, `no-session`, `serialize-error`) |
+| `l2nx.network.rate_limited`      | counter | `bucket` (`packets`, `bytes`), `outcome` (`throttled`, `closed`) |
 | `l2nx.network.closed`            | counter | `reason` (`idle`, `timeout`, `flood`, `slow`, `outbound-limit`, `reset`, `refused`, `probe`, `malformed`, `error`)                                                                                 |
 | `l2nx.network.unwritable`        | counter |                                                                                                                                                                                                    |
 | `l2nx.network.outbound.handoffs` | counter | `group` (`io`), `name` (event-loop thread)                                                                                                                                                         |

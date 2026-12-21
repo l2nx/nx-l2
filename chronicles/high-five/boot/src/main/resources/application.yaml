@@ -33,3 +33,12 @@ server:
 l2nx:
   database:
     schema: game
+  network:
+    rate-limit:
+      packets:
+        burst: 80
+        per-second: 40
+      bytes:
+        burst: 256KB
+        per-second: 64KB
+      throttles-before-close: 3

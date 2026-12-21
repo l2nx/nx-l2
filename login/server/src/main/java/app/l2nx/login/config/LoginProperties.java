@@ -31,6 +31,7 @@ public record LoginProperties(
         @NotNull @Valid Client client,
         @NotNull @Valid GameServer gameServer,
         @NotNull @Valid Ban ban,
+        @NotNull @Valid Backoff loginBackoff,
         @NotNull @Valid Password password,
         @NotNull @Valid ScheduledRestart scheduledRestart,
         boolean showLicence,
@@ -72,7 +73,7 @@ public record LoginProperties(
             Duration registrationTimeout) {}
 
     /**
-     * @param failedLoginsWindow an address's failed-login count is forgotten once this long passes without another
+     * @param failedLoginsWindow a source's failed-login count is forgotten once this long passes without another
      *     failure
      * @param duration zero bans the address permanently
      */
@@ -85,6 +86,26 @@ public record LoginProperties(
 
             @NotNull @DurationMin(nanos = 0) @DurationUnit(ChronoUnit.SECONDS)
             Duration duration) {}
+
+    /**
+     * A source backs off after failed attempts on an account: {@code initial}, doubling up to {@code max}. More than
+     * {@code accountFailuresPerMinute} failures hold the account {@code accountBackoff} for all but its last-login source.
+     */
+    @Builder(toBuilder = true)
+    public record Backoff(
+            @NotNull @DurationMin(nanos = 0, inclusive = false) @DurationUnit(ChronoUnit.SECONDS)
+            Duration initial,
+
+            @NotNull @DurationUnit(ChronoUnit.SECONDS) Duration max,
+            @Positive int accountFailuresPerMinute,
+
+            @NotNull @DurationMin(nanos = 0, inclusive = false) @DurationUnit(ChronoUnit.SECONDS)
+            Duration accountBackoff) {
+        @AssertTrue(message = "l2nx.login.login-backoff.max must not be below initial")
+        public boolean isMaxAtLeastInitial() {
+            return (initial == null) || (max == null) || (max.compareTo(initial) >= 0);
+        }
+    }
 
     @Builder(toBuilder = true)
     public record Password(@Positive int maxConcurrentHashes) {}

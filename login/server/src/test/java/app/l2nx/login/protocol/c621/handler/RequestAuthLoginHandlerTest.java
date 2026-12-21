@@ -6,18 +6,27 @@ package app.l2nx.login.protocol.c621.handler;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.login.account.AccountAuthentication.Authenticated;
 import app.l2nx.login.account.AccountInfo;
+import app.l2nx.login.account.AccountRepository;
 import app.l2nx.login.account.AccountService;
+import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.config.TestLoginProperties;
+import app.l2nx.login.config.TestPasswordEncoders;
 import app.l2nx.login.gameserver.model.GameServerInfo;
 import app.l2nx.login.gslink.GameServerLink;
 import app.l2nx.login.network.LoginClient;
+import app.l2nx.login.session.AddressBans;
+import app.l2nx.login.session.LoginBackoff;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.LoginResult;
 import app.l2nx.protocol.login.c621.clientpackets.RequestAuthLogin;
@@ -32,15 +41,19 @@ import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.spec.RSAKeyGenParameterSpec;
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 class RequestAuthLoginHandlerTest {
     private static final KeyPair KEYS = keyPair();
+    private static final String SOURCE = "203.0.113.7";
     private static final AccountInfo ACCOUNT = AccountInfo.builder()
             .id(UUID.randomUUID())
             .login("test1")
@@ -49,15 +62,14 @@ class RequestAuthLoginHandlerTest {
             .lastServer(1)
             .build();
 
-    private final LoginClient client = client();
+    private final LoginClient client = client(SOURCE);
     private final LoginController controller = mock(LoginController.class);
     private final AccountService accounts = mock(AccountService.class);
-    private final RequestAuthLoginHandler handler = new RequestAuthLoginHandler(
-            controller,
-            accounts,
-            TestLoginProperties.create(new File(".")).toBuilder()
-                    .showLicence(false)
-                    .build());
+    private final LoginProperties properties = TestLoginProperties.create(new File(".")).toBuilder()
+            .showLicence(false)
+            .build();
+    private final RequestAuthLoginHandler handler =
+            new RequestAuthLoginHandler(controller, accounts, new LoginBackoff(properties), properties);
 
     @Nested
     class Handle {
@@ -101,14 +113,14 @@ class RequestAuthLoginHandlerTest {
 
             handler.handle(client, validLogin());
 
-            verify(controller, times(2)).tryCheckinAccount(client, "203.0.113.7", ACCOUNT);
+            verify(controller, times(2)).tryCheckinAccount(client, SOURCE, ACCOUNT);
             verify(client).close(LoginFailReason.REASON_ACCOUNT_IN_USE);
         }
 
         @Test
         void handle_shouldLogIn_whenTheAccountLeftItsGameServerBeforeTheRetriedCheckIn() throws Exception {
-            when(accounts.authenticate("203.0.113.7", "test1", "secret")).thenReturn(ACCOUNT);
-            when(controller.tryCheckinAccount(client, "203.0.113.7", ACCOUNT))
+            when(accounts.authenticate(SOURCE, "test1", "secret")).thenReturn(new Authenticated(ACCOUNT));
+            when(controller.tryCheckinAccount(client, SOURCE, ACCOUNT))
                     .thenReturn(LoginResult.ALREADY_ON_GS, LoginResult.AUTH_SUCCESS);
             when(controller.getAccountOnGameServer(ACCOUNT.id())).thenReturn(null);
 
@@ -133,9 +145,76 @@ class RequestAuthLoginHandlerTest {
         }
     }
 
+    @Nested
+    class Backoff {
+        private final AccountRepository repository = mock(AccountRepository.class);
+        private final PasswordEncoder encoder = spy(TestPasswordEncoders.argon2());
+        private final LoginBackoff backoff = spy(new LoginBackoff(properties));
+        private final AddressBans addressBans = spy(new AddressBans(properties));
+        private final AccountService service =
+                new AccountService(repository, addressBans, backoff, encoder, properties);
+        private final RequestAuthLoginHandler guarded =
+                new RequestAuthLoginHandler(controller, service, backoff, properties);
+
+        @Test
+        void handle_shouldRefuseWithoutCheckingThePassword_whenTheSourceIsBackedOffTheAccount() throws Exception {
+            service.afterPropertiesSet();
+            when(repository.findAccountInfo(eq("test1"), any()))
+                    .thenReturn(Optional.of(ACCOUNT.toBuilder()
+                            .passwordHash(TestPasswordEncoders.argon2().encode("other"))
+                            .build()));
+            guarded.handle(client, validLogin());
+            verify(client).close(LoginFailReason.REASON_PASS_WRONG);
+            clearInvocations(encoder);
+
+            guarded.handle(client, validLogin());
+
+            verify(client).close(LoginFailReason.REASON_ACCESS_FAILED_TRY_AGAIN_LATER);
+            verify(encoder, never()).matches(any(), any());
+            verify(repository, times(1)).findAccountInfo(eq("test1"), any());
+        }
+
+        @Test
+        void handle_shouldAnswerSystemErrorLoginLater_andCountNoFailure_whenTheDatabaseFails() throws Exception {
+            service.afterPropertiesSet();
+            when(repository.findAccountInfo(eq("test1"), any()))
+                    .thenThrow(new QueryTimeoutException("statement timeout"));
+
+            guarded.handle(client, validLogin());
+            guarded.handle(client, validLogin());
+
+            verify(client, times(2)).close(LoginFailReason.REASON_SYSTEM_ERROR_LOGIN_LATER);
+            verify(repository, times(2)).findAccountInfo(eq("test1"), any());
+            verify(backoff, never()).failed(anyString());
+            verify(addressBans, never()).loginFailed(anyString());
+        }
+
+        @Test
+        void handle_shouldLetOnlyTheSourceOfTheLastAddressIn_whileTheAccountIsHeld() throws Exception {
+            service.afterPropertiesSet();
+            final AccountInfo stored = ACCOUNT.toBuilder()
+                    .passwordHash(TestPasswordEncoders.argon2().encode("secret"))
+                    .lastIp(SOURCE)
+                    .build();
+            when(repository.findAccountInfo(eq("test1"), any())).thenReturn(Optional.of(stored));
+            when(controller.tryCheckinAccount(client, SOURCE, stored)).thenReturn(LoginResult.AUTH_SUCCESS);
+            for (int i = 0; i <= properties.loginBackoff().accountFailuresPerMinute(); i++) {
+                backoff.failed("test1");
+            }
+            final LoginClient other = client("198.51.100.9");
+
+            guarded.handle(other, validLogin());
+            guarded.handle(client, validLogin());
+
+            verify(other).close(LoginFailReason.REASON_ACCESS_FAILED_TRY_AGAIN_LATER);
+            verify(client).sendServerList();
+            verify(client, never()).close(any(LoginFailReason.class));
+        }
+    }
+
     private void alreadyOnGameServer() {
-        when(accounts.authenticate("203.0.113.7", "test1", "secret")).thenReturn(ACCOUNT);
-        when(controller.tryCheckinAccount(client, "203.0.113.7", ACCOUNT)).thenReturn(LoginResult.ALREADY_ON_GS);
+        when(accounts.authenticate(SOURCE, "test1", "secret")).thenReturn(new Authenticated(ACCOUNT));
+        when(controller.tryCheckinAccount(client, SOURCE, ACCOUNT)).thenReturn(LoginResult.ALREADY_ON_GS);
     }
 
     private static RequestAuthLogin validLogin() throws Exception {
@@ -146,10 +225,10 @@ class RequestAuthLoginHandlerTest {
                 .encrypt(KEYS.getPublic(), Layout.ONE_BLOCK);
     }
 
-    private static LoginClient client() {
+    private static LoginClient client(String address) {
         final LoginClient client = mock(LoginClient.class);
         when(client.getRSAPrivateKey()).thenReturn((RSAPrivateKey) KEYS.getPrivate());
-        when(client.getIp()).thenReturn("203.0.113.7");
+        when(client.getIp()).thenReturn(address);
         return client;
     }
 

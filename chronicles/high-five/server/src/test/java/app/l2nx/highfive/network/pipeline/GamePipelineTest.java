@@ -47,6 +47,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class GamePipelineTest {
@@ -273,6 +274,31 @@ class GamePipelineTest {
         }
 
         @Test
+        void unknownOpcodes_shouldCloseAsMalformed_whenMoreThanFiveArriveWithinAMinute() {
+            channel = handshaken(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
+            for (int i = 0; i < 5; i++) {
+                send(command(0x44, 0));
+            }
+            assertThat(channel.isOpen()).isTrue();
+
+            send(command(0x44, 0));
+
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.MALFORMED);
+        }
+
+        @Test
+        void ignoredOpcodes_shouldNotCountTowardsTheUnknownOpcodeLimit() {
+            channel = handshaken(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
+            authed();
+
+            for (int i = 0; i < 6; i++) {
+                send(command(0x04, 0));
+            }
+
+            assertThat(channel.isOpen()).isTrue();
+        }
+
+        @Test
         void ignoredOpcode_shouldBeCountedAsIgnored() {
             channel = handshaken(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
             authed();
@@ -412,10 +438,9 @@ class GamePipelineTest {
     @Nested
     class Flood {
         @Test
-        void queueOverflow_shouldClose_whileTheBucketHasTokens() {
+        void queueOverflow_shouldCloseAsFlood_whenTheSessionQueueIsFull() {
             final Session.Limits limits = Session.Limits.of(NetworkProperties.defaults()).toBuilder()
                     .queueLimit(2)
-                    .burst(1_000)
                     .build();
             channel = handshaken(limits, task -> {});
 
@@ -428,22 +453,50 @@ class GamePipelineTest {
         }
 
         @Test
-        void rateLimit_shouldClose_whileTheQueueHasRoom() {
-            final Session.Limits limits = Session.Limits.of(NetworkProperties.defaults()).toBuilder()
-                    .queueLimit(64)
-                    .perSecond(1)
-                    .burst(2)
+        void droppedFrames_shouldPayTheRateLimit_beforeTheyAreDropped() {
+            // The version frame pays the first token.
+            channel = handshaken(
+                    Session.Limits.of(NetworkProperties.defaults()),
+                    Runnable::run,
+                    new StubAdapter("stub", VERSION, 0),
+                    packets(3, 1));
+
+            channel.writeInbound(Unpooled.buffer().writeShortLE(Frames.HEADER));
+            send(command(0x44, 0));
+            assertThat(channel.config().isAutoRead()).isTrue();
+            send(command(0x44, 0));
+
+            assertThat(channel.config().isAutoRead()).isFalse();
+            assertThat(TestChannels.registry(channel)
+                            .get("l2nx.network.rate_limited")
+                            .tag("bucket", "packets")
+                            .tag("outcome", "throttled")
+                            .counter()
+                            .count())
+                    .isEqualTo(1.0);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({"Say2, 73, 11", "MoveBackwardToLocation, 15, 21", "ValidatePosition, 89, 41"})
+        void opcodeCost_shouldThrottleABurstOfACostlyPacketSooner(String name, int opcode, int throttledAt) {
+            channel = handshaken(
+                    Session.Limits.of(NetworkProperties.defaults()), Runnable::run, new P267Adapter(), packets(41, 1));
+
+            int sent = 0;
+            do {
+                send(command(opcode, 0));
+                sent++;
+            } while (channel.config().isAutoRead() && (sent < 100));
+
+            assertThat(sent).isEqualTo(throttledAt);
+        }
+
+        private static NetworkProperties packets(int burst, int perSecond) {
+            return NetworkProperties.defaults().toBuilder()
+                    .rateLimit(NetworkProperties.defaults().rateLimit().toBuilder()
+                            .packets(new NetworkProperties.PacketLimit(burst, perSecond))
+                            .build())
                     .build();
-            channel = handshaken(limits, Runnable::run);
-
-            send(command(0x01, 1));
-            send(command(0x01, 2));
-            assertThat(GameConnection.of(channel).session().queued()).isZero();
-            assertThat(channel.isOpen()).isTrue();
-            send(command(0x01, 3));
-
-            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
-            assertThat(probes).containsExactly(1, 2);
         }
     }
 
@@ -531,7 +584,12 @@ class GamePipelineTest {
     }
 
     private EmbeddedChannel handshaken(Session.Limits limits, Executor drains) {
-        final EmbeddedChannel embedded = channel(limits, drains);
+        return handshaken(limits, drains, new StubAdapter("stub", VERSION, 0), NetworkProperties.defaults());
+    }
+
+    private EmbeddedChannel handshaken(
+            Session.Limits limits, Executor drains, GameProtocolAdapter adapter, NetworkProperties properties) {
+        final EmbeddedChannel embedded = channel(limits, drains, adapter, properties);
         embedded.writeInbound(version(VERSION));
         embedded.runPendingTasks();
         ((ByteBuf) embedded.readOutbound()).release();
@@ -569,8 +627,14 @@ class GamePipelineTest {
     }
 
     private EmbeddedChannel channel(Session.Limits limits, Executor drains, GameProtocolAdapter adapter) {
+        return channel(limits, drains, adapter, NetworkProperties.defaults());
+    }
+
+    private EmbeddedChannel channel(
+            Session.Limits limits, Executor drains, GameProtocolAdapter adapter, NetworkProperties properties) {
         final EmbeddedChannel embedded = TestChannels.embedded();
-        initializer(sessions(limits, drains), adapter, connection -> null).accept(embedded);
+        initializer(sessions(limits, drains), adapter, connection -> null, properties)
+                .accept(embedded);
         embedded.pipeline().fireChannelActive();
         return embedded;
     }
@@ -587,9 +651,17 @@ class GamePipelineTest {
 
     private static GameChannelInitializer initializer(
             SessionFactory sessions, GameProtocolAdapter adapter, Function<GameConnection, GameClient> clients) {
+        return initializer(sessions, adapter, clients, NetworkProperties.defaults());
+    }
+
+    private static GameChannelInitializer initializer(
+            SessionFactory sessions,
+            GameProtocolAdapter adapter,
+            Function<GameConnection, GameClient> clients,
+            NetworkProperties properties) {
         final GameProtocolRegistry protocols =
                 new GameProtocolRegistry(List.of(adapter), new GameProtocolProperties(false));
-        return new GameChannelInitializer(NetworkProperties.defaults(), protocols, sessions, clients, KEY::clone);
+        return new GameChannelInitializer(properties, protocols, sessions, clients, KEY::clone);
     }
 
     private double count(String name, String tag, String value) {

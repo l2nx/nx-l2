@@ -34,7 +34,6 @@ class NetworkPropertiesTest {
             assertThat(actual.authTimeout()).isEqualTo(Duration.ofSeconds(60));
             assertThat(actual.inboundQueueLimit()).isEqualTo(256);
             assertThat(actual.packetsPerDrain()).isEqualTo(16);
-            assertThat(actual.packetsPerSecond()).isEqualTo(200);
             assertThat(actual.maxConcurrentDrains()).isEqualTo(32);
             assertThat(actual.decodeErrorLimit())
                     .isEqualTo(NetworkProperties.DecodeErrorLimit.builder()
@@ -44,6 +43,12 @@ class NetworkPropertiesTest {
             assertThat(actual.writeBufferLow()).isEqualTo(DataSize.ofKilobytes(32));
             assertThat(actual.writeBufferHigh()).isEqualTo(DataSize.ofKilobytes(128));
             assertThat(actual.outboundLimit()).isEqualTo(DataSize.ofMegabytes(1));
+            assertThat(actual.rateLimit())
+                    .isEqualTo(NetworkProperties.RateLimits.builder()
+                            .packets(new NetworkProperties.PacketLimit(80, 40))
+                            .bytes(new NetworkProperties.ByteLimit(DataSize.ofKilobytes(256), DataSize.ofKilobytes(64)))
+                            .throttlesBeforeClose(3)
+                            .build());
             assertThat(actual.slowClientTimeout()).isEqualTo(Duration.ofSeconds(10));
             assertThat(actual.connectionsPerIp()).isEqualTo(10);
             assertThat(actual.acceptPerIpPerSecond()).isEqualTo(5);
@@ -60,8 +65,12 @@ class NetworkPropertiesTest {
                 "l2nx.network.ping-misses=0",
                 "l2nx.network.inbound-queue-limit=0",
                 "l2nx.network.packets-per-drain=0",
-                "l2nx.network.packets-per-second=0",
-                "l2nx.network.packets-per-second=1000000001",
+                "l2nx.network.rate-limit.packets.burst=0",
+                "l2nx.network.rate-limit.packets.per-second=0",
+                "l2nx.network.rate-limit.packets.per-second=1000000001",
+                "l2nx.network.rate-limit.bytes.per-second=0B",
+                "l2nx.network.rate-limit.bytes.per-second=1000000001B",
+                "l2nx.network.rate-limit.throttles-before-close=0",
                 "l2nx.network.max-concurrent-drains=0",
                 "l2nx.network.connections-per-ip=0",
                 "l2nx.network.max-connections=0",
@@ -84,7 +93,8 @@ class NetworkPropertiesTest {
                 "l2nx.network.write-buffer-low=256KB",
                 "l2nx.network.write-buffer-low=-1B",
                 "l2nx.network.write-buffer-high=3GB",
-                "l2nx.network.shutdown-quiet-period=20s"
+                "l2nx.network.shutdown-quiet-period=20s",
+                "l2nx.network.rate-limit.bytes.burst=8KB"
             })
     void bind_shouldFailStartup_whenCrossFieldRuleIsViolated(String property) {
         runner.withPropertyValues(property)

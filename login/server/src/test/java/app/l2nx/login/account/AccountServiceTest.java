@@ -19,11 +19,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.login.account.AccountAuthentication.Authenticated;
+import app.l2nx.login.account.AccountAuthentication.Refused;
 import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.config.TestLoginProperties;
 import app.l2nx.login.config.TestPasswordEncoders;
 import app.l2nx.login.session.AddressBans;
+import app.l2nx.login.session.LoginBackoff;
 import java.io.File;
+import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -50,13 +54,17 @@ class AccountServiceTest {
     private final AccountRepository repository = mock(AccountRepository.class);
     private final AddressBans addressBans = mock(AddressBans.class);
     private final PasswordEncoder encoder = spy(ENCODER);
+    private final LoginProperties properties = TestLoginProperties.create(new File("."));
+    private final LoginBackoff loginBackoff = new LoginBackoff(properties);
     private final AccountService service = service(true);
 
     private AccountService service(boolean autoCreateAccounts) {
-        final LoginProperties properties = TestLoginProperties.create(new File(".")).toBuilder()
-                .autoCreateAccounts(autoCreateAccounts)
-                .build();
-        final AccountService created = new AccountService(repository, addressBans, encoder, properties);
+        final AccountService created = new AccountService(
+                repository,
+                addressBans,
+                loginBackoff,
+                encoder,
+                properties.toBuilder().autoCreateAccounts(autoCreateAccounts).build());
         created.afterPropertiesSet();
         return created;
     }
@@ -71,21 +79,21 @@ class AccountServiceTest {
             final AccountInfo stored = account(ENCODER.encode("secret"));
             when(repository.findAccountInfo(eq(LOGIN), any())).thenReturn(Optional.of(stored));
 
-            final AccountInfo actual = service.authenticate(ADDRESS, LOGIN, "secret");
+            final AccountAuthentication actual = service.authenticate(ADDRESS, LOGIN, "secret");
 
-            assertThat(actual).isEqualTo(stored);
-            verify(addressBans).loginSucceeded(ADDRESS);
+            assertThat(actual).isEqualTo(new Authenticated(stored));
+            verify(addressBans, never()).loginFailed(anyString());
             verify(repository, never()).replacePassword(any(), anyString(), anyString());
         }
 
         @Test
-        void authenticate_shouldReturnNull_andCountAFailure_whenThePasswordIsWrong() {
+        void authenticate_shouldRefuseAndCountAFailure_whenThePasswordIsWrong() {
             when(repository.findAccountInfo(eq(LOGIN), any()))
                     .thenReturn(Optional.of(account(ENCODER.encode("secret"))));
 
-            final AccountInfo actual = service.authenticate(ADDRESS, LOGIN, "wrong");
+            final AccountAuthentication actual = service.authenticate(ADDRESS, LOGIN, "wrong");
 
-            assertThat(actual).isNull();
+            assertThat(actual).isEqualTo(Refused.WRONG_PASSWORD);
             verify(addressBans).loginFailed(ADDRESS);
         }
 
@@ -94,39 +102,40 @@ class AccountServiceTest {
             when(repository.findAccountInfo(eq(LOGIN), any())).thenReturn(Optional.empty());
             when(repository.create(eq(LOGIN), anyString(), any(), eq(ADDRESS))).thenReturn(ACCOUNT);
 
-            final AccountInfo actual = service.authenticate(ADDRESS, LOGIN, "secret");
+            final AccountAuthentication actual = service.authenticate(ADDRESS, LOGIN, "secret");
 
             final ArgumentCaptor<String> hash = ArgumentCaptor.captor();
             verify(repository).create(eq(LOGIN), hash.capture(), any(), eq(ADDRESS));
             assertThat(ENCODER.matches("secret", hash.getValue())).isTrue();
             assertThat(actual)
-                    .isEqualTo(AccountInfo.builder()
+                    .isEqualTo(new Authenticated(AccountInfo.builder()
                             .id(ACCOUNT)
                             .login(LOGIN)
                             .passwordHash(hash.getValue())
                             .accessLevel(0)
                             .lastServer(0)
-                            .build());
+                            .lastIp(ADDRESS)
+                            .build()));
             verify(repository, times(1)).findAccountInfo(eq(LOGIN), any());
-            verify(addressBans).loginSucceeded(ADDRESS);
+            verify(addressBans, never()).loginFailed(anyString());
         }
 
         @Test
-        void authenticate_shouldReturnNull_whenCreatingTheAccountFails() {
+        void authenticate_shouldReportADatabaseError_whenCreatingTheAccountFails() {
             when(repository.findAccountInfo(eq(LOGIN), any())).thenReturn(Optional.empty());
             when(repository.create(eq(LOGIN), anyString(), any(), eq(ADDRESS)))
                     .thenThrow(new DuplicateKeyException("accounts_login_key"));
 
-            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isNull();
+            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isEqualTo(Refused.DATABASE_ERROR);
         }
 
         @Test
         void authenticate_shouldStillSpendAHash_whenUnknownAndAutoCreateIsOff() {
             when(repository.findAccountInfo(eq(LOGIN), any())).thenReturn(Optional.empty());
 
-            final AccountInfo actual = service(false).authenticate(ADDRESS, LOGIN, "secret");
+            final AccountAuthentication actual = service(false).authenticate(ADDRESS, LOGIN, "secret");
 
-            assertThat(actual).isNull();
+            assertThat(actual).isEqualTo(Refused.WRONG_PASSWORD);
             verify(encoder, times(1)).matches(eq("secret"), anyString());
             verify(addressBans).loginFailed(ADDRESS);
             verify(repository, never()).create(any(), any(), any(), any());
@@ -151,9 +160,9 @@ class AccountServiceTest {
             final String weak = TestPasswordEncoders.weakArgon2Hash("secret");
             when(repository.findAccountInfo(eq(LOGIN), any())).thenReturn(Optional.of(account(weak)));
 
-            final AccountInfo actual = service.authenticate(ADDRESS, LOGIN, "secret");
+            final AccountAuthentication actual = service.authenticate(ADDRESS, LOGIN, "secret");
 
-            assertThat(actual).isNotNull();
+            assertThat(actual).isInstanceOf(Authenticated.class);
             final ArgumentCaptor<String> hash = ArgumentCaptor.captor();
             verify(repository).replacePassword(eq(ACCOUNT), eq(weak), hash.capture());
             assertThat(ENCODER.matches("secret", hash.getValue())).isTrue();
@@ -166,7 +175,7 @@ class AccountServiceTest {
             when(repository.findAccountInfo(eq(LOGIN), any())).thenReturn(Optional.of(account(weak)));
             when(repository.replacePassword(eq(ACCOUNT), eq(weak), anyString())).thenReturn(false);
 
-            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isNotNull();
+            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isInstanceOf(Authenticated.class);
         }
 
         @Test
@@ -176,7 +185,7 @@ class AccountServiceTest {
             when(repository.replacePassword(eq(ACCOUNT), eq(weak), anyString()))
                     .thenThrow(new QueryTimeoutException("statement timeout"));
 
-            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isNotNull();
+            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isInstanceOf(Authenticated.class);
         }
 
         @Test
@@ -184,21 +193,74 @@ class AccountServiceTest {
             final String sha1 = "{sha1}5en6G6MezRroT3XKqkdPOmY/BfQ=";
             when(repository.findAccountInfo(eq(LOGIN), any())).thenReturn(Optional.of(account(sha1)));
 
-            final AccountInfo actual = service.authenticate(ADDRESS, LOGIN, "secret");
+            final AccountAuthentication actual = service.authenticate(ADDRESS, LOGIN, "secret");
 
-            assertThat(actual).isNull();
+            assertThat(actual).isEqualTo(Refused.WRONG_PASSWORD);
             verify(encoder).matches("secret", sha1);
             verify(encoder).matches(eq("secret"), argThat(hash -> hash.startsWith("{argon2}")));
             verify(addressBans).loginFailed(ADDRESS);
-            verify(addressBans, never()).loginSucceeded(anyString());
         }
 
         @Test
-        void authenticate_shouldReturnNull_whenTheLookupFails() {
+        void authenticate_shouldKeepTheAddressFailures_whenAnotherAccountLogsInFromIt() throws Exception {
+            final AddressBans bans = new AddressBans(properties);
+            final AccountService guarded = new AccountService(repository, bans, loginBackoff, encoder, properties);
+            guarded.afterPropertiesSet();
+            when(repository.findAccountInfo(eq(LOGIN), any()))
+                    .thenReturn(Optional.of(account(ENCODER.encode("secret"))));
+            when(repository.findAccountInfo(eq("throwaway"), any())).thenReturn(Optional.empty());
+            when(repository.create(eq("throwaway"), anyString(), any(), eq(ADDRESS)))
+                    .thenReturn(UUID.randomUUID());
+            for (int i = 0; i < properties.ban().failedLogins() - 1; i++) {
+                guarded.authenticate(ADDRESS, LOGIN, "wrong");
+            }
+
+            guarded.authenticate(ADDRESS, "throwaway", "secret");
+            guarded.authenticate(ADDRESS, LOGIN, "wrong");
+
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isTrue();
+        }
+
+        @Test
+        void authenticate_shouldReportADatabaseError_andCountNoFailure_whenTheLookupFails() {
             when(repository.findAccountInfo(eq(LOGIN), any()))
                     .thenThrow(new QueryTimeoutException("statement timeout"));
 
-            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isNull();
+            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isEqualTo(Refused.DATABASE_ERROR);
+            verify(addressBans, never()).loginFailed(anyString());
+        }
+
+        @Test
+        void authenticate_shouldRefuseWithoutHashing_whenTheAccountIsHeldForThisSource() {
+            when(repository.findAccountInfo(eq(LOGIN), any()))
+                    .thenReturn(Optional.of(account(ENCODER.encode("secret")).toBuilder()
+                            .lastIp("198.51.100.9")
+                            .build()));
+            holdTheAccount();
+            clearInvocations(encoder);
+
+            final AccountAuthentication actual = service.authenticate(ADDRESS, LOGIN, "secret");
+
+            assertThat(actual).isEqualTo(Refused.ACCOUNT_HELD);
+            verify(encoder, never()).matches(any(), any());
+            verify(addressBans, never()).loginFailed(anyString());
+        }
+
+        @Test
+        void authenticate_shouldLogIn_whenTheAccountIsHeld_fromTheSourceOfItsLastAddress() {
+            final AccountInfo stored = account(ENCODER.encode("secret")).toBuilder()
+                    .lastIp(ADDRESS)
+                    .build();
+            when(repository.findAccountInfo(eq(LOGIN), any())).thenReturn(Optional.of(stored));
+            holdTheAccount();
+
+            assertThat(service.authenticate(ADDRESS, LOGIN, "secret")).isEqualTo(new Authenticated(stored));
+        }
+
+        private void holdTheAccount() {
+            for (int i = 0; i <= properties.loginBackoff().accountFailuresPerMinute(); i++) {
+                loginBackoff.failed(LOGIN);
+            }
         }
 
         private static AccountInfo account(String passwordHash) {

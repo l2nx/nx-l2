@@ -26,6 +26,8 @@
  */
 package app.l2nx.login.protocol.c621.handler;
 
+import app.l2nx.login.account.AccountAuthentication.Authenticated;
+import app.l2nx.login.account.AccountAuthentication.Refused;
 import app.l2nx.login.account.AccountInfo;
 import app.l2nx.login.account.AccountService;
 import app.l2nx.login.config.LoginProperties;
@@ -33,6 +35,7 @@ import app.l2nx.login.gameserver.model.GameServerInfo;
 import app.l2nx.login.gslink.GameServerLink;
 import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.protocol.c621.model.ConnectionState;
+import app.l2nx.login.session.LoginBackoff;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.LoginResult;
 import app.l2nx.protocol.login.c621.clientpackets.RequestAuthLogin;
@@ -56,6 +59,7 @@ import org.springframework.stereotype.Component;
 public final class RequestAuthLoginHandler {
     private final LoginController loginController;
     private final AccountService accountService;
+    private final LoginBackoff loginBackoff;
     private final LoginProperties properties;
 
     public static void warmUp(Key privateKey) throws GeneralSecurityException {
@@ -83,11 +87,30 @@ public final class RequestAuthLoginHandler {
         }
 
         final String clientAddr = client.getIp();
-        final AccountInfo info = accountService.authenticate(clientAddr, credentials.user(), credentials.password());
-        if (info == null) {
-            client.close(LoginFailReason.REASON_PASS_WRONG);
+        if (!loginBackoff.tryAttempt(clientAddr, credentials.user())) {
+            client.close(LoginFailReason.REASON_ACCESS_FAILED_TRY_AGAIN_LATER);
             return;
         }
+        final AccountInfo info;
+        switch (accountService.authenticate(clientAddr, credentials.user(), credentials.password())) {
+            case Authenticated authenticated -> info = authenticated.account();
+            case Refused.WRONG_PASSWORD -> {
+                loginBackoff.failed(credentials.user());
+                client.close(LoginFailReason.REASON_PASS_WRONG);
+                return;
+            }
+            case Refused.ACCOUNT_HELD -> {
+                loginBackoff.released(clientAddr, credentials.user());
+                client.close(LoginFailReason.REASON_ACCESS_FAILED_TRY_AGAIN_LATER);
+                return;
+            }
+            case Refused.DATABASE_ERROR -> {
+                loginBackoff.released(clientAddr, credentials.user());
+                client.close(LoginFailReason.REASON_SYSTEM_ERROR_LOGIN_LATER);
+                return;
+            }
+        }
+        loginBackoff.succeeded(clientAddr, credentials.user());
 
         LoginResult result = loginController.tryCheckinAccount(client, clientAddr, info);
         GameServerInfo gameServer = null;

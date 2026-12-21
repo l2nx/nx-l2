@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
 /**
- * Runs in {@code initChannel}, before any byte is read. Per-address state is touched only inside
+ * Runs in {@code initChannel}, before any byte is read. Per-source state is touched only inside
  * {@link ConcurrentHashMap#compute}, which serializes it, so its bucket needs no synchronization of its own.
  */
 public final class ConnectionLimiter {
@@ -74,7 +74,7 @@ public final class ConnectionLimiter {
         }
 
         final DropReason[] rejected = {null};
-        addresses.compute(address, (key, existing) -> {
+        addresses.compute(SourceAddress.of(address), (key, existing) -> {
             final AddressState state = existing == null ? new AddressState(newBucket()) : existing;
             state.lastAcceptNanos = time.currentTimeNanos();
             if (!state.bucket.tryConsume(1)) {
@@ -97,7 +97,7 @@ public final class ConnectionLimiter {
         if (address == null) {
             return;
         }
-        addresses.computeIfPresent(address, (key, state) -> {
+        addresses.computeIfPresent(SourceAddress.of(address), (key, state) -> {
             state.connections--;
             return state;
         });

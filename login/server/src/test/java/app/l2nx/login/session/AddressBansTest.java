@@ -30,11 +30,12 @@ class AddressBansTest {
     @Nested
     class IsBanned {
         @Test
-        void isBanned_shouldMatchAnExactIpv6Ban_andNotThrow() throws Exception {
+        void isBanned_shouldMatchTheWholeSlash64_ofAnIpv6Ban() throws Exception {
             bans.add("2001:db8:0:0:0:0:0:1", 0);
 
             assertThat(bans.isBanned(InetAddress.getByName("2001:db8::1"))).isTrue();
-            assertThat(bans.isBanned(InetAddress.getByName("2001:db8::2"))).isFalse();
+            assertThat(bans.isBanned(InetAddress.getByName("2001:db8::ffff:2"))).isTrue();
+            assertThat(bans.isBanned(InetAddress.getByName("2001:db8:0:1::1"))).isFalse();
         }
 
         @ParameterizedTest(name = "ban {0}, client {1}")
@@ -156,13 +157,12 @@ class AddressBansTest {
         }
 
         @Test
-        void loginSucceeded_shouldResetTheCount() throws Exception {
-            failLogins(properties.ban().failedLogins() - 1);
+        void loginFailed_shouldCountTheFailuresOfAnIpv6Slash64Together() throws Exception {
+            for (int i = 0; i < properties.ban().failedLogins(); i++) {
+                bans.loginFailed("2001:db8::" + (i + 1));
+            }
 
-            bans.loginSucceeded(ADDRESS);
-            failLogins(properties.ban().failedLogins() - 1);
-
-            assertThat(bans.isBanned(InetAddress.getByName(ADDRESS))).isFalse();
+            assertThat(bans.isBanned(InetAddress.getByName("2001:db8::ffff"))).isTrue();
         }
 
         @Test

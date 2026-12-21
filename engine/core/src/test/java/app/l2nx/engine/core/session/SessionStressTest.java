@@ -200,8 +200,6 @@ class SessionStressTest {
                 Session.Limits.builder()
                         .queueLimit(1_024)
                         .perDrain(16)
-                        .perSecond(1_000_000)
-                        .burst(Integer.MAX_VALUE)
                         .failureLimit(10)
                         .failureWindow(Duration.ofSeconds(60))
                         .build(),

@@ -39,6 +39,7 @@ class L2PipelineTest {
             assertThat(channel.pipeline().toMap().keySet())
                     .containsExactly(
                             PipelineNames.FRAME_DECODER,
+                            PipelineNames.RATE_LIMIT,
                             PipelineNames.IDLE,
                             PipelineNames.IDLE_POLICY,
                             PipelineNames.CIPHER_DECODER,
@@ -64,6 +65,23 @@ class L2PipelineTest {
             idle(channel, 29);
 
             assertThat(pings.get()).isZero();
+            channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void install_shouldChargeAKeepAliveFrame_beforeTheCipherDecoderDropsIt() {
+            final EmbeddedChannel channel = TestChannels.embedded();
+            final NetworkProperties properties = NetworkProperties.defaults().toBuilder()
+                    .rateLimit(NetworkProperties.defaults().rateLimit().toBuilder()
+                            .packets(new NetworkProperties.PacketLimit(1, 1))
+                            .build())
+                    .build();
+            L2Pipeline.install(channel.pipeline(), FrameCipher.NONE, properties, Connections.metrics(channel));
+
+            channel.writeInbound(TestChannels.frame());
+            channel.writeInbound(TestChannels.frame());
+
+            assertThat(channel.config().isAutoRead()).isFalse();
             channel.finishAndReleaseAll();
         }
 

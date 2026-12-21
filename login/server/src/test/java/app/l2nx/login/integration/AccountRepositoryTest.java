@@ -49,6 +49,17 @@ class AccountRepositoryTest extends RepositoryTest {
         }
 
         @Test
+        void findAccountInfo_shouldReadTheLastAddress_withoutItsMask() {
+            final String login = uniqueLogin();
+            final UUID id = insertAccount(login, PASSWORD, 0);
+            repository.updateLastActive(id, NOW, "2001:db8::7");
+
+            final Optional<AccountInfo> actual = repository.findAccountInfo(login, NOW);
+
+            assertThat(actual).get().extracting(AccountInfo::lastIp).isEqualTo("2001:db8::7");
+        }
+
+        @Test
         void findAccountInfo_shouldMatchLoginIgnoringCase() {
             final String login = uniqueLogin();
             insertAccount(login, PASSWORD, 0);

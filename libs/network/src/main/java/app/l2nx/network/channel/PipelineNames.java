@@ -6,6 +6,7 @@ package app.l2nx.network.channel;
 
 public final class PipelineNames {
     public static final String FRAME_DECODER = "frame-decoder";
+    public static final String RATE_LIMIT = "rate-limit";
     public static final String CIPHER_DECODER = "cipher-decoder";
     public static final String FRAME_ENCODER = "frame-encoder";
     public static final String IDLE = "idle";

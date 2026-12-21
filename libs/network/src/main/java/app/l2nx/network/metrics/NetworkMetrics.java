@@ -7,6 +7,8 @@ package app.l2nx.network.metrics;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.network.metrics.model.RateLimitBucket;
+import app.l2nx.network.metrics.model.RateLimitOutcome;
 import app.l2nx.network.transport.NetworkEventLoops;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
@@ -33,6 +35,8 @@ public final class NetworkMetrics {
     private final Map<Direction, Counter> bytes = new EnumMap<>(Direction.class);
     private final Map<DropReason, Counter> dropped = new EnumMap<>(DropReason.class);
     private final Map<CloseReason, Counter> closed = new EnumMap<>(CloseReason.class);
+    private final Map<RateLimitBucket, Map<RateLimitOutcome, Counter>> rateLimited =
+            new EnumMap<>(RateLimitBucket.class);
     private final ClassValue<Counter> commands;
     private final ClassValue<Map<Direction, Counter>> legacyPackets;
     private final Map<String, Counter> decodeErrors = new ConcurrentHashMap<>();
@@ -65,6 +69,18 @@ public final class NetworkMetrics {
                     Counter.builder("l2nx.network.closed")
                             .tag("reason", reason.tag())
                             .register(registry));
+        }
+        for (RateLimitBucket bucket : RateLimitBucket.values()) {
+            final Map<RateLimitOutcome, Counter> outcomes = new EnumMap<>(RateLimitOutcome.class);
+            for (RateLimitOutcome outcome : RateLimitOutcome.values()) {
+                outcomes.put(
+                        outcome,
+                        Counter.builder("l2nx.network.rate_limited")
+                                .tag("bucket", bucket.tag())
+                                .tag("outcome", outcome.tag())
+                                .register(registry));
+            }
+            rateLimited.put(bucket, outcomes);
         }
         commands = new ClassValue<>() {
             @Override
@@ -138,6 +154,10 @@ public final class NetworkMetrics {
 
     public void closed(CloseReason reason) {
         closed.get(reason).increment();
+    }
+
+    public void rateLimited(RateLimitBucket bucket, RateLimitOutcome outcome) {
+        rateLimited.get(bucket).get(outcome).increment();
     }
 
     public void unwritable() {

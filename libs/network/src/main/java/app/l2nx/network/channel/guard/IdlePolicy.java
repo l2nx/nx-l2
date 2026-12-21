@@ -84,6 +84,10 @@ public final class IdlePolicy extends ChannelInboundHandlerAdapter {
             ctx.fireUserEventTriggered(evt);
             return;
         }
+        // Throttle or shutdown: the silence is the server's, not the client's.
+        if (!ctx.channel().config().isAutoRead()) {
+            return;
+        }
         if (farewell != null) {
             final Runnable last = farewell;
             farewell = null;

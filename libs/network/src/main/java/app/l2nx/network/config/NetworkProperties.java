@@ -22,7 +22,6 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * @param workerThreads 0 takes Netty's default (twice the available processors)
- * @param packetsPerSecond at most one per nanosecond, the fastest refill Bucket4j accepts
  */
 @Validated
 @Builder(toBuilder = true)
@@ -46,8 +45,8 @@ public record NetworkProperties(
         @Positive @DefaultValue("256") int inboundQueueLimit,
         @Positive @DefaultValue("16") int packetsPerDrain,
         @Positive @DefaultValue("32") int maxConcurrentDrains,
-        @Positive @Max(1_000_000_000) @DefaultValue("200") int packetsPerSecond,
         @NotNull @Valid @DefaultValue DecodeErrorLimit decodeErrorLimit,
+        @NotNull @Valid @DefaultValue RateLimits rateLimit,
         @NotNull @DefaultValue("32KB") DataSize writeBufferLow,
         @NotNull @DefaultValue("128KB") DataSize writeBufferHigh,
         @NotNull @DefaultValue("1MB") DataSize outboundLimit,
@@ -70,6 +69,35 @@ public record NetworkProperties(
             @NotNull @DurationMin(nanos = 0, inclusive = false) @DefaultValue("60s")
             Duration window) {}
 
+    /**
+     * @param throttlesBeforeClose throttles tolerated within a minute; one more closes the connection as a flood
+     */
+    @Builder(toBuilder = true)
+    public record RateLimits(
+            @NotNull @Valid @DefaultValue PacketLimit packets,
+            @NotNull @Valid @DefaultValue ByteLimit bytes,
+            @Positive @DefaultValue("3") int throttlesBeforeClose) {}
+
+    /** A frame costs one packet. {@code perSecond} is at most one per nanosecond, the fastest refill Bucket4j accepts. */
+    @Builder(toBuilder = true)
+    public record PacketLimit(
+            @Positive @DefaultValue("80") int burst,
+
+            @Positive @Max(1_000_000_000) @DefaultValue("40")
+            int perSecond) {}
+
+    /** A frame costs its length, the length header included. */
+    @Builder(toBuilder = true)
+    public record ByteLimit(
+            @NotNull @DefaultValue("256KB") DataSize burst,
+            @NotNull @DefaultValue("64KB") DataSize perSecond) {
+
+        @AssertTrue(message = "rate-limit.bytes per-second must be positive and at most 1000000000 bytes")
+        public boolean isPerSecondInRange() {
+            return (perSecond == null) || ((perSecond.toBytes() > 0) && (perSecond.toBytes() <= 1_000_000_000L));
+        }
+    }
+
     @AssertTrue(message = "max-frame must be positive and at most 65535 bytes")
     public boolean isMaxFrameInRange() {
         return (maxFrame != null) && (maxFrame.toBytes() > 0) && (maxFrame.toBytes() <= 0xFFFF);
@@ -82,6 +110,16 @@ public record NetworkProperties(
                 || ((writeBufferLow.toBytes() >= 0)
                         && (writeBufferLow.toBytes() <= writeBufferHigh.toBytes())
                         && (writeBufferHigh.toBytes() <= Integer.MAX_VALUE));
+    }
+
+    /** A smaller burst would throttle every frame of the largest size the frame decoder lets through. */
+    @AssertTrue(message = "rate-limit.bytes.burst must hold at least one frame of max-frame")
+    public boolean isByteBurstAtLeastMaxFrame() {
+        return (maxFrame == null)
+                || (rateLimit == null)
+                || (rateLimit.bytes() == null)
+                || (rateLimit.bytes().burst() == null)
+                || (rateLimit.bytes().burst().toBytes() >= maxFrame.toBytes());
     }
 
     @AssertTrue(message = "shutdown-quiet-period must not exceed shutdown-timeout")

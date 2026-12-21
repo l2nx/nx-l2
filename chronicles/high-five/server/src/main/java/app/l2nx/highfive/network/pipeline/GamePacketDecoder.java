@@ -13,6 +13,8 @@ import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
+import app.l2nx.network.channel.guard.RateLimit;
+import app.l2nx.network.channel.guard.UnknownOpcodes;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.network.metrics.model.DropReason;
@@ -58,6 +60,10 @@ public final class GamePacketDecoder extends ChannelInboundHandlerAdapter {
                 unknown(ctx, metrics, opcode, state);
                 return;
             }
+            // Charged before any drop below, so a costly packet sent before authentication pays as well.
+            if ((entry.extraCost() > 0) && !RateLimit.charge(ctx.channel(), entry.extraCost())) {
+                return;
+            }
             if ((state == SessionState.CONNECTED) && !entry.preAuth()) {
                 metrics.dropped(DropReason.UNAUTHENTICATED);
                 if (RATE.tryAcquire("unauthenticated-" + opcode)) {
@@ -100,6 +106,7 @@ public final class GamePacketDecoder extends ChannelInboundHandlerAdapter {
 
     private static void unknown(ChannelHandlerContext ctx, NetworkMetrics metrics, int opcode, SessionState state) {
         metrics.dropped(DropReason.UNKNOWN_OPCODE);
+        UnknownOpcodes.report(ctx.channel());
         if (RATE.tryAcquire("unknown-" + opcode)) {
             log.debug(
                     "Unknown opcode 0x{} in {} from {}",

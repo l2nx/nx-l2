@@ -25,6 +25,8 @@ import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ExClientPackets;
 import app.l2nx.highfive.session.GameContext;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -163,6 +165,59 @@ class P267InboundRoutesTest {
                 assertThat(route.kind()).isEqualTo(RouteKind.COMMAND);
                 assertThat(route.command()).isEqualTo(Authenticate.class);
             });
+        }
+    }
+
+    @Nested
+    class ExtraCost {
+        private static final P267Adapter ADAPTER = new P267Adapter();
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("costs")
+        void lookup_shouldCarryTheExtraCostOnTopOfThePacketTheEdgeCharged(String packet, int[] opcode, int expected) {
+            final ByteBuf frame = Unpooled.buffer().writeByte(opcode[0]);
+            if (opcode.length > 1) {
+                frame.writeShortLE(opcode[1]);
+            }
+            try {
+                assertThat(ADAPTER.lookup(frame).extraCost()).isEqualTo(expected);
+            } finally {
+                frame.release();
+            }
+        }
+
+        static Stream<Arguments> costs() {
+            final Stream<Arguments> costly = Stream.of(
+                            "REQUEST_BYPASS_TO_SERVER",
+                            "TRADE_REQUEST",
+                            "ADD_TRADE_ITEM",
+                            "TRADE_DONE",
+                            "ANSWER_TRADE_REQUEST",
+                            "REQUEST_PRIVATE_STORE_MANAGE_SELL",
+                            "SET_PRIVATE_STORE_LIST_SELL",
+                            "REQUEST_PRIVATE_STORE_BUY",
+                            "REQUEST_PRIVATE_STORE_QUIT_SELL",
+                            "SET_PRIVATE_STORE_MSG_SELL",
+                            "REQUEST_PRIVATE_STORE_MANAGE_BUY",
+                            "SET_PRIVATE_STORE_LIST_BUY",
+                            "REQUEST_PRIVATE_STORE_QUIT_BUY",
+                            "SET_PRIVATE_STORE_MSG_BUY",
+                            "REQUEST_PRIVATE_STORE_SELL",
+                            "MULTI_SELL_CHOOSE")
+                    .map(name -> Arguments.of(
+                            name, new int[] {ClientPackets.valueOf(name).getPacketId()}, 3));
+            return Stream.concat(
+                    costly,
+                    Stream.of(
+                            Arguments.of("SAY2", new int[] {0x49}, 3),
+                            Arguments.of(
+                                    "SET_PRIVATE_STORE_WHOLE_MSG",
+                                    new int[] {
+                                        P267Inbound.EX_PREFIX, ExClientPackets.SET_PRIVATE_STORE_WHOLE_MSG.getPacketId()
+                                    },
+                                    3),
+                            Arguments.of("MOVE_BACKWARD_TO_LOCATION", new int[] {0x0F}, 1),
+                            Arguments.of("VALIDATE_POSITION", new int[] {0x59}, 0)));
         }
     }
 

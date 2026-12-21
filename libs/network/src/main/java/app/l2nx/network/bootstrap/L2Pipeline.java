@@ -10,6 +10,7 @@ import app.l2nx.network.channel.OutboundQueue;
 import app.l2nx.network.channel.PipelineNames;
 import app.l2nx.network.channel.guard.ConnectionDeadlines;
 import app.l2nx.network.channel.guard.IdlePolicy;
+import app.l2nx.network.channel.guard.RateLimit;
 import app.l2nx.network.codec.CipherDecoder;
 import app.l2nx.network.codec.FrameEncoder;
 import app.l2nx.network.config.NetworkProperties;
@@ -19,7 +20,8 @@ import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import java.nio.ByteOrder;
 
 /**
- * Idle detection must precede the cipher decoder, which drops empty keep-alive frames, so keep-alives count as reads;
+ * The rate limit sits right behind the frame decoder, so every frame pays before any handler can drop it. Idle
+ * detection must precede the cipher decoder, which drops empty keep-alive frames, so keep-alives count as reads;
  * the outbound queue must sit above the frame encoder, so every queued packet is framed and encrypted.
  */
 public final class L2Pipeline {
@@ -29,6 +31,7 @@ public final class L2Pipeline {
             ChannelPipeline pipeline, FrameCipher cipher, NetworkProperties properties, NetworkMetrics metrics) {
         pipeline.addLast(PipelineNames.FRAME_DECODER, frameDecoder((int)
                 properties.maxFrame().toBytes()));
+        pipeline.addLast(PipelineNames.RATE_LIMIT, new RateLimit(properties.rateLimit()));
         IdlePolicy.install(pipeline, properties);
         installCipher(pipeline, cipher, metrics);
         final OutboundQueue outbound = new OutboundQueue(properties, metrics);

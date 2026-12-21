@@ -42,9 +42,16 @@ credentials, the account lookup, the password check) runs at most `l2nx.login.cl
 once across all connections (default `32`); the others wait their turn.
 
 An address that fails to log in `l2nx.login.ban.failed-logins` times (default `5`) is banned for
-`l2nx.login.ban.duration` (default `15m`, `0` bans permanently). The failures count as one streak while each comes
-within `l2nx.login.ban.failed-logins-window` of the previous one (default `15m`); a longer pause or a successful login
-starts the count over.
+`l2nx.login.ban.duration` (default `15m`, `0` bans permanently); an IPv6 address counts and is banned as its whole /64.
+The failures count as one streak while each comes within `l2nx.login.ban.failed-logins-window` of the previous one
+(default `15m`); a longer pause starts the count over, a successful login does not.
+
+A wrong password also slows down the next attempts on that account from the same address: the first wait is
+`l2nx.login.login-backoff.initial` (default `1s`), each further failure doubles it up to `l2nx.login.login-backoff.max`
+(default `15m`), and the client is told to try again later. A successful login ends it. Other addresses are not
+affected, so a player still logs in from their own while someone guesses at their account; only more than
+`l2nx.login.login-backoff.account-failures-per-minute` failures (default `20`) from all addresses hold the account for
+`l2nx.login.login-backoff.account-backoff` (default `5s`), for every address except that of its last successful login.
 
 Account passwords are stored as Argon2id hashes (16 MiB of memory, 2 iterations). On a 6-core desktop CPU one hash
 takes about 18 ms of one core and allocates about 16.6 MiB, and 12 threads reach about 165 hashes per second. Each hash
@@ -67,12 +74,14 @@ game server only. The defaults suit a public server:
 | `l2nx.network.ping-interval`                              | `30s`            | game server, once the account is accepted: silence that sends the client a ping                                                                     |
 | `l2nx.network.ping-misses`                                | `3`              | game server: unanswered pings in a row that close the connection                                                                                    |
 | `l2nx.network.inbound-queue-limit`                        | `256`            | game server: packets one client may have waiting; one more closes the connection                                                                    |
-| `l2nx.network.packets-per-second`                         | `200`            | game server: sustained packets per second from one client, at most `1000000000`; bursts up to `inbound-queue-limit`                                 |
+| `l2nx.network.rate-limit.packets.burst` / `.per-second`   | `80` / `40`      | packets one client may send at once / per second (the login server's own settings: `16` / `8`); over it the server stops reading the client until it catches up |
+| `l2nx.network.rate-limit.bytes.burst` / `.per-second`     | `256KB` / `64KB` | the same in bytes (login: `16KB` / `8KB`); the burst is at least `max-frame`                                                     |
+| `l2nx.network.rate-limit.throttles-before-close`          | `3`              | times a minute a client may be slowed down before it is disconnected as a flood                                                  |
 | `l2nx.network.packets-per-drain`                          | `16`             | game server: packets of one client run in one turn before other clients get theirs                                                                  |
 | `l2nx.network.max-concurrent-drains`                      | `32`             | game server: clients whose packets run at the same time                                                                                             |
 | `l2nx.network.decode-error-limit.count` / `.window`       | `10` / `60s`     | game server: malformed packets in the game, and failed packets at any stage, tolerated per client within the window before the connection is closed |
-| `l2nx.network.connections-per-ip`                         | `10`             | concurrent connections from one address                                                                                                             |
-| `l2nx.network.accept-per-ip-per-second`                   | `5`              | new connections per second from one address                                                                                                         |
+| `l2nx.network.connections-per-ip`                         | `10`             | concurrent connections from one IPv4 address or IPv6 /64                                                                                                           |
+| `l2nx.network.accept-per-ip-per-second`                   | `5`              | new connections per second from one IPv4 address or IPv6 /64                                                                                                       |
 | `l2nx.network.max-connections`                            | `10000`          | concurrent connections per server                                                                                                                   |
 | `l2nx.network.outbound-limit`                             | `1MB`            | unsent data per connection before it is closed                                                                                                      |
 | `l2nx.network.worker-threads`                             | `0`              | event loop threads; `0` takes twice the available processors                                                                                        |

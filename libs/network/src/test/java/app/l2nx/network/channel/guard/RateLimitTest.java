@@ -1,0 +1,241 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.network.channel.guard;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.l2nx.network.channel.CloseReason;
+import app.l2nx.network.channel.Connections;
+import app.l2nx.network.config.NetworkProperties;
+import app.l2nx.network.test.TestChannels;
+import io.micrometer.core.instrument.Counter;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.util.unit.DataSize;
+
+class RateLimitTest {
+    private EmbeddedChannel channel;
+
+    @AfterEach
+    void tearDown() {
+        channel.finishAndReleaseAll();
+    }
+
+    @Nested
+    class Packets {
+        @Test
+        void channelRead_shouldPassTheFrameAndPauseReading_whenItExceedsThePacketBurst() {
+            channel = channel(packets(2, 1));
+
+            read(3);
+
+            assertThat(passed()).isEqualTo(3);
+            assertThat(channel.config().isAutoRead()).isFalse();
+            assertThat(channel.isOpen()).isTrue();
+            assertThat(rateLimited("packets", "throttled")).isEqualTo(1.0);
+        }
+
+        @Test
+        void channelRead_shouldResumeReading_onceTheBucketRefilled() {
+            channel = channel(packets(2, 1));
+            read(3);
+
+            advance(Duration.ofMillis(999));
+            assertThat(channel.config().isAutoRead()).isFalse();
+            advance(Duration.ofMillis(1));
+
+            assertThat(channel.config().isAutoRead()).isTrue();
+        }
+
+        @Test
+        void channelRead_shouldPauseUntilTheWholeDebtIsPaid_whenFramesOfTheSameReadFollowTheThrottle() {
+            channel = channel(packets(1, 1));
+
+            channel.writeInbound(frame(1), frame(1), frame(1));
+            advance(Duration.ofSeconds(1));
+            assertThat(channel.config().isAutoRead()).isFalse();
+            advance(Duration.ofSeconds(1));
+
+            assertThat(channel.config().isAutoRead()).isTrue();
+            assertThat(rateLimited("packets", "throttled")).isEqualTo(1.0);
+        }
+    }
+
+    @Nested
+    class Bytes {
+        @Test
+        void channelRead_shouldPauseReading_whenTheFrameLengthsExceedTheByteBurst() {
+            channel = channel(NetworkProperties.defaults().rateLimit().toBuilder()
+                    .bytes(new NetworkProperties.ByteLimit(DataSize.ofBytes(100), DataSize.ofBytes(50)))
+                    .build());
+
+            // The length header counts: 98 bytes of body take the whole burst.
+            channel.writeInbound(frame(98));
+            assertThat(channel.config().isAutoRead()).isTrue();
+            channel.writeInbound(frame(1));
+
+            assertThat(channel.config().isAutoRead()).isFalse();
+            assertThat(rateLimited("bytes", "throttled")).isEqualTo(1.0);
+            assertThat(rateLimited("packets", "throttled")).isZero();
+        }
+    }
+
+    @Nested
+    class Close {
+        @Test
+        void channelRead_shouldCloseAsFlood_whenThrottlesExceedTheLimitWithinAMinute() {
+            channel = channel(packets(1, 1));
+            for (int i = 0; i < 3; i++) {
+                read(2);
+                advance(Duration.ofSeconds(2));
+            }
+            assertThat(channel.isOpen()).isTrue();
+
+            read(2);
+
+            assertThat(channel.isOpen()).isFalse();
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
+            assertThat(rateLimited("packets", "throttled")).isEqualTo(3.0);
+            assertThat(rateLimited("packets", "closed")).isEqualTo(1.0);
+        }
+
+        @Test
+        void channelRead_shouldCloseAsFlood_whenTheDebtExceedsAMinute() {
+            channel = channel(packets(1, 1));
+
+            channel.writeInbound(frames(60));
+            assertThat(channel.isOpen()).as("59 s of debt").isTrue();
+            channel.writeInbound(frames(2));
+
+            assertThat(channel.isOpen()).isFalse();
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
+            assertThat(rateLimited("packets", "throttled")).isEqualTo(1.0);
+            assertThat(rateLimited("packets", "closed")).isEqualTo(1.0);
+        }
+
+        @Test
+        void handlerRemoved_shouldCancelTheResume_whenTheConnectionCloses() {
+            channel = channel(packets(1, 1));
+            read(2);
+
+            // Through the pipeline: EmbeddedChannel.close() itself would cancel every scheduled task.
+            channel.pipeline().close();
+
+            assertThat(channel.runScheduledPendingTasks()).isEqualTo(-1);
+        }
+
+        @Test
+        void channelRead_shouldKeepTheConnection_whenThrottlesAreSpreadOverMoreThanAMinute() {
+            channel = channel(packets(1, 1));
+
+            for (int i = 0; i < 6; i++) {
+                read(2);
+                advance(Duration.ofSeconds(30));
+            }
+
+            assertThat(channel.isOpen()).isTrue();
+            assertThat(rateLimited("packets", "throttled")).isEqualTo(6.0);
+        }
+    }
+
+    @Nested
+    class Charge {
+        @Test
+        void charge_shouldTakeTheExtraCostFromThePacketBucket() {
+            channel = channel(packets(4, 1));
+            read(1);
+
+            assertThat(RateLimit.charge(channel, 3)).isTrue();
+            assertThat(channel.config().isAutoRead()).isTrue();
+            assertThat(RateLimit.charge(channel, 1)).isTrue();
+
+            assertThat(channel.config().isAutoRead()).isFalse();
+            assertThat(rateLimited("packets", "throttled")).isEqualTo(1.0);
+        }
+
+        @Test
+        void charge_shouldReturnFalse_whenItsThrottleClosesTheConnection() {
+            channel = channel(packets(1, 1).toBuilder().throttlesBeforeClose(1).build());
+            read(2);
+            advance(Duration.ofSeconds(2));
+            read(1);
+
+            assertThat(RateLimit.charge(channel, 1)).isFalse();
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.FLOOD);
+        }
+    }
+
+    @Nested
+    class StopReading {
+        @Test
+        void channelRead_shouldNotResumeReading_afterTheServerStoppedReading() {
+            channel = channel(packets(1, 1));
+            read(2);
+
+            RateLimit.stopReading(channel);
+            advance(Duration.ofSeconds(5));
+
+            assertThat(channel.config().isAutoRead()).isFalse();
+        }
+    }
+
+    private static EmbeddedChannel channel(NetworkProperties.RateLimits limits) {
+        return TestChannels.embedded(new RateLimit(limits));
+    }
+
+    private static NetworkProperties.RateLimits packets(int burst, int perSecond) {
+        return NetworkProperties.defaults().rateLimit().toBuilder()
+                .packets(new NetworkProperties.PacketLimit(burst, perSecond))
+                .build();
+    }
+
+    private void read(int frames) {
+        for (int i = 0; i < frames; i++) {
+            channel.writeInbound(frame(1));
+        }
+    }
+
+    private int passed() {
+        int count = 0;
+        for (ByteBuf frame = channel.readInbound(); frame != null; frame = channel.readInbound()) {
+            frame.release();
+            count++;
+        }
+        return count;
+    }
+
+    private void advance(Duration time) {
+        channel.advanceTimeBy(time.toNanos(), TimeUnit.NANOSECONDS);
+        channel.runScheduledPendingTasks();
+        channel.runPendingTasks();
+    }
+
+    private double rateLimited(String bucket, String outcome) {
+        final Counter counter = TestChannels.registry(channel)
+                .find("l2nx.network.rate_limited")
+                .tag("bucket", bucket)
+                .tag("outcome", outcome)
+                .counter();
+        return counter == null ? 0 : counter.count();
+    }
+
+    private static Object[] frames(int count) {
+        final Object[] frames = new Object[count];
+        for (int i = 0; i < count; i++) {
+            frames[i] = frame(1);
+        }
+        return frames;
+    }
+
+    private static ByteBuf frame(int body) {
+        return Unpooled.buffer(body).writeZero(body);
+    }
+}

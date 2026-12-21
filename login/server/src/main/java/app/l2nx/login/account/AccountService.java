@@ -5,9 +5,12 @@
 package app.l2nx.login.account;
 
 import app.l2nx.logging.RateLimitedLog;
+import app.l2nx.login.account.AccountAuthentication.Authenticated;
+import app.l2nx.login.account.AccountAuthentication.Refused;
 import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.AddressBans;
+import app.l2nx.login.session.LoginBackoff;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -39,6 +42,7 @@ public class AccountService implements InitializingBean {
 
     private final AccountRepository repository;
     private final AddressBans addressBans;
+    private final LoginBackoff loginBackoff;
     private final PasswordEncoder encoder;
     private final LoginProperties properties;
 
@@ -61,27 +65,29 @@ public class AccountService implements InitializingBean {
     /**
      * Creates an unknown account when {@code auto-create-accounts} is on. A stored hash weaker than the encoder's
      * current parameters is replaced by a fresh one on a successful login.
-     * @return the account, {@code null} when it does not exist (and is not created) or the password is wrong
      */
-    public AccountInfo authenticate(String address, String login, String password) {
+    public AccountAuthentication authenticate(String address, String login, String password) {
         try {
             final Optional<AccountInfo> stored = repository.findAccountInfo(login, Instant.now());
+            if (loginBackoff.accountHeld(
+                    address, login, stored.map(AccountInfo::lastIp).orElse(null))) {
+                return Refused.ACCOUNT_HELD;
+            }
             if (stored.isEmpty()) {
                 return properties.autoCreateAccounts() ? create(address, login, password) : unknown(address, password);
             }
             final AccountInfo info = stored.get();
             if (!matches(password, info)) {
                 addressBans.loginFailed(address);
-                return null;
+                return Refused.WRONG_PASSWORD;
             }
-            addressBans.loginSucceeded(address);
             if (encoder.upgradeEncoding(info.passwordHash())) {
                 upgrade(info, password);
             }
-            return info;
+            return new Authenticated(info);
         } catch (DataAccessException e) {
             log.warn("Could not authenticate account '{}'.", login, e);
-            return null;
+            return Refused.DATABASE_ERROR;
         }
     }
 
@@ -96,27 +102,27 @@ public class AccountService implements InitializingBean {
         }
     }
 
-    private AccountInfo create(String address, String login, String password) {
+    private AccountAuthentication create(String address, String login, String password) {
         final String passwordHash = encoder.encode(password);
         final UUID id = repository.create(login, passwordHash, Instant.now(), address);
         log.info("Auto created account '{}'.", login);
-        addressBans.loginSucceeded(address);
-        return AccountInfo.builder()
+        return new Authenticated(AccountInfo.builder()
                 .id(id)
                 .login(login)
                 .passwordHash(passwordHash)
                 .accessLevel(0)
                 .lastServer(0)
-                .build();
+                .lastIp(address)
+                .build());
     }
 
     /**
      * Spends one hash on an unknown login so the answer time does not tell which logins exist.
      */
-    private AccountInfo unknown(String address, String password) {
+    private AccountAuthentication unknown(String address, String password) {
         encoder.matches(password, unknownAccountHash);
         addressBans.loginFailed(address);
-        return null;
+        return Refused.WRONG_PASSWORD;
     }
 
     private void upgrade(AccountInfo info, String password) {

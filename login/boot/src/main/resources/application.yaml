@@ -33,6 +33,16 @@ server:
 l2nx:
   database:
     schema: login
+  network:
+    # Per connection. A login takes a handful of packets; the byte burst holds one frame of max-frame.
+    rate-limit:
+      packets:
+        burst: 16
+        per-second: 8
+      bytes:
+        burst: 16KB
+        per-second: 8KB
+      throttles-before-close: 3
   login:
     client:
       host: 0.0.0.0
@@ -47,6 +57,12 @@ l2nx:
       # A number without a unit is seconds.
       failed-logins-window: 15m
       duration: 15m
+    # Per account and source; a number without a unit is seconds.
+    login-backoff:
+      initial: 1s
+      max: 15m
+      account-failures-per-minute: 20
+      account-backoff: 5s
     password:
       # Each Argon2id hash holds about 16.6 MiB of heap; 4 take 66 MiB of the -Xmx256m heap, so raise it with the heap.
       max-concurrent-hashes: 4

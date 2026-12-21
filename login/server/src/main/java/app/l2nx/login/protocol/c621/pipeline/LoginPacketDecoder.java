@@ -11,10 +11,12 @@ import app.l2nx.login.protocol.c621.LoginRoutes;
 import app.l2nx.login.protocol.c621.model.LoginRoute;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
+import app.l2nx.network.channel.guard.UnknownOpcodes;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.DropReason;
 import app.l2nx.protocol.login.c621.clientpackets.LoginClientOpcode;
 import io.netty.buffer.ByteBuf;
+import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +45,7 @@ public final class LoginPacketDecoder extends ChannelInboundHandlerAdapter {
         final LanePacket packet;
         try {
             // The frame decoder may still emit frames of the same read after a close.
-            packet = ctx.channel().isActive() ? decode(client, metrics, frame) : null;
+            packet = ctx.channel().isActive() ? decode(ctx.channel(), client, metrics, frame) : null;
         } catch (PacketDecodeException e) {
             metrics.decodeError(client.getConnectionState().name());
             if (RATE.tryAcquire("login-decode")) {
@@ -63,7 +65,7 @@ public final class LoginPacketDecoder extends ChannelInboundHandlerAdapter {
     /**
      * @return the decoded packet, {@code null} when it was dropped
      */
-    private LanePacket decode(LoginClient client, NetworkMetrics metrics, ByteBuf frame) {
+    private LanePacket decode(Channel channel, LoginClient client, NetworkMetrics metrics, ByteBuf frame) {
         final int opcode = frame.readUnsignedByte();
         final LoginClientOpcode known = LoginClientOpcode.of(opcode);
         final LoginRoute route = known == null ? null : routes.route(known);
@@ -72,6 +74,7 @@ public final class LoginPacketDecoder extends ChannelInboundHandlerAdapter {
             if (RATE.tryAcquire("login-unknown")) {
                 log.debug("Unknown login opcode 0x{} from {}", Integer.toHexString(opcode), client);
             }
+            UnknownOpcodes.report(channel);
             return null;
         }
         if (route.isIgnored()) {

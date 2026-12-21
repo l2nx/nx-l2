@@ -79,6 +79,24 @@ class ConnectionLimiterTest {
         }
 
         @Test
+        void admit_shouldCountConnectionsPerIpOverTheIpv6Slash64() throws Exception {
+            final ConnectionLimiter limiter = new ConnectionLimiter(
+                    NetworkProperties.defaults().toBuilder()
+                            .connectionsPerIp(1)
+                            .acceptPerIpPerSecond(100)
+                            .build(),
+                    address -> false,
+                    time);
+            final InetAddress first = ip("2001:db8:0:1::1");
+
+            assertThat(limiter.admit(first)).isNull();
+            assertThat(limiter.admit(ip("2001:db8:0:1:ffff::2"))).isEqualTo(DropReason.CONNECTIONS_PER_IP);
+            assertThat(limiter.admit(ip("2001:db8:0:2::1"))).as("another /64").isNull();
+            limiter.release(first);
+            assertThat(limiter.admit(ip("2001:db8:0:1:ffff::2"))).isNull();
+        }
+
+        @Test
         void admit_shouldLimitTotalConnections() throws Exception {
             final ConnectionLimiter limiter = new ConnectionLimiter(
                     NetworkProperties.defaults().toBuilder().maxConnections(1).build(), address -> false, time);

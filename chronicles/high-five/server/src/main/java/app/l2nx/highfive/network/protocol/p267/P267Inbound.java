@@ -49,6 +49,7 @@ import app.l2nx.highfive.session.GameContext;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientOpcode;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
@@ -63,6 +64,27 @@ public final class P267Inbound {
     private static final int BOOKMARK = 0x51;
     private static final int BOOKMARK_PACKETS = 6;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
+    // A chat line reaches every player around, a bypass runs a script, a trade or store packet moves items: four
+    // packets of the rate limit each. A move click costs two, the client repeats it while the mouse is held.
+    private static final int COSTLY = 3;
+    private static final int MOVE = 1;
+    private static final List<ClientPackets> COSTLY_PACKETS = List.of(
+            ClientPackets.REQUEST_BYPASS_TO_SERVER,
+            ClientPackets.TRADE_REQUEST,
+            ClientPackets.ADD_TRADE_ITEM,
+            ClientPackets.TRADE_DONE,
+            ClientPackets.ANSWER_TRADE_REQUEST,
+            ClientPackets.REQUEST_PRIVATE_STORE_MANAGE_SELL,
+            ClientPackets.SET_PRIVATE_STORE_LIST_SELL,
+            ClientPackets.REQUEST_PRIVATE_STORE_BUY,
+            ClientPackets.REQUEST_PRIVATE_STORE_QUIT_SELL,
+            ClientPackets.SET_PRIVATE_STORE_MSG_SELL,
+            ClientPackets.REQUEST_PRIVATE_STORE_MANAGE_BUY,
+            ClientPackets.SET_PRIVATE_STORE_LIST_BUY,
+            ClientPackets.REQUEST_PRIVATE_STORE_QUIT_BUY,
+            ClientPackets.SET_PRIVATE_STORE_MSG_BUY,
+            ClientPackets.REQUEST_PRIVATE_STORE_SELL,
+            ClientPackets.MULTI_SELL_CHOOSE);
 
     private P267Inbound() {}
 
@@ -94,7 +116,17 @@ public final class P267Inbound {
                 table.exRoute(packet.getPacketId(), RouteKind.IGNORE, unimplemented(packet.name()));
             }
         }
+        costs(table);
         return table.build();
+    }
+
+    private static void costs(OpcodeTable.Builder table) {
+        table.extraCost(GameClientOpcode.SAY2.opcode(), COSTLY);
+        table.extraCost(GameClientOpcode.MOVE_TO_LOCATION.opcode(), MOVE);
+        for (ClientPackets packet : COSTLY_PACKETS) {
+            table.extraCost(packet.getPacketId(), COSTLY);
+        }
+        table.exExtraCost(ExClientPackets.SET_PRIVATE_STORE_WHOLE_MSG.getPacketId(), COSTLY);
     }
 
     private static void commands(OpcodeTable.Builder table) {

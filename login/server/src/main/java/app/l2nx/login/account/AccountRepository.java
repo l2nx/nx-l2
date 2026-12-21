@@ -21,7 +21,7 @@ import org.springframework.stereotype.Repository;
 public class AccountRepository {
     // An account inside a temporary ban reads with access level -1.
     private static final String SELECT_ACCOUNT_INFO = """
-        SELECT id, login, password, last_server_id,
+        SELECT id, login, password, last_server_id, host(last_ip) AS last_ip,
                CASE WHEN banned_until > ? THEN -1 ELSE access_level END AS access_level
         FROM accounts
         WHERE login = ?\
@@ -65,6 +65,7 @@ public class AccountRepository {
                         .passwordHash(rs.getString("password"))
                         .accessLevel(rs.getInt("access_level"))
                         .lastServer(rs.getInt("last_server_id"))
+                        .lastIp(rs.getString("last_ip"))
                         .build())
                 .optional();
     }

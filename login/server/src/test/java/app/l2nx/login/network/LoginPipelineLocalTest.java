@@ -31,6 +31,7 @@ import app.l2nx.login.protocol.c621.handler.RequestAuthLoginHandler;
 import app.l2nx.login.protocol.c621.handler.RequestServerListHandler;
 import app.l2nx.login.protocol.c621.handler.RequestServerLoginHandler;
 import app.l2nx.login.session.AddressBans;
+import app.l2nx.login.session.LoginBackoff;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.ScrambledKeyPair;
 import app.l2nx.network.bootstrap.L2Pipeline;
@@ -114,13 +115,14 @@ class LoginPipelineLocalTest {
     private void wire(LoginProperties properties, AccountRepository accounts) {
         final GameServerTable gameServerTable = new GameServerTable(mock(GameServerRepository.class), properties);
         final LoginController controller = new LoginController(accounts, gameServerTable, mock(TaskScheduler.class));
+        final LoginBackoff loginBackoff = new LoginBackoff(properties);
         final AccountService accountService =
-                new AccountService(accounts, new AddressBans(properties), encoder, properties);
+                new AccountService(accounts, new AddressBans(properties), loginBackoff, encoder, properties);
         accountService.afterPropertiesSet();
         serverLists = new ServerListMapper(gameServerTable);
         routes = new LoginRoutes(
                 new AuthGameGuardHandler(),
-                new RequestAuthLoginHandler(controller, accountService, properties),
+                new RequestAuthLoginHandler(controller, accountService, loginBackoff, properties),
                 new RequestServerLoginHandler(controller, properties),
                 new RequestServerListHandler());
     }

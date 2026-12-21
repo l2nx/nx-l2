@@ -71,6 +71,23 @@ class IdlePolicyTest {
         }
 
         @Test
+        void startPinging_shouldNeitherPingNorClose_whileTheServerPausedReading() {
+            IdlePolicy.startPinging(channel, pings::incrementAndGet);
+            channel.runPendingTasks();
+            channel.config().setAutoRead(false);
+
+            for (int i = 0; i < 5; i++) {
+                idle(30);
+            }
+            assertThat(pings.get()).isZero();
+            assertThat(channel.isOpen()).isTrue();
+            channel.config().setAutoRead(true);
+            idle(30);
+
+            assertThat(pings.get()).isEqualTo(1);
+        }
+
+        @Test
         void startPinging_shouldDoNothing_whenTheChannelHasClosed() {
             channel.close();
 

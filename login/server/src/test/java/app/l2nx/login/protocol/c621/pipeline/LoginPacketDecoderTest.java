@@ -161,6 +161,32 @@ class LoginPacketDecoderTest {
     }
 
     @Nested
+    class UnknownOpcodes {
+        @Test
+        void channelRead_shouldCloseAsMalformed_whenMoreThanFiveUnknownOpcodesArriveWithinAMinute() {
+            for (int i = 0; i < 5; i++) {
+                channel.writeInbound(payload(0x55, 0));
+            }
+            assertThat(channel.isOpen()).isTrue();
+
+            channel.writeInbound(payload(0x55, 0));
+
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.MALFORMED);
+        }
+
+        @Test
+        void channelRead_shouldNotCountIgnoredOpcodesTowardsTheUnknownOpcodeLimit() {
+            when(client.getConnectionState()).thenReturn(ConnectionState.AUTHED_LOGIN);
+
+            for (int i = 0; i < 6; i++) {
+                channel.writeInbound(payload(0x0E, 4));
+            }
+
+            assertThat(channel.isOpen()).isTrue();
+        }
+    }
+
+    @Nested
     class IgnoredOpcodes {
         @ParameterizedTest(name = "opcode {0}")
         @ValueSource(ints = {0x0E, 0x0F})

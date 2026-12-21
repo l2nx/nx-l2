@@ -114,6 +114,7 @@ class LoginPipelineTest {
             assertThat(channel.pipeline().names())
                     .containsSubsequence(
                             PipelineNames.FRAME_DECODER,
+                            PipelineNames.RATE_LIMIT,
                             PipelineNames.IDLE,
                             PipelineNames.IDLE_POLICY,
                             PipelineNames.CIPHER_DECODER,

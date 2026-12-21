@@ -37,6 +37,10 @@ class LoginPropertiesTest {
                     "l2nx.login.ban.failed-logins=0",
                     "l2nx.login.ban.failed-logins-window=0",
                     "l2nx.login.ban.duration=-1s",
+                    "l2nx.login.login-backoff.initial=0",
+                    "l2nx.login.login-backoff.max=500ms",
+                    "l2nx.login.login-backoff.account-failures-per-minute=0",
+                    "l2nx.login.login-backoff.account-backoff=0",
                     "l2nx.login.password.max-concurrent-hashes=0",
                     "l2nx.login.scheduled-restart.delay=0"
                 })

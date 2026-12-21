@@ -11,6 +11,8 @@ import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.config.Transport;
 import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.network.metrics.model.RateLimitBucket;
+import app.l2nx.network.metrics.model.RateLimitOutcome;
 import app.l2nx.network.test.RecordingExecutor;
 import app.l2nx.network.transport.NetworkEventLoops;
 import app.l2nx.network.transport.TransportResolver;
@@ -42,6 +44,7 @@ class NetworkMetricsTest {
             metrics.dropped(DropReason.UNKNOWN_OPCODE);
             metrics.closed(CloseReason.OUTBOUND_LIMIT);
             metrics.unwritable();
+            metrics.rateLimited(RateLimitBucket.BYTES, RateLimitOutcome.CLOSED);
 
             assertThat(registry.get("l2nx.network.connections").gauge().value()).isEqualTo(1.0);
             assertThat(registry.get("l2nx.network.bytes")
@@ -81,6 +84,12 @@ class NetworkMetricsTest {
                             .count())
                     .isEqualTo(1.0);
             assertThat(registry.get("l2nx.network.unwritable").counter().count())
+                    .isEqualTo(1.0);
+            assertThat(registry.get("l2nx.network.rate_limited")
+                            .tag("bucket", "bytes")
+                            .tag("outcome", "closed")
+                            .counter()
+                            .count())
                     .isEqualTo(1.0);
         }
 

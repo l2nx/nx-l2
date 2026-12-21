@@ -112,7 +112,7 @@ class SessionTest {
     class Order {
         @Test
         void drain_shouldRunCommandsAndLegacyPacketsInArrivalOrder() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Step(1)));
             session.offer(session.input((Runnable) () -> log.add("legacy")));
@@ -124,7 +124,7 @@ class SessionTest {
 
         @Test
         void drain_shouldRunAtMostPacketsPerDrainAndReschedule() {
-            final Session session = session(limits(256, 2, 200, 256));
+            final Session session = session(limits(256, 2));
             for (int i = 0; i < 5; i++) {
                 session.offer(session.input(new Step(i)));
             }
@@ -154,7 +154,7 @@ class SessionTest {
                 final DrainScheduler scheduler =
                         DrainScheduler.pool((drain, abandoned) -> pool.execute(drain), metrics.drainFailures());
                 final Session session = new Session(
-                        limits(4_096, 16, 1_000_000, 4_096),
+                        limits(4_096, 16),
                         scheduler,
                         scheduler,
                         dispatcher(List.of(slow)),
@@ -178,8 +178,8 @@ class SessionTest {
     @Nested
     class Flood {
         @Test
-        void offer_shouldRefuse_whenQueueIsFullAndTheBucketHasTokens() {
-            final Session session = session(limits(2, 16, 1_000, 1_000));
+        void offer_shouldRefuse_whenQueueIsFull() {
+            final Session session = session(limits(2, 16));
 
             assertThat(session.offer(session.input(new Step(1)))).isTrue();
             assertThat(session.offer(session.input(new Step(2)))).isTrue();
@@ -192,38 +192,8 @@ class SessionTest {
         }
 
         @Test
-        void offer_shouldRefuse_whenTheBucketIsEmptyAndTheQueueHasRoom() {
-            final Session session = session(limits(64, 16, 2, 2));
-            assertThat(session.offer(session.input(new Step(1)))).isTrue();
-            assertThat(session.offer(session.input(new Step(2)))).isTrue();
-            runDrains();
-
-            assertThat(session.queued()).isZero();
-            assertThat(session.offer(session.input(new Step(3)))).isFalse();
-            nanos.addAndGet(Duration.ofSeconds(1).toNanos());
-            assertThat(session.offer(session.input(new Step(4)))).isTrue();
-        }
-
-        @Test
-        void offerInternal_shouldBypassAnEmptyBucketAndHopToTheTransport() {
-            final Session session = session(limits(64, 16, 1, 1));
-            session.offer(session.input(new Step(1)));
-            runDrains();
-            assertThat(session.offer(session.input(new Step(9))))
-                    .as("bucket empty, queue empty")
-                    .isFalse();
-
-            session.offerInternal(new Step(2));
-            assertThat(session.queued()).as("offered on the event loop only").isZero();
-            transport.runTasks();
-            runDrains();
-
-            assertThat(log).containsExactly("step 1", "step 2");
-        }
-
-        @Test
         void offerInternal_shouldCloseWithFlood_whenTheQueueIsFull() {
-            final Session session = session(limits(2, 16, 200, 2));
+            final Session session = session(limits(2, 16));
             session.offer(session.input(new Step(1)));
             session.offer(session.input(new Step(2)));
 
@@ -235,7 +205,7 @@ class SessionTest {
 
         @Test
         void offer_shouldQueuePastTheQueueLimit_whileHeld() {
-            final Session session = session(limits(2, 16, 1_000, 1_000));
+            final Session session = session(limits(2, 16));
             session.hold();
 
             assertThat(session.offer(session.input(new Step(1)))).isTrue();
@@ -249,19 +219,8 @@ class SessionTest {
         }
 
         @Test
-        void offer_shouldStillRateLimit_whileHeld() {
-            final Session session = session(limits(2, 16, 1, 3));
-            session.hold();
-            session.offer(session.input(new Step(1)));
-            session.offer(session.input(new Step(2)));
-            session.offer(session.input(new Step(3)));
-
-            assertThat(session.offer(session.input(new Step(4)))).isFalse();
-        }
-
-        @Test
         void release_shouldTakeTheQueueLimitOnTopOfTheBacklog_untilTheBacklogDrains() {
-            final Session session = session(limits(2, 16, 1_000, 1_000));
+            final Session session = session(limits(2, 16));
             session.hold();
             for (int i = 1; i <= 3; i++) {
                 session.offer(session.input(new Step(i)));
@@ -284,25 +243,16 @@ class SessionTest {
         }
 
         @Test
-        void offer_shouldRateLimit_whenSettingsAllowTheHighestPacketsPerSecond() {
-            final Session session = session(Session.Limits.of(NetworkProperties.defaults().toBuilder()
-                    .packetsPerSecond(1_000_000_000)
-                    .build()));
-
-            assertThat(session.offer(session.input(new Step(1)))).isTrue();
-        }
-
-        @Test
         void input_shouldRefuseAnItemOfUnknownKind() {
-            final Session session = session(limits(64, 16, 200, 64));
+            final Session session = session(limits(64, 16));
 
             assertThatThrownBy(() -> session.input("text")).isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
         void offer_shouldRefuseAnInputOfAnotherSession() {
-            final Session session = session(limits(64, 16, 200, 64));
-            final Session other = session(limits(64, 16, 200, 64));
+            final Session session = session(limits(64, 16));
+            final Session other = session(limits(64, 16));
 
             assertThatThrownBy(() -> session.offer(other.input(new Step(1))))
                     .isInstanceOf(IllegalArgumentException.class);
@@ -314,7 +264,7 @@ class SessionTest {
     class Coalescing {
         @Test
         void drain_shouldRunOnlyTheLatestOfARunOfCoalescableCommands() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Move(1)));
             session.offer(session.input(new Move(2)));
@@ -330,7 +280,7 @@ class SessionTest {
     class Context {
         @Test
         void drain_shouldJudgeAnItemsContext_whenTheItemQueuedBeforeItRan() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             final AtomicBoolean selected = new AtomicBoolean();
 
             session.offer(session.input((Runnable) () -> {
@@ -346,7 +296,7 @@ class SessionTest {
 
         @Test
         void drain_shouldRejectAndCountAnItem_whenItsContextIsMissing() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Bound(new AtomicBoolean(), "enter")));
             session.offer(session.input(new Step(1)));
@@ -363,7 +313,7 @@ class SessionTest {
 
         @Test
         void drain_shouldResolveACommandsContext_whenTheItemQueuedBeforeItRan() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input((Runnable) () -> hero.set("hero")));
             session.offer(session.input(new Enter(1)));
@@ -375,7 +325,7 @@ class SessionTest {
 
         @Test
         void drain_shouldRejectAndCountACommand_whenItsContextIsMissing() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Enter(1)));
             session.offer(session.input(new Step(2)));
@@ -397,7 +347,7 @@ class SessionTest {
 
         @Test
         void execute_shouldDiscardWithoutCountingAnItem_whenItRacedTheClose() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             session.offer(session.input(new Bound(new AtomicBoolean(), "enter")));
             final Message taken = session.poll();
 
@@ -419,7 +369,7 @@ class SessionTest {
     class Lifecycle {
         @Test
         void setState_shouldNotifyTransportAndRefuseIllegalMoves() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.setState(SessionState.AUTHED);
 
@@ -432,7 +382,7 @@ class SessionTest {
 
         @Test
         void close_shouldNotifyClosingAndDisconnected() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             session.setState(SessionState.AUTHED);
 
             session.close();
@@ -444,7 +394,7 @@ class SessionTest {
 
         @Test
         void setState_shouldBeASilentNoOp_whenClosing() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             session.setState(SessionState.AUTHED);
             session.close();
 
@@ -456,7 +406,7 @@ class SessionTest {
 
         @Test
         void close_shouldDiscardQueuedInputAndRunOnClosedOnce() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             final AtomicInteger closed = new AtomicInteger();
             session.onClosed(closed::incrementAndGet);
             session.offer(session.input(new Step(1)));
@@ -472,7 +422,7 @@ class SessionTest {
 
         @Test
         void offer_shouldAcceptAndDropInput_whenTheSessionIsClosed() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             session.close();
             runDrains();
 
@@ -489,7 +439,7 @@ class SessionTest {
                 new ManualGameClock(Instant.parse("2026-10-21T12:00:00Z"), ZoneOffset.UTC);
         private final Loop world =
                 new Loop("world", clock, 42L, EngineProperties.defaults(), new SimpleMeterRegistry());
-        private final Session session = session(limits(256, 16, 200, 256), DrainScheduler.loop(() -> world));
+        private final Session session = session(limits(256, 16), DrainScheduler.loop(() -> world));
 
         @Test
         void setState_shouldSendTheNextSignalToTheLoop_whenAuthed() {
@@ -616,7 +566,7 @@ class SessionTest {
     class AsInputSource {
         @Test
         void poll_shouldHandOutItemsInOrderWithoutRunningThem() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             session.offer(session.input(new Step(1)));
             session.offer(session.input(new Step(2)));
             drains.clear();
@@ -633,7 +583,7 @@ class SessionTest {
 
         @Test
         void trySignal_shouldSucceedOnlyFromIdle() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             session.offer(session.input(new Step(1)));
 
             assertThat(session.trySignal()).as("the offer signalled already").isFalse();
@@ -646,7 +596,7 @@ class SessionTest {
 
         @Test
         void hasInput_shouldBeFalse_whileHeldWithInputQueued() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
             session.offer(session.input(new Step(1)));
             drains.clear();
 
@@ -658,8 +608,8 @@ class SessionTest {
 
         @Test
         void id_shouldBeStableAndDistinct() {
-            final Session first = session(limits(256, 16, 200, 256));
-            final Session second = session(limits(256, 16, 200, 256));
+            final Session first = session(limits(256, 16));
+            final Session second = session(limits(256, 16));
 
             assertThat(first.id()).isEqualTo(first.id()).isNotEqualTo(second.id());
         }
@@ -677,7 +627,7 @@ class SessionTest {
                 final DrainScheduler scheduler =
                         DrainScheduler.pool((drain, abandoned) -> abandoned.run(), metrics.drainFailures());
                 final Session session = new Session(
-                        limits(256, 16, 200, 256),
+                        limits(256, 16),
                         scheduler,
                         scheduler,
                         dispatcher(List.of(steps(command -> log.add("step " + command.value())))),
@@ -706,7 +656,7 @@ class SessionTest {
     class Failures {
         @Test
         void drain_shouldReportAFailedItemAndRunTheRest() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Failing()));
             session.offer(session.input(new Step(2)));
@@ -734,8 +684,8 @@ class SessionTest {
 
         @Test
         void drain_shouldCloseTheConnection_whenFailuresExceedTheLimit() {
-            final Session session = session(
-                    limits(256, 16, 200, 256).toBuilder().failureLimit(2).build());
+            final Session session =
+                    session(limits(256, 16).toBuilder().failureLimit(2).build());
 
             session.offer(session.input(new Failing()));
             session.offer(session.input(new Failing()));
@@ -749,8 +699,8 @@ class SessionTest {
 
         @Test
         void drain_shouldForgiveFailures_whenTheWindowPassed() {
-            final Session session = session(
-                    limits(256, 16, 200, 256).toBuilder().failureLimit(2).build());
+            final Session session =
+                    session(limits(256, 16).toBuilder().failureLimit(2).build());
             session.offer(session.input(new Failing()));
             session.offer(session.input(new Failing()));
             runDrains();
@@ -768,7 +718,7 @@ class SessionTest {
     class Metrics {
         @Test
         void drain_shouldTimeCommandsAndLegacyPacketsByFullyQualifiedType() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Step(1)));
             session.offer(session.input(new LegacyProbe()));
@@ -788,7 +738,7 @@ class SessionTest {
 
         @Test
         void offer_shouldRecordTheQueueDepth_whenEachItemIsEnqueued() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             for (int i = 1; i <= 3; i++) {
                 session.offer(session.input(new Step(i)));
@@ -808,8 +758,6 @@ class SessionTest {
                     .isEqualTo(Session.Limits.builder()
                             .queueLimit(256)
                             .perDrain(16)
-                            .perSecond(200)
-                            .burst(256)
                             .failureLimit(10)
                             .failureWindow(Duration.ofSeconds(60))
                             .build());
@@ -820,7 +768,7 @@ class SessionTest {
     class InputTime {
         @Test
         void drain_shouldRecordTheInputTimeFromEnqueueToTheEndOfTheRun_whenALegacyPacketWaitsAndRuns() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Slow(meterClock, Duration.ofMillis(3))));
             meterClock.add(Duration.ofMillis(2));
@@ -839,7 +787,7 @@ class SessionTest {
 
         @Test
         void drain_shouldRecordTheInputTimeOfACommand_whenItWaitedInTheQueue() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Step(1)));
             meterClock.add(Duration.ofMillis(4));
@@ -852,7 +800,7 @@ class SessionTest {
 
         @Test
         void drain_shouldRecordTheInputTimeWithTheError_whenTheRunFails() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Failing()));
             meterClock.add(Duration.ofMillis(1));
@@ -865,7 +813,7 @@ class SessionTest {
 
         @Test
         void drain_shouldTimeOnlyTheLatestOfACoalescedRunFromTheEnqueueOfTheOldestItReplaced() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Move(1)));
             meterClock.add(Duration.ofMillis(1));
@@ -884,7 +832,7 @@ class SessionTest {
 
         @Test
         void drain_shouldTimeAnInputFromItsOwnEnqueue_whenAnotherTypeSeparatesItFromAnEarlierCoalescedRun() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Move(1)));
             session.offer(session.input(new Move(2)));
@@ -903,7 +851,7 @@ class SessionTest {
 
         @Test
         void drain_shouldRecordNoInputTime_whenTheInputIsRejectedForAMissingContext() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Bound(new AtomicBoolean(false), "bound")));
             runDrains();
@@ -913,7 +861,7 @@ class SessionTest {
 
         @Test
         void close_shouldRecordNoInputTime_whenTheQueuedInputIsDiscarded() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offer(session.input(new Step(1)));
             session.close();
@@ -924,7 +872,7 @@ class SessionTest {
 
         @Test
         void offerInternal_shouldCountFromTheEnqueueOnTheTransport_notFromTheCall() {
-            final Session session = session(limits(256, 16, 200, 256));
+            final Session session = session(limits(256, 16));
 
             session.offerInternal(new Step(1));
             meterClock.add(Duration.ofMillis(5));
@@ -937,12 +885,10 @@ class SessionTest {
         }
     }
 
-    private static Session.Limits limits(int queueLimit, int perDrain, int perSecond, int burst) {
+    private static Session.Limits limits(int queueLimit, int perDrain) {
         return Session.Limits.builder()
                 .queueLimit(queueLimit)
                 .perDrain(perDrain)
-                .perSecond(perSecond)
-                .burst(burst)
                 .failureLimit(10)
                 .failureWindow(Duration.ofSeconds(60))
                 .build();

@@ -93,6 +93,38 @@ class OpcodeTableTest {
         }
 
         @Test
+        void build_shouldGiveEachRouteItsExtraCost_andNoneToTheOthers() {
+            final OpcodeTable table = OpcodeTable.builder(0xD0)
+                    .route(0x10, RouteKind.LEGACY, (f, c) -> null)
+                    .route(0x11, RouteKind.LEGACY, (f, c) -> null)
+                    .exRoute(0x20, RouteKind.LEGACY, (f, c) -> null)
+                    .extraCost(0x10, 3)
+                    .exExtraCost(0x20, 1)
+                    .build();
+
+            assertThat(extraCost(table, Unpooled.buffer().writeByte(0x10))).isEqualTo(3);
+            assertThat(extraCost(table, Unpooled.buffer().writeByte(0x11))).isZero();
+            assertThat(extraCost(table, Unpooled.buffer().writeByte(0xD0).writeShortLE(0x20)))
+                    .isEqualTo(1);
+        }
+
+        @Test
+        void extraCost_shouldRefuseAnOpcodeWithoutARoute() {
+            final OpcodeTable.Builder builder = OpcodeTable.builder(0xD0).route(0x10, RouteKind.LEGACY, (f, c) -> null);
+
+            assertThatThrownBy(() -> builder.extraCost(0x11, 3)).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> builder.exExtraCost(0x20, 3)).isInstanceOf(IllegalStateException.class);
+        }
+
+        private static int extraCost(OpcodeTable table, ByteBuf frame) {
+            try {
+                return table.lookup(frame).extraCost();
+            } finally {
+                frame.release();
+            }
+        }
+
+        @Test
         void legacyCount_shouldCountDistinctLegacyOpcodes_andEveryPacketBehindADispatchingRoute() {
             final OpcodeTable table = OpcodeTable.builder(0xD0)
                     .route(0x10, RouteKind.LEGACY, (f, c) -> null)

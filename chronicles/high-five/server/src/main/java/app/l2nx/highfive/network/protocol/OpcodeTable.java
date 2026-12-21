@@ -38,7 +38,9 @@ public final class OpcodeTable {
         public static final int NO_EX_OPCODE = -1;
     }
 
-    public record Entry(RouteKind kind, InboundDecoder decoder, boolean preAuth) {}
+    /** @param extraCost packets the rate limit charges on top of the one every frame already paid */
+    @lombok.Builder(toBuilder = true)
+    public record Entry(RouteKind kind, InboundDecoder decoder, boolean preAuth, int extraCost) {}
 
     private final int exPrefix;
     private final Entry[] main;
@@ -144,6 +146,15 @@ public final class OpcodeTable {
             return addEx(exOpcode, RouteKind.LEGACY, null, decoder, legacyPackets);
         }
 
+        /** Charges {@code cost} rate-limit packets on top of the frame's one; the opcode must already be routed. */
+        public Builder extraCost(int opcode, int cost) {
+            return withCost(main, opcode, cost, "0x" + Integer.toHexString(opcode));
+        }
+
+        public Builder exExtraCost(int exOpcode, int cost) {
+            return withCost(ex, exOpcode, cost, "ex 0x" + Integer.toHexString(exOpcode));
+        }
+
         public OpcodeTable build() {
             return new OpcodeTable(this);
         }
@@ -153,7 +164,7 @@ public final class OpcodeTable {
             if ((opcode < 0) || (opcode > 0xFF) || (opcode == exPrefix)) {
                 throw new IllegalArgumentException("Opcode 0x" + Integer.toHexString(opcode) + " cannot be routed");
             }
-            put(main, opcode, new Entry(kind, decoder, preAuth), "0x" + Integer.toHexString(opcode));
+            put(main, opcode, newEntry(kind, decoder, preAuth), "0x" + Integer.toHexString(opcode));
             if (kind == RouteKind.LEGACY) {
                 legacyMain.set(opcode);
             }
@@ -171,7 +182,7 @@ public final class OpcodeTable {
                 throw new IllegalArgumentException(
                         "Extended opcode 0x" + Integer.toHexString(exOpcode) + " is out of range");
             }
-            put(ex, exOpcode, new Entry(kind, decoder, false), "ex 0x" + Integer.toHexString(exOpcode));
+            put(ex, exOpcode, newEntry(kind, decoder, false), "ex 0x" + Integer.toHexString(exOpcode));
             maxEx = Math.max(maxEx, exOpcode);
             if (legacyPackets > 0) {
                 legacyEx.put(exOpcode, legacyPackets);
@@ -195,6 +206,20 @@ public final class OpcodeTable {
                 throw new IllegalArgumentException("A command route names its command type: use command or exCommand");
             }
             return kind;
+        }
+
+        private static Entry newEntry(RouteKind kind, InboundDecoder decoder, boolean preAuth) {
+            return Entry.builder().kind(kind).decoder(decoder).preAuth(preAuth).build();
+        }
+
+        private Builder withCost(Map<Integer, Entry> routes, int opcode, int cost, String name) {
+            if (routes.computeIfPresent(
+                            opcode,
+                            (key, entry) -> entry.toBuilder().extraCost(cost).build())
+                    == null) {
+                throw new IllegalStateException("An extra cost for " + name + ", which has no route");
+            }
+            return this;
         }
 
         private static void put(Map<Integer, Entry> routes, int opcode, Entry entry, String name) {

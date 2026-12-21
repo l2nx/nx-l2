@@ -19,7 +19,6 @@ import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.config.NetworkProperties;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.TimeMeter;
-import io.github.bucket4j.local.SynchronizationStrategy;
 import java.lang.invoke.VarHandle;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -45,7 +44,6 @@ public final class Session implements InputSource {
     private final int queueLimit;
     private final int perDrain;
     private final SpscUnboundedAtomicArrayQueue<Input> queue;
-    private final Bucket rate;
     private final Bucket failures;
     private final DrainScheduler connectedScheduler;
     private final DrainScheduler authedScheduler;
@@ -72,15 +70,12 @@ public final class Session implements InputSource {
      * @param failureLimit failed items tolerated within {@code failureWindow}; one more closes the connection
      */
     @Builder(toBuilder = true)
-    public record Limits(
-            int queueLimit, int perDrain, int perSecond, int burst, int failureLimit, Duration failureWindow) {
+    public record Limits(int queueLimit, int perDrain, int failureLimit, Duration failureWindow) {
         public static Limits of(NetworkProperties properties) {
             final NetworkProperties.DecodeErrorLimit errors = properties.decodeErrorLimit();
             return builder()
                     .queueLimit(properties.inboundQueueLimit())
                     .perDrain(properties.packetsPerDrain())
-                    .perSecond(properties.packetsPerSecond())
-                    .burst(properties.inboundQueueLimit())
                     .failureLimit(errors.count())
                     .failureWindow(errors.window())
                     .build();
@@ -106,13 +101,6 @@ public final class Session implements InputSource {
         perDrain = limits.perDrain();
         sizeLimit = queueLimit;
         queue = new SpscUnboundedAtomicArrayQueue<>(limits.queueLimit());
-        // Only the IO thread takes tokens, so the rate bucket needs no synchronization.
-        rate = Bucket.builder()
-                .addLimit(
-                        limit -> limit.capacity(limits.burst()).refillGreedy(limits.perSecond(), Duration.ofSeconds(1)))
-                .withCustomTimePrecision(time)
-                .withSynchronizationStrategy(SynchronizationStrategy.NONE)
-                .build();
         failures = Bucket.builder()
                 .addLimit(limit -> limit.capacity(limits.failureLimit())
                         .refillGreedy(limits.failureLimit(), limits.failureWindow()))
@@ -144,10 +132,10 @@ public final class Session implements InputSource {
         if (closed.get() || inputStopped.getAsBoolean()) {
             return true;
         }
-        return rate.tryConsume(1) && enqueue(input);
+        return enqueue(input);
     }
 
-    /** Any thread: a command the server addresses to this session. It skips the rate limit. */
+    /** Any thread: a command the server addresses to this session. */
     public void offerInternal(Command command) {
         transport.execute(() -> {
             if (!closed.get() && !inputStopped.getAsBoolean() && !enqueue(new Input(this, command))) {

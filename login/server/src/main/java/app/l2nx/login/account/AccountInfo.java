@@ -33,10 +33,11 @@ import lombok.Builder;
 
 /**
  * @param accessLevel -1 for a banned account
+ * @param lastIp the address of the last successful login, {@code null} for none stored
  * @author BazookaRpm
  */
 @Builder(toBuilder = true)
-public record AccountInfo(UUID id, String login, String passwordHash, int accessLevel, int lastServer) {
+public record AccountInfo(UUID id, String login, String passwordHash, int accessLevel, int lastServer, String lastIp) {
     public AccountInfo {
         Objects.requireNonNull(id, "id");
         login = Logins.normalize(requireNonEmpty(login, "login"));

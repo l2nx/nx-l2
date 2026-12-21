@@ -5,6 +5,7 @@
 package app.l2nx.network.bootstrap;
 
 import app.l2nx.network.channel.guard.ConnectionLimiter;
+import app.l2nx.network.channel.guard.RateLimit;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
@@ -88,7 +89,7 @@ public final class NetworkServer implements AutoCloseable {
                         clients.add(channel);
                         // Accepted before the stop but initialized after it: the stop no longer sees this channel.
                         if (readingStopped.get()) {
-                            channel.config().setAutoRead(false);
+                            RateLimit.stopReading(channel);
                         }
                         if (closing.get()) {
                             channel.close();
@@ -135,7 +136,7 @@ public final class NetworkServer implements AutoCloseable {
 
     public void stopReading() {
         readingStopped.set(true);
-        clients.forEach(channel -> channel.config().setAutoRead(false));
+        clients.forEach(RateLimit::stopReading);
     }
 
     @Override
