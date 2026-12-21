@@ -21,6 +21,8 @@ public final class TestChannels {
 
     public static EmbeddedChannel embedded(ChannelHandler... handlers) {
         final EmbeddedChannel channel = new EmbeddedChannel();
+        // Otherwise the time a test takes adds to what it advances.
+        channel.freezeTime();
         final SimpleMeterRegistry registry = new SimpleMeterRegistry();
         channel.attr(REGISTRY).set(registry);
         channel.attr(NetworkMetrics.KEY).set(new NetworkMetrics(registry));
