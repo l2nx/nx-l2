@@ -29,7 +29,7 @@ import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -64,7 +64,7 @@ public class AdminServerInfo implements IAdminCommandHandler {
             final int peakCount = THREAD_MX_BEAN.getPeakThreadCount();
             final long totalCount = THREAD_MX_BEAN.getTotalStartedThreadCount();
 
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/serverinfo.htm"));
             html.replace("%os_name%", System.getProperty("os.name"));
             html.replace("%os_ver%", System.getProperty("os.version"));
@@ -92,7 +92,7 @@ public class AdminServerInfo implements IAdminCommandHandler {
                 html.replace("%coltime%", gcBean.getCollectionTime());
             }
 
-            activeChar.sendPacket(html);
+            activeChar.showHtml(html);
         }
 
         return true;

@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import java.util.StringTokenizer;
 
@@ -68,12 +68,12 @@ public class AdminHellbound implements IAdminCommandHandler {
     }
 
     private void showMenu(Player activeChar) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/hellbound.htm");
         html.replace("%hbstage%", String.valueOf(HellboundEngine.getInstance().getLevel()));
         html.replace("%trust%", String.valueOf(HellboundEngine.getInstance().getTrust()));
         html.replace("%maxtrust%", String.valueOf(HellboundEngine.getInstance().getMaxTrust()));
         html.replace("%mintrust%", String.valueOf(HellboundEngine.getInstance().getMinTrust()));
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 }

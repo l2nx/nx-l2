@@ -73,6 +73,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -107,7 +108,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPrivateStoreSetWholeMsg;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FakePlayerInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgBuy;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PrivateStoreMsgSell;
@@ -650,12 +650,12 @@ public class Npc extends Creature {
             if (busy && (busyMessage != null)) {
                 player.sendPacket(ActionFailed.STATIC_PACKET);
 
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(player, "data/html/npcbusy.htm");
                 html.replace("%busymessage%", busyMessage);
                 html.replace("%npcname%", getName());
                 html.replace("%playername%", player.getName());
-                player.sendPacket(html);
+                player.showHtml(html);
             } else {
                 final IBypassHandler handler = BypassHandler.getInstance().getHandler(command);
                 if (handler != null) {
@@ -715,8 +715,7 @@ public class Npc extends Creature {
 
     public void insertObjectIdAndShowChatWindow(Player player, String content) {
         WorldPartition.assertOwner();
-        player.sendPacket(
-                new NpcHtmlMessage(getObjectId(), content.replaceAll("%objectId%", String.valueOf(getObjectId()))));
+        player.showHtml(new HtmlDialog(getObjectId(), content.replaceAll("%objectId%", String.valueOf(getObjectId()))));
     }
 
     /** Resolves {@code data/html/default/<npcId>[-<page>].htm}, else {@code data/html/npcdefault.htm}. */
@@ -966,7 +965,7 @@ public class Npc extends Creature {
             }
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         if (this instanceof Merchant) {
             if (NpcConfig.LIST_PET_RENT_NPC.contains(npcId)) {
@@ -977,17 +976,17 @@ public class Npc extends Creature {
         html.replace("%npcname%", String.valueOf(getName()));
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%festivalMins%", SevenSignsFestival.getInstance().getTimeToNextFestivalStr());
-        player.sendPacket(html);
+        player.showHtml(html);
 
         player.sendPacket(ActionFailed.STATIC_PACKET);
     }
 
     public void showChatWindow(Player player, String filename) {
         WorldPartition.assertOwner();
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.sendPacket(html);
+        player.showHtml(html);
 
         player.sendPacket(ActionFailed.STATIC_PACKET);
     }
@@ -1286,7 +1285,7 @@ public class Npc extends Creature {
             }
         }
 
-        final NpcHtmlMessage noTeachMsg = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog noTeachMsg = new HtmlDialog(getObjectId());
         if (html == null) {
             log.warn("Npc {} missing noTeach html!", npcId);
             noTeachMsg.setHtml("<html><body>I cannot teach you any skills.<br>You must find your current class"
@@ -1296,7 +1295,7 @@ public class Npc extends Creature {
             noTeachMsg.replace("%objectId%", String.valueOf(getObjectId()));
         }
 
-        player.sendPacket(noTeachMsg);
+        player.showHtml(noTeachMsg);
     }
 
     public Npc scheduleDespawn(long delay) {

@@ -27,11 +27,11 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas;
 import app.l2nx.highfive.scripts.ai.bosses.Baium.Baium;
 import app.l2nx.highfive.util.StatSet;
@@ -78,9 +78,9 @@ public class AdminGrandBoss implements IAdminCommandHandler {
                     final int grandBossId = Integer.parseInt(st.nextToken());
                     manageHtml(activeChar, grandBossId);
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(0, 1);
+                    final HtmlDialog html = HtmlDialog.ofItem(1);
                     html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/grandboss/grandboss.htm"));
-                    activeChar.sendPacket(html);
+                    activeChar.showHtml(html);
                 }
                 break;
             }
@@ -267,7 +267,7 @@ public class AdminGrandBoss implements IAdminCommandHandler {
             final StatSet info = GrandBossManager.getInstance().getStatSet(grandBossId);
             final String bossRespawn = RESPAWN_FORMAT.format(Instant.ofEpochMilli(info.getLong("respawn_time"))
                     .atZone(ClockBridge.wallClock().getZone()));
-            final NpcHtmlMessage html = new NpcHtmlMessage(0, 1);
+            final HtmlDialog html = HtmlDialog.ofItem(1);
             html.setHtml(HtmCache.getInstance().getHtm(activeChar, htmlPatch));
             html.replace("%bossStatus%", text);
             html.replace("%bossColor%", textColor);
@@ -275,7 +275,7 @@ public class AdminGrandBoss implements IAdminCommandHandler {
             html.replace(
                     "%playersInside%",
                     bossZone != null ? String.valueOf(bossZone.getPlayerCount()) : "Zone not found!");
-            activeChar.sendPacket(html);
+            activeChar.showHtml(html);
         } else {
             activeChar.sendSysMessage("Wrong ID!");
         }

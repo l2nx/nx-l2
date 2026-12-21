@@ -28,9 +28,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.CursedWeapon;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.Collection;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
@@ -77,7 +77,7 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
             } else {
                 final Collection<CursedWeapon> cws = cwm.getCursedWeapons();
                 final StringBuilder replyMSG = new StringBuilder(cws.size() * 300);
-                final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+                final HtmlDialog adminReply = new HtmlDialog();
                 adminReply.setFile(activeChar, "data/html/admin/cwinfo.htm");
                 for (CursedWeapon cw : cwm.getCursedWeapons()) {
                     final int itemId = cw.getItemId();
@@ -135,7 +135,7 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                 }
 
                 adminReply.replace("%cwinfo%", replyMSG.toString());
-                activeChar.sendPacket(adminReply);
+                activeChar.showHtml(adminReply);
             }
         } else if (command.startsWith("admin_cw_reload")) {
             cwm.reload();

@@ -28,8 +28,8 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 /**
  * @author Mobius
@@ -68,12 +68,12 @@ public class FactionSystem extends Script {
                                 >= (World.getEvilPlayersCount()
                                         + FactionSystemConfig.FACTION_BALANCE_PLAYER_EXCEED_LIMIT))) {
                     final String htmltext = null;
-                    final NpcHtmlMessage packet = new NpcHtmlMessage(npc.getObjectId());
+                    final HtmlDialog packet = new HtmlDialog(npc.getObjectId());
                     packet.setHtml(getHtm(player, "onlinelimit.html"));
                     packet.replace("%name%", player.getName());
                     packet.replace("%more%", FactionSystemConfig.FACTION_GOOD_TEAM_NAME);
                     packet.replace("%less%", FactionSystemConfig.FACTION_EVIL_TEAM_NAME);
-                    player.sendPacket(packet);
+                    player.showHtml(packet);
                     return htmltext;
                 }
 
@@ -102,12 +102,12 @@ public class FactionSystem extends Script {
                                 >= (World.getGoodPlayersCount()
                                         + FactionSystemConfig.FACTION_BALANCE_PLAYER_EXCEED_LIMIT))) {
                     final String htmltext = null;
-                    final NpcHtmlMessage packet = new NpcHtmlMessage(npc.getObjectId());
+                    final HtmlDialog packet = new HtmlDialog(npc.getObjectId());
                     packet.setHtml(getHtm(player, "onlinelimit.html"));
                     packet.replace("%name%", player.getName());
                     packet.replace("%more%", FactionSystemConfig.FACTION_EVIL_TEAM_NAME);
                     packet.replace("%less%", FactionSystemConfig.FACTION_GOOD_TEAM_NAME);
-                    player.sendPacket(packet);
+                    player.showHtml(packet);
                     return htmltext;
                 }
 
@@ -144,12 +144,12 @@ public class FactionSystem extends Script {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         final String htmltext = null;
-        final NpcHtmlMessage packet = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog packet = new HtmlDialog(npc.getObjectId());
         packet.setHtml(getHtm(player, "manager.html"));
         packet.replace("%name%", player.getName());
         packet.replace("%good%", FactionSystemConfig.FACTION_GOOD_TEAM_NAME);
         packet.replace("%evil%", FactionSystemConfig.FACTION_EVIL_TEAM_NAME);
-        player.sendPacket(packet);
+        player.showHtml(packet);
         return htmltext;
     }
 

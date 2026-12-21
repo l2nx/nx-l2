@@ -45,6 +45,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
@@ -53,7 +54,6 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
@@ -394,7 +394,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         }
 
         if (event.startsWith("getItem")) {
-            final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             boolean has = true;
             if (generated == -1) {
                 has = false;
@@ -516,12 +516,12 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                     html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-04.htm");
                 }
 
-                player.sendPacket(html);
+                player.showHtml(html);
             }
 
             return null;
         } else if (event.startsWith("seeItem")) {
-            final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-05.htm");
             if (generated == -1) {
                 html.replace("%word%", "<fstring>" + NpcStringId.UNDECIDED + "</fstring>");
@@ -529,7 +529,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 html.replace("%word%", WORLD_LIST[generated].getName());
             }
 
-            player.sendPacket(html);
+            player.showHtml(html);
             return null;
         }
 
@@ -539,7 +539,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         WorldPartition.assertOwner();
-        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
         final int npcId = npc.getId();
 
         if (npcId == MESSENGER) {
@@ -556,11 +556,11 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                         ClanTable.getInstance().getClan(hall.getOwnerId()).getName());
             }
 
-            player.sendPacket(html);
+            player.showHtml(html);
         } else if (npcId == CARETAKER) {
             final String main = (hall.isInSiege() || !hall.isWaitingBattle()) ? "35603-00.htm" : "35603-01.htm";
             html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/" + main);
-            player.sendPacket(html);
+            player.showHtml(html);
         } else if (ArrayUtil.contains(YETIS, npcId)) {
             final Clan clan = player.getClan();
             if (acceptedClans.contains(clan)) {
@@ -578,7 +578,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                 html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-06.htm");
             }
 
-            player.sendPacket(html);
+            player.showHtml(html);
         }
 
         player.setLastQuestNpcObject(npc.getObjectId());

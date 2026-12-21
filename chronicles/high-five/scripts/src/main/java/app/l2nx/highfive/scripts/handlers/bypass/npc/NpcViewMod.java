@@ -42,7 +42,7 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.text.DecimalFormat;
 import java.time.temporal.ChronoUnit;
@@ -170,7 +170,7 @@ public class NpcViewMod implements IBypassHandler {
     }
 
     public static void sendNpcView(Player player, Npc npc) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(player, "data/html/mods/NpcView/Info.htm");
         html.replace("%name%", npc.getName());
         html.replace("%npcId%", npc.getId());
@@ -231,11 +231,11 @@ public class NpcViewMod implements IBypassHandler {
         html.replace("%attributedark%", npc.getStat().getDefenseElementValue(Elementals.DARK));
         html.replace("%attributeholy%", npc.getStat().getDefenseElementValue(Elementals.HOLY));
         html.replace("%menuButtons%", getMenuButtons(npc));
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void sendNpcSkillView(Player player, Npc npc) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(player, "data/html/mods/NpcView/Skills.htm");
 
         final StringBuilder sb = new StringBuilder();
@@ -259,11 +259,11 @@ public class NpcViewMod implements IBypassHandler {
         html.replace("%skills%", sb.toString());
         html.replace("%npc_name%", npc.getName());
         html.replace("%npcId%", npc.getId());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void sendAggroListView(Player player, Npc npc) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(player, "data/html/mods/NpcView/AggroList.htm");
 
         final StringBuilder sb = new StringBuilder();
@@ -297,7 +297,7 @@ public class NpcViewMod implements IBypassHandler {
         html.replace("%npc_name%", npc.getName());
         html.replace("%npcId%", npc.getId());
         html.replace("%objid%", npc.getObjectId());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private static String getMenuButtons(Npc npc) {

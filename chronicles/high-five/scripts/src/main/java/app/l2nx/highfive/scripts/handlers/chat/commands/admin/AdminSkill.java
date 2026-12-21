@@ -31,13 +31,13 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.ArrayList;
@@ -284,7 +284,7 @@ public class AdminSkill implements IAdminCommandHandler {
             skillsEnd = skillsStart + maxSkillsPerPage;
         }
 
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         final StringBuilder replyMSG =
                 new StringBuilder(500 + (maxPages * 50) + (((skillsEnd - skillsStart) + 1) * 50));
         replyMSG.append(
@@ -311,7 +311,7 @@ public class AdminSkill implements IAdminCommandHandler {
         replyMSG.append(
                 "</table><br><center><table>Remove skill by ID :<tr><td>Id: </td><td><edit var=\"id_to_remove\" width=110></td></tr></table></center><center><button value=\"Remove skill\" action=\"bypass -h admin_remove_skill $id_to_remove\" width=110 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center><br><center><button value=\"Back\" action=\"bypass -h admin_current_player\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         adminReply.setHtml(replyMSG.toString());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void adminAddSkills(Player player) {
@@ -333,10 +333,10 @@ public class AdminSkill implements IAdminCommandHandler {
                     + "</a></td></tr>");
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(player, "data/html/admin/charskills_add.htm");
         html.replace("%racelist%", sb.toString());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void adminAddRaceSkills(Player player, Race race) {
@@ -381,11 +381,11 @@ public class AdminSkill implements IAdminCommandHandler {
                     + "</font></a></td></tr>");
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(player, "data/html/admin/charskills_race.htm");
         html.replace("%racename%", enumToString(race));
         html.replace("%classlist%", sb.toString());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void adminAddClassSkills(Player player, PlayerClass playerClass, int page) {
@@ -418,7 +418,7 @@ public class AdminSkill implements IAdminCommandHandler {
                 })
                 .build();
 
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(player, "data/html/admin/charskills_class.htm");
         html.replace(
                 "%classname%", ClassListData.getInstance().getClass(playerClass).className());
@@ -430,7 +430,7 @@ public class AdminSkill implements IAdminCommandHandler {
             html.replace("%pages%", "");
         }
 
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void adminAddClassSkillList(Player player, PlayerClass playerClass, int skillId, int page) {
@@ -467,7 +467,7 @@ public class AdminSkill implements IAdminCommandHandler {
                 })
                 .build();
 
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(player, "data/html/admin/charskills_add_list.htm");
         html.replace("%skillid%", skillId);
         html.replace("%skilllist%", result.getBodyTemplate().toString());
@@ -479,7 +479,7 @@ public class AdminSkill implements IAdminCommandHandler {
             html.replace("%pages%", "");
         }
 
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void showMainPage(Player activeChar) {
@@ -490,14 +490,14 @@ public class AdminSkill implements IAdminCommandHandler {
         }
 
         final Player player = target.asPlayer();
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/charskills.htm");
         adminReply.replace("%name%", player.getName());
         adminReply.replace("%level%", String.valueOf(player.getLevel()));
         adminReply.replace(
                 "%class%",
                 ClassListData.getInstance().getClass(player.getPlayerClass()).className());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void adminGetSkills(Player activeChar) {

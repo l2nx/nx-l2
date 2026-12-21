@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
@@ -41,7 +42,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialEnableClientEvent;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowHtml;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
 import org.apache.commons.lang3.StringUtils;
 
@@ -644,7 +644,7 @@ public class Q00255_Tutorial extends Quest {
         }
 
         if (event_id == 0) {
-            closeTutorialHtml(talker);
+            talker.closeTutorialHtml();
             return;
         }
 
@@ -654,7 +654,7 @@ public class Q00255_Tutorial extends Quest {
         if (event_id < 0) {
             switch (Math.abs(event_id)) {
                 case 1: {
-                    closeTutorialHtml(talker);
+                    talker.closeTutorialHtml();
                     playTutorialVoice(talker, "tutorial_voice_006");
                     showQuestionMark(talker, 1);
                     playSound(talker, QuestSound.ITEMSOUND_QUEST_TUTORIAL);
@@ -719,7 +719,7 @@ public class Q00255_Tutorial extends Quest {
                     break;
                 }
                 case 12: {
-                    closeTutorialHtml(talker);
+                    talker.closeTutorialHtml();
                     break;
                 }
             }
@@ -2920,12 +2920,8 @@ public class Q00255_Tutorial extends Quest {
     private void showTutorialHTML(Player player, String fileName) {
         final String content = getHtm(player, fileName);
         if (content != null) {
-            player.sendPacket(new TutorialShowHtml(content));
+            player.showHtml(HtmlDialog.tutorial(content));
         }
-    }
-
-    private void closeTutorialHtml(Player player) {
-        player.closeTutorialHtml();
     }
 
     private int getDominionSiegeID(Player talker) {

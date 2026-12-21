@@ -29,8 +29,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
@@ -100,11 +100,10 @@ public class SkillList implements IBypassHandler {
 
                     text += "</body></html>";
 
-                    final NpcHtmlMessage html =
-                            new NpcHtmlMessage(target.asNpc().getObjectId());
+                    final HtmlDialog html = new HtmlDialog(target.asNpc().getObjectId());
                     html.setHtml(text);
                     html.replace("%objectId%", String.valueOf(target.asNpc().getObjectId()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
 
                     player.sendPacket(ActionFailed.STATIC_PACKET);
                 }

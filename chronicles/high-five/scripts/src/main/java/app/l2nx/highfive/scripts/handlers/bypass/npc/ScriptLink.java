@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
@@ -39,7 +40,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -84,7 +84,7 @@ public class ScriptLink implements IBypassHandler {
      * Open a choose quest window on client with all quests available of the Npc.<br>
      * <br>
      * <b><u>Actions</u>:</b><br>
-     * <li>Send a Server->Client NpcHtmlMessage containing the text of the Npc to the Player</li><br>
+     * <li>Send a Server->Client HtmlDialog containing the text of the Npc to the Player</li><br>
      * @param player The Player that talk with the Npc
      * @param npc The table containing quests of the Npc
      * @param quests
@@ -190,7 +190,7 @@ public class ScriptLink implements IBypassHandler {
 
         sb.append("</body></html>");
 
-        // Send a Server->Client packet NpcHtmlMessage to the Player in order to display the message of the Npc.
+        // Send a Server->Client packet HtmlDialog to the Player in order to display the message of the Npc.
         npc.insertObjectIdAndShowChatWindow(player, sb.toString());
     }
 
@@ -200,7 +200,7 @@ public class ScriptLink implements IBypassHandler {
      * <b><u>Actions</u>:</b><br>
      * <ul>
      * <li>Get the text of the quest state in the folder data/scripts/quests/questId/stateId.htm</li>
-     * <li>Send a Server->Client NpcHtmlMessage containing the text of the Npc to the Player</li>
+     * <li>Send a Server->Client HtmlDialog containing the text of the Npc to the Player</li>
      * <li>Send a Server->Client ActionFailed to the Player in order to avoid that the client wait another packet</li>
      * </ul>
      * @param player the Player that talk with the {@code npc}
@@ -227,9 +227,9 @@ public class ScriptLink implements IBypassHandler {
                     && (q.getId() >= 1)
                     && (q.getId() < 20000)
                     && (player.getAllActiveQuests().size() > 40)) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 html.setFile(player, "data/html/fullquest.html");
-                player.sendPacket(html);
+                player.showHtml(html);
                 return;
             }
 
@@ -238,7 +238,7 @@ public class ScriptLink implements IBypassHandler {
             content = Quest.getNoQuestMsg(player); // no quests found
         }
 
-        // Send a Server->Client packet NpcHtmlMessage to the Player in order to display the message of the Npc.
+        // Send a Server->Client packet HtmlDialog to the Player in order to display the message of the Npc.
         if (content != null) {
             npc.insertObjectIdAndShowChatWindow(player, content);
         }

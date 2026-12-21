@@ -32,10 +32,10 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.enums.WarehouseListType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
@@ -70,10 +70,10 @@ public class ClanWarehouse implements IBypassHandler {
             if (command.toLowerCase().startsWith(COMMANDS[0])) // WithdrawC
             {
                 if (WarehouseSortingConfig.ENABLE_WAREHOUSESORTING_CLAN) {
-                    final NpcHtmlMessage msg = new NpcHtmlMessage(target.asNpc().getObjectId());
+                    final HtmlDialog msg = new HtmlDialog(target.asNpc().getObjectId());
                     msg.setFile(player, "data/html/mods/WhSortedC.htm");
                     msg.replace("%objectId%", String.valueOf(target.asNpc().getObjectId()));
-                    player.sendPacket(msg);
+                    player.showHtml(msg);
                 } else {
                     showWithdrawWindow(player, null, (byte) 0);
                 }

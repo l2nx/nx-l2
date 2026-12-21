@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import app.l2nx.codec.Frames;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
@@ -46,12 +47,16 @@ public final class P267Mappers {
                     "No p267 mapper for " + event.getClass().getName());
         }
         // Mapped before allocating, so a viewer whose client gets nothing costs no buffer.
-        final GameServerPacket packet = mapper.map(event, viewer);
+        final Object packet = mapper.map(event, viewer);
         if (packet == null) {
             return null;
         }
         return Frames.write(alloc, mapper.sizeHint(), frame -> {
-            packet.write(frame);
+            switch (packet) {
+                case GameServerPacket record -> record.write(frame);
+                case WirePacket record -> record.write(frame);
+                default -> throw new IllegalStateException(mapper.getClass().getName() + " returned " + packet);
+            }
             return true;
         });
     }

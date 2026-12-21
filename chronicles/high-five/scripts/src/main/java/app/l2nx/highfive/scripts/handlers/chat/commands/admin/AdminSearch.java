@@ -26,7 +26,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,11 +46,11 @@ public class AdminSearch implements IAdminCommandHandler {
             final StringTokenizer st = new StringTokenizer(command, " ");
             st.nextToken();
             if (!st.hasMoreTokens()) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(0);
+                final HtmlDialog html = new HtmlDialog(0);
                 html.setFile(activeChar, "data/html/admin/search.htm");
                 html.replace("%items%", "");
                 html.replace("%pages%", "");
-                activeChar.sendPacket(html);
+                activeChar.showHtml(html);
             } else {
                 final String item = st.nextToken();
                 int page = 1;
@@ -70,7 +70,7 @@ public class AdminSearch implements IAdminCommandHandler {
     }
 
     private void results(Player player, String text, int page) {
-        final NpcHtmlMessage html = new NpcHtmlMessage(0);
+        final HtmlDialog html = new HtmlDialog(0);
         html.setFile(player, "data/html/admin/search.htm");
 
         List<ItemTemplate> items = new ArrayList<>();
@@ -83,7 +83,7 @@ public class AdminSearch implements IAdminCommandHandler {
         if (items.isEmpty()) {
             html.replace("%items%", "<tr><td>No items found with word " + text + ".</td></tr>");
             html.replace("%pages%", "");
-            player.sendPacket(html);
+            player.showHtml(html);
             return;
         }
 
@@ -130,7 +130,7 @@ public class AdminSearch implements IAdminCommandHandler {
         }
 
         html.replace("%pages%", sb.toString());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private String getItemGrade(ItemTemplate item) {

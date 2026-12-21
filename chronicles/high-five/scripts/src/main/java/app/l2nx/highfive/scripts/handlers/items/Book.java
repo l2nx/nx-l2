@@ -27,9 +27,9 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 public class Book implements IItemHandler {
     @Override
@@ -44,13 +44,13 @@ public class Book implements IItemHandler {
         final String filename = "data/html/help/" + itemId + ".htm";
         final String content = HtmCache.getInstance().getHtm(player, filename);
         if (content == null) {
-            final NpcHtmlMessage html = new NpcHtmlMessage(0, item.getId());
+            final HtmlDialog html = HtmlDialog.ofItem(item.getId());
             html.setHtml("<html><body>My Text is missing:<br>" + filename + "</body></html>");
-            player.sendPacket(html);
+            player.showHtml(html);
         } else {
-            final NpcHtmlMessage itemReply = new NpcHtmlMessage(0, item.getId());
+            final HtmlDialog itemReply = HtmlDialog.ofItem(item.getId());
             itemReply.setHtml(content);
-            player.sendPacket(itemReply);
+            player.showHtml(itemReply);
         }
 
         player.sendPacket(ActionFailed.STATIC_PACKET);

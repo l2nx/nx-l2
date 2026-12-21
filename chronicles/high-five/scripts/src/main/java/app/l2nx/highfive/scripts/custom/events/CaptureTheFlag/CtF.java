@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -67,7 +68,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -694,17 +694,17 @@ public class CtF extends Event {
                 break;
             }
             case "manager-cancel": {
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 html.setFile(player, HTML_PATH + "manager-cancel.html");
                 html.replace("%player_numbers%", String.valueOf(PLAYER_LIST.size()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
             case "manager-register": {
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 html.setFile(player, HTML_PATH + "manager-register.html");
                 html.replace("%player_numbers%", String.valueOf(PLAYER_LIST.size()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
         }
@@ -789,29 +789,29 @@ public class CtF extends Event {
                         }
                     } else if (getEnemyCarrier(player) == null) {
                         // Team flag is missing.
-                        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                         html.setFile(player, HTML_PATH + "flag_friendly.html");
                         html.replace("%enemyteam%", enemyteam);
                         html.replace("%team%", team);
                         html.replace("%player%", player.getName());
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     } else {
                         // Go get the flag.
-                        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                         html.setFile(player, HTML_PATH + "flag_friendly_missing.html");
                         html.replace("%enemyteam%", enemyteam);
                         html.replace("%team%", team);
                         html.replace("%player%", player.getName());
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     }
                 } else {
                     if (getTeamCarrier(player) != null) {
                         // enemy flag enemy is missing
-                        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                         html.setFile(player, HTML_PATH + "flag_enemy_missing.html");
                         html.replace("%enemyteam%", enemyteam);
                         html.replace("%player%", CtF.getTeamCarrier(player).getName());
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     } else {
                         if (distance > 70) {
                             player.sendMessage(npc.getName() + " : Your request cannot be completed.");
@@ -819,12 +819,12 @@ public class CtF extends Event {
                         } else {
                             try {
                                 // player has flag
-                                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                                 html.setFile(player, HTML_PATH + "flag_enemy.html");
                                 html.replace("%enemyteam%", enemyteam);
                                 html.replace("%team%", team);
                                 html.replace("%player%", player.getName());
-                                player.sendPacket(html);
+                                player.showHtml(html);
 
                                 // take flag
                                 setCarrierUnequippedWeapons(

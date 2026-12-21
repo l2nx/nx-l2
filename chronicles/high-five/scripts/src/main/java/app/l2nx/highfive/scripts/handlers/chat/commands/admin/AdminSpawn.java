@@ -46,13 +46,13 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.spawns.SpawnGroup;
 import app.l2nx.highfive.entity.spawns.SpawnGroupEntry;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.taskmanagers.SpawnGroupTaskManager;
 import app.l2nx.highfive.util.MapUtil;
@@ -184,9 +184,9 @@ public class AdminSpawn implements IAdminCommandHandler {
                         }
 
                         html.append("<tr><td>Skipped:</td><td>" + skiped + "</td></tr></table></body></html>");
-                        final NpcHtmlMessage ms = new NpcHtmlMessage();
+                        final HtmlDialog ms = new HtmlDialog();
                         ms.setHtml(html.toString());
-                        activeChar.sendPacket(ms);
+                        activeChar.showHtml(ms);
                     } else {
                         activeChar.sendSysMessage("Cannot find instance " + instance);
                     }
@@ -801,7 +801,7 @@ public class AdminSpawn implements IAdminCommandHandler {
                             + "\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"><button value=\"Back\" action=\"bypass -h admin_show_spawns\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         }
 
-        activeChar.sendPacket(new NpcHtmlMessage(tb.toString()));
+        activeChar.showHtml(new HtmlDialog(tb.toString()));
     }
 
     private void showNpcs(Player activeChar, String starting, int from) {
@@ -827,6 +827,6 @@ public class AdminSpawn implements IAdminCommandHandler {
                             + "\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"><button value=\"Back\" action=\"bypass -h admin_show_npcs\" width=40 height=15 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
         }
 
-        activeChar.sendPacket(new NpcHtmlMessage(tb.toString()));
+        activeChar.showHtml(new HtmlDialog(tb.toString()));
     }
 }

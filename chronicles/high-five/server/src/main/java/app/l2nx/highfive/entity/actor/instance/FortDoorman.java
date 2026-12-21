@@ -26,8 +26,8 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.StringTokenizer;
 
@@ -43,7 +43,7 @@ public class FortDoorman extends Doorman {
         WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         if (!isOwnerClan(player)) {
             html.setFile(player, "data/html/doorman/" + getTemplate().getId() + "-no.htm");
         } else if (isUnderSiege()) {
@@ -53,7 +53,7 @@ public class FortDoorman extends Doorman {
         }
 
         html.replace("%objectId%", String.valueOf(getObjectId()));
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     @Override

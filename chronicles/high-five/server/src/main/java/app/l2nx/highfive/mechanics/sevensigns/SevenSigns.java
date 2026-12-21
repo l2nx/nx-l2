@@ -45,7 +45,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SSQInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsParticipantRepository;
@@ -55,6 +54,8 @@ import app.l2nx.highfive.repository.sevensigns.model.Seal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsParticipant;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
+import app.l2nx.highfive.sevensigns.SevenSignsSky;
+import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -1421,8 +1422,7 @@ public class SevenSigns implements CharacterRowHolder {
 
             teleLosingCabalFromDungeons(getCabalShortName(getCabalHighestScore()));
 
-            final SSQInfo ss = new SSQInfo();
-            World.broadcastToAllOnlinePlayers(ss);
+            World.broadcastToAllOnlinePlayers(new SevenSignsSkyShown(sky()));
             spawnSevenSignsNPC();
 
             log.info("The {} period has begun!", getCurrentPeriodName());
@@ -1431,6 +1431,19 @@ public class SevenSigns implements CharacterRowHolder {
             final SevenSignsPeriodChange sspc = new SevenSignsPeriodChange();
             WorldPartition.loop().schedule(sspc, getMilliToPeriodChange(), TimeUnit.MILLISECONDS);
         }
+    }
+
+    public SevenSignsSky sky() {
+        WorldPartition.assertOwner();
+        if (!isSealValidationPeriod()) {
+            return SevenSignsSky.NORMAL;
+        }
+
+        return switch (getCabalHighestScore()) {
+            case CABAL_DAWN -> SevenSignsSky.DAWN;
+            case CABAL_DUSK -> SevenSignsSky.DUSK;
+            default -> SevenSignsSky.NORMAL;
+        };
     }
 
     public boolean checkIsDawnPostingTicket(int itemId) {

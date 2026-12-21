@@ -5,7 +5,7 @@
 package app.l2nx.highfive.boot.architecture.protocol;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
-import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleName;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -30,6 +30,7 @@ final class LegacyRouteRules {
 
     private static final String ADAPTER = ".network.protocol.p267";
     private static final String SERVER_PACKETS = ADAPTER + ".serverpackets";
+    private static final String SERVER_SIDE_RECORDS = ADAPTER + ".wire";
 
     private final String root;
     private final String wire;
@@ -53,8 +54,26 @@ final class LegacyRouteRules {
                 .and()
                 .resideOutsideOfPackage(root + ADAPTER + "..")
                 .should()
-                .dependOnClassesThat(resideInAPackage(wire + "..").and(not(simpleName("GameXorKeys"))))
+                .dependOnClassesThat(resideInAnyPackage(wire + "..", root + SERVER_SIDE_RECORDS + "..")
+                        .and(not(simpleName("GameXorKeys"))))
                 .as("only the p267 adapter references wire records")
+                .allowEmptyShould(true);
+    }
+
+    ArchRule serverSideRecords() {
+        return classes()
+                .that()
+                .resideInAPackage(root + SERVER_SIDE_RECORDS + "..")
+                .should()
+                .onlyDependOnClassesThat()
+                .resideInAnyPackage(
+                        root + SERVER_SIDE_RECORDS + "..",
+                        "app.l2nx.codec..",
+                        "app.l2nx.protocol..",
+                        "io.netty.buffer..",
+                        "java..",
+                        "lombok..")
+                .as("a wire record kept in the server depends on the codec and the protocol modules only")
                 .allowEmptyShould(true);
     }
 

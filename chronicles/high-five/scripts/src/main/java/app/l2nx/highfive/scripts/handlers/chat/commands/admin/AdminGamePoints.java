@@ -25,8 +25,8 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 /**
  * Admin game point commands.
@@ -88,9 +88,9 @@ public class AdminGamePoints implements IAdminCommandHandler {
     }
 
     private void openGamePointsMenu(Player activeChar) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/game_points.htm");
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     private boolean addGamePoints(Player admin, String value) {

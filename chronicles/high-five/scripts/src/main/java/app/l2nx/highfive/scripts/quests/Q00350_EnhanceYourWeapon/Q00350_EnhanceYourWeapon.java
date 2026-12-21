@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -42,7 +43,6 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import java.util.HashMap;
 import java.util.List;
@@ -94,10 +94,10 @@ public class Q00350_EnhanceYourWeapon extends Quest {
         } else if (event.equalsIgnoreCase("exit.htm")) {
             qs.exitQuest(true, true);
 
-            final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             html.setFile(player, "data/scripts/quests/Q00350_EnhanceYourWeapon/exit.htm");
             html.replace("%npcname%", npc.getName());
-            player.sendPacket(html);
+            player.showHtml(html);
             return null;
         }
 

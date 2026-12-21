@@ -34,13 +34,13 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.AcquireSkillType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
@@ -124,8 +124,8 @@ public class Fisherman extends Merchant {
     }
 
     private void sendHtml(Player player, Npc npc, String htmlName) {
-        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
         html.setFile(player, "data/html/fisherman/championship/" + htmlName);
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 }

@@ -28,10 +28,10 @@ import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
@@ -111,7 +111,7 @@ public class AdminAdmin implements IAdminCommandHandler {
             final String weeklyChangeTimeLeft = DurationFormatUtils.formatDurationWords(weeklyChangeMillis, true, true)
                     .replaceAll(" \\d+ seconds?", "");
 
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             final StringBuilder sb = new StringBuilder();
 
             sb.append("<html><title>Olympiad Period</title><body>");
@@ -150,7 +150,7 @@ public class AdminAdmin implements IAdminCommandHandler {
             sb.append("</body></html>");
 
             html.setHtml(sb.toString());
-            activeChar.sendPacket(html);
+            activeChar.showHtml(html);
         } else if (command.startsWith("admin_endolympiad")) {
             try {
                 Olympiad.getInstance().manualSelectHeroes();
@@ -343,7 +343,7 @@ public class AdminAdmin implements IAdminCommandHandler {
     }
 
     private void showConfigPage(Player activeChar) {
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         final StringBuilder replyMSG = new StringBuilder("<html><title>L2J :: Config</title><body>");
         replyMSG.append(
                 "<center><table width=270><tr><td width=60><button value=\"Main\" action=\"bypass admin_admin\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td><td width=150>Config Server Panel</td><td width=60><button value=\"Back\" action=\"bypass admin_admin4\" width=60 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr></table></center><br>");
@@ -379,6 +379,6 @@ public class AdminAdmin implements IAdminCommandHandler {
                         + "</td><td><edit var=\"param11\" width=40 height=15></td><td><button value=\"Set\" action=\"bypass -h admin_setconfig EnchantChanceElementEnergy $param11\" width=40 height=25 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></td></tr>");
         replyMSG.append("</table></body></html>");
         adminReply.setHtml(replyMSG.toString());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 }

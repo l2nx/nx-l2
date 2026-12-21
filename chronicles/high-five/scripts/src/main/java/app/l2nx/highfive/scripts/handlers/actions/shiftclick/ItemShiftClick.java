@@ -27,20 +27,20 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IActionShiftHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 
 public class ItemShiftClick implements IActionShiftHandler {
     @Override
     public boolean onAction(Player player, WorldObject target, boolean interact) {
         if (player.isGM()) {
-            final NpcHtmlMessage html = new NpcHtmlMessage("<html><head><title>" + target.getName()
+            final HtmlDialog html = new HtmlDialog("<html><head><title>" + target.getName()
                     + "</title></head><body><center><font color=\"LEVEL\">Item Info</font></center><br><table border=0><tr><td>Object ID: </td><td>"
                     + target.getObjectId() + "</td></tr><tr><td>Item ID: </td><td>" + target.getId()
                     + "</td></tr><tr><td>Owner ID: </td><td>" + ((Item) target).getOwnerId()
                     + "</td></tr><tr><td>Location: </td><td>" + target.getLocation()
                     + "</td></tr><tr><td><br></td></tr><tr><td>Class: </td><td>"
                     + target.getClass().getSimpleName() + "</td></tr></table></body></html>");
-            player.sendPacket(html);
+            player.showHtml(html);
         }
 
         return true;

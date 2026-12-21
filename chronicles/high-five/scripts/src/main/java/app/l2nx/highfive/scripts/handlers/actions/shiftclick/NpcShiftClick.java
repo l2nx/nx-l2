@@ -31,8 +31,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.handler.IActionShiftHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.WalkingManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.NpcViewMod;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -43,7 +43,7 @@ public class NpcShiftClick implements IActionShiftHandler {
         if (player.isGM()) {
             player.setTarget(target);
 
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             html.setFile(player, "data/html/admin/npcinfo.htm");
 
             html.replace("%objid%", String.valueOf(target.getObjectId()));
@@ -196,7 +196,7 @@ public class NpcShiftClick implements IActionShiftHandler {
                 html.replace("%route%", "");
             }
 
-            player.sendPacket(html);
+            player.showHtml(html);
         } else if (NpcConfig.ALT_GAME_VIEWNPC) {
             if (!target.isNpc() || target.isFakePlayer()) {
                 return false;

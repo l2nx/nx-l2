@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AdminCharacterManager;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
@@ -56,7 +57,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDeleteAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -759,7 +759,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         final List<Player> players = new ArrayList<>(World.getPlayers());
         players.sort(Comparator.comparingLong(Player::getUptime));
 
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/charlist.htm");
 
         final PageResult result = PageBuilder.newBuilder(players, 20, "bypass -h admin_show_characters")
@@ -790,7 +790,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         }
 
         html.replace("%players%", result.getBodyTemplate().toString());
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     private void showCharacterInfo(Player activeChar, Player targetPlayer) {
@@ -810,7 +810,7 @@ public class AdminEditChar implements IAdminCommandHandler {
     }
 
     /**
-     * Retrieve and replace player's info in filename htm file, sends it to activeChar as NpcHtmlMessage.
+     * Retrieve and replace player's info in filename htm file, sends it to activeChar as HtmlDialog.
      * @param activeChar
      * @param player
      * @param filename
@@ -831,7 +831,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             ip = client.getIp();
         }
 
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/" + filename);
         adminReply.replace("%name%", player.getName());
         adminReply.replace("%level%", String.valueOf(player.getLevel()));
@@ -907,7 +907,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                                 + player.getInstanceId() + "\">" + player.getInstanceId() + "</a></td></tr>"
                         : "");
         adminReply.replace("%noblesse%", player.isNoble() ? "Yes" : "No");
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void setTargetKarma(Player activeChar, int newKarma) {
@@ -962,7 +962,7 @@ public class AdminEditChar implements IAdminCommandHandler {
     private void findCharacter(Player activeChar, String characterToFind) {
         int charactersFound = 0;
         String name;
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/charfind.htm");
 
         final StringBuilder replyMSG = new StringBuilder(1000);
@@ -1006,7 +1006,7 @@ public class AdminEditChar implements IAdminCommandHandler {
 
         adminReply.replace("%number%", String.valueOf(charactersFound));
         adminReply.replace("%end%", replyMSG2);
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     /**
@@ -1028,7 +1028,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         String name;
         String ip = "0.0.0.0";
         final StringBuilder replyMSG = new StringBuilder(1000);
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/ipfind.htm");
 
         final List<Player> players = new ArrayList<>(World.getPlayers());
@@ -1091,7 +1091,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         adminReply.replace("%ip%", ipAdress);
         adminReply.replace("%number%", String.valueOf(charactersFound));
         adminReply.replace("%end%", replyMSG2);
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     /**
@@ -1108,12 +1108,12 @@ public class AdminEditChar implements IAdminCommandHandler {
         final StringJoiner replyMSG = new StringJoiner("<br1>");
         chars.values().stream().forEachOrdered(replyMSG::add);
 
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/accountinfo.htm");
         adminReply.replace("%account%", player.getAccountName());
         adminReply.replace("%player%", characterName);
         adminReply.replace("%characters%", replyMSG.toString());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     /**
@@ -1159,12 +1159,12 @@ public class AdminEditChar implements IAdminCommandHandler {
                     + dualboxIPs.get(dualboxIP) + ")</a><br1>");
         }
 
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/dualbox.htm");
         adminReply.replace("%multibox%", String.valueOf(multibox));
         adminReply.replace("%results%", results.toString());
         adminReply.replace("%strict%", "");
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void findDualboxStrict(Player activeChar, int multibox) {
@@ -1205,12 +1205,12 @@ public class AdminEditChar implements IAdminCommandHandler {
                     + dualboxIPs.get(dualboxIP) + ")</a><br1>");
         }
 
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/dualbox.htm");
         adminReply.replace("%multibox%", String.valueOf(multibox));
         adminReply.replace("%results%", results.toString());
         adminReply.replace("%strict%", "strict_");
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private class IpPack {
@@ -1278,7 +1278,7 @@ public class AdminEditChar implements IAdminCommandHandler {
     }
 
     private void gatherSummonInfo(Summon target, Player activeChar) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/petinfo.htm");
         final String name = target.getName();
         html.replace("%name%", name == null ? "N/A" : name);
@@ -1317,12 +1317,12 @@ public class AdminEditChar implements IAdminCommandHandler {
             html.replace("%load%", "N/A");
         }
 
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     private void gatherPartyInfo(Player target, Player activeChar) {
         boolean color = true;
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/partyinfo.htm");
         final StringBuilder text = new StringBuilder(400);
 
@@ -1388,7 +1388,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         html.replace("%party%", text.toString());
         html.replace("%recall_party%", recallButton);
 
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     private class Untransform implements Runnable {

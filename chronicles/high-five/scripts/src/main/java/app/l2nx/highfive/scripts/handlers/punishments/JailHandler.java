@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.tasks.player.TeleportTask;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.JailZone;
 import app.l2nx.highfive.handler.IPunishmentHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.events.Containers;
@@ -45,7 +46,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -196,7 +196,7 @@ public class JailHandler implements IPunishmentHandler {
         WorldPartition.loop().schedule(new TeleportTask(player, JailZone.getLocationIn()), 2000, TimeUnit.MILLISECONDS);
 
         // Show jail reason HTML message.
-        final NpcHtmlMessage msg = new NpcHtmlMessage();
+        final HtmlDialog msg = new HtmlDialog();
         String content = HtmCache.getInstance().getHtm(player, "data/html/jail_in.htm");
         if (content != null) {
             content = content.replace("%reason%", task != null ? task.getReason() : "");
@@ -206,7 +206,7 @@ public class JailHandler implements IPunishmentHandler {
             msg.setHtml("<html><body>You have been put in jail by an admin.</body></html>");
         }
 
-        player.sendPacket(msg);
+        player.showHtml(msg);
 
         // Inform the player about jail duration.
         if (task != null) {
@@ -233,7 +233,7 @@ public class JailHandler implements IPunishmentHandler {
                 .schedule(new TeleportTask(player, JailZone.getLocationOut()), 2000, TimeUnit.MILLISECONDS);
 
         // Open a Html message to inform the player.
-        final NpcHtmlMessage msg = new NpcHtmlMessage();
+        final HtmlDialog msg = new HtmlDialog();
         final String content = HtmCache.getInstance().getHtm(player, "data/html/jail_out.htm");
         if (content != null) {
             msg.setHtml(content);
@@ -241,7 +241,7 @@ public class JailHandler implements IPunishmentHandler {
             msg.setHtml("<html><body>You are free for now, respect server rules!</body></html>");
         }
 
-        player.sendPacket(msg);
+        player.showHtml(msg);
     }
 
     @Override

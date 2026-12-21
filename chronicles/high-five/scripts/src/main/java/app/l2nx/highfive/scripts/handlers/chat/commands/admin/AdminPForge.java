@@ -24,8 +24,8 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AdminForgePacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -214,7 +214,7 @@ public class AdminPForge implements IAdminCommandHandler {
 
         valuesHtml = valuesHtml.replace("%editors%", editorsHtml);
         valuesHtml = valuesHtml.replace("%send_bypass%", sendBypass);
-        activeChar.sendPacket(new NpcHtmlMessage(valuesHtml));
+        activeChar.showHtml(new HtmlDialog(valuesHtml));
     }
 
     @Override

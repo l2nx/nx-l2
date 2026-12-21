@@ -61,6 +61,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -110,7 +111,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
@@ -454,17 +454,17 @@ public final class PlayerWorldEntry {
         }
 
         if (showClanNotice) {
-            final NpcHtmlMessage notice = new NpcHtmlMessage();
+            final HtmlDialog notice = new HtmlDialog();
             notice.setFile(player, "data/html/clanNotice.htm");
             notice.replace("%clan_name%", player.getClan().getName());
             final String text = player.getClan().getNotice();
             notice.replace("%notice_text%", text == null ? null : text.replaceAll("(\r\n|\n)", "<br>"));
-            notice.disableValidation();
-            player.sendPacket(notice);
+            notice.refuseActions();
+            player.showHtml(notice);
         } else if (GeneralConfig.SERVER_NEWS) {
             final String serverNews = HtmCache.getInstance().getHtm(player, "data/html/servnews.htm");
             if (serverNews != null) {
-                player.sendPacket(new NpcHtmlMessage(serverNews));
+                player.showHtml(new HtmlDialog(serverNews));
             }
         }
 

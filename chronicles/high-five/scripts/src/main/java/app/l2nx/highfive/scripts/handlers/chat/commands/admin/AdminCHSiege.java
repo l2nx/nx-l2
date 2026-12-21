@@ -26,10 +26,10 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import java.util.Calendar;
 import lombok.extern.slf4j.Slf4j;
@@ -272,7 +272,7 @@ public class AdminCHSiege implements IAdminCommandHandler {
     }
 
     private void sendSiegableHallPage(Player activeChar, String hallId, SiegableHall hall) {
-        final NpcHtmlMessage msg = new NpcHtmlMessage();
+        final HtmlDialog msg = new HtmlDialog();
         msg.setFile(null, "data/html/admin/siegablehall.htm");
         msg.replace("%clanhallId%", hallId);
         msg.replace("%clanhallName%", hall.getName());
@@ -287,6 +287,6 @@ public class AdminCHSiege implements IAdminCommandHandler {
             msg.replace("%clanhallOwner%", "No Owner");
         }
 
-        activeChar.sendPacket(msg);
+        activeChar.showHtml(msg);
     }
 }

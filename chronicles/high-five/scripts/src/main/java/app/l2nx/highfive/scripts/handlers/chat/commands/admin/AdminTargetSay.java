@@ -22,7 +22,9 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -50,11 +52,15 @@ public class AdminTargetSay implements IAdminCommandHandler {
 
                 final String message = command.substring(16);
                 final Creature target = obj.asCreature();
-                target.broadcastPacket(new CreatureSay(
-                        target,
-                        (target.isPlayer() ? ChatType.GENERAL : ChatType.NPC_GENERAL),
-                        target.getName(),
-                        message));
+                if (target.isPlayer()) {
+                    final Player speaker = target.asPlayer();
+                    final ChatMessage line = ChatService.message(speaker, ChatType.GENERAL, message);
+                    final ChatService chat = ChatService.getInstance();
+                    speaker.forEachViewer(viewer -> chat.deliver(viewer, line));
+                    chat.deliver(speaker, line);
+                } else {
+                    target.broadcastPacket(new CreatureSay(target, ChatType.NPC_GENERAL, target.getName(), message));
+                }
             } catch (StringIndexOutOfBoundsException e) {
                 activeChar.sendSysMessage("Usage: //targetsay <text>");
                 return false;

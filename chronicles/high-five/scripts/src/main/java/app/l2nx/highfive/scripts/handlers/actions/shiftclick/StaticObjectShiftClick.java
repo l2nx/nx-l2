@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.handler.IActionShiftHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StaticObjectInfo;
 
 public class StaticObjectShiftClick implements IActionShiftHandler {
@@ -37,7 +37,7 @@ public class StaticObjectShiftClick implements IActionShiftHandler {
             player.setTarget(target);
             player.sendPacket(new StaticObjectInfo((StaticObject) target));
 
-            final NpcHtmlMessage html = new NpcHtmlMessage(
+            final HtmlDialog html = new HtmlDialog(
                     "<html><body><center><font color=\"LEVEL\">Static Object Info</font></center><br><table border=0><tr><td>Coords X,Y,Z: </td><td>"
                             + target.getX() + ", " + target.getY() + ", " + target.getZ()
                             + "</td></tr><tr><td>Object ID: </td><td>" + target.getObjectId()
@@ -45,7 +45,7 @@ public class StaticObjectShiftClick implements IActionShiftHandler {
                             + "</td></tr><tr><td>Mesh Index: </td><td>" + ((StaticObject) target).getMeshIndex()
                             + "</td></tr><tr><td><br></td></tr><tr><td>Class: </td><td>"
                             + target.getClass().getSimpleName() + "</td></tr></table></body></html>");
-            player.sendPacket(html);
+            player.showHtml(html);
         }
 
         return true;

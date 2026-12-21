@@ -200,8 +200,6 @@ public class GameClient {
             return;
         }
         port().legacy(packet);
-        // TODO: move the send-time side effects of a legacy packet into the slice's handlers when it is ported (#73).
-        packet.runImpl(player);
     }
 
     public void sendPacket(SystemMessageId systemMessageId) {

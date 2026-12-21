@@ -28,10 +28,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -60,7 +60,7 @@ public class AdminClan implements IAdminCommandHandler {
                     return false;
                 }
 
-                final NpcHtmlMessage html = new NpcHtmlMessage(0, 1);
+                final HtmlDialog html = HtmlDialog.ofItem(1);
                 html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/claninfo.htm"));
                 html.replace("%clan_name%", clan.getName());
                 html.replace("%clan_leader%", clan.getLeaderName());
@@ -91,7 +91,7 @@ public class AdminClan implements IAdminCommandHandler {
                 html.replace("%clan_ally%", clan.getAllyId() > 0 ? clan.getAllyName() : "Not in ally");
                 html.replace("%current_player_objectId%", String.valueOf(player.getObjectId()));
                 html.replace("%current_player_name%", player.getName());
-                activeChar.sendPacket(html);
+                activeChar.showHtml(html);
                 break;
             }
             case "admin_clan_changeleader": {
@@ -117,7 +117,7 @@ public class AdminClan implements IAdminCommandHandler {
                 break;
             }
             case "admin_clan_show_pending": {
-                final NpcHtmlMessage html = new NpcHtmlMessage(0, 1);
+                final HtmlDialog html = HtmlDialog.ofItem(1);
                 html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/clanchanges.htm"));
                 final StringBuilder sb = new StringBuilder();
                 for (Clan clan : ClanTable.getInstance().getClans()) {
@@ -132,7 +132,7 @@ public class AdminClan implements IAdminCommandHandler {
                 }
 
                 html.replace("%data%", sb.toString());
-                activeChar.sendPacket(html);
+                activeChar.showHtml(html);
                 break;
             }
             case "admin_clan_force_pending": {

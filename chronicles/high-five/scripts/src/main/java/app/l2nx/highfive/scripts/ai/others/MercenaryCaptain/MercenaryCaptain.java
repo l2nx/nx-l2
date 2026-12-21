@@ -24,12 +24,12 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.managers.TerritoryWarManager.TerritoryNPCSpawn;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
@@ -92,7 +92,7 @@ public class MercenaryCaptain extends Script {
                     break;
                 }
                 case "36481-03.html": {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                    final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                     html.setHtml(getHtm(player, "36481-03.html"));
                     html.replace(
                             "%strider%",
@@ -100,7 +100,7 @@ public class MercenaryCaptain extends Script {
                     html.replace(
                             "%gstrider%",
                             String.valueOf(TerritoryWarManager.getInstance().getMinTwBadgeForBigStrider()));
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     break;
                 }
                 case "territory": {

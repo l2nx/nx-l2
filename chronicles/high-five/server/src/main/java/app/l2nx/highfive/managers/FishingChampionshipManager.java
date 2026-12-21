@@ -39,8 +39,8 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.FishingChampionshipRepository;
@@ -338,19 +338,19 @@ public class FishingChampionshipManager implements CharacterRowHolder {
         if (rewardCnt > 0) {
             pl.addItem(ItemProcessType.REWARD, GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_ITEM, rewardCnt, null, true);
 
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             html.setFile(pl, "data/html/fisherman/championship/fish_event_reward001.htm");
-            pl.sendPacket(html);
+            pl.showHtml(html);
         }
     }
 
     public void showMidResult(Player pl) {
         WorldPartition.assertOwner();
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
 
         if (needRefresh) {
             html.setFile(pl, "data/html/fisherman/championship/fish_event003.htm");
-            pl.sendPacket(html);
+            pl.showHtml(html);
 
             refreshResult();
             WorldPartition.loop().schedule(new needRefresh(), 60000, TimeUnit.MILLISECONDS);
@@ -377,12 +377,12 @@ public class FishingChampionshipManager implements CharacterRowHolder {
         html.replace("%prizeThree%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_3));
         html.replace("%prizeFour%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_4));
         html.replace("%prizeFive%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_5));
-        pl.sendPacket(html);
+        pl.showHtml(html);
     }
 
     public void showChampScreen(Player pl, Folk npc) {
         WorldPartition.assertOwner();
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(pl, "data/html/fisherman/championship/fish_event001.htm");
 
         String str = "";
@@ -405,7 +405,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
         html.replace("%prizeFive%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_5));
         html.replace("%refresh%", String.valueOf(getTimeRemaining()));
         html.replace("%objectId%", String.valueOf(npc.getObjectId()));
-        pl.sendPacket(html);
+        pl.showHtml(html);
     }
 
     private void refreshResult() {

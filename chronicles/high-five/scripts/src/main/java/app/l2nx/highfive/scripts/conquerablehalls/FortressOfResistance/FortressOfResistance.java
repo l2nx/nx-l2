@@ -27,8 +27,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
@@ -54,7 +54,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
 
     private Spawn nurka;
     private final Map<Integer, Long> damageToNurka = new HashMap<>();
-    private NpcHtmlMessage messengerMsg;
+    private HtmlDialog messengerMsg;
 
     private FortressOfResistance() {
         super(FORTRESS_RESSISTANCE);
@@ -93,7 +93,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
                 .getHtm(null, "data/scripts/conquerablehalls/FortressOfResistance/partisan_ordery_brakel001.htm");
         if (html != null) {
             // FIXME: We don't have an object id to put in here :(
-            messengerMsg = new NpcHtmlMessage();
+            messengerMsg = new HtmlDialog();
             messengerMsg.setHtml(html);
             messengerMsg.replace(
                     "%nextSiege%", DateFormatUtils.format(hall.getSiegeDate().getTime(), "yyyy-MM-dd HH:mm:ss"));
@@ -103,7 +103,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(messengerMsg);
+        player.showHtml(messengerMsg);
         return null;
     }
 

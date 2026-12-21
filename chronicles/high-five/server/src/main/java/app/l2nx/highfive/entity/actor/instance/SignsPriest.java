@@ -29,9 +29,9 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.OptionalLong;
@@ -467,9 +467,9 @@ public class SignsPriest extends Npc {
                             contentContr = contentContr.replace("%stoneItemId%", String.valueOf(stoneIdContr));
                             contentContr = contentContr.replace("%objectId%", String.valueOf(getObjectId()));
 
-                            final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                            final HtmlDialog html = new HtmlDialog(getObjectId());
                             html.setHtml(contentContr);
-                            player.sendPacket(html);
+                            player.showHtml(html);
                         } else {
                             log.warn("Problem with HTML text {}", path);
                         }
@@ -648,9 +648,9 @@ public class SignsPriest extends Npc {
                         content = content.replace("%stoneItemId%", String.valueOf(stoneId));
                         content = content.replace("%objectId%", String.valueOf(getObjectId()));
 
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setHtml(content);
-                        player.sendPacket(html);
+                        player.showHtml(html);
                     } else {
                         log.warn("Problem with HTML text {}signs_17.htm: {}", SevenSigns.SEVEN_SIGNS_HTML_PATH, path);
                     }
@@ -752,9 +752,9 @@ public class SignsPriest extends Npc {
                     contentBuffer.append(
                             "<a action=\"bypass -h npc_" + getObjectId() + "_Chat 0\">Go back.</a></body></html>");
 
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setHtml(contentBuffer.toString());
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     break;
                 }
                 default: {

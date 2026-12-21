@@ -25,13 +25,13 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
 import app.l2nx.highfive.mechanics.html.formatters.BypassParserFormatter;
 import app.l2nx.highfive.mechanics.html.pagehandlers.NextPrevPageHandler;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 /**
  * @author Mobius
@@ -63,7 +63,7 @@ public class AdminHelp implements IAdminCommandHandler {
                     })
                     .build();
 
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             html.setFile(activeChar, "data/html/admin/help/commands.htm");
             if (result.getPages() > 1) {
                 html.replace(
@@ -73,7 +73,7 @@ public class AdminHelp implements IAdminCommandHandler {
             }
 
             html.replace("%list%", result.getBodyTemplate().toString());
-            activeChar.sendPacket(html);
+            activeChar.showHtml(html);
         } else if (command.startsWith("admin_instancezones")) {
             final int page = Integer.parseInt(
                     command.contains("page") ? command.substring(20).replace("page=", "") : "1");
@@ -94,7 +94,7 @@ public class AdminHelp implements IAdminCommandHandler {
                     })
                     .build();
 
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             html.setFile(activeChar, "data/html/admin/help/instancezones.htm");
             if (result.getPages() > 1) {
                 html.replace(
@@ -104,7 +104,7 @@ public class AdminHelp implements IAdminCommandHandler {
             }
 
             html.replace("%list%", result.getBodyTemplate().toString());
-            activeChar.sendPacket(html);
+            activeChar.showHtml(html);
         }
 
         return true;

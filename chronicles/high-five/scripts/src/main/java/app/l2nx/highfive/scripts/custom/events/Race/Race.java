@@ -26,13 +26,13 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashSet;
@@ -361,10 +361,10 @@ public class Race extends Event {
     }
 
     private void showMenu(Player player) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         final String content = getHtm(player, "admin_menu.htm");
         html.setHtml(content);
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     protected void timeUp() {

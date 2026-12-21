@@ -50,6 +50,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -57,7 +58,6 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -431,14 +431,14 @@ public class Hero implements CharacterRowHolder {
         final int perpage = 10;
         final List<StatSet> mainList = heroDiary.get(charid);
         if (mainList != null) {
-            final NpcHtmlMessage diaryReply = new NpcHtmlMessage();
+            final HtmlDialog diaryReply = new HtmlDialog();
             final String htmContent = HtmCache.getInstance().getHtm(player, "data/html/olympiad/herodiary.htm");
             final String heroMessage = heroMessages.get(charid);
             if (htmContent != null) {
                 diaryReply.setHtml(htmContent);
                 diaryReply.replace("%heroname%", CharInfoTable.getInstance().getNameById(charid));
                 diaryReply.replace("%message%", heroMessage == null ? "" : heroMessage);
-                diaryReply.disableValidation();
+                diaryReply.refuseActions();
 
                 if (!mainList.isEmpty()) {
                     final List<StatSet> list = new ArrayList<>(mainList);
@@ -498,7 +498,7 @@ public class Hero implements CharacterRowHolder {
                     diaryReply.replace("%buttnext%", "");
                 }
 
-                player.sendPacket(diaryReply);
+                player.showHtml(diaryReply);
             }
         }
     }
@@ -512,7 +512,7 @@ public class Hero implements CharacterRowHolder {
 
         final List<StatSet> heroFights = fightHistory.get(charid);
         if (heroFights != null) {
-            final NpcHtmlMessage fightReply = new NpcHtmlMessage();
+            final HtmlDialog fightReply = new HtmlDialog();
             final String htmContent = HtmCache.getInstance().getHtm(player, "data/html/olympiad/herohistory.htm");
             if (htmContent != null) {
                 fightReply.setHtml(htmContent);
@@ -588,7 +588,7 @@ public class Hero implements CharacterRowHolder {
                 fightReply.replace("%win%", String.valueOf(win));
                 fightReply.replace("%draw%", String.valueOf(draw));
                 fightReply.replace("%loos%", String.valueOf(loss));
-                player.sendPacket(fightReply);
+                player.showHtml(fightReply);
             }
         }
     }

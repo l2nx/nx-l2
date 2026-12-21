@@ -22,10 +22,10 @@ package app.l2nx.highfive.scripts.ai.others.CastleAmbassador;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 /**
  * Castle Ambassador AI.
@@ -97,12 +97,12 @@ public class CastleAmbassador extends Script {
             }
 
             if (htmltext != null) {
-                final NpcHtmlMessage packet = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog packet = new HtmlDialog(npc.getObjectId());
                 packet.setHtml(getHtm(player, htmltext));
                 packet.replace(
                         "%castleName%",
                         fortresss.getCastleByAmbassador(npc.getId()).getName());
-                player.sendPacket(packet);
+                player.showHtml(packet);
             }
         }
 
@@ -131,11 +131,11 @@ public class CastleAmbassador extends Script {
             htmltext = "ambassador-03.html";
         }
 
-        final NpcHtmlMessage packet = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog packet = new HtmlDialog(npc.getObjectId());
         packet.setHtml(getHtm(player, htmltext));
         packet.replace(
                 "%castleName%", fortresss.getCastleByAmbassador(npc.getId()).getName());
-        player.sendPacket(packet);
+        player.showHtml(packet);
         return null;
     }
 

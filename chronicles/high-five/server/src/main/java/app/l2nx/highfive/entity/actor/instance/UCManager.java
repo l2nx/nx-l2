@@ -29,13 +29,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCArena;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCBestTeam;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCWaiting;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -53,14 +53,14 @@ public class UCManager extends Folk {
     @Override
     public void onBypassFeedback(Player player, String command) {
         WorldPartition.assertOwner();
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         final StringTokenizer token = new StringTokenizer(command, " ");
         final String actualCommand = token.nextToken();
         if (actualCommand.equalsIgnoreCase("register")) {
             try {
                 if (!player.isInParty()) {
                     html.setFile(player, "data/html/undergroundColiseum/noTeam.htm");
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 }
 
@@ -81,20 +81,20 @@ public class UCManager extends Folk {
 
                 if (!UndergroundColiseumManager.getInstance().isStarted()) {
                     html.setFile(player, "data/html/undergroundColiseum/notStarted.htm");
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 }
 
                 final Party party = player.getParty();
                 if (!party.isLeader(player)) {
                     html.setFile(player, "data/html/undergroundColiseum/notPartyLeader.htm");
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 }
 
                 if (party.getUCState() instanceof UCWaiting) {
                     html.setFile(player, "data/html/undergroundColiseum/alreadyRegistered.htm");
-                    player.sendPacket(html);
+                    player.showHtml(html);
                     return;
                 }
 
@@ -109,7 +109,7 @@ public class UCManager extends Folk {
                     if ((arena.getTeam(0).getParty() == party)
                             || (arena.getTeam(1).getParty() == party)) {
                         html.setFile(player, "data/html/undergroundColiseum/alreadyRegistered.htm");
-                        player.sendPacket(html);
+                        player.showHtml(html);
                         return;
                     }
                 }
@@ -123,19 +123,19 @@ public class UCManager extends Folk {
                         }
 
                         if (member.getPlayerClass().level() < 2) {
-                            final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
+                            final HtmlDialog packet = new HtmlDialog(getObjectId());
                             packet.setFile(member, "data/html/undergroundColiseum/wrongLevel.htm");
                             packet.replace("%name%", member.getName());
-                            player.sendPacket(packet);
+                            player.showHtml(packet);
                             return;
                         }
 
                         if (!((member.getLevel() >= arena.getMinLevel())
                                 && (member.getLevel() <= arena.getMaxLevel()))) {
-                            final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
+                            final HtmlDialog packet = new HtmlDialog(getObjectId());
                             packet.setFile(member, "data/html/undergroundColiseum/wrongLevel.htm");
                             packet.replace("%name%", member.getName());
-                            player.sendPacket(packet);
+                            player.showHtml(packet);
                             return;
                         }
 
@@ -144,16 +144,16 @@ public class UCManager extends Folk {
                 }
 
                 if (realCount < UndergroundColiseumConfig.UC_PARTY_SIZE) {
-                    final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog packet = new HtmlDialog(getObjectId());
                     packet.setFile(player, "data/html/undergroundColiseum/notEnoughMembers.htm");
-                    player.sendPacket(packet);
+                    player.showHtml(packet);
                     return;
                 }
 
                 if (arena.getWaitingCount() >= 5) {
-                    final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog packet = new HtmlDialog(getObjectId());
                     packet.setFile(player, "data/html/undergroundColiseum/arenaFull.htm");
-                    player.sendPacket(packet);
+                    player.showHtml(packet);
                     return;
                 }
 
@@ -162,7 +162,7 @@ public class UCManager extends Folk {
                 waiting.setParty(true);
                 waiting.hasRegisterdNow();
                 html.setFile(player, "data/html/undergroundColiseum/registered.htm");
-                player.sendPacket(html);
+                player.showHtml(html);
                 if ((arena.getWaitingCount() >= 2) && !arena.isBattleNow()) {
                     arena.runTaskNow();
                 }
@@ -176,29 +176,29 @@ public class UCManager extends Folk {
             }
 
             if (party.getUCState() instanceof UCWaiting) {
-                final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog packet = new HtmlDialog(getObjectId());
                 final UCWaiting waiting = (UCWaiting) party.getUCState();
 
                 waiting.setParty(false);
                 waiting.clean();
                 waiting.getBaseArena().removeWaiting(waiting);
                 packet.setFile(player, "data/html/undergroundColiseum/registrantionCanceled.htm");
-                player.sendPacket(packet);
+                player.showHtml(packet);
             }
         } else if (actualCommand.equalsIgnoreCase("bestTeam")) {
             final int val = Integer.parseInt(token.nextToken());
             final UCArena arena = UndergroundColiseumManager.getInstance().getArena(val);
             final UCBestTeam bestTeam = UndergroundColiseumManager.getInstance().getBestTeam(arena.getId());
             if (bestTeam != null) {
-                final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog packet = new HtmlDialog(getObjectId());
                 packet.setFile(player, "data/html/undergroundColiseum/bestTeam.htm");
                 packet.replace("%name%", bestTeam.getLeaderName());
                 packet.replace("%best%", String.valueOf(bestTeam.getWins()));
-                player.sendPacket(packet);
+                player.showHtml(packet);
             } else {
-                final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog packet = new HtmlDialog(getObjectId());
                 packet.setFile(player, "data/html/undergroundColiseum/view-most-wins.htm");
-                player.sendPacket(packet);
+                player.showHtml(packet);
             }
         } else if (actualCommand.equalsIgnoreCase("listTeams")) {
             final int val = Integer.parseInt(token.nextToken());
@@ -208,7 +208,7 @@ public class UCManager extends Folk {
                 return;
             }
 
-            final NpcHtmlMessage packet = new NpcHtmlMessage(getObjectId());
+            final HtmlDialog packet = new HtmlDialog(getObjectId());
             packet.setFile(player, "data/html/undergroundColiseum/view-participating-teams.htm");
 
             String list = "";
@@ -239,7 +239,7 @@ public class UCManager extends Folk {
             }
 
             packet.replace("%list%", list);
-            player.sendPacket(packet);
+            player.showHtml(packet);
         } else {
             super.onBypassFeedback(player, command);
         }

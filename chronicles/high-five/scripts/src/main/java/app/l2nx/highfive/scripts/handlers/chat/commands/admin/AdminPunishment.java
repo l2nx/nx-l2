@@ -33,12 +33,12 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.util.GMAudit;
 import java.net.InetAddress;
@@ -102,7 +102,7 @@ public class AdminPunishment implements IAdminCommandHandler {
                                 Arrays.stream(PunishmentAffect.values())
                                         .map(Object::toString)
                                         .collect(Collectors.joining(";")));
-                        activeChar.sendPacket(new NpcHtmlMessage(0, 1, content));
+                        activeChar.showHtml(HtmlDialog.ofItem(1, content));
                     } else {
                         log.warn("{} is missing.", PUNISHMENT);
                     }
@@ -185,7 +185,7 @@ public class AdminPunishment implements IAdminCommandHandler {
                                                 : target.getClient()
                                                         .getHardwareInfo()
                                                         .getMacAddress());
-                                activeChar.sendPacket(new NpcHtmlMessage(0, 1, content));
+                                activeChar.showHtml(HtmlDialog.ofItem(1, content));
                             } else {
                                 log.warn("{} is missing.", PUNISHMENT_PLAYER);
                             }
@@ -492,7 +492,7 @@ public class AdminPunishment implements IAdminCommandHandler {
                             .map(Object::toString)
                             .collect(Collectors.joining(";")));
             content = content.replace("%affect_type%", affect.name());
-            activeChar.sendPacket(new NpcHtmlMessage(0, 1, content));
+            activeChar.showHtml(HtmlDialog.ofItem(1, content));
         } else {
             log.warn("{} is missing.", PUNISHMENT_INFO);
         }

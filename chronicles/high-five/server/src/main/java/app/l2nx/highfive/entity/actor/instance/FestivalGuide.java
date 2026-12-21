@@ -25,10 +25,10 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -184,7 +184,7 @@ public class FestivalGuide extends Npc {
         filename += (isDescription) ? "desc_" : "festival_";
         filename += (suffix != null) ? value + suffix + ".htm" : value + ".htm";
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%festivalType%", SevenSignsFestival.getFestivalName(festivalType));
@@ -208,7 +208,7 @@ public class FestivalGuide extends Npc {
             html.replace("%redStoneNeeded%", String.valueOf(redStonesNeeded));
         }
 
-        player.sendPacket(html);
+        player.showHtml(html);
 
         // ActionFailed stops the client waiting for another packet
         player.sendPacket(ActionFailed.STATIC_PACKET);

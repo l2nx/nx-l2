@@ -9,12 +9,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
@@ -28,11 +31,15 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.html.HtmlActionScope;
+import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.fishing.Fish;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.network.SystemMessageId;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
@@ -368,6 +375,86 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(2509, 1835);
+        }
+    }
+
+    @Nested
+    class HtmlDialogs {
+        private final ClientPort port = mock(ClientPort.class);
+
+        @BeforeEach
+        void openWindows() {
+            final List<?>[] caches = new List[HtmlActionScope.values().length];
+            Arrays.setAll(caches, _ -> new ArrayList<String>());
+            install("htmlActionCaches", caches);
+            install("htmlActionOriginObjectIds", new int[HtmlActionScope.values().length]);
+            doReturn(port).when(player).getPort();
+        }
+
+        @Test
+        void showHtml_shouldAllowTheActionsOfTheDialog_beforeItOpens() {
+            final HtmlDialog dialog = new HtmlDialog(7, "<a action=\"bypass -h buy 1\">Buy</a>");
+            final List<Integer> originsAtOpening = new ArrayList<>();
+            doAnswer(_ -> originsAtOpening.add(player.validateHtmlAction("buy 1")))
+                    .when(port)
+                    .emit(dialog.shown());
+
+            WorldLoopExtension.runInPass(() -> player.showHtml(dialog));
+
+            assertThat(originsAtOpening).containsExactly(7);
+        }
+
+        @Test
+        void showHtml_shouldDropTheActionsOfTheDialogItReplaces() {
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                player.showHtml(new HtmlDialog("<a action=\"bypass -h buy 1\">Buy</a>"));
+                player.showHtml(new HtmlDialog("nothing to click"));
+                return player.validateHtmlAction("buy 1");
+            });
+
+            assertThat(actual).isEqualTo(-1);
+        }
+
+        @Test
+        void showHtml_shouldAllowNoAction_whenTheDialogRefusesThem() {
+            final HtmlDialog dialog = new HtmlDialog("<a action=\"bypass -h buy 1\">Buy</a>");
+            dialog.refuseActions();
+
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                player.showHtml(dialog);
+                return player.validateHtmlAction("buy 1");
+            });
+
+            assertThat(actual).isEqualTo(-1);
+            verify(port).emit(dialog.shown());
+        }
+
+        @Test
+        void closeTutorialHtml_shouldDropItsActionsAndCloseTheWindow() {
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                player.showHtml(HtmlDialog.tutorial("<a action=\"link tutorial_close\">Close</a>"));
+                player.closeTutorialHtml();
+                return player.validateHtmlAction("link tutorial_close");
+            });
+
+            assertThat(actual).isEqualTo(-1);
+            verify(port).emit(TutorialClosed.INSTANCE);
+        }
+    }
+
+    @Nested
+    class SendItemListNow {
+        @Test
+        void sendItemListNow_shouldSendTheQuestItemsAfterTheItemList() {
+            install("inventory", mock(PlayerInventory.class));
+            final List<String> sent = new ArrayList<>();
+            doAnswer(call -> sent.add(call.getArgument(0).getClass().getSimpleName()))
+                    .when(player)
+                    .sendPacket(any(ServerPacket.class));
+
+            WorldLoopExtension.runInPass(() -> player.sendItemListNow(true));
+
+            assertThat(sent).containsExactly("ItemList", "ExQuestItemList");
         }
     }
 

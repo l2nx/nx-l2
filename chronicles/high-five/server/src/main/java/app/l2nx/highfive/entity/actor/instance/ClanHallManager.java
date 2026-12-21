@@ -37,13 +37,13 @@ import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.residences.ClanHall.ClanHallFunction;
 import app.l2nx.highfive.entity.teleporter.TeleportHolder;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.File;
 import java.time.Instant;
@@ -93,7 +93,7 @@ public class ClanHallManager extends Merchant {
             }
 
             if (actualCommand.equalsIgnoreCase("banish_foreigner")) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 if (player.hasAccess(ClanAccess.HALL_BANISH)) {
                     if (val.equalsIgnoreCase("list")) {
                         html.setFile(player, "data/html/clanHallManager/banish-list.htm");
@@ -108,7 +108,7 @@ public class ClanHallManager extends Merchant {
                 sendHtmlMessage(player, html);
                 return;
             } else if (actualCommand.equalsIgnoreCase("manage_vault")) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 if (player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
                     if (getClanHall().getLease() <= 0) {
                         html.setFile(player, "data/html/clanHallManager/vault-chs.htm");
@@ -129,7 +129,7 @@ public class ClanHallManager extends Merchant {
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("door")) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 if (player.hasAccess(ClanAccess.HALL_OPEN_DOOR)) {
                     if (val.equalsIgnoreCase("open")) {
                         getClanHall().openCloseDoors(true);
@@ -149,7 +149,7 @@ public class ClanHallManager extends Merchant {
                 return;
             } else if (actualCommand.equalsIgnoreCase("functions")) {
                 if (val.equalsIgnoreCase("tele")) {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     if (getClanHall().getFunction(ClanHall.FUNC_TELEPORT) == null) {
                         html.setFile(player, "data/html/clanHallManager/chamberlain-nac.htm");
                     } else {
@@ -164,7 +164,7 @@ public class ClanHallManager extends Merchant {
                     sendHtmlMessage(player, html);
                 } else if (val.equalsIgnoreCase("item_creation")) {
                     if (getClanHall().getFunction(ClanHall.FUNC_ITEM_CREATE) == null) {
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/clanHallManager/chamberlain-nac.htm");
                         sendHtmlMessage(player, html);
                         return;
@@ -181,7 +181,7 @@ public class ClanHallManager extends Merchant {
                                     * 100000);
                     showBuyWindow(player, valbuy);
                 } else if (val.equalsIgnoreCase("support")) {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     if (getClanHall().getFunction(ClanHall.FUNC_SUPPORT) == null) {
                         html.setFile(player, "data/html/clanHallManager/chamberlain-nac.htm");
                     } else {
@@ -198,7 +198,7 @@ public class ClanHallManager extends Merchant {
                 } else if (val.equalsIgnoreCase("back")) {
                     showChatWindow(player);
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
                     html.setFile(player, "data/html/clanHallManager/functions.htm");
                     if (getClanHall().getFunction(ClanHall.FUNC_RESTORE_EXP) != null) {
                         html.replace(
@@ -244,26 +244,26 @@ public class ClanHallManager extends Merchant {
 
                             val = st.nextToken();
                             if (val.equalsIgnoreCase("hp_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-cancel.htm");
                                 html.replace("%apply%", "recovery hp 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("mp_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-cancel.htm");
                                 html.replace("%apply%", "recovery mp 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("exp_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-cancel.htm");
                                 html.replace("%apply%", "recovery exp 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("edit_hp")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-apply.htm");
                                 html.replace("%name%", "Fireplace (HP Recovery Device)");
                                 final int percent = Integer.parseInt(val);
@@ -337,7 +337,7 @@ public class ClanHallManager extends Merchant {
                                 return;
                             } else if (val.equalsIgnoreCase("edit_mp")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-apply.htm");
                                 html.replace("%name%", "Carpet (MP Recovery)");
                                 final int percent = Integer.parseInt(val);
@@ -379,7 +379,7 @@ public class ClanHallManager extends Merchant {
                                 return;
                             } else if (val.equalsIgnoreCase("edit_exp")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-apply.htm");
                                 html.replace("%name%", "Chandelier (EXP Recovery Device)");
                                 final int percent = Integer.parseInt(val);
@@ -431,7 +431,7 @@ public class ClanHallManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/clanHallManager/functions-apply_confirmed.htm");
                                     if ((getClanHall().getFunction(ClanHall.FUNC_RESTORE_HP) != null)
                                             && (getClanHall()
@@ -527,7 +527,7 @@ public class ClanHallManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/clanHallManager/functions-apply_confirmed.htm");
                                     if ((getClanHall().getFunction(ClanHall.FUNC_RESTORE_MP) != null)
                                             && (getClanHall()
@@ -591,7 +591,7 @@ public class ClanHallManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/clanHallManager/functions-apply_confirmed.htm");
                                     if ((getClanHall().getFunction(ClanHall.FUNC_RESTORE_EXP) != null)
                                             && (getClanHall()
@@ -662,7 +662,7 @@ public class ClanHallManager extends Merchant {
                             }
                         }
 
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/clanHallManager/edit_recovery.htm");
                         final String hpGrade0 =
                                 "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 20\">20%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 40\">40%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 220\">220%</a>]";
@@ -920,26 +920,26 @@ public class ClanHallManager extends Merchant {
 
                             val = st.nextToken();
                             if (val.equalsIgnoreCase("item_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-cancel.htm");
                                 html.replace("%apply%", "other item 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("tele_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-cancel.htm");
                                 html.replace("%apply%", "other tele 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("support_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-cancel.htm");
                                 html.replace("%apply%", "other support 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("edit_item")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-apply.htm");
                                 html.replace("%name%", "Magic Equipment (Item Production Facilities)");
                                 final int stage = Integer.parseInt(val);
@@ -970,7 +970,7 @@ public class ClanHallManager extends Merchant {
                                 return;
                             } else if (val.equalsIgnoreCase("edit_support")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-apply.htm");
                                 html.replace("%name%", "Insignia (Supplementary Magic)");
                                 final int stage = Integer.parseInt(val);
@@ -1021,7 +1021,7 @@ public class ClanHallManager extends Merchant {
                                 return;
                             } else if (val.equalsIgnoreCase("edit_tele")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-apply.htm");
                                 html.replace("%name%", "Mirror (Teleportation Device)");
                                 final int stage = Integer.parseInt(val);
@@ -1058,7 +1058,7 @@ public class ClanHallManager extends Merchant {
                                     }
 
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/clanHallManager/functions-apply_confirmed.htm");
                                     if ((getClanHall().getFunction(ClanHall.FUNC_ITEM_CREATE) != null)
                                             && (getClanHall()
@@ -1115,7 +1115,7 @@ public class ClanHallManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/clanHallManager/functions-apply_confirmed.htm");
                                     if ((getClanHall().getFunction(ClanHall.FUNC_TELEPORT) != null)
                                             && (getClanHall()
@@ -1167,7 +1167,7 @@ public class ClanHallManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/clanHallManager/functions-apply_confirmed.htm");
                                     if ((getClanHall().getFunction(ClanHall.FUNC_SUPPORT) != null)
                                             && (getClanHall()
@@ -1242,7 +1242,7 @@ public class ClanHallManager extends Merchant {
                             }
                         }
 
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/clanHallManager/edit_other.htm");
                         final String tele =
                                 "[<a action=\"bypass -h npc_%objectId%_manage other edit_tele 1\">Level 1</a>][<a action=\"bypass -h npc_%objectId%_manage other edit_tele 2\">Level 2</a>]";
@@ -1401,20 +1401,20 @@ public class ClanHallManager extends Merchant {
 
                             val = st.nextToken();
                             if (val.equalsIgnoreCase("curtains_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-cancel.htm");
                                 html.replace("%apply%", "deco curtains 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("fixtures_cancel")) {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-cancel.htm");
                                 html.replace("%apply%", "deco fixtures 0");
                                 sendHtmlMessage(player, html);
                                 return;
                             } else if (val.equalsIgnoreCase("edit_curtains")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-apply.htm");
                                 html.replace("%name%", "Curtains (Decoration)");
                                 final int stage = Integer.parseInt(val);
@@ -1441,7 +1441,7 @@ public class ClanHallManager extends Merchant {
                                 return;
                             } else if (val.equalsIgnoreCase("edit_fixtures")) {
                                 val = st.nextToken();
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/functions-apply.htm");
                                 html.replace("%name%", "Front Platform (Decoration)");
                                 final int stage = Integer.parseInt(val);
@@ -1470,7 +1470,7 @@ public class ClanHallManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/clanHallManager/functions-apply_confirmed.htm");
                                     if ((getClanHall().getFunction(ClanHall.FUNC_DECO_CURTAINS) != null)
                                             && (getClanHall()
@@ -1522,7 +1522,7 @@ public class ClanHallManager extends Merchant {
                                 if (st.countTokens() >= 1) {
                                     int fee;
                                     val = st.nextToken();
-                                    final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                    final HtmlDialog html = new HtmlDialog(getObjectId());
                                     html.setFile(player, "data/html/clanHallManager/functions-apply_confirmed.htm");
                                     if ((getClanHall().getFunction(ClanHall.FUNC_DECO_FRONTPLATEFORM) != null)
                                             && (getClanHall()
@@ -1574,7 +1574,7 @@ public class ClanHallManager extends Merchant {
                             }
                         }
 
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/clanHallManager/deco.htm");
                         final String curtains =
                                 "[<a action=\"bypass -h npc_%objectId%_manage deco edit_curtains 1\">Level 1</a>][<a action=\"bypass -h npc_%objectId%_manage deco edit_curtains 2\">Level 2</a>]";
@@ -1644,7 +1644,7 @@ public class ClanHallManager extends Merchant {
                     } else if (val.equalsIgnoreCase("back")) {
                         showChatWindow(player);
                     } else {
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(
                                 player,
                                 getClanHall().isSiegableHall()
@@ -1653,7 +1653,7 @@ public class ClanHallManager extends Merchant {
                         sendHtmlMessage(player, html);
                     }
                 } else {
-                    final NpcHtmlMessage html = new NpcHtmlMessage(1);
+                    final HtmlDialog html = new HtmlDialog(1);
                     html.setFile(player, "data/html/clanHallManager/not_authorized.htm");
                     sendHtmlMessage(player, html);
                 }
@@ -1687,7 +1687,7 @@ public class ClanHallManager extends Merchant {
                             if ((getCurrentMp() >= mpCost) || FeatureConfig.CH_BUFF_FREE) {
                                 doCast(skill);
                             } else {
-                                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                                final HtmlDialog html = new HtmlDialog(getObjectId());
                                 html.setFile(player, "data/html/clanHallManager/support-no_mana.htm");
                                 html.replace("%mp%", String.valueOf((int) getCurrentMp()));
                                 sendHtmlMessage(player, html);
@@ -1703,7 +1703,7 @@ public class ClanHallManager extends Merchant {
                             return;
                         }
 
-                        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                        final HtmlDialog html = new HtmlDialog(getObjectId());
                         html.setFile(player, "data/html/clanHallManager/support-done.htm");
                         html.replace("%mp%", String.valueOf((int) getCurrentMp()));
                         sendHtmlMessage(player, html);
@@ -1715,7 +1715,7 @@ public class ClanHallManager extends Merchant {
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("list_back")) {
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 String fileName = "data/html/clanHallManager/chamberlain-" + getId() + ".htm";
                 final File file = new File(ServerConfig.DATAPACK_ROOT, fileName);
                 if (!file.isFile()) {
@@ -1732,7 +1732,7 @@ public class ClanHallManager extends Merchant {
                     return;
                 }
 
-                final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+                final HtmlDialog html = new HtmlDialog(getObjectId());
                 html.setFile(
                         player,
                         "data/html/clanHallManager/support"
@@ -1762,10 +1762,10 @@ public class ClanHallManager extends Merchant {
         super.onBypassFeedback(player, command);
     }
 
-    private void sendHtmlMessage(Player player, NpcHtmlMessage html) {
+    private void sendHtmlMessage(Player player, HtmlDialog html) {
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     @Override
@@ -1785,11 +1785,11 @@ public class ClanHallManager extends Merchant {
             fileName = "data/html/clanHallManager/chamberlain-of.htm";
         }
 
-        final NpcHtmlMessage html = new NpcHtmlMessage(getObjectId());
+        final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, fileName);
         html.replace("%objectId%", String.valueOf(getObjectId()));
         html.replace("%npcId%", String.valueOf(getId()));
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     protected int validateCondition(Player player) {

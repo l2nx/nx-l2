@@ -22,14 +22,15 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 
 /**
  * This class handles following admin commands: - gmchat text = sends text to all online GM's - gmchat_menu text = same as gmchat, displays the admin panel after chat
@@ -102,9 +103,12 @@ public class AdminGmChat implements IAdminCommandHandler {
             }
 
             text = command.substring(offset);
-            GmListTable.getInstance()
-                    .getAllGms(true)
-                    .forEach(gm -> gm.sendPacket(new CreatureSay(null, ChatType.ALLIANCE, activeChar.getName(), text)));
+            final ChatMessage message = ChatMessage.builder()
+                    .type(ChatType.ALLIANCE)
+                    .senderName(activeChar.getName())
+                    .text(text)
+                    .build();
+            ChatService.getInstance().deliverAll(GmListTable.getInstance().getAllGms(true), message);
         } catch (StringIndexOutOfBoundsException e) {
             // Who cares?
         }

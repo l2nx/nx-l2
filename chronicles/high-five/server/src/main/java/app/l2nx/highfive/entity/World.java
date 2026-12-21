@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
@@ -981,6 +982,18 @@ public class World {
                 }
             } finally {
                 packet.releaseBroadcast();
+            }
+        }
+    }
+
+    public static void broadcastToAllOnlinePlayers(ViewEvent event) {
+        WorldPartition.checkOwner();
+        try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.snapshot(allPlayers.values())) {
+            for (int i = 0; i < players.size(); i++) {
+                final Player player = players.get(i);
+                if (player.isOnline()) {
+                    player.getPort().emit(event);
+                }
             }
         }
     }

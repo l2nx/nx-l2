@@ -44,6 +44,7 @@ import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.events.Containers;
@@ -53,12 +54,13 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSelect;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
-import app.l2nx.highfive.session.LegacyNotices;
+import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -192,7 +194,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
                                     AntiFeedManager.OFFLINE_PLAY,
                                     previous,
                                     DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP)) {
-                LegacyNotices.htmlFile(
+                showHtml(
                         client,
                         IP_RESTRICTION,
                         Map.of(
@@ -208,7 +210,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
                                     AntiFeedManager.GAME_ID,
                                     client,
                                     DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP)) {
-                LegacyNotices.htmlFile(
+                showHtml(
                         client,
                         IP_RESTRICTION,
                         Map.of(
@@ -224,7 +226,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
                     && (World.getGoodPlayersCount()
                             >= (World.getEvilPlayersCount()
                                     + FactionSystemConfig.FACTION_BALANCE_PLAYER_EXCEED_LIMIT))) {
-                LegacyNotices.htmlFile(
+                showHtml(
                         client,
                         FACTION_LIMIT,
                         Map.of(
@@ -237,7 +239,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
                     && (World.getEvilPlayersCount()
                             >= (World.getGoodPlayersCount()
                                     + FactionSystemConfig.FACTION_BALANCE_PLAYER_EXCEED_LIMIT))) {
-                LegacyNotices.htmlFile(
+                showHtml(
                         client,
                         FACTION_LIMIT,
                         Map.of(
@@ -249,6 +251,14 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
 
         loader.load(characterId, client, player -> selected(client, player));
         return true;
+    }
+
+    // No player yet, so the page allows no action.
+    private static void showHtml(GameClient client, String path, Map<String, String> replacements) {
+        final HtmlDialog dialog = new HtmlDialog();
+        dialog.setFile(null, path);
+        replacements.forEach(dialog::replace);
+        client.port().emit(dialog.shown());
     }
 
     private void selected(GameClient client, Player cha) {
@@ -293,7 +303,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             }
         }
 
-        LegacyNotices.sevenSignsSky(client);
+        client.port().emit(new SevenSignsSkyShown(SevenSigns.getInstance().sky()));
         client.port()
                 .emit(CharacterSelected.of(
                         cha, client.getSessionId().playOk1(), GameTime.minutesOfDay() % MINUTES_PER_DAY));

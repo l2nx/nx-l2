@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -33,7 +34,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 /**
  * @author Zoey76
@@ -69,12 +69,12 @@ public class TerritoryManagers extends Script {
         final int territoryId = 81 + (npcId - 36490);
         switch (event) {
             case "36490-04.html": {
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 html.setFile(player, "data/scripts/ai/others/TerritoryManagers/36490-04.html");
                 html.replace(
                         "%badge%",
                         String.valueOf(TerritoryWarManager.getInstance().getMinTwBadgeForNobless()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 break;
             }
             case "BuyProducts": {
@@ -150,7 +150,7 @@ public class TerritoryManagers extends Script {
             }
             case "CalcRewards": {
                 final int[] reward = TerritoryWarManager.getInstance().calcReward(player);
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 if (TerritoryWarManager.getInstance().isTWInProgress() || (reward[0] == 0)) {
                     html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0a.html");
                 } else if (reward[0] != territoryId) {
@@ -175,7 +175,7 @@ public class TerritoryManagers extends Script {
 
                 html.replace("%territoryId%", String.valueOf(territoryId));
                 html.replace("%objectId%", String.valueOf(npc.getObjectId()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 break;
             }
@@ -184,7 +184,7 @@ public class TerritoryManagers extends Script {
                 final int badgeId = (mappedBadge != null) ? mappedBadge : 57;
 
                 final int[] reward = TerritoryWarManager.getInstance().calcReward(player);
-                final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 if (TerritoryWarManager.getInstance().isTWInProgress() || (reward[0] == 0)) {
                     html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-0a.html");
                 } else if (reward[0] != territoryId) {
@@ -204,7 +204,7 @@ public class TerritoryManagers extends Script {
                 }
 
                 html.replace("%objectId%", String.valueOf(npc.getObjectId()));
-                player.sendPacket(html);
+                player.showHtml(html);
                 player.sendPacket(ActionFailed.STATIC_PACKET);
                 break;
             }

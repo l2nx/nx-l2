@@ -22,10 +22,10 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.StringTokenizer;
@@ -121,7 +121,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
                     .setTWStartTimeInMillis(ClockBridge.wallMillis()
                             - TerritoryWarManager.getInstance().getWarLength());
         } else if (command.equalsIgnoreCase("admin_territory_wards_list")) {
-            final NpcHtmlMessage npcHtmlMessage = new NpcHtmlMessage(0, 1);
+            final HtmlDialog npcHtmlMessage = HtmlDialog.ofItem(1);
             final StringBuilder sb = new StringBuilder();
             sb.append(
                     "<html><title>Territory War</title><body><br><center><font color=\"LEVEL\">Active Wards List:</font></center>");
@@ -159,13 +159,13 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
                 sb.append(
                         "<br><center><button value=\"Back\" action=\"bypass -h admin_territory_war\" width=50 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
                 npcHtmlMessage.setHtml(sb.toString());
-                activeChar.sendPacket(npcHtmlMessage);
+                activeChar.showHtml(npcHtmlMessage);
             } else {
                 sb.append("<br><br><center>The Ward List is empty!<br>TW has probably NOT started!");
                 sb.append(
                         "<br><button value=\"Back\" action=\"bypass -h admin_territory_war\" width=50 height=21 back=\"L2UI_ct1.button_df\" fore=\"L2UI_ct1.button_df\"></center></body></html>");
                 npcHtmlMessage.setHtml(sb.toString());
-                activeChar.sendPacket(npcHtmlMessage);
+                activeChar.showHtml(npcHtmlMessage);
             }
         }
 
@@ -178,12 +178,12 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
     }
 
     private void showSiegeTimePage(Player activeChar) {
-        final NpcHtmlMessage adminReply = new NpcHtmlMessage();
+        final HtmlDialog adminReply = new HtmlDialog();
         adminReply.setFile(activeChar, "data/html/admin/territorywartime.htm");
         adminReply.replace(
                 "%time%",
                 TerritoryWarManager.getInstance().getTWStart().getTime().toString());
-        activeChar.sendPacket(adminReply);
+        activeChar.showHtml(adminReply);
     }
 
     private void showMainPage(Player activeChar) {

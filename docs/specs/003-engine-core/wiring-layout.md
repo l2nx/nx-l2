@@ -96,7 +96,7 @@ app.l2nx.highfive
   entity      facades (Player, Npc, Item, ...) and templates
   network     pipeline, protocol registry, protocol/<id>/ adapters (packets), gslink/; no game logic
   session     shared session kernel: `GameContext` and `GameContexts` (the game contexts and their resolvers),
-              `LegacyNotices`, `SessionKey`
+              `SessionKey`
   login       the game server's side of the login server: online accounts, server listing, LoginPort
   character   character list, selection, creation, deletion, restore, restart and enter world: commands and view events
   movement    the periodic systems `player-movement` and `npc-movement`, the root bridge `Movement` for legacy callers;
@@ -106,6 +106,8 @@ app.l2nx.highfive
   message     system message keys and parameters, the `MessageShown` view event
   action      the `ActionCancelled` view event
   chat        chat commands, rules and delivery, the `ChatMessage` view event
+  html        dialogs: `HtmlDialog`, filled in and opened by `Player.showHtml`, their view events
+  sevensigns  the sky of the Seven Signs and its view event; the rest is still in `mechanics/sevensigns`
   partition   the world partition: world load and shutdown hook, `WorldSystem` (how a slice installs its periodic
               systems into the world loop), the static bridges of legacy code to the world loop and to background tasks
   mail        the chronicle SPI of `engine/mail`: item snapshots and moves, participants

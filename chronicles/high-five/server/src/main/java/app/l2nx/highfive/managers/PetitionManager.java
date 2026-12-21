@@ -31,11 +31,11 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.petition.Petition;
 import app.l2nx.highfive.mechanics.petition.PetitionState;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -313,9 +313,9 @@ public class PetitionManager {
 
         htmlContent.append("</table></center></body></html>");
 
-        final NpcHtmlMessage htmlMsg = new NpcHtmlMessage();
+        final HtmlDialog htmlMsg = new HtmlDialog();
         htmlMsg.setHtml(htmlContent.toString());
-        player.sendPacket(htmlMsg);
+        player.showHtml(htmlMsg);
     }
 
     public int submitPetition(Player petitioner, String petitionText, int petitionType) {
@@ -339,7 +339,7 @@ public class PetitionManager {
         }
 
         final Petition currPetition = pendingPetitions.get(petitionId);
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(player, "data/html/admin/petition.htm");
         html.replace("%petition%", String.valueOf(currPetition.getId()));
         html.replace(
@@ -350,7 +350,7 @@ public class PetitionManager {
         html.replace("%petitioner%", currPetition.getPetitioner().getName());
         html.replace("%online%", currPetition.getPetitioner().isOnline() ? "00FF00" : "999999");
         html.replace("%text%", currPetition.getContent());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     public static PetitionManager getInstance() {

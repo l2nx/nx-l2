@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.captcha.Captcha;
 import app.l2nx.highfive.mechanics.captcha.ImageData;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
@@ -42,7 +43,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -153,7 +153,7 @@ public class CaptchaManager {
     public void preValidationWindow(Player player) {
         WorldPartition.assertOwner();
         retryCounts.put(player.getObjectId(), 0);
-        final NpcHtmlMessage html = new NpcHtmlMessage(1);
+        final HtmlDialog html = new HtmlDialog(1);
         final StringBuilder sb = new StringBuilder();
         sb.append("<html>");
         sb.append("<title>Bot Protection</title>");
@@ -167,12 +167,12 @@ public class CaptchaManager {
         sb.append("</center></body>");
         sb.append("</html>");
         html.setHtml(sb.toString());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     private void validationWindow(Player player) {
         final PlayerData data = validation.get(player.getObjectId());
-        final NpcHtmlMessage html = new NpcHtmlMessage(1);
+        final HtmlDialog html = new HtmlDialog(1);
         final StringBuilder sb = new StringBuilder();
         sb.append("<html>");
         sb.append("<title>Bot Protection</title>");
@@ -190,14 +190,14 @@ public class CaptchaManager {
         sb.append("</html>");
 
         html.setHtml(sb.toString());
-        player.sendPacket(html);
+        player.showHtml(html);
         QuestSound soundToPlay = QuestSound.SKILLSOUND_HORROR_1;
         player.sendPacket(soundToPlay.getPacket());
     }
 
     public void punishmentWindow(Player player) {
         WorldPartition.assertOwner();
-        final NpcHtmlMessage html = new NpcHtmlMessage(1);
+        final HtmlDialog html = new HtmlDialog(1);
         final StringBuilder sb = new StringBuilder();
         sb.append("<html>");
         sb.append("<title>Bot Protection</title>");
@@ -208,7 +208,7 @@ public class CaptchaManager {
         sb.append("</center></body>");
         sb.append("</html>");
         html.setHtml(sb.toString());
-        player.sendPacket(html);
+        player.showHtml(html);
     }
 
     public void validationTasks(Player player) {

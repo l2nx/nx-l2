@@ -29,12 +29,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.games.LotteryManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MathUtil;
@@ -74,7 +74,7 @@ public class Loto implements IBypassHandler {
      * <br>
      * <b><u>Actions</u>:</b><br>
      * <li>Get the text of the selected HTML file in function of the npcId and of the page number</li>
-     * <li>Send a Server->Client NpcHtmlMessage containing the text of the Npc to the Player</li>
+     * <li>Send a Server->Client HtmlDialog containing the text of the Npc to the Player</li>
      * <li>Send a Server->Client ActionFailed to the Player in order to avoid that the client wait another packet</li><br>
      * @param player The Player that talk with the Npc
      * @param npc Npc loto instance
@@ -91,7 +91,7 @@ public class Loto implements IBypassHandler {
         final int npcId = npc.getTemplate().getId();
         String filename;
         SystemMessage sm;
-        final NpcHtmlMessage html = new NpcHtmlMessage(npc.getObjectId());
+        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
 
         if (value == 0) // 0 - first buy lottery ticket window
         {
@@ -331,7 +331,7 @@ public class Loto implements IBypassHandler {
         html.replace(
                 "%enddate%",
                 DateFormat.getDateInstance().format(LotteryManager.getInstance().getEndDate()));
-        player.sendPacket(html);
+        player.showHtml(html);
 
         // Send a Server->Client ActionFailed to the Player in order to avoid that the client wait another packet
         player.sendPacket(ActionFailed.STATIC_PACKET);

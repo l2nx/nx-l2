@@ -23,10 +23,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.handler.IUserCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 
 /**
  * @author Tryskell
@@ -70,12 +70,12 @@ public class SiegeStatus implements IUserCommandHandler {
                 sb.append("</td></tr>");
             }
 
-            final NpcHtmlMessage html = new NpcHtmlMessage();
+            final HtmlDialog html = new HtmlDialog();
             html.setFile(player, "data/html/siege/siege_status.htm");
             html.replace("%kill_count%", clan.getSiegeKills());
             html.replace("%death_count%", clan.getSiegeDeaths());
             html.replace("%member_list%", sb.toString());
-            player.sendPacket(html);
+            player.showHtml(html);
 
             return true;
         }

@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.handler.IActionClickHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.html.HtmlDialog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -56,7 +56,7 @@ public class StaticObjectClick implements IActionClickHandler {
                             ? "data/html/signboard/tomb_of_crystalgolem.htm"
                             : "data/html/signboard/pvp_signboard.htm";
                     final String content = HtmCache.getInstance().getHtm(player, filename);
-                    final NpcHtmlMessage html = new NpcHtmlMessage(staticObject.getObjectId());
+                    final HtmlDialog html = new HtmlDialog(staticObject.getObjectId());
 
                     if (content == null) {
                         html.setHtml("<html><body>Signboard is missing:<br>" + filename + "</body></html>");
@@ -64,7 +64,7 @@ public class StaticObjectClick implements IActionClickHandler {
                         html.setHtml(content);
                     }
 
-                    player.sendPacket(html);
+                    player.showHtml(html);
                 } else if (staticObject.getType() == 0) {
                     player.sendPacket(staticObject.getMap());
                 }

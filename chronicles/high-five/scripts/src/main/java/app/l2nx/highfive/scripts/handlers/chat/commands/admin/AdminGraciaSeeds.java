@@ -25,9 +25,9 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import java.util.Calendar;
 import java.util.StringTokenizer;
 
@@ -58,7 +58,7 @@ public class AdminGraciaSeeds implements IAdminCommandHandler {
     }
 
     private void showMenu(Player activeChar) {
-        final NpcHtmlMessage html = new NpcHtmlMessage();
+        final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/graciaseeds.htm");
 
         // Seed of destruction
@@ -83,7 +83,7 @@ public class AdminGraciaSeeds implements IAdminCommandHandler {
         html.replace("%cohemeneskills%", SeedOfInfinityManager.getCohemenesCount());
         html.replace("%ekimuskills%", SeedOfInfinityManager.getEkimusCount());
         html.replace("%soitime%", "N/A");
-        activeChar.sendPacket(html);
+        activeChar.showHtml(html);
     }
 
     @Override
