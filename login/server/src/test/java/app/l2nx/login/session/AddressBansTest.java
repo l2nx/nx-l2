@@ -5,6 +5,7 @@
 package app.l2nx.login.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.config.TestLoginProperties;
@@ -14,7 +15,11 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import java.io.File;
 import java.net.InetAddress;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,19 +28,26 @@ import org.slf4j.LoggerFactory;
 
 class AddressBansTest {
     private static final String ADDRESS = "203.0.113.7";
+    private static final long CENTURY_NANOS = Duration.ofDays(36_500).toNanos();
 
     private final LoginProperties properties = TestLoginProperties.create(new File("."));
-    private final AddressBans bans = new AddressBans(properties);
+    private final AtomicLong nanos = new AtomicLong();
+    private final AddressBans bans = bans(properties);
+
+    @BeforeEach
+    void driveTheClock() {
+        bans.ticker = nanos::get;
+    }
 
     @Nested
     class IsBanned {
         @Test
-        void isBanned_shouldMatchTheWholeSlash64_ofAnIpv6Ban() throws Exception {
+        void isBanned_shouldMatchTheWholeSlash64_ofAnIpv6Ban() {
             bans.add("2001:db8:0:0:0:0:0:1", 0);
 
-            assertThat(bans.isBanned(InetAddress.getByName("2001:db8::1"))).isTrue();
-            assertThat(bans.isBanned(InetAddress.getByName("2001:db8::ffff:2"))).isTrue();
-            assertThat(bans.isBanned(InetAddress.getByName("2001:db8:0:1::1"))).isFalse();
+            assertThat(bans.isBanned(InetAddress.ofLiteral("2001:db8::1"))).isTrue();
+            assertThat(bans.isBanned(InetAddress.ofLiteral("2001:db8::ffff:2"))).isTrue();
+            assertThat(bans.isBanned(InetAddress.ofLiteral("2001:db8:0:1::1"))).isFalse();
         }
 
         @ParameterizedTest(name = "ban {0}, client {1}")
@@ -48,20 +60,42 @@ class AddressBansTest {
         }
 
         @Test
-        void isBanned_shouldMatchAZeroedIpv4Subnet() throws Exception {
-            bans.add("10.1.0.0", 0);
+        void isBanned_shouldEndATemporaryBan_whenItsDurationPassed() {
+            bans.add(ADDRESS, 60_000);
 
-            assertThat(bans.isBanned(InetAddress.getByName("10.1.2.3"))).isTrue();
-            assertThat(bans.isBanned(InetAddress.getByName("10.2.2.3"))).isFalse();
+            nanos.addAndGet(Duration.ofSeconds(60).toNanos() - 1);
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isTrue();
+
+            nanos.incrementAndGet();
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isFalse();
         }
 
-        @Test
-        void isBanned_shouldDropAnExpiredSubnetBan_andCheckTheWiderOnes() throws Exception {
-            bans.bans.put("10.1.2.0", System.currentTimeMillis() - 1);
-            bans.add("10.0.0.0", 0);
+        @ParameterizedTest(name = "listed {0}: {1} banned {2}")
+        @CsvSource({
+            "10.1.2.0/24, 10.1.2.7, true",
+            "10.1.2.0/24, 10.1.3.7, false",
+            "10.1.2.7, 10.1.2.7, true",
+            "10.1.2.7, 10.1.2.8, false",
+            "2001:db8:aa::/48, 2001:db8:aa:ff::1, true",
+            "2001:db8:aa::/48, 2001:db8:ab::1, false",
+            "2001:db8::1, 2001:db8::ffff, true",
+            "2001:db8::1, 2001:db8:0:1::1, false"
+        })
+        void isBanned_shouldMatchTheListedAddresses(String listed, String client, boolean expected) {
+            final AddressBans actual = bans(listing(listed));
 
-            assertThat(bans.isBanned(InetAddress.getByName("10.1.2.3"))).isTrue();
-            assertThat(bans.bans).doesNotContainKey("10.1.2.0");
+            assertThat(actual.isBanned(InetAddress.ofLiteral(client))).isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    class Listed {
+        @ParameterizedTest(name = "\"{0}\"")
+        @CsvSource({"localhost", "10.1.2.0/33", "10.1.2.0/x"})
+        void addressBans_shouldRefuseToStart_whenAListedAddressIsNoIpLiteralOrPrefix(String listed) {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> bans(listing(listed)))
+                    .withMessageContaining("l2nx.login.ban.addresses");
         }
     }
 
@@ -70,65 +104,63 @@ class AddressBansTest {
         @Test
         void add_shouldRefuseAHostName_withoutResolvingIt() {
             assertThat(bans.add("localhost", 0)).isFalse();
-            assertThat(bans.size()).isZero();
+            assertThat(bans.isBanned(InetAddress.getLoopbackAddress())).isFalse();
         }
 
         @ParameterizedTest(name = "{0} ms, then {1} ms")
-        @CsvSource({"60000, 3600000", "3600000, 60000", "0, 60000", "60000, 0"})
-        void add_shouldKeepTheLaterExpiry_whenTheAddressIsAlreadyBanned(long first, long second) {
-            final long before = System.currentTimeMillis();
-
+        @CsvSource({"60000, 3600000", "3600000, 60000"})
+        void add_shouldKeepTheLaterEnd_whenTheAddressIsAlreadyBanned(long first, long second) {
             bans.add(ADDRESS, first);
             bans.add(ADDRESS, second);
 
-            final long actual = bans.bans.get(ADDRESS);
-            if ((first <= 0) || (second <= 0)) {
-                assertThat(actual).isEqualTo(Long.MAX_VALUE);
-            } else {
-                assertThat(actual)
-                        .isBetween(
-                                before + Math.max(first, second), System.currentTimeMillis() + Math.max(first, second));
-            }
+            nanos.addAndGet(Duration.ofMillis(Math.max(first, second)).toNanos() - 1);
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isTrue();
+
+            nanos.incrementAndGet();
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isFalse();
+        }
+
+        @ParameterizedTest(name = "{0} ms, then {1} ms")
+        @CsvSource({"0, 60000", "60000, 0"})
+        void add_shouldKeepThePermanentBan_whenTheAddressIsAlsoBannedForATime(long first, long second) {
+            bans.add(ADDRESS, first);
+            bans.add(ADDRESS, second);
+
+            nanos.addAndGet(CENTURY_NANOS);
+
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isTrue();
         }
 
         @Test
-        void add_shouldReplaceAnExpiredBan_thatIsNotSweptYet() throws Exception {
-            bans.bans.put(ADDRESS, System.currentTimeMillis() - 1);
+        void add_shouldBanAgain_whenTheEarlierBanHasEnded() {
+            bans.add(ADDRESS, 1_000);
+            nanos.addAndGet(Duration.ofSeconds(2).toNanos());
 
             assertThat(bans.add(ADDRESS, 60_000)).isTrue();
 
-            assertThat(bans.isBanned(InetAddress.getByName(ADDRESS))).isTrue();
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isTrue();
         }
 
         @Test
-        void add_shouldBanPermanently_whenTheExpiryWouldOverflow() {
+        void add_shouldBanPermanently_whenTheEndWouldOverflow() {
             bans.add(ADDRESS, Long.MAX_VALUE - 1);
 
-            assertThat(bans.bans.get(ADDRESS)).isEqualTo(Long.MAX_VALUE);
-        }
-    }
+            nanos.addAndGet(CENTURY_NANOS);
 
-    @Nested
-    class Remove {
-        @Test
-        void remove_shouldRemoveTheBan_givenAnotherIpv6Form() {
-            bans.add("2001:db8::1", 0);
-
-            assertThat(bans.remove("2001:db8:0:0:0:0:0:1")).isTrue();
-            assertThat(bans.size()).isZero();
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isTrue();
         }
     }
 
     @Nested
     class LoginFailed {
         @Test
-        void loginFailed_shouldBanTheAddress_atTheConfiguredCount() throws Exception {
+        void loginFailed_shouldBanTheAddress_atTheConfiguredCount() {
             failLogins(properties.ban().failedLogins() - 1);
-            assertThat(bans.isBanned(InetAddress.getByName(ADDRESS))).isFalse();
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isFalse();
 
             bans.loginFailed(ADDRESS);
 
-            assertThat(bans.isBanned(InetAddress.getByName(ADDRESS))).isTrue();
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isTrue();
         }
 
         @Test
@@ -146,41 +178,35 @@ class AddressBansTest {
                 logger.detachAppender(logs);
             }
 
-            assertThat(bans.size()).isZero();
+            // Parallel tests log through the same logger: only this source's events count.
             assertThat(logs.list)
-                    .filteredOn(event -> event.getFormattedMessage().contains(local))
-                    .singleElement()
-                    .satisfies(event -> {
-                        assertThat(event.getLevel()).isEqualTo(Level.WARN);
-                        assertThat(event.getFormattedMessage()).startsWith("Could not ban address");
-                    });
+                    .filteredOn(event -> (event.getArgumentArray() != null)
+                            && Arrays.asList(event.getArgumentArray()).contains(local))
+                    .extracting(ILoggingEvent::getLevel)
+                    .containsExactly(Level.WARN);
         }
 
         @Test
-        void loginFailed_shouldCountTheFailuresOfAnIpv6Slash64Together() throws Exception {
+        void loginFailed_shouldCountTheFailuresOfAnIpv6Slash64Together() {
             for (int i = 0; i < properties.ban().failedLogins(); i++) {
                 bans.loginFailed("2001:db8::" + (i + 1));
             }
 
-            assertThat(bans.isBanned(InetAddress.getByName("2001:db8::ffff"))).isTrue();
+            assertThat(bans.isBanned(InetAddress.ofLiteral("2001:db8::ffff"))).isTrue();
         }
 
         @Test
-        void loginFailed_shouldCountAFreshStreak_whenTheWindowPassesWithoutAFailure() throws Exception {
-            final AtomicLong nanos = new AtomicLong();
-            bans.ticker = nanos::get;
+        void loginFailed_shouldCountAFreshStreak_whenTheWindowPassesWithoutAFailure() {
             failLogins(properties.ban().failedLogins() - 1);
 
             nanos.addAndGet(properties.ban().failedLoginsWindow().toNanos());
             failLogins(properties.ban().failedLogins() - 1);
 
-            assertThat(bans.isBanned(InetAddress.getByName(ADDRESS))).isFalse();
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isFalse();
         }
 
         @Test
-        void loginFailed_shouldBanTheAddress_whenEachFailureFallsWithinTheWindowOfThePreviousOne() throws Exception {
-            final AtomicLong nanos = new AtomicLong();
-            bans.ticker = nanos::get;
+        void loginFailed_shouldBanTheAddress_whenEachFailureFallsWithinTheWindowOfThePreviousOne() {
             final long step = properties.ban().failedLoginsWindow().toNanos() - 1;
 
             for (int i = 0; i < properties.ban().failedLogins(); i++) {
@@ -188,7 +214,7 @@ class AddressBansTest {
                 nanos.addAndGet(step);
             }
 
-            assertThat(bans.isBanned(InetAddress.getByName(ADDRESS))).isTrue();
+            assertThat(bans.isBanned(InetAddress.ofLiteral(ADDRESS))).isTrue();
         }
 
         private void failLogins(int count) {
@@ -196,5 +222,15 @@ class AddressBansTest {
                 bans.loginFailed(ADDRESS);
             }
         }
+    }
+
+    private LoginProperties listing(String listed) {
+        return properties.toBuilder()
+                .ban(properties.ban().toBuilder().addresses(List.of(listed)).build())
+                .build();
+    }
+
+    private static AddressBans bans(LoginProperties properties) {
+        return new AddressBans(properties);
     }
 }

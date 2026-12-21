@@ -31,8 +31,6 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.File;
 import java.net.InetAddress;
 import java.net.ServerSocket;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -43,9 +41,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.grpc.server.GrpcServerFactory;
@@ -163,41 +158,6 @@ class LoginServerTest {
                     server(TestLoginProperties.create(EPHEMERAL_PORT, TestLoginProperties.noRestart()));
 
             assertThat(server.getPhase()).isLessThan(grpcServer.getPhase());
-        }
-    }
-
-    @Nested
-    class LoadBanFile {
-        @TempDir
-        private Path directory;
-
-        @ParameterizedTest(name = "\"{0}\" -> {1} bans")
-        @CsvSource(
-                delimiter = '|',
-                value = {
-                    "'# 10.0.0.1'               | 0",
-                    "'   '                      | 0",
-                    "'10.0.0.1'                 | 1",
-                    "'  10.0.0.1 60000  '       | 1",
-                    "'10.0.0.1 # trailing note' | 1",
-                    "'10.0.0.1 soon'            | 0",
-                    "'not-an-ip'                | 0"
-                })
-        void loadBanFile_shouldBanOnlyAValidLine(String line, int expected) throws Exception {
-            final Path file = Files.writeString(directory.resolve("banned_ip.cfg"), line + "\n");
-
-            server(TestLoginProperties.create(EPHEMERAL_PORT, TestLoginProperties.noRestart()))
-                    .loadBanFile(file);
-
-            assertThat(addressBans.size()).isEqualTo(expected);
-        }
-
-        @Test
-        void loadBanFile_shouldBanNothing_whenTheFileIsMissing() throws Exception {
-            server(TestLoginProperties.create(EPHEMERAL_PORT, TestLoginProperties.noRestart()))
-                    .loadBanFile(directory.resolve("banned_ip.cfg"));
-
-            assertThat(addressBans.size()).isZero();
         }
     }
 

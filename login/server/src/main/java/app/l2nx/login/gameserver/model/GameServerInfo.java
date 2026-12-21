@@ -147,7 +147,7 @@ public class GameServerInfo {
         private final String host;
         private final byte[] ipv4;
 
-        private GameServerAddress(String subnet, String host, byte[] ipv4) throws UnknownHostException {
+        private GameServerAddress(String subnet, String host, byte[] ipv4) {
             super(subnet);
             this.host = host;
             this.ipv4 = ipv4;
@@ -155,8 +155,8 @@ public class GameServerInfo {
 
         /**
          * The first IPv4 address of {@code host}: the server list has room for IPv4 only.
-         * @throws UnknownHostException when either is blank, the host has no IPv4 address, or the subnet is no address
-         * @throws IllegalArgumentException when the subnet's prefix length is invalid
+         * @throws UnknownHostException when either is blank or the host has no IPv4 address
+         * @throws IllegalArgumentException when the subnet is no IP literal or its prefix length is invalid
          */
         public static GameServerAddress resolve(String subnet, String host) throws UnknownHostException {
             // A blank name resolves to the loopback address.

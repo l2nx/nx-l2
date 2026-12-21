@@ -45,12 +45,7 @@ import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.channel.Channel;
-import java.io.BufferedReader;
-import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.time.Duration;
 import java.time.Instant;
@@ -71,8 +66,6 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @RequiredArgsConstructor
 public class LoginServer implements SmartLifecycle {
-
-    private static final Path BANNED_IPS_FILE = Path.of("./banned_ip.cfg");
 
     private final LoginProperties properties;
     private final LoginController loginController;
@@ -105,7 +98,6 @@ public class LoginServer implements SmartLifecycle {
     public void start() {
         try {
             initializeCoreServices();
-            loadBanFile(BANNED_IPS_FILE);
             configureScheduledRestart();
             startLoginClientListener();
         } catch (RuntimeException | Error e) {
@@ -224,54 +216,6 @@ public class LoginServer implements SmartLifecycle {
             }
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("RSA is unavailable for the login variant " + variant.id() + ".", e);
-        }
-    }
-
-    void loadBanFile(Path path) {
-        if (!Files.isRegularFile(path)) {
-            log.warn(
-                    "IP bans configuration file ({}) does not exist or is not a regular file. No IP bans have been"
-                            + " loaded.",
-                    path.toAbsolutePath());
-            return;
-        }
-
-        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            int lineNumber = 0;
-            String line;
-            while ((line = reader.readLine()) != null) {
-                processBanLine(path, ++lineNumber, line);
-            }
-        } catch (IOException e) {
-            log.warn(
-                    "Error while reading IP bans configuration file ({}). Details: {}",
-                    path.toAbsolutePath(),
-                    e.getMessage(),
-                    e);
-        }
-
-        log.info("Loaded {} IP Bans.", addressBans.size());
-    }
-
-    private void processBanLine(Path source, int lineNumber, String rawLine) {
-        final String line = rawLine.trim();
-        if (line.isEmpty() || (line.charAt(0) == '#')) {
-            return;
-        }
-        final int comment = line.indexOf('#');
-        final String[] tokens =
-                (comment >= 0 ? line.substring(0, comment) : line).trim().split("\\s+");
-        long durationMillis = 0;
-        if (tokens.length > 1) {
-            try {
-                durationMillis = Long.parseLong(tokens[1]);
-            } catch (NumberFormatException e) {
-                log.warn("Skipped the IP ban in {} at line {}: invalid duration '{}'.", source, lineNumber, tokens[1]);
-                return;
-            }
-        }
-        if (!addressBans.add(tokens[0], durationMillis)) {
-            log.warn("Skipped the IP ban in {} at line {}: '{}' is not an IP address.", source, lineNumber, tokens[0]);
         }
     }
 

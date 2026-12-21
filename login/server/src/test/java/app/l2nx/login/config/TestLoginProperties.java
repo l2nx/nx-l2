@@ -30,6 +30,7 @@ public final class TestLoginProperties {
                         .failedLogins(5)
                         .failedLoginsWindow(Duration.ofMinutes(15))
                         .duration(Duration.ofMinutes(15))
+                        .addresses(List.of())
                         .build())
                 .loginBackoff(LoginProperties.Backoff.builder()
                         .initial(Duration.ofSeconds(1))

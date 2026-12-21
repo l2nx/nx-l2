@@ -34,9 +34,13 @@ public class Subnet {
     private final byte[] subnetMask;
     private final boolean v4;
 
-    public Subnet(String input) throws UnknownHostException {
+    /**
+     * @param input an IP literal with an optional prefix length; a host name is refused, not resolved
+     * @throws IllegalArgumentException when the address is no IP literal or the prefix length is invalid
+     */
+    public Subnet(String input) {
         final String[] parts = input.split("/");
-        final InetAddress inetAddress = InetAddress.getByName(parts[0]);
+        final InetAddress inetAddress = InetAddress.ofLiteral(parts[0]);
         address = inetAddress.getAddress();
         v4 = address.length == 4;
 

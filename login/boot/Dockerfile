@@ -15,7 +15,6 @@ COPY build/install/login-server/bin bin
 COPY build/install/login-server/lib lib
 # The distribution stays read-only for the server user; it creates and writes only log/.
 COPY build/install/login-server/data data
-COPY build/install/login-server/banned_ip.cfg banned_ip.cfg
 RUN install -d -o l2nx -g l2nx log
 
 USER l2nx

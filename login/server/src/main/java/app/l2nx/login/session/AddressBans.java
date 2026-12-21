@@ -24,33 +24,36 @@
 package app.l2nx.login.session;
 
 import app.l2nx.login.config.LoginProperties;
+import app.l2nx.login.gameserver.model.Subnet;
 import app.l2nx.network.channel.guard.SourceAddress;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Expiry;
 import com.github.benmanes.caffeine.cache.Ticker;
-import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import lombok.RequiredArgsConstructor;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
-@RequiredArgsConstructor
 public class AddressBans {
+    private static final long PERMANENT = Long.MAX_VALUE;
+
     private final LoginProperties properties;
+    private final List<Subnet> listed;
 
-    /** Expiry in epoch milliseconds by {@link #banKey} form; {@link Long#MAX_VALUE} for a permanent ban. */
-    final Map<String, Long> bans = new ConcurrentHashMap<>();
-
-    /** The failed-login counter's clock; a test replaces it before the first failure. */
+    /** The clock of the bans and the failed-login counter; a test replaces it before the first ban or failure. */
     Ticker ticker = Ticker.systemTicker();
+
+    /** The end of each ban in {@link #ticker} nanoseconds by {@link #banKey} form, {@link #PERMANENT} for none. */
+    private final Cache<String, Long> bans = Caffeine.newBuilder()
+            .expireAfter(Expiry.writing(this::remaining))
+            .ticker(() -> ticker.read())
+            .build();
 
     /**
      * Failures by {@link SourceAddress#key source}, lapsing after {@code failed-logins-window}. A successful login must
@@ -63,8 +66,26 @@ public class AddressBans {
             .ticker(() -> ticker.read())
             .build();
 
+    /** @throws IllegalArgumentException when a listed address is no IP literal or has an invalid prefix length */
+    public AddressBans(LoginProperties properties) {
+        this.properties = properties;
+        listed = properties.ban().addresses().stream().map(AddressBans::listed).toList();
+    }
+
+    private static Subnet listed(String address) {
+        try {
+            // A plain IPv6 address bans its /64, as every other address ban does.
+            final boolean plainIpv6 =
+                    (address.indexOf('/') < 0) && (InetAddress.ofLiteral(address) instanceof Inet6Address);
+            return new Subnet(plainIpv6 ? address + "/64" : address);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "l2nx.login.ban.addresses holds '" + address + "', which is no IP literal or CIDR prefix", e);
+        }
+    }
+
     /**
-     * Keeps the later of the old and new expiry, so a shorter ban never cuts a longer one.
+     * Keeps the later of the old and new end, so a shorter ban never cuts a longer one.
      *
      * @param address an IP literal; a host name is refused, not resolved
      * @param durationMillis zero or less bans permanently
@@ -75,17 +96,11 @@ public class AddressBans {
         if (key == null) {
             return false;
         }
-        final long now = System.currentTimeMillis();
-        final long expiry = ((durationMillis <= 0) || (durationMillis >= Long.MAX_VALUE - now))
-                ? Long.MAX_VALUE
-                : now + durationMillis;
-        bans.merge(key, expiry, Math::max);
+        final long now = ticker.read();
+        final long end = now + TimeUnit.MILLISECONDS.toNanos(durationMillis);
+        // An end that overflows lies past any ticker reading, so it is permanent as well.
+        bans.asMap().merge(key, ((durationMillis <= 0) || (end < now)) ? PERMANENT : end, Math::max);
         return true;
-    }
-
-    public boolean remove(String address) {
-        final String key = banKey(address);
-        return (key != null) && (bans.remove(key) != null);
     }
 
     /** The {@link SourceAddress} form that {@link #isBanned} looks up: an IPv6 ban covers its /64. */
@@ -101,27 +116,14 @@ public class AddressBans {
     }
 
     public boolean isBanned(InetAddress address) {
-        final String host = SourceAddress.of(address).getHostAddress();
-        final List<String> keys = new ArrayList<>(4);
-        keys.add(host);
-        // Zeroed-octet subnet bans exist only for IPv4; an IPv6 source already is its /64.
-        if (address instanceof Inet4Address) {
-            final String[] parts = host.split("\\.");
-            keys.add(parts[0] + "." + parts[1] + "." + parts[2] + ".0");
-            keys.add(parts[0] + "." + parts[1] + ".0.0");
-            keys.add(parts[0] + ".0.0.0");
-        }
-        for (String key : keys) {
-            final Long expiry = bans.get(key);
-            if (expiry == null) {
-                continue;
-            }
-            if (expiry < System.currentTimeMillis()) {
-                bans.remove(key, expiry);
-                log.info("Removed expired ip address ban {}.", key);
-                continue;
-            }
+        if (bans.getIfPresent(SourceAddress.of(address).getHostAddress()) != null) {
             return true;
+        }
+        final byte[] bytes = address.getAddress();
+        for (Subnet subnet : listed) {
+            if (subnet.isInSubnet(bytes)) {
+                return true;
+            }
         }
         return false;
     }
@@ -141,12 +143,12 @@ public class AddressBans {
         }
     }
 
+    private Duration remaining(String address, long end) {
+        return Duration.ofNanos(end == PERMANENT ? PERMANENT : end - ticker.read());
+    }
+
     /** Read per write rather than at construction, where the field initializers run before the properties are set. */
     private Duration failedLoginsWindow(String address, Integer failures) {
         return properties.ban().failedLoginsWindow();
-    }
-
-    public int size() {
-        return bans.size();
     }
 }

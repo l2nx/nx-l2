@@ -57,6 +57,8 @@ l2nx:
       # A number without a unit is seconds.
       failed-logins-window: 15m
       duration: 15m
+      # Banned for good: CIDR prefixes or IP literals (a plain IPv6 address bans its /64), never host names.
+      addresses: []
     # Per account and source; a number without a unit is seconds.
     login-backoff:
       initial: 1s

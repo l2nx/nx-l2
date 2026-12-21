@@ -76,6 +76,7 @@ public record LoginProperties(
      * @param failedLoginsWindow a source's failed-login count is forgotten once this long passes without another
      *     failure
      * @param duration zero bans the address permanently
+     * @param addresses banned for good: CIDR prefixes or IP literals, a plain IPv6 address standing for its /64
      */
     @Builder(toBuilder = true)
     public record Ban(
@@ -85,7 +86,9 @@ public record LoginProperties(
             Duration failedLoginsWindow,
 
             @NotNull @DurationMin(nanos = 0) @DurationUnit(ChronoUnit.SECONDS)
-            Duration duration) {}
+            Duration duration,
+
+            @NotNull List<@NotBlank String> addresses) {}
 
     /**
      * A source backs off after failed attempts on an account: {@code initial}, doubling up to {@code max}. More than

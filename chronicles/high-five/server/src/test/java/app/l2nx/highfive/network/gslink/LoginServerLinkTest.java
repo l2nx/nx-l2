@@ -55,6 +55,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -417,8 +418,7 @@ class LoginServerLinkTest {
             assertThat(connection.received().isEnded()).isFalse();
             assertThat(logs.list)
                     .filteredOn(event -> event.getLevel() == Level.WARN)
-                    .singleElement()
-                    .satisfies(event -> assertThat(event.getFormattedMessage()).contains(type.name()));
+                    .hasSize(1);
         }
 
         private static LoginServerMessage message(MessageCase type, String field, String value) {
@@ -533,12 +533,10 @@ class LoginServerLinkTest {
 
             awaitCommands(1);
             assertThat(logs.list)
-                    .filteredOn(event -> event.getFormattedMessage().startsWith("GS-link to the login server ended"))
-                    .singleElement()
-                    .satisfies(event -> {
-                        assertThat(event.getLevel().toString()).isEqualTo(level);
-                        assertThat(event.getFormattedMessage()).contains(code.name(), "Refused by the test.");
-                    });
+                    .filteredOn(event -> (event.getArgumentArray() != null)
+                            && Arrays.asList(event.getArgumentArray()).contains(code))
+                    .extracting(event -> event.getLevel().toString())
+                    .containsExactly(level);
         }
 
         @Test

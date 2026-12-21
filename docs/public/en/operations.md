@@ -41,6 +41,10 @@ The login server listens on one port per client protocol variant (`l2nx.login.cl
 credentials, the account lookup, the password check) runs at most `l2nx.login.client.max-concurrent-tasks` tasks at
 once across all connections (default `32`); the others wait their turn.
 
+Addresses banned for good are listed in `l2nx.login.ban.addresses`: a CIDR range such as `203.0.113.0/24`, or a single
+address (an IPv6 address bans its whole /64); a malformed entry stops the login server from starting. It replaces the
+`banned_ip.cfg` file of older servers.
+
 An address that fails to log in `l2nx.login.ban.failed-logins` times (default `5`) is banned for
 `l2nx.login.ban.duration` (default `15m`, `0` bans permanently); an IPv6 address counts and is banned as its whole /64.
 The failures count as one streak while each comes within `l2nx.login.ban.failed-logins-window` of the previous one
