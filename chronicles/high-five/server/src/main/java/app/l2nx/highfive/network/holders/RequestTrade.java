@@ -67,6 +67,6 @@ public class RequestTrade {
             return false;
         }
 
-        return (objectId != ((RequestTrade) obj).objectId);
+        return objectId == ((RequestTrade) obj).objectId;
     }
 }

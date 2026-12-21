@@ -48,6 +48,7 @@ import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -71,12 +72,15 @@ class TradeListTest {
     private static final int OWNER = 268_435_600;
     private static final int PLAYER = 268_435_601;
     private static final int SWORD_ID = 20_000_060;
+    private static final int ARROW_ID = 20_000_061;
     private static final long PRICE = 500;
     private static final int REMOVED = 3;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final EtcItem sword = new EtcItem(new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword")));
+    private final EtcItem arrows =
+            new EtcItem(new StatSet(Map.of("item_id", ARROW_ID, "name", "Arrow", "is_stackable", true)));
     private final EtcItem adena =
             new EtcItem(new StatSet(Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true)));
     private final Player owner = mock(Player.class);
@@ -118,6 +122,7 @@ class TradeListTest {
 
         final ItemData data = mock(ItemData.class);
         when(data.getTemplate(SWORD_ID)).thenReturn(sword);
+        when(data.getTemplate(ARROW_ID)).thenReturn(arrows);
         itemData = mockStatic(ItemData.class);
         itemData.when(ItemData::getInstance).thenReturn(data);
 
@@ -156,6 +161,29 @@ class TradeListTest {
             assertThat(lastUpdateOf(player, coins[0]))
                     .extracting(ItemInfo::getChange)
                     .isEqualTo(REMOVED);
+        }
+
+        // The packet collects the requests in a set: a stack asked for twice is bought once, at its price once.
+        @Test
+        void privateStoreBuy_shouldChargeOnce_whenTheSameStackIsRequestedTwice() {
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                World.addObject(owner);
+                final Item offered = held(ownerInventory, arrows, 10);
+                final Item coins = held(playerInventory, adena, 20 * PRICE);
+                final TradeList list = new TradeList(owner);
+                list.addItem(offered.getObjectId(), 10, PRICE);
+                final Set<RequestTrade> requests = new HashSet<>();
+                requests.add(new RequestTrade(offered.getObjectId(), ARROW_ID, 10, PRICE));
+                requests.add(new RequestTrade(offered.getObjectId(), ARROW_ID, 10, PRICE));
+                try {
+                    list.privateStoreBuy(player, requests);
+                    return new long[] {coins.getCount(), playerInventory.getInventoryItemCount(ARROW_ID, -1)};
+                } finally {
+                    World.removeObject(owner);
+                }
+            });
+
+            assertThat(actual).containsExactly(10 * PRICE, 10);
         }
 
         @Test
