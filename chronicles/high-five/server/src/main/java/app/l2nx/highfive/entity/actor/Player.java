@@ -10349,7 +10349,7 @@ public class Player extends Playable {
             OlympiadGameManager.getInstance().notifyCompetitorDamage(this, damage);
         }
 
-        if (target.isInvul() && !target.isNpc()) {
+        if ((target.isInvul() && !target.isNpc()) || !Hostility.takesDamage(target)) {
             sendPacket(SystemMessageId.THE_ATTACK_HAS_BEEN_BLOCKED);
         } else if (target.isDoor() || (target instanceof ControlTower)) {
             final SystemMessage sm = new SystemMessage(SystemMessageId.YOU_HIT_FOR_S1_DAMAGE);

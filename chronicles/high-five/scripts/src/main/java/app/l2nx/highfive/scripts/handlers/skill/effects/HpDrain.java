@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.combat.Hostility;
 
 /**
  * HP Drain effect implementation.
@@ -56,7 +57,8 @@ public class HpDrain extends AbstractEffect {
     public void onStart(Creature effector, Creature effected, Skill skill) {
         if (effector.isAlikeDead()
                 || effector.isAffectedByAbnormalType(AbnormalType.INVINCIBILITY)
-                || effector.isAffectedByAbnormalType(AbnormalType.ABNORMAL_INVINCIBILITY)) {
+                || effector.isAffectedByAbnormalType(AbnormalType.ABNORMAL_INVINCIBILITY)
+                || !Hostility.takesDamage(effected)) {
             return;
         }
 

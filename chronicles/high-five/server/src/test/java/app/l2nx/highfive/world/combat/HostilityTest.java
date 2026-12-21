@@ -6,16 +6,22 @@ package app.l2nx.highfive.world.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyByte;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
+import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.Location;
@@ -49,6 +55,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -63,6 +70,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
@@ -463,6 +471,31 @@ class HostilityTest {
                 fact.set.accept(HostilityTest.this);
             }
             return WorldLoopExtension.callInPass(() -> Hostility.aggressiveTo(npc, target));
+        }
+    }
+
+    @Nested
+    class TakesDamage {
+        @ParameterizedTest
+        @EnumSource(
+                value = Disposition.class,
+                names = {"PEACEFUL", "MONSTER"})
+        void hit_shouldHaveNoConsequence_whenTheTargetTakesNoDamage(Disposition disposition) {
+            final Monster hitting = mock(Monster.class);
+            doCallRealMethod()
+                    .when(hitting)
+                    .onHitTimer(any(), anyInt(), anyBoolean(), anyBoolean(), anyByte(), anyBoolean(), anyBoolean());
+            when(hitting.getAI()).thenReturn(mock(CreatureAI.class));
+            when(hitting.isInSurroundingRegion(any())).thenReturn(true);
+            setField(hitting, "triggerSkills", new Int2ObjectOpenHashMap<>());
+            final Folk hit = mock(Folk.class);
+            when(hit.getDisposition()).thenReturn(disposition);
+            when(hit.isRaid()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> hitting.onHitTimer(hit, 100, false, false, (byte) 0, false, false));
+
+            verify(hit, times(disposition.isHarmed() ? 1 : 0)).reduceCurrentHp(100, hitting, null);
+            verify(hitting).sendDamageMessage(hit, disposition.isHarmed() ? 100 : 0, false, false, false);
         }
     }
 }

@@ -86,10 +86,10 @@ public final class Hostility {
         };
     }
 
-    /** Damage takes HP from the NPC; it holds for hits, reflected damage, areas and damage over time alike. */
-    public static boolean takesDamage(Npc npc) {
+    /** Damage takes HP from the target; it holds for hits, reflected damage, areas and damage over time alike. */
+    public static boolean takesDamage(Creature target) {
         WorldPartition.assertOwner();
-        return npc.getDisposition().isHarmed();
+        return !(target instanceof Npc npc) || npc.getDisposition().isHarmed();
     }
 
     private static boolean attacksPlayer(Creature attacker, Player target) {
