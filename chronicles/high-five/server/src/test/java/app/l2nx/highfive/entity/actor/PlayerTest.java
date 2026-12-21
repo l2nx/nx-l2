@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
+import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 // A real Player needs the static data and the database; a mock running the real methods has its constructor and field
@@ -384,6 +386,23 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(expected, null);
+        }
+    }
+
+    @Nested
+    class CheckAndEquipArrows {
+        @ParameterizedTest(name = "pending {0}")
+        @CsvSource({"true, false", "false, true"})
+        void checkAndEquipArrows_shouldAllowTheShotOnlyFromALiveStack(boolean pending, boolean expected) {
+            final PlayerInventory inventory = mock(PlayerInventory.class);
+            install("inventory", inventory);
+            final Item arrows = mock(Item.class);
+            when(arrows.isPending()).thenReturn(pending);
+            when(inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND)).thenReturn(arrows);
+
+            final boolean actual = WorldLoopExtension.callInPass(player::checkAndEquipArrows);
+
+            assertThat(actual).isEqualTo(expected);
         }
     }
 

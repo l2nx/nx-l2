@@ -6071,7 +6071,8 @@ public class Player extends Playable {
             arrowItem = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
         }
 
-        return arrowItem != null;
+        // A pending stack does not exist for gameplay: its last arrow could not be destroyed after the shot.
+        return (arrowItem != null) && !arrowItem.isPending();
     }
 
     @Override
