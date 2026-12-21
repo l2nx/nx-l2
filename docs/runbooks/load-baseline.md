@@ -224,6 +224,11 @@ L2NX_PROMETHEUS_CONFIG=prometheus-host.yml docker compose --profile load up -d l
 Every row names the reports it comes from; the values are those of `summary.json`. Reports are kept outside the
 repository, under their names.
 
+**Reports of version 3 and older do not compare with version 4** where load bots fight (`load-pve`, `load-crowd-pvp`):
+from version 4 on a load bot measures the way to its target with the height, walks up to one far above or below before it
+attacks, and casts only after its first hit has landed. The gate refuses the mix. The runs of 2026-12-21 are version 3. An
+overloaded server also gets less load, since late hits hold the casts back, so the capacity table needs a new run too.
+
 ### Gate v2 (report version 2)
 
 Reports are kept outside the repository, under their names (`gate-v2` set of 2026-11-09).
