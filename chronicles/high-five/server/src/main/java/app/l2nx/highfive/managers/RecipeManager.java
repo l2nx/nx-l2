@@ -36,7 +36,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.recipe.RecipeItemInfo;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -93,12 +92,10 @@ public class RecipeManager {
             return;
         }
 
-        if (!manufacturer.hasRecipeList(recipeList.getId())) {
-            PunishmentManager.handleIllegalPlayerAction(
-                    player,
-                    "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
-                            + " sent a false recipe id.",
-                    GeneralConfig.DEFAULT_PUNISH);
+        // No punishment: the owner may have changed the store or destroyed the recipe since the customer opened it.
+        if ((manufacturer.getManufactureItem(recipeList.getId()) == null)
+                || !manufacturer.hasRecipeList(recipeList.getId())) {
+            player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }
 
@@ -228,14 +225,11 @@ public class RecipeManager {
             }
 
             if (player != target) {
-                final ManufactureItem item = player.getManufactureItem(recipeList.getId());
-                if (item != null) {
-                    price = item.getCost();
-                    if (target.getAdena() < price) {
-                        target.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                        abort();
-                        return;
-                    }
+                price = player.getManufactureItem(recipeList.getId()).getCost();
+                if (target.getAdena() < price) {
+                    target.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+                    abort();
+                    return;
                 }
             }
 

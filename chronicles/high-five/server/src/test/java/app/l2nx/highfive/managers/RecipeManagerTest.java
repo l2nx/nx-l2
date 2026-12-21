@@ -167,6 +167,19 @@ class RecipeManagerTest {
     @Nested
     class RequestManufactureItem {
         @Test
+        void requestManufactureItem_shouldCreateNothing_whenTheStoreDoesNotListTheRecipe() {
+            needs(1);
+            final Item[] material = new Item[1];
+            final List<Item> actual = WorldLoopExtension.callInPass(() -> {
+                material[0] = held(customerInventory, sword, 1);
+                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer);
+                return customerInventory.getItems();
+            });
+
+            assertThat(actual).containsExactly(material);
+        }
+
+        @Test
         void requestManufactureItem_shouldTakeNothingAndPayNothing_whenTheCustomerSpentThePriceDuringTheCreation() {
             PlayerConfig.ALT_GAME_CREATION = true;
             needs(1);
