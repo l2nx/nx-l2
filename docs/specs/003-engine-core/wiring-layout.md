@@ -15,6 +15,10 @@ shutdown order: [spec 002](../002-spring-boot-runtime.md).
 - **Plain objects, never beans:** entities (`Player`, `Npc`, `Item`, ...), their components, partition state,
   events, commands and messages. The engine creates them; they get collaborators from the systems that handle them,
   not through injection. No prototype-scoped beans on the hot path.
+- **A bean is named by its full class name** (Spring's `FullyQualifiedAnnotationBeanNameGenerator`): slices and protocol
+  adapters may hold classes of one simple name, which clash under the default names. Beans are injected by type;
+  `@Bean` methods keep their method name. A component whose bean name is visible outside, such as a health indicator,
+  states the name.
 - **`getInstance()` singletons become beans** as their subsystem is migrated; callers receive the bean through their
   constructor. Scripts reach beans only through `ScriptContext`.
 

@@ -488,7 +488,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static Lifecycle world(ApplicationContext context) {
-            return context.getBean("worldLifecycle", Lifecycle.class);
+            return context.getBean("app.l2nx.highfive.partition.WorldLifecycle", Lifecycle.class);
         }
 
         private static String state(Lifecycle lifecycle, String running, String stopped) {
