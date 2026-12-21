@@ -33,6 +33,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.holders.SellBuffHolder;
+import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -169,6 +170,7 @@ public class OfflineTraderTable {
                     }
 
                     player.broadcastUserInfo();
+                    PlayerLifecycles.current().entered(player);
                     nTraders++;
                 } catch (Exception e) {
                     log.warn("Error loading trader: {}", player, e);
