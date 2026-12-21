@@ -149,6 +149,11 @@ app.l2nx.highfive.<slice>
   the root, not in `model/`.
 - **Repositories are concrete classes,** not an interface and an adapter: there is one database and one
   implementation, and the repository is already the adapter of that edge. They are tested against PostgreSQL.
+  One exception: the item rows of characters, which the value transactions of several slices write (mail, freight),
+  are reached through the interface `ItemRows` in the root of the `item` slice, implemented by its repository. Another
+  slice sees only a slice's root, so the rows need a root type; a root class forwarding to the repository would be a
+  layer with no logic of its own, and a named interface on `item/repository` would open its row records and every
+  repository in it.
 - **Another slice is used only through its root API.**
 
 #### Ports

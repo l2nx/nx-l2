@@ -20,8 +20,8 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.core.persistence.value.IncomingTargets;
-import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.core.persistence.value.ItemRowState;
+import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
@@ -40,8 +40,10 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
+import app.l2nx.highfive.item.ItemReservations;
 import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.item.repository.UnstoredItem;
 import app.l2nx.highfive.managers.IdManager;
@@ -101,7 +103,7 @@ class WorldMailItemsTest {
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
-    private final WorldMailItems mailItems = new WorldMailItems(registry);
+    private final WorldMailItems mailItems = new WorldMailItems(registry, new ItemReservations(registry));
     private final ItemRepository itemRows = mock(ItemRepository.class);
     private final UUID characterId = EntityIds.next();
     private final int handle = registry.handleOf(characterId);
@@ -143,6 +145,8 @@ class WorldMailItemsTest {
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId));
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
+        final PlayerFreight freight = new PlayerFreight(player);
+        when(player.getFreight()).thenReturn(freight);
         when(player.getInventoryLimit()).thenReturn(10);
         when(player.getMaxLoad()).thenReturn(100);
         install("inventory", inventory);
@@ -410,7 +414,7 @@ class WorldMailItemsTest {
         void applyOutgoing_shouldDropTheStackFromMemoryOnlyAndLogIt_whenMemoryLostMoreOfItThanItsRow() {
             final Item[] arrows = new Item[1];
             final UUID[] itemId = new UUID[1];
-            final Logger mailItemsLog = (Logger) LoggerFactory.getLogger(WorldMailItems.class);
+            final Logger mailItemsLog = (Logger) LoggerFactory.getLogger(ItemReservations.class);
             final ListAppender<ILoggingEvent> logs = new ListAppender<>();
             logs.start();
             mailItemsLog.addAppender(logs);

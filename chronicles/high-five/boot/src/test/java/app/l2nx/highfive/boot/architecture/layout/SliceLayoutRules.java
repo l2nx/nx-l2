@@ -37,8 +37,8 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class SliceLayoutRules {
     public static final String CHRONICLE_ROOT = "app.l2nx.highfive";
-    static final List<String> MIGRATED =
-            List.of("login", "movement", "partition", "message", "action", "character", "chat", "mail");
+    static final List<String> MIGRATED = List.of(
+            "login", "movement", "partition", "message", "action", "character", "chat", "mail", "item", "freight");
     static final SliceLayoutRules CHRONICLE = new SliceLayoutRules(CHRONICLE_ROOT, MIGRATED);
     public static final String ENGINE_ROOT = "app.l2nx.engine";
     static final SliceLayoutRules ENGINE = new SliceLayoutRules(ENGINE_ROOT, List.of("mail"));

@@ -4,14 +4,14 @@
  */
 package app.l2nx.engine.mail.repository;
 
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
 import app.l2nx.engine.core.persistence.value.Holder;
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.ItemTransfer;
 import app.l2nx.engine.core.persistence.value.ValueContext;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
-import app.l2nx.engine.core.persistence.value.CommittedItemRow;
-import app.l2nx.engine.core.persistence.value.IncomingTargets;
-import app.l2nx.engine.core.persistence.value.ItemTransfer;
 import app.l2nx.engine.mail.MailRefusal;
 import java.util.List;
 import java.util.UUID;

@@ -34,23 +34,13 @@ import app.l2nx.highfive.partition.WorldPartition;
 public class PlayerFreight extends ItemContainer {
     private final Player owner;
 
-    private final int ownerId;
-
-    public PlayerFreight(int objectId) {
-        owner = null;
-        ownerId = objectId;
-        restore();
-    }
-
     public PlayerFreight(Player owner) {
         this.owner = owner;
-        ownerId = owner.getObjectId();
     }
 
-    // A freight of a character not loaded writes its rows at once.
     @Override
     protected ItemHolding holder() {
-        return owner == null ? null : owner.getItemHolding();
+        return owner.getItemHolding();
     }
 
     @Override
@@ -62,7 +52,7 @@ public class PlayerFreight extends ItemContainer {
     @Override
     public int getOwnerId() {
         WorldPartition.assertOwner();
-        return ownerId;
+        return owner.getObjectId();
     }
 
     @Override
@@ -81,9 +71,7 @@ public class PlayerFreight extends ItemContainer {
     public boolean validateCapacity(long slots) {
         WorldPartition.assertOwner();
         return (liveItems().size() + slots)
-                <= (owner == null
-                        ? PlayerConfig.ALT_FREIGHT_SLOTS
-                        : PlayerConfig.ALT_FREIGHT_SLOTS + (int) owner.calcStat(Stat.FREIGHT_LIM, 0, null, null));
+                <= (PlayerConfig.ALT_FREIGHT_SLOTS + (int) owner.calcStat(Stat.FREIGHT_LIM, 0, null, null));
     }
 
     @Override

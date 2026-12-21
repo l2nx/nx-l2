@@ -24,17 +24,14 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
-import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
+import app.l2nx.highfive.freight.WorldFreight;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
-import app.l2nx.highfive.partition.OfflineRows;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -42,7 +39,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class RequestPackageSend extends ClientPacket {
-    private static final int BATCH_LENGTH = 12; // length of the one item
+    private static final int BATCH_LENGTH = 12; // int handle + long count
 
     private ItemHolder[] items = null;
     private int objectId;
@@ -60,7 +57,7 @@ public class RequestPackageSend extends ClientPacket {
         for (int i = 0; i < count; i++) {
             final int objId = readInt();
             final long cnt = readLong();
-            if ((objId < 1) || (cnt < 0)) {
+            if ((objId < 1) || (cnt < 1)) {
                 items = null;
                 return;
             }
@@ -92,108 +89,60 @@ public class RequestPackageSend extends ClientPacket {
             return;
         }
 
-        // get current tradelist if any
         if (player.getActiveTradeList() != null) {
             return;
         }
 
-        // Alt game - Karma punishment.
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (player.getKarma() > 0)) {
             return;
         }
 
-        // Freight price from config per item slot.
         final int fee = items.length * PlayerConfig.ALT_FREIGHT_PRICE;
         long currentAdena = player.getAdena();
         int slots = 0;
 
-        // A receiver in memory owns its freight there; a row written behind it is lost or doubled on its save.
-        if (OfflineRows.isBusy(objectId)) {
-            player.sendPacket(SystemMessageId.PLEASE_TRY_AGAIN_LATER);
-            return;
-        }
+        // A receiver in the world is counted against its freight here; an offline one by the transaction.
         final Player receiver = World.getPlayer(objectId);
-        final ItemContainer warehouse = receiver != null ? receiver.getFreight() : new PlayerFreight(objectId);
         for (ItemHolder i : items) {
-            // Check validity of requested item.
             final Item item = player.checkItemManipulation(i.getId(), i.getCount(), "freight");
             if (item == null) {
                 log.warn("Error depositing a warehouse object for char {} (validity check)", player.getName());
-                close(warehouse, receiver);
                 return;
-            } else if (!item.isFreightable()) {
-                close(warehouse, receiver);
+            } else if (!item.isFreightable() || item.isEquipped()) {
                 return;
             }
 
-            // Calculate needed adena and slots.
             if (item.getId() == Inventory.ADENA_ID) {
                 currentAdena -= i.getCount();
-            } else if (!item.isStackable()) {
+            }
+            if (!item.isStackable()) {
                 slots += i.getCount();
-            } else if (warehouse.getItemByItemId(item.getId()) == null) {
+            } else if ((receiver != null) && (receiver.getFreight().getItemByItemId(item.getId()) == null)) {
                 slots++;
             }
         }
 
-        // Item Max Limit Check.
-        if (!warehouse.validateCapacity(slots)) {
+        if ((receiver != null) && !receiver.getFreight().validateCapacity(slots)) {
             player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
-            close(warehouse, receiver);
             return;
         }
 
-        // Check if enough adena and charge the fee.
-        if ((currentAdena < fee) || !player.reduceAdena(ItemProcessType.FEE, fee, manager, false)) {
+        if (currentAdena < fee) {
             player.sendPacket(SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-            close(warehouse, receiver);
             return;
         }
 
-        // Proceed to the transfer.
-        final InventoryUpdate playerIU = new InventoryUpdate();
-        for (ItemHolder i : items) {
-            // Check validity of requested item.
-            final Item oldItem = player.checkItemManipulation(i.getId(), i.getCount(), "deposit");
-            if (oldItem == null) {
-                log.warn("Error depositing a warehouse object for char {} (olditem == null)", player.getName());
-                close(warehouse, receiver);
-                return;
+        WorldFreight.getInstance().send(player, objectId, List.of(items), fee, outcome -> {
+            switch (outcome) {
+                case SENT -> {
+                    final StatusUpdate su = new StatusUpdate(player);
+                    su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
+                    player.sendPacket(su);
+                }
+                case BUSY -> player.sendPacket(SystemMessageId.PLEASE_TRY_AGAIN_LATER);
+                case FREIGHT_FULL ->
+                    player.sendPacket(SystemMessageId.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
             }
-
-            final Item newItem = player.getInventory()
-                    .transferItem(ItemProcessType.TRANSFER, i.getId(), i.getCount(), warehouse, player, null);
-            if (newItem == null) {
-                log.warn("Error depositing a warehouse object for char {} (newitem == null)", player.getName());
-                continue;
-            }
-
-            if ((oldItem.getCount() > 0) && (oldItem != newItem)) {
-                playerIU.addModifiedItem(oldItem);
-            } else {
-                playerIU.addRemovedItem(oldItem);
-            }
-
-            // Remove item objects from the world. (redundant - warehouse.deleteMe() handles newItem; oldItem already
-            // handled by transferItem)
-            // World.removeObject(oldItem);
-            // World.removeObject(newItem);
-        }
-
-        close(warehouse, receiver);
-
-        // Send updated item list to the player.
-        player.sendInventoryUpdate(playerIU);
-
-        // Update current load status on player.
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.CUR_LOAD, player.getCurrentLoad());
-        player.sendPacket(su);
-    }
-
-    private static void close(ItemContainer warehouse, Player receiver) {
-        if (receiver == null) {
-            warehouse.deleteMe();
-        }
+        });
     }
 }

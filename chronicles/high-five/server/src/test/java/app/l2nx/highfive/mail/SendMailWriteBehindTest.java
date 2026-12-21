@@ -21,10 +21,10 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.HolderType;
-import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.IncomingTargets;
-import app.l2nx.engine.mail.ItemCount;
+import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ItemTransfer;
+import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
@@ -42,6 +42,8 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.ItemReservations;
+import app.l2nx.highfive.item.repository.ItemRowRepository;
 import app.l2nx.highfive.mail.repository.MailItemRepository;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -94,10 +96,13 @@ class SendMailWriteBehindTest extends RepositoryTest {
             JDBC,
             new ManualGameClock(NOW, ZoneOffset.UTC),
             itemRows,
-            new ItemAugmentationRepository(JDBC, registry),
-            new ItemElementalRepository(JDBC, JDBC_TEMPLATE, registry),
-            new PetRepository(JDBC, registry));
-    private final WorldMailItems mailItems = new WorldMailItems(registry);
+            new ItemRowRepository(
+                    JDBC,
+                    itemRows,
+                    new ItemAugmentationRepository(JDBC, registry),
+                    new ItemElementalRepository(JDBC, JDBC_TEMPLATE, registry),
+                    new PetRepository(JDBC, registry)));
+    private final WorldMailItems mailItems = new WorldMailItems(registry, new ItemReservations(registry));
     private final UUID characterId = insertCharacter();
     private final int handle = registry.handleOf(characterId);
     private final Player player = mock(Player.class);

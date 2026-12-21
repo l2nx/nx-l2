@@ -33,9 +33,11 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
+import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.ItemReservations;
 import app.l2nx.highfive.item.repository.CommittedItem;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -85,7 +87,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
     private static final int ARROW_ID = 20_000_061;
 
     private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe(new SimpleMeterRegistry());
-    private final WorldMailItems mailItems = new WorldMailItems(registry);
+    private final WorldMailItems mailItems = new WorldMailItems(registry, new ItemReservations(registry));
     private final UUID characterId = insertCharacter();
     private final int handle = registry.handleOf(characterId);
     private final Player player = mock(Player.class);
@@ -123,6 +125,8 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId));
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);
+        final PlayerFreight freight = new PlayerFreight(player);
+        when(player.getFreight()).thenReturn(freight);
         when(player.getInventoryLimit()).thenReturn(10);
         when(player.getMaxLoad()).thenReturn(100);
         when(player.checkItemManipulation(anyInt(), anyLong(), anyString()))

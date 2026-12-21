@@ -5,10 +5,10 @@
 package app.l2nx.engine.mail.repository;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.value.ItemRowState;
 import app.l2nx.engine.core.persistence.value.ValueContext;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
 import app.l2nx.engine.mail.AttachmentState;
-import app.l2nx.engine.core.persistence.value.ItemRowState;
 import app.l2nx.engine.mail.MailItemStore;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.MailSettings;

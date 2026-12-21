@@ -15,23 +15,23 @@ import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
+import app.l2nx.engine.core.persistence.value.CommittedItemRow;
 import app.l2nx.engine.core.persistence.value.Holder;
 import app.l2nx.engine.core.persistence.value.HolderType;
 import app.l2nx.engine.core.persistence.value.ItemMovement;
+import app.l2nx.engine.core.persistence.value.ItemRowState;
+import app.l2nx.engine.core.persistence.value.ItemTransfer;
 import app.l2nx.engine.core.persistence.value.JdbcValueTransactions;
+import app.l2nx.engine.core.persistence.value.ReservedItem;
 import app.l2nx.engine.core.persistence.value.ValueContext;
 import app.l2nx.engine.core.persistence.value.ValueOutcome;
 import app.l2nx.engine.core.persistence.value.ValueRefusal;
 import app.l2nx.engine.core.persistence.value.ValueTransaction;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
-import app.l2nx.engine.core.persistence.value.CommittedItemRow;
 import app.l2nx.engine.mail.CreatedItems;
-import app.l2nx.engine.core.persistence.value.ItemRowState;
-import app.l2nx.engine.core.persistence.value.ItemTransfer;
 import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.Recipient;
-import app.l2nx.engine.core.persistence.value.ReservedItem;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -40,10 +40,11 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.repository.CommittedItem;
+import app.l2nx.highfive.item.repository.ItemRowRepository;
+import app.l2nx.highfive.item.repository.UnstoredItem;
 import app.l2nx.highfive.mail.repository.ItemTemplatePurge;
 import app.l2nx.highfive.mail.repository.MailItemRepository;
-import app.l2nx.highfive.item.repository.CommittedItem;
-import app.l2nx.highfive.item.repository.UnstoredItem;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
@@ -89,7 +90,11 @@ class MailItemRepositoryTest extends RepositoryTest {
     private final ItemAugmentationRepository augmentations = new ItemAugmentationRepository(JDBC, registry);
     private final ItemElementalRepository itemElementals = new ItemElementalRepository(JDBC, JDBC_TEMPLATE, registry);
     private final MailItemRepository repository = new MailItemRepository(
-            JDBC, clock, itemRepository, augmentations, itemElementals, new PetRepository(JDBC, registry));
+            JDBC,
+            clock,
+            itemRepository,
+            new ItemRowRepository(
+                    JDBC, itemRepository, augmentations, itemElementals, new PetRepository(JDBC, registry)));
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private final ItemData items = mock(ItemData.class);
     private final AdminData admins = mock(AdminData.class);
@@ -400,7 +405,11 @@ class MailItemRepositoryTest extends RepositoryTest {
             assertThat(itemsOfMail(mail)).isEmpty();
             assertThat(actual.rows())
                     .map(CommittedItem.class::cast)
-                    .extracting(CommittedItem::itemId, CommittedItem::location, CommittedItem::count, CommittedItem::arrived)
+                    .extracting(
+                            CommittedItem::itemId,
+                            CommittedItem::location,
+                            CommittedItem::count,
+                            CommittedItem::arrived)
                     .containsExactly(tuple(equipped, ItemLocation.PAPERDOLL, 40L, 30L));
         }
 

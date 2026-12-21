@@ -77,10 +77,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 
-/**
- * Every transfer between two holders in memory is one linked move (spec 003 persistence §3.2): when the second
- * holder's write fails, the first one does not commit either, and the retry commits both together.
- */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")

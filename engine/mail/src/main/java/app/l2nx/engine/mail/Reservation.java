@@ -4,11 +4,10 @@
  */
 package app.l2nx.engine.mail;
 
+import app.l2nx.engine.core.persistence.value.IncomingTargets;
+import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.core.persistence.value.ItemRowState;
 import app.l2nx.engine.core.persistence.value.ReservedItem;
-import app.l2nx.engine.core.persistence.value.IncomingTargets;
-
-import app.l2nx.engine.core.persistence.value.ItemMovement;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import java.util.List;
 import java.util.UUID;
