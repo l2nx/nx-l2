@@ -166,7 +166,9 @@ retries it from outside and nothing is delivered after its commit, so it needs n
 - **Item auction end** moves the state from `STARTED` to `FINISHED` under that condition and creates the item in
   the winner's warehouse in the same transaction, so a retry or a second finish is refused by the state and the item
   exists exactly when the auction is finished. An auction found `STARTED` past its end at load is finished by the
-  same transaction; a winner that is loading is tried again after a pause (`BackgroundQueries.runAfter`).
+  same transaction. Bidding stops in memory before the transaction, so no bid changes the winner meanwhile; the
+  finish waits until the winner is settled, holds it in flight, and is tried again after a pause (`ScheduledRetry`)
+  while the winner is in another write or the transaction failed.
 - **Each linked-move transfer is pinned by a test of its own flow:** a failed write leaves every side at its
   committed state and the retry commits all of them, so the move neither loses nor duplicates an item.
 - **Rejected:** every transfer on value transactions (the first E3 plan). Where a linked move already commits all
@@ -416,14 +418,15 @@ rolled-back operation.
     ([spec 010 §3.4](../010-mail/spec.md#34-chronicle-spi));
   - **loop writers that pick the database for an absent character** (clan member removal and dissolution, pledge
     type, power grade, leader change, apprentice and sponsor resets, academy master assignment, castle circlet
-    removal, olympiad passes, hero items, item auction delivery to the winner's warehouse, cursed weapon removal,
+    removal, olympiad passes, hero items, cursed weapon removal,
     `destroyItemsOfTemplate`, admin teleport, repair, clan penalties, punishment access level, friend deletion): wait
     until the character is settled, then decide online or offline again, so a character in the world takes the
     in-memory path (`OfflineRows.whenSettled`); the offline path writes off the loop under the character's in-flight
     mark (`PlayerPersistenceManager.applyToCharacter`, §4.7), so a selection waits for the write and a writer meeting
     a mark in flight decides again once it ends; `destroyItemsOfTemplate` deletes the rows of settled owners at once
-    and runs a per-owner step for each busy owner once it settles; the item auction creates the won item at delivery,
-    after the winner settles, so no world object waits unowned;
+    and runs a per-owner step for each busy owner once it settles;
+  - **item auction end** (a value transaction, §3.2): the won item is created when the winner is settled, so no world
+    object waits unowned, and the winner stays in flight until the outcome;
   - **freight send** (a value transaction, §3.2): a receiver that is loading, or in memory without being in the
     world (an offline trader of the account), owns its freight there, and the sender gets `PLEASE_TRY_AGAIN_LATER`
     with nothing begun; an offline receiver is written by delta and held in flight until the outcome, so its selection

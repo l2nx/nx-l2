@@ -33,15 +33,11 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.itemauction.WorldItemAuctions;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
@@ -418,6 +414,20 @@ public class ItemAuctionInstance {
                         }
                     }
 
+                    final ItemAuctionBid winner = auction.getHighestBid();
+                    if (winner != null) {
+                        auction.endBidding();
+                        WorldItemAuctions.getInstance()
+                                .finish(
+                                        auction.getAuctionId(),
+                                        winner.getPlayerObjId(),
+                                        auction::createNewItemInstance,
+                                        () -> {
+                                            onAuctionFinished(auction);
+                                            checkAndSetCurrentAndNextAuction();
+                                        });
+                        break;
+                    }
                     if (!auction.setAuctionState(state, ItemAuctionState.FINISHED)) {
                         throw new IllegalStateException(
                                 "Could not set auction state: " + ItemAuctionState.FINISHED + ", expected: " + state);
@@ -439,46 +449,25 @@ public class ItemAuctionInstance {
                 new SystemMessage(SystemMessageId.S1_S_AUCTION_HAS_ENDED).addInt(auction.getAuctionId()));
 
         final ItemAuctionBid bid = auction.getHighestBid();
-        if (bid != null) {
-            OfflineRows.whenSettled(bid.getPlayerObjId(), () -> deliver(auction, bid));
-
-            // Clean all canceled bids.
-            auction.clearCanceledBids();
-        } else {
+        if (bid == null) {
             log.info(
                     "Auction {} has finished. There have not been any bid for instance {}",
                     auction.getAuctionId(),
                     instanceId);
+            return;
         }
-    }
-
-    // Created at delivery: an item created at auction end would be an unowned world object until the winner settles.
-    private void deliver(ItemAuction auction, ItemAuctionBid bid) {
-        final Item item = auction.createNewItemInstance();
         final Player player = bid.getPlayer();
         if (player != null) {
-            player.getWarehouse().addItem(ItemProcessType.BUY, item, null, null);
             player.sendPacket(
                     SystemMessageId
                             .YOU_HAVE_BID_THE_HIGHEST_PRICE_AND_HAVE_WON_THE_ITEM_THE_ITEM_CAN_BE_FOUND_IN_YOUR_PERSONAL_WAREHOUSE);
-
-            log.info(
-                    "Auction {} has finished. Highest bid by {} for instance {}",
-                    auction.getAuctionId(),
-                    player.getName(),
-                    instanceId);
-        } else {
-            item.setOwnerId(bid.getPlayerObjId());
-            item.setItemLocation(ItemLocation.WAREHOUSE);
-            item.saveUnheld();
-            World.removeObject(item);
-
-            log.info(
-                    "Auction {} has finished. Highest bid by {} for instance {}",
-                    auction.getAuctionId(),
-                    CharInfoTable.getInstance().getNameById(bid.getPlayerObjId()),
-                    instanceId);
         }
+        log.info(
+                "Auction {} has finished. Highest bid by {} for instance {}",
+                auction.getAuctionId(),
+                CharInfoTable.getInstance().getNameById(bid.getPlayerObjId()),
+                instanceId);
+        auction.clearCanceledBids();
     }
 
     protected void setStateTask(ScheduledFuture<?> future) {

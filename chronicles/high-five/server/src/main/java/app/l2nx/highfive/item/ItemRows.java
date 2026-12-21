@@ -36,6 +36,13 @@ public interface ItemRows {
             throws ValueRefusal;
 
     /**
+     * @param created the new item's row, carrying the holder's owner and location
+     * @param online the stacks of an online target, absolute; {@code null}: an offline target, by delta with merge
+     */
+    ItemTransfer create(Holder target, ItemRowState created, List<ItemRowState> online, Enum<?> adenaLimit)
+            throws ValueRefusal;
+
+    /**
      * Opens the stacks a holder of a character takes arrivals into, for one transaction.
      *
      * @param online the stacks of an online target, absolute; {@code null}: an offline target, by delta with merge
@@ -43,8 +50,6 @@ public interface ItemRows {
     Arrivals arrivals(Holder target, List<ItemRowState> online);
 
     /**
-     * Changes the adena of a holder by a signed delta.
-     *
      * @param online the adena row of an online holder, absolute; {@code null}: an offline holder, by delta
      */
     ItemTransfer adena(Holder holder, long delta, ItemRowState online, Enum<?> adenaLimit) throws ValueRefusal;

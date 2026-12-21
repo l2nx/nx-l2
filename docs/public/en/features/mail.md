@@ -7,7 +7,7 @@ The postbox of the L2NX engine, a module shared by every chronicle with a postbo
 idempotency key, and every letter keeps an immutable snapshot of its attachments.
 
 **Status:** the engine module `engine/mail`, live in the High Five chronicle (Essence follows with its own defaults),
-and the first consumer of value transactions; freight send uses them too.
+and the first consumer of value transactions; freight send and the end of an item auction use them too.
 
 ## Game functions
 
@@ -303,7 +303,7 @@ actions idempotent.
 - **Platform events come with the adapter:** each committed mail transaction will publish an event with the moved
   snapshots through a transactional outbox, which arrives with the L2NX platform adapter
   ([#13](https://github.com/l2nx/nx-l2/issues/13)).
-- **Other transfers:** freight send is a value transaction too. Trade, warehouses and private stores move items
+- **Other transfers:** freight send and the end of an item auction are value transactions too. Trade, warehouses and private stores move items
   between holders in memory and commit all their sides in one write-behind transaction, with no ledger.
 
 ## Read more

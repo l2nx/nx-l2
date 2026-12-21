@@ -13,5 +13,6 @@ public enum ValueTransactionType {
     MAIL_EXPIRE,
     MAIL_CHARACTER_DELETE,
     ITEM_TEMPLATE_PURGE,
-    FREIGHT_SEND
+    FREIGHT_SEND,
+    ITEM_AUCTION_FINISH
 }

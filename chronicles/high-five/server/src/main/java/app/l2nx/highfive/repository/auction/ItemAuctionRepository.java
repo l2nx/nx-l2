@@ -17,9 +17,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/**
- * Item auctions of the auction manager NPCs and their bids; the bids go with the auction.
- */
 @Repository
 @RequiredArgsConstructor
 public class ItemAuctionRepository {
@@ -37,6 +34,8 @@ public class ItemAuctionRepository {
         RETURNING id\
         """;
     private static final String UPDATE_STATE = "UPDATE item_auctions SET state = ? WHERE id = ?";
+    private static final String FINISH =
+            "UPDATE item_auctions SET state = 'FINISHED' WHERE id = ? AND state = 'STARTED'";
     private static final String DELETE_AUCTION = "DELETE FROM item_auctions WHERE id = ?";
     private static final String SELECT_BIDS =
             "SELECT character_id, bid_amount FROM item_auction_bids WHERE item_auction_id = ?";
@@ -74,10 +73,7 @@ public class ItemAuctionRepository {
                 .optional();
     }
 
-    /**
-     * @param auction the auction to store; its {@code auctionId} is not read
-     * @return the id the database assigned: shown to the client, never reused
-     */
+    /** The {@code auctionId} of the argument is not read; the database assigns the returned id. */
     public int create(ItemAuctionRow auction) {
         return jdbcClient
                 .sql(INSERT_AUCTION)
@@ -92,6 +88,10 @@ public class ItemAuctionRepository {
 
     public void updateState(int auctionId, ItemAuctionState state) {
         jdbcClient.sql(UPDATE_STATE).param(state.name()).param(auctionId).update();
+    }
+
+    public boolean finish(int auctionId) {
+        return jdbcClient.sql(FINISH).param(auctionId).update() == 1;
     }
 
     public void delete(int auctionId) {

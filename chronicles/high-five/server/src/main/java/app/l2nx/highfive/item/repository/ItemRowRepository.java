@@ -101,8 +101,7 @@ public class ItemRowRepository implements ItemRows {
     private final ItemElementalRepository elementals;
     private final PetRepository pets;
 
-    // The same unsaved row may come twice in one transaction (the fee and an item of its stack); the second insert is
-    // a no-op.
+    // The same unsaved row can come twice per transaction (the fee, a stack item); the second insert is a no-op.
     @Override
     public void insertUnstored(ItemRowState row) {
         if (row.unstoredRow() == null) {
@@ -165,6 +164,26 @@ public class ItemRowRepository implements ItemRows {
             movements.add(ItemRows.movement(target.type(), target.id(), row.itemTemplateId(), arrivedIn, item.count()));
         }
         return new ItemTransfer(movements, arrivals.rows());
+    }
+
+    @Override
+    public ItemTransfer create(Holder target, ItemRowState created, List<ItemRowState> online, Enum<?> adenaLimit)
+            throws ValueRefusal {
+        final Arrivals arrivals = arrivals(target, online);
+        final UUID arrivedIn = arrivals.merge(created.itemTemplateId(), created.count(), adenaLimit)
+                .orElse(null);
+        final UUID itemId;
+        if (arrivedIn != null) {
+            itemId = arrivedIn;
+        } else {
+            insertUnstored(created);
+            itemId = created.itemId();
+            arrivals.movedIn(created.itemTemplateId(), itemId, created.count());
+        }
+        return new ItemTransfer(
+                List.of(ItemRows.movement(
+                        target.type(), target.id(), created.itemTemplateId(), itemId, created.count())),
+                arrivals.rows());
     }
 
     @Override

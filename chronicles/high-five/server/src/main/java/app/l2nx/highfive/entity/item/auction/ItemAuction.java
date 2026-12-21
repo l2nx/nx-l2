@@ -169,6 +169,11 @@ public class ItemAuction {
         return true;
     }
 
+    public void endBidding() {
+        WorldPartition.assertOwner();
+        auctionState = ItemAuctionState.FINISHED;
+    }
+
     public Item createNewItemInstance() {
         WorldPartition.assertOwner();
         return auctionItem.createNewItemInstance();
@@ -397,7 +402,6 @@ public class ItemAuction {
             increaseItemCount(player, bid.getLastBid());
             bid.cancelBid();
 
-            // Delete bid from database if auction already finished.
             updatePlayerBid(bid, auctionState == ItemAuctionState.FINISHED);
         });
 
