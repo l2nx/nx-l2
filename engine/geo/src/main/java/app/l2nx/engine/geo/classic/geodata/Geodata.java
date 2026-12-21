@@ -135,8 +135,23 @@ public final class Geodata {
 
     /** Whether a step leads out of the cell this way; a diagonal one also needs both cells beside it to let it by. */
     public boolean canStep(int geoX, int geoY, int z, int directions) {
-        final Tile tile = tileAt(geoX, geoY);
-        return tile == null || tile.canStep(geoX, geoY, z, directions);
+        if (!isOpen(geoX, geoY, z, directions)) {
+            return false;
+        }
+
+        final int alongX = directions & (Direction.EAST | Direction.WEST);
+        final int alongY = directions & (Direction.SOUTH | Direction.NORTH);
+        if ((alongX == 0) || (alongY == 0) || !covers(geoX, geoY)) {
+            return true;
+        }
+
+        final int besideX = alongX == Direction.EAST ? geoX + 1 : geoX - 1;
+        final int besideY = alongY == Direction.SOUTH ? geoY + 1 : geoY - 1;
+        return isOpen(geoX, besideY, z, alongX) && isOpen(besideX, geoY, z, alongY);
+    }
+
+    private boolean isOpen(int geoX, int geoY, int z, int directions) {
+        return (openDirections(geoX, geoY, z) & directions) == directions;
     }
 
     public int nearestZ(int geoX, int geoY, int z) {

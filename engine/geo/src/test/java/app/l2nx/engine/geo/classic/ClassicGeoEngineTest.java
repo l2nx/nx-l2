@@ -4,6 +4,9 @@
  */
 package app.l2nx.engine.geo.classic;
 
+import static app.l2nx.engine.geo.classic.fixture.TestTile.SIDE_CELLS;
+import static app.l2nx.engine.geo.classic.fixture.TestTile.TILE_X;
+import static app.l2nx.engine.geo.classic.fixture.TestTile.TILE_Y;
 import static app.l2nx.engine.geo.classic.fixture.TestTile.world;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,6 +42,7 @@ class ClassicGeoEngineTest {
             .build();
     private static final Layer PLATEAU = new Layer(200, Direction.ALL);
     private static final Layer ENCLOSED = new Layer(0, 0);
+    private static final int LAST = SIDE_CELLS - 1;
 
     @TempDir
     private Path directory;
@@ -136,6 +140,37 @@ class ClassicGeoEngineTest {
         }
 
         @Test
+        void canMove_shouldNotCutACorner_ofTheNextTile() throws IOException {
+            new TestTile()
+                    .cell(0, 10, new Layer(0, Direction.ALL & ~Direction.SOUTH))
+                    .write(directory, TILE_X + 1, TILE_Y);
+            final GeoEngine engine = engine(new TestTile());
+
+            assertThat(engine.canMove(world(LAST), world(10), 0, world(LAST + 1), world(11), 0, WORLD))
+                    .isFalse();
+        }
+
+        @Test
+        void canMove_shouldNotCutACorner_ofTheTileToTheSouth() throws IOException {
+            new TestTile()
+                    .cell(10, 0, new Layer(0, Direction.ALL & ~Direction.EAST))
+                    .write(directory, TILE_X, TILE_Y + 1);
+            final GeoEngine engine = engine(new TestTile());
+
+            assertThat(engine.canMove(world(10), world(LAST), 0, world(11), world(LAST + 1), 0, WORLD))
+                    .isFalse();
+        }
+
+        @Test
+        void canMove_shouldCrossTheEdgeOfATile_whateverIsAtTheOppositeEdge() throws IOException {
+            new TestTile().write(directory, TILE_X + 1, TILE_Y);
+            final GeoEngine engine = engine(new TestTile().cell(0, 10, ENCLOSED));
+
+            assertThat(engine.canMove(world(LAST), world(10), 0, world(LAST + 1), world(11), 0, WORLD))
+                    .isTrue();
+        }
+
+        @Test
         void canMove_shouldAskTheObstaclesOfTheInstance() throws IOException {
             final GeoEngine engine = engine(new TestTile(), new InstanceObstacles(-1, INSTANCE), SETTINGS);
 
@@ -154,6 +189,42 @@ class ClassicGeoEngineTest {
 
             assertThat(engine.reachable(world(10), world(10), 0, world(30), world(10), 0, WORLD))
                     .isEqualTo(new GeoPoint(world(19), world(10), 0));
+        }
+
+        @Test
+        void reachable_shouldStopBeforeTheOuterCornerOfALedge() throws IOException {
+            final GeoEngine engine = engine(new TestTile().cells(20, 20, 30, 30, new Layer(48, Direction.ALL)));
+
+            assertThat(engine.reachable(world(10), world(10), 0, world(25), world(25), 48, WORLD))
+                    .isEqualTo(new GeoPoint(world(19), world(19), 0));
+        }
+
+        @Test
+        void reachable_shouldCrossAHoleOfTwoCells_inTheLineOfTheWalk() throws IOException {
+            final GeoEngine engine = engine(new TestTile().cells(20, 10, 21, 10, new Layer(48, Direction.ALL)));
+
+            assertThat(engine.reachable(world(10), world(10), 0, world(25), world(10), 0, WORLD))
+                    .isEqualTo(new GeoPoint(world(25), world(10), 0));
+        }
+
+        @ParameterizedTest(name = "from {0} {1} to {2} {3}")
+        @CsvSource({"10,10,25,10", "10,10,25,25", "18,0,22,40"})
+        void reachable_shouldStopInTheLastCellBeforeALedge_whoseCellsAreOpen(int x, int y, int targetX, int targetY)
+                throws IOException {
+            final GeoEngine engine = engine(new TestTile().cells(20, 0, 30, 60, new Layer(48, Direction.ALL)));
+
+            final GeoPoint actual = engine.reachable(world(x), world(y), 0, world(targetX), world(targetY), 48, WORLD);
+
+            assertThat(actual.x()).isEqualTo(world(19));
+            assertThat(actual.z()).isZero();
+        }
+
+        @Test
+        void reachable_shouldPassACell_thatMissesTheLayerOfItsNeighbours() throws IOException {
+            final GeoEngine engine = engine(new TestTile().cell(20, 10, PLATEAU));
+
+            assertThat(engine.reachable(world(10), world(10), 0, world(25), world(10), 0, WORLD))
+                    .isEqualTo(new GeoPoint(world(25), world(10), 0));
         }
 
         @Test

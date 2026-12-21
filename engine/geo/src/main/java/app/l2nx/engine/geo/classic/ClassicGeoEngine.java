@@ -206,9 +206,7 @@ public final class ClassicGeoEngine implements GeoEngine {
             int currentZ = geodata.nearestZ(currentX, currentY, previousZ);
             if ((currentZ - previousZ) > HEIGHT_INCREASE_LIMIT) {
                 // One cell can miss the layer its neighbours have; the walk goes on at the height it came from.
-                // TODO: the cell the walk comes from counts as such a neighbour, so the limit stops it one cell late
-                // (https://github.com/l2nx/nx-l2/issues/313).
-                if (!hasNeighbourAt(currentX, currentY, previousZ)) {
+                if (!isHoleAt(currentX, currentY, previousZ)) {
                     break;
                 }
                 currentZ = previousZ;
@@ -231,11 +229,10 @@ public final class ClassicGeoEngine implements GeoEngine {
         return new Cell(previousX, previousY, previousZ);
     }
 
-    private boolean hasNeighbourAt(int geoX, int geoY, int z) {
-        return isSurfaceAt(geoX + 1, geoY, z)
-                || isSurfaceAt(geoX - 1, geoY, z)
-                || isSurfaceAt(geoX, geoY + 1, z)
-                || isSurfaceAt(geoX, geoY - 1, z);
+    // On two opposite sides: one side alone is also the ground in front of a ledge.
+    private boolean isHoleAt(int geoX, int geoY, int z) {
+        return (isSurfaceAt(geoX + 1, geoY, z) && isSurfaceAt(geoX - 1, geoY, z))
+                || (isSurfaceAt(geoX, geoY + 1, z) && isSurfaceAt(geoX, geoY - 1, z));
     }
 
     private boolean isSurfaceAt(int geoX, int geoY, int z) {

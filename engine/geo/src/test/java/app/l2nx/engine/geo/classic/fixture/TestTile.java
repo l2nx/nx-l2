@@ -24,6 +24,7 @@ public final class TestTile {
     public static final int TILE_Y = 18;
     private static final int BLOCKS = 256;
     private static final int BLOCK_CELLS = 8;
+    public static final int SIDE_CELLS = BLOCKS * BLOCK_CELLS;
     private static final Layer GROUND = new Layer(0, Direction.ALL);
 
     private final Map<Integer, Map<Integer, List<Layer>>> cellsByBlock = new HashMap<>();
@@ -55,6 +56,11 @@ public final class TestTile {
     }
 
     public void write(Path directory) throws IOException {
+        write(directory, TILE_X, TILE_Y);
+    }
+
+    /** As another tile than 20_18: its cell (0, 0) starts elsewhere. */
+    public void write(Path directory, int tileX, int tileY) throws IOException {
         final ByteBuffer file = ByteBuffer.allocate(1 << 20).order(ByteOrder.LITTLE_ENDIAN);
         for (int block = 0; block < (BLOCKS * BLOCKS); block++) {
             final Map<Integer, List<Layer>> cells = cellsByBlock.get(block);
@@ -74,6 +80,6 @@ public final class TestTile {
         }
         final byte[] content = new byte[file.flip().remaining()];
         file.get(content);
-        Files.write(directory.resolve(TILE_X + "_" + TILE_Y + ".l2j"), content);
+        Files.write(directory.resolve(tileX + "_" + tileY + ".l2j"), content);
     }
 }

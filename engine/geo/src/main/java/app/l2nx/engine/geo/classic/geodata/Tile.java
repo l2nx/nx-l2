@@ -54,28 +54,6 @@ final class Tile {
         blocks[index] = blocks[index].setOpenDirections(Block.cell(geoX, geoY), z, directions);
     }
 
-    // TODO: at the edge of a tile a cell beside the step lies in the next one, but the opposite edge of this one is
-    // read (https://github.com/l2nx/nx-l2/issues/312).
-    boolean canStep(int geoX, int geoY, int z, int directions) {
-        if (!isOpen(geoX, geoY, z, directions)) {
-            return false;
-        }
-
-        final int alongX = directions & (Direction.EAST | Direction.WEST);
-        final int alongY = directions & (Direction.SOUTH | Direction.NORTH);
-        if ((alongX == 0) || (alongY == 0)) {
-            return true;
-        }
-
-        final int besideX = alongX == Direction.EAST ? geoX + 1 : geoX - 1;
-        final int besideY = alongY == Direction.SOUTH ? geoY + 1 : geoY - 1;
-        return isOpen(geoX, besideY, z, alongX) && isOpen(besideX, geoY, z, alongY);
-    }
-
-    private boolean isOpen(int geoX, int geoY, int z, int directions) {
-        return (openDirections(geoX, geoY, z) & directions) == directions;
-    }
-
     int nearestZ(int geoX, int geoY, int z) {
         return blockAt(geoX, geoY).nearestZ(Block.cell(geoX, geoY), z);
     }
