@@ -105,6 +105,7 @@ class CharacterMappersTest {
                 Arguments.of(new CharacterNameChecked(CreateFailure.NAME_ALREADY_EXISTS), "fe0e0102000000"),
                 Arguments.of(CharacterDeleted.INSTANCE, "1d"),
                 Arguments.of(new CharacterDeleteFailed(DeleteFailure.LOADED), "1e01000000"),
+                Arguments.of(new CharacterDeleteFailed(DeleteFailure.SECONDARY_PASSWORD_MISSING), "1e01000000"),
                 Arguments.of(new CharacterDeleteFailed(DeleteFailure.CLAN_MEMBER), "1e02000000"),
                 Arguments.of(new CharacterDeleteFailed(DeleteFailure.CLAN_LEADER), "1e03000000"),
                 Arguments.of(RestartAnswered.ACCEPTED, "7101000000"),

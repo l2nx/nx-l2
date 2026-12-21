@@ -203,6 +203,19 @@ public class SecondaryPasswordAuth {
         return password != null;
     }
 
+    /**
+     * Whether the client still owes the secondary password, and asks for it if so. Whatever a stolen password must not
+     * reach calls it first, whichever protocol the client speaks.
+     */
+    public static boolean askIfMissing(GameClient client) {
+        if (!SecondaryAuthData.getInstance().isEnabled()
+                || client.getSecondaryAuth().isAuthed()) {
+            return false;
+        }
+        client.getSecondaryAuth().openDialog();
+        return true;
+    }
+
     public void openDialog() {
         if (passwordExist()) {
             activeClient.sendPacket(new Ex2ndPasswordCheck(Ex2ndPasswordCheck.PASSWORD_PROMPT));

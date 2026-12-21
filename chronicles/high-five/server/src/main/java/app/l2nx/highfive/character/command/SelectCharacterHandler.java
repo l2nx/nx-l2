@@ -41,7 +41,6 @@ import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
-import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -59,6 +58,7 @@ import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import java.util.Map;
@@ -94,9 +94,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             return;
         }
 
-        if (SecondaryAuthData.getInstance().isEnabled()
-                && !client.getSecondaryAuth().isAuthed()) {
-            client.getSecondaryAuth().openDialog();
+        if (SecondaryPasswordAuth.askIfMissing(client)) {
             return;
         }
 

@@ -22,7 +22,7 @@ public final class CharacterDeleteFailedMapper implements OutboundMapper<Charact
                 switch (event.reason()) {
                     case CLAN_MEMBER -> SCharacterDeleteFail.CLAN_MEMBER;
                     case CLAN_LEADER -> SCharacterDeleteFail.CLAN_LEADER;
-                    case LOADED -> SCharacterDeleteFail.DELETION_FAILED;
+                    case LOADED, SECONDARY_PASSWORD_MISSING -> SCharacterDeleteFail.DELETION_FAILED;
                 });
     }
 }
