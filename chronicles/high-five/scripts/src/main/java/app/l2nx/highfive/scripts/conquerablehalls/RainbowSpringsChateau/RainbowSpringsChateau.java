@@ -293,9 +293,13 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
                                 htmltext = "35604-05.htm";
                             } else {
                                 final long count = warDecrees.getCount();
-                                warDecreesCount.put(clan.getId(), count);
-                                player.destroyItem(ItemProcessType.DESTROY, warDecrees, npc, true);
-                                registerClan(clan, count, true);
+                                // One move: the registration, held by the hall, commits with the destroyed decrees.
+                                WorldPartition.writeBehind().move(() -> {
+                                    if (player.destroyItem(ItemProcessType.DESTROY, warDecrees, npc, true)) {
+                                        registerClan(clan, count, true);
+                                        WorldPartition.writeBehind().join(hall.getPersistentId());
+                                    }
+                                });
                                 htmltext = "35604-06.htm";
                             }
                         }

@@ -58,6 +58,7 @@ import app.l2nx.highfive.entity.zone.type.ResidenceTeleportZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.managers.CastleSiegeAggregate;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.SiegeManager;
@@ -146,6 +147,11 @@ public class Castle extends AbstractResidence {
         @Override
         protected boolean isOwned() {
             return ownerId > 0;
+        }
+
+        @Override
+        protected UUID residenceAggregateId() {
+            return persistentId;
         }
 
         @Override
@@ -608,6 +614,7 @@ public class Castle extends AbstractResidence {
         door.getStat().setUpgradeHpRatio(ratio);
         door.setCurrentHp(door.getMaxHp());
         doorUpgrades.put(doorId, ratio);
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     private void applyOwner(Clan clan) {
@@ -808,6 +815,8 @@ public class Castle extends AbstractResidence {
                 SiegeManager.getInstance().getFlameTowers(getResidenceId()).get(towerIndex);
         if (spawn != null) {
             spawn.setUpgradeLevel(level);
+            // The trap's row is the castle siege's, not the castle's.
+            WorldPartition.writeBehind().join(AggregateIds.named(CastleSiegeAggregate.TYPE, getResidenceId()));
         }
     }
 

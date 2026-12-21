@@ -17,13 +17,21 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.persistence.aggregate.Aggregate;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
@@ -45,6 +53,7 @@ class AbstractResidenceFunctionTest {
     private static final int TYPE = 3;
     private static final int LEASE = 1_000;
     private static final long RATE = 86_400_000L;
+    private static final UUID RESIDENCE = UUID.randomUUID();
 
     private final ItemContainer warehouse = mock(ItemContainer.class);
     private final Item adena = mock(Item.class);
@@ -65,6 +74,11 @@ class AbstractResidenceFunctionTest {
         @Override
         protected int residenceId() {
             return 9;
+        }
+
+        @Override
+        protected UUID residenceAggregateId() {
+            return RESIDENCE;
         }
 
         @Override
@@ -237,6 +251,98 @@ class AbstractResidenceFunctionTest {
             assertThat(endTime(function)).isGreaterThan(start);
             assertThat(function.removals).isZero();
             verify(warehouse, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), any());
+        }
+
+        @Test
+        void chargeFee_shouldCommitTheRenewalWithTheLease_inOneLinkedSave() {
+            // The warehouse's side of the move: its rows commit with the residence.
+            when(warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null))
+                    .thenAnswer(_ -> {
+                        WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
+                        return adena;
+                    });
+            final List<Long> actual = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> {
+                final TestFunction function = new TestFunction(true, warehouse, 0, true);
+                WorldPartition.writeBehind()
+                        .register(residence(List.of(AggregatePart.keyed(
+                                "residence_functions",
+                                List.of(),
+                                () -> List.of(function.getEndTime()),
+                                endTime -> TYPE,
+                                recording(actual),
+                                List::of))));
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+
+            assertThat(actual).singleElement().isNotEqualTo(0L);
+        }
+
+        @Test
+        void chargeFee_shouldLeaveTheResidenceUnchanged_whenTakingTheFeeFailsWithTheAdenaStillHeld() {
+            when(warehouse.getAdena()).thenReturn(5_000L);
+            when(warehouse.destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null))
+                    .thenAnswer(_ -> {
+                        WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
+                        throw new IllegalStateException("warehouse failed");
+                    });
+            final List<Long> actual = new ArrayList<>();
+            final TestFunction function = WorldLoopExtension.callInPass(() -> {
+                final TestFunction created = new TestFunction(true, warehouse, 0, true);
+                WorldPartition.writeBehind()
+                        .register(residence(List.of(AggregatePart.keyed(
+                                "residence_functions",
+                                List.of(created.getEndTime()),
+                                () -> List.of(created.getEndTime()),
+                                endTime -> TYPE,
+                                recording(actual),
+                                List::of))));
+                return created;
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+
+            assertThat(endTime(function)).isZero();
+            assertThat(actual).isEmpty();
+        }
+
+        private static Aggregate residence(List<AggregatePart<?, ?>> parts) {
+            return new Aggregate() {
+                @Override
+                public UUID id() {
+                    return RESIDENCE;
+                }
+
+                @Override
+                public String type() {
+                    return "residence";
+                }
+
+                @Override
+                public List<AggregatePart<?, ?>> parts() {
+                    return parts;
+                }
+            };
+        }
+
+        private static PartWriter<Long> recording(List<Long> written) {
+            return new PartWriter<>() {
+                @Override
+                public List<Long> insert(List<Long> rows) {
+                    written.addAll(rows);
+                    return rows;
+                }
+
+                @Override
+                public List<Long> update(List<Long> rows) {
+                    written.addAll(rows);
+                    return rows;
+                }
+
+                @Override
+                public void delete(Collection<Long> rows) {}
+            };
         }
 
         private long endTime(TestFunction function) {

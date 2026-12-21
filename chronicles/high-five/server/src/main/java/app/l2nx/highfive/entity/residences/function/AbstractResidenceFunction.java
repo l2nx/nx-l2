@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -83,6 +84,9 @@ public abstract class AbstractResidenceFunction {
 
     protected abstract int residenceId();
 
+    /** The aggregate that holds the function's row. */
+    protected abstract UUID residenceAggregateId();
+
     protected abstract boolean isOwned();
 
     protected abstract ItemContainer ownerWarehouse();
@@ -109,7 +113,7 @@ public abstract class AbstractResidenceFunction {
                 return;
             }
 
-            paid = takeFee();
+            paid = WorldPartition.writeBehind().move(this::renew);
         } catch (Exception e) {
             log.error("Could not charge function {} of residence {}, retrying", type, residenceId(), e);
             scheduleFee(cwh, RETRY_DELAY);
@@ -121,8 +125,18 @@ public abstract class AbstractResidenceFunction {
             return;
         }
 
-        endTime = ClockBridge.wallMillis() + rate;
         scheduleFee(true, rate);
+    }
+
+    /** One move: the renewed period commits with the adena the owner's warehouse paid for it. */
+    private boolean renew() {
+        if (!takeFee()) {
+            return false;
+        }
+
+        endTime = ClockBridge.wallMillis() + rate;
+        WorldPartition.writeBehind().join(residenceAggregateId());
+        return true;
     }
 
     /**

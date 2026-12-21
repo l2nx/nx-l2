@@ -102,6 +102,11 @@ public abstract class ClanHall {
         }
 
         @Override
+        protected UUID residenceAggregateId() {
+            return getPersistentId();
+        }
+
+        @Override
         protected ItemContainer ownerWarehouse() {
             return ClanTable.getInstance().getClan(ownerId).getWarehouse();
         }

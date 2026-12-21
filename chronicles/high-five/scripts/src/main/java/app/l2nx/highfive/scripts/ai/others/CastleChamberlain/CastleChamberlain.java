@@ -546,11 +546,13 @@ public class CastleChamberlain extends Script {
                                 html.replace("%doorlevel%", Integer.toString(currentLevel));
                                 player.sendPacket(html);
                             } else if (player.getAdena() >= price) {
-                                takeItems(player, Inventory.ADENA_ID, price);
-                                for (int doorId : doors) {
-                                    castle.setDoorUpgrade(doorId, level);
-                                }
-
+                                WorldPartition.writeBehind().move(() -> {
+                                    if (takeItems(player, Inventory.ADENA_ID, price)) {
+                                        for (int doorId : doors) {
+                                            castle.setDoorUpgrade(doorId, level);
+                                        }
+                                    }
+                                });
                                 htmltext = "chamberlain-16.html";
                             } else {
                                 htmltext = "chamberlain-09.html";
@@ -610,8 +612,11 @@ public class CastleChamberlain extends Script {
                             html.replace("%dmglevel%", Integer.toString(currentLevel));
                             player.sendPacket(html);
                         } else if (player.getAdena() >= price) {
-                            takeItems(player, Inventory.ADENA_ID, price);
-                            castle.setTrapUpgrade(trapIndex, level);
+                            WorldPartition.writeBehind().move(() -> {
+                                if (takeItems(player, Inventory.ADENA_ID, price)) {
+                                    castle.setTrapUpgrade(trapIndex, level);
+                                }
+                            });
                             htmltext = "chamberlain-20.html";
                         } else {
                             htmltext = "chamberlain-09.html";

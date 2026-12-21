@@ -21,6 +21,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.holders.CastleTemplate;
@@ -35,7 +36,9 @@ import app.l2nx.highfive.entity.actor.stat.DoorStat;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.managers.CastleSiegeAggregate;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -50,6 +53,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -412,29 +416,57 @@ class CastleTest {
 
     @Nested
     class JoinMove {
-        @Test
-        void addToTreasuryNoTax_shouldLinkTheCastleToTheMove_whenMadeInsideOne() {
+        private final TowerSpawn tower = mock(TowerSpawn.class);
+
+        @BeforeEach
+        void bindUpgradables() {
+            final Door door = mock(Door.class);
+            when(door.getStat()).thenReturn(mock(DoorStat.class));
+            final DoorData doorData = mock(DoorData.class);
+            when(doorData.getDoor(7)).thenReturn(door);
+            bind(DoorData.class, DoorData::getInstance, doorData);
+            final SiegeManager sieges = mock(SiegeManager.class);
+            when(sieges.getFlameTowers(CASTLE_ID)).thenReturn(List.of(tower));
+            bind(SiegeManager.class, SiegeManager::getInstance, sieges);
+        }
+
+        /** The change the move pays for, and the aggregate that holds its state. */
+        record Change(Consumer<Castle> change, Function<Castle, UUID> holder) {}
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("changes")
+        void change_shouldLinkItsAggregateToTheMove_whenMadeInsideOne(Change change) {
             final boolean actual = WorldLoopExtension.callInPass(() -> {
                 final Castle castle = castle();
                 WorldPartition.writeBehind().move(() -> {
                     WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
-                    castle.addToTreasuryNoTax(100);
+                    change.change().accept(castle);
                 });
-                return WorldPartition.writeBehind().isLinked(castle.getPersistentId());
+                return WorldPartition.writeBehind().isLinked(change.holder().apply(castle));
             });
 
             assertThat(actual).isTrue();
         }
 
-        @Test
-        void addToTreasuryNoTax_shouldLeaveTheCastleToItsWindow_whenMadeOutsideAMove() {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("changes")
+        void change_shouldLeaveItsAggregateToItsWindow_whenMadeOutsideAMove(Change change) {
             final boolean actual = WorldLoopExtension.callInPass(() -> {
                 final Castle castle = castle();
-                castle.addToTreasuryNoTax(100);
-                return WorldPartition.writeBehind().isLinked(castle.getPersistentId());
+                change.change().accept(castle);
+                return WorldPartition.writeBehind().isLinked(change.holder().apply(castle));
             });
 
             assertThat(actual).isFalse();
+        }
+
+        static Stream<Named<Change>> changes() {
+            final Function<Castle, UUID> castleItself = Castle::getPersistentId;
+            final Function<Castle, UUID> siege = c -> AggregateIds.named(CastleSiegeAggregate.TYPE, CASTLE_ID);
+            return Stream.of(
+                    Named.of("addToTreasuryNoTax", new Change(c -> c.addToTreasuryNoTax(100), castleItself)),
+                    Named.of("setDoorUpgrade", new Change(c -> c.setDoorUpgrade(7, 3), castleItself)),
+                    Named.of("setTrapUpgrade", new Change(c -> c.setTrapUpgrade(0, 2), siege)));
         }
     }
 

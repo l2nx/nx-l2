@@ -150,6 +150,11 @@ public class Fort extends AbstractResidence {
         }
 
         @Override
+        protected UUID residenceAggregateId() {
+            return persistentId;
+        }
+
+        @Override
         protected ItemContainer ownerWarehouse() {
             return ownerClan.getWarehouse();
         }
