@@ -8,6 +8,7 @@ dependencies {
     api(libs.grpc.protobuf)
     api(libs.grpc.stub)
     api(libs.protobuf.java)
+    implementation(project(":libs:logging"))
     implementation(libs.spring.boot.autoconfigure)
     implementation(libs.spring.boot.starter.validation)
     // Each server brings its side through its starter; the auto-configuration activates the side it finds.

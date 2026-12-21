@@ -31,7 +31,6 @@ import app.l2nx.login.network.LoginKeys;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.SessionKey;
-import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.exec.BlockingTaskExecutor;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
@@ -60,7 +59,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 class GsLinkServiceTest {
     private static final String SECRET = "gslink-service-test-secret-0123456789";
-    private static final Duration HANDSHAKE_TIMEOUT = Duration.ofMillis(300);
+    private static final Duration REGISTRATION_TIMEOUT = Duration.ofMillis(300);
     private static final UUID ACCOUNT = UUID.fromString("0192f0a0-0000-7000-8000-000000000002");
 
     @TempDir
@@ -80,7 +79,12 @@ class GsLinkServiceTest {
         Files.createDirectories(datapackRoot.resolve("data"));
         Files.writeString(datapackRoot.resolve("data/servername.xml"), GameServerLinkTest.SERVER_NAMES);
         final GameServerRepository repository = mock(GameServerRepository.class);
-        final LoginProperties properties = TestLoginProperties.create(datapackRoot.toFile());
+        final LoginProperties properties = TestLoginProperties.create(datapackRoot.toFile()).toBuilder()
+                .gameServer(LoginProperties.GameServer.builder()
+                        .acceptNew(true)
+                        .registrationTimeout(REGISTRATION_TIMEOUT)
+                        .build())
+                .build();
         table = new GameServerTable(repository, properties);
         table.load();
         scheduler.initialize();
@@ -93,9 +97,6 @@ class GsLinkServiceTest {
                 sessions,
                 mock(AccountService.class),
                 scheduler,
-                NetworkProperties.defaults().toBuilder()
-                        .handshakeTimeout(HANDSHAKE_TIMEOUT)
-                        .build(),
                 properties,
                 loginServer);
         final String name = InProcessServerBuilder.generateName();
@@ -159,7 +160,7 @@ class GsLinkServiceTest {
     }
 
     @Test
-    void connect_shouldEndTheStream_whenNoRegisterArrivesWithinTheHandshakeTimeout() throws Exception {
+    void connect_shouldEndTheStream_whenNoRegisterArrivesWithinTheRegistrationTimeout() throws Exception {
         final Stream stream = connect(SECRET);
 
         assertThat(stream.responses().awaitEnd().getCode()).isEqualTo(Status.Code.DEADLINE_EXCEEDED);
@@ -270,6 +271,15 @@ class GsLinkServiceTest {
 
         assertThat(stream.responses().awaitEnd().getCode()).isEqualTo(Status.Code.UNAVAILABLE);
         assertThat(table.getRegisteredGameServerById(1).isAuthed()).isFalse();
+    }
+
+    @Test
+    void connect_shouldEndTheStreamAsUnavailable_afterCloseAll() throws Exception {
+        service.closeAll();
+
+        final Stream stream = connect(SECRET);
+
+        assertThat(stream.responses().awaitEnd().getCode()).isEqualTo(Status.Code.UNAVAILABLE);
     }
 
     private Stream connect(String secret) {

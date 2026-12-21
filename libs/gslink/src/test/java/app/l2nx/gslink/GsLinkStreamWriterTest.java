@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.gslink.test.RecordingStreamObserver;
 import io.grpc.Status;
-import io.grpc.stub.StreamObserver;
+import io.grpc.stub.CallStreamObserver;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -54,6 +54,42 @@ class GsLinkStreamWriterTest {
     }
 
     @Test
+    void send_shouldEndTheStreamAsUnavailable_whenThePeerStopsReading() throws Exception {
+        final RecordingStreamObserver<Integer> stream = new RecordingStreamObserver<>();
+        final AtomicInteger overflowed = new AtomicInteger();
+        final GsLinkStreamWriter<Integer> writer = new GsLinkStreamWriter<>(stream, overflowed::incrementAndGet);
+        stream.setReady(false);
+
+        for (int i = 0; i <= GsLinkStreamWriter.MAX_BACKLOG; i++) {
+            writer.send(i);
+        }
+        writer.send(-1);
+
+        assertThat(stream.awaitEnd().getCode()).isEqualTo(Status.Code.UNAVAILABLE);
+        assertThat(stream.remaining()).hasSize(GsLinkStreamWriter.MAX_BACKLOG);
+        assertThat(overflowed).hasValue(1);
+    }
+
+    @Test
+    void send_shouldKeepTheStream_whenThePeerReadsAgainBeforeTheLimit() {
+        final RecordingStreamObserver<Integer> stream = new RecordingStreamObserver<>();
+        final GsLinkStreamWriter<Integer> writer = new GsLinkStreamWriter<>(stream);
+
+        stream.setReady(false);
+        for (int i = 0; i < GsLinkStreamWriter.MAX_BACKLOG; i++) {
+            writer.send(i);
+        }
+        stream.setReady(true);
+        stream.setReady(false);
+        for (int i = 0; i < GsLinkStreamWriter.MAX_BACKLOG; i++) {
+            writer.send(i);
+        }
+
+        assertThat(stream.isEnded()).isFalse();
+        assertThat(stream.remaining()).hasSize(2 * GsLinkStreamWriter.MAX_BACKLOG);
+    }
+
+    @Test
     void abandon_shouldStopEverySend_withoutEndingTheStream() {
         final RecordingStreamObserver<Integer> stream = new RecordingStreamObserver<>();
         final GsLinkStreamWriter<Integer> writer = new GsLinkStreamWriter<>(stream);
@@ -66,7 +102,7 @@ class GsLinkStreamWriterTest {
         assertThat(stream.isEnded()).isFalse();
     }
 
-    private static final class OverlapDetector implements StreamObserver<Integer> {
+    private static final class OverlapDetector extends CallStreamObserver<Integer> {
         private final AtomicBoolean inside = new AtomicBoolean();
         private final AtomicInteger received = new AtomicInteger();
         private volatile boolean overlapped;
@@ -86,5 +122,22 @@ class GsLinkStreamWriterTest {
 
         @Override
         public void onCompleted() {}
+
+        @Override
+        public boolean isReady() {
+            return true;
+        }
+
+        @Override
+        public void setOnReadyHandler(Runnable onReadyHandler) {}
+
+        @Override
+        public void disableAutoInboundFlowControl() {}
+
+        @Override
+        public void request(int count) {}
+
+        @Override
+        public void setMessageCompression(boolean enable) {}
     }
 }

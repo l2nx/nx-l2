@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -357,14 +358,19 @@ class GameServerLinkTest {
         }
 
         @Test
-        void onNext_shouldEndTheStream_whenAnAccountIdIsMalformed() throws Exception {
+        void onNext_shouldDropTheMessage_andKeepTheStream_whenAnAccountIdIsMalformed() throws Exception {
             final GameServerLink link = registered();
+            link.onNext(accountsEntered(ACCOUNT));
 
             link.onNext(GameServerMessage.newBuilder()
                     .setAccountLeft(GsLinkProto.AccountLeft.newBuilder().setAccountId("not-a-uuid"))
                     .build());
 
-            assertThat(responses.awaitEnd().getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
+            assertThat(responses.isEnded()).isFalse();
+            assertThat(table.getRegisteredGameServerById(1).isAuthed()).isTrue();
+            assertThat(link.hasAccountOnGameServer(ACCOUNT)).isTrue();
+            link.onNext(accountLeft(ACCOUNT));
+            assertThat(link.hasAccountOnGameServer(ACCOUNT)).isFalse();
         }
 
         @Test
@@ -400,6 +406,25 @@ class GameServerLinkTest {
                     .build());
 
             verify(loginController).setCharactersOnServer(ACCOUNT, 3, new long[] {deleteTime.toEpochMilli()}, 1);
+        }
+
+        // Past Instant.MAX, and within Instant but past the epoch milliseconds a long holds.
+        @ParameterizedTest(name = "seconds {0}")
+        @ValueSource(longs = {Long.MAX_VALUE, 31_556_889_864_403_199L})
+        void characterReport_shouldBeDropped_andKeepTheStream_whenADeleteTimeIsOutOfRange(long seconds)
+                throws Exception {
+            final GameServerLink link = registered();
+
+            link.onNext(GameServerMessage.newBuilder()
+                    .setCharacterReport(GsLinkProto.CharacterReport.newBuilder()
+                            .setAccountId(ACCOUNT.toString())
+                            .setCount(1)
+                            .addDeleteTimes(Timestamp.newBuilder().setSeconds(seconds)))
+                    .build());
+
+            assertThat(responses.isEnded()).isFalse();
+            assertThat(table.getRegisteredGameServerById(1).isAuthed()).isTrue();
+            verify(loginController, never()).setCharactersOnServer(any(), anyInt(), any(), anyInt());
         }
     }
 
@@ -508,6 +533,20 @@ class GameServerLinkTest {
             assertThat(actual.getCharacterName()).isEqualTo("Hero");
             assertThat(actual.getMessage()).isEqualTo("You have successfully changed your password!");
             assertThat(actual.getRequestId()).isEqualTo(REQUEST.toString());
+        }
+
+        @Test
+        void changePassword_shouldAnswerTheFailure_andKeepTheStream_whenTheAccountIdIsMalformed() throws Exception {
+            final GameServerLink link = registered();
+            final GameServerMessage message = changePassword();
+
+            link.onNext(message.toBuilder()
+                    .setChangePassword(message.getChangePassword().toBuilder().setAccountId("not-a-uuid"))
+                    .build());
+
+            assertThat(responses.next().getPasswordChangeResult().getMessage())
+                    .isEqualTo(AccountService.MSG_PASSWORD_CHANGE_FAILED);
+            assertThat(responses.isEnded()).isFalse();
         }
 
         @Test
@@ -850,6 +889,22 @@ class GameServerLinkTest {
         assertThat(actual.isAuthed()).isFalse();
         assertThat(actual.getGameServerLink()).isNull();
         verifyNoMoreInteractions(loginController, accounts);
+    }
+
+    @Test
+    void kickPlayer_shouldMarkTheServerDown_whenTheGameServerStopsReading() throws Exception {
+        final GameServerLink link = registered();
+        responses.setReady(false);
+
+        // Well past the writer's backlog bound.
+        for (int i = 0; (i < 100_000) && !responses.isEnded(); i++) {
+            link.kickPlayer(ACCOUNT);
+        }
+
+        assertThat(responses.awaitEnd().getCode()).isEqualTo(Status.Code.UNAVAILABLE);
+        final GameServerInfo actual = table.getRegisteredGameServerById(1);
+        assertThat(actual.isAuthed()).isFalse();
+        assertThat(actual.getGameServerLink()).isNull();
     }
 
     private GameServerLink link(boolean acceptNew) {

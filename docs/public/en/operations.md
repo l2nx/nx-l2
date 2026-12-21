@@ -141,8 +141,9 @@ itself when it is self-signed ([Docker](#docker) shows how to create one).
 
 Both ends send gRPC keepalive pings every 15 seconds and drop a peer that has not answered for 10 more
 (`spring.grpc.server.keepalive.*`, `spring.grpc.client.channel.login.keepalive.*`). The game server opens a new stream
-1 second after one ended, doubling the delay up to 30 seconds (`l2nx.gslink.reconnect-delay.initial` and `.max`). A
-game server that registers with the hex id of a live stream is refused until that stream ends; a dead stream is closed
+1 second after one ended, doubling the delay up to 30 seconds (`l2nx.gslink.reconnect-delay.initial` and `.max`). The
+login server closes a stream that does not register within `l2nx.login.game-server.registration-timeout` (default
+`10s`). A game server that registers with the hex id of a live stream is refused until that stream ends; a dead stream is closed
 by keepalive within about 25 seconds. On shutdown the login server ends every
 stream and waits up to 15 seconds for them (`spring.grpc.server.shutdown.grace-period`). The login server's port also
 serves the standard gRPC health check, without the secret.
@@ -304,7 +305,9 @@ docker build -t l2nx/login-server login/boot
 - The management port listens on all interfaces inside the container. Nothing is published by default; publish it only
   to an address you trust.
 - `HEALTHCHECK` polls `/actuator/health/readiness`. The game server needs a start period of minutes while the datapack
-  loads.
+  loads. The game server's `/actuator/health` also carries `gsLink`: down, with the last refusal, while the server is
+  not registered on the login server (a wrong secret or hex id shows there and as an error in the log). Readiness
+  leaves it out, so a login server restart does not take a running game server out of service.
 - Geodata is a volume: mount your files at `/opt/game-server/data/geodata`.
 - Stopping saves every online player and may take a while. Then each network step is bounded by
   `l2nx.network.shutdown-timeout` (15 seconds): the game server gives its clients one (farewells and session close),

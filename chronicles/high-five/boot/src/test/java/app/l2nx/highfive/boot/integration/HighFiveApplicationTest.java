@@ -194,11 +194,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Order(2)
     class Management {
         @Test
-        void health_shouldBeUp() throws Exception {
+        void health_shouldBeDown_whenNoLoginServerAnswersTheGsLink() throws Exception {
             final HttpResponse<String> actual = get("/actuator/health");
 
-            assertThat(actual.statusCode()).isEqualTo(200);
-            assertThat(JSON.readTree(actual.body()).path("status").asString()).isEqualTo("UP");
+            assertThat(actual.statusCode()).isEqualTo(503);
+            final JsonNode components = JSON.readTree(actual.body()).path("components");
+            assertThat(components.path("gsLink").path("status").asString()).isEqualTo("DOWN");
+            assertThat(components.path("db").path("status").asString()).isEqualTo("UP");
         }
 
         @ParameterizedTest(name = "{0}")

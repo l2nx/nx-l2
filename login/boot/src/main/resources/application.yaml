@@ -21,6 +21,9 @@ spring:
           time: 10s
       reflection:
         enabled: false
+      # With grpc-servlet on the classpath gRPC would move to the web port, which the loopback-or-TLS check misses.
+      servlet:
+        enabled: false
       shutdown:
         grace-period: 15s
 
@@ -38,6 +41,7 @@ l2nx:
           variant: c621
     game-server:
       accept-new: true
+      registration-timeout: 10s
     ban:
       failed-logins: 5
       # A number without a unit is seconds.

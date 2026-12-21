@@ -5,7 +5,7 @@
 package app.l2nx.gslink.test;
 
 import io.grpc.Status;
-import io.grpc.stub.StreamObserver;
+import io.grpc.stub.CallStreamObserver;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -13,11 +13,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-public final class RecordingStreamObserver<T> implements StreamObserver<T> {
+public final class RecordingStreamObserver<T> extends CallStreamObserver<T> {
     private static final long TIMEOUT_SECONDS = 5;
 
     private final BlockingQueue<T> values = new LinkedBlockingQueue<>();
     private final CompletableFuture<Status> end = new CompletableFuture<>();
+    private volatile boolean ready = true;
+    private volatile Runnable onReady;
 
     @Override
     public void onNext(T value) {
@@ -33,6 +35,34 @@ public final class RecordingStreamObserver<T> implements StreamObserver<T> {
     public void onCompleted() {
         end.complete(Status.OK);
     }
+
+    @Override
+    public boolean isReady() {
+        return ready;
+    }
+
+    /** Turning ready runs the on-ready handler, as gRPC does. */
+    public void setReady(boolean ready) {
+        this.ready = ready;
+        final Runnable handler = onReady;
+        if (ready && (handler != null)) {
+            handler.run();
+        }
+    }
+
+    @Override
+    public void setOnReadyHandler(Runnable onReadyHandler) {
+        onReady = onReadyHandler;
+    }
+
+    @Override
+    public void disableAutoInboundFlowControl() {}
+
+    @Override
+    public void request(int count) {}
+
+    @Override
+    public void setMessageCompression(boolean enable) {}
 
     /** The next message; fails the test when none arrives within five seconds. */
     public T next() throws InterruptedException {

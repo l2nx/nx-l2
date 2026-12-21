@@ -4,6 +4,7 @@
  */
 package app.l2nx.gslink;
 
+import app.l2nx.logging.RateLimitedLog;
 import io.grpc.Grpc;
 import io.grpc.Metadata;
 import io.grpc.ServerCall;
@@ -20,6 +21,8 @@ public final class SharedSecretServerInterceptor implements ServerInterceptor {
             Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER);
 
     private final byte[] expected;
+    // A refusal is one HTTP/2 stream: a single connection can open them at line rate.
+    private final RateLimitedLog refusals = RateLimitedLog.everyTenSeconds();
 
     public SharedSecretServerInterceptor(String secret) {
         // The form Spring gRPC's BearerTokenAuthenticationInterceptor sends from the game server.
@@ -36,9 +39,11 @@ public final class SharedSecretServerInterceptor implements ServerInterceptor {
             log.info("Accepted a GS-link call from {}.", call.getAttributes().get(Grpc.TRANSPORT_ATTR_REMOTE_ADDR));
             return next.startCall(call, headers);
         }
-        log.warn(
-                "Refused a GS-link call from {}: the secret is missing or wrong.",
-                call.getAttributes().get(Grpc.TRANSPORT_ATTR_REMOTE_ADDR));
+        if (refusals.tryAcquire("refused")) {
+            log.warn(
+                    "Refused a GS-link call from {}: the secret is missing or wrong.",
+                    call.getAttributes().get(Grpc.TRANSPORT_ATTR_REMOTE_ADDR));
+        }
         call.close(Status.UNAUTHENTICATED.withDescription("The GS-link secret is missing or wrong."), new Metadata());
         return new ServerCall.Listener<>() {};
     }

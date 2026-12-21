@@ -68,7 +68,6 @@ lists what is open.
 - [#82](https://github.com/l2nx/nx-l2/issues/82) Aborting an alt-mode craft during its final delay still finishes it
 - [#84](https://github.com/l2nx/nx-l2/issues/84) Game server loses its login registration (hexid.txt) on every installDist
 - [#88](https://github.com/l2nx/nx-l2/issues/88) Layered rate limit for the login and game client protocols
-- [#94](https://github.com/l2nx/nx-l2/issues/94) Harden GS-link failure handling: reconnect classification, malformed messages, shutdown, buffering, tests
 - [#97](https://github.com/l2nx/nx-l2/issues/97) Bound the world lifecycle waits and merge the two game server lifecycles
 - [#98](https://github.com/l2nx/nx-l2/issues/98) Decide which Errors from a loop task stop the server
 - [#99](https://github.com/l2nx/nx-l2/issues/99) Keep the loop out of overload spirals: coalesce missed fixed-rate runs, time-budget the deadlines phase

@@ -56,9 +56,11 @@ import io.grpc.stub.ClientResponseObserver;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -67,8 +69,10 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.event.Level;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.health.contributor.Health;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
@@ -82,6 +86,15 @@ public class LoginServerLink implements LoginPort, DisposableBean {
 
     private static final int HEX_ID_SIZE = 16;
     private static final SecureRandom KEY_RANDOM = new SecureRandom();
+    // These need an operator (the secret, accept-new, the hex id, the addresses, a free id, the versions); the link
+    // still retries them, since most fixes are made on the login server and need no restart here.
+    private static final Set<Status.Code> CONFIGURATION_ERRORS = EnumSet.of(
+            Status.Code.UNAUTHENTICATED,
+            Status.Code.PERMISSION_DENIED,
+            Status.Code.INVALID_ARGUMENT,
+            Status.Code.FAILED_PRECONDITION,
+            Status.Code.RESOURCE_EXHAUSTED,
+            Status.Code.UNIMPLEMENTED);
 
     private final ManagedChannel channel;
     private final GsLinkGrpc.GsLinkStub stub;
@@ -95,11 +108,13 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     // Published only once Register is queued on it, so every other message follows Register.
     private volatile Stream current;
 
+    private volatile Health health = Health.down().build();
+
     // Guarded by this.
     private BackOffExecution backOff;
     private boolean stopping;
     private ScheduledFuture<?> pendingOpen;
-    private int requestId;
+    private int desiredServerId;
 
     // Set by start() before the first stream opens, read-only afterwards.
     private boolean acceptAlternate;
@@ -158,6 +173,11 @@ public class LoginServerLink implements LoginPort, DisposableBean {
             log.warn("The login server did not end the GS-link within {}.", timeout);
             channel.shutdownNow();
         }
+    }
+
+    /** UP while the login server lists this server, DOWN with the status the last stream ended with otherwise. */
+    Health health() {
+        return health;
     }
 
     @Override
@@ -336,8 +356,9 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         synchronized (this) {
             backOff = null;
             // With an alternative id accepted, asking for the configured id again would take yet another id.
-            requestId = result.getServerId();
+            desiredServerId = result.getServerId();
         }
+        health = Health.up().build();
         commands.getObject()
                 .submit(RegistrationResult.builder()
                         .serverId(result.getServerId())
@@ -384,10 +405,10 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         subnets = ServerConfig.GAME_SERVER_SUBNETS;
         hosts = ServerConfig.GAME_SERVER_HOSTS;
         if (ServerConfig.HEX_ID == null) {
-            requestId = ServerConfig.REQUEST_ID;
+            desiredServerId = ServerConfig.REQUEST_ID;
             hexId = generateHexBytes(HEX_ID_SIZE);
         } else {
-            requestId = ServerConfig.SERVER_ID;
+            desiredServerId = ServerConfig.SERVER_ID;
             hexId = ServerConfig.HEX_ID;
         }
     }
@@ -395,7 +416,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     private GsLinkProto.Register registration() {
         final LoginService service = login.getObject();
         final GsLinkProto.Register.Builder register = GsLinkProto.Register.newBuilder()
-                .setServerId(requestId)
+                .setServerId(desiredServerId)
                 .setAcceptAlternativeId(acceptAlternate)
                 .setHexId(ByteString.copyFrom(hexId))
                 .setChronicle(CHRONICLE)
@@ -408,6 +429,15 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                     .setAddress(hosts.get(i)));
         }
         return register.build();
+    }
+
+    private static Health down(Status status) {
+        final Health.Builder down =
+                Health.down().withDetail("status", status.getCode().name());
+        if (status.getDescription() != null) {
+            down.withDetail("description", status.getDescription());
+        }
+        return down.build();
     }
 
     private static Timestamp timestamp(Instant time) {
@@ -504,12 +534,14 @@ public class LoginServerLink implements LoginPort, DisposableBean {
             ended.complete(null);
             // Status.toString() carries the cause's stack trace: one per reopen attempt while the login server is down.
             final Status status = Status.fromThrowable(error);
+            health = down(status);
             final Throwable cause = status.getCause();
-            log.warn(
-                    "GS-link to the login server ended: {} {}{}.",
-                    status.getCode(),
-                    status.getDescription(),
-                    (cause != null) ? " (" + cause.getMessage() + ")" : "");
+            log.atLevel(CONFIGURATION_ERRORS.contains(status.getCode()) ? Level.ERROR : Level.WARN)
+                    .log(
+                            "GS-link to the login server ended: {} {}{}.",
+                            status.getCode(),
+                            status.getDescription(),
+                            (cause != null) ? " (" + cause.getMessage() + ")" : "");
             if (reopen(this)) {
                 lost();
             }
@@ -518,6 +550,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         @Override
         public void onCompleted() {
             ended.complete(null);
+            health = down(Status.UNAVAILABLE.withDescription("The login server ended the stream."));
             if (reopen(this)) {
                 lost();
             }

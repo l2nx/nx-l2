@@ -607,7 +607,8 @@ service GsLink {
   link was down cannot take a second server for an account in game. The game server takes the snapshot under the
   monitor its sends take, so a state change or an `AccountLeft` published meanwhile follows `Register` on the new
   stream instead of being lost. A stream that sends anything
-  else first, or nothing within `handshake-timeout`, is cancelled. A registration with the hex id of a live stream is
+  else first, or nothing within `l2nx.login.game-server.registration-timeout` (10 s; its own setting, since the peer is
+  a trusted game server, not a client), is cancelled. A registration with the hex id of a live stream is
   refused (`ALREADY_EXISTS`), so two processes started with the same hex id cannot evict each other in a loop; a dead
   stream is closed by keepalive or by its end, and the game server's next attempt then registers. Which server id a
   registration gets is `GameServerRegistry`'s decision: a known hex id gets its server back; an unknown one takes the
@@ -619,19 +620,32 @@ service GsLink {
 - **Authentication:** the game server sends `l2nx.gslink.secret` (required on both servers, no default, at least
   32 characters) as a bearer token in the `authorization` metadata through Spring gRPC's
   `BearerTokenAuthenticationInterceptor`; a server interceptor compares it in constant time and rejects the call with
-  `UNAUTHENTICATED`. It logs each refused call with a warning and each accepted call with the peer's address at
+  `UNAUTHENTICATED`. It logs refused calls with a warning at most every ten seconds, so a scanner on the port does
+  not flood the log, and each accepted call with the peer's address at
   info, one line per game server connect since a call is a long-lived stream: the service never sees the transport,
   so this line ties its later log lines (a refused registration) to an address. The secret travels in clear only on
   loopback: the login server refuses to start when the gRPC server listens on another address without TLS, and the
-  game server refuses a non-loopback target without TLS. TLS comes from a Spring Boot SSL bundle; the game server verifies the login server's certificate, host name
+  game server refuses a non-loopback target without TLS. Loopback means a loopback IP literal or `localhost`, decided
+  without a DNS lookup, since gRPC resolves the name again on connect. The login server turns Spring gRPC's servlet
+  transport off (`spring.grpc.server.servlet.enabled: false`), so gRPC is served only by the Netty server the check
+  covers, never on the web port. TLS comes from a Spring Boot SSL bundle; the game server verifies the login server's certificate, host name
   included. The server binds to `127.0.0.1` by default.
 - **Liveness:** gRPC keepalive pings (`keepAliveTime` 15 s and its timeout on the game server's channel, a matching
   `permitKeepAliveTime` on the login server) detect a dead link. The channel reconnects by gRPC's own connection
   backoff; when the stream fails, the game server opens a new one after a delay from Spring's `ExponentialBackOff`
-  (`l2nx.gslink.reconnect-delay.initial` 1 s doubling to `.max` 30 s) and registers again.
+  (`l2nx.gslink.reconnect-delay.initial` 1 s doubling to `.max` 30 s) and registers again. It retries every status:
+  a refusal that needs an operator (`UNAUTHENTICATED`, `PERMISSION_DENIED`, `INVALID_ARGUMENT`,
+  `FAILED_PRECONDITION`, `RESOURCE_EXHAUSTED`, `UNIMPLEMENTED`) is fixed on the login server or in its configuration
+  without a game server restart, so it is logged as an error instead of ending the retries. The health indicator
+  `gsLink` of the game server is down, with the last end status, until a registration succeeds; it is part of
+  `/actuator/health` but not of readiness, since players in game must not lose the server while the login server
+  restarts.
 - **Threading:** gRPC delivers the messages of one stream one at a time on its executor, never on a Netty IO
   thread, so each link is a serial lane; sends to a stream go through one serializing writer, since a
-  `StreamObserver` is not thread-safe. The lane runs only work in memory: on the login server the messages that touch
+  `StreamObserver` is not thread-safe. The writer keeps gRPC's flow control without a queue of its own: it counts the
+  messages written while the call is not ready, the next ready signal resets the count, and past a bound the stream
+  ends (the login server closes it with `UNAVAILABLE`, a transient end; the game server cancels its call), so a
+  stalled peer costs bounded memory and reconnects. The lane runs only work in memory: on the login server the messages that touch
   the database or hash a password (`ChangeAccessLevel`, `RequestTempBan`, `ReportRoute`, `ChangePassword`) run on a
   second lane of the link, a `SerialExecutor` over the login's bounded blocking executor, in their order, and answer
   through the writer. What the lane accepted still runs after the link ends (a ban or access level the game server
@@ -645,6 +659,12 @@ service GsLink {
   [spec 006](006-database.md)). `Register` is bounded: a hex id of 1 to 64 bytes (stored as raw bytes, `bytea`) and
   at most 32 host and subnet pairs; anything else is refused with `INVALID_ARGUMENT`. A `Register` is checked whole
   before anything applies: an unknown listing status or an account id that is not a UUID refuses it the same way.
+  After registration the login server treats a message it cannot read as the game server does (below): a request or
+  account id that is not a UUID, or a time out of range, drops that message with a warning per message type at most
+  every ten seconds (a `ChangePassword` is answered with the failure text first, since its player waits), and the
+  stream stays open, so one bad message never lists the server down and frees its accounts;
+  `AccountsEntered` is checked whole before any of its accounts is held. A message out of protocol order still ends the
+  stream (`FAILED_PRECONDITION`).
 - **Addresses:** each host and subnet pair of `Register` resolves to its IPv4 address when the server registers;
   a host with no IPv4 address, a subnet that does not parse or no pair at all refuses the registration
   (`INVALID_ARGUMENT`), a misconfiguration that would leave the server invisible, since the High Five list has room for
@@ -785,7 +805,9 @@ the client deadline, the executor and the event loops.
    the client deadline left; an offline trader's session closed with its connection and freed its account then), logs
    out the accounts of the sessions that did not close in time, and only then sends its last status
    (down) and completes the GS-link stream, then shuts the channel down, bounded by a `shutdown-timeout` of its own; a failed step
-   does not skip the next. The login server stops its gRPC server gracefully.
+   does not skip the next. The login server stops its gRPC server gracefully; Spring gRPC announces the stop before
+   the server stops accepting, so the login server ends every open stream then and refuses a stream that connects
+   after it with `UNAVAILABLE`, and no stream holds the grace period.
 4. `shutdownGracefully` with `shutdown-quiet-period` and `shutdown-timeout`.
 
 ## 13. Tests

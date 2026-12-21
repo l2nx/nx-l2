@@ -14,7 +14,6 @@ import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.gameserver.GameServerRegistry;
 import app.l2nx.login.gameserver.GameServerTable;
 import app.l2nx.login.session.LoginController;
-import app.l2nx.network.config.NetworkProperties;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import java.util.Set;
@@ -28,15 +27,18 @@ import org.springframework.scheduling.TaskScheduler;
 @GrpcService(interceptors = SharedSecretServerInterceptor.class)
 @RequiredArgsConstructor
 public class GsLinkService extends GsLinkGrpc.GsLinkImplBase {
+    private static final Status SHUTTING_DOWN =
+            Status.UNAVAILABLE.withDescription("The login server is shutting down.");
+
     private final Set<GameServerLink> links = ConcurrentHashMap.newKeySet();
     private final GameServerRegistry registry;
     private final GameServerTable gameServerTable;
     private final LoginController loginController;
     private final AccountService accountService;
     private final TaskScheduler taskScheduler;
-    private final NetworkProperties network;
     private final LoginProperties properties;
     private final LoginServer loginServer;
+    private volatile boolean closing;
 
     @Override
     public StreamObserver<GameServerMessage> connect(StreamObserver<LoginServerMessage> responses) {
@@ -50,16 +52,22 @@ public class GsLinkService extends GsLinkGrpc.GsLinkImplBase {
                 loginServer.getDatabaseLanes(),
                 links::remove);
         links.add(link);
-        link.awaitRegistration(taskScheduler, network.handshakeTimeout());
+        // Checked after the add: closeAll either sees this link or has set the flag before.
+        if (closing) {
+            link.close(SHUTTING_DOWN);
+            return link;
+        }
+        link.awaitRegistration(taskScheduler, properties.gameServer().registrationTimeout());
         return link;
     }
 
     /**
      * Ends every stream on gRPC shutdown: a GS-link stream never ends by itself, so graceful shutdown would wait out
-     * its grace period.
+     * its grace period. The event precedes the server's stop accepting, so later streams are refused.
      */
     @EventListener(GrpcServerShutdownEvent.class)
     public void closeAll() {
-        links.forEach(link -> link.close(Status.UNAVAILABLE.withDescription("The login server is shutting down.")));
+        closing = true;
+        links.forEach(link -> link.close(SHUTTING_DOWN));
     }
 }

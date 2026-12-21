@@ -46,6 +46,7 @@ import com.google.protobuf.Timestamp;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import java.net.UnknownHostException;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -107,7 +108,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             boolean checkLoginPair,
             DatabaseLanes databaseLanes,
             Consumer<GameServerLink> ended) {
-        writer = new GsLinkStreamWriter<>(responses);
+        writer = new GsLinkStreamWriter<>(responses, this::end);
         this.databaseLanes = databaseLanes;
         databaseLane = databaseLanes.newLane(DATABASE_LANE_LIMIT, task -> laneRefused("a message", STOPPING));
         this.registry = registry;
@@ -125,14 +126,19 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
 
     @Override
     public void onNext(GameServerMessage message) {
-        try {
-            switch (state.get()) {
-                case AWAITING_REGISTRATION -> onFirstMessage(message);
-                case REGISTERED -> onMessage(message);
-                case ENDED -> {}
+        switch (state.get()) {
+            case AWAITING_REGISTRATION -> onFirstMessage(message);
+            case REGISTERED -> {
+                try {
+                    onMessage(message);
+                } catch (UnreadableMessage e) {
+                    // Ending the link would free every account of the server for one bad message.
+                    if (RATE.tryAcquire(message.getMessageCase().name())) {
+                        log.warn("Dropped the {} of {}: {}", message.getMessageCase(), describe(), e.getMessage());
+                    }
+                }
             }
-        } catch (IllegalArgumentException e) {
-            close(Status.INVALID_ARGUMENT.withDescription(e.getMessage()));
+            case ENDED -> {}
         }
     }
 
@@ -204,8 +210,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             case ACCOUNTS_ENTERED ->
                 accountIds(message.getAccountsEntered().getAccountIdsList()).forEach(this::addAccountOnGameServer);
             case ACCOUNT_LEFT ->
-                removeAccountOnGameServer(
-                        UUID.fromString(message.getAccountLeft().getAccountId()));
+                removeAccountOnGameServer(uuid(message.getAccountLeft().getAccountId()));
             case CHANGE_ACCESS_LEVEL -> changeAccessLevel(message.getChangeAccessLevel());
             case REPORT_ROUTE -> reportRoute(message.getReportRoute());
             case REQUEST_TEMP_BAN -> requestTempBan(message.getRequestTempBan());
@@ -253,8 +258,8 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         final List<UUID> accountIds;
         try {
             accountIds = accountIds(registration.getAccountIdsList());
-        } catch (IllegalArgumentException e) {
-            refuse(Status.INVALID_ARGUMENT, "an account id is not a UUID (" + e.getMessage() + ")");
+        } catch (UnreadableMessage e) {
+            refuse(Status.INVALID_ARGUMENT, e.getMessage());
             return;
         }
         switch (registry.register(
@@ -446,14 +451,14 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
     }
 
     private void changeAccessLevel(GsLinkProto.ChangeAccessLevel change) {
-        final UUID accountId = UUID.fromString(change.getAccountId());
+        final UUID accountId = uuid(change.getAccountId());
         final int level = change.getLevel();
         final int serverId = getServerId();
         runOnDatabaseLane("an access level change", () -> accountService.changeAccessLevel(accountId, level, serverId));
     }
 
     private void reportRoute(GsLinkProto.ReportRoute route) {
-        final UUID accountId = UUID.fromString(route.getAccountId());
+        final UUID accountId = uuid(route.getAccountId());
         final String clientAddress = route.hasClientAddress() ? StringUtils.trimToNull(route.getClientAddress()) : null;
         final List<String> hops =
                 route.getHopsList().stream().map(StringUtils::trimToNull).toList();
@@ -464,9 +469,8 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
     }
 
     private void requestTempBan(GsLinkProto.RequestTempBan request) {
-        final UUID accountId = UUID.fromString(request.getAccountId());
-        final Duration duration = Duration.ofSeconds(
-                request.getDuration().getSeconds(), request.getDuration().getNanos());
+        final UUID accountId = uuid(request.getAccountId());
+        final Duration duration = duration(request.getDuration());
         final String ip = request.hasIp() ? StringUtils.trimToNull(request.getIp()) : null;
         final boolean onServer = hasAccountOnGameServer(accountId);
         final int serverId = getServerId();
@@ -474,7 +478,15 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
     }
 
     private void changePassword(GsLinkProto.ChangePassword request) {
-        final UUID accountId = UUID.fromString(request.getAccountId());
+        final UUID accountId;
+        try {
+            accountId = uuid(request.getAccountId());
+        } catch (UnreadableMessage e) {
+            // The player waits for this answer.
+            passwordChangeResult(
+                    request.getRequestId(), request.getCharacterName(), AccountService.MSG_PASSWORD_CHANGE_FAILED);
+            throw e;
+        }
         final boolean onServer = hasAccountOnGameServer(accountId);
         final int serverId = getServerId();
         final boolean accepted = runOnDatabaseLane("a password change", () -> {
@@ -525,15 +537,42 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
                 .mapToLong(GameServerLink::epochMillis)
                 .toArray();
         loginController.setCharactersOnServer(
-                UUID.fromString(report.getAccountId()), report.getCount(), deleteTimes, getServerId());
+                uuid(report.getAccountId()), report.getCount(), deleteTimes, getServerId());
     }
 
     private static List<UUID> accountIds(List<String> ids) {
-        return ids.stream().map(UUID::fromString).toList();
+        return ids.stream().map(GameServerLink::uuid).toList();
+    }
+
+    private static UUID uuid(String id) {
+        try {
+            return UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            throw new UnreadableMessage("the account id \"" + id + "\" is not a UUID");
+        }
     }
 
     private static long epochMillis(Timestamp time) {
-        return Instant.ofEpochSecond(time.getSeconds(), time.getNanos()).toEpochMilli();
+        try {
+            return Instant.ofEpochSecond(time.getSeconds(), time.getNanos()).toEpochMilli();
+        } catch (DateTimeException | ArithmeticException e) {
+            throw new UnreadableMessage("the time " + time.getSeconds() + " s is out of range");
+        }
+    }
+
+    private static Duration duration(com.google.protobuf.Duration duration) {
+        try {
+            return Duration.ofSeconds(duration.getSeconds(), duration.getNanos());
+        } catch (ArithmeticException e) {
+            throw new UnreadableMessage("the duration " + duration.getSeconds() + " s is out of range");
+        }
+    }
+
+    /** Content of a message that cannot be read, as opposed to a bug of this server. */
+    private static final class UnreadableMessage extends RuntimeException {
+        UnreadableMessage(String message) {
+            super(message, null, false, false);
+        }
     }
 
     /** One listing is one update: an unknown status refuses all of it, and the stream stays open. */

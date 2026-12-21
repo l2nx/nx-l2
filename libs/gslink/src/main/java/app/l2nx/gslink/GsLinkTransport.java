@@ -7,7 +7,6 @@ package app.l2nx.gslink;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.UnknownHostException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.boot.grpc.client.autoconfigure.GrpcClientProperties;
@@ -47,7 +46,8 @@ final class GsLinkTransport {
         final String host = host(prefix, channel.getTarget());
         if (!isTls(channel.getSsl().getEnabled(), channel.getSsl().getBundle()) && !isLoopback(host)) {
             throw new IllegalStateException(prefix + ".target " + channel.getTarget()
-                    + " is not a loopback address, and without TLS the GS-link secret would travel in clear: set "
+                    + " is not a loopback IP literal or localhost, and without TLS the GS-link secret would travel in"
+                    + " clear: set "
                     + prefix + ".ssl.bundle.");
         }
     }
@@ -100,10 +100,14 @@ final class GsLinkTransport {
         return rest.startsWith("/") ? rest.substring(1) : null;
     }
 
+    // No lookup: gRPC resolves a name again on every connect, so a name that is loopback now may not be later.
     private static boolean isLoopback(String host) {
+        if ("localhost".equalsIgnoreCase(host)) {
+            return true;
+        }
         try {
-            return InetAddress.getByName(host).isLoopbackAddress();
-        } catch (UnknownHostException e) {
+            return InetAddress.ofLiteral(host).isLoopbackAddress();
+        } catch (IllegalArgumentException e) {
             return false;
         }
     }

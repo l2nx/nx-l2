@@ -95,7 +95,9 @@ class GsLinkAutoConfigurationTest {
                     "login.invalid:9014",
                     "dns:///192.0.2.10:9014",
                     "dns://127.0.0.1/192.0.2.10:9014",
-                    "dns:///127.0.0.1.login.invalid:9014"
+                    "dns:///127.0.0.1.login.invalid:9014",
+                    "static://" + LoopbackAliasResolverProvider.NAME + ":9014",
+                    "dns:///" + LoopbackAliasResolverProvider.NAME + ":9014"
                 })
         void channel_shouldBeRefused_whenARemoteTargetHasNoTls(String target) {
             runner.withPropertyValues("spring.grpc.client.channel.login.target=" + target)

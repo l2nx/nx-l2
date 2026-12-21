@@ -63,8 +63,13 @@ public record LoginProperties(
     public record ClientListener(
             @Min(0) @Max(65535) int port, @NotNull LoginVariant variant) {}
 
+    /** @param registrationTimeout a GS-link stream that sends no {@code Register} this long is cancelled */
     @Builder(toBuilder = true)
-    public record GameServer(boolean acceptNew) {}
+    public record GameServer(
+            boolean acceptNew,
+
+            @NotNull @DurationMin(nanos = 0, inclusive = false)
+            Duration registrationTimeout) {}
 
     /**
      * @param failedLoginsWindow an address's failed-login count is forgotten once this long passes without another

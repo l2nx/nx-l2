@@ -468,6 +468,37 @@ class LoginServerLinkTest {
             assertThat(commands).containsExactly(new LinkLost());
         }
 
+        @ParameterizedTest(name = "{0} at {1}")
+        @CsvSource({
+            "UNAUTHENTICATED, ERROR",
+            "PERMISSION_DENIED, ERROR",
+            "INVALID_ARGUMENT, ERROR",
+            "FAILED_PRECONDITION, ERROR",
+            "RESOURCE_EXHAUSTED, ERROR",
+            "UNIMPLEMENTED, ERROR",
+            "UNAVAILABLE, WARN",
+            "DEADLINE_EXCEEDED, WARN",
+            "ALREADY_EXISTS, WARN",
+            "CANCELLED, WARN",
+            "UNKNOWN, WARN"
+        })
+        void stream_shouldLogItsEnd_atTheLevelOfTheStatus(Status.Code code, String level) throws Exception {
+            link.start(GAME_PORT);
+            final FakeLoginServer.Connection connection = loginServer.nextConnection();
+            connection.received().next();
+
+            connection.responses().fail(Status.fromCode(code).withDescription("Refused by the test."));
+
+            awaitCommands(1);
+            assertThat(logs.list)
+                    .filteredOn(event -> event.getFormattedMessage().startsWith("GS-link to the login server ended"))
+                    .singleElement()
+                    .satisfies(event -> {
+                        assertThat(event.getLevel().toString()).isEqualTo(level);
+                        assertThat(event.getFormattedMessage()).contains(code.name(), "Refused by the test.");
+                    });
+        }
+
         @Test
         void stream_shouldRegisterWithTheGrantedId_whenTheLoginServerEndsIt() throws Exception {
             link.start(GAME_PORT);
@@ -501,6 +532,33 @@ class LoginServerLinkTest {
 
             assertThat(loginServer.nextConnection().received().next().hasRegister())
                     .isTrue();
+        }
+    }
+
+    @Nested
+    class Health {
+        @Test
+        void health_shouldBeUpOnlyWhileTheLinkIsRegistered() throws Exception {
+            assertThat(link.health().getStatus().getCode()).isEqualTo("DOWN");
+            link.start(GAME_PORT);
+            final FakeLoginServer.Connection connection = loginServer.nextConnection();
+            connection.received().next();
+
+            connection
+                    .responses()
+                    .send(LoginServerMessage.newBuilder()
+                            .setRegistrationResult(
+                                    GsLinkProto.RegistrationResult.newBuilder().setServerId(1))
+                            .build());
+            awaitCommands(1);
+            assertThat(link.health().getStatus().getCode()).isEqualTo("UP");
+
+            connection.responses().fail(Status.PERMISSION_DENIED.withDescription("New game servers are not accepted."));
+            awaitCommands(2);
+            assertThat(link.health().getStatus().getCode()).isEqualTo("DOWN");
+            assertThat(link.health().getDetails())
+                    .containsExactlyInAnyOrderEntriesOf(
+                            Map.of("status", "PERMISSION_DENIED", "description", "New game servers are not accepted."));
         }
     }
 
