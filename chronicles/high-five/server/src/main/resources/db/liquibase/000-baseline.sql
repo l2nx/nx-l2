@@ -311,8 +311,9 @@ CREATE TABLE prime_shop_transactions (
 CREATE INDEX prime_shop_transactions_character_id_idx ON prime_shop_transactions (character_id, purchased_at DESC);
 
 -- The lottery number is shown to the client and stored on ticket items (custom_type1), so it is never reused.
+-- The id is the lottery number players see on their tickets: memory gives the next one, after the last stored.
 CREATE TABLE lotteries (
-    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id integer PRIMARY KEY CHECK (id > 0),
     ends_at timestamptz NOT NULL,
     prize_pool bigint NOT NULL CHECK (prize_pool >= 0),
     next_prize_pool bigint NOT NULL CHECK (next_prize_pool >= 0),

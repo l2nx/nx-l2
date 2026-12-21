@@ -27,6 +27,10 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
@@ -42,23 +46,27 @@ import app.l2nx.highfive.entity.actor.instance.FortCommander;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.RiftInvader;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.partition.LinkedRecord;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
+import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.CursedWeaponRow;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.w3c.dom.NamedNodeMap;
@@ -70,8 +78,8 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 @SingleWriter
-public class CursedWeaponsManager {
-    private static final String ROW = "cursed weapon";
+public class CursedWeaponsManager implements CharacterRowHolder {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(CursedWeaponsAggregate.TYPE);
 
     private static CursedWeaponsManager instance;
 
@@ -79,18 +87,24 @@ public class CursedWeaponsManager {
 
     private final CursedWeaponRepository cursedWeaponRepository;
     private final CharacterRepository characterRepository;
+    private final ItemRepository itemRepository;
     private final ItemManager itemManager;
     private final TransactionTemplate transactionTemplate;
+    private final JdbcAggregateOperations template;
 
     public CursedWeaponsManager(
             CursedWeaponRepository cursedWeaponRepository,
             CharacterRepository characterRepository,
+            ItemRepository itemRepository,
             ItemManager itemManager,
-            TransactionTemplate transactionTemplate) {
+            TransactionTemplate transactionTemplate,
+            JdbcAggregateOperations template) {
         this.cursedWeaponRepository = cursedWeaponRepository;
         this.characterRepository = characterRepository;
+        this.itemRepository = itemRepository;
         this.itemManager = itemManager;
         this.transactionTemplate = transactionTemplate;
+        this.template = template;
         instance = this;
     }
 
@@ -103,15 +117,23 @@ public class CursedWeaponsManager {
 
         final Int2ObjectMap<CursedWeapon> loaded = new Int2ObjectLinkedOpenHashMap<>();
         load(loaded);
-        cursedWeapons = Int2ObjectMaps.unmodifiable(loaded);
-        restore();
+        restore(loaded);
         controlPlayers();
         log.info("Loaded : {} cursed weapon(s).", cursedWeapons.size());
     }
 
+    /** A reload takes the weapons in play from memory: their rows lag it until the next save. */
     public void reload() {
         WorldPartition.assertOwner();
-        init();
+        if (!GeneralConfig.ALLOW_CURSED_WEAPONS) {
+            return;
+        }
+
+        final List<CursedWeaponRow> inPlay = weaponRows();
+        final Int2ObjectMap<CursedWeapon> loaded = new Int2ObjectLinkedOpenHashMap<>();
+        load(loaded);
+        cursedWeapons = Int2ObjectMaps.unmodifiable(loaded);
+        inPlay.forEach(this::activate);
     }
 
     private void load(Int2ObjectMap<CursedWeapon> loaded) {
@@ -187,20 +209,68 @@ public class CursedWeaponsManager {
         }
     }
 
-    private void restore() {
-        for (CursedWeaponRow row : cursedWeaponRepository.findAll()) {
-            final CursedWeapon cw = cursedWeapons.get(row.itemId());
-            if (cw == null) {
-                log.warn("Stored cursed weapon {} is not in CursedWeapons.xml.", row.itemId());
+    /** Reads the weapons in play once at startup; the rows read are the first saved-rows of the aggregate. */
+    void restore(Int2ObjectMap<CursedWeapon> definitions) {
+        cursedWeapons = Int2ObjectMaps.unmodifiable(definitions);
+        final List<CursedWeaponRow> stored = cursedWeaponRepository.findAll();
+        stored.forEach(this::activate);
+        WorldPartition.writeBehind()
+                .register(new CursedWeaponsAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "cursed_weapons",
+                                stored,
+                                this::weaponRows,
+                                CursedWeaponRow::itemTemplateId,
+                                new TemplatePartWriter<>(template),
+                                cursedWeaponRepository::findAll))));
+    }
+
+    private void activate(CursedWeaponRow row) {
+        final CursedWeapon cw = cursedWeapons.get(row.itemTemplateId());
+        if (cw == null) {
+            log.warn("Stored cursed weapon {} is not in CursedWeapons.xml.", row.itemTemplateId());
+            return;
+        }
+
+        cw.setPlayerId(IdManager.getInstance().handleOf(row.characterId()));
+        cw.setPlayerKarma(row.holderKarma());
+        cw.setPlayerPkKills(row.holderPkKills());
+        cw.setNbKills(row.killCount());
+        cw.setEndTime(epochMillisOrZero(row.endsAt()));
+        cw.reActivate();
+    }
+
+    public List<CursedWeaponRow> weaponRows() {
+        WorldPartition.assertOwner();
+        final List<CursedWeaponRow> rows = new ArrayList<>();
+        for (CursedWeapon cw : cursedWeapons.values()) {
+            if (!cw.isActivated()) {
                 continue;
             }
 
-            cw.setPlayerId(row.playerId());
-            cw.setPlayerKarma(row.playerKarma());
-            cw.setPlayerPkKills(row.playerPkKills());
-            cw.setNbKills(row.nbKills());
-            cw.setEndTime(epochMillisOrZero(row.endTime()));
-            cw.reActivate();
+            IdManager.getInstance()
+                    .findId(cw.getPlayerId())
+                    .ifPresent(characterId -> rows.add(CursedWeaponRow.builder()
+                            .itemTemplateId(cw.getItemId())
+                            .characterId(characterId)
+                            .holderKarma(cw.getPlayerKarma())
+                            .holderPkKills(cw.getPlayerPkKills())
+                            .killCount(cw.getNbKills())
+                            .endsAt(instantOrNull(cw.getEndTime()))
+                            .build()));
+        }
+        return rows;
+    }
+
+    /** The weapon leaves a deleted holder without touching it: its rows are gone already. */
+    @Override
+    public void forgetCharacter(int handle, UUID characterId) {
+        WorldPartition.assertOwner();
+        for (CursedWeapon cw : cursedWeapons.values()) {
+            if (cw.isActivated() && (cw.getPlayerId() == handle)) {
+                cw.release();
+            }
         }
     }
 
@@ -215,29 +285,36 @@ public class CursedWeaponsManager {
             itemManager.findAnyOwner(itemId).ifPresent(playerId -> {
                 log.info("PROBLEM : Player {} owns the cursed weapon {} but he shouldn't.", playerId, itemId);
                 removeFromOfflinePlayer(cw, playerId);
-
-                removeFromDb(itemId);
             });
         }
     }
 
-    /** Takes the weapon from an offline holder, restores its karma and PK count and deletes the row in one transaction. */
+    /**
+     * Takes the weapon from a holder that is not online and gives back its karma and PK count: in memory once it is
+     * in the world, else in one transaction with the weapon's row, as a write of that character.
+     */
     public void removeFromOfflinePlayer(CursedWeapon cw, int playerId) {
         WorldPartition.assertOwner();
-        try {
-            transactionTemplate.executeWithoutResult(status -> {
-                cursedWeaponRepository.delete(cw.getItemId());
-                if (itemManager.deleteItems(playerId, cw.getItemId()) != 1) {
-                    log.warn("Error while deleting cursed weapon {} from userId {}", cw.getItemId(), playerId);
-                }
-
-                if (!characterRepository.updateKarmaAndPkKills(playerId, cw.getPlayerKarma(), cw.getPlayerPkKills())) {
-                    log.warn("Error while updating karma & pkkills for userId {}", playerId);
-                }
-            });
-        } catch (DataAccessException e) {
-            log.warn("Could not delete cursed weapon {} of {}:", cw.getItemId(), playerId, e);
-        }
+        final int itemId = cw.getItemId();
+        final int karma = cw.getPlayerKarma();
+        final int pkKills = cw.getPlayerPkKills();
+        PlayerPersistenceManager.getInstance()
+                .applyToCharacter(
+                        playerId,
+                        player -> {
+                            player.setKarma(karma);
+                            player.setPkKills(pkKills);
+                            player.getInventory().destroyItemByItemId(ItemProcessType.NONE, itemId, 1, player, null);
+                        },
+                        characterId -> transactionTemplate.executeWithoutResult(status -> {
+                            cursedWeaponRepository.deleteById(itemId);
+                            if (itemRepository.deleteByOwner(characterId, itemId) != 1) {
+                                log.warn("Error while deleting cursed weapon {} from {}", itemId, characterId);
+                            }
+                            if (!characterRepository.updateKarmaAndPkKills(characterId, karma, pkKills)) {
+                                log.warn("Error while updating karma & pkkills for {}", characterId);
+                            }
+                        }));
     }
 
     public void checkDrop(Attackable attackable, Player player) {
@@ -333,37 +410,10 @@ public class CursedWeaponsManager {
         return -1;
     }
 
-    /** Inside a move the row goes with the weapon's holder. */
-    public void removeFromDb(int itemId) {
+    /** Inside a move the weapons commit with the weapon's holder. */
+    public void joinMove() {
         WorldPartition.assertOwner();
-        LinkedRecord.write(ROW, itemId, () -> cursedWeaponRepository.delete(itemId));
-    }
-
-    /** A weapon that is not activated has its row deleted; inside a move the row commits with the holder. */
-    public void saveData(CursedWeapon cw) {
-        WorldPartition.assertOwner();
-        final int itemId = cw.getItemId();
-        if (!cw.isActivated()) {
-            removeFromDb(itemId);
-            return;
-        }
-
-        final CursedWeaponRow row = CursedWeaponRow.builder()
-                .itemId(itemId)
-                .playerId(cw.getPlayerId())
-                .playerKarma(cw.getPlayerKarma())
-                .playerPkKills(cw.getPlayerPkKills())
-                .nbKills(cw.getNbKills())
-                .endTime(instantOrNull(cw.getEndTime()))
-                .build();
-        LinkedRecord.write(ROW, itemId, () -> cursedWeaponRepository.save(row));
-    }
-
-    public void saveData() {
-        WorldPartition.assertOwner();
-        for (CursedWeapon cw : cursedWeapons.values()) {
-            cw.saveData();
-        }
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
     public boolean isCursed(int itemId) {

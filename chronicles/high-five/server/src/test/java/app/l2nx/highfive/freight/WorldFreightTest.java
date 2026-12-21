@@ -34,10 +34,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.lang.reflect.Field;
 import java.time.Clock;
@@ -95,14 +92,7 @@ class WorldFreightTest {
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
         new IdManager(registry);
-        new ItemManager(
-                mock(ItemRepository.class),
-                mock(ItemAugmentationRepository.class),
-                mock(ItemElementalRepository.class),
-                mock(ItemVariableRepository.class),
-                registry,
-                mock(WorldMail.class),
-                mock(BackgroundQueries.class));
+        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         final Field field = Player.class.getDeclaredField("inventory");
         field.setAccessible(true);
         field.set(sender, inventory);

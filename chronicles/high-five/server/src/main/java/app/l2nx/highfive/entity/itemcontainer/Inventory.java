@@ -52,7 +52,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemRow;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Collection;
@@ -61,7 +60,6 @@ import java.util.List;
 import java.util.function.Predicate;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * This class manages inventory. A paperdoll listener may equip or unequip other slots, so the listeners are walked
@@ -1114,21 +1112,6 @@ public abstract class Inventory extends ItemContainer {
         }
 
         return null;
-    }
-
-    @Override
-    public void restore() {
-        WorldPartition.assertOwner();
-        try {
-            for (ItemRow row :
-                    ItemManager.getInstance().findItems(getOwnerId(), getBaseLocation(), getEquipLocation())) {
-                restoreItem(Item.restoreFromDb(getOwnerId(), row));
-            }
-
-            refreshWeight();
-        } catch (DataAccessException e) {
-            log.warn("Could not restore inventory:", e);
-        }
     }
 
     @Override

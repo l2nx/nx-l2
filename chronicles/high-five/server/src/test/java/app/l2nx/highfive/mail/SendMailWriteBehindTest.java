@@ -52,7 +52,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
@@ -122,14 +121,7 @@ class SendMailWriteBehindTest extends RepositoryTest {
     @BeforeEach
     void setUp() {
         new IdManager(registry);
-        new ItemManager(
-                itemRows,
-                new ItemAugmentationRepository(JDBC, registry),
-                new ItemElementalRepository(JDBC, JDBC_TEMPLATE, registry),
-                new ItemVariableRepository(JDBC, registry),
-                registry,
-                mock(WorldMail.class),
-                mock(BackgroundQueries.class));
+        new ItemManager(itemRows, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         when(player.getObjectId()).thenReturn(handle);
         when(player.getInventory()).thenReturn(inventory);
         when(player.getWarehouse()).thenReturn(warehouse);

@@ -118,10 +118,7 @@ import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSummaryRow;
 import app.l2nx.highfive.repository.forum.BbsFavoriteRepository;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
 import app.l2nx.highfive.repository.offline.OfflineTradeItemRepository;
@@ -242,14 +239,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final IdManager ids = new IdManager(registry);
         final WorldMail worldMail = mock(WorldMail.class);
         final CharInfoTable characterInfo = new CharInfoTable(characterRows);
-        new ItemManager(
-                itemRows,
-                new ItemAugmentationRepository(jdbc, registry),
-                new ItemElementalRepository(jdbc, jdbcTemplate, registry),
-                new ItemVariableRepository(jdbc, registry),
-                registry,
-                worldMail,
-                queries);
+        new ItemManager(itemRows, registry, worldMail, queries);
         final PlayerPersistenceManager persistence = new PlayerPersistenceManager(
                 characterRows,
                 data.repository(CharacterSkillSaveRepository.class),

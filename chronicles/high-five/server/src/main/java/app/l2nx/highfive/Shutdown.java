@@ -38,9 +38,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
-import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.ItemAuctionManager;
-import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.PrecautionaryRestartManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.network.Disconnection;
@@ -272,21 +270,11 @@ public class Shutdown {
         ItemAuctionManager.getInstance().shutdown();
         log.info("Item Auction Manager: All tasks stopped.");
 
-        CursedWeaponsManager.getInstance().saveData();
-        log.info("Cursed Weapons Manager: Data saved.");
-
         ScriptManager.getInstance().save();
         log.info("Script Manager: Data saved.");
 
         SchemeBufferTable.getInstance().saveSchemes();
         log.info("SchemeBufferTable: Data saved.");
-
-        if (GeneralConfig.SAVE_DROPPED_ITEM) {
-            ItemsOnGroundManager.getInstance().saveInDb();
-            log.info("Items On Ground Manager: Data saved.");
-            ItemsOnGroundManager.getInstance().cleanUp();
-            log.info("Items On Ground Manager: Cleaned up.");
-        }
 
         if (GeneralConfig.BOTREPORT_ENABLE) {
             BotReportTable.getInstance().saveReportedCharData();

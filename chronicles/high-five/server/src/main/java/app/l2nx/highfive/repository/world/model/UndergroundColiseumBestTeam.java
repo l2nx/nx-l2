@@ -4,11 +4,12 @@
  */
 package app.l2nx.highfive.repository.world.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
-/**
- * @param leaderId object id of the party leader
- * @param leaderName read from the leader character; not written
- */
+/** The team that won an arena of the coliseum most often in a row. */
+@Table("underground_coliseum_best_teams")
 @Builder(toBuilder = true)
-public record UndergroundColiseumBestTeam(int arenaId, int leaderId, String leaderName, int wins) {}
+public record UndergroundColiseumBestTeam(@Id int arenaId, UUID leaderCharacterId, int wins) {}

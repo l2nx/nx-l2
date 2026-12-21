@@ -5,11 +5,17 @@
 package app.l2nx.highfive.repository.item.model;
 
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * An activated cursed weapon and its holder's karma and PK count from before the weapon.
+ * A cursed weapon in play.
+ *
+ * @param holderKarma the holder's karma before the weapon, given back when it leaves him; as {@code holderPkKills}
  */
+@Table("cursed_weapons")
 @Builder(toBuilder = true)
 public record CursedWeaponRow(
-        int itemId, int playerId, int playerKarma, int playerPkKills, int nbKills, Instant endTime) {}
+        @Id int itemTemplateId, UUID characterId, int holderKarma, int holderPkKills, int killCount, Instant endsAt) {}

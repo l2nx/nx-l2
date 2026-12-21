@@ -367,6 +367,12 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   leaderboards, hero candidates and last-period points answer from memory. A spawned boss is saved with its live HP,
   MP and position, so the last state survives a stop without a save of its own; a runtime respawn rebuilds from memory,
   since the database lags it.
+- **Items no loaded character holds** (a clan warehouse, an unloaded owner, a ground item that vanishes) join the
+  running move or linked save and otherwise get a linked save of their own row through the write-behind; they are
+  never written on the loop. An item loads with its children (augmentation, elementals, variables, pet), so no read
+  is left for its first use. Ground items, buy list stock, cursed weapons, the lottery (all of it in memory, so the
+  next number comes from memory), monster race bets and the coliseum's best teams are aggregates of their managers
+  (E4 group G5); race results are append-only.
 - **A deleted character leaves every manager's memory:** the lobby's deletion calls each manager that holds rows of
   characters (`CharacterRowHolder`), or its rows would be saved again on every window and fail on their foreign key.
 - **A unique owner across aggregates is deferred:** a clan that takes a second castle or fort frees the first in

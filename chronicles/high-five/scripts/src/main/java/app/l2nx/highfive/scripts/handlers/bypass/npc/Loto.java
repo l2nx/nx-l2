@@ -36,8 +36,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.MathUtil;
 import java.text.DateFormat;
+import java.util.Optional;
 
 public class Loto implements IBypassHandler {
     private static final String[] COMMANDS = {"Loto"};
@@ -196,22 +198,31 @@ public class Loto implements IBypassHandler {
                 return;
             }
 
-            if (!player.reduceAdena(ItemProcessType.FEE, price, npc, true)) {
+            // The price, the prize it raises and the ticket commit together.
+            final int ticketEnchant = enchant;
+            final int ticketType2 = type2;
+            final Optional<Item> bought = WorldPartition.writeBehind().move(() -> {
+                if (!player.reduceAdena(ItemProcessType.FEE, price, npc, true)) {
+                    return Optional.<Item>empty();
+                }
+
+                LotteryManager.getInstance().increasePrize(price);
+                final Item ticket = new Item(IdManager.getInstance().getNextId(), 4442);
+                ticket.setCount(1);
+                ticket.setCustomType1(lotonumber);
+                ticket.setEnchantLevel(ticketEnchant);
+                ticket.setCustomType2(ticketType2);
+                player.getInventory().addItem(ItemProcessType.QUEST, ticket, player, npc);
+                return Optional.of(ticket);
+            });
+            if (bought.isEmpty()) {
                 return;
             }
-
-            LotteryManager.getInstance().increasePrize(price);
+            final Item item = bought.get();
 
             sm = new SystemMessage(SystemMessageId.YOU_HAVE_EARNED_S1);
             sm.addItemName(4442);
             player.sendPacket(sm);
-
-            final Item item = new Item(IdManager.getInstance().getNextId(), 4442);
-            item.setCount(1);
-            item.setCustomType1(lotonumber);
-            item.setEnchantLevel(enchant);
-            item.setCustomType2(type2);
-            player.getInventory().addItem(ItemProcessType.QUEST, item, player, npc);
 
             final InventoryUpdate iu = new InventoryUpdate();
             iu.addItem(item);

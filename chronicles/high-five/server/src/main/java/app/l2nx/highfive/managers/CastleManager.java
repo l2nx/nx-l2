@@ -295,7 +295,7 @@ public class CastleManager {
         persistence.applyToCharacter(
                 memberId,
                 player -> removeCirclet(player, circletId),
-                id -> itemRepository.deleteByOwner(memberId, circletId));
+                characterId -> itemRepository.deleteByOwner(characterId, circletId));
     }
 
     private static void removeCirclet(Player player, int circletId) {

@@ -78,7 +78,6 @@ public class GeneralConfig {
     public static boolean DESTROY_ALL_ITEMS;
     public static boolean SAVE_DROPPED_ITEM;
     public static boolean EMPTY_DROPPED_ITEM_TABLE_AFTER_LOAD;
-    public static int SAVE_DROPPED_ITEM_INTERVAL;
     public static boolean CLEAR_DROPPED_ITEM_TABLE;
     public static boolean AUTODELETE_INVALID_QUEST_DATA;
     public static boolean MULTIPLE_ITEM_DROP;
@@ -243,7 +242,6 @@ public class GeneralConfig {
         DESTROY_ALL_ITEMS = config.getBoolean("DestroyAllItems", false);
         SAVE_DROPPED_ITEM = config.getBoolean("SaveDroppedItem", false);
         EMPTY_DROPPED_ITEM_TABLE_AFTER_LOAD = config.getBoolean("EmptyDroppedItemTableAfterLoad", false);
-        SAVE_DROPPED_ITEM_INTERVAL = config.getInt("SaveDroppedItemInterval", 60) * 60000;
         CLEAR_DROPPED_ITEM_TABLE = config.getBoolean("ClearDroppedItemTable", false);
         AUTODELETE_INVALID_QUEST_DATA = config.getBoolean("AutoDeleteInvalidQuestData", false);
         MULTIPLE_ITEM_DROP = config.getBoolean("MultipleItemDrop", true);

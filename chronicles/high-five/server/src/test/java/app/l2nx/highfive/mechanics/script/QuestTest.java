@@ -41,10 +41,7 @@ import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterQuestVariable;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Field;
@@ -82,14 +79,7 @@ class QuestTest {
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
         new IdManager(registry);
-        new ItemManager(
-                mock(ItemRepository.class),
-                mock(ItemAugmentationRepository.class),
-                mock(ItemElementalRepository.class),
-                mock(ItemVariableRepository.class),
-                registry,
-                mock(WorldMail.class),
-                mock(BackgroundQueries.class));
+        new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
 
         final Field field = Player.class.getDeclaredField("inventory");
         field.setAccessible(true);

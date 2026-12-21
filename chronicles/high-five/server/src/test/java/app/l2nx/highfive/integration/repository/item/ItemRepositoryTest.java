@@ -6,7 +6,6 @@ package app.l2nx.highfive.integration.repository.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.EntityIds;
@@ -17,7 +16,6 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.pet.PetRepository;
@@ -39,91 +37,6 @@ class ItemRepositoryTest extends RepositoryTest {
 
     private final ItemRepository repository =
             new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry));
-
-    @Nested
-    class FindByOwnerAndLocations {
-        @Test
-        void findByOwner_shouldReturnBaseAndEquipLocationsInSlotOrder() {
-            final UUID owner = insertCharacter();
-            final UUID equipped = insertItem(owner, SWORD, ItemLocation.PAPERDOLL, 1, null);
-            final UUID carried = insertItem(owner, ADENA, ItemLocation.INVENTORY, 2, null);
-            insertItem(owner, ADENA, ItemLocation.WAREHOUSE, null, null);
-
-            final List<ItemRow> actual =
-                    repository.findByOwner(handle(owner), ItemLocation.INVENTORY, ItemLocation.PAPERDOLL);
-
-            assertThat(actual).extracting(ItemRow::objectId).containsExactly(handle(equipped), handle(carried));
-        }
-
-        @Test
-        void findByOwner_shouldListUnslottedPetItemsFirst() {
-            final UUID owner = insertCharacter();
-            final UUID equipped = insertItem(owner, SWORD, ItemLocation.PET_EQUIP, 0, null);
-            final UUID carried = insertItem(owner, ADENA, ItemLocation.PET, null, null);
-
-            final List<ItemRow> actual =
-                    repository.findByOwner(handle(owner), ItemLocation.PET, ItemLocation.PET_EQUIP);
-
-            assertThat(actual).extracting(ItemRow::objectId).containsExactly(handle(carried), handle(equipped));
-        }
-
-        @Test
-        void findByOwner_shouldMapNullsToLegacySentinels() {
-            final UUID owner = insertCharacter();
-            final UUID item = insertItem(owner, SWORD, ItemLocation.INVENTORY, 4, null);
-
-            final ItemRow actual = repository
-                    .findByOwner(handle(owner), ItemLocation.INVENTORY, ItemLocation.PAPERDOLL)
-                    .getFirst();
-
-            assertThat(actual)
-                    .isEqualTo(ItemRow.builder()
-                            .objectId(handle(item))
-                            .itemId(SWORD)
-                            .count(1)
-                            .location(ItemLocation.INVENTORY)
-                            .locationSlot(4)
-                            .enchantLevel(0)
-                            .customType1(0)
-                            .customType2(0)
-                            .mana(-1)
-                            .expiresAt(null)
-                            .version(1)
-                            .build());
-        }
-
-        @Test
-        void findByOwner_shouldReadManaAndExpiry() {
-            final UUID owner = insertCharacter();
-            final UUID item = insertItem(owner, SWORD, ItemLocation.INVENTORY, 0, null);
-            JDBC.sql("UPDATE items SET mana_left = 30, expires_at = ? WHERE id = ?")
-                    .param(JdbcTimes.utc(NOW))
-                    .param(item)
-                    .update();
-
-            final ItemRow actual = repository
-                    .findByOwner(handle(owner), ItemLocation.INVENTORY, ItemLocation.PAPERDOLL)
-                    .getFirst();
-
-            assertThat(actual).extracting(ItemRow::mana, ItemRow::expiresAt).containsExactly(30, NOW);
-        }
-    }
-
-    @Nested
-    class FindByOwnerAndLocation {
-        @Test
-        void findByOwner_shouldReturnLocationOnlyWithSlotZero() {
-            final UUID clan = insertClan();
-            final UUID item = insertItem(clan, ADENA, ItemLocation.CLANWH, null, null);
-            insertItem(clan, ADENA, ItemLocation.WAREHOUSE, null, null);
-
-            final List<ItemRow> actual = repository.findByOwner(handle(clan), ItemLocation.CLANWH);
-
-            assertThat(actual)
-                    .extracting(ItemRow::objectId, ItemRow::locationSlot)
-                    .containsExactly(tuple(handle(item), 0));
-        }
-    }
 
     @Nested
     class FindOwned {
@@ -367,7 +280,7 @@ class ItemRepositoryTest extends RepositoryTest {
             insertItem(owner, template, 1);
             final UUID kept = insertItem(owner, ADENA, 1);
 
-            final int actual = repository.deleteByOwner(handle(owner), template);
+            final int actual = repository.deleteByOwner(owner, template);
 
             assertThat(actual).isOne();
             assertThat(count("SELECT count(*) FROM items WHERE owner_id = ?", owner))

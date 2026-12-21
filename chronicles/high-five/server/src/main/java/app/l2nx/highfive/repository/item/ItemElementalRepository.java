@@ -20,8 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 @RequiredArgsConstructor
 public class ItemElementalRepository {
-    private static final String SELECT_ELEMENTALS =
-            "SELECT element, element_value FROM item_elementals WHERE item_id = ? ORDER BY element";
     private static final String INSERT_ELEMENTAL =
             "INSERT INTO item_elementals (item_id, element, element_value) VALUES (?, ?, ?)";
     private static final String DELETE_ELEMENTALS = "DELETE FROM item_elementals WHERE item_id = ?";
@@ -29,16 +27,6 @@ public class ItemElementalRepository {
     private final JdbcClient jdbcClient;
     private final JdbcTemplate jdbcTemplate;
     private final IdentityRegistry registry;
-
-    public List<ItemElemental> findAll(int objectId) {
-        return registry.findId(objectId)
-                .map(id -> jdbcClient
-                        .sql(SELECT_ELEMENTALS)
-                        .param(id)
-                        .query((rs, rowNum) -> toElemental(rs))
-                        .list())
-                .orElse(List.of());
-    }
 
     /**
      * Skips NONE ({@code -1}) and negative-value elementals: restore never applies them.

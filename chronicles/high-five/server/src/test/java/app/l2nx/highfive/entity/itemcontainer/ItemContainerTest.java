@@ -24,7 +24,6 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -35,16 +34,12 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
+import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemRow;
-import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
-import app.l2nx.highfive.repository.pet.PetRepository;
+import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -56,6 +51,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -98,14 +94,7 @@ class ItemContainerTest {
     @BeforeEach
     void managers() {
         new IdManager(registry);
-        new ItemManager(
-                items,
-                mock(ItemAugmentationRepository.class),
-                mock(ItemElementalRepository.class),
-                mock(ItemVariableRepository.class),
-                registry,
-                mock(WorldMail.class),
-                mock(BackgroundQueries.class));
+        new ItemManager(items, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
     }
 
     @Nested
@@ -1080,8 +1069,9 @@ class ItemContainerTest {
             });
 
             WorldLoopExtension.runInPass(() -> vault.destroyItem(ItemProcessType.NONE, stored[0], 2, null, null));
+            WorldLoopExtension.passAfter(Duration.ZERO);
 
-            assertThat(events).containsExactly("item 3");
+            assertThat(events).containsExactly("begin", "item 3", "commit");
         }
 
         @Test
@@ -1157,39 +1147,44 @@ class ItemContainerTest {
     @Nested
     class Restore {
         @Test
-        void restore_shouldGiveAStoredControlItemItsPet() {
+        void restore_shouldLoadEveryItemWithItsPetAndVariables() {
             final UUID ownerId = EntityIds.next();
             final int owner = registry.handleOf(ownerId);
             final UUID collarId = EntityIds.next();
             final int collar = registry.handleOf(collarId);
             final PetEntity pet = PetEntity.builder().level(55).build();
-            final PetRepository pets = mock(PetRepository.class);
-            new CharSummonTable(pets, mock(CharacterSummonRepository.class));
-            when(items.findByOwner(owner, ItemLocation.CLANWH))
-                    .thenReturn(List.of(ItemRow.builder()
-                            .objectId(collar)
-                            .itemId(SWORD_ID)
+            when(items.findOwned(ownerId, List.of(ItemLocation.CLANWH)))
+                    .thenReturn(List.of(ItemEntity.builder()
+                            .id(collarId)
+                            .ownerId(ownerId)
+                            .itemTemplateId(SWORD_ID)
                             .count(1)
                             .location(ItemLocation.CLANWH)
-                            .mana(-1)
+                            .manaLeft(-1)
                             .version(1)
+                            .variables(Set.of(ItemVariable.builder()
+                                    .name(ItemVariables.TRANSMOG_ID)
+                                    .content("7")
+                                    .build()))
+                            .pet(pet)
                             .build()));
-            when(pets.findByOwner(ownerId)).thenReturn(Map.of(collarId, pet));
             final ItemData data = mock(ItemData.class);
             when(data.getTemplate(SWORD_ID)).thenReturn(single);
 
-            final PetEntity actual = WorldLoopExtension.callInPass(() -> {
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
                 try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
                     itemData.when(ItemData::getInstance).thenReturn(data);
                     final Vault vault = new Vault(owner);
                     vault.restore();
-                    final PetEntity restored = vault.getItemByObjectId(collar).getPet();
+                    final Item restored = vault.getItemByObjectId(collar);
+                    final List<Object> loaded =
+                            List.of(restored.getPet(), restored.getVariables().getInt(ItemVariables.TRANSMOG_ID, 0));
                     vault.discard();
-                    return restored;
+                    return loaded;
                 }
             });
 
-            assertThat(actual).isEqualTo(pet);
+            assertThat(actual).containsExactly(pet, 7);
         }
     }
 

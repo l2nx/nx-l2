@@ -50,10 +50,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemRow;
@@ -132,14 +129,7 @@ class WorldMailItemsTest {
     @BeforeEach
     void setUp() {
         new IdManager(registry);
-        new ItemManager(
-                itemRows,
-                mock(ItemAugmentationRepository.class),
-                mock(ItemElementalRepository.class),
-                mock(ItemVariableRepository.class),
-                registry,
-                mock(WorldMail.class),
-                mock(BackgroundQueries.class));
+        new ItemManager(itemRows, registry, mock(WorldMail.class), mock(BackgroundQueries.class));
 
         when(player.getObjectId()).thenReturn(handle);
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId));
@@ -545,7 +535,7 @@ class WorldMailItemsTest {
             final Item[] stack = new Item[1];
             final Object[] actual = WorldLoopExtension.callInPass(() -> {
                 stored(ARROW_ID, 30);
-                stack[0] = Item.restoreFromDb(handle, itemRow(ARROW_ID, 7, ItemLocation.WAREHOUSE));
+                stack[0] = Item.restoreCommitted(handle, itemRow(ARROW_ID, 7, ItemLocation.WAREHOUSE), null, List.of());
                 warehouse.addCommitted(stack[0]);
                 final ReserveResult<IncomingTargets> targets = mailItems.incomingTargets(
                         handle, HolderType.WAREHOUSE, List.of(snapshot(ARROW_ID, 5), snapshot(SWORD_ID, 1)), 0);
@@ -745,7 +735,8 @@ class WorldMailItemsTest {
         @Test
         void applyIncoming_shouldMergeIntoTheLoadedWarehouseByTheArrivedCount() {
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final Item stack = Item.restoreFromDb(handle, itemRow(ARROW_ID, 7, ItemLocation.WAREHOUSE));
+                final Item stack =
+                        Item.restoreCommitted(handle, itemRow(ARROW_ID, 7, ItemLocation.WAREHOUSE), null, List.of());
                 warehouse.addCommitted(stack);
                 mailItems.applyIncoming(
                         noTargets(),
@@ -798,7 +789,8 @@ class WorldMailItemsTest {
     }
 
     private Item stored(int itemTemplateId, long count) {
-        final Item item = Item.restoreFromDb(handle, itemRow(itemTemplateId, count, ItemLocation.INVENTORY));
+        final Item item =
+                Item.restoreCommitted(handle, itemRow(itemTemplateId, count, ItemLocation.INVENTORY), null, List.of());
         inventory.addCommitted(item);
         return item;
     }

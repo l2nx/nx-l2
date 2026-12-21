@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
 import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -65,36 +64,6 @@ class MonsterRaceRepositoryTest extends RepositoryTest {
                     .second(2)
                     .oddRate(1.5)
                     .build();
-        }
-    }
-
-    @Nested
-    class Bets {
-        @Test
-        void saveBet_shouldInsertThenReplaceLaneTotal() {
-            repository.saveBet(3, 100);
-
-            repository.saveBet(3, 250);
-
-            assertThat(repository.findBets()).containsEntry(3, 250L);
-        }
-
-        @Test
-        void clearBets_shouldResetEveryLane() {
-            repository.saveBet(1, 100);
-            repository.saveBet(8, 900);
-
-            repository.clearBets();
-
-            assertThat(repository.findBets()).containsEntry(1, 0L).containsEntry(8, 0L);
-        }
-
-        @Test
-        void findBets_shouldReturnLanesInOrder() {
-            repository.saveBet(5, 10);
-            repository.saveBet(2, 20);
-
-            assertThat(List.copyOf(repository.findBets().keySet())).isSorted().contains(2, 5);
         }
     }
 }

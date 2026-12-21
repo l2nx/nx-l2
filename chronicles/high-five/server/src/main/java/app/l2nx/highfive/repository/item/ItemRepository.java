@@ -12,7 +12,6 @@ import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.pet.PetRepository;
@@ -154,14 +153,6 @@ public class ItemRepository implements PartWriter<ItemEntity> {
         return find(BY_OWNER_AND_LOCATIONS, byOwnerAndLocations(ownerId, locations));
     }
 
-    public List<ItemRow> findByOwner(int ownerId, ItemLocation baseLocation, ItemLocation equipLocation) {
-        return findRows(ownerId, List.of(baseLocation, equipLocation));
-    }
-
-    public List<ItemRow> findByOwner(int ownerId, ItemLocation location) {
-        return findRows(ownerId, List.of(location));
-    }
-
     public Optional<Integer> findAnyOwner(int itemId) {
         return jdbcClient
                 .sql(SELECT_OWNER_BY_TEMPLATE)
@@ -214,14 +205,12 @@ public class ItemRepository implements PartWriter<ItemEntity> {
         return deletedHandles(ownerId, DELETE_BY_OWNER);
     }
 
-    public int deleteByOwner(int ownerId, int itemId) {
-        return registry.findId(ownerId)
-                .map(id -> jdbcClient
-                        .sql(DELETE_BY_OWNER_AND_TEMPLATE)
-                        .param(id)
-                        .param(itemId)
-                        .update())
-                .orElse(0);
+    public int deleteByOwner(UUID ownerId, int itemId) {
+        return jdbcClient
+                .sql(DELETE_BY_OWNER_AND_TEMPLATE)
+                .param(ownerId)
+                .param(itemId)
+                .update();
     }
 
     public Set<UUID> findOwnersOfTemplate(int itemId, Collection<UUID> owners) {
@@ -327,15 +316,6 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .stream()
                 .flatMap(itemId -> registry.findHandle(itemId).stream().boxed())
                 .toList();
-    }
-
-    // Without the children: the legacy restore reads them item by item.
-    private List<ItemRow> findRows(int ownerId, Collection<ItemLocation> locations) {
-        return registry.findId(ownerId)
-                .map(id -> items(BY_OWNER_AND_LOCATIONS, byOwnerAndLocations(id, locations)).stream()
-                        .map(item -> ItemRow.of(registry.handleOf(item.id()), item))
-                        .toList())
-                .orElse(List.of());
     }
 
     // One query per table: the template would read the collections of every item with queries of their own.

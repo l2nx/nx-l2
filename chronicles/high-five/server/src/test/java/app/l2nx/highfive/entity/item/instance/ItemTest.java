@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -36,12 +37,8 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.time.Clock;
@@ -84,9 +81,6 @@ class ItemTest {
     void createManager() {
         new ItemManager(
                 items,
-                mock(ItemAugmentationRepository.class),
-                mock(ItemElementalRepository.class),
-                mock(ItemVariableRepository.class),
                 registry,
                 mock(WorldMail.class),
                 new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)));
@@ -132,7 +126,6 @@ class ItemTest {
                     Named.of("asPlayer", Item::asPlayer),
                     Named.of("clearEnchantStats", Item::clearEnchantStats),
                     Named.of("setHeading", item -> item.setHeading(0)),
-                    Named.of("restoreFromDb", _ -> Item.restoreFromDb(OWNER_ID, null)),
                     Named.of("restoreCommitted", _ -> Item.restoreCommitted(OWNER_ID, null, null, List.of())),
                     Named.of("isPending", Item::isPending),
                     Named.of("hasRow", Item::hasRow));
@@ -250,46 +243,64 @@ class ItemTest {
         }
 
         @Test
+        void saveUnheld_shouldWriteNothingOnTheLoop_whenNoMoveRuns() {
+            final Item item = item();
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                item.setOwnerId(owner);
+                item.setItemLocation(ItemLocation.CLANWH);
+                item.saveUnheld();
+                return mockingDetails(items).getInvocations().isEmpty();
+            });
+
+            assertThat(actual).isTrue();
+        }
+
+        @Test
         void saveUnheld_shouldInsertVersionZero_andTakeTheSavedVersion_whenTheItemWasCreatedInMemory() {
             final Item item = item();
 
-            final long actual = WorldLoopExtension.callInPass(() -> {
+            WorldLoopExtension.runInPass(() -> {
                 item.setOwnerId(owner);
                 item.setItemLocation(ItemLocation.INVENTORY);
                 item.saveUnheld();
-                return item.getVersion();
             });
+            WorldLoopExtension.passAfter(Duration.ZERO);
 
             verify(items).save(argThat(saved -> saved.version() == 0));
-            assertThat(actual).isOne();
+            assertThat(WorldLoopExtension.callInPass(item::getVersion)).isOne();
         }
 
         @Test
         void saveUnheld_shouldUpdateWithTheReadVersion_whenTheItemWasLoaded() {
             final ArgumentCaptor<ItemEntity> saved = ArgumentCaptor.forClass(ItemEntity.class);
 
-            final long actual = withTemplate(() -> {
-                final Item item = Item.restoreFromDb(owner, row(3));
-                item.setCount(5);
-                item.saveUnheld();
-                return item.getVersion();
+            final Item item = withTemplate(() -> {
+                final ItemEntity stored = entity(3);
+                final Item loaded = Item.restoreStored(owner, registry.handleOf(stored.id()), stored);
+                loaded.setCount(5);
+                loaded.saveUnheld();
+                return loaded;
             });
+            WorldLoopExtension.passAfter(Duration.ZERO);
 
             verify(items).save(saved.capture());
             assertThat(saved.getValue())
                     .extracting(ItemEntity::version, ItemEntity::count)
                     .containsExactly(3L, 5L);
-            assertThat(actual).isEqualTo(4);
+            assertThat(WorldLoopExtension.callInPass(item::getVersion)).isEqualTo(4);
         }
 
         @Test
         void saveUnheld_shouldDeleteWithTheReadVersion_whenTheItemIsUsedUp() {
             withTemplate(() -> {
-                final Item item = Item.restoreFromDb(owner, row(3));
+                final ItemEntity stored = entity(3);
+                final Item item = Item.restoreStored(owner, registry.handleOf(stored.id()), stored);
                 item.setCount(0);
                 item.saveUnheld();
                 return null;
             });
+            WorldLoopExtension.passAfter(Duration.ZERO);
 
             verify(items).delete(argThat((ItemEntity deleted) -> deleted.version() == 3));
             verify(items, never()).save(any());
@@ -312,14 +323,14 @@ class ItemTest {
             });
             verifyNoInteractions(items);
 
-            final long actual = WorldLoopExtension.callInPass(() -> {
+            WorldLoopExtension.runInPass(() -> {
                 item.setVersion(4);
                 WorldPartition.inFlightAggregates().end(characterId);
-                return item.getVersion();
             });
+            WorldLoopExtension.passAfter(Duration.ZERO);
 
             verify(items).save(argThat((ItemEntity saved) -> saved.version() == 4));
-            assertThat(actual).isEqualTo(5);
+            assertThat(WorldLoopExtension.callInPass(item::getVersion)).isEqualTo(5);
         }
 
         @Test
@@ -336,14 +347,17 @@ class ItemTest {
             verifyNoInteractions(items);
         }
 
-        private ItemRow row(long version) {
-            return ItemRow.builder()
-                    .objectId(registry.handleOf(EntityIds.next()))
-                    .itemId(ITEM_ID)
+        private ItemEntity entity(long version) {
+            return ItemEntity.builder()
+                    .id(EntityIds.next())
+                    .ownerId(registry.idOf(owner))
+                    .itemTemplateId(ITEM_ID)
                     .count(1)
                     .location(ItemLocation.INVENTORY)
-                    .mana(-1)
+                    .manaLeft(-1)
                     .version(version)
+                    .elementals(Set.of())
+                    .variables(Set.of())
                     .build();
         }
 
@@ -434,12 +448,11 @@ class ItemTest {
         void decayMe_shouldDeleteTheRowUnderItsVersionOffTheLoop_whenNoCharacterHoldsIt() {
             final Item item = dropped(null);
 
-            final long actual = WorldLoopExtension.callInPass(() -> {
-                item.decayMe();
-                return item.getVersion();
-            });
-
             final UUID expected = WorldLoopExtension.callInPass(() -> registry.idOf(item.getObjectId()));
+            WorldLoopExtension.runInPass(item::decayMe);
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            final long actual = WorldLoopExtension.callInPass(item::getVersion);
             verify(items)
                     .delete(argThat((ItemEntity deleted) -> deleted.id().equals(expected) && (deleted.version() == 2)));
             assertThat(actual).isZero();

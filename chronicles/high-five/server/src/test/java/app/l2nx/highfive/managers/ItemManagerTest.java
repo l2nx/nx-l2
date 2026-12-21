@@ -7,8 +7,11 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.inOrder;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -23,6 +26,7 @@ import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -39,10 +43,7 @@ import app.l2nx.highfive.repository.clan.ClanSkillRepository;
 import app.l2nx.highfive.repository.clan.ClanSubPledgeRepository;
 import app.l2nx.highfive.repository.clan.ClanWarRepository;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
@@ -55,6 +56,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -63,8 +65,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.mockito.InOrder;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -84,25 +88,44 @@ class ItemManagerTest {
     private final List<Item> spawned = new ArrayList<>();
     private final UUID ownerId = EntityIds.next();
 
+    private final List<Runnable> offLoop = new ArrayList<>();
+    private final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+
     private ItemManager manager;
+    private MockedStatic<PlayerPersistenceManager> persistenceBridge;
 
     @BeforeEach
     void createManager() {
         new IdManager(registry);
+        // A stored character has a handle from the start, as the name table gives every one.
+        registry.handleOf(ownerId);
         new CharSummonTable(mock(PetRepository.class), mock(CharacterSummonRepository.class));
+        persistenceBridge = mockStatic(PlayerPersistenceManager.class);
+        persistenceBridge.when(PlayerPersistenceManager::getInstance).thenReturn(persistence);
         manager = new ItemManager(
-                items,
-                mock(ItemAugmentationRepository.class),
-                mock(ItemElementalRepository.class),
-                mock(ItemVariableRepository.class),
-                registry,
-                worldMail,
-                mock(BackgroundQueries.class));
+                items, registry, worldMail, new BackgroundQueries(offLoop::add, mock(TaskScheduler.class)));
     }
 
     @AfterEach
     void forgetItems() {
-        WorldLoopExtension.runInPass(() -> spawned.forEach(World::removeObject));
+        // The loop outlives the test: a character left loading or in flight would keep its rows in the next one.
+        WorldLoopExtension.runInPass(() -> {
+            spawned.forEach(World::removeObject);
+            if (WorldPartition.loadedCharacters().isBusy(ownerId)) {
+                WorldPartition.loadedCharacters().loadEnded(ownerId);
+            }
+            if (WorldPartition.inFlightAggregates().isInFlight(ownerId)) {
+                WorldPartition.inFlightAggregates().end(ownerId);
+            }
+        });
+        persistenceBridge.close();
+    }
+
+    private void runOffLoop() {
+        final List<Runnable> queued = List.copyOf(offLoop);
+        offLoop.clear();
+        queued.forEach(Runnable::run);
+        WorldLoopExtension.passAfter(Duration.ZERO);
     }
 
     @Nested
@@ -119,12 +142,22 @@ class ItemManagerTest {
             assertThat(WorldLoopExtension.callInPass(token::getCount)).isZero();
             assertThat(WorldLoopExtension.callInPass(token::getItemLocation)).isEqualTo(ItemLocation.VOID);
             assertThat(findObject(objectIdOf(token))).isNull();
+        }
+
+        @Test
+        void destroyItemsOfTemplates_shouldDeleteTheStoredRowsOffTheLoop() {
+            WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
+            verify(items, never()).deleteByItemIdExcept(anyInt(), anyCollection(), anyCollection());
+
+            runOffLoop();
+
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of());
         }
 
         @Test
         void destroyItemsOfTemplates_shouldPurgeTheMailOnce_forAllTheTemplates() {
             WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM, OTHER_EVENT_ITEM)));
+            runOffLoop();
 
             verify(worldMail).purgeItemTemplates(List.of(EVENT_ITEM, OTHER_EVENT_ITEM));
             verify(items).deleteByItemIdExcept(OTHER_EVENT_ITEM, List.of(), Set.of());
@@ -135,6 +168,7 @@ class ItemManagerTest {
             final Item inTransit = item();
 
             WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
+            runOffLoop();
 
             final int inTransitId = objectIdOf(inTransit);
             assertThat(findObject(inTransitId)).isSameAs(inTransit);
@@ -153,62 +187,89 @@ class ItemManagerTest {
 
             assertThat(spawnedAfter).isFalse();
             assertThat(findObject(objectIdOf(dropped))).isNull();
-            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of());
         }
 
         @Test
-        void destroyItemsOfTemplates_shouldKeepTheRowsOfABusyOwner_andDestroyThemOnceItIsSettled() {
+        void destroyItemsOfTemplates_shouldKeepTheRowsOfABusyOwner_andHandThemToItsCharacter() {
             when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(ownerId))).thenReturn(Set.of(ownerId));
             WorldLoopExtension.runInPass(() -> {
                 WorldPartition.loadedCharacters().startLoading(ownerId);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
             });
+
+            runOffLoop();
 
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
-            verify(items, never()).deleteOfOwnerByItemIdExcept(EVENT_ITEM, ownerId, List.of());
-            WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().loadEnded(ownerId));
-
-            verify(items).deleteOfOwnerByItemIdExcept(EVENT_ITEM, ownerId, List.of());
-            verify(items, never()).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of());
+            verify(persistence).applyToCharacter(eq(registry.handleOf(ownerId)), any(), any());
         }
 
         @Test
-        void destroyItemsOfTemplates_shouldKeepOnlyTheSettledOwnersStillLoadedItems_whenItSettles() {
+        void destroyItemsOfTemplates_shouldDeleteTheRowsOfAnAbsentOwnerAsItsWrite() {
             when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(ownerId))).thenReturn(Set.of(ownerId));
-            final Item owned = item();
-            final Item foreign = item();
             WorldLoopExtension.runInPass(() -> {
-                owned.setOwnerId(registry.handleOf(ownerId));
-                foreign.setOwnerId(registry.handleOf(EntityIds.next()));
                 WorldPartition.loadedCharacters().startLoading(ownerId);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
             });
+            runOffLoop();
+            final ArgumentCaptor<Consumer<UUID>> absent = ArgumentCaptor.captor();
+            verify(persistence).applyToCharacter(anyInt(), any(), absent.capture());
 
-            WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().loadEnded(ownerId));
+            absent.getValue().accept(ownerId);
 
-            verify(items).deleteOfOwnerByItemIdExcept(EVENT_ITEM, ownerId, List.of(objectIdOf(owned)));
+            verify(items).deleteOfOwnerByItemIdExcept(EVENT_ITEM, ownerId, List.of());
         }
 
         @Test
-        void destroyItemsOfTemplates_shouldDestroyTheOwnersItemsAndThenPurgeTheMail_whenItsTransactionEnds() {
-            final Item pending = item();
+        void destroyItemsOfTemplates_shouldWriteNoRowOfASettledOwner_whenItIsInTheWorld() {
+            when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(ownerId))).thenReturn(Set.of(ownerId));
             WorldLoopExtension.runInPass(() -> {
-                pending.setOwnerId(registry.handleOf(ownerId));
+                WorldPartition.loadedCharacters().startLoading(ownerId);
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
+            });
+            runOffLoop();
+            final ArgumentCaptor<Consumer<Player>> inWorld = ArgumentCaptor.captor();
+            verify(persistence).applyToCharacter(anyInt(), inWorld.capture(), any());
+            final Player player = mock(Player.class);
+            when(player.getObjectId()).thenReturn(registry.handleOf(ownerId));
+
+            WorldLoopExtension.runInPass(() -> inWorld.getValue().accept(player));
+
+            verify(items, never()).deleteOfOwnerByItemIdExcept(anyInt(), any(), anyCollection());
+        }
+
+        @Test
+        void destroyItemsOfTemplates_shouldPurgeTheMail_onlyOnceTheTransactionsInFlightEnd() {
+            WorldLoopExtension.runInPass(() -> {
                 WorldPartition.inFlightAggregates().tryBegin(ownerId);
                 manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
             });
+            runOffLoop();
 
-            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(objectIdOf(pending)), Set.of());
-            verify(items, never()).deleteOfOwnerByItemIdExcept(EVENT_ITEM, ownerId, List.of());
+            verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
             verify(worldMail, never()).purgeItemTemplates(List.of(EVENT_ITEM));
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.inFlightAggregates().end(ownerId));
+
+            verify(worldMail).purgeItemTemplates(List.of(EVENT_ITEM));
+        }
+
+        @Test
+        void destroyItemsOfTemplates_shouldLeaveTheRowsOfAWorldAggregate_toTheAggregate() {
+            final UUID castleId = UUID.randomUUID();
+            when(items.findOwnersOfTemplate(EVENT_ITEM, Set.of(castleId))).thenReturn(Set.of(castleId));
             WorldLoopExtension.runInPass(() -> {
-                World.removeObject(pending);
-                WorldPartition.inFlightAggregates().end(ownerId);
+                WorldPartition.writeBehind().register(new CastleMercenariesAggregate(castleId, List.of()));
+                WorldPartition.inFlightAggregates().tryBegin(castleId);
+                manager.destroyItemsOfTemplates(List.of(EVENT_ITEM));
             });
 
-            final InOrder order = inOrder(items, worldMail);
-            order.verify(items).deleteOfOwnerByItemIdExcept(EVENT_ITEM, ownerId, List.of());
-            order.verify(worldMail).purgeItemTemplates(List.of(EVENT_ITEM));
+            runOffLoop();
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.inFlightAggregates().end(castleId);
+                WorldPartition.writeBehind().unregister(castleId);
+            });
+
+            verify(persistence, never()).applyToCharacter(anyInt(), any(), any());
         }
 
         @Test

@@ -60,11 +60,6 @@ public class RequestChangePetName extends ClientPacket {
             return;
         }
 
-        if (PetNameTable.getInstance().doesPetNameExist(name, pet.getTemplate().getId())) {
-            player.sendPacket(SystemMessageId.THIS_IS_ALREADY_IN_USE_BY_ANOTHER_PET);
-            return;
-        }
-
         // Pet name limit 1–8 characters.
         if (name.isEmpty() || (name.length() > 8)) {
             player.sendPacket(SystemMessageId.YOUR_PET_S_NAME_CAN_BE_UP_TO_8_CHARACTERS_IN_LENGTH);
@@ -82,8 +77,21 @@ public class RequestChangePetName extends ClientPacket {
             return;
         }
 
-        pet.setName(name);
-        pet.storeMe(); // Save to DB immediately.
-        pet.updateAndBroadcastStatus(1);
+        final String requested = name;
+        PetNameTable.getInstance().checkPetName(requested, pet.getTemplate().getId(), exists -> {
+            if (exists) {
+                player.sendPacket(SystemMessageId.THIS_IS_ALREADY_IN_USE_BY_ANOTHER_PET);
+                return;
+            }
+            // The pet may have left or been named while the name was checked.
+            if ((player.getSummon() != pet)
+                    || ((pet.getName() != null) && !pet.getName().isEmpty())) {
+                return;
+            }
+
+            pet.setName(requested);
+            pet.storeMe();
+            pet.updateAndBroadcastStatus(1);
+        });
     }
 }

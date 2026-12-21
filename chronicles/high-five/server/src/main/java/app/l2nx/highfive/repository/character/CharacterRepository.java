@@ -308,16 +308,14 @@ public class CharacterRepository {
                 .ifPresent(id -> jdbcClient.sql(DELETE_CHARACTER).param(id).update());
     }
 
-    public boolean updateKarmaAndPkKills(int objectId, int karma, int pkKills) {
-        return registry.findId(objectId)
-                .map(id -> jdbcClient
-                                .sql(UPDATE_KARMA)
-                                .param(karma)
-                                .param(pkKills)
-                                .param(id)
-                                .update()
-                        > 0)
-                .orElse(false);
+    public boolean updateKarmaAndPkKills(UUID characterId, int karma, int pkKills) {
+        return jdbcClient
+                        .sql(UPDATE_KARMA)
+                        .param(karma)
+                        .param(pkKills)
+                        .param(characterId)
+                        .update()
+                > 0;
     }
 
     public void updateAccessLevel(int objectId, int accessLevel) {

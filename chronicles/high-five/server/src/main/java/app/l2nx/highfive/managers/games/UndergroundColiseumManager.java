@@ -27,8 +27,13 @@
 package app.l2nx.highfive.managers.games;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.Location;
@@ -36,6 +41,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCArena;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCBestTeam;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCPoint;
@@ -51,11 +57,12 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -64,7 +71,7 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 @SingleWriter
-public class UndergroundColiseumManager implements IXmlReader {
+public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolder {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static UndergroundColiseumManager instance;
 
@@ -78,10 +85,15 @@ public class UndergroundColiseumManager implements IXmlReader {
     private ScheduledFuture<?> regTask = null;
     private final Int2ObjectMap<UCBestTeam> bestTeams = new Int2ObjectLinkedOpenHashMap<>();
 
-    private final UndergroundColiseumBestTeamRepository bestTeamRepository;
+    private static final UUID AGGREGATE_ID = AggregateIds.named(UndergroundColiseumAggregate.TYPE);
 
-    public UndergroundColiseumManager(UndergroundColiseumBestTeamRepository bestTeamRepository) {
+    private final UndergroundColiseumBestTeamRepository bestTeamRepository;
+    private final JdbcAggregateOperations template;
+
+    public UndergroundColiseumManager(
+            UndergroundColiseumBestTeamRepository bestTeamRepository, JdbcAggregateOperations template) {
         this.bestTeamRepository = bestTeamRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -211,30 +223,49 @@ public class UndergroundColiseumManager implements IXmlReader {
         }
     }
 
-    private void restoreBestTeams() {
+    /** Reads the best teams once at startup; the rows read are the first saved-rows of the aggregate. */
+    void restoreBestTeams() {
         bestTeams.clear();
-        try {
-            for (UndergroundColiseumBestTeam team : bestTeamRepository.findAll()) {
-                bestTeams.put(
-                        team.arenaId(),
-                        new UCBestTeam(team.arenaId(), team.leaderId(), team.leaderName(), team.wins()));
-            }
-        } catch (DataAccessException e) {
-            log.warn("Could not load underground coliseum best teams: {}", e.getMessage());
+        final List<UndergroundColiseumBestTeam> stored = bestTeamRepository.findAll();
+        for (UndergroundColiseumBestTeam team : stored) {
+            final int leaderId = IdManager.getInstance().handleOf(team.leaderCharacterId());
+            bestTeams.put(
+                    team.arenaId(),
+                    new UCBestTeam(
+                            team.arenaId(),
+                            leaderId,
+                            CharInfoTable.getInstance().getNameById(leaderId),
+                            team.wins()));
         }
+        WorldPartition.writeBehind()
+                .register(new UndergroundColiseumAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "underground_coliseum_best_teams",
+                                stored,
+                                this::bestTeamRows,
+                                UndergroundColiseumBestTeam::arenaId,
+                                new TemplatePartWriter<>(template),
+                                bestTeamRepository::findAll))));
     }
 
-    private void saveBestTeam(UCBestTeam team) {
-        try {
-            bestTeamRepository.save(UndergroundColiseumBestTeam.builder()
-                    .arenaId(team.getArenaId())
-                    .leaderId(team.getLeaderId())
-                    .wins(team.getWins())
-                    .build());
-        } catch (DataAccessException e) {
-            log.warn(
-                    "Could not save underground coliseum best team of arena {}: {}", team.getArenaId(), e.getMessage());
+    public List<UndergroundColiseumBestTeam> bestTeamRows() {
+        WorldPartition.assertOwner();
+        final List<UndergroundColiseumBestTeam> rows = new ArrayList<>();
+        for (UCBestTeam team : bestTeams.values()) {
+            IdManager.getInstance()
+                    .findId(team.getLeaderId())
+                    .ifPresent(leaderId ->
+                            rows.add(new UndergroundColiseumBestTeam(team.getArenaId(), leaderId, team.getWins())));
         }
+        return rows;
+    }
+
+    /** An arena whose best team a deleted character led has none until the next win. */
+    @Override
+    public void forgetCharacter(int handle, UUID characterId) {
+        WorldPartition.assertOwner();
+        bestTeams.values().removeIf(team -> team.getLeaderId() == handle);
     }
 
     public UCBestTeam getBestTeam(int arenaId) {
@@ -252,8 +283,6 @@ public class UndergroundColiseumManager implements IXmlReader {
             team.setLeader(leader.getObjectId(), leader.getName());
             team.setWins(wins);
         }
-
-        saveBestTeam(team);
     }
 
     private void generateNewDate() {

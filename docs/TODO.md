@@ -5,6 +5,7 @@ lists what is open.
 
 ## Open
 
+- [#286](https://github.com/l2nx/nx-l2/issues/286) A cursed weapons reload leaves the old weapons' remove timers running
 - [#154](https://github.com/l2nx/nx-l2/issues/154) Hide Receive and Cancel on a settled mail with a client patch
 - [#151](https://github.com/l2nx/nx-l2/issues/151) Engine core performance: regressions and improvements left for later
 - [#196](https://github.com/l2nx/nx-l2/issues/196) Check every mutation result in the item handlers touched by the pending item pass

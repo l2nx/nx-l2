@@ -27,6 +27,10 @@
 package app.l2nx.highfive.managers.games;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -43,7 +47,9 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.minigame.MonsterRaceBetRepository;
 import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
+import app.l2nx.highfive.repository.minigame.model.MonsterRaceBet;
 import app.l2nx.highfive.repository.minigame.model.MonsterRaceResult;
 import it.unimi.dsi.fastutil.ints.Int2LongAVLTreeMap;
 import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
@@ -51,11 +57,13 @@ import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -67,7 +75,12 @@ public class MonsterRaceManager {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static MonsterRaceManager instance;
 
+    private static final UUID AGGREGATE_ID = AggregateIds.named(MonsterRaceAggregate.TYPE);
+
     private final MonsterRaceRepository monsterRaceRepository;
+    private final MonsterRaceBetRepository betRepository;
+    private final BackgroundQueries queries;
+    private final JdbcAggregateOperations template;
 
     public enum RaceState {
         ACCEPTING_BETS,
@@ -109,8 +122,15 @@ public class MonsterRaceManager {
 
     private int secondPlace;
 
-    public MonsterRaceManager(MonsterRaceRepository monsterRaceRepository) {
+    public MonsterRaceManager(
+            MonsterRaceRepository monsterRaceRepository,
+            MonsterRaceBetRepository betRepository,
+            BackgroundQueries queries,
+            JdbcAggregateOperations template) {
         this.monsterRaceRepository = monsterRaceRepository;
+        this.betRepository = betRepository;
+        this.queries = queries;
+        this.template = template;
         instance = this;
     }
 
@@ -447,61 +467,68 @@ public class MonsterRaceManager {
         log.info("MonsterRace: loaded {} records, currently on race #{}", history.size(), raceNumber);
     }
 
+    /** Results are only added: the write runs off the loop and a failure is logged. */
     protected void saveHistory(HistoryInfo history) {
-        try {
-            monsterRaceRepository.saveResult(MonsterRaceResult.builder()
-                    .raceId(history.getRaceId())
-                    .first(history.getFirst())
-                    .second(history.getSecond())
-                    .oddRate(history.getOddRate())
-                    .build());
-        } catch (DataAccessException e) {
-            log.warn("MonsterRace: Can't save history: {}", e.getMessage(), e);
-        }
+        final MonsterRaceResult result = MonsterRaceResult.builder()
+                .raceId(history.getRaceId())
+                .first(history.getFirst())
+                .second(history.getSecond())
+                .oddRate(history.getOddRate())
+                .build();
+        queries.run(
+                () -> {
+                    monsterRaceRepository.saveResult(result);
+                    return result;
+                },
+                WorldPartition::offer,
+                _ -> {});
     }
 
+    /** Reads the bets once at startup; the rows read are the first saved-rows of the aggregate. */
     protected void loadBets() {
         // Every lane needs a key for the odds, also one nobody has bet on yet.
         for (int lane = 1; lane <= LANES; lane++) {
             betsPerLane.put(lane, 0L);
         }
 
-        try {
-            monsterRaceRepository.findBets().forEach((lane, bet) -> setBetOnLane(lane, bet, false));
-        } catch (DataAccessException e) {
-            log.warn("MonsterRace: Can't load bets: {}", e.getMessage(), e);
-        }
+        final List<MonsterRaceBet> stored = betRepository.findAll();
+        stored.forEach(bet -> betsPerLane.put(bet.lane(), bet.betTotal()));
+        WorldPartition.writeBehind()
+                .register(new MonsterRaceAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "monster_race_bets",
+                                stored,
+                                this::betRows,
+                                MonsterRaceBet::lane,
+                                new TemplatePartWriter<>(template),
+                                betRepository::findAll))));
     }
 
-    protected void saveBet(int lane, long sum) {
-        try {
-            monsterRaceRepository.saveBet(lane, sum);
-        } catch (DataAccessException e) {
-            log.warn("MonsterRace: Can't save bet: {}", e.getMessage(), e);
+    public List<MonsterRaceBet> betRows() {
+        WorldPartition.assertOwner();
+        final List<MonsterRaceBet> rows = new ArrayList<>();
+        for (Int2LongMap.Entry entry : betsPerLane.int2LongEntrySet()) {
+            if (entry.getLongValue() > 0) {
+                rows.add(new MonsterRaceBet(entry.getIntKey(), entry.getLongValue()));
+            }
         }
+        return rows;
     }
 
     protected void clearBets() {
         for (Int2LongMap.Entry entry : betsPerLane.int2LongEntrySet()) {
             entry.setValue(0L);
         }
-
-        try {
-            monsterRaceRepository.clearBets();
-        } catch (DataAccessException e) {
-            log.warn("MonsterRace: Can't clear bets: {}", e.getMessage(), e);
-        }
     }
 
-    public void setBetOnLane(int lane, long amount, boolean saveOnDb) {
+    /** The bet is a state the ticket buys: inside its move it commits with the price. */
+    public void setBetOnLane(int lane, long amount) {
         WorldPartition.assertOwner();
         final long sum = betsPerLane.get(lane) + amount;
 
         betsPerLane.put(lane, sum);
-
-        if (saveOnDb) {
-            saveBet(lane, sum);
-        }
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
     protected void calculateOdds() {

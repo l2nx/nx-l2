@@ -49,7 +49,6 @@ public class PetRepository {
         WHERE %s
         ORDER BY s.item_id, s.buff_index\
         """;
-    private static final String BY_OWNER = "i.owner_id = :key";
     private static final String BY_ITEMS = "i.id IN (:key)";
 
     private final JdbcClient jdbcClient;
@@ -62,11 +61,6 @@ public class PetRepository {
                 registry.handleOf(rs.getObject("owner_id", UUID.class)),
                 registry.handleOf(rs.getObject("item_id", UUID.class))));
         return pets;
-    }
-
-    /** @return the pets of the owner's control items, by control item */
-    public Map<UUID, PetEntity> findByOwner(UUID ownerId) {
-        return find(BY_OWNER, ownerId);
     }
 
     /** @return pets by control item; items that are not control items are skipped */

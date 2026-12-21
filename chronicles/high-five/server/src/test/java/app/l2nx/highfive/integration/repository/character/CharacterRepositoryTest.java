@@ -292,7 +292,7 @@ class CharacterRepositoryTest extends RepositoryTest {
         void updateKarmaAndPkKills_shouldWriteBoth() {
             final UUID id = insertCharacter();
 
-            final boolean actual = repository.updateKarmaAndPkKills(registry.handleOf(id), 900, 7);
+            final boolean actual = repository.updateKarmaAndPkKills(id, 900, 7);
 
             assertThat(actual).isTrue();
             assertThat(character(id)).containsEntry("karma", 900).containsEntry("pk_kills", 7);
@@ -300,7 +300,7 @@ class CharacterRepositoryTest extends RepositoryTest {
 
         @Test
         void updateKarmaAndPkKills_shouldBeFalse_whenCharacterMissing() {
-            assertThat(repository.updateKarmaAndPkKills(registry.allocateTransient(), 1, 1))
+            assertThat(repository.updateKarmaAndPkKills(UUID.randomUUID(), 1, 1))
                     .isFalse();
         }
     }

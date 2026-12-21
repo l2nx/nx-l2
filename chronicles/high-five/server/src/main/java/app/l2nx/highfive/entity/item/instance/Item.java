@@ -110,7 +110,6 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 
 @Slf4j
 @SingleWriter
@@ -864,20 +863,6 @@ public class Item extends WorldObject {
         }
     }
 
-    public void restoreAttributes() {
-        WorldPartition.assertOwner();
-        try {
-            ItemManager.getInstance()
-                    .findAugmentation(getObjectId())
-                    .ifPresent(augmentationId -> augmentation = new Augmentation(augmentationId));
-            for (ItemElemental elemental : ItemManager.getInstance().findElementals(getObjectId())) {
-                applyAttribute(elemental.element(), elemental.value());
-            }
-        } catch (DataAccessException e) {
-            log.error("Could not restore augmentation and elemental data for item {} from DB:", this, e);
-        }
-    }
-
     public List<ItemElemental> elementalRows() {
         WorldPartition.assertOwner();
         final List<ItemElemental> rows = new ArrayList<>();
@@ -1114,49 +1099,36 @@ public class Item extends WorldObject {
     }
 
     /**
-     * Writes the row now for an item no loaded character holds (clan warehouse, pet, unloaded character); inside a
-     * move or while a linked save is uncommitted, that save writes it. A held item's row is its holder's.
+     * Hands the row of an item no loaded character holds (clan warehouse, pet, unloaded character) to the write-behind:
+     * inside a move or while a linked save is uncommitted that save writes it, else a linked save of the row alone. A
+     * held item's row is its holder's.
      */
     public void saveUnheld() {
         WorldPartition.assertOwner();
-        if ((holder != null) || isPending()) {
+        if ((holder != null) || isPending() || (keepsNoRow() && !hasRow())) {
             return;
         }
 
-        if (!keepsNoRow() || hasRow()) {
-            // The last holder joins the save, as its commit hands the row the version the write needs.
-            final List<UUID> previous = (releasedBy == null) || (releasedBy.characterId() == null)
-                    ? List.of()
-                    : List.of(releasedBy.characterId());
-            final Optional<UnheldRow> row = ItemManager.getInstance().unheldRow(this);
-            if (row.isPresent() && WorldPartition.writeBehind().linkUnheld(previous, row.get())) {
-                releasedBy = null;
-                return;
-            }
+        // The last holder joins the save, as its commit hands the row the version the write needs.
+        final List<UUID> previous = (releasedBy == null) || (releasedBy.characterId() == null)
+                ? List.of()
+                : List.of(releasedBy.characterId());
+        final Optional<UnheldRow> row = ItemManager.getInstance().unheldRow(this);
+        if (row.isEmpty()) {
+            return;
         }
-
-        if (releasedBy != null) {
-            final UUID previous = releasedBy.characterId();
-            if ((previous != null) && WorldPartition.inFlightAggregates().isInFlight(previous)) {
-                // Its commit hands this item the version the write needs.
-                WorldPartition.inFlightAggregates().whenIdle(previous, this::saveUnheld);
-                return;
-            }
+        if (WorldPartition.writeBehind().linkUnheld(previous, row.get())) {
             releasedBy = null;
+            return;
         }
 
-        try {
-            if (keepsNoRow()) {
-                if (version > 0) {
-                    ItemManager.getInstance().deleteItem(getObjectId(), version);
-                    version = 0;
-                }
-            } else {
-                version = ItemManager.getInstance().saveItem(this);
-            }
-        } catch (DataAccessException e) {
-            log.error("Could not write item {} to DB:", this, e);
+        if (!previous.isEmpty() && WorldPartition.inFlightAggregates().isInFlight(previous.getFirst())) {
+            // Its commit hands this item the version the write needs.
+            WorldPartition.inFlightAggregates().whenIdle(previous.getFirst(), this::saveUnheld);
+            return;
         }
+        releasedBy = null;
+        WorldPartition.writeBehind().link(List.of(), List.of(row.get()));
     }
 
     /** An item no one owns, lost or used up has its row deleted. */
@@ -1222,17 +1194,6 @@ public class Item extends WorldObject {
         return version > 0;
     }
 
-    /** Returns {@code null} when the template is unknown. */
-    public static Item restoreFromDb(int ownerId, ItemRow row) {
-        WorldPartition.assertOwner();
-        final Item inst = fromRow(ownerId, row);
-        if ((inst != null) && inst.isEquipable()) {
-            inst.restoreAttributes();
-        }
-
-        return inst;
-    }
-
     public static Item restoreCommitted(
             int ownerId, ItemRow row, Integer augmentationId, Collection<ItemElemental> elementals) {
         WorldPartition.assertOwner();
@@ -1252,10 +1213,7 @@ public class Item extends WorldObject {
         return inst;
     }
 
-    /**
-     * Variables load with the item, so {@link #getVariables()} never reads them again. Returns {@code null} when the
-     * template is unknown.
-     */
+    /** Variables load with the item. Returns {@code null} when the template is unknown. */
     public static Item restoreStored(int ownerId, int objectId, ItemEntity stored) {
         WorldPartition.assertOwner();
         final Item inst = restoreCommitted(
@@ -1390,9 +1348,8 @@ public class Item extends WorldObject {
                 .build();
     }
 
-    // The save rewrites the variables whole, so a stored item whose variables were never read reads them first.
     private Set<ItemVariable> variableRows() {
-        final ItemVariables variables = version == 0 ? getScript(ItemVariables.class) : getVariables();
+        final ItemVariables variables = getScript(ItemVariables.class);
         return variables == null ? Set.of() : variables.rows();
     }
 
@@ -1532,16 +1489,15 @@ public class Item extends WorldObject {
         published = true;
     }
 
-    // A ground item that vanishes is destroyed: its holder's save deletes the row, or, with no holder, a delete off
-    // the loop.
+    // A ground item that vanishes is destroyed: its holder's save deletes the row, or, with no holder, a linked save of
+    // the row alone.
     @Override
     public boolean decayMe() {
         WorldPartition.assertOwner();
         if (holder != null) {
             holder.destroyed(this);
         } else if ((version > 0) && (itemLocation == ItemLocation.VOID)) {
-            ItemManager.getInstance().deleteInBackground(getObjectId(), version);
-            version = 0;
+            saveUnheld();
         }
 
         if (GeneralConfig.SAVE_DROPPED_ITEM) {
@@ -1772,7 +1728,7 @@ public class Item extends WorldObject {
     public ItemVariables getVariables() {
         WorldPartition.assertOwner();
         final ItemVariables vars = getScript(ItemVariables.class);
-        return vars != null ? vars : addScript(new ItemVariables(getObjectId()));
+        return vars != null ? vars : addScript(new ItemVariables(List.of()));
     }
 
     public int getTransmogId() {

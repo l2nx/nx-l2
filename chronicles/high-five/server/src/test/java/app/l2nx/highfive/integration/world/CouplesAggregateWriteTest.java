@@ -174,7 +174,7 @@ class CouplesAggregateWriteTest extends RepositoryTest {
             final int handle = registry.handleOf(deleted);
             JDBC.sql("DELETE FROM characters WHERE id = ?").param(deleted).update();
 
-            WorldLoopExtension.runInPass(() -> manager.forgetCharacter(handle));
+            WorldLoopExtension.runInPass(() -> manager.forgetCharacter(handle, deleted));
             save();
 
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());

@@ -30,24 +30,30 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.minigame.LotteryRepository;
 import app.l2nx.highfive.repository.minigame.model.Lottery;
-import app.l2nx.highfive.repository.minigame.model.LotteryResult;
 import app.l2nx.highfive.util.MathUtil;
+import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMap;
 import java.util.Calendar;
-import java.util.Optional;
+import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -62,8 +68,15 @@ public class LotteryManager {
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static LotteryManager instance;
 
+    private static final UUID AGGREGATE_ID = AggregateIds.named(LotteryAggregate.TYPE);
+
     private final LotteryRepository lotteryRepository;
-    private final ItemManager itemManager;
+    private final ItemRepository itemRepository;
+    private final BackgroundQueries queries;
+    private final JdbcAggregateOperations template;
+
+    // Every lottery by number: the draws of the finished ones answer the tickets players keep.
+    private final Int2ObjectSortedMap<Lottery> lotteries = new Int2ObjectRBTreeMap<>();
 
     protected int id;
 
@@ -75,9 +88,15 @@ public class LotteryManager {
 
     protected long endDate;
 
-    public LotteryManager(LotteryRepository lotteryRepository, ItemManager itemManager) {
+    public LotteryManager(
+            LotteryRepository lotteryRepository,
+            ItemRepository itemRepository,
+            BackgroundQueries queries,
+            JdbcAggregateOperations template) {
         this.lotteryRepository = lotteryRepository;
-        this.itemManager = itemManager;
+        this.itemRepository = itemRepository;
+        this.queries = queries;
+        this.template = template;
         instance = this;
     }
 
@@ -113,19 +132,42 @@ public class LotteryManager {
         sellableTickets = false;
         started = false;
         endDate = ClockBridge.wallMillis();
-        if (GeneralConfig.ALLOW_LOTTERY) {
-            (new startLottery()).run();
+        if (!GeneralConfig.ALLOW_LOTTERY) {
+            return;
         }
+
+        // Read once at startup; the rows read are the first saved-rows of the aggregate.
+        final List<Lottery> stored = lotteryRepository.findAll();
+        stored.forEach(lottery -> lotteries.put(lottery.id(), lottery));
+        WorldPartition.writeBehind()
+                .register(new LotteryAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "lotteries",
+                                stored,
+                                this::lotteryRows,
+                                Lottery::id,
+                                new TemplatePartWriter<>(template),
+                                lotteryRepository::findAll))));
+        (new startLottery()).run();
     }
 
+    public List<Lottery> lotteryRows() {
+        WorldPartition.assertOwner();
+        return List.copyOf(lotteries.values());
+    }
+
+    /** The prize is a state the ticket buys: inside its move it commits with the price. */
     public void increasePrize(long count) {
         WorldPartition.assertOwner();
         prize += count;
-        try {
-            lotteryRepository.updatePrize(id, prize, prize);
-        } catch (DataAccessException e) {
-            log.warn("Lottery: Could not increase current lottery prize: {}", e.getMessage(), e);
-        }
+        lotteries.put(
+                id,
+                lotteries.get(id).toBuilder()
+                        .prizePool(prize)
+                        .nextPrizePool(prize)
+                        .build());
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
     private class startLottery implements Runnable {
@@ -133,42 +175,37 @@ public class LotteryManager {
 
         @Override
         public void run() {
-            try {
-                final Optional<Lottery> last = lotteryRepository.findLast();
-                if (last.isPresent()) {
-                    final Lottery row = last.get();
-                    if (row.finished()) {
-                        prize = row.newPrize();
-                    } else {
-                        id = row.id();
-                        prize = row.prize();
-                        LotteryManager.this.endDate = epochMillisOrZero(row.endDate());
-                        if (LotteryManager.this.endDate <= (ClockBridge.wallMillis() + (2 * MINUTE))) {
-                            (new finishLottery()).run();
-                            return;
-                        }
+            final Lottery row = lotteries.isEmpty() ? null : lotteries.get(lotteries.lastIntKey());
+            if (row != null) {
+                if (row.finished()) {
+                    prize = row.nextPrizePool();
+                } else {
+                    id = row.id();
+                    prize = row.prizePool();
+                    LotteryManager.this.endDate = epochMillisOrZero(row.endsAt());
+                    if (LotteryManager.this.endDate <= (ClockBridge.wallMillis() + (2 * MINUTE))) {
+                        (new finishLottery()).run();
+                        return;
+                    }
 
-                        if (LotteryManager.this.endDate > ClockBridge.wallMillis()) {
-                            started = true;
+                    if (LotteryManager.this.endDate > ClockBridge.wallMillis()) {
+                        started = true;
+                        WorldPartition.loop()
+                                .schedule(
+                                        new finishLottery(),
+                                        LotteryManager.this.endDate - ClockBridge.wallMillis(),
+                                        TimeUnit.MILLISECONDS);
+                        if (LotteryManager.this.endDate > (ClockBridge.wallMillis() + (12 * MINUTE))) {
+                            sellableTickets = true;
                             WorldPartition.loop()
                                     .schedule(
-                                            new finishLottery(),
-                                            LotteryManager.this.endDate - ClockBridge.wallMillis(),
+                                            new stopSellingTickets(),
+                                            LotteryManager.this.endDate - ClockBridge.wallMillis() - (10 * MINUTE),
                                             TimeUnit.MILLISECONDS);
-                            if (LotteryManager.this.endDate > (ClockBridge.wallMillis() + (12 * MINUTE))) {
-                                sellableTickets = true;
-                                WorldPartition.loop()
-                                        .schedule(
-                                                new stopSellingTickets(),
-                                                LotteryManager.this.endDate - ClockBridge.wallMillis() - (10 * MINUTE),
-                                                TimeUnit.MILLISECONDS);
-                            }
-                            return;
                         }
+                        return;
                     }
                 }
-            } catch (DataAccessException e) {
-                log.warn("Lottery: Could not restore lottery data: {}", e.getMessage(), e);
             }
 
             final Calendar finishtime = ClockBridge.calendar();
@@ -185,11 +222,15 @@ public class LotteryManager {
                 LotteryManager.this.endDate = finishtime.getTimeInMillis();
             }
 
-            try {
-                id = lotteryRepository.create(instantOrNull(LotteryManager.this.endDate), prize, prize);
-            } catch (DataAccessException e) {
-                log.warn("Lottery: Could not store new lottery data: {}", e.getMessage(), e);
-            }
+            id = lotteries.isEmpty() ? 1 : lotteries.lastIntKey() + 1;
+            lotteries.put(
+                    id,
+                    Lottery.builder()
+                            .id(id)
+                            .endsAt(instantOrNull(LotteryManager.this.endDate))
+                            .prizePool(prize)
+                            .nextPrizePool(prize)
+                            .build());
 
             sellableTickets = true;
             started = true;
@@ -246,104 +287,109 @@ public class LotteryManager {
                 }
             }
 
-            int count1 = 0;
-            int count2 = 0;
-            int count3 = 0;
-            int count4 = 0;
-
-            try {
-                for (LotteryTicket ticket : itemManager.findLotteryTickets(TICKET_ITEM_ID, id)) {
-                    int curenchant = ticket.enchantLevel() & enchant;
-                    int curtype2 = ticket.customType2() & type2;
-                    if ((curenchant == 0) && (curtype2 == 0)) {
-                        continue;
-                    }
-
-                    int count = 0;
-                    for (int i = 1; i <= 16; i++) {
-                        final int val = curenchant / 2;
-                        if (val != Math.round((double) curenchant / 2)) {
-                            count++;
-                        }
-
-                        final int val2 = curtype2 / 2;
-                        if (val2 != ((double) curtype2 / 2)) {
-                            count++;
-                        }
-
-                        curenchant = val;
-                        curtype2 = val2;
-                    }
-
-                    if (count == 5) {
-                        count1++;
-                    } else if (count == 4) {
-                        count2++;
-                    } else if (count == 3) {
-                        count3++;
-                    } else if (count > 0) {
-                        count4++;
-                    }
-                }
-            } catch (DataAccessException e) {
-                log.warn("Lottery: Could restore lottery data: {}", e.getMessage(), e);
-            }
-
-            final long prize4 = count4 * GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
-            long prize1 = 0;
-            long prize2 = 0;
-            long prize3 = 0;
-            if (count1 > 0) {
-                prize1 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE) / count1);
-            }
-
-            if (count2 > 0) {
-                prize2 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE) / count2);
-            }
-
-            if (count3 > 0) {
-                prize3 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE) / count3);
-            }
-
-            final long newprize = prize - (prize1 + prize2 + prize3 + prize4);
-            SystemMessage sm;
-            if (count1 > 0) {
-                sm = new SystemMessage(
-                        SystemMessageId
-                                .THE_PRIZE_AMOUNT_FOR_THE_WINNER_OF_LOTTERY_S1_IS_S2_ADENA_WE_HAVE_S3_FIRST_PRIZE_WINNERS);
-                sm.addInt(id);
-                sm.addLong(prize);
-                sm.addLong(count1);
-            } else {
-                sm = new SystemMessage(
-                        SystemMessageId
-                                .THE_PRIZE_AMOUNT_FOR_LUCKY_LOTTERY_S1_IS_S2_ADENA_THERE_WAS_NO_FIRST_PRIZE_WINNER_IN_THIS_DRAWING_THEREFORE_THE_JACKPOT_WILL_BE_ADDED_TO_THE_NEXT_DRAWING);
-                sm.addInt(id);
-                sm.addLong(prize);
-            }
-
-            World.broadcastToAllOnlinePlayers(sm);
-
-            try {
-                lotteryRepository.finish(
-                        id,
-                        prize,
-                        newprize,
-                        LotteryResult.builder()
-                                .number1(enchant)
-                                .number2(type2)
-                                .prize1(prize1)
-                                .prize2(prize2)
-                                .prize3(prize3)
-                                .build());
-            } catch (DataAccessException e) {
-                log.warn("Lottery: Could not store finished lottery data: {}", e.getMessage(), e);
-            }
-
-            WorldPartition.loop().schedule(new startLottery(), MINUTE, TimeUnit.MILLISECONDS);
-
-            started = false;
+            // The tickets are rows of every character, loaded or not: sales stopped ten minutes before, so the rows of
+            // the last tickets are stored by the time the draw reads them.
+            final int lotteryId = id;
+            final int drawnEnchant = enchant;
+            final int drawnType2 = type2;
+            queries.run(
+                    () -> itemRepository.findLotteryTickets(TICKET_ITEM_ID, lotteryId),
+                    WorldPartition::offer,
+                    tickets -> finish(lotteryId, drawnEnchant, drawnType2, tickets));
         }
+    }
+
+    private void finish(int lotteryId, int enchant, int type2, List<LotteryTicket> tickets) {
+        int count1 = 0;
+        int count2 = 0;
+        int count3 = 0;
+        int count4 = 0;
+
+        for (LotteryTicket ticket : tickets) {
+            int curenchant = ticket.enchantLevel() & enchant;
+            int curtype2 = ticket.customType2() & type2;
+            if ((curenchant == 0) && (curtype2 == 0)) {
+                continue;
+            }
+
+            int count = 0;
+            for (int i = 1; i <= 16; i++) {
+                final int val = curenchant / 2;
+                if (val != Math.round((double) curenchant / 2)) {
+                    count++;
+                }
+
+                final int val2 = curtype2 / 2;
+                if (val2 != ((double) curtype2 / 2)) {
+                    count++;
+                }
+
+                curenchant = val;
+                curtype2 = val2;
+            }
+
+            if (count == 5) {
+                count1++;
+            } else if (count == 4) {
+                count2++;
+            } else if (count == 3) {
+                count3++;
+            } else if (count > 0) {
+                count4++;
+            }
+        }
+
+        final long prize4 = count4 * GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
+        long prize1 = 0;
+        long prize2 = 0;
+        long prize3 = 0;
+        if (count1 > 0) {
+            prize1 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE) / count1);
+        }
+
+        if (count2 > 0) {
+            prize2 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE) / count2);
+        }
+
+        if (count3 > 0) {
+            prize3 = (long) (((prize - prize4) * GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE) / count3);
+        }
+
+        final long newprize = prize - (prize1 + prize2 + prize3 + prize4);
+        SystemMessage sm;
+        if (count1 > 0) {
+            sm = new SystemMessage(
+                    SystemMessageId
+                            .THE_PRIZE_AMOUNT_FOR_THE_WINNER_OF_LOTTERY_S1_IS_S2_ADENA_WE_HAVE_S3_FIRST_PRIZE_WINNERS);
+            sm.addInt(id);
+            sm.addLong(prize);
+            sm.addLong(count1);
+        } else {
+            sm = new SystemMessage(
+                    SystemMessageId
+                            .THE_PRIZE_AMOUNT_FOR_LUCKY_LOTTERY_S1_IS_S2_ADENA_THERE_WAS_NO_FIRST_PRIZE_WINNER_IN_THIS_DRAWING_THEREFORE_THE_JACKPOT_WILL_BE_ADDED_TO_THE_NEXT_DRAWING);
+            sm.addInt(id);
+            sm.addLong(prize);
+        }
+
+        World.broadcastToAllOnlinePlayers(sm);
+
+        lotteries.put(
+                lotteryId,
+                lotteries.get(lotteryId).toBuilder()
+                        .prizePool(prize)
+                        .nextPrizePool(newprize)
+                        .finished(true)
+                        .winningMask1(enchant)
+                        .winningMask2(type2)
+                        .firstPrize(prize1)
+                        .secondPrize(prize2)
+                        .thirdPrize(prize3)
+                        .build());
+
+        WorldPartition.loop().schedule(new startLottery(), MINUTE, TimeUnit.MILLISECONDS);
+
+        started = false;
     }
 
     public int[] decodeNumbers(int enchantValue, int type2Value) {
@@ -389,59 +435,54 @@ public class LotteryManager {
     public long[] checkTicket(int id, int enchant, int type2) {
         WorldPartition.assertOwner();
         final long[] res = {0, 0};
-        try {
-            final Optional<LotteryResult> result = lotteryRepository.findResult(id);
-            if (result.isPresent()) {
-                final LotteryResult draw = result.get();
-                int curenchant = draw.number1() & enchant;
-                int curtype2 = draw.number2() & type2;
-                if ((curenchant == 0) && (curtype2 == 0)) {
-                    return res;
+        final Lottery draw = lotteries.get(id);
+        if ((draw != null) && draw.finished()) {
+            int curenchant = draw.winningMask1() & enchant;
+            int curtype2 = draw.winningMask2() & type2;
+            if ((curenchant == 0) && (curtype2 == 0)) {
+                return res;
+            }
+
+            int count = 0;
+            for (int i = 1; i <= 16; i++) {
+                final int val = curenchant / 2;
+                if (val != Math.round((double) curenchant / 2)) {
+                    count++;
                 }
 
-                int count = 0;
-                for (int i = 1; i <= 16; i++) {
-                    final int val = curenchant / 2;
-                    if (val != Math.round((double) curenchant / 2)) {
-                        count++;
-                    }
-
-                    final int val2 = curtype2 / 2;
-                    if (val2 != ((double) curtype2 / 2)) {
-                        count++;
-                    }
-
-                    curenchant = val;
-                    curtype2 = val2;
+                final int val2 = curtype2 / 2;
+                if (val2 != ((double) curtype2 / 2)) {
+                    count++;
                 }
 
-                switch (count) {
-                    case 0: {
-                        break;
-                    }
-                    case 5: {
-                        res[0] = 1;
-                        res[1] = draw.prize1();
-                        break;
-                    }
-                    case 4: {
-                        res[0] = 2;
-                        res[1] = draw.prize2();
-                        break;
-                    }
-                    case 3: {
-                        res[0] = 3;
-                        res[1] = draw.prize3();
-                        break;
-                    }
-                    default: {
-                        res[0] = 4;
-                        res[1] = GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
-                    }
+                curenchant = val;
+                curtype2 = val2;
+            }
+
+            switch (count) {
+                case 0: {
+                    break;
+                }
+                case 5: {
+                    res[0] = 1;
+                    res[1] = draw.firstPrize();
+                    break;
+                }
+                case 4: {
+                    res[0] = 2;
+                    res[1] = draw.secondPrize();
+                    break;
+                }
+                case 3: {
+                    res[0] = 3;
+                    res[1] = draw.thirdPrize();
+                    break;
+                }
+                default: {
+                    res[0] = 4;
+                    res[1] = GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE;
                 }
             }
-        } catch (DataAccessException e) {
-            log.warn("Lottery: Could not check lottery ticket #{}: {}", id, e.getMessage(), e);
         }
 
         return res;

@@ -26,21 +26,23 @@ package app.l2nx.highfive.mechanics.buylist;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.xml.BuyListData;
+import app.l2nx.highfive.data.xml.BuyListStockAggregate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.BuylistStock;
 import app.l2nx.highfive.taskmanagers.BuyListTaskManager;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * @author NosBit
  */
-@Slf4j
 @SingleWriter
 public class Product {
+    private static final UUID STOCK_ID = AggregateIds.named(BuyListStockAggregate.TYPE);
+
     private final int buyListId;
 
     private final ItemTemplate item;
@@ -53,6 +55,9 @@ public class Product {
 
     // Only a product with limited stock counts; a sale may take it below zero.
     private long count;
+
+    // Its stock has a row: it was stored, sold or restocked.
+    private boolean stocked;
 
     public Product(int buyListId, ItemTemplate item, long price, long restockDelay, long maxCount) {
         this.buyListId = buyListId;
@@ -102,7 +107,7 @@ public class Product {
         BuyListTaskManager.getInstance().add(this, ClockBridge.wallMillis() + restockDelay);
 
         count -= value;
-        save();
+        keepStock();
         return count >= 0;
     }
 
@@ -123,21 +128,35 @@ public class Product {
     public void restock() {
         WorldPartition.assertOwner();
         count = maxCount;
-        save();
+        keepStock();
     }
 
-    private void save() {
-        try {
-            BuyListData.getInstance()
-                    .saveStock(BuylistStock.builder()
-                            .buyListId(buyListId)
-                            .itemId(item.getId())
-                            .count(getCount())
-                            .nextRestockTime(instantOrNull(
-                                    BuyListTaskManager.getInstance().getRestockDelay(this)))
-                            .build());
-        } catch (DataAccessException e) {
-            log.warn("Failed to save Product buylist_id:{} item_id:{}", buyListId, item.getId(), e);
+    /** The stock is a state the purchase buys: inside its move it commits with the price. */
+    private void keepStock() {
+        stocked = true;
+        WorldPartition.writeBehind().join(STOCK_ID);
+    }
+
+    /** Takes the stock of the row the load read, or of the product a reload replaced. */
+    public void restoreStock(long storedCount, long restocksAt) {
+        WorldPartition.assertOwner();
+        stocked = true;
+        if (storedCount < maxCount) {
+            count = storedCount;
+            restartRestockTask(restocksAt);
         }
+    }
+
+    /** @return empty for a product whose stock has no row */
+    public Optional<BuylistStock> stockRow() {
+        WorldPartition.assertOwner();
+        if (!stocked) {
+            return Optional.empty();
+        }
+        return Optional.of(BuylistStock.builder()
+                .id(new BuylistStock.Key(buyListId, item.getId()))
+                .stockCount(getCount())
+                .restocksAt(instantOrNull(BuyListTaskManager.getInstance().getRestockDelay(this)))
+                .build());
     }
 }

@@ -280,13 +280,22 @@ public class CursedWeapon {
             log.info("{} item has been removed from World.", name);
         }
 
-        // Also after an offline removal: a save of the row still waiting in a linked save is replaced, not replayed.
-        CursedWeaponsManager.getInstance().removeFromDb(itemId);
+        CursedWeaponsManager.getInstance().joinMove();
 
         final SystemMessage sm = new SystemMessage(SystemMessageId.S1_HAS_DISAPPEARED);
         sm.addItemName(itemId);
         CursedWeaponsManager.announce(sm);
 
+        reset();
+    }
+
+    /** The holder was deleted: the weapon leaves play without touching it, its rows are gone already. */
+    public void release() {
+        WorldPartition.assertOwner();
+        reset();
+    }
+
+    private void reset() {
         cancelTask();
         activated = false;
         dropped = false;
@@ -503,9 +512,10 @@ public class CursedWeapon {
         CursedWeaponsManager.announce(sm);
     }
 
+    /** The row follows the weapon: inside a move it commits with the weapon's holder. */
     public void saveData() {
         WorldPartition.assertOwner();
-        CursedWeaponsManager.getInstance().saveData(this);
+        CursedWeaponsManager.getInstance().joinMove();
     }
 
     public void dropIt(Creature killer) {

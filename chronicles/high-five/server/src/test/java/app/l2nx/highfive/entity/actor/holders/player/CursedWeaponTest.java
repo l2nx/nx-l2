@@ -8,10 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -19,15 +18,17 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
+import app.l2nx.highfive.managers.CursedWeaponsAggregate;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
-import java.time.Duration;
+import app.l2nx.highfive.repository.item.ItemRepository;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Named;
@@ -41,6 +42,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -136,10 +138,14 @@ class CursedWeaponTest {
     @Nested
     class EndOfLife {
         @Test
-        void endOfLife_shouldRemoveTheRowWithTheWeapon_inOneMove() {
-            final CursedWeaponRepository rows = mock(CursedWeaponRepository.class);
+        void endOfLife_shouldTakeTheWeaponInOneMove_withTheWeaponsJoiningIt() {
             new CursedWeaponsManager(
-                    rows, mock(CharacterRepository.class), mock(ItemManager.class), mock(TransactionTemplate.class));
+                    mock(CursedWeaponRepository.class),
+                    mock(CharacterRepository.class),
+                    mock(ItemRepository.class),
+                    mock(ItemManager.class),
+                    mock(TransactionTemplate.class),
+                    mock(JdbcAggregateOperations.class));
             final Player holder = mock(Player.class);
             final PlayerInventory inventory = mock(PlayerInventory.class);
             when(holder.getInventory()).thenReturn(inventory);
@@ -151,19 +157,26 @@ class CursedWeaponTest {
                         return null;
                     });
             final CursedWeapon weapon = weapon();
+            final UUID weaponsId = AggregateIds.named(CursedWeaponsAggregate.TYPE);
 
+            final boolean linked;
             try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
                 itemData.when(ItemData::getInstance).thenReturn(mock(ItemData.class));
-                WorldLoopExtension.runInPass(() -> {
+                linked = WorldLoopExtension.callInPass(() -> {
+                    WorldPartition.writeBehind().register(new CursedWeaponsAggregate(weaponsId, List.of()));
                     weapon.setPlayer(holder);
-                    weapon.endOfLife();
-                    verify(rows, never()).delete(ZARICHE);
+                    WorldPartition.writeBehind().move(() -> {
+                        WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
+                        weapon.endOfLife();
+                    });
+                    final boolean joined = WorldPartition.writeBehind().isLinked(weaponsId);
+                    WorldPartition.writeBehind().unregister(weaponsId);
+                    return joined;
                 });
             }
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(destroyedInMove).containsExactly(true);
-            verify(rows).delete(ZARICHE);
+            assertThat(linked).isTrue();
         }
     }
 }

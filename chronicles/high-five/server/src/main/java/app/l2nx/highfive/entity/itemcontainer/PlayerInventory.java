@@ -663,13 +663,6 @@ public class PlayerInventory extends Inventory {
     }
 
     @Override
-    public void restore() {
-        WorldPartition.assertOwner();
-        super.restore();
-        findCurrencies();
-    }
-
-    @Override
     public void restore(List<ItemEntity> stored) {
         WorldPartition.assertOwner();
         super.restore(stored);

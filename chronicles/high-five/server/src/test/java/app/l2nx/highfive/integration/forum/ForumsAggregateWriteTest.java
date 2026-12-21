@@ -219,7 +219,7 @@ class ForumsAggregateWriteTest extends RepositoryTest {
             final int handle = registry.handleOf(author);
             JDBC.sql("DELETE FROM characters WHERE id = ?").param(author).update();
 
-            WorldLoopExtension.runInPass(() -> manager.forgetCharacter(handle));
+            WorldLoopExtension.runInPass(() -> manager.forgetCharacter(handle, author));
             save();
 
             assertStoredAsMemoryHolds();

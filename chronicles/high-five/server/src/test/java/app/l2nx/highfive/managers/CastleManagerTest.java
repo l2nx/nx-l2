@@ -57,9 +57,10 @@ class CastleManagerTest {
 
             WorldLoopExtension.runInPass(() -> manager.removeCirclet(member, CASTLE_ID));
             verify(persistence).applyToCharacter(eq(MEMBER_ID), any(), absent.capture());
-            absent.getValue().accept(EntityIds.next());
+            final UUID memberId = EntityIds.next();
+            absent.getValue().accept(memberId);
 
-            verify(items).deleteByOwner(MEMBER_ID, GIRAN_CIRCLET);
+            verify(items).deleteByOwner(memberId, GIRAN_CIRCLET);
         }
     }
 }

@@ -36,7 +36,6 @@ import app.l2nx.highfive.communitybbs.BB.Forum;
 import app.l2nx.highfive.communitybbs.BB.Post;
 import app.l2nx.highfive.communitybbs.BB.Topic;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.forum.ForumRepository;
 import app.l2nx.highfive.repository.forum.PostRepository;
@@ -309,18 +308,15 @@ public class ForumsBBSManager extends BaseBBSManager implements CharacterRowHold
      * updates a dropped row.
      */
     @Override
-    public void forgetCharacter(int handle) {
-        IdManager.getInstance().findId(handle).ifPresent(characterId -> {
-            forums.values().stream()
-                    .filter(forum -> characterId.equals(forum.row().characterId()))
-                    .toList()
-                    .forEach(this::remove);
-            for (Forum forum : forums.values()) {
-                forum.getTopics()
-                        .removeIf(topic -> characterId.equals(topic.row().characterId()));
-                forum.getTopics().forEach(topic -> topic.getPost().removeBy(characterId));
-            }
-        });
+    public void forgetCharacter(int handle, UUID characterId) {
+        forums.values().stream()
+                .filter(forum -> characterId.equals(forum.row().characterId()))
+                .toList()
+                .forEach(this::remove);
+        for (Forum forum : forums.values()) {
+            forum.getTopics().removeIf(topic -> characterId.equals(topic.row().characterId()));
+            forum.getTopics().forEach(topic -> topic.getPost().removeBy(characterId));
+        }
     }
 
     private void remove(Forum forum) {

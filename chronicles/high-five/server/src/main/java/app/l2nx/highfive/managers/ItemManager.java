@@ -31,6 +31,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -54,18 +55,12 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemCreate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
-import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemRow;
-import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -79,7 +74,6 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -96,25 +90,13 @@ public class ItemManager {
     private static ItemManager instance;
 
     private final ItemRepository itemRepository;
-    private final ItemAugmentationRepository augmentationRepository;
-    private final ItemElementalRepository elementalRepository;
-    private final ItemVariableRepository variableRepository;
     private final IdentityRegistry registry;
     private final WorldMail worldMail;
     private final BackgroundQueries queries;
 
     public ItemManager(
-            ItemRepository itemRepository,
-            ItemAugmentationRepository augmentationRepository,
-            ItemElementalRepository elementalRepository,
-            ItemVariableRepository variableRepository,
-            IdentityRegistry registry,
-            WorldMail worldMail,
-            BackgroundQueries queries) {
+            ItemRepository itemRepository, IdentityRegistry registry, WorldMail worldMail, BackgroundQueries queries) {
         this.itemRepository = itemRepository;
-        this.augmentationRepository = augmentationRepository;
-        this.elementalRepository = elementalRepository;
-        this.variableRepository = variableRepository;
         this.registry = registry;
         this.worldMail = worldMail;
         this.queries = queries;
@@ -289,16 +271,13 @@ public class ItemManager {
     }
 
     /**
-     * @return the items of both locations, in slot order
+     * The items the owner keeps in those locations with their children, read once when the owner loads.
+     *
+     * @return unslotted first, then by slot
      */
-    public List<ItemRow> findItems(int ownerId, ItemLocation baseLocation, ItemLocation equipLocation) {
+    public List<ItemEntity> findStored(int ownerId, List<ItemLocation> locations) {
         WorldPartition.assertOwner();
-        return itemRepository.findByOwner(ownerId, baseLocation, equipLocation);
-    }
-
-    public List<ItemRow> findItems(int ownerId, ItemLocation location) {
-        WorldPartition.assertOwner();
-        return itemRepository.findByOwner(ownerId, location);
+        return itemRepository.findOwned(registry.idOf(ownerId), locations);
     }
 
     /**
@@ -307,24 +286,6 @@ public class ItemManager {
     public Optional<Integer> findAnyOwner(int itemId) {
         WorldPartition.assertOwner();
         return itemRepository.findAnyOwner(itemId);
-    }
-
-    public List<LotteryTicket> findLotteryTickets(int ticketItemId, int lotteryId) {
-        WorldPartition.assertOwner();
-        return itemRepository.findLotteryTickets(ticketItemId, lotteryId);
-    }
-
-    /**
-     * Inserts an item created in memory, updates a stored one; either way under its version.
-     *
-     * @throws OptimisticLockingFailureException when another write moved the row since this item read it
-     */
-    public long saveItem(Item item) {
-        WorldPartition.assertOwner();
-        final UUID itemId = registry.idOf(item.getObjectId());
-        return itemRepository
-                .save(item.toEntity(itemId, References.required(registry, item.getOwnerId())))
-                .version();
     }
 
     /**
@@ -343,59 +304,27 @@ public class ItemManager {
     }
 
     /**
-     * Deletes the item with its augmentation, elementals, variables and, for a pet control item, the pet.
-     *
-     * @throws OptimisticLockingFailureException when another write moved the row since this item read it
-     */
-    public void deleteItem(int objectId, long version) {
-        WorldPartition.assertOwner();
-        itemRepository.delete(ItemEntity.builder()
-                .id(References.required(registry, objectId))
-                .version(version)
-                .build());
-    }
-
-    /** As {@link #deleteItem}, on the task executor; a failure is logged. */
-    public void deleteInBackground(int objectId, long version) {
-        WorldPartition.assertOwner();
-        final ItemEntity item = ItemEntity.builder()
-                .id(References.required(registry, objectId))
-                .version(version)
-                .build();
-        queries.run(
-                () -> {
-                    itemRepository.delete(item);
-                    return item;
-                },
-                WorldPartition::offer,
-                _ -> {});
-    }
-
-    public int deleteItems(int ownerId, int itemId) {
-        WorldPartition.assertOwner();
-        return itemRepository.deleteByOwner(ownerId, itemId);
-    }
-
-    /**
-     * Rows of unloaded items are deleted after the scan; only the single writer stops a container loading them meanwhile.
-     * Mail rows go through the mail ledger, so a claim finds them destroyed. A character with a value transaction in
-     * flight is cleaned once it ends, and the mail purge waits for the last such character.
+     * Loaded items go in memory, their holders' saves delete their rows; the rows of the other owners go in one
+     * statement per template off the loop. An owner whose rows another read or write may hold meanwhile (a character
+     * loading or in a value transaction) keeps them until it settles, then loses them as its own write. Mail rows go
+     * through the mail ledger, once no transaction is in flight any more, so a claim finds them destroyed.
      */
     public void destroyItemsOfTemplates(List<Integer> itemIds) {
         WorldPartition.assertOwner();
         final List<Integer> templates = List.copyOf(itemIds);
-        forEachTemplate(templates, this::destroyItemsOfTemplate);
-
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+        final Set<UUID> kept = new HashSet<>(WorldPartition.loadedCharacters().busy());
+        kept.addAll(inFlight.aggregates());
+        forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, Set.copyOf(kept)));
+
         final Set<UUID> transacting = inFlight.aggregates();
         if (transacting.isEmpty()) {
             worldMail.purgeItemTemplates(templates);
             return;
         }
         final int[] waiting = {transacting.size()};
-        for (UUID characterId : transacting) {
-            inFlight.whenIdle(characterId, () -> {
-                forEachTemplate(templates, itemId -> destroyItemsOfTemplateOf(characterId, itemId));
+        for (UUID aggregateId : transacting) {
+            inFlight.whenIdle(aggregateId, () -> {
                 waiting[0]--;
                 if (waiting[0] == 0) {
                     worldMail.purgeItemTemplates(templates);
@@ -414,23 +343,34 @@ public class ItemManager {
         }
     }
 
-    private void destroyItemsOfTemplate(int itemId) {
+    private void destroyItemsOfTemplate(int itemId, Set<UUID> kept) {
         destroyLoaded(loadedItems(itemId, item -> true));
 
         final List<Integer> stillLoaded = objectIds(loadedItems(itemId, item -> true));
-        // A busy owner's rows stay: its read may hold them already, and a deleted item would come back on its save.
-        final Set<UUID> busy = WorldPartition.loadedCharacters().busy();
-        itemRepository.deleteByItemIdExcept(itemId, stillLoaded, busy);
-        for (UUID owner : itemRepository.findOwnersOfTemplate(itemId, busy)) {
-            WorldPartition.loadedCharacters().whenSettled(owner, () -> destroyItemsOfTemplateOf(owner, itemId));
-        }
+        queries.run(
+                () -> {
+                    itemRepository.deleteByItemIdExcept(itemId, stillLoaded, kept);
+                    return itemRepository.findOwnersOfTemplate(itemId, kept);
+                },
+                WorldPartition::offer,
+                owners -> owners.forEach(owner -> destroyItemsOfTemplateOf(owner, itemId)));
     }
 
+    /** A world aggregate's items are in memory and went already: only a character's rows are left. */
     private void destroyItemsOfTemplateOf(UUID owner, int itemId) {
-        final OptionalInt handle = IdManager.getInstance().findHandle(owner);
-        final Predicate<Item> owned = item -> handle.isPresent() && (item.getOwnerId() == handle.getAsInt());
-        destroyLoaded(loadedItems(itemId, owned));
-        itemRepository.deleteOfOwnerByItemIdExcept(itemId, owner, objectIds(loadedItems(itemId, owned)));
+        final boolean worldAggregate = WorldPartition.writeBehind()
+                .find(owner)
+                .filter(aggregate -> !(aggregate instanceof CharacterAggregate))
+                .isPresent();
+        final OptionalInt handle = registry.findHandle(owner);
+        if (worldAggregate || handle.isEmpty()) {
+            return;
+        }
+        PlayerPersistenceManager.getInstance()
+                .applyToCharacter(
+                        handle.getAsInt(),
+                        player -> destroyLoaded(loadedItems(itemId, item -> item.getOwnerId() == player.getObjectId())),
+                        characterId -> itemRepository.deleteOfOwnerByItemIdExcept(itemId, characterId, List.of()));
     }
 
     private static void destroyLoaded(List<Item> items) {
@@ -517,21 +457,6 @@ public class ItemManager {
     private static ItemContainer ofPlayer(Item item, Function<Player, ItemContainer> container) {
         final Player player = World.getPlayer(item.getOwnerId());
         return player == null ? null : container.apply(player);
-    }
-
-    public Optional<Integer> findAugmentation(int objectId) {
-        WorldPartition.assertOwner();
-        return augmentationRepository.find(objectId);
-    }
-
-    public List<ItemElemental> findElementals(int objectId) {
-        WorldPartition.assertOwner();
-        return elementalRepository.findAll(objectId);
-    }
-
-    public Map<String, String> findVariables(int objectId) {
-        WorldPartition.assertOwner();
-        return variableRepository.findAll(objectId);
     }
 
     protected static class ResetOwner implements Runnable {

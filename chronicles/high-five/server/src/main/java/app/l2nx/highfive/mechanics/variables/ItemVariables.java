@@ -27,14 +27,12 @@
 package app.l2nx.highfive.mechanics.variables;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemVariable;
 import java.util.Collection;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * The variables of an item, saved with the item's row as its children.
@@ -46,16 +44,6 @@ import org.springframework.dao.DataAccessException;
 public class ItemVariables extends Variables {
 
     public static final String TRANSMOG_ID = "transmogId";
-
-    /** Reads the variables of a stored item loaded without them. */
-    public ItemVariables(int objectId) {
-        WorldPartition.assertOwner();
-        try {
-            ItemManager.getInstance().findVariables(objectId).forEach(this::load);
-        } catch (DataAccessException e) {
-            log.warn("Could not restore variables for: {}", objectId, e);
-        }
-    }
 
     public ItemVariables(Collection<ItemVariable> stored) {
         WorldPartition.assertOwner();

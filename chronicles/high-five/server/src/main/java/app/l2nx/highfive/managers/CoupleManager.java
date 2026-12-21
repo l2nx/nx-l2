@@ -205,7 +205,7 @@ public class CoupleManager implements CharacterRowHolder {
 
     /** The character's row deletion cascades to its couple: memory follows and the partner is single again. */
     @Override
-    public void forgetCharacter(int handle) {
+    public void forgetCharacter(int handle, UUID characterId) {
         WorldPartition.assertOwner();
         couples.stream()
                 .filter(couple -> (couple.getPlayer1Id() == handle) || (couple.getPlayer2Id() == handle))

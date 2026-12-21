@@ -27,6 +27,9 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -40,9 +43,9 @@ import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -51,8 +54,9 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class ItemsOnGroundManager implements Runnable {
+public class ItemsOnGroundManager {
     private static final long PROTECTED = -1;
+    private static final UUID AGGREGATE_ID = AggregateIds.named(GroundItemsAggregate.TYPE);
 
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static ItemsOnGroundManager instance;
@@ -60,9 +64,11 @@ public class ItemsOnGroundManager implements Runnable {
     private final ObjectLinkedOpenHashSet<Item> items = new ObjectLinkedOpenHashSet<>();
 
     private final GroundItemRepository groundItemRepository;
+    private final JdbcAggregateOperations template;
 
-    public ItemsOnGroundManager(GroundItemRepository groundItemRepository) {
+    public ItemsOnGroundManager(GroundItemRepository groundItemRepository, JdbcAggregateOperations template) {
         this.groundItemRepository = groundItemRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -77,64 +83,89 @@ public class ItemsOnGroundManager implements Runnable {
             return;
         }
 
-        if (GeneralConfig.SAVE_DROPPED_ITEM_INTERVAL > 0) {
-            WorldPartition.loop()
-                    .scheduleAtFixedRate(
-                            this,
-                            GeneralConfig.SAVE_DROPPED_ITEM_INTERVAL,
-                            GeneralConfig.SAVE_DROPPED_ITEM_INTERVAL,
-                            TimeUnit.MILLISECONDS);
-        }
-
-        try {
-            int count = 0;
-            for (GroundItem row : groundItemRepository.findAll()) {
-                final ItemTemplate template = ItemData.getInstance().getTemplate(row.itemId());
-                if (template == null) {
-                    log.warn("Skipped ground item {} of unknown template {}.", row.objectId(), row.itemId());
-                    continue;
-                }
-
-                final long dropTime = unprotected(row, template)
-                        ? ClockBridge.wallMillis()
-                        : row.protectedItem() ? PROTECTED : epochMillisOrZero(row.dropTime());
-                final Item item = new Item(row.objectId(), template);
-                World.addObject(item);
-
-                if (item.isStackable() && (row.count() > 1)) {
-                    item.setCount(row.count());
-                }
-
-                if (row.enchantLevel() > 0) {
-                    item.setEnchantLevel(row.enchantLevel());
-                }
-
-                item.setXYZ(row.x(), row.y(), row.z());
-                item.setWorldRegion(World.getRegion(item));
-                item.getWorldRegion().addVisibleObject(item);
-                item.setDropTime(dropTime);
-                item.setProtected(dropTime == PROTECTED);
-                item.setSpawned(true);
-                World.addVisibleObject(item, item.getWorldRegion());
-                items.add(item);
-                count++;
-
-                if (!GeneralConfig.LIST_PROTECTED_ITEMS.contains(item.getId())
-                        && (dropTime > PROTECTED)
-                        && (((GeneralConfig.AUTODESTROY_ITEM_AFTER > 0) && !template.hasExImmediateEffect())
-                                || ((GeneralConfig.HERB_AUTO_DESTROY_TIME > 0) && template.hasExImmediateEffect()))) {
-                    ItemsAutoDestroyTaskManager.getInstance().addItem(item);
-                }
+        final List<GroundItem> stored = groundItemRepository.findAll();
+        int count = 0;
+        for (GroundItem row : stored) {
+            final ItemTemplate itemTemplate = ItemData.getInstance().getTemplate(row.itemTemplateId());
+            if (itemTemplate == null) {
+                log.warn("Skipped ground item {} of unknown template {}.", row.id(), row.itemTemplateId());
+                continue;
             }
 
-            log.info("Loaded {} items.", count);
-        } catch (DataAccessException e) {
-            log.error("Error while loading ItemsOnGround {}", e.getMessage(), e);
+            final long dropTime = unprotected(row, itemTemplate)
+                    ? ClockBridge.wallMillis()
+                    : row.protectedItem() ? PROTECTED : epochMillisOrZero(row.droppedAt());
+            final Item item = new Item(IdManager.getInstance().handleOf(row.id()), itemTemplate);
+            World.addObject(item);
+
+            if (item.isStackable() && (row.count() > 1)) {
+                item.setCount(row.count());
+            }
+
+            if (row.enchantLevel() > 0) {
+                item.setEnchantLevel(row.enchantLevel());
+            }
+
+            item.setXYZ(row.x(), row.y(), row.z());
+            item.setWorldRegion(World.getRegion(item));
+            item.getWorldRegion().addVisibleObject(item);
+            item.setDropTime(dropTime);
+            item.setProtected(dropTime == PROTECTED);
+            item.setSpawned(true);
+            World.addVisibleObject(item, item.getWorldRegion());
+            items.add(item);
+            count++;
+
+            if (!GeneralConfig.LIST_PROTECTED_ITEMS.contains(item.getId())
+                    && (dropTime > PROTECTED)
+                    && (((GeneralConfig.AUTODESTROY_ITEM_AFTER > 0) && !itemTemplate.hasExImmediateEffect())
+                            || ((GeneralConfig.HERB_AUTO_DESTROY_TIME > 0) && itemTemplate.hasExImmediateEffect()))) {
+                ItemsAutoDestroyTaskManager.getInstance().addItem(item);
+            }
         }
 
-        if (GeneralConfig.EMPTY_DROPPED_ITEM_TABLE_AFTER_LOAD) {
+        log.info("Loaded {} items.", count);
+
+        final boolean emptied = GeneralConfig.EMPTY_DROPPED_ITEM_TABLE_AFTER_LOAD;
+        if (emptied) {
             emptyTable();
         }
+        WorldPartition.writeBehind()
+                .register(new GroundItemsAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "ground_items",
+                                emptied ? List.of() : stored,
+                                this::groundRows,
+                                GroundItem::id,
+                                new TemplatePartWriter<>(template),
+                                groundItemRepository::findAll))));
+    }
+
+    /** Cursed weapons are kept by their own aggregate. */
+    public List<GroundItem> groundRows() {
+        WorldPartition.assertOwner();
+        final List<GroundItem> rows = new ArrayList<>();
+        for (Item item : items) {
+            if (CursedWeaponsManager.getInstance().isCursed(item.getId())) {
+                continue;
+            }
+
+            IdManager.getInstance()
+                    .findId(item.getObjectId())
+                    .ifPresent(id -> rows.add(GroundItem.builder()
+                            .id(id)
+                            .itemTemplateId(item.getId())
+                            .count(item.getCount())
+                            .enchantLevel(item.getEnchantLevel())
+                            .x(item.getX())
+                            .y(item.getY())
+                            .z(item.getZ())
+                            .droppedAt(item.isProtected() ? null : instantOrNull(item.getDropTime()))
+                            .protectedItem(item.isProtected())
+                            .build()));
+        }
+        return rows;
     }
 
     /**
@@ -163,56 +194,9 @@ public class ItemsOnGroundManager implements Runnable {
         }
     }
 
-    public void saveInDb() {
-        WorldPartition.assertOwner();
-        run();
-    }
-
-    public void cleanUp() {
-        WorldPartition.assertOwner();
-        items.clear();
-    }
-
-    public void emptyTable() {
-        WorldPartition.assertOwner();
-        try {
-            groundItemRepository.deleteAll();
-        } catch (DataAccessException e) {
-            log.error("Error while cleaning table ItemsOnGround {}", e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public void run() {
-        WorldPartition.assertOwner();
-        if (!GeneralConfig.SAVE_DROPPED_ITEM) {
-            return;
-        }
-
-        final List<GroundItem> rows = new ArrayList<>();
-        for (Item item : items) {
-            if (CursedWeaponsManager.getInstance().isCursed(item.getId())) {
-                continue; // Cursed weapons are saved elsewhere; saving here would duplicate them.
-            }
-
-            rows.add(GroundItem.builder()
-                    .objectId(item.getObjectId())
-                    .itemId(item.getId())
-                    .count(item.getCount())
-                    .enchantLevel(item.getEnchantLevel())
-                    .x(item.getX())
-                    .y(item.getY())
-                    .z(item.getZ())
-                    .dropTime(item.isProtected() ? null : instantOrNull(item.getDropTime()))
-                    .protectedItem(item.isProtected())
-                    .build());
-        }
-
-        try {
-            groundItemRepository.replaceAll(rows);
-        } catch (DataAccessException e) {
-            log.error("SQL error while storing items on ground: {}", e.getMessage(), e);
-        }
+    /** Runs in the startup pass only, before the aggregate holds any row. */
+    private void emptyTable() {
+        groundItemRepository.deleteAll();
     }
 
     // TODO: callers receive the bean through their constructor (#41).

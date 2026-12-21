@@ -42,12 +42,9 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
-import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -204,16 +201,6 @@ public class CharSummonTable {
                 .lifeRemainingMs(summon.getLifeTimeRemaining())
                 .build();
         summon.getOwner().keepStoredServitor(row);
-    }
-
-    public Map<Integer, PetEntity> findPets(int ownerId) {
-        WorldPartition.assertOwner();
-        final IdManager ids = IdManager.getInstance();
-        final Map<Integer, PetEntity> found = new HashMap<>();
-        ids.findId(ownerId)
-                .ifPresent(id ->
-                        petRepository.findByOwner(id).forEach((itemId, pet) -> found.put(ids.handleOf(itemId), pet)));
-        return found;
     }
 
     /** @param savedAt the pet's {@code effectsSavedAtGameMs} */

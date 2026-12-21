@@ -43,10 +43,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
-import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.item.ItemVariableRepository;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.util.StatSet;
@@ -114,9 +111,6 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
         new ItemManager(
                 new ItemRepository(
                         jdbc, registry, SpringDataJdbc.over(dataSource).template(), new PetRepository(jdbc, registry)),
-                new ItemAugmentationRepository(jdbc, registry),
-                new ItemElementalRepository(jdbc, jdbcTemplate, registry),
-                new ItemVariableRepository(jdbc, registry),
                 registry,
                 mock(WorldMail.class),
                 mock(BackgroundQueries.class));
@@ -280,7 +274,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
 
     private Item stored(ItemContainer container, int itemTemplateId, long count, ItemLocation location) {
         final UUID itemId = insertItem(characterId, itemTemplateId, count);
-        final Item item = Item.restoreFromDb(
+        final Item item = Item.restoreCommitted(
                 handle,
                 ItemRow.builder()
                         .objectId(registry.handleOf(itemId))
@@ -289,7 +283,9 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
                         .location(location)
                         .mana(-1)
                         .version(1)
-                        .build());
+                        .build(),
+                null,
+                List.of());
         container.addCommitted(item);
         return item;
     }

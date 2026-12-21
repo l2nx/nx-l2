@@ -26,34 +26,36 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.PetDataTable;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.PetRepository;
-import lombok.extern.slf4j.Slf4j;
+import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 public class PetNameTable {
     private static PetNameTable instance;
 
     private final PetRepository petRepository;
+    private final BackgroundQueries queries;
 
-    public PetNameTable(PetRepository petRepository) {
+    public PetNameTable(PetRepository petRepository, BackgroundQueries queries) {
         this.petRepository = petRepository;
+        this.queries = queries;
         instance = this;
     }
 
-    public boolean doesPetNameExist(String name, int petNpcId) {
+    /**
+     * Pets of every character are asked, loaded or not, so the database answers off the loop.
+     *
+     * @param exists on the world loop: whether a pet of that kind has the name
+     */
+    public void checkPetName(String name, int petNpcId, Consumer<Boolean> exists) {
         final int petItemId = PetDataTable.getInstance().getPetItemsByNpc(petNpcId);
-        try {
-            return petRepository.nameExists(name, petItemId);
-        } catch (DataAccessException e) {
-            log.warn("Could not check existing pet name: {}", e.getMessage(), e);
-            return false;
-        }
+        queries.run(() -> petRepository.nameExists(name, petItemId), WorldPartition::offer, exists);
     }
 
     public boolean isValidPetName(String name) {

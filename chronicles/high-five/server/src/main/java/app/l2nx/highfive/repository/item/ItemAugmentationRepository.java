@@ -5,7 +5,6 @@
 package app.l2nx.highfive.repository.item;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
-import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -17,8 +16,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class ItemAugmentationRepository {
-    private static final String SELECT_AUGMENTATION =
-            "SELECT augmentation_id FROM item_augmentations WHERE item_id = ?";
     private static final String UPSERT_AUGMENTATION = """
         INSERT INTO item_augmentations (item_id, augmentation_id)
         VALUES (?, ?)
@@ -27,15 +24,6 @@ public class ItemAugmentationRepository {
 
     private final JdbcClient jdbcClient;
     private final IdentityRegistry registry;
-
-    public Optional<Integer> find(int objectId) {
-        return registry.findId(objectId)
-                .flatMap(id -> jdbcClient
-                        .sql(SELECT_AUGMENTATION)
-                        .param(id)
-                        .query(Integer.class)
-                        .optional());
-    }
 
     public void save(UUID itemId, int augmentationId) {
         jdbcClient.sql(UPSERT_AUGMENTATION).param(itemId).param(augmentationId).update();

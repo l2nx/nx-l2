@@ -141,26 +141,11 @@ public class RaceManager extends Npc {
                     return;
                 }
 
-                int priceId = player.getRaceTicket(1);
-                if (!player.reduceAdena(ItemProcessType.FEE, TICKET_PRICES[priceId - 1], this, true)) {
+                // The price, the ticket and the bet it places commit together.
+                if (!WorldPartition.writeBehind().move(() -> buyTicket(player))) {
                     return;
                 }
 
-                int ticket = player.getRaceTicket(0);
-                player.setRaceTicket(0, 0);
-                player.setRaceTicket(1, 0);
-                Item item = new Item(IdManager.getInstance().getNextId(), 4443);
-                item.setCount(1);
-                item.setEnchantLevel(MonsterRaceManager.getInstance().getRaceNumber());
-                item.setCustomType1(ticket);
-                item.setCustomType2(TICKET_PRICES[priceId - 1] / 100);
-                player.addItem(ItemProcessType.QUEST, item, player, false);
-                final SystemMessage msg = new SystemMessage(SystemMessageId.ACQUIRED_S1_S2);
-                msg.addInt(MonsterRaceManager.getInstance().getRaceNumber());
-                msg.addItemName(4443);
-                player.sendPacket(msg);
-
-                MonsterRaceManager.getInstance().setBetOnLane(ticket, TICKET_PRICES[priceId - 1], true);
                 super.onBypassFeedback(player, "Chat 0");
                 return;
             }
@@ -348,5 +333,29 @@ public class RaceManager extends Npc {
         } else {
             super.onBypassFeedback(player, command);
         }
+    }
+
+    private boolean buyTicket(Player player) {
+        final int priceId = player.getRaceTicket(1);
+        if (!player.reduceAdena(ItemProcessType.FEE, TICKET_PRICES[priceId - 1], this, true)) {
+            return false;
+        }
+
+        final int ticket = player.getRaceTicket(0);
+        player.setRaceTicket(0, 0);
+        player.setRaceTicket(1, 0);
+        final Item item = new Item(IdManager.getInstance().getNextId(), 4443);
+        item.setCount(1);
+        item.setEnchantLevel(MonsterRaceManager.getInstance().getRaceNumber());
+        item.setCustomType1(ticket);
+        item.setCustomType2(TICKET_PRICES[priceId - 1] / 100);
+        player.addItem(ItemProcessType.QUEST, item, player, false);
+        final SystemMessage msg = new SystemMessage(SystemMessageId.ACQUIRED_S1_S2);
+        msg.addInt(MonsterRaceManager.getInstance().getRaceNumber());
+        msg.addItemName(4443);
+        player.sendPacket(msg);
+
+        MonsterRaceManager.getInstance().setBetOnLane(ticket, TICKET_PRICES[priceId - 1]);
+        return true;
     }
 }

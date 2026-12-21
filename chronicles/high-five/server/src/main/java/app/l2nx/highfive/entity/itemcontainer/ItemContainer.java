@@ -26,7 +26,6 @@ package app.l2nx.highfive.entity.itemcontainer;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -44,8 +43,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemRow;
-import app.l2nx.highfive.repository.pet.model.PetEntity;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
@@ -53,11 +50,9 @@ import it.unimi.dsi.fastutil.objects.ObjectCollections;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 
 /**
  * Items keyed by object id in insertion order, the order the client lists them in. Walks that call out run over a copy.
@@ -558,21 +553,7 @@ public abstract class ItemContainer {
 
     public void restore() {
         WorldPartition.assertOwner();
-        try {
-            // A control item takes its pet: the next write of the item rewrites the pet with it.
-            final Map<Integer, PetEntity> pets = CharSummonTable.getInstance().findPets(getOwnerId());
-            for (ItemRow row : ItemManager.getInstance().findItems(getOwnerId(), getBaseLocation())) {
-                final Item item = Item.restoreFromDb(getOwnerId(), row);
-                if (item != null) {
-                    item.setPet(pets.get(row.objectId()));
-                }
-                restoreItem(item);
-            }
-
-            refreshWeight();
-        } catch (DataAccessException e) {
-            log.warn("Could not restore container:", e);
-        }
+        restore(ItemManager.getInstance().findStored(getOwnerId(), List.of(getBaseLocation())));
     }
 
     public void restore(List<ItemEntity> stored) {
