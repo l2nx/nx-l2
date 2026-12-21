@@ -280,6 +280,8 @@ Ports exist only at the outer edges that are a network or another process. Game 
   `CommandHandler` is package-private there with a non-public constructor and is named `<Command>Handler` after the
   command it handles, and `command/` holds nothing else; `ViewEvent` types only in `view/`; `*Port` only as interfaces in a slice root or `engine/core`; `@Repository` only in
   `<slice>/repository/`; no `*Impl` or `*Gateway` types; no slice depends on `network`.
+- **Components:** `ComponentRules` checks that a feature component is plain state and that only its own slice changes it
+  ([entities.md §1.5](entities.md#15-rules-checked-by-the-build)).
 - **Legacy classes a slice still needs are named, not tolerated by pattern:** a slice migrated before the port
   framework covers its whole path may use a few legacy `network` classes (the game client, its disconnection, the
   server packets it still sends). They are listed in one constant of the rules (`LEGACY_NETWORK_FACADES`), every

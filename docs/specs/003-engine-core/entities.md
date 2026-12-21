@@ -171,18 +171,23 @@ these systems need the creature: as separate slices they would form a cycle, whi
   | `switching`    | a class change is asked, the old class is still active | build its component for the new class from the rows of that class; change nothing   |
   | `classChanged` | all components are switched, stats are calculated      | send view events, end what does not survive a class change                          |
   - The character service runs the steps in a fixed order: load, `loaded`, stats, enter the world, `entered`; `leaving`, leave the world, save, forget. The save
-    follows `leaving`, so nothing a slice does there is lost.
+    follows `leaving`, so nothing a slice does there is lost; a server stop lets all players leave before its last save.
+  - `leaving` runs once for each `entered`: a character created, or dropped before it entered the world, does not leave it. Characters restored at the start of the
+    server (offline stores, offline play) enter like any other.
   - Slices do not depend on each other's order inside a step. What the client must get in a fixed order at world entry is a step of the
     service, before `entered`.
   - **A failure never costs saved rows.** The save compares memory with the database, so a component that is missing or half switched would delete
     the rows of the player. Hence:
-    - `loaded` fails: the character does not enter, nothing of it is saved, the error is logged.
+    - `loaded` fails: the character does not enter, nothing of it is saved, the error is logged. For a new character it runs before the insert, so a failure
+      refuses the creation.
     - `switching` fails: the class does not change. The service swaps the components only after every slice has built its own, and the
       swap itself cannot fail.
-    - `leaving` fails: the error is logged and the others still run. The component stays attached, so its rows are saved in their last state.
+    - `leaving` fails: the error is logged and the others still run. The component stays attached, so its rows are saved in their last state. On a server stop
+      `leaving` starts no value transaction and breaks up no group of offline characters: nobody would finish the first, and the second would be saved.
     - `entered` and `classChanged` fail: the error is logged and the others still run; no rows depend on them.
 
-    The first three cases each have a test in step 1.
+    The first three cases each have a test in step 1. Replacing a subclass still drops the rows of the old class before a slice can refuse; the pilot henna, the first slice with
+    rows per class, closes that.
 
   - It is an interface and not a set of events, because owning state for a player means answering all of these questions, and they stand in one place.
 
