@@ -25,6 +25,9 @@ recorded in the spec with its reason, not a silent choice.
   `chronicles/high-five/boot` (`SingleWriterRules`) enforces it. `ZoneManager` is a single writer, and a zone
   reload builds new zone objects: holders keep a zone id and look the zone up on use, never the object. Design:
   [spec 003, execution §7.3](docs/specs/003-engine-core/execution.md).
+- **`Player` and `Creature` only shrink.** New state goes into a component of its slice, new logic into its system;
+  `EntityFacadeSizeTest` in `chronicles/high-five/boot` limits their number of fields and methods. Design:
+  [spec 003, entities §1](docs/specs/003-engine-core/entities.md#1-entity-model).
 - **Chronicle slices keep one layout.** A migrated slice `app.l2nx.highfive.<slice>` has its API in the root and only
   the fixed subpackages, commands, handlers and view events are checked by their marker types
   (`Command`, `CommandHandler`, `ViewEvent`), adapters live under `network/` and no slice depends on it;
