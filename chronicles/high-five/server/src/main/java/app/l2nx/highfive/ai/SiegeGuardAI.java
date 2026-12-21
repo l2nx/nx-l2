@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Defender;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -154,7 +154,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
         }
 
         // Los Check Here
-        return (actor.isAutoAttackable(currentTarget) && GeoEngine.getInstance().canSeeTarget(actor, currentTarget));
+        return (actor.isAutoAttackable(currentTarget) && Geo.canSee(actor, currentTarget));
     }
 
     private void startAITask() {
@@ -384,7 +384,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                             continue;
                         }
 
-                        if (!GeoEngine.getInstance().canSeeTarget(actor, creature)) {
+                        if (!Geo.canSee(actor, creature)) {
                             break;
                         }
 
@@ -410,7 +410,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                         && (Math.abs(target.getZ() - npc.getZ()) < 600)
                         && ((npc.getAI().intention == Intention.IDLE) || (npc.getAI().intention == Intention.ACTIVE))
                         && target.isInsideRadius3D(npc, 1500)
-                        && GeoEngine.getInstance().canSeeTarget(npc, target)) {
+                        && Geo.canSee(npc, target)) {
                     // Notify the WorldObject AI with AGGRESSION.
                     npc.getAI().notifyActionAggression(getAttackTarget(), 1);
                     return;
@@ -435,7 +435,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
                             continue;
                         }
 
-                        if (!GeoEngine.getInstance().canSeeTarget(actor, npc)) {
+                        if (!Geo.canSee(actor, npc)) {
                             break;
                         }
 
@@ -488,7 +488,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
             return;
         }
 
-        if (!GeoEngine.getInstance().canSeeTarget(actor, attackTarget)) {
+        if (!Geo.canSee(actor, attackTarget)) {
             // Siege guards differ from normal mobs currently:
             // If target cannot seen, don't attack any more.
             sGuard.stopHating(attackTarget);

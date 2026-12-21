@@ -143,7 +143,9 @@ coverage tools skip them and ArchUnit can find generated builders.
   This changes the API that forks consume (spec 001 §4.1); accepted before the first scripts release
   ([#11](https://github.com/l2nx/nx-l2/issues/11)).
 - **`@Builder(toBuilder = true)` on every record with two or more components**, as across the platform. A
-  constructor call with three or more arguments, or with two arguments of one type, uses the builder.
+  constructor call with three or more arguments, or with two arguments of one type, uses the builder. Exception: the
+  coordinates of `engine/geo` (`GeoPoint`, the cell of a walk) are built with the constructor, because a builder would
+  add an allocation to every move check.
 - **A record loaded from a `StatSet`** gets a static factory `of(StatSet set)` that calls the builder; the canonical
   constructor stays the only constructor.
 - `@Builder.Default` does not work on records; a default is a static factory.

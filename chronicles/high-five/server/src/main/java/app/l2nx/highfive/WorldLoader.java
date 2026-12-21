@@ -24,12 +24,15 @@
 package app.l2nx.highfive;
 
 import app.l2nx.boot.ServerExit;
+import app.l2nx.engine.geo.classic.ClassicGeoEngine;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -100,7 +103,8 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchRoomList;
 import app.l2nx.highfive.entity.groups.matching.PartyMatchWaitingList;
 import app.l2nx.highfive.entity.spawns.AutoSpawnHandler;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.DoorsAndFences;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.EffectHandler;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AirShipManager;
@@ -267,7 +271,8 @@ public class WorldLoader {
         CHSiegeManager.getInstance().loadClanHalls();
 
         printSection("Geodata");
-        GeoEngine.getInstance();
+        final Geodata geodata = Geodata.load(GeoEngineConfig.GEODATA_PATH);
+        Geo.bind(new ClassicGeoEngine(geodata, new DoorsAndFences(), GeoEngineConfig.CLASSIC_GEO_SETTINGS), geodata);
 
         printSection("NPCs");
         DoorData.getInstance();

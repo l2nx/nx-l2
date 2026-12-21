@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.util.LocationUtil;
@@ -70,8 +70,7 @@ public class FleeMonsters extends Script {
         final int posX = (int) (npc.getX() + (FLEE_DISTANCE * Math.cos(radians)));
         final int posY = (int) (npc.getY() + (FLEE_DISTANCE * Math.sin(radians)));
         final int posZ = npc.getZ();
-        final Location destination = GeoEngine.getInstance()
-                .getValidLocation(npc.getX(), npc.getY(), npc.getZ(), posX, posY, posZ, npc.getInstanceId());
+        final Location destination = Geo.reachable(npc, posX, posY, posZ);
         npc.getAI().setIntentionMoveTo(destination);
     }
 

@@ -26,7 +26,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.script.Script;
 
 /**
@@ -64,8 +64,7 @@ public class TownPets extends Script {
                 final Spawn spawn = npc.getSpawn();
                 final int locX = spawn.getX() + getRandom(-50, 50);
                 final int locY = spawn.getY() + getRandom(-50, 50);
-                final Location moveLocation = GeoEngine.getInstance()
-                        .getValidLocation(npc.getX(), npc.getY(), npc.getZ(), locX, locY, npc.getZ(), 0);
+                final Location moveLocation = Geo.reachable(npc, locX, locY, npc.getZ());
                 if (npc.calculateDistance3D(moveLocation) > 20) {
                     npc.getAI().setIntentionMoveTo(moveLocation);
                 }

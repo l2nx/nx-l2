@@ -194,7 +194,7 @@ libs/                 knows no game rules; reusable by any server
   gslink              app.l2nx.gslink      GS-link gRPC contract (proto, stubs, secret interceptors)
   telemetry           app.l2nx.telemetry   Micrometer
 engine/               Lineage 2 mechanics shared by every chronicle
-  geo                 app.l2nx.engine.geo      movement / pathfinding / line-of-sight SPI + classic geodata
+  geo                 app.l2nx.engine.geo      geo query SPI (height, line of sight, move check, path) + classic geodata
   adapter             app.l2nx.engine.adapter  L2NX adapter host
   mail                app.l2nx.engine.mail     the postbox shared by the chronicles (spec 010)
   core                app.l2nx.engine.core     partition runtime (spec 003); later what HF and Essence share
@@ -370,7 +370,8 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
 - **Doors and fences reach it through the port `Obstacles`,** which the chronicle implements. They are live game state,
   and an implementation of the SPI stays free of game types.
 - **Pathfinding is a capability of the engine,** not a setting callers read: an engine without geodata has none, and
-  loading no longer rewrites the configuration.
+  loading no longer rewrites the configuration. The engine takes its settings at server start and keeps them:
+  `//reload config` does not change a running engine.
 - **The default implementation is classic L2J geodata:** `Geodata` holds the cells of the `.l2j` files,
   `ClassicGeoEngine` answers the queries over it. Geodata files are downloaded separately, as with Mobius. Without a
   file every direction is open and the height is the one asked for.

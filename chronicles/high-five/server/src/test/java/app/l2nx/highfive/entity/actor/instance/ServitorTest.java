@@ -10,14 +10,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
@@ -97,11 +96,9 @@ class ServitorTest {
 
     // Static mocks are thread-local, so the geodata stub is opened on the loop thread that builds the servitor.
     private static Servitor servitor() {
-        final GeoEngine geoEngine = mock(GeoEngine.class);
-        when(geoEngine.getValidLocation(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(new Location(0, 0, 0));
-        try (MockedStatic<GeoEngine> geo = mockStatic(GeoEngine.class)) {
-            geo.when(GeoEngine::getInstance).thenReturn(geoEngine);
+        try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+            geo.when(() -> Geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(new Location(0, 0, 0));
             return new Servitor(TestNpcs.template(), mock(Player.class));
         }
     }

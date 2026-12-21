@@ -24,7 +24,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.script.Script;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +58,7 @@ public class AltarsOfSacrifice extends Script {
             final double angleRadians = ClockBridge.random().nextDouble() * 2 * Math.PI;
             final int spawnX = (int) (radius * Math.cos(angleRadians)) + middlePoint.getX();
             final int spawnY = (int) (radius * Math.sin(angleRadians)) + middlePoint.getY();
-            spawn.setXYZ(spawnX, spawnY, GeoEngine.getInstance().getHeight(spawnX, spawnY, middlePoint.getZ()));
+            spawn.setXYZ(spawnX, spawnY, Geo.height(spawnX, spawnY, middlePoint.getZ()));
             spawn.stopRespawn();
             spawnedBoss = spawn.doSpawn(false);
         }

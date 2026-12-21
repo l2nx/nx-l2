@@ -24,7 +24,7 @@ resolution · geodata path config.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/geoengine/GeoEngine.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/geoengine/geodata/{Cell,IBlock,IRegion}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/geoengine/geodata/blocks/*`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/geoengine/geodata/regions/*`, `nx-l2:chronicles/high-five/datapack/config/GeoEngine.ini`
+- `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/{GeoEngine,Obstacles,GeoPoint}.java`, `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/ClassicGeoEngine.java`, `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/geodata/*`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/geo/{Geo,DoorsAndFences}.java`, `nx-l2:chronicles/high-five/datapack/config/GeoEngine.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/geoengine/GeoEngine.java`, `mobius-il:dist/game/config/GeoEngine.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/geoengine/GeoEngine.java`
 
@@ -58,7 +58,7 @@ Sub-features: node buffer pool · diagonal moves · Z limit · path postfilter �
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/geoengine/pathfinding/{PathFinding,NodeBuffer,GeoLocation}.java`, `nx-l2:chronicles/high-five/datapack/config/GeoEngine.ini` (`PathFinding = 2`)
+- `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/{PathFinder,NodeBuffer}.java`, `nx-l2:chronicles/high-five/datapack/config/GeoEngine.ini` (`PathFinding = 2`)
 - `mobius-il:java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java`
 

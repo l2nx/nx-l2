@@ -24,7 +24,6 @@ package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -37,7 +36,7 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -1107,18 +1106,7 @@ public class CreatureAI extends AbstractAI {
         }
 
         // If pathfinding enabled the creature will go to the destination or it will go to the nearest obstacle.
-        setIntentionMoveTo(
-                GeoEngineConfig.PATHFINDING > 0
-                        ? GeoEngine.getInstance()
-                                .getValidLocation(
-                                        actor.getX(),
-                                        actor.getY(),
-                                        actor.getZ(),
-                                        posX,
-                                        posY,
-                                        posZ,
-                                        actor.getInstanceId())
-                        : new Location(posX, posY, posZ));
+        setIntentionMoveTo(Geo.pathfinding() ? Geo.reachable(actor, posX, posY, posZ) : new Location(posX, posY, posZ));
 
         final NextAction nextAction = getNextAction();
         if ((nextAction != null) && nextAction.isTriggeredBy(Action.AFRAID)) {
@@ -1325,12 +1313,12 @@ public class CreatureAI extends AbstractAI {
         if (actor != null) {
             if ((skill != null) && skill.hasNegativeEffect() && (skill.getAffectRange() > 0)) {
                 if (actor.isPlayer() && actor.isMoving()) {
-                    if (!GeoEngine.getInstance().canMoveToTarget(actor, target)) {
+                    if (!Geo.canMove(actor, target)) {
                         setIntentionActive();
                         return true;
                     }
                 } else {
-                    if (!GeoEngine.getInstance().canSeeTarget(actor, target)) {
+                    if (!Geo.canSee(actor, target)) {
                         setIntentionActive();
                         return true;
                     }
@@ -1338,7 +1326,7 @@ public class CreatureAI extends AbstractAI {
             }
 
             if (actor.isSummon()) {
-                if (GeoEngine.getInstance().canMoveToTarget(actor, target)) {
+                if (Geo.canMove(actor, target)) {
                     return false;
                 }
 
@@ -1586,7 +1574,7 @@ public class CreatureAI extends AbstractAI {
                                 actor,
                                 Creature.class,
                                 sk.getAffectRange(),
-                                target -> GeoEngine.getInstance().canSeeTarget(actor, target)
+                                target -> Geo.canSee(actor, target)
                                         && !(target.isAttackable()
                                                 && !actor.asNpc().isChaos())
                                         && target.isAffectedBySkill(sk.getId()))
@@ -1601,7 +1589,7 @@ public class CreatureAI extends AbstractAI {
                 boolean cancast = true;
                 for (Creature target :
                         World.getVisibleObjectsInRange(getAttackTarget(), Creature.class, sk.getAffectRange())) {
-                    if (!GeoEngine.getInstance().canSeeTarget(actor, target)
+                    if (!Geo.canSee(actor, target)
                             || (target == null)
                             || (target.isAttackable() && !actor.asNpc().isChaos())) {
                         continue;
@@ -1624,7 +1612,7 @@ public class CreatureAI extends AbstractAI {
                             actor,
                             Creature.class,
                             sk.getAffectRange(),
-                            target -> GeoEngine.getInstance().canSeeTarget(actor, target)
+                            target -> Geo.canSee(actor, target)
                                     && !(target.isAttackable() && !actor.asNpc().isChaos())
                                     && !target.getEffectList().isEmpty())
                     != null;
@@ -1639,7 +1627,7 @@ public class CreatureAI extends AbstractAI {
                             getAttackTarget(),
                             Creature.class,
                             sk.getAffectRange(),
-                            target -> GeoEngine.getInstance().canSeeTarget(actor, target)
+                            target -> Geo.canSee(actor, target)
                                     && !(target.isAttackable() && !actor.asNpc().isChaos())
                                     && target.isAffectedBySkill(sk.getId()))
                     == null;
@@ -1657,7 +1645,7 @@ public class CreatureAI extends AbstractAI {
             int count = 0;
             int ccount = 0;
             for (Attackable target : World.getVisibleObjectsInRange(actor, Attackable.class, sk.getAffectRange())) {
-                if (!GeoEngine.getInstance().canSeeTarget(actor, target)) {
+                if (!Geo.canSee(actor, target)) {
                     continue;
                 }
 

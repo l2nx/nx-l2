@@ -62,7 +62,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
@@ -163,7 +163,6 @@ class PlayerLoadTest {
             PremiumManager.class,
             SevenSigns.class);
     private static final List<Class<?>> STATIC_DATA = List.of(
-            GeoEngine.class,
             CharInfoTable.class,
             Hero.class,
             CursedWeaponsManager.class,
@@ -1842,6 +1841,7 @@ class PlayerLoadTest {
 
         final List<MockedStatic<?>> bound = new ArrayList<>();
         try {
+            bound.add(mockStatic(Geo.class));
             singletons.forEach((type, instance) -> bound.add(bind(type, instance)));
             return body.get();
         } finally {

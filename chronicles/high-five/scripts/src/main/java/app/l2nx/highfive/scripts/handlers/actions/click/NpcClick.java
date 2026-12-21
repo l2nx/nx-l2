@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -113,7 +113,7 @@ public class NpcClick implements IActionClickHandler {
                         player.updateNotMoveUntil();
                     }
 
-                    if (npc.isFakePlayer() && GeoEngine.getInstance().canSeeTarget(player, npc)) {
+                    if (npc.isFakePlayer() && Geo.canSee(player, npc)) {
                         player.getAI().setIntentionFollow(npc);
                     }
                 }

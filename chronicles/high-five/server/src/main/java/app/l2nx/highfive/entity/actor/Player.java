@@ -202,7 +202,7 @@ import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
@@ -6313,8 +6313,7 @@ public class Player extends Playable {
             }
 
             // Skip elevation check only in NoLandingZone.
-            if (!isInsideZone(ZoneId.NO_LANDING)
-                    && ((GeoEngine.getInstance().getHeight(getX(), getY(), getZ()) + 300) < getZ())) {
+            if (!isInsideZone(ZoneId.NO_LANDING) && ((Geo.height(getX(), getY(), getZ()) + 300) < getZ())) {
                 sendPacket(SystemMessageId.YOU_CANNOT_DISMOUNT_FROM_THIS_ELEVATION);
                 sendPacket(ActionFailed.STATIC_PACKET);
                 return false;
@@ -6714,7 +6713,7 @@ public class Player extends Playable {
 
         final int x = character.x();
         final int y = character.y();
-        final int z = GeoEngine.getInstance().getHeight(x, y, character.z());
+        final int z = Geo.height(x, y, character.z());
         player.setXYZInvisible(x, y, z);
         player.setLastServerPosition(x, y, z);
 
@@ -8347,22 +8346,19 @@ public class Player extends Playable {
 
         if (skill.getCastRange() > 0) {
             if (sklTargetType == TargetType.GROUND) {
-                if (!GeoEngine.getInstance().canSeeTarget(this, currentSkillWorldPosition)) {
+                if (!Geo.canSee(this, currentSkillWorldPosition)) {
                     sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
                     sendPacket(ActionFailed.STATIC_PACKET);
                     return false;
                 }
-            } else if (!GeoEngine.getInstance().canSeeTarget(this, target)) {
+            } else if (!Geo.canSee(this, target)) {
                 sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
                 sendPacket(ActionFailed.STATIC_PACKET);
                 return false;
             }
         }
 
-        if ((skill.getFlyType() == FlyType.CHARGE)
-                && !GeoEngine.getInstance()
-                        .canMoveToTarget(
-                                getX(), getY(), getZ(), target.getX(), target.getY(), target.getZ(), getInstanceId())) {
+        if ((skill.getFlyType() == FlyType.CHARGE) && !Geo.canMove(this, target)) {
             sendPacket(SystemMessageId.THE_TARGET_IS_LOCATED_WHERE_YOU_CANNOT_CHARGE);
             return false;
         }
@@ -11877,7 +11873,7 @@ public class Player extends Playable {
         }
 
         // If there is no geodata loaded for the place we are, client Z correction might cause falling damage.
-        if (!GeoEngine.getInstance().hasGeo(getX(), getY())) {
+        if (!Geo.covers(getX(), getY())) {
             fallingTimestamp = 0;
             return false;
         }

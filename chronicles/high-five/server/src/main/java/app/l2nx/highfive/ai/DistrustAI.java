@@ -24,7 +24,7 @@ package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 
 /**
  * @author Naker
@@ -55,7 +55,7 @@ public class DistrustAI extends AttackableAI {
             return;
         }
 
-        if (!GeoEngine.getInstance().canSeeTarget(actor, forcedTarget)) {
+        if (!Geo.canSee(actor, forcedTarget)) {
             return;
         }
 

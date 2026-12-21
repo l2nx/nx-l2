@@ -23,13 +23,13 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.cache.RelationCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -88,9 +88,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
-import app.l2nx.highfive.geoengine.GeoEngine;
-import app.l2nx.highfive.geoengine.pathfinding.GeoLocation;
-import app.l2nx.highfive.geoengine.pathfinding.PathFinding;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -971,7 +969,7 @@ public abstract class Creature extends WorldObject {
 
         int x = xValue;
         int y = yValue;
-        int z = flying ? zValue : GeoEngine.getInstance().getHeight(x, y, zValue);
+        int z = flying ? zValue : Geo.height(x, y, zValue);
         int heading = headingValue;
 
         if (pendingRevive) {
@@ -998,15 +996,14 @@ public abstract class Creature extends WorldObject {
             final float collision = Math.min(getTemplate().getCollisionRadius() * 2, randomOffset);
             while ((count++ < 100)
                     && ((LocationUtil.calculateDistance(xValue, yValue, zValue, x, y, z, true, false) < collision)
-                            || !GeoEngine.getInstance().canSeeTarget(xValue, yValue, zValue, x, y, z, instanceId)
-                            || !GeoEngine.getInstance().canMoveToTarget(xValue, yValue, zValue, x, y, z, instanceId))) {
+                            || !Geo.canSee(xValue, yValue, zValue, x, y, z, instanceId)
+                            || !Geo.canMove(xValue, yValue, zValue, x, y, z, instanceId))) {
                 x = xValue + (randomOffset > 0 ? random.nextInt(-randomOffset, randomOffset + 1) : -randomOffset);
                 y = yValue + (randomOffset > 0 ? random.nextInt(-randomOffset, randomOffset + 1) : -randomOffset);
             }
 
             if (!flying) {
-                final Location validLocation =
-                        GeoEngine.getInstance().getValidLocation(xValue, yValue, z, x, y, z, instanceId);
+                final Location validLocation = Geo.reachable(xValue, yValue, z, x, y, z, instanceId);
                 x = validLocation.getX();
                 y = validLocation.getY();
                 z = validLocation.getZ();
@@ -1263,7 +1260,7 @@ public abstract class Creature extends WorldObject {
 
             stopEffectsOnAction();
 
-            if (!GeoEngine.getInstance().canSeeTarget(this, target)) {
+            if (!Geo.canSee(this, target)) {
                 sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
                 getAI().setIntentionActive();
                 sendPacket(ActionFailed.STATIC_PACKET);
@@ -2886,7 +2883,7 @@ public abstract class Creature extends WorldObject {
 
         public boolean disregardingGeodata;
         public int onGeodataPathIndex;
-        public List<GeoLocation> geoPath;
+        public List<GeoPoint> geoPath = List.of();
         public int geoPathAccurateTx;
         public int geoPathAccurateTy;
         public int geoPathGtx;
@@ -3103,15 +3100,11 @@ public abstract class Creature extends WorldObject {
         return true;
     }
 
-    /** @return the geo path of the current move, or null when there is no move. */
-    public List<GeoLocation> getGeoPath() {
+    /** @return the geo path of the current move, empty when it follows none. */
+    public List<GeoPoint> getGeoPath() {
         WorldPartition.assertOwner();
         final MoveData move = this.move;
-        if (move != null) {
-            return move.geoPath;
-        }
-
-        return null;
+        return move == null ? List.of() : move.geoPath;
     }
 
     public boolean canAbortCast() {
@@ -3223,7 +3216,7 @@ public abstract class Creature extends WorldObject {
                 final int y1 = (int) (Math.sin(Math.PI + radian + course) * frontDistance);
                 final int x = xPrev + x1;
                 final int y = yPrev + y1;
-                if (!GeoEngine.getInstance().canMoveToTarget(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
+                if (!Geo.canMove(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
                     // Stop at the current position, not lastServerPosition: snapping back while the client renders the
                     // player at the wall causes a growing WASD desync.
                     move.onGeodataPathIndex = -1;
@@ -3241,7 +3234,7 @@ public abstract class Creature extends WorldObject {
                     final int y1 = (int) (Math.sin(Math.PI + radian + course) * frontDistance);
                     final int x = xPrev + x1;
                     final int y = yPrev + y1;
-                    if (!GeoEngine.getInstance().canMoveToTarget(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
+                    if (!Geo.canMove(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
                         move.onGeodataPathIndex = -1;
                         if (hasAI()) {
                             if (getAI().isFollowing()) {
@@ -3265,8 +3258,7 @@ public abstract class Creature extends WorldObject {
                         final int y1 = (int) (Math.sin(Math.PI + radian + course) * frontDistance);
                         final int x = xPrev + x1;
                         final int y = yPrev + y1;
-                        if (!GeoEngine.getInstance()
-                                .canMoveToTarget(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
+                        if (!Geo.canMove(xPrev, yPrev, zPrev, x, y, zPrev, getInstanceId())) {
                             move.onGeodataPathIndex = -1;
                             broadcastPacket(new StopMove(this));
                             return true;
@@ -3526,7 +3518,7 @@ public abstract class Creature extends WorldObject {
                 move.disregardingGeodata = true;
             }
 
-            if ((GeoEngineConfig.PATHFINDING > 0) && !(this instanceof QuestGuard)) {
+            if (Geo.pathfinding() && !(this instanceof QuestGuard)) {
                 int originalX = x;
                 int originalY = y;
                 final int originalZ = z;
@@ -3554,14 +3546,12 @@ public abstract class Creature extends WorldObject {
                                 && !(isPlayer() && (distance > 3000))
                                 && !(isMonster()
                                         && (Math.abs(dz) > 100)
-                                        && GeoEngine.getInstance()
-                                                .canSeeTarget(this, target)) // Monsters can move on ledges.
+                                        && Geo.canSee(this, target)) // Monsters can move on ledges.
                                 && !(((curZ - z) > 300)
                                         && (distance
                                                 < 300)))) // Prohibit correcting destination if character wants to fall.
                 {
-                    final Location destination =
-                            GeoEngine.getInstance().getValidLocation(curX, curY, curZ, x, y, z, getInstanceId());
+                    final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
                     x = destination.getX();
                     y = destination.getY();
                     if (!isPlayer()) {
@@ -3575,9 +3565,9 @@ public abstract class Creature extends WorldObject {
                 }
 
                 if (!directMove && ((originalDistance - distance) > 30) && !isControlBlocked() && !isInVehicle) {
-                    move.geoPath = PathFinding.getInstance()
-                            .findPath(curX, curY, curZ, originalX, originalY, originalZ, getInstanceId(), isPlayer());
-                    boolean found = (move.geoPath != null) && (move.geoPath.size() > 1);
+                    move.geoPath = Geo.findPath(
+                            curX, curY, curZ, originalX, originalY, originalZ, getInstanceId(), isPlayer());
+                    boolean found = move.geoPath.size() > 1;
 
                     if (!found && isAttackable()) {
                         int xMin = Math.min(curX, originalX);
@@ -3593,16 +3583,16 @@ public abstract class Creature extends WorldObject {
                         int destinationY = 0;
                         double shortDistance = Double.MAX_VALUE;
                         double tempDistance;
-                        List<GeoLocation> tempPath;
+                        List<GeoPoint> tempPath;
                         for (int sX = xMin; sX < xMax; sX += 500) {
                             for (int sY = yMin; sY < yMax; sY += 500) {
                                 final double tdx = sX - originalX;
                                 final double tdy = sY - originalY;
                                 tempDistance = Math.sqrt((tdx * tdx) + (tdy * tdy));
                                 if (tempDistance < shortDistance) {
-                                    tempPath = PathFinding.getInstance()
-                                            .findPath(curX, curY, curZ, sX, sY, originalZ, getInstanceId(), false);
-                                    found = (tempPath != null) && (tempPath.size() > 1);
+                                    tempPath =
+                                            Geo.findPath(curX, curY, curZ, sX, sY, originalZ, getInstanceId(), false);
+                                    found = tempPath.size() > 1;
                                     if (found) {
                                         shortDistance = tempDistance;
                                         move.geoPath = tempPath;
@@ -3613,7 +3603,7 @@ public abstract class Creature extends WorldObject {
                             }
                         }
 
-                        found = (move.geoPath != null) && (move.geoPath.size() > 1);
+                        found = move.geoPath.size() > 1;
                         if (found) {
                             originalX = destinationX;
                             originalY = destinationY;
@@ -3626,9 +3616,9 @@ public abstract class Creature extends WorldObject {
                         move.geoPathGty = gty;
                         move.geoPathAccurateTx = originalX;
                         move.geoPathAccurateTy = originalY;
-                        x = move.geoPath.get(move.onGeodataPathIndex).getX();
-                        y = move.geoPath.get(move.onGeodataPathIndex).getY();
-                        z = move.geoPath.get(move.onGeodataPathIndex).getZ();
+                        x = move.geoPath.get(move.onGeodataPathIndex).x();
+                        y = move.geoPath.get(move.onGeodataPathIndex).y();
+                        z = move.geoPath.get(move.onGeodataPathIndex).z();
                         dx = x - curX;
                         dy = y - curY;
                         dz = z - curZ;
@@ -3648,14 +3638,13 @@ public abstract class Creature extends WorldObject {
 
                 if (isPlayable()
                         && !cursorKeyMovement
-                        && (move.geoPath == null) //
+                        && move.geoPath.isEmpty() //
                         && !isInVehicle
                         && (distance < 3000)
                         && !(((curZ - z) > 300)
                                 && (distance < 300))) // Prohibit correcting destination if character wants to fall.
                 {
-                    final Location destination =
-                            GeoEngine.getInstance().getValidLocation(curX, curY, curZ, x, y, z, getInstanceId());
+                    final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
                     x = destination.getX();
                     y = destination.getY();
                     z = destination.getZ();
@@ -3666,7 +3655,7 @@ public abstract class Creature extends WorldObject {
                 }
             }
 
-            if ((distance < 1) && ((GeoEngineConfig.PATHFINDING > 0) || isPlayable())) {
+            if ((distance < 1) && (Geo.pathfinding() || isPlayable())) {
                 // An attack or cast already in flight has to survive this, cancelling it is what strands melee.
                 final Intention intention = hasAI() ? getAI().getIntention() : null;
                 final boolean pendingTargetAction = (intention == Intention.ATTACK) || (intention == Intention.CAST);
@@ -3743,11 +3732,11 @@ public abstract class Creature extends WorldObject {
         if (move.onGeodataPathIndex == (move.geoPath.size() - 2)) {
             newMove.xDestination = move.geoPathAccurateTx;
             newMove.yDestination = move.geoPathAccurateTy;
-            newMove.zDestination = move.geoPath.get(newMove.onGeodataPathIndex).getZ();
+            newMove.zDestination = move.geoPath.get(newMove.onGeodataPathIndex).z();
         } else {
-            newMove.xDestination = move.geoPath.get(newMove.onGeodataPathIndex).getX();
-            newMove.yDestination = move.geoPath.get(newMove.onGeodataPathIndex).getY();
-            newMove.zDestination = move.geoPath.get(newMove.onGeodataPathIndex).getZ();
+            newMove.xDestination = move.geoPath.get(newMove.onGeodataPathIndex).x();
+            newMove.yDestination = move.geoPath.get(newMove.onGeodataPathIndex).y();
+            newMove.zDestination = move.geoPath.get(newMove.onGeodataPathIndex).z();
         }
 
         final double ndx = newMove.xDestination - curX;
@@ -4288,7 +4277,7 @@ public abstract class Creature extends WorldObject {
                     // Healing party members should ignore LOS.
                     if (((skill.getTargetType() != TargetType.PARTY) || !skill.hasEffectType(EffectType.HEAL)) //
                             && (mut.getSkillTime() > 550)
-                            && !GeoEngine.getInstance().canSeeTarget(this, target)) {
+                            && !Geo.canSee(this, target)) {
                         skipLOS++;
                         continue;
                     }
@@ -5104,7 +5093,7 @@ public abstract class Creature extends WorldObject {
                     && (skill != null)
                     && (skill.getCastRange() > 0)
                     && (attacker != null)
-                    && !GeoEngine.getInstance().canSeeTarget(attacker, this)) {
+                    && !Geo.canSee(attacker, this)) {
                 amount = 0;
             }
 

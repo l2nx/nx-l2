@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.FishingZone;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -206,16 +206,16 @@ public class Fishing extends AbstractEffect {
 
         // always use water zone, fishing zone high z is high in the air...
         final int baitZ = waterZone.getWaterZ();
-        if (!GeoEngine.getInstance().canSeeTarget(player, new Location(baitX, baitY, baitZ))) {
+        if (!Geo.canSee(player, new Location(baitX, baitY, baitZ))) {
             return Integer.MIN_VALUE;
         }
 
-        if (GeoEngine.getInstance().hasGeo(baitX, baitY)) {
-            if (GeoEngine.getInstance().getHeight(baitX, baitY, baitZ) > baitZ) {
+        if (Geo.covers(baitX, baitY)) {
+            if (Geo.height(baitX, baitY, baitZ) > baitZ) {
                 return Integer.MIN_VALUE;
             }
 
-            if (GeoEngine.getInstance().getHeight(baitX, baitY, player.getZ()) > baitZ) {
+            if (Geo.height(baitX, baitY, player.getZ()) > baitZ) {
                 return Integer.MIN_VALUE;
             }
         }

@@ -1,0 +1,186 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ *
+ * Copyright (c) 2013 L2jMobius
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package app.l2nx.engine.geo.classic.geodata;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Cells of 16 x 16 world units from the {@code .l2j} tile files, addressed by geo coordinates counted over the whole
+ * grid. Without a tile every direction is open and the height is the one asked for.
+ */
+@Slf4j
+public final class Geodata {
+    private static final int GRID_SIDE = 32;
+    private static final int WORLD_MIN_X = -655360;
+    private static final int WORLD_MIN_Y = -589824;
+    private static final int CELL_SIZE = 16;
+    private static final int CELL_CENTRE = 8;
+
+    private final Path directory;
+    private final Tile[] tiles = new Tile[GRID_SIDE * GRID_SIDE];
+    private int loadedTiles;
+
+    private Geodata(Path directory) {
+        this.directory = directory;
+    }
+
+    /** Loads every tile file of the directory; one that cannot be read is logged and stays without geodata. */
+    public static Geodata load(Path directory) {
+        final Geodata geodata = new Geodata(directory);
+        for (int tileX = 0; tileX < GRID_SIDE; tileX++) {
+            for (int tileY = 0; tileY < GRID_SIDE; tileY++) {
+                if (Files.exists(geodata.file(tileX, tileY))) {
+                    geodata.loadTile(tileX, tileY);
+                }
+            }
+        }
+        log.info("Loaded {} geodata tiles.", geodata.loadedTiles);
+        return geodata;
+    }
+
+    public static String fileName(int tileX, int tileY) {
+        return tileX + "_" + tileY + ".l2j";
+    }
+
+    public static int toGeoX(int x) {
+        return (x - WORLD_MIN_X) / CELL_SIZE;
+    }
+
+    public static int toGeoY(int y) {
+        return (y - WORLD_MIN_Y) / CELL_SIZE;
+    }
+
+    /** The world coordinate of the centre of a cell. */
+    public static int toWorldX(int geoX) {
+        return (geoX * CELL_SIZE) + WORLD_MIN_X + CELL_CENTRE;
+    }
+
+    /** The world coordinate of the centre of a cell. */
+    public static int toWorldY(int geoY) {
+        return (geoY * CELL_SIZE) + WORLD_MIN_Y + CELL_CENTRE;
+    }
+
+    public boolean isEmpty() {
+        return loadedTiles == 0;
+    }
+
+    public boolean hasTile(int tileX, int tileY) {
+        return tiles[index(tileX, tileY)] != null;
+    }
+
+    /**
+     * Reads a tile again, dropping its edits.
+     * @return false when there is no readable file; the loaded cells stay then
+     */
+    public boolean reloadTile(int tileX, int tileY) {
+        return isInGrid(tileX) && isInGrid(tileY) && loadTile(tileX, tileY);
+    }
+
+    /** Writes a loaded tile, edits included. */
+    public void saveTile(int tileX, int tileY, Path target) throws IOException {
+        tiles[index(tileX, tileY)].write(target);
+    }
+
+    public boolean covers(int geoX, int geoY) {
+        return tileAt(geoX, geoY) != null;
+    }
+
+    /** The open {@link Direction}s of the layer nearest to {@code z}. */
+    public int openDirections(int geoX, int geoY, int z) {
+        final Tile tile = tileAt(geoX, geoY);
+        return tile == null ? Direction.ALL : tile.openDirections(geoX, geoY, z);
+    }
+
+    /** Opens directions in the layer nearest to {@code z}. */
+    public void open(int geoX, int geoY, int z, int directions) {
+        final Tile tile = tileAt(geoX, geoY);
+        if (tile != null) {
+            tile.setOpenDirections(geoX, geoY, z, tile.openDirections(geoX, geoY, z) | directions);
+        }
+    }
+
+    /** Closes directions in the layer nearest to {@code z}. */
+    public void close(int geoX, int geoY, int z, int directions) {
+        final Tile tile = tileAt(geoX, geoY);
+        if (tile != null) {
+            tile.setOpenDirections(geoX, geoY, z, tile.openDirections(geoX, geoY, z) & ~directions);
+        }
+    }
+
+    /** Whether a step leads out of the cell this way; a diagonal one also needs both cells beside it to let it by. */
+    public boolean canStep(int geoX, int geoY, int z, int directions) {
+        final Tile tile = tileAt(geoX, geoY);
+        return tile == null || tile.canStep(geoX, geoY, z, directions);
+    }
+
+    public int nearestZ(int geoX, int geoY, int z) {
+        final Tile tile = tileAt(geoX, geoY);
+        return tile == null ? z : tile.nearestZ(geoX, geoY, z);
+    }
+
+    /** The lowest layer at or above {@code z}, or {@code z} without one. */
+    public int nextHigherZ(int geoX, int geoY, int z) {
+        final Tile tile = tileAt(geoX, geoY);
+        return tile == null ? z : tile.nextHigherZ(geoX, geoY, z);
+    }
+
+    private Tile tileAt(int geoX, int geoY) {
+        return tiles[index(geoX / Tile.SIDE_CELLS, geoY / Tile.SIDE_CELLS)];
+    }
+
+    private boolean loadTile(int tileX, int tileY) {
+        final Path file = file(tileX, tileY);
+        final Tile tile;
+        try {
+            tile = new Tile(ByteBuffer.wrap(Files.readAllBytes(file)).order(ByteOrder.LITTLE_ENDIAN));
+        } catch (IOException | RuntimeException e) {
+            log.warn("Failed to load {}", file, e);
+            return false;
+        }
+
+        final int index = index(tileX, tileY);
+        if (tiles[index] == null) {
+            loadedTiles++;
+        }
+        tiles[index] = tile;
+        return true;
+    }
+
+    private Path file(int tileX, int tileY) {
+        return directory.resolve(fileName(tileX, tileY));
+    }
+
+    private static boolean isInGrid(int tile) {
+        return (tile >= 0) && (tile < GRID_SIDE);
+    }
+
+    private static int index(int tileX, int tileY) {
+        return (tileX * GRID_SIDE) + tileY;
+    }
+}

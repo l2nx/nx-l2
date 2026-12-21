@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -411,11 +411,9 @@ class ItemTest {
             });
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final GeoEngine geoEngine = mock(GeoEngine.class);
-                when(geoEngine.getValidLocation(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                        .thenReturn(new Location(0, 0, 0));
-                try (MockedStatic<GeoEngine> geo = mockStatic(GeoEngine.class)) {
-                    geo.when(GeoEngine::getInstance).thenReturn(geoEngine);
+                try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+                    geo.when(() -> Geo.reachable(any(), anyInt(), anyInt(), anyInt()))
+                            .thenReturn(new Location(0, 0, 0));
                     World.init();
                     item.dropMe(pet, 0, 0, 0);
                 }

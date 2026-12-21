@@ -32,7 +32,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.instance.FortCommander;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -166,7 +166,7 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                         || !currentTarget.asPlayable().isSilentMovingAffected()
                         || actor.isInsideRadius2D(currentTarget, 250))
                 && actor.isAutoAttackable(currentTarget)
-                && GeoEngine.getInstance().canSeeTarget(actor, currentTarget);
+                && Geo.canSee(actor, currentTarget);
     }
 
     private void startAITask() {
@@ -395,7 +395,7 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                             continue;
                         }
 
-                        if (!GeoEngine.getInstance().canSeeTarget(actor, creature)) {
+                        if (!Geo.canSee(actor, creature)) {
                             break;
                         }
 
@@ -421,7 +421,7 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                         && (Math.abs(target.getZ() - npc.getZ()) < 600)
                         && ((npc.getAI().intention == Intention.IDLE) || (npc.getAI().intention == Intention.ACTIVE))
                         && target.isInsideRadius3D(npc, 1500)
-                        && GeoEngine.getInstance().canSeeTarget(npc, target)) {
+                        && Geo.canSee(npc, target)) {
                     // Notify the WorldObject AI with AGGRESSION.
                     npc.getAI().notifyActionAggression(getAttackTarget(), 1);
                     return;
@@ -446,7 +446,7 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
                             continue;
                         }
 
-                        if (!GeoEngine.getInstance().canSeeTarget(actor, npc)) {
+                        if (!Geo.canSee(actor, npc)) {
                             break;
                         }
 

@@ -1,4 +1,5 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -20,256 +21,121 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.geoengine.geodata.blocks;
+package app.l2nx.engine.geo.classic.geodata;
 
-import app.l2nx.highfive.geoengine.geodata.Cell;
-import app.l2nx.highfive.geoengine.geodata.IBlock;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
-import lombok.Getter;
 
 /**
  * @author HorridoJoho, Mobius
  */
-public class MultilayerBlock implements IBlock {
-    @Getter
+final class MultilayerBlock implements Block {
+    static final byte TYPE = 2;
+
+    private static final int MAX_LAYERS = 125;
+    // A nearest layer this far above is another floor.
+    private static final int MAX_RISE = 1000;
+
+    // Per cell the number of its layers and their values, as in the file.
     private final byte[] data;
 
-    /**
-     * Initializes a new instance of this block reading the specified buffer.
-     * @param bb the buffer
-     */
-    public MultilayerBlock(ByteBuffer bb) {
-        final int start = bb.position();
-
-        for (int blockCellOffset = 0; blockCellOffset < IBlock.BLOCK_CELLS; blockCellOffset++) {
-            final byte nLayers = bb.get();
-            if ((nLayers <= 0) || (nLayers > 125)) {
-                throw new RuntimeException("L2JGeoDriver: Geo file corrupted! Invalid layers count!");
+    MultilayerBlock(ByteBuffer file) {
+        final int start = file.position();
+        for (int cell = 0; cell < CELLS; cell++) {
+            final byte layers = file.get();
+            if ((layers <= 0) || (layers > MAX_LAYERS)) {
+                throw new IllegalArgumentException("Invalid number of layers " + layers);
             }
-
-            bb.position(bb.position() + (nLayers * 2));
+            file.position(file.position() + (layers * Short.BYTES));
         }
 
-        data = new byte[bb.position() - start];
-        bb.position(start);
-        bb.get(data);
-    }
-
-    private short getNearestLayer(int geoX, int geoY, int worldZ) {
-        final int startOffset = getCellDataOffset(geoX, geoY);
-        final byte nLayers = data[startOffset];
-        final int endOffset = startOffset + 1 + (nLayers * 2);
-
-        // One layer at least was required on loading so this is set at least once on the loop below.
-        int nearestDZ = 0;
-        short nearestData = 0;
-        for (int offset = startOffset + 1; offset < endOffset; offset += 2) {
-            final short layerData = extractLayerData(offset);
-            final int layerZ = extractLayerHeight(layerData);
-            if (layerZ == worldZ) {
-                // Exact z.
-                return layerData;
-            }
-
-            final int layerDZ = Math.abs(layerZ - worldZ);
-            if ((offset == (startOffset + 1)) || (layerDZ < nearestDZ)) {
-                nearestDZ = layerDZ;
-                nearestData = layerData;
-            }
-        }
-
-        return nearestData;
-    }
-
-    private int getCellDataOffset(int geoX, int geoY) {
-        final int cellLocalOffset =
-                ((geoX % IBlock.BLOCK_CELLS_X) * IBlock.BLOCK_CELLS_Y) + (geoY % IBlock.BLOCK_CELLS_Y);
-        int cellDataOffset = 0;
-
-        // Move index to cell, we need to parse on each request, OR we parse on creation and save indexes.
-        for (int i = 0; i < cellLocalOffset; i++) {
-            cellDataOffset += 1 + (data[cellDataOffset] * 2);
-        }
-
-        // Now the index points to the cell we need.
-
-        return cellDataOffset;
-    }
-
-    private short extractLayerData(int dataOffset) {
-        return (short) ((data[dataOffset] & 0xff) | (data[dataOffset + 1] << 8));
-    }
-
-    private int getNearestNSWE(int geoX, int geoY, int worldZ) {
-        return extractLayerNswe(getNearestLayer(geoX, geoY, worldZ));
+        data = new byte[file.position() - start];
+        file.get(start, data);
     }
 
     @Override
-    public boolean checkNearestNswe(int geoX, int geoY, int worldZ, int nswe) {
-        return (getNearestNSWE(geoX, geoY, worldZ) & nswe) == nswe;
+    public int openDirections(int cell, int z) {
+        return Block.directions(value(nearestLayer(cell, z)));
     }
 
     @Override
-    public void setNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        final int startOffset = getCellDataOffset(geoX, geoY);
-        final byte nLayers = data[startOffset];
-        final int endOffset = startOffset + 1 + (nLayers * 2);
-
-        int nearestDZ = 0;
-        int nearestLayerZ = 0;
-        int nearestOffset = 0;
-        for (int offset = startOffset + 1; offset < endOffset; offset += 2) {
-            final short layerData = extractLayerData(offset);
-            final int layerZ = extractLayerHeight(layerData);
-            if (layerZ == worldZ) {
-                nearestLayerZ = layerZ;
-                nearestOffset = offset;
-                break;
-            }
-
-            final int layerDZ = Math.abs(layerZ - worldZ);
-            if ((offset == (startOffset + 1)) || (layerDZ < nearestDZ)) {
-                nearestDZ = layerDZ;
-                nearestLayerZ = layerZ;
-                nearestOffset = offset;
-            }
-        }
-
-        final short currentNswe = getNearestNswe(geoX, geoY, worldZ);
-        if ((currentNswe & nswe) == 0) {
-            final short encodedHeight = (short) (nearestLayerZ << 1); // Shift left by 1 bit.
-            final short newNswe = (short) (currentNswe | nswe); // Combine NSWE.
-            final short newCombinedData = (short) (encodedHeight | newNswe); // Combine height and NSWE.
-            data[nearestOffset] = (byte) (newCombinedData & 0xff); // Update the first byte at offset.
-            data[nearestOffset + 1] = (byte) ((newCombinedData >> 8) & 0xff); // Update the second byte at offset + 1.
-        }
+    public Block setOpenDirections(int cell, int z, int directions) {
+        final int layer = nearestLayer(cell, z);
+        final short value = Block.withDirections(value(layer), directions);
+        data[layer] = (byte) value;
+        data[layer + 1] = (byte) (value >> 8);
+        return this;
     }
 
     @Override
-    public void unsetNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        final int startOffset = getCellDataOffset(geoX, geoY);
-        final byte nLayers = data[startOffset];
-        final int endOffset = startOffset + 1 + (nLayers * 2);
+    public int nearestZ(int cell, int z) {
+        final int nearest = Block.height(value(nearestLayer(cell, z)));
+        return (nearest - z) > MAX_RISE ? nextLowerZ(cell, z) : nearest;
+    }
 
-        int nearestDZ = 0;
-        int nearestLayerZ = 0;
-        int nearestOffset = 0;
-        for (int offset = startOffset + 1; offset < endOffset; offset += 2) {
-            final short layerData = extractLayerData(offset);
-            final int layerZ = extractLayerHeight(layerData);
-            if (layerZ == worldZ) {
-                nearestLayerZ = layerZ;
-                nearestOffset = offset;
-                break;
-            }
-
-            final int layerDZ = Math.abs(layerZ - worldZ);
-            if ((offset == (startOffset + 1)) || (layerDZ < nearestDZ)) {
-                nearestDZ = layerDZ;
-                nearestLayerZ = layerZ;
-                nearestOffset = offset;
+    private int nextLowerZ(int cell, int z) {
+        final int start = cellOffset(cell);
+        final int end = cellEnd(start);
+        int lower = Integer.MIN_VALUE;
+        for (int layer = start + 1; layer < end; layer += Short.BYTES) {
+            final int height = Block.height(value(layer));
+            if ((height <= z) && (height > lower)) {
+                lower = height;
             }
         }
-
-        final short currentNswe = getNearestNswe(geoX, geoY, worldZ);
-        if ((currentNswe & nswe) != 0) {
-            final short encodedHeight = (short) (nearestLayerZ << 1); // Shift left by 1 bit.
-            final short newNswe = (short) (currentNswe & ~nswe); // Subtract NSWE.
-            final short newCombinedData = (short) (encodedHeight | newNswe); // Combine height and NSWE.
-            data[nearestOffset] = (byte) (newCombinedData & 0xff); // Update the first byte at offset.
-            data[nearestOffset + 1] = (byte) ((newCombinedData >> 8) & 0xff); // Update the second byte at offset + 1.
-        }
+        return lower == Integer.MIN_VALUE ? z : lower;
     }
 
     @Override
-    public short getNearestNswe(int geoX, int geoY, int worldZ) {
-        short nswe = 0;
-        if (checkNearestNswe(geoX, geoY, worldZ, Cell.NSWE_NORTH)) {
-            nswe = (short) (nswe | Cell.NSWE_NORTH);
+    public int nextHigherZ(int cell, int z) {
+        final int start = cellOffset(cell);
+        final int end = cellEnd(start);
+        int higher = Integer.MAX_VALUE;
+        for (int layer = start + 1; layer < end; layer += Short.BYTES) {
+            final int height = Block.height(value(layer));
+            if ((height >= z) && (height < higher)) {
+                higher = height;
+            }
         }
-
-        if (checkNearestNswe(geoX, geoY, worldZ, Cell.NSWE_EAST)) {
-            nswe = (short) (nswe | Cell.NSWE_EAST);
-        }
-
-        if (checkNearestNswe(geoX, geoY, worldZ, Cell.NSWE_SOUTH)) {
-            nswe = (short) (nswe | Cell.NSWE_SOUTH);
-        }
-
-        if (checkNearestNswe(geoX, geoY, worldZ, Cell.NSWE_WEST)) {
-            nswe = (short) (nswe | Cell.NSWE_WEST);
-        }
-
-        return nswe;
-    }
-
-    private int extractLayerNswe(short layer) {
-        return (byte) (layer & 0x000f);
-    }
-
-    private int extractLayerHeight(short layer) {
-        return (short) (layer & 0x0fff0) >> 1;
+        return higher == Integer.MAX_VALUE ? z : higher;
     }
 
     @Override
-    public int getNearestZ(int geoX, int geoY, int worldZ) {
-        // Get the height of the nearest terrain layer.
-        final int nearestZ = extractLayerHeight(getNearestLayer(geoX, geoY, worldZ));
-
-        // If the nearest layer is more than 1000 units above current position (likely a different floor/level).
-        if ((nearestZ - worldZ) > 1000) {
-            // Find the next lower valid height instead to prevent unreachable positions.
-            return getNextLowerZ(geoX, geoY, worldZ);
-        }
-
-        return nearestZ;
+    public void write(OutputStream out) throws IOException {
+        out.write(TYPE);
+        out.write(data);
     }
 
-    @Override
-    public int getNextLowerZ(int geoX, int geoY, int worldZ) {
-        final int startOffset = getCellDataOffset(geoX, geoY);
-        final byte nLayers = data[startOffset];
-        final int endOffset = startOffset + 1 + (nLayers * 2);
-
-        int lowerZ = Integer.MIN_VALUE;
-        for (int offset = startOffset + 1; offset < endOffset; offset += 2) {
-            final short layerData = extractLayerData(offset);
-
-            final int layerZ = extractLayerHeight(layerData);
-            if (layerZ == worldZ) {
-                // Exact z.
-                return layerZ;
-            }
-
-            if ((layerZ < worldZ) && (layerZ > lowerZ)) {
-                lowerZ = layerZ;
+    // Offset of the layer value; of two layers equally near the first one counts.
+    private int nearestLayer(int cell, int z) {
+        final int start = cellOffset(cell);
+        final int end = cellEnd(start);
+        int nearest = start + 1;
+        int nearestDistance = Integer.MAX_VALUE;
+        for (int layer = start + 1; layer < end; layer += Short.BYTES) {
+            final int distance = Math.abs(Block.height(value(layer)) - z);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = layer;
             }
         }
-
-        return lowerZ == Integer.MIN_VALUE ? worldZ : lowerZ;
+        return nearest;
     }
 
-    @Override
-    public int getNextHigherZ(int geoX, int geoY, int worldZ) {
-        final int startOffset = getCellDataOffset(geoX, geoY);
-        final byte nLayers = data[startOffset];
-        final int endOffset = startOffset + 1 + (nLayers * 2);
-
-        int higherZ = Integer.MAX_VALUE;
-        for (int offset = startOffset + 1; offset < endOffset; offset += 2) {
-            final short layerData = extractLayerData(offset);
-
-            final int layerZ = extractLayerHeight(layerData);
-            if (layerZ == worldZ) {
-                // Exact z.
-                return layerZ;
-            }
-
-            if ((layerZ > worldZ) && (layerZ < higherZ)) {
-                higherZ = layerZ;
-            }
+    private int cellOffset(int cell) {
+        int offset = 0;
+        for (int skipped = 0; skipped < cell; skipped++) {
+            offset = cellEnd(offset);
         }
+        return offset;
+    }
 
-        return higherZ == Integer.MAX_VALUE ? worldZ : higherZ;
+    private int cellEnd(int offset) {
+        return offset + 1 + (data[offset] * Short.BYTES);
+    }
+
+    private short value(int layer) {
+        return (short) ((data[layer] & 0xff) | (data[layer + 1] << 8));
     }
 }

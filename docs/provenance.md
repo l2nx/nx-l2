@@ -105,6 +105,11 @@ Changes on top of the imported history, each its own commit:
    `login/server/sql/`) is removed. The schemas are rewritten as one Liquibase baseline per server
    (`db/liquibase/` of `login/server` and `chronicles/high-five/server`), and the static rows that were SQL (spawns of
    bosses, castles and halls, Dimensional Rift rooms) moved to datapack XML.
+10. **Stage 7, geo engine ([spec 001 §7](specs/001-project-design.md#7-spatial-engine)):** the MIT files of the
+    chronicle's `geoengine` package are in `engine/geo` (`app.l2nx.engine.geo.classic`): `GeoEngine` as
+    `ClassicGeoEngine` and `Geodata`, `Region` as `Tile`, `PathFinding` as `PathFinder`, the block kinds, `NodeBuffer`
+    and the line iterators under their names. The GPLv3 `Cell` and `IBlock` are removed; `Direction` and `Block` are
+    written from the `.l2j` format.
 
 ## License labels
 

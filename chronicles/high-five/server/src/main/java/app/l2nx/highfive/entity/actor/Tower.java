@@ -21,7 +21,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 
@@ -67,7 +67,7 @@ public abstract class Tower extends Npc {
         } else if (interact
                 && isAutoAttackable(player)
                 && (Math.abs(player.getZ() - getZ()) < 100)
-                && GeoEngine.getInstance().canSeeTarget(player, this)) {
+                && Geo.canSee(player, this)) {
             player.getAI().setIntentionAttack(this);
         }
 

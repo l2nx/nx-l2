@@ -5,6 +5,7 @@
 package app.l2nx.highfive.integration.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -60,7 +61,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
 import app.l2nx.highfive.item.repository.CommittedItem;
@@ -604,9 +605,6 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         when(playerTemplates.getTemplate(anyInt())).thenReturn(template);
         final ItemData items = mock(ItemData.class);
         when(items.getTemplate(anyInt())).thenAnswer(call -> templates.get(call.<Integer>getArgument(0)));
-        final GeoEngine geo = mock(GeoEngine.class);
-        when(geo.getValidLocation(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                .thenAnswer(call -> new Location(call.getArgument(3), call.getArgument(4), call.getArgument(5)));
         final ExperienceData experience = mock(ExperienceData.class);
         when(experience.getMaxLevel()).thenReturn(MAX_LEVEL);
         when(experience.getExpForLevel(anyInt())).thenAnswer(call -> 1_000L * call.<Integer>getArgument(0));
@@ -616,9 +614,14 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         singletons.put(ItemData.class, items);
         singletons.put(SkillData.class, skills);
         singletons.put(HennaData.class, mock(HennaData.class));
-        singletons.put(GeoEngine.class, geo);
         OTHER_MANAGERS.forEach(type -> singletons.put(type, mock(type)));
         singletons.forEach((type, instance) -> bound.add(bind(type, instance)));
+        final MockedStatic<Geo> geo = mockStatic(Geo.class);
+        bound.add(geo);
+        geo.when(() -> Geo.reachable(any(), anyInt(), anyInt(), anyInt()))
+                .thenAnswer(call -> new Location(call.getArgument(1), call.getArgument(2), call.getArgument(3)));
+        geo.when(() -> Geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenAnswer(call -> new Location(call.getArgument(3), call.getArgument(4), call.getArgument(5)));
     }
 
     // Static mocks are thread-local; the passes run on the test thread.

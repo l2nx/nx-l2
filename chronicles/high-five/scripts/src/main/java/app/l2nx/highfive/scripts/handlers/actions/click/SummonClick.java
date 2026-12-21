@@ -64,7 +64,7 @@ public class SummonClick implements IActionClickHandler {
                     player.updateNotMoveUntil();
                 }
 
-                // else if (GeoEngine.getInstance().canMoveToTarget(player, target))
+                // else if (Geo.canMove(player, target))
                 // {
                 player.getAI().setIntentionFollow(target);
                 // }

@@ -26,7 +26,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneForm;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import java.awt.Polygon;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
@@ -154,7 +154,7 @@ public class ZoneNPoly extends ZoneForm {
             y = random.nextInt(minY, maxY + 1);
         }
 
-        return new Location(x, y, GeoEngine.getInstance().getHeight(x, y, (lowZ + highZ) / 2));
+        return new Location(x, y, Geo.height(x, y, (lowZ + highZ) / 2));
     }
 
     public int[] getX() {

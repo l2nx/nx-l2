@@ -36,7 +36,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.EffectZone;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestSound;
@@ -349,15 +349,11 @@ public class FourSepulchers extends Script implements IXmlReader {
             }
             case "VICTIM_FLEE": {
                 if ((npc != null) && !npc.isDead()) {
-                    final Location destination = GeoEngine.getInstance()
-                            .getValidLocation(
-                                    npc.getX(),
-                                    npc.getY(),
-                                    npc.getZ(),
-                                    npc.getSpawn().getLocation().getX() + getRandom(-400, 400),
-                                    npc.getSpawn().getLocation().getY() + getRandom(-400, 400),
-                                    npc.getZ(),
-                                    npc.getInstanceId());
+                    final Location destination = Geo.reachable(
+                            npc,
+                            npc.getSpawn().getLocation().getX() + getRandom(-400, 400),
+                            npc.getSpawn().getLocation().getY() + getRandom(-400, 400),
+                            npc.getZ());
                     if (LocationUtil.calculateDistance(npc, npc.getSpawn().getLocation(), false, false) < 600) {
                         npc.getAI().setIntentionMoveTo(destination);
                     }

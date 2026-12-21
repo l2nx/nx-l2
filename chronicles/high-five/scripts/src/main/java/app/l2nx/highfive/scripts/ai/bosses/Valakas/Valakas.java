@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -712,8 +712,7 @@ public class Valakas extends Script {
                 final int nextX = currentX + getRandom(-1400, 1400);
                 final int nextY = currentY + getRandom(-1400, 1400);
 
-                if (GeoEngine.getInstance()
-                        .canMoveToTarget(currentX, currentY, currentZ, nextX, nextY, currentZ, npc.getInstanceId())) {
+                if (Geo.canMove(currentX, currentY, currentZ, nextX, nextY, currentZ, npc.getInstanceId())) {
                     npc.getAI().setIntentionMoveTo(new Location(nextX, nextY, currentZ));
                 }
             }

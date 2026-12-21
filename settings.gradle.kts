@@ -12,7 +12,7 @@ dependencyResolutionManagement {
 rootProject.name = "nx-l2"
 
 include(":libs:boot", ":libs:codec", ":libs:database", ":libs:gslink", ":libs:logging", ":libs:network")
-include(":engine:core", ":engine:mail")
+include(":engine:core", ":engine:geo", ":engine:mail")
 include(":protocols:login:c621")
 include(":protocols:game:p267", ":protocols:game:p557")
 include(":login:server", ":login:boot")

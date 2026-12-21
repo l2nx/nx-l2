@@ -24,7 +24,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -179,7 +179,7 @@ public class SkillChannelizer implements Runnable {
                 for (Creature creature : channelized) {
                     if (!LocationUtil.checkIfInRange(skill.getEffectRange(), channelizer, creature, true)) {
                         continue;
-                    } else if (!GeoEngine.getInstance().canSeeTarget(channelizer, creature)) {
+                    } else if (!Geo.canSee(channelizer, creature)) {
                         continue;
                     } else {
                         final int maxSkillLevel = SkillData.getInstance().getMaxLevel(skill.getChannelingSkillId());

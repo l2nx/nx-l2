@@ -23,12 +23,10 @@
 package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.geoengine.GeoEngine;
-import app.l2nx.highfive.geoengine.pathfinding.PathFinding;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
@@ -64,18 +62,7 @@ public class SummonAI extends PlayableAI implements Runnable {
             return;
         }
 
-        if ((GeoEngineConfig.PATHFINDING > 0)
-                && (PathFinding.getInstance()
-                                .findPath(
-                                        actor.getX(),
-                                        actor.getY(),
-                                        actor.getZ(),
-                                        creatureTarget.getX(),
-                                        creatureTarget.getY(),
-                                        creatureTarget.getZ(),
-                                        actor.getInstanceId(),
-                                        false)
-                        == null)) {
+        if (Geo.pathfinding() && Geo.findPath(actor, creatureTarget, false).isEmpty()) {
             return;
         }
 
@@ -115,18 +102,7 @@ public class SummonAI extends PlayableAI implements Runnable {
             return;
         }
 
-        if ((GeoEngineConfig.PATHFINDING > 0)
-                && (PathFinding.getInstance()
-                                .findPath(
-                                        actor.getX(),
-                                        actor.getY(),
-                                        actor.getZ(),
-                                        creatureTarget.getX(),
-                                        creatureTarget.getY(),
-                                        creatureTarget.getZ(),
-                                        actor.getInstanceId(),
-                                        false)
-                        == null)) {
+        if (Geo.pathfinding() && Geo.findPath(actor, creatureTarget, false).isEmpty()) {
             clientActionFailed();
             return;
         }
@@ -281,15 +257,7 @@ public class SummonAI extends PlayableAI implements Runnable {
                 + Math.atan2(ownerY - actor.getY(), ownerX - actor.getX());
         final int targetX = ownerX + (int) (AVOID_RADIUS * Math.cos(angle));
         final int targetY = ownerY + (int) (AVOID_RADIUS * Math.sin(angle));
-        if (GeoEngine.getInstance()
-                .canMoveToTarget(
-                        actor.getX(),
-                        actor.getY(),
-                        actor.getZ(),
-                        targetX,
-                        targetY,
-                        actor.getZ(),
-                        actor.getInstanceId())) {
+        if (Geo.canMove(actor, targetX, targetY, actor.getZ())) {
             moveTo(targetX, targetY, actor.getZ());
         }
     }

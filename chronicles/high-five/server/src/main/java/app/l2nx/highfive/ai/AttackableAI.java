@@ -56,7 +56,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
@@ -207,13 +207,12 @@ public class AttackableAI extends CreatureAI {
         if (me instanceof Guard) {
             // Check if the Player target has karma (=PK).
             if ((player != null) && (player.getKarma() > 0)) {
-                return GeoEngine.getInstance().canSeeTarget(me, player); // Los Check
+                return Geo.canSee(me, player); // Los Check
             }
 
             // Check if the Monster target is aggressive.
             if (target.isMonster() && NpcConfig.GUARD_ATTACK_AGGRO_MOB) {
-                return (target.asMonster().isAggressive()
-                        && GeoEngine.getInstance().canSeeTarget(me, target));
+                return (target.asMonster().isAggressive() && Geo.canSee(me, target));
             }
 
             return false;
@@ -225,7 +224,7 @@ public class AttackableAI extends CreatureAI {
 
             // Check if the Player target has karma (=PK).
             if (target.isPlayer() && (target.asPlayer().getKarma() > 0)) {
-                return GeoEngine.getInstance().canSeeTarget(me, target); // Los Check
+                return Geo.canSee(me, target); // Los Check
             }
 
             return false;
@@ -241,7 +240,7 @@ public class AttackableAI extends CreatureAI {
                     }
 
                     // Los Check
-                    return GeoEngine.getInstance().canSeeTarget(me, target);
+                    return Geo.canSee(me, target);
                 }
             }
 
@@ -262,7 +261,7 @@ public class AttackableAI extends CreatureAI {
             }
 
             // Check if the actor is Aggressive.
-            return me.isAggressive() && GeoEngine.getInstance().canSeeTarget(me, target);
+            return me.isAggressive() && Geo.canSee(me, target);
         }
     }
 
@@ -743,15 +742,7 @@ public class AttackableAI extends CreatureAI {
                     // MoveToLocation (broadcast)
                     final Location moveLoc = actor.isFlying()
                             ? new Location(x2, y2, npc.getZ())
-                            : GeoEngine.getInstance()
-                                    .getValidLocation(
-                                            npc.getX(),
-                                            npc.getY(),
-                                            npc.getZ(),
-                                            x2,
-                                            y2,
-                                            npc.getZ(),
-                                            npc.getInstanceId());
+                            : Geo.reachable(npc, x2, y2, npc.getZ());
                     if (spawnTerritory.isInsideZone(moveLoc.getX(), moveLoc.getY())) {
                         moveTo(moveLoc.getX(), moveLoc.getY(), moveLoc.getZ());
                         break;
@@ -777,10 +768,7 @@ public class AttackableAI extends CreatureAI {
 
             // Move the actor to Location (x,y,z) server side AND client side by sending Server->Client packet
             // MoveToLocation (broadcast).
-            final Location moveLoc = actor.isFlying()
-                    ? new Location(x1, y1, z1)
-                    : GeoEngine.getInstance()
-                            .getValidLocation(npc.getX(), npc.getY(), npc.getZ(), x1, y1, z1, npc.getInstanceId());
+            final Location moveLoc = actor.isFlying() ? new Location(x1, y1, z1) : Geo.reachable(npc, x1, y1, z1);
             if (LocationUtil.calculateDistance(npc.getSpawn(), moveLoc, false, false) <= NpcConfig.MAX_DRIFT_RANGE) {
                 moveTo(moveLoc.getX(), moveLoc.getY(), moveLoc.getZ());
             }
@@ -926,7 +914,7 @@ public class AttackableAI extends CreatureAI {
         }
 
         // Actor should be able to see target.
-        if (!GeoEngine.getInstance().canSeeTarget(actor, mostHate)) {
+        if (!Geo.canSee(actor, mostHate)) {
             if (actor.calculateDistance3D(mostHate) < 6000) {
                 moveTo(mostHate);
             }
@@ -968,9 +956,7 @@ public class AttackableAI extends CreatureAI {
 
                     // Mobius: Verify destination. Prevents wall collision issues and fixes monsters not avoiding
                     // obstacles.
-                    moveTo(GeoEngine.getInstance()
-                            .getValidLocation(
-                                    npc.getX(), npc.getY(), npc.getZ(), newX, newY, newZ, npc.getInstanceId()));
+                    moveTo(Geo.reachable(npc, newX, newY, newZ));
                 }
                 return;
             }
@@ -997,8 +983,7 @@ public class AttackableAI extends CreatureAI {
                     posY -= 300;
                 }
 
-                if (GeoEngine.getInstance()
-                        .canMoveToTarget(npc.getX(), npc.getY(), npc.getZ(), posX, posY, posZ, npc.getInstanceId())) {
+                if (Geo.canMove(npc, posX, posY, posZ)) {
                     setIntentionMoveTo(new Location(posX, posY, posZ));
                 }
                 return;
@@ -1082,7 +1067,7 @@ public class AttackableAI extends CreatureAI {
                                     return;
                                 }
 
-                                if (GeoEngine.getInstance().canSeeTarget(npc, leader)) {
+                                if (Geo.canSee(npc, leader)) {
                                     clientStopMoving(null);
 
                                     final WorldObject target = npc.getTarget();
@@ -1128,7 +1113,7 @@ public class AttackableAI extends CreatureAI {
                                             && obj.isInMyClan(npc)
                                             && (ClockBridge.random().nextInt(100)
                                                     < ((100 - ((obj.getCurrentHp() / obj.getMaxHp()) * 100)) / 10))
-                                            && GeoEngine.getInstance().canSeeTarget(npc, obj));
+                                            && Geo.canSee(npc, obj));
                             if (healTarget != null) {
                                 clientStopMoving(null);
 
@@ -1181,7 +1166,7 @@ public class AttackableAI extends CreatureAI {
                                     return;
                                 }
 
-                                if (GeoEngine.getInstance().canSeeTarget(npc, leader)) {
+                                if (Geo.canSee(npc, leader)) {
                                     clientStopMoving(null);
 
                                     final WorldObject target = npc.getTarget();
@@ -1208,7 +1193,7 @@ public class AttackableAI extends CreatureAI {
                                     obj -> obj.isDead()
                                             && npc.isInMyClan(obj)
                                             && (ClockBridge.random().nextInt(100) < 10)
-                                            && GeoEngine.getInstance().canSeeTarget(npc, obj));
+                                            && Geo.canSee(npc, obj));
                             if (resTarget != null) {
                                 clientStopMoving(null);
 
@@ -1318,7 +1303,7 @@ public class AttackableAI extends CreatureAI {
                     return false;
                 }
 
-                if (!GeoEngine.getInstance().canSeeTarget(npc, target)) {
+                if (!Geo.canSee(npc, target)) {
                     return false;
                 }
             }
@@ -1329,7 +1314,7 @@ public class AttackableAI extends CreatureAI {
         }
 
         // Fixes monsters not avoiding obstacles.
-        return true; // GeoEngine.getInstance().canMoveToTarget(npc.getX(), npc.getY(), npc.getZ(), target.getX(),
+        return true; // Geo.canMove(npc.getX(), npc.getY(), npc.getZ(), target.getX(),
         // target.getY(), target.getZ(), npc.getInstanceWorld());
     }
 
@@ -1430,10 +1415,7 @@ public class AttackableAI extends CreatureAI {
                     return true;
                 }
             } else {
-                if (GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
-                        && !canAOE(sk)
-                        && !attackTarget.isDead()
-                        && (dist2 <= srange)) {
+                if (Geo.canSee(caster, attackTarget) && !canAOE(sk) && !attackTarget.isDead() && (dist2 <= srange)) {
                     if (!attackTarget.isAffectedBySkill(sk.getId())) {
                         clientStopMoving(null);
                         caster.doCast(sk);
@@ -1452,7 +1434,7 @@ public class AttackableAI extends CreatureAI {
                     if (((sk.getTargetType() == TargetType.AREA)
                                     || (sk.getTargetType() == TargetType.BEHIND_AREA)
                                     || (sk.getTargetType() == TargetType.FRONT_AREA))
-                            && GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
+                            && Geo.canSee(caster, attackTarget)
                             && !attackTarget.isDead()
                             && (dist2 <= srange)) {
                         clientStopMoving(null);
@@ -1473,7 +1455,7 @@ public class AttackableAI extends CreatureAI {
         if (sk.hasEffectType(EffectType.DISPEL, EffectType.DISPEL_BY_SLOT)) {
             if (sk.getTargetType() == TargetType.ONE) {
                 if ((attackTarget.getEffectList().getFirstEffect(EffectType.BUFF) != null)
-                        && GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
+                        && Geo.canSee(caster, attackTarget)
                         && !attackTarget.isDead()
                         && (dist2 <= srange)) {
                     clientStopMoving(null);
@@ -1493,14 +1475,14 @@ public class AttackableAI extends CreatureAI {
                 if (((sk.getTargetType() == TargetType.AURA)
                                 || (sk.getTargetType() == TargetType.BEHIND_AURA)
                                 || (sk.getTargetType() == TargetType.FRONT_AURA))
-                        && GeoEngine.getInstance().canSeeTarget(caster, attackTarget)) {
+                        && Geo.canSee(caster, attackTarget)) {
                     clientStopMoving(null);
                     caster.doCast(sk);
                     return true;
                 } else if (((sk.getTargetType() == TargetType.AREA)
                                 || (sk.getTargetType() == TargetType.BEHIND_AREA)
                                 || (sk.getTargetType() == TargetType.FRONT_AREA))
-                        && GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
+                        && Geo.canSee(caster, attackTarget)
                         && !attackTarget.isDead()
                         && (dist2 <= srange)) {
                     clientStopMoving(null);
@@ -1532,7 +1514,7 @@ public class AttackableAI extends CreatureAI {
                                         + leader.getTemplate().getCollisionRadius());
                     }
 
-                    if (GeoEngine.getInstance().canSeeTarget(caster, leader)) {
+                    if (Geo.canSee(caster, leader)) {
                         clientStopMoving(null);
                         caster.setTarget(leader);
                         caster.doCast(sk);
@@ -1560,7 +1542,7 @@ public class AttackableAI extends CreatureAI {
                                 && caster.isInMyClan(obj)
                                 && (ClockBridge.random().nextInt(100)
                                         < ((100 - ((obj.getCurrentHp() / obj.getMaxHp()) * 100)) / 10))
-                                && GeoEngine.getInstance().canSeeTarget(caster, obj));
+                                && Geo.canSee(caster, obj));
                 if (healTarget != null) {
                     clientStopMoving(null);
                     caster.setTarget(healTarget);
@@ -1595,9 +1577,7 @@ public class AttackableAI extends CreatureAI {
                 EffectType.DEATH_LINK,
                 EffectType.HP_DRAIN)) {
             if (!canAura(sk)) {
-                if (GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
-                        && !attackTarget.isDead()
-                        && (dist2 <= srange)) {
+                if (Geo.canSee(caster, attackTarget) && !attackTarget.isDead() && (dist2 <= srange)) {
                     clientStopMoving(null);
                     caster.doCast(sk);
                     return true;
@@ -1650,7 +1630,7 @@ public class AttackableAI extends CreatureAI {
                 if (((sk.getTargetType() == TargetType.AREA)
                                 || (sk.getTargetType() == TargetType.BEHIND_AREA)
                                 || (sk.getTargetType() == TargetType.FRONT_AREA))
-                        && GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
+                        && Geo.canSee(caster, attackTarget)
                         && !attackTarget.isDead()
                         && (dist2 <= srange)) {
                     clientStopMoving(null);
@@ -1661,7 +1641,7 @@ public class AttackableAI extends CreatureAI {
         }
 
         if (sk.hasEffectType(EffectType.STUN, EffectType.ROOT, EffectType.PARALYZE, EffectType.MUTE, EffectType.FEAR)) {
-            if (GeoEngine.getInstance().canSeeTarget(caster, attackTarget) && !canAOE(sk) && (dist2 <= srange)) {
+            if (Geo.canSee(caster, attackTarget) && !canAOE(sk) && (dist2 <= srange)) {
                 if (!attackTarget.isAffectedBySkill(sk.getId())) {
                     clientStopMoving(null);
                     caster.doCast(sk);
@@ -1679,7 +1659,7 @@ public class AttackableAI extends CreatureAI {
                 if (((sk.getTargetType() == TargetType.AREA)
                                 || (sk.getTargetType() == TargetType.BEHIND_AREA)
                                 || (sk.getTargetType() == TargetType.FRONT_AREA))
-                        && GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
+                        && Geo.canSee(caster, attackTarget)
                         && !attackTarget.isDead()
                         && (dist2 <= srange)) {
                     clientStopMoving(null);
@@ -1697,10 +1677,7 @@ public class AttackableAI extends CreatureAI {
         }
 
         if (sk.hasEffectType(EffectType.DMG_OVER_TIME, EffectType.DMG_OVER_TIME_PERCENT)) {
-            if (GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
-                    && !canAOE(sk)
-                    && !attackTarget.isDead()
-                    && (dist2 <= srange)) {
+            if (Geo.canSee(caster, attackTarget) && !canAOE(sk) && !attackTarget.isDead() && (dist2 <= srange)) {
                 if (!attackTarget.isAffectedBySkill(sk.getId())) {
                     clientStopMoving(null);
                     caster.doCast(sk);
@@ -1719,7 +1696,7 @@ public class AttackableAI extends CreatureAI {
                 if (((sk.getTargetType() == TargetType.AREA)
                                 || (sk.getTargetType() == TargetType.BEHIND_AREA)
                                 || (sk.getTargetType() == TargetType.FRONT_AREA))
-                        && GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
+                        && Geo.canSee(caster, attackTarget)
                         && !attackTarget.isDead()
                         && (dist2 <= srange)) {
                     clientStopMoving(null);
@@ -1758,7 +1735,7 @@ public class AttackableAI extends CreatureAI {
                                             + leader.getTemplate().getCollisionRadius());
                         }
 
-                        if (GeoEngine.getInstance().canSeeTarget(caster, leader)) {
+                        if (Geo.canSee(caster, leader)) {
                             clientStopMoving(null);
                             caster.setTarget(leader);
                             caster.doCast(sk);
@@ -1775,7 +1752,7 @@ public class AttackableAI extends CreatureAI {
                         obj -> obj.isDead()
                                 && caster.isInMyClan(obj)
                                 && (ClockBridge.random().nextInt(100) < 10)
-                                && GeoEngine.getInstance().canSeeTarget(caster, obj));
+                                && Geo.canSee(caster, obj));
                 if (resTarget != null) {
                     clientStopMoving(null);
                     caster.setTarget(resTarget);
@@ -1802,9 +1779,7 @@ public class AttackableAI extends CreatureAI {
         }
 
         if (!canAura(sk)) {
-            if (GeoEngine.getInstance().canSeeTarget(caster, attackTarget)
-                    && !attackTarget.isDead()
-                    && (dist2 <= srange)) {
+            if (Geo.canSee(caster, attackTarget) && !attackTarget.isDead() && (dist2 <= srange)) {
                 clientStopMoving(null);
                 caster.doCast(sk);
                 return true;
@@ -1871,7 +1846,7 @@ public class AttackableAI extends CreatureAI {
         final int range = npc.getPhysicalAttackRange()
                 + npc.getTemplate().getCollisionRadius()
                 + target.getTemplate().getCollisionRadius();
-        if ((dist <= range) && GeoEngine.getInstance().canSeeTarget(npc, target)) {
+        if ((dist <= range) && Geo.canSee(npc, target)) {
             actor.doAttack(target);
             return;
         }
@@ -1887,7 +1862,7 @@ public class AttackableAI extends CreatureAI {
                 continue;
             }
 
-            if (!GeoEngine.getInstance().canSeeTarget(npc, target)) {
+            if (!Geo.canSee(npc, target)) {
                 continue;
             }
 
@@ -1949,10 +1924,7 @@ public class AttackableAI extends CreatureAI {
                 double dist2 = 0;
                 int range = 0;
                 for (Creature obj : actor.getAttackByList()) {
-                    if ((obj == null)
-                            || obj.isDead()
-                            || !GeoEngine.getInstance().canSeeTarget(actor, obj)
-                            || (obj == attackTarget)) {
+                    if ((obj == null) || obj.isDead() || !Geo.canSee(actor, obj) || (obj == attackTarget)) {
                         continue;
                     }
 
@@ -1978,7 +1950,7 @@ public class AttackableAI extends CreatureAI {
                 // ----------------------------------------------------------------------
                 // If there is nearby Target with aggro, start going on random target that is attackable.
                 final Creature found = World.getFirstVisibleObjectInRange(actor, Creature.class, range, obj -> {
-                    if (obj.isDead() || !GeoEngine.getInstance().canSeeTarget(actor, obj)) {
+                    if (obj.isDead() || !Geo.canSee(actor, obj)) {
                         return false;
                     }
 
@@ -2004,9 +1976,7 @@ public class AttackableAI extends CreatureAI {
                 final int range = sk.getCastRange() + actor.getTemplate().getCollisionRadius();
                 final Attackable foundClan =
                         World.getFirstVisibleObjectInRange(actor, Attackable.class, range, targets -> {
-                            if (targets.isDead()
-                                    || !GeoEngine.getInstance().canSeeTarget(actor, targets)
-                                    || !targets.isInMyClan(actor)) {
+                            if (targets.isDead() || !Geo.canSee(actor, targets) || !targets.isInMyClan(actor)) {
                                 return false;
                             }
 
@@ -2034,7 +2004,7 @@ public class AttackableAI extends CreatureAI {
                     + actor.getTemplate().getCollisionRadius()
                     + attackTarget.getTemplate().getCollisionRadius();
             final Creature foundBuff = World.getFirstVisibleObjectInRange(actor, Creature.class, range, obj -> {
-                if (obj.isDead() || !GeoEngine.getInstance().canSeeTarget(actor, obj)) {
+                if (obj.isDead() || !Geo.canSee(actor, obj)) {
                     return false;
                 }
 
@@ -2070,7 +2040,7 @@ public class AttackableAI extends CreatureAI {
         final Attackable actor = getActiveChar();
         if (actor.getHateList() != null) {
             for (Creature obj : actor.getHateList()) {
-                if ((obj == null) || !GeoEngine.getInstance().canSeeTarget(actor, obj) || obj.isDead()) {
+                if ((obj == null) || !Geo.canSee(actor, obj) || obj.isDead()) {
                     continue;
                 }
 
@@ -2109,7 +2079,7 @@ public class AttackableAI extends CreatureAI {
                     return false;
                 }
 
-                if (!GeoEngine.getInstance().canSeeTarget(actor, obj)) {
+                if (!Geo.canSee(actor, obj)) {
                     return false;
                 }
 
@@ -2140,11 +2110,7 @@ public class AttackableAI extends CreatureAI {
         final Creature mostHate = actor.getMostHated();
         if (actor.getHateList() != null) {
             for (Creature obj : actor.getHateList()) {
-                if ((obj == null)
-                        || !GeoEngine.getInstance().canSeeTarget(actor, obj)
-                        || obj.isDead()
-                        || (obj != mostHate)
-                        || (obj == actor)) {
+                if ((obj == null) || !Geo.canSee(actor, obj) || obj.isDead() || (obj != mostHate) || (obj == actor)) {
                     continue;
                 }
 
@@ -2173,7 +2139,7 @@ public class AttackableAI extends CreatureAI {
         if (!(actor instanceof Guard)) {
             World.forEachVisibleObject(actor, Creature.class, obj -> {
                 if ((obj == null)
-                        || !GeoEngine.getInstance().canSeeTarget(actor, obj)
+                        || !Geo.canSee(actor, obj)
                         || obj.isDead()
                         || (obj != mostHate)
                         || (obj == actor)
@@ -2430,7 +2396,7 @@ public class AttackableAI extends CreatureAI {
                             }
 
                             // By default, when a faction member calls for help, attack the caller's attacker.
-                            if (GeoEngine.getInstance().canSeeTarget(nearby, finalTarget)) {
+                            if (Geo.canSee(nearby, finalTarget)) {
                                 nearby.getAI().notifyActionAggression(finalTarget, 1);
                             }
 
@@ -2447,7 +2413,7 @@ public class AttackableAI extends CreatureAI {
                                                 nearby);
                             }
                         } else if (nearby.getAI().intention != Intention.ATTACK) {
-                            if (GeoEngine.getInstance().canSeeTarget(nearby, finalTarget)) {
+                            if (Geo.canSee(nearby, finalTarget)) {
                                 nearby.addDamageHate(finalTarget, 0, me.getHating(finalTarget));
                                 nearby.getAI().setIntentionAttack(finalTarget);
                             }

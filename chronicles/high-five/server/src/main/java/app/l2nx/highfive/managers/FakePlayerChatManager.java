@@ -32,7 +32,7 @@ import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
@@ -120,7 +120,7 @@ public class FakePlayerChatManager implements IXmlReader {
                 final Npc npc = spawn.getLastSpawn();
                 if (npc != null) {
                     if (npc.calculateDistance2D(player) < 3000) {
-                        if (GeoEngine.getInstance().canSeeTarget(npc, player) && !player.isInvisible()) {
+                        if (Geo.canSee(npc, player) && !player.isInvisible()) {
                             sendChat(
                                     player,
                                     fpcName,

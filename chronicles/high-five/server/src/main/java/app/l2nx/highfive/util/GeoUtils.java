@@ -22,11 +22,10 @@
  */
 package app.l2nx.highfive.util;
 
+import app.l2nx.engine.geo.classic.geodata.Direction;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.geoengine.GeoEngine;
-import app.l2nx.highfive.geoengine.geodata.Cell;
-import app.l2nx.highfive.geoengine.util.GridLineIterator2D;
-import app.l2nx.highfive.geoengine.util.GridLineIterator3D;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
 import java.awt.Color;
 
@@ -34,95 +33,6 @@ import java.awt.Color;
  * @author HorridoJoho, Mobius
  */
 public class GeoUtils {
-    /**
-     * Draws a 2D line between two points in the world.
-     * @param player The player to send the debug line to.
-     * @param x The x coordinate of the starting point.
-     * @param y The y coordinate of the starting point.
-     * @param tx The x coordinate of the ending point.
-     * @param ty The y coordinate of the ending point.
-     * @param z The z coordinate of the line.
-     */
-    public static void debug2DLine(Player player, int x, int y, int tx, int ty, int z) {
-        final int gx = GeoEngine.getGeoX(x);
-        final int gy = GeoEngine.getGeoY(y);
-        final int tgx = GeoEngine.getGeoX(tx);
-        final int tgy = GeoEngine.getGeoY(ty);
-
-        final ExServerPrimitive prim = new ExServerPrimitive("Debug2DLine", x, y, z);
-        prim.addLine(
-                Color.BLUE,
-                GeoEngine.getWorldX(gx),
-                GeoEngine.getWorldY(gy),
-                z,
-                GeoEngine.getWorldX(tgx),
-                GeoEngine.getWorldY(tgy),
-                z);
-
-        final GridLineIterator2D iter = new GridLineIterator2D(gx, gy, tgx, tgy);
-        while (iter.next()) {
-            final int wx = GeoEngine.getWorldX(iter.x());
-            final int wy = GeoEngine.getWorldY(iter.y());
-            prim.addPoint(Color.RED, wx, wy, z);
-        }
-
-        player.sendPacket(prim);
-    }
-
-    /**
-     * Draws a 3D line between two points in the world.
-     * @param player The player to send the debug line to.
-     * @param x The x coordinate of the starting point.
-     * @param y The y coordinate of the starting point.
-     * @param z The z coordinate of the starting point.
-     * @param tx The x coordinate of the ending point.
-     * @param ty The y coordinate of the ending point.
-     * @param tz The z coordinate of the ending point.
-     */
-    public static void debug3DLine(Player player, int x, int y, int z, int tx, int ty, int tz) {
-        final int gx = GeoEngine.getGeoX(x);
-        final int gy = GeoEngine.getGeoY(y);
-        final int tgx = GeoEngine.getGeoX(tx);
-        final int tgy = GeoEngine.getGeoY(ty);
-
-        final ExServerPrimitive prim = new ExServerPrimitive("Debug3DLine", x, y, z);
-        prim.addLine(
-                Color.BLUE,
-                GeoEngine.getWorldX(gx),
-                GeoEngine.getWorldY(gy),
-                z,
-                GeoEngine.getWorldX(tgx),
-                GeoEngine.getWorldY(tgy),
-                tz);
-
-        final GridLineIterator3D iter = new GridLineIterator3D(gx, gy, z, tgx, tgy, tz);
-        iter.next();
-        int prevX = iter.x();
-        int prevY = iter.y();
-        int wx = GeoEngine.getWorldX(prevX);
-        int wy = GeoEngine.getWorldY(prevY);
-        int wz = iter.z();
-        prim.addPoint(Color.RED, wx, wy, wz);
-
-        while (iter.next()) {
-            final int curX = iter.x();
-            final int curY = iter.y();
-
-            if ((curX != prevX) || (curY != prevY)) {
-                wx = GeoEngine.getWorldX(curX);
-                wy = GeoEngine.getWorldY(curY);
-                wz = iter.z();
-
-                prim.addPoint(Color.RED, wx, wy, wz);
-
-                prevX = curX;
-                prevY = curY;
-            }
-        }
-
-        player.sendPacket(prim);
-    }
-
     /**
      * Gets the color to use for a direction arrow based on whether the direction is valid.
      * @param x The x coordinate of the cell.
@@ -132,7 +42,7 @@ public class GeoUtils {
      * @return Green if the direction is valid, red otherwise.
      */
     private static Color getDirectionColor(int x, int y, int z, int nswe) {
-        if (GeoEngine.getInstance().checkNearestNswe(x, y, z, nswe)) {
+        if ((Geo.geodata().openDirections(x, y, z) & nswe) != 0) {
             return Color.GREEN;
         }
 
@@ -151,8 +61,8 @@ public class GeoUtils {
         int iPacket = 0;
 
         ExServerPrimitive exsp = null;
-        final int playerGx = GeoEngine.getGeoX(player.getX());
-        final int playerGy = GeoEngine.getGeoY(player.getY());
+        final int playerGx = Geodata.toGeoX(player.getX());
+        final int playerGy = Geodata.toGeoY(player.getY());
         for (int dx = -geoRadius; dx <= geoRadius; ++dx) {
             for (int dy = -geoRadius; dy <= geoRadius; ++dy) {
                 if (iBlock >= blocksPerPacket) {
@@ -172,32 +82,32 @@ public class GeoUtils {
                 final int gx = playerGx + dx;
                 final int gy = playerGy + dy;
 
-                final int x = GeoEngine.getWorldX(gx);
-                final int y = GeoEngine.getWorldY(gy);
-                final int z = GeoEngine.getInstance().getNearestZ(gx, gy, player.getZ());
+                final int x = Geodata.toWorldX(gx);
+                final int y = Geodata.toWorldY(gy);
+                final int z = Geo.geodata().nearestZ(gx, gy, player.getZ());
 
                 // north arrow
-                Color col = getDirectionColor(gx, gy, z, Cell.NSWE_NORTH);
+                Color col = getDirectionColor(gx, gy, z, Direction.NORTH);
                 exsp.addLine(col, x - 1, y - 7, z, x + 1, y - 7, z);
                 exsp.addLine(col, x - 2, y - 6, z, x + 2, y - 6, z);
                 exsp.addLine(col, x - 3, y - 5, z, x + 3, y - 5, z);
                 exsp.addLine(col, x - 4, y - 4, z, x + 4, y - 4, z);
 
                 // east arrow
-                col = getDirectionColor(gx, gy, z, Cell.NSWE_EAST);
+                col = getDirectionColor(gx, gy, z, Direction.EAST);
                 exsp.addLine(col, x + 7, y - 1, z, x + 7, y + 1, z);
                 exsp.addLine(col, x + 6, y - 2, z, x + 6, y + 2, z);
                 exsp.addLine(col, x + 5, y - 3, z, x + 5, y + 3, z);
                 exsp.addLine(col, x + 4, y - 4, z, x + 4, y + 4, z);
 
                 // south arrow
-                col = getDirectionColor(gx, gy, z, Cell.NSWE_SOUTH);
+                col = getDirectionColor(gx, gy, z, Direction.SOUTH);
                 exsp.addLine(col, x - 1, y + 7, z, x + 1, y + 7, z);
                 exsp.addLine(col, x - 2, y + 6, z, x + 2, y + 6, z);
                 exsp.addLine(col, x - 3, y + 5, z, x + 3, y + 5, z);
                 exsp.addLine(col, x - 4, y + 4, z, x + 4, y + 4, z);
 
-                col = getDirectionColor(gx, gy, z, Cell.NSWE_WEST);
+                col = getDirectionColor(gx, gy, z, Direction.WEST);
                 exsp.addLine(col, x - 7, y - 1, z, x - 7, y + 1, z);
                 exsp.addLine(col, x - 6, y - 2, z, x - 6, y + 2, z);
                 exsp.addLine(col, x - 5, y - 3, z, x - 5, y + 3, z);
@@ -222,8 +132,8 @@ public class GeoUtils {
         int iPacket = 0;
 
         ExServerPrimitive exsp = null;
-        final int playerGx = GeoEngine.getGeoX(player.getX());
-        final int playerGy = GeoEngine.getGeoY(player.getY());
+        final int playerGx = Geodata.toGeoX(player.getX());
+        final int playerGy = Geodata.toGeoY(player.getY());
         for (int dx = -geoRadius; dx <= geoRadius; ++dx) {
             for (int dy = -geoRadius; dy <= geoRadius; ++dy) {
                 if (iBlock >= blocksPerPacket) {
@@ -243,8 +153,8 @@ public class GeoUtils {
                 final int gx = playerGx + dx;
                 final int gy = playerGy + dy;
 
-                final int x = GeoEngine.getWorldX(gx);
-                final int y = GeoEngine.getWorldY(gy);
+                final int x = Geodata.toWorldX(gx);
+                final int y = Geodata.toWorldY(gy);
 
                 // Nothing.
                 exsp.addLine(Color.BLACK, x, y, -16000, x, y, -16000);
@@ -253,44 +163,5 @@ public class GeoUtils {
         }
 
         player.sendPacket(exsp);
-    }
-
-    /**
-     * Computes the NSWE direction based on the difference between two points.
-     * @param lastX The x coordinate of the previous point.
-     * @param lastY The y coordinate of the previous point.
-     * @param x The x coordinate of the current point.
-     * @param y The y coordinate of the current point.
-     * @return The NSWE direction.
-     */
-    public static int computeNswe(int lastX, int lastY, int x, int y) {
-        if (x > lastX) // east
-        {
-            if (y > lastY) {
-                return Cell.NSWE_SOUTH_EAST;
-            } else if (y < lastY) {
-                return Cell.NSWE_NORTH_EAST;
-            } else {
-                return Cell.NSWE_EAST;
-            }
-        } else if (x < lastX) // west
-        {
-            if (y > lastY) {
-                return Cell.NSWE_SOUTH_WEST;
-            } else if (y < lastY) {
-                return Cell.NSWE_NORTH_WEST;
-            } else {
-                return Cell.NSWE_WEST;
-            }
-        } else // unchanged x
-        {
-            if (y > lastY) {
-                return Cell.NSWE_SOUTH;
-            } else if (y < lastY) {
-                return Cell.NSWE_NORTH;
-            } else {
-                throw new RuntimeException();
-            }
-        }
     }
 }

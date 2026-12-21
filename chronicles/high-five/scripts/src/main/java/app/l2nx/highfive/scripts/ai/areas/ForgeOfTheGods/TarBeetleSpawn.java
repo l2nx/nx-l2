@@ -24,7 +24,7 @@ import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.PolygonTerritory;
 import java.io.File;
@@ -213,7 +213,7 @@ public class TarBeetleSpawn implements IXmlReader {
                         spawn.setXYZ(
                                 location.getX(),
                                 location.getY(),
-                                GeoEngine.getInstance().getHeight(location.getX(), location.getY(), location.getZ()));
+                                Geo.height(location.getX(), location.getY(), location.getZ()));
                         final Npc npc = spawn.doSpawn();
                         spawn.stopRespawn();
                         npc.setRandomWalking(false);

@@ -26,7 +26,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.zone.ZoneForm;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import java.awt.Rectangle;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
@@ -134,6 +134,6 @@ public class ZoneCuboid extends ZoneForm {
         final int x = random.nextInt(r.x, r.x + r.width + 1);
         final int y = random.nextInt(r.y, r.y + r.height + 1);
 
-        return new Location(x, y, GeoEngine.getInstance().getHeight(x, y, (lowZ + highZ) / 2));
+        return new Location(x, y, Geo.height(x, y, (lowZ + highZ) / 2));
     }
 }

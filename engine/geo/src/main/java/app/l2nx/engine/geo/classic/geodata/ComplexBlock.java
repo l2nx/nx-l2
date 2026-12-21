@@ -1,4 +1,5 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -20,106 +21,59 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.geoengine.geodata.blocks;
+package app.l2nx.engine.geo.classic.geodata;
 
-import app.l2nx.highfive.geoengine.geodata.Cell;
-import app.l2nx.highfive.geoengine.geodata.IBlock;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
-import lombok.Getter;
+import java.util.Arrays;
 
 /**
+ * A block with one layer per cell.
  * @author HorridoJoho, Mobius
  */
-public class ComplexBlock implements IBlock {
-    @Getter
-    private final short[] data;
+final class ComplexBlock implements Block {
+    static final byte TYPE = 1;
 
-    public ComplexBlock(ByteBuffer bb) {
-        data = new short[IBlock.BLOCK_CELLS];
-        for (int cellOffset = 0; cellOffset < IBlock.BLOCK_CELLS; cellOffset++) {
-            data[cellOffset] = bb.getShort();
+    private final short[] cells = new short[CELLS];
+
+    ComplexBlock(ByteBuffer file) {
+        for (int cell = 0; cell < CELLS; cell++) {
+            cells[cell] = file.getShort();
         }
     }
 
-    private short getCellData(int geoX, int geoY) {
-        return data[((geoX % IBlock.BLOCK_CELLS_X) * IBlock.BLOCK_CELLS_Y) + (geoY % IBlock.BLOCK_CELLS_Y)];
-    }
-
-    private byte getCellNSWE(int geoX, int geoY) {
-        return (byte) (getCellData(geoX, geoY) & 0x000F);
-    }
-
-    private int getCellHeight(int geoX, int geoY) {
-        return (short) (getCellData(geoX, geoY) & 0x0FFF0) >> 1;
+    /** The height is rounded down to a multiple of 8, the step a cell can hold. */
+    ComplexBlock(short height) {
+        Arrays.fill(cells, (short) ((height << 1) | Direction.ALL));
     }
 
     @Override
-    public boolean checkNearestNswe(int geoX, int geoY, int worldZ, int nswe) {
-        return (getCellNSWE(geoX, geoY) & nswe) == nswe;
+    public int openDirections(int cell, int z) {
+        return Block.directions(cells[cell]);
     }
 
     @Override
-    public void setNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        final short currentNswe = getNearestNswe(geoX, geoY, worldZ);
-        if ((currentNswe & nswe) == 0) {
-            final short currentHeight = (short) getCellHeight(geoX, geoY);
-            final short encodedHeight = (short) (currentHeight << 1); // Shift left by 1 bit.
-            final short newNswe = (short) (currentNswe | nswe); // Add NSWE.
-            final short newCombinedData = (short) (encodedHeight | newNswe); // Combine height and NSWE.
-            data[((geoX % IBlock.BLOCK_CELLS_X) * IBlock.BLOCK_CELLS_Y) + (geoY % IBlock.BLOCK_CELLS_Y)] =
-                    (short) (newCombinedData & 0xffff);
+    public Block setOpenDirections(int cell, int z, int directions) {
+        cells[cell] = Block.withDirections(cells[cell], directions);
+        return this;
+    }
+
+    @Override
+    public int nearestZ(int cell, int z) {
+        return Block.height(cells[cell]);
+    }
+
+    @Override
+    public int nextHigherZ(int cell, int z) {
+        return Math.max(Block.height(cells[cell]), z);
+    }
+
+    @Override
+    public void write(OutputStream out) throws IOException {
+        out.write(TYPE);
+        for (short value : cells) {
+            Block.writeShort(out, value);
         }
-    }
-
-    @Override
-    public void unsetNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        final short currentNswe = getNearestNswe(geoX, geoY, worldZ);
-        if ((currentNswe & nswe) != 0) {
-            final short currentHeight = (short) getCellHeight(geoX, geoY);
-            final short encodedHeight = (short) (currentHeight << 1); // Shift left by 1 bit.
-            final short newNswe = (short) (currentNswe & ~nswe); // Subtract NSWE.
-            final short newCombinedData = (short) (encodedHeight | newNswe); // Combine height and NSWE.
-            data[((geoX % IBlock.BLOCK_CELLS_X) * IBlock.BLOCK_CELLS_Y) + (geoY % IBlock.BLOCK_CELLS_Y)] =
-                    (short) (newCombinedData & 0xffff);
-        }
-    }
-
-    @Override
-    public short getNearestNswe(int geoX, int geoY, int worldZ) {
-        short nswe = 0;
-        if (checkNearestNswe(geoX, geoY, worldZ, Cell.NSWE_NORTH)) {
-            nswe = (short) (nswe | Cell.NSWE_NORTH);
-        }
-
-        if (checkNearestNswe(geoX, geoY, worldZ, Cell.NSWE_EAST)) {
-            nswe = (short) (nswe | Cell.NSWE_EAST);
-        }
-
-        if (checkNearestNswe(geoX, geoY, worldZ, Cell.NSWE_SOUTH)) {
-            nswe = (short) (nswe | Cell.NSWE_SOUTH);
-        }
-
-        if (checkNearestNswe(geoX, geoY, worldZ, Cell.NSWE_WEST)) {
-            nswe = (short) (nswe | Cell.NSWE_WEST);
-        }
-
-        return nswe;
-    }
-
-    @Override
-    public int getNearestZ(int geoX, int geoY, int worldZ) {
-        return getCellHeight(geoX, geoY);
-    }
-
-    @Override
-    public int getNextLowerZ(int geoX, int geoY, int worldZ) {
-        final int cellHeight = getCellHeight(geoX, geoY);
-        return cellHeight <= worldZ ? cellHeight : worldZ;
-    }
-
-    @Override
-    public int getNextHigherZ(int geoX, int geoY, int worldZ) {
-        final int cellHeight = getCellHeight(geoX, geoY);
-        return cellHeight >= worldZ ? cellHeight : worldZ;
     }
 }

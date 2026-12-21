@@ -17,7 +17,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.MoveInput;
@@ -88,9 +88,9 @@ class MoveToHandlerTest {
         void handle_shouldCancelAKeyboardMove_whenKeyboardMovementIsOff() {
             final MoveTo move = MOUSE_MOVE.toBuilder().input(MoveInput.KEYBOARD).build();
 
-            try (MockedStatic<GeoEngine> geo = mockStatic(GeoEngine.class);
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class);
                     MockedStatic<DoorData> doors = mockStatic(DoorData.class)) {
-                geo.when(GeoEngine::getInstance).thenReturn(mock(GeoEngine.class));
+                geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
                 doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
 
                 handler.handle(player, move);
@@ -112,9 +112,9 @@ class MoveToHandlerTest {
                     .input(MoveInput.KEYBOARD)
                     .build();
 
-            try (MockedStatic<GeoEngine> geo = mockStatic(GeoEngine.class);
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class);
                     MockedStatic<DoorData> doors = mockStatic(DoorData.class)) {
-                geo.when(GeoEngine::getInstance).thenReturn(mock(GeoEngine.class));
+                geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
                 doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
 
                 handler.handle(player, move);

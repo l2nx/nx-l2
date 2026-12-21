@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -488,7 +488,7 @@ public class SiegeGuards extends Script {
                             if (nearby.isDead()
                                     || nearby.isInvisible()
                                     || nearby.isInvul()
-                                    || !GeoEngine.getInstance().canSeeTarget(guard, nearby)) {
+                                    || !Geo.canSee(guard, nearby)) {
                                 return false;
                             }
                             final Player player = nearby.asPlayer();

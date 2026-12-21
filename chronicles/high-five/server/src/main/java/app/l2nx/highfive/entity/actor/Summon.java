@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -50,8 +49,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
-import app.l2nx.highfive.geoengine.GeoEngine;
-import app.l2nx.highfive.geoengine.pathfinding.PathFinding;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -120,15 +118,14 @@ public abstract class Summon extends Playable {
         final int x = owner.getX();
         final int y = owner.getY();
         final int z = owner.getZ();
-        final Location location = GeoEngine.getInstance()
-                .getValidLocation(
-                        x,
-                        y,
-                        z,
-                        x + ClockBridge.random().nextInt(-100, 101),
-                        y + ClockBridge.random().nextInt(-100, 101),
-                        z,
-                        owner.getInstanceId());
+        final Location location = Geo.reachable(
+                x,
+                y,
+                z,
+                x + ClockBridge.random().nextInt(-100, 101),
+                y + ClockBridge.random().nextInt(-100, 101),
+                z,
+                owner.getInstanceId());
         setXYZInvisible(location.getX(), location.getY(), location.getZ());
     }
 
@@ -663,18 +660,8 @@ public abstract class Summon extends Playable {
 
         if ((this != target)
                 && skill.isPhysical()
-                && (GeoEngineConfig.PATHFINDING > 0)
-                && (PathFinding.getInstance()
-                                .findPath(
-                                        getX(),
-                                        getY(),
-                                        getZ(),
-                                        target.getX(),
-                                        target.getY(),
-                                        target.getZ(),
-                                        getInstanceId(),
-                                        false)
-                        == null)) {
+                && Geo.pathfinding()
+                && Geo.findPath(this, target, false).isEmpty()) {
             sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
             return false;
         }
@@ -1001,7 +988,7 @@ public abstract class Summon extends Playable {
             return false;
         }
 
-        if (!GeoEngine.getInstance().canSeeTarget(this, target)) {
+        if (!Geo.canSee(this, target)) {
             getAI().setIntentionFollow(owner);
             sendPacket(SystemMessageId.CANNOT_SEE_TARGET);
             return false;

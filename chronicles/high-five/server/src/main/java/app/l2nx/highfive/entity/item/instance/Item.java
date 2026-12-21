@@ -61,7 +61,7 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.ItemType;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
@@ -1259,8 +1259,7 @@ public class Item extends WorldObject {
         int z = locZ;
 
         if (dropper != null) {
-            final Location dropDest = GeoEngine.getInstance()
-                    .getValidLocation(dropper.getX(), dropper.getY(), dropper.getZ(), x, y, z, dropper.getInstanceId());
+            final Location dropDest = Geo.reachable(dropper, x, y, z);
             x = dropDest.getX();
             y = dropDest.getY();
             z = dropDest.getZ();

@@ -47,7 +47,7 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -989,8 +989,7 @@ public class CrystalCaverns extends InstanceScript {
         final int x = effector.getX() - (int) (offset * cos);
         final int y = effector.getY() - (int) (offset * sin);
         final int z = effected.getZ();
-        final Location destination = GeoEngine.getInstance()
-                .getValidLocation(effected.getX(), effected.getY(), effected.getZ(), x, y, z, effected.getInstanceId());
+        final Location destination = Geo.reachable(effected, x, y, z);
         effected.broadcastPacket(new FlyToLocation(effected, destination, FlyType.THROW_UP));
 
         // maybe is need force set X,Y,Z

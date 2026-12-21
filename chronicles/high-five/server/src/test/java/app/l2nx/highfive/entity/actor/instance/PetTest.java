@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -205,13 +205,11 @@ class PetTest {
             final PetDataTable data = mock(PetDataTable.class);
             when(data.getPetData(anyInt())).thenReturn(mock(PetData.class));
             when(data.getPetLevelData(anyInt(), anyInt())).thenReturn(mock(PetLevelData.class));
-            final GeoEngine geoEngine = mock(GeoEngine.class);
-            when(geoEngine.getValidLocation(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                    .thenReturn(new Location(0, 0, 0));
             try (MockedStatic<PetDataTable> petData = mockStatic(PetDataTable.class);
-                    MockedStatic<GeoEngine> geo = mockStatic(GeoEngine.class)) {
+                    MockedStatic<Geo> geo = mockStatic(Geo.class)) {
                 petData.when(PetDataTable::getInstance).thenReturn(data);
-                geo.when(GeoEngine::getInstance).thenReturn(geoEngine);
+                geo.when(() -> Geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                        .thenReturn(new Location(0, 0, 0));
                 return body.get();
             }
         });

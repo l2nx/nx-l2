@@ -126,8 +126,8 @@ flowchart TB
     classDef frozen fill:#ffffff,stroke:#8a8a8a,stroke-dasharray:4 3,color:#3a3a3a
 
     class S3,E1,E2,E5,E6A,E6G done
-    class S4,E0,E3,E4,E6B,E7,E10 progress
-    class E8,E11,S5,S6,S7,S8,S9,S10,X4,X21 later
+    class S4,E0,E3,E4,E6B,E7,E10,S7 progress
+    class E8,E11,S5,S6,S8,S9,S10,X4,X21 later
     class E9 frozen
 ```
 
@@ -167,7 +167,7 @@ flowchart TB
 
 ## Layout
 
-The target layout; the repository has `libs/boot`, `libs/codec`, `libs/database`, `libs/gslink`, `libs/logging`, `libs/network`, `engine/core`, `engine/mail`,
+The target layout; the repository has `libs/boot`, `libs/codec`, `libs/database`, `libs/gslink`, `libs/logging`, `libs/network`, `engine/core`, `engine/geo`, `engine/mail`,
 `protocols/login/c621`, `protocols/game/p267`, `protocols/game/p557`, `login/`, `chronicles/high-five/` and `tools/load/`.
 
 ```

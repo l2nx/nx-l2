@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
@@ -101,8 +101,7 @@ public class ThrowUp extends AbstractEffect {
         final int x = effector.getX() - (int) (offset * cos);
         final int y = effector.getY() - (int) (offset * sin);
         final int z = effected.getZ();
-        final Location destination = GeoEngine.getInstance()
-                .getValidLocation(effected.getX(), effected.getY(), effected.getZ(), x, y, z, effected.getInstanceId());
+        final Location destination = Geo.reachable(effected, x, y, z);
         effected.broadcastPacket(new FlyToLocation(effected, destination, FlyType.THROW_UP));
         effected.setXYZ(destination);
         effected.broadcastPacket(new ValidateLocation(effected));

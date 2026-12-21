@@ -22,10 +22,9 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
-import app.l2nx.highfive.config.GeoEngineConfig;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.geoengine.pathfinding.GeoLocation;
-import app.l2nx.highfive.geoengine.pathfinding.PathFinding;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import java.util.List;
 
@@ -35,29 +34,20 @@ public class AdminPathNode implements IAdminCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar) {
         if (command.equals("admin_path_find")) {
-            if (GeoEngineConfig.PATHFINDING < 1) {
+            if (!Geo.pathfinding()) {
                 activeChar.sendSysMessage("PathFinding is disabled.");
                 return true;
             }
 
             if (activeChar.getTarget() != null) {
-                final List<GeoLocation> path = PathFinding.getInstance()
-                        .findPath(
-                                activeChar.getX(),
-                                activeChar.getY(),
-                                (short) activeChar.getZ(),
-                                activeChar.getTarget().getX(),
-                                activeChar.getTarget().getY(),
-                                (short) activeChar.getTarget().getZ(),
-                                activeChar.getInstanceId(),
-                                true);
-                if (path == null) {
+                final List<GeoPoint> path = Geo.findPath(activeChar, activeChar.getTarget(), true);
+                if (path.isEmpty()) {
                     activeChar.sendSysMessage("No Route!");
                     return true;
                 }
 
-                for (GeoLocation a : path) {
-                    activeChar.sendSysMessage("x:" + a.getX() + " y:" + a.getY() + " z:" + a.getZ());
+                for (GeoPoint a : path) {
+                    activeChar.sendSysMessage("x:" + a.x() + " y:" + a.y() + " z:" + a.z());
                 }
             } else {
                 activeChar.sendSysMessage("No Target!");

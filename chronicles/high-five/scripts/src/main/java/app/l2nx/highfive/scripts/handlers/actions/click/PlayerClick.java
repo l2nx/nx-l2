@@ -89,7 +89,7 @@ public class PlayerClick implements IActionClickHandler {
                     // This Action Failed packet avoids player getting stuck when clicking three or more times.
                     player.sendPacket(ActionFailed.STATIC_PACKET);
 
-                    // if (GeoEngine.getInstance().canMoveToTarget(player, target))
+                    // if (Geo.canMove(player, target))
                     // {
                     player.getAI().setIntentionFollow(target);
                     // }

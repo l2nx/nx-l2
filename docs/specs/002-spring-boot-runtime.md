@@ -51,7 +51,7 @@ the database pool, logging, the HTTP management surface, packaging and tests. In
   liveness healthcheck needs a start period above the load time). Boot sets readiness to
   `ACCEPTING_TRAFFIC` on `ApplicationReadyEvent`, after the engine has started and opened its client port.
 - **A startup failure is an exception, never `System.exit`.** The exits in `LoginServer` (fatal init, bind
-  failure), `GeoEngine` (geodata initialisation) and `ServerConfig` (subnet auto-configuration) throw instead.
+  failure) and `ServerConfig` (subnet auto-configuration) throw instead.
   Spring calls `stop()` only on components that started, so a failing `start()` shuts down what it has already
   started (loop threads, listeners) before it rethrows; no non-daemon thread keeps a half-started
   process alive. Boot logs `Application run failed`, closes the context and the process exits with code 1.

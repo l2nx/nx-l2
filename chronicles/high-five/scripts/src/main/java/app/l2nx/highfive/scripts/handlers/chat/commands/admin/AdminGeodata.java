@@ -1,4 +1,5 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,15 +23,14 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.engine.geo.classic.geodata.Direction;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.geoengine.GeoEngine;
-import app.l2nx.highfive.geoengine.geodata.Cell;
-import app.l2nx.highfive.geoengine.geodata.IRegion;
-import app.l2nx.highfive.geoengine.geodata.regions.NullRegion;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -41,10 +41,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.StringTokenizer;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Mobius, -Nemesiss-, HorridoJoho
  */
+@Slf4j
 public class AdminGeodata implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {
         "admin_geo_pos",
@@ -86,12 +88,12 @@ public class AdminGeodata implements IAdminCommandHandler {
                 final int worldX = activeChar.getX();
                 final int worldY = activeChar.getY();
                 final int worldZ = activeChar.getZ();
-                final int geoX = GeoEngine.getGeoX(worldX);
-                final int geoY = GeoEngine.getGeoY(worldY);
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
+                final int geoX = Geodata.toGeoX(worldX);
+                final int geoY = Geodata.toGeoY(worldY);
+                if (Geo.geodata().covers(geoX, geoY)) {
                     activeChar.sendSysMessage("WorldX: " + worldX + ", WorldY: " + worldY + ", WorldZ: " + worldZ
                             + ", GeoX: " + geoX + ", GeoY: " + geoY + ", GeoZ: "
-                            + GeoEngine.getInstance().getHeight(worldX, worldY, worldZ));
+                            + Geo.height(worldX, worldY, worldZ));
                 } else {
                     activeChar.sendSysMessage("There is no geodata at this position.");
                 }
@@ -101,12 +103,12 @@ public class AdminGeodata implements IAdminCommandHandler {
                 final int worldX = activeChar.getX();
                 final int worldY = activeChar.getY();
                 final int worldZ = activeChar.getZ();
-                final int geoX = GeoEngine.getGeoX(worldX);
-                final int geoY = GeoEngine.getGeoY(worldY);
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
+                final int geoX = Geodata.toGeoX(worldX);
+                final int geoY = Geodata.toGeoY(worldY);
+                if (Geo.geodata().covers(geoX, geoY)) {
                     activeChar.sendSysMessage("WorldX: " + worldX + ", WorldY: " + worldY + ", WorldZ: " + worldZ
                             + ", GeoX: " + geoX + ", GeoY: " + geoY + ", GeoZ: "
-                            + GeoEngine.getInstance().getHeight(worldX, worldY, worldZ));
+                            + Geo.height(worldX, worldY, worldZ));
                 } else {
                     activeChar.sendSysMessage("There is no geodata at this position.");
                 }
@@ -115,7 +117,7 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geo_can_move": {
                 final WorldObject target = activeChar.getTarget();
                 if (target != null) {
-                    if (GeoEngine.getInstance().canSeeTarget(activeChar, target)) {
+                    if (Geo.canSee(activeChar, target)) {
                         activeChar.sendSysMessage("Can move beeline.");
                     } else {
                         activeChar.sendSysMessage("Can not move beeline!");
@@ -128,7 +130,7 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geo_can_see": {
                 final WorldObject target = activeChar.getTarget();
                 if (target != null) {
-                    if (GeoEngine.getInstance().canSeeTarget(activeChar, target)) {
+                    if (Geo.canSee(activeChar, target)) {
                         activeChar.sendSysMessage("Can see target.");
                     } else {
                         activeChar.sendPacket(new SystemMessage(SystemMessageId.CANNOT_SEE_TARGET));
@@ -173,7 +175,7 @@ public class AdminGeodata implements IAdminCommandHandler {
                     y = ((activeChar.getY() - World.WORLD_Y_MIN) >> 15) + World.TILE_Y_MIN;
                 }
 
-                if (GeoEngine.getInstance().reloadRegion(x, y)) {
+                if (Geo.geodata().reloadTile(x, y)) {
                     activeChar.sendSysMessage("GeoMap: " + x + "_" + y + " reloaded successfully.");
                 } else {
                     activeChar.sendSysMessage("Failed to reload GeoMap: " + x + "_" + y);
@@ -181,11 +183,11 @@ public class AdminGeodata implements IAdminCommandHandler {
                 break;
             }
             case "admin_geocell": {
-                final int geoX = GeoEngine.getGeoX(activeChar.getX());
-                final int geoY = GeoEngine.getGeoY(activeChar.getY());
-                final int geoZ = GeoEngine.getInstance().getNearestZ(geoX, geoY, activeChar.getZ());
-                final int worldX = GeoEngine.getWorldX(geoX);
-                final int worldY = GeoEngine.getWorldY(geoY);
+                final int geoX = Geodata.toGeoX(activeChar.getX());
+                final int geoY = Geodata.toGeoY(activeChar.getY());
+                final int geoZ = Geo.geodata().nearestZ(geoX, geoY, activeChar.getZ());
+                final int worldX = Geodata.toWorldX(geoX);
+                final int worldY = Geodata.toWorldY(geoY);
                 activeChar.sendSysMessage(
                         "GeoCell: " + geoX + ", " + geoY + ". XYZ (" + worldX + ", " + worldY + ", " + geoZ + ")");
                 break;
@@ -202,15 +204,10 @@ public class AdminGeodata implements IAdminCommandHandler {
 
                 final int x = ((activeChar.getX() - World.WORLD_X_MIN) >> 15) + World.TILE_X_MIN;
                 final int y = ((activeChar.getY() - World.WORLD_Y_MIN) >> 15) + World.TILE_Y_MIN;
-                final String fileName = String.format(GeoEngine.FILE_NAME_FORMAT, x, y);
-                final IRegion region = GeoEngine.getInstance()
-                        .getRegion(GeoEngine.getGeoX(activeChar.getX()), GeoEngine.getGeoY(activeChar.getY()));
-                if (region instanceof NullRegion) {
-                    activeChar.sendSysMessage("Could not find region: " + x + "_" + y);
-                } else if (region.saveToFile(fileName)) {
-                    activeChar.sendSysMessage("Saved region " + x + "_" + y + " at " + fileName);
+                if (Geo.geodata().hasTile(x, y)) {
+                    saveTile(activeChar, x, y);
                 } else {
-                    activeChar.sendSysMessage("Could not save region " + x + "_" + y);
+                    activeChar.sendSysMessage("Could not find region: " + x + "_" + y);
                 }
                 break;
             }
@@ -225,30 +222,12 @@ public class AdminGeodata implements IAdminCommandHandler {
                 }
 
                 int count = 0;
-                int worldX = -327680; // Top left Gracia X coord.
-                int worldY = -262144; // Top left Gracia Y coord.
-                for (int regionX = World.TILE_X_MIN - 1; regionX <= World.TILE_X_MAX; regionX++) {
-                    for (int regionY = World.TILE_Y_MIN - 1; regionY <= World.TILE_Y_MAX; regionY++) {
-                        final int geoX = GeoEngine.getGeoX(worldX);
-                        final int geoY = GeoEngine.getGeoY(worldY);
-                        final IRegion region = GeoEngine.getInstance().getRegion(geoX, geoY);
-                        if (!(region instanceof NullRegion)) {
-                            final int x = ((worldX - World.WORLD_X_MIN) >> 15) + World.TILE_X_MIN;
-                            final int y = ((worldY - World.WORLD_Y_MIN) >> 15) + World.TILE_Y_MIN;
-                            final String fileName = String.format(GeoEngine.FILE_NAME_FORMAT, x, y);
-                            if (region.saveToFile(fileName)) {
-                                activeChar.sendSysMessage("Saved region " + x + "_" + y + " at " + fileName);
-                                count++;
-                            } else {
-                                activeChar.sendSysMessage("Could not save region " + x + "_" + y);
-                            }
+                for (int x = World.TILE_X_MIN; x <= World.TILE_X_MAX; x++) {
+                    for (int y = World.TILE_Y_MIN; y <= World.TILE_Y_MAX; y++) {
+                        if (Geo.geodata().hasTile(x, y) && saveTile(activeChar, x, y)) {
+                            count++;
                         }
-
-                        worldY += World.TILE_SIZE;
                     }
-
-                    worldX += World.TILE_SIZE;
-                    worldY = -262144;
                 }
 
                 activeChar.sendSysMessage("Saved " + count + " regions.");
@@ -257,11 +236,11 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geoenablenorth":
             case "admin_en": {
                 final int geoX =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoX(activeChar.getX());
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoX(activeChar.getX());
                 final int geoY =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getY());
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
-                    GeoEngine.getInstance().setNearestNswe(geoX, geoY, activeChar.getZ(), Cell.NSWE_NORTH);
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoY(activeChar.getY());
+                if (Geo.geodata().covers(geoX, geoY)) {
+                    Geo.geodata().open(geoX, geoY, activeChar.getZ(), Direction.NORTH);
                     if (!actualCommand.contains("geo")) {
                         AdminCommandHandler.getInstance().onCommand(activeChar, "admin_ge " + geoX + " " + geoY, false);
                     }
@@ -273,11 +252,11 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geodisablenorth":
             case "admin_dn": {
                 final int geoX =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getX());
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoX(activeChar.getX());
                 final int geoY =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getY());
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
-                    GeoEngine.getInstance().unsetNearestNswe(geoX, geoY, activeChar.getZ(), Cell.NSWE_NORTH);
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoY(activeChar.getY());
+                if (Geo.geodata().covers(geoX, geoY)) {
+                    Geo.geodata().close(geoX, geoY, activeChar.getZ(), Direction.NORTH);
                     if (!actualCommand.contains("geo")) {
                         AdminCommandHandler.getInstance().onCommand(activeChar, "admin_ge " + geoX + " " + geoY, false);
                     }
@@ -289,11 +268,11 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geoenablesouth":
             case "admin_es": {
                 final int geoX =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoX(activeChar.getX());
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoX(activeChar.getX());
                 final int geoY =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getY());
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
-                    GeoEngine.getInstance().setNearestNswe(geoX, geoY, activeChar.getZ(), Cell.NSWE_SOUTH);
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoY(activeChar.getY());
+                if (Geo.geodata().covers(geoX, geoY)) {
+                    Geo.geodata().open(geoX, geoY, activeChar.getZ(), Direction.SOUTH);
                     if (!actualCommand.contains("geo")) {
                         AdminCommandHandler.getInstance().onCommand(activeChar, "admin_ge " + geoX + " " + geoY, false);
                     }
@@ -305,11 +284,11 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geodisablesouth":
             case "admin_ds": {
                 final int geoX =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoX(activeChar.getX());
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoX(activeChar.getX());
                 final int geoY =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getY());
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
-                    GeoEngine.getInstance().unsetNearestNswe(geoX, geoY, activeChar.getZ(), Cell.NSWE_SOUTH);
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoY(activeChar.getY());
+                if (Geo.geodata().covers(geoX, geoY)) {
+                    Geo.geodata().close(geoX, geoY, activeChar.getZ(), Direction.SOUTH);
                     if (!actualCommand.contains("geo")) {
                         AdminCommandHandler.getInstance().onCommand(activeChar, "admin_ge " + geoX + " " + geoY, false);
                     }
@@ -321,11 +300,11 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geoenableeast":
             case "admin_ee": {
                 final int geoX =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoX(activeChar.getX());
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoX(activeChar.getX());
                 final int geoY =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getY());
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
-                    GeoEngine.getInstance().setNearestNswe(geoX, geoY, activeChar.getZ(), Cell.NSWE_EAST);
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoY(activeChar.getY());
+                if (Geo.geodata().covers(geoX, geoY)) {
+                    Geo.geodata().open(geoX, geoY, activeChar.getZ(), Direction.EAST);
                     if (!actualCommand.contains("geo")) {
                         AdminCommandHandler.getInstance().onCommand(activeChar, "admin_ge " + geoX + " " + geoY, false);
                     }
@@ -337,11 +316,11 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geodisableeast":
             case "admin_de": {
                 final int geoX =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoX(activeChar.getX());
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoX(activeChar.getX());
                 final int geoY =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getY());
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
-                    GeoEngine.getInstance().unsetNearestNswe(geoX, geoY, activeChar.getZ(), Cell.NSWE_EAST);
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoY(activeChar.getY());
+                if (Geo.geodata().covers(geoX, geoY)) {
+                    Geo.geodata().close(geoX, geoY, activeChar.getZ(), Direction.EAST);
                     if (!actualCommand.contains("geo")) {
                         AdminCommandHandler.getInstance().onCommand(activeChar, "admin_ge " + geoX + " " + geoY, false);
                     }
@@ -353,11 +332,11 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geoenablewest":
             case "admin_ew": {
                 final int geoX =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoX(activeChar.getX());
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoX(activeChar.getX());
                 final int geoY =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getY());
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
-                    GeoEngine.getInstance().setNearestNswe(geoX, geoY, activeChar.getZ(), Cell.NSWE_WEST);
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoY(activeChar.getY());
+                if (Geo.geodata().covers(geoX, geoY)) {
+                    Geo.geodata().open(geoX, geoY, activeChar.getZ(), Direction.WEST);
                     if (!actualCommand.contains("geo")) {
                         AdminCommandHandler.getInstance().onCommand(activeChar, "admin_ge " + geoX + " " + geoY, false);
                     }
@@ -369,11 +348,11 @@ public class AdminGeodata implements IAdminCommandHandler {
             case "admin_geodisablewest":
             case "admin_dw": {
                 final int geoX =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoX(activeChar.getX());
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoX(activeChar.getX());
                 final int geoY =
-                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : GeoEngine.getGeoY(activeChar.getY());
-                if (GeoEngine.getInstance().hasGeoPos(geoX, geoY)) {
-                    GeoEngine.getInstance().unsetNearestNswe(geoX, geoY, activeChar.getZ(), Cell.NSWE_WEST);
+                        st.hasMoreTokens() ? Integer.parseInt(st.nextToken()) : Geodata.toGeoY(activeChar.getY());
+                if (Geo.geodata().covers(geoX, geoY)) {
+                    Geo.geodata().close(geoX, geoY, activeChar.getZ(), Direction.WEST);
                     if (!actualCommand.contains("geo")) {
                         AdminCommandHandler.getInstance().onCommand(activeChar, "admin_ge " + geoX + " " + geoY, false);
                     }
@@ -423,8 +402,8 @@ public class AdminGeodata implements IAdminCommandHandler {
                 }
 
                 final int geoRadius = 9;
-                final int geoX = GeoEngine.getGeoX(activeChar.getX());
-                final int geoY = GeoEngine.getGeoY(activeChar.getY());
+                final int geoX = Geodata.toGeoX(activeChar.getX());
+                final int geoY = Geodata.toGeoY(activeChar.getY());
                 final int playerZ = activeChar.getZ();
                 for (int dx = -geoRadius; dx <= geoRadius; ++dx) {
                     for (int dy = -geoRadius; dy <= geoRadius; ++dy) {
@@ -461,16 +440,10 @@ public class AdminGeodata implements IAdminCommandHandler {
                         final int gy = geoY + dy;
                         content = content.replace("xy_" + translatedDx + "_" + translatedDy, gx + " " + gy);
 
-                        final int z = GeoEngine.getInstance().getNearestZ(gx, gy, playerZ);
-                        final boolean northEnabled =
-                                GeoEngine.getInstance().checkNearestNswe(gx, gy, z, Cell.NSWE_NORTH);
-                        final boolean eastEnabled = GeoEngine.getInstance().checkNearestNswe(gx, gy, z, Cell.NSWE_EAST);
-                        final boolean southEnabled =
-                                GeoEngine.getInstance().checkNearestNswe(gx, gy, z, Cell.NSWE_SOUTH);
-                        final boolean westEnabled = GeoEngine.getInstance().checkNearestNswe(gx, gy, z, Cell.NSWE_WEST);
+                        final int z = Geo.geodata().nearestZ(gx, gy, playerZ);
                         content = content.replace(
                                 "bg_" + translatedDx + "_" + translatedDy,
-                                northEnabled && eastEnabled && southEnabled && westEnabled
+                                Geo.geodata().openDirections(gx, gy, z) == Direction.ALL
                                         ? "L2UI_CH3.minibar_food"
                                         : "L2UI_CH3.minibar_arrow");
                     }
@@ -547,8 +520,9 @@ public class AdminGeodata implements IAdminCommandHandler {
 
                 final int gx = Integer.parseInt(st.nextToken());
                 final int gy = Integer.parseInt(st.nextToken());
-                final int z = GeoEngine.getInstance().getNearestZ(gx, gy, activeChar.getZ());
-                if (GeoEngine.getInstance().checkNearestNswe(gx, gy, z, Cell.NSWE_NORTH)) {
+                final int z = Geo.geodata().nearestZ(gx, gy, activeChar.getZ());
+                final int openDirections = Geo.geodata().openDirections(gx, gy, z);
+                if ((openDirections & Direction.NORTH) != 0) {
                     content = content.replace("bg_n", "L2UI_CH3.minibar_food");
                     content = content.replace("cmd_n", "dn " + gx + " " + gy);
                 } else {
@@ -556,7 +530,7 @@ public class AdminGeodata implements IAdminCommandHandler {
                     content = content.replace("cmd_n", "en " + gx + " " + gy);
                 }
 
-                if (GeoEngine.getInstance().checkNearestNswe(gx, gy, z, Cell.NSWE_EAST)) {
+                if ((openDirections & Direction.EAST) != 0) {
                     content = content.replace("bg_e", "L2UI_CH3.minibar_food");
                     content = content.replace("cmd_e", "de " + gx + " " + gy);
                 } else {
@@ -564,7 +538,7 @@ public class AdminGeodata implements IAdminCommandHandler {
                     content = content.replace("cmd_e", "ee " + gx + " " + gy);
                 }
 
-                if (GeoEngine.getInstance().checkNearestNswe(gx, gy, z, Cell.NSWE_SOUTH)) {
+                if ((openDirections & Direction.SOUTH) != 0) {
                     content = content.replace("bg_s", "L2UI_CH3.minibar_food");
                     content = content.replace("cmd_s", "ds " + gx + " " + gy);
                 } else {
@@ -572,7 +546,7 @@ public class AdminGeodata implements IAdminCommandHandler {
                     content = content.replace("cmd_s", "es " + gx + " " + gy);
                 }
 
-                if (GeoEngine.getInstance().checkNearestNswe(gx, gy, z, Cell.NSWE_WEST)) {
+                if ((openDirections & Direction.WEST) != 0) {
                     content = content.replace("bg_w", "L2UI_CH3.minibar_food");
                     content = content.replace("cmd_w", "dw " + gx + " " + gy);
                 } else {
@@ -585,6 +559,20 @@ public class AdminGeodata implements IAdminCommandHandler {
             }
         }
 
+        return true;
+    }
+
+    private boolean saveTile(Player activeChar, int x, int y) {
+        final String fileName = Geodata.fileName(x, y);
+        try {
+            Geo.geodata().saveTile(x, y, GeoEngineConfig.GEOEDIT_PATH.resolve(fileName));
+        } catch (IOException e) {
+            log.warn("Could not save geodata tile {}", fileName, e);
+            activeChar.sendSysMessage("Could not save region " + x + "_" + y);
+            return false;
+        }
+
+        activeChar.sendSysMessage("Saved region " + x + "_" + y + " at " + fileName);
         return true;
     }
 

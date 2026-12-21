@@ -30,7 +30,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -79,8 +79,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
-        if (GeoEngine.getInstance()
-                .isCompletelyBlocked(GeoEngine.getGeoX(targetX), GeoEngine.getGeoY(targetY), targetZ)) {
+        if (!Geo.standable(targetX, targetY, targetZ)) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }

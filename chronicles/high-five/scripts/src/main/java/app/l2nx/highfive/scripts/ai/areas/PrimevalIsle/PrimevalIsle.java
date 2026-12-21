@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -239,9 +239,7 @@ public class PrimevalIsle extends Script {
                     final double cos = Math.cos(radian);
                     final int newX = (int) (npc.getX() + (cos * distance));
                     final int newY = (int) (npc.getY() + (sin * distance));
-                    final Location loc = GeoEngine.getInstance()
-                            .getValidLocation(
-                                    npc.getX(), npc.getY(), npc.getZ(), newX, newY, npc.getZ(), npc.getInstanceId());
+                    final Location loc = Geo.reachable(npc, newX, newY, npc.getZ());
                     npc.getAI().setIntentionMoveTo(loc);
                 } else if (agType == 1) {
                     if (getRandom(100)

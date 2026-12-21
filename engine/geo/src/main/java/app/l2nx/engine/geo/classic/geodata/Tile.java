@@ -1,4 +1,5 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -20,19 +21,11 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.geoengine.geodata.regions;
+package app.l2nx.engine.geo.classic.geodata;
 
-import app.l2nx.highfive.config.GeoEngineConfig;
-import app.l2nx.highfive.geoengine.geodata.Cell;
-import app.l2nx.highfive.geoengine.geodata.IBlock;
-import app.l2nx.highfive.geoengine.geodata.IRegion;
-import app.l2nx.highfive.geoengine.geodata.blocks.ComplexBlock;
-import app.l2nx.highfive.geoengine.geodata.blocks.FlatBlock;
-import app.l2nx.highfive.geoengine.geodata.blocks.MultilayerBlock;
 import java.io.BufferedOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,155 +33,70 @@ import java.nio.file.Path;
 /**
  * @author HorridoJoho, Mobius
  */
-public class Region implements IRegion {
-    private final IBlock[] blocks = new IBlock[IRegion.REGION_BLOCKS];
+final class Tile {
+    private static final int SIDE_BLOCKS = 256;
+    static final int SIDE_CELLS = SIDE_BLOCKS * Block.SIDE;
 
-    public Region(ByteBuffer bb) {
-        load(bb);
-    }
+    private final Block[] blocks = new Block[SIDE_BLOCKS * SIDE_BLOCKS];
 
-    private void load(ByteBuffer bb) {
-        for (int blockOffset = 0; blockOffset < IRegion.REGION_BLOCKS; blockOffset++) {
-            final int blockType = bb.get();
-            switch (blockType) {
-                case IBlock.TYPE_FLAT: {
-                    blocks[blockOffset] = new FlatBlock(bb);
-                    break;
-                }
-                case IBlock.TYPE_COMPLEX: {
-                    blocks[blockOffset] = new ComplexBlock(bb);
-                    break;
-                }
-                case IBlock.TYPE_MULTILAYER: {
-                    blocks[blockOffset] = new MultilayerBlock(bb);
-                    break;
-                }
-                default: {
-                    throw new RuntimeException("Invalid block type " + blockType + "!");
-                }
-            }
+    Tile(ByteBuffer file) {
+        for (int block = 0; block < blocks.length; block++) {
+            blocks[block] = Block.read(file);
         }
     }
 
-    private IBlock getBlock(int geoX, int geoY) {
-        return blocks[
-                (((geoX / IBlock.BLOCK_CELLS_X) % IRegion.REGION_BLOCKS_X) * IRegion.REGION_BLOCKS_Y)
-                        + ((geoY / IBlock.BLOCK_CELLS_Y) % IRegion.REGION_BLOCKS_Y)];
+    int openDirections(int geoX, int geoY, int z) {
+        return blockAt(geoX, geoY).openDirections(Block.cell(geoX, geoY), z);
     }
 
-    @Override
-    public boolean checkNearestNswe(int geoX, int geoY, int worldZ, int nswe) {
-        return getBlock(geoX, geoY).checkNearestNswe(geoX, geoY, worldZ, nswe);
+    void setOpenDirections(int geoX, int geoY, int z, int directions) {
+        final int index = index(geoX, geoY);
+        blocks[index] = blocks[index].setOpenDirections(Block.cell(geoX, geoY), z, directions);
     }
 
-    @Override
-    public void setNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        final IBlock block = getBlock(geoX, geoY);
-
-        // Flat block cells are enabled by default on all directions.
-        if (block instanceof FlatBlock) {
-            // convertFlatToComplex(block, geoX, geoY);
-            return;
-        }
-
-        getBlock(geoX, geoY).setNearestNswe(geoX, geoY, worldZ, nswe);
-    }
-
-    @Override
-    public void unsetNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        final IBlock block = getBlock(geoX, geoY);
-
-        // Flat blocks are by default enabled on all locations.
-        if (block instanceof FlatBlock) {
-            convertFlatToComplex(block, geoX, geoY);
-        }
-
-        getBlock(geoX, geoY).unsetNearestNswe(geoX, geoY, worldZ, nswe);
-    }
-
-    private void convertFlatToComplex(IBlock block, int geoX, int geoY) {
-        final short currentHeight = ((FlatBlock) block).getHeight();
-        final short encodedHeight = (short) ((currentHeight << 1) & 0xffff);
-        final short combinedData = (short) (encodedHeight | Cell.NSWE_ALL);
-        final ByteBuffer buffer = ByteBuffer.allocate(IBlock.BLOCK_CELLS * 2);
-        for (int i = 0; i < IBlock.BLOCK_CELLS; i++) {
-            buffer.putShort(combinedData);
-        }
-
-        buffer.rewind();
-        blocks[
-                        (((geoX / IBlock.BLOCK_CELLS_X) % IRegion.REGION_BLOCKS_X) * IRegion.REGION_BLOCKS_Y)
-                                + ((geoY / IBlock.BLOCK_CELLS_Y) % IRegion.REGION_BLOCKS_Y)] =
-                new ComplexBlock(buffer);
-    }
-
-    @Override
-    public int getNearestZ(int geoX, int geoY, int worldZ) {
-        return getBlock(geoX, geoY).getNearestZ(geoX, geoY, worldZ);
-    }
-
-    @Override
-    public int getNextLowerZ(int geoX, int geoY, int worldZ) {
-        return getBlock(geoX, geoY).getNextLowerZ(geoX, geoY, worldZ);
-    }
-
-    @Override
-    public int getNextHigherZ(int geoX, int geoY, int worldZ) {
-        return getBlock(geoX, geoY).getNextHigherZ(geoX, geoY, worldZ);
-    }
-
-    @Override
-    public boolean hasGeo() {
-        return true;
-    }
-
-    /**
-     * Saves this region to a file.
-     * @param fileName the target file name.
-     * @return true if the file was saved successfully, false otherwise.
-     */
-    @Override
-    public boolean saveToFile(String fileName) {
-        final Path filePath = new File(GeoEngineConfig.GEOEDIT_PATH + File.separator + fileName).toPath();
-        if (Files.exists(filePath)) {
-            try {
-                Files.delete(filePath);
-            } catch (IOException e) {
-                return false;
-            }
-        }
-
-        try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(filePath.toFile()))) {
-            for (IBlock block : blocks) {
-                if (block instanceof FlatBlock) {
-                    final ByteBuffer buffer = ByteBuffer.allocate(3);
-                    buffer.put((byte) IBlock.TYPE_FLAT);
-                    buffer.putShort(Short.reverseBytes(((FlatBlock) block).getHeight()));
-                    bos.write(buffer.array());
-                } else if (block instanceof ComplexBlock) {
-                    final short[] data = ((ComplexBlock) block).getData();
-                    final ByteBuffer buffer = ByteBuffer.allocate(1 + (data.length * 2));
-                    buffer.put((byte) IBlock.TYPE_COMPLEX);
-                    for (short info : data) {
-                        buffer.putShort(Short.reverseBytes(info));
-                    }
-
-                    bos.write(buffer.array());
-                } else if (block instanceof MultilayerBlock) {
-                    final byte[] data = ((MultilayerBlock) block).getData();
-                    final ByteBuffer buffer = ByteBuffer.allocate(1 + (data.length));
-                    buffer.put((byte) IBlock.TYPE_MULTILAYER);
-                    for (byte info : data) {
-                        buffer.put(info);
-                    }
-
-                    bos.write(buffer.array());
-                }
-            }
-        } catch (IOException e) {
+    // TODO: at the edge of a tile a cell beside the step lies in the next one, but the opposite edge of this one is
+    // read (https://github.com/l2nx/nx-l2/issues/312).
+    boolean canStep(int geoX, int geoY, int z, int directions) {
+        if (!isOpen(geoX, geoY, z, directions)) {
             return false;
         }
 
-        return true;
+        final int alongX = directions & (Direction.EAST | Direction.WEST);
+        final int alongY = directions & (Direction.SOUTH | Direction.NORTH);
+        if ((alongX == 0) || (alongY == 0)) {
+            return true;
+        }
+
+        final int besideX = alongX == Direction.EAST ? geoX + 1 : geoX - 1;
+        final int besideY = alongY == Direction.SOUTH ? geoY + 1 : geoY - 1;
+        return isOpen(geoX, besideY, z, alongX) && isOpen(besideX, geoY, z, alongY);
+    }
+
+    private boolean isOpen(int geoX, int geoY, int z, int directions) {
+        return (openDirections(geoX, geoY, z) & directions) == directions;
+    }
+
+    int nearestZ(int geoX, int geoY, int z) {
+        return blockAt(geoX, geoY).nearestZ(Block.cell(geoX, geoY), z);
+    }
+
+    int nextHigherZ(int geoX, int geoY, int z) {
+        return blockAt(geoX, geoY).nextHigherZ(Block.cell(geoX, geoY), z);
+    }
+
+    void write(Path target) throws IOException {
+        try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(target))) {
+            for (Block block : blocks) {
+                block.write(out);
+            }
+        }
+    }
+
+    private Block blockAt(int geoX, int geoY) {
+        return blocks[index(geoX, geoY)];
+    }
+
+    private static int index(int geoX, int geoY) {
+        return (((geoX / Block.SIDE) % SIDE_BLOCKS) * SIDE_BLOCKS) + ((geoY / Block.SIDE) % SIDE_BLOCKS);
     }
 }

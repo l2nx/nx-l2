@@ -29,7 +29,7 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Dice;
@@ -66,8 +66,7 @@ public class RollingDice implements IItemHandler {
         final int x = player.getX() + x1;
         final int y = player.getY() + y1;
         final int z = player.getZ();
-        final Location destination = GeoEngine.getInstance()
-                .getValidLocation(player.getX(), player.getY(), player.getZ(), x, y, z, player.getInstanceId());
+        final Location destination = Geo.reachable(player, x, y, z);
         World.broadcastToSelfAndVisiblePlayers(
                 player,
                 new Dice(

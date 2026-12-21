@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.util.ArrayUtil;
 
@@ -71,7 +71,7 @@ public class PlainsOfDion extends Script {
                         if (ArrayUtil.contains(DELU_LIZARDMEN, obj.getId())
                                 && !obj.isAttackingNow()
                                 && !obj.isDead()
-                                && GeoEngine.getInstance().canSeeTarget(npc, obj)) {
+                                && Geo.canSee(npc, obj)) {
                             addAttackDesire(obj, player);
                             obj.broadcastSay(ChatType.NPC_GENERAL, MONSTERS_ASSIST_MSG[getRandom(3)]);
                         }

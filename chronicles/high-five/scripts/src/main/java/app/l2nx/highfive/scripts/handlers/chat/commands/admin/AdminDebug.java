@@ -22,11 +22,11 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.geoengine.pathfinding.GeoLocation;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -58,7 +58,7 @@ public class AdminDebug implements IAdminCommandHandler {
     private static final Map<Player, ScheduledFuture<?>> PLAYER_MOVE_TASKS = new LinkedHashMap<>();
     private static final Map<Player, Location> PLAYER_MOVE_LOCATIONS = new LinkedHashMap<>();
     private static final Map<Player, Location> PLAYER_MOVE_TO_LOCATIONS = new LinkedHashMap<>();
-    private static final Map<Player, List<GeoLocation>> PLAYER_MOVE_PATHS = new LinkedHashMap<>();
+    private static final Map<Player, List<GeoPoint>> PLAYER_MOVE_PATHS = new LinkedHashMap<>();
     private static final int DEBUG_MOVE_DELAY = 100;
 
     @Override
@@ -341,9 +341,9 @@ public class AdminDebug implements IAdminCommandHandler {
             return;
         }
 
-        final List<GeoLocation> path = player.getGeoPath();
-        if (path != null) {
-            final List<GeoLocation> prevPath = PLAYER_MOVE_PATHS.get(player);
+        final List<GeoPoint> path = player.getGeoPath();
+        if (!path.isEmpty()) {
+            final List<GeoPoint> prevPath = PLAYER_MOVE_PATHS.get(player);
             if ((prevPath == null) || !prevPath.equals(path)) {
                 final ExServerPrimitive exsp = new ExServerPrimitive("DebugMove", player.getX(), player.getY(), -16000);
                 exsp.addLine(
@@ -355,16 +355,9 @@ public class AdminDebug implements IAdminCommandHandler {
                         player.getYdestination(),
                         player.getZdestination());
                 for (int i = 0; i < (path.size() - 1); i++) {
-                    final GeoLocation current = path.get(i);
-                    final GeoLocation next = path.get(i + 1);
-                    exsp.addLine(
-                            Color.BLUE,
-                            current.getX(),
-                            current.getY(),
-                            current.getZ(),
-                            next.getX(),
-                            next.getY(),
-                            next.getZ());
+                    final GeoPoint current = path.get(i);
+                    final GeoPoint next = path.get(i + 1);
+                    exsp.addLine(Color.BLUE, current.x(), current.y(), current.z(), next.x(), next.y(), next.z());
                 }
 
                 player.sendPacket(exsp);

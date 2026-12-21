@@ -1,0 +1,127 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.geo;
+
+import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.interfaces.ILocational;
+import java.util.List;
+
+/**
+ * A question asked for an object is asked in its instance.
+ *
+ * <p>TODO: the bridge for legacy callers that are not beans disappears once its last caller is handed the engine
+ * (https://github.com/l2nx/nx-l2/issues/41).
+ */
+public final class Geo {
+    // Not volatile: only the world loop binds and asks the engine.
+    private static GeoEngine engine;
+    private static Geodata geodata;
+
+    private Geo() {}
+
+    /** {@code cells} must be the ones the engine answers from: the geodata editor changes them. */
+    public static void bind(GeoEngine installed, Geodata cells) {
+        engine = installed;
+        geodata = cells;
+    }
+
+    public static Geodata geodata() {
+        return installed(geodata);
+    }
+
+    public static boolean covers(int x, int y) {
+        return engine().covers(x, y);
+    }
+
+    public static int height(int x, int y, int z) {
+        return engine().height(x, y, z);
+    }
+
+    public static boolean standable(int x, int y, int z) {
+        return engine().standable(x, y, z);
+    }
+
+    public static boolean pathfinding() {
+        return engine().pathfinding();
+    }
+
+    /** Doors and artefacts are always visible, objects of different instances never see each other. */
+    public static boolean canSee(WorldObject from, WorldObject target) {
+        if (target == null) {
+            return false;
+        }
+        return target.isDoor()
+                || target.isArtefact()
+                || ((from.getInstanceId() == target.getInstanceId()) && canSee(from, (ILocational) target));
+    }
+
+    public static boolean canSee(WorldObject from, ILocational target) {
+        return canSee(
+                from.getX(),
+                from.getY(),
+                from.getZ(),
+                target.getX(),
+                target.getY(),
+                target.getZ(),
+                from.getInstanceId());
+    }
+
+    public static boolean canSee(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        return engine().canSee(x, y, z, targetX, targetY, targetZ, instanceId);
+    }
+
+    public static boolean canMove(WorldObject from, ILocational target) {
+        return canMove(from, target.getX(), target.getY(), target.getZ());
+    }
+
+    public static boolean canMove(WorldObject from, int targetX, int targetY, int targetZ) {
+        return canMove(from.getX(), from.getY(), from.getZ(), targetX, targetY, targetZ, from.getInstanceId());
+    }
+
+    public static boolean canMove(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        return engine().canMove(x, y, z, targetX, targetY, targetZ, instanceId);
+    }
+
+    public static Location reachable(WorldObject from, int targetX, int targetY, int targetZ) {
+        return reachable(from.getX(), from.getY(), from.getZ(), targetX, targetY, targetZ, from.getInstanceId());
+    }
+
+    public static Location reachable(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        final GeoPoint reached = engine().reachable(x, y, z, targetX, targetY, targetZ, instanceId);
+        return new Location(reached.x(), reached.y(), reached.z());
+    }
+
+    public static List<GeoPoint> findPath(WorldObject from, ILocational target, boolean playable) {
+        return findPath(
+                from.getX(),
+                from.getY(),
+                from.getZ(),
+                target.getX(),
+                target.getY(),
+                target.getZ(),
+                from.getInstanceId(),
+                playable);
+    }
+
+    public static List<GeoPoint> findPath(
+            int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
+        return engine().findPath(x, y, z, targetX, targetY, targetZ, instanceId, playable);
+    }
+
+    private static GeoEngine engine() {
+        return installed(engine);
+    }
+
+    private static <T> T installed(T bound) {
+        if (bound == null) {
+            throw new IllegalStateException("The geo engine is not installed on a running world");
+        }
+        return bound;
+    }
+}

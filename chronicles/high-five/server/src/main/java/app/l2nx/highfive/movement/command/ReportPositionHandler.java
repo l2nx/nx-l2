@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
@@ -119,7 +119,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
                 WorldPartition.loop()
                         .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
             } else {
-                player.setXYZ(x, y, (realZ > z) ? GeoEngine.getInstance().getHeight(x, y, realZ) : z);
+                player.setXYZ(x, y, (realZ > z) ? Geo.height(x, y, realZ) : z);
             }
         }
 

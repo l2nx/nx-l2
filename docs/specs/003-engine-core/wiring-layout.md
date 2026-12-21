@@ -86,6 +86,9 @@ and wakes the network hand-off of a pass through `session.outbound.NetworkHandof
 Game mechanics shared by chronicles join `engine/` only by proven overlap
 ([spec 001 §4](../001-project-design.md#4-module-layout)). Such a module (`engine/mail` first) keeps the slice layout
 below under `app.l2nx.engine.<module>`, and the chronicle implements its SPI in a slice of the same name.
+`engine/geo` is no slice: its root is the query SPI and the package `classic` its default implementation, which the
+chronicle's world loader and the geodata editor of the admin commands use directly, because the loader chooses the
+implementation and cells exist only in this one ([spec 001 §7](../001-project-design.md#7-spatial-engine)).
 
 ### Chronicle
 
@@ -111,6 +114,8 @@ app.l2nx.highfive
   partition   the world partition: world load and shutdown hook, `WorldSystem` (how a slice installs its periodic
               systems into the world loop), the static bridges of legacy code to the world loop and to background tasks
   mail        the chronicle SPI of `engine/mail`: item snapshots and moves, participants
+  geo         the static bridge `Geo` of legacy code to `engine/geo` and the doors and fences the engine asks for; not
+              a migrated slice
   combat  skill  effect  ai  item  trade  auction
   clan  party  siege  olympiad  quest  reflection  ...
 ```

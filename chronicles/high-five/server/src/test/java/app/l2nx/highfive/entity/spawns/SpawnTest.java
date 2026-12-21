@@ -15,6 +15,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -22,7 +23,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -224,27 +225,30 @@ class SpawnTest {
 
         private static GeoEngine geo() {
             final GeoEngine geo = mock(GeoEngine.class);
-            when(geo.canMoveToTarget(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+            when(geo.canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenReturn(true);
-            when(geo.canSeeTarget(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+            when(geo.canSee(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenReturn(true);
-            when(geo.getHeight(anyInt(), anyInt(), anyInt())).thenAnswer(call -> call.getArgument(2));
+            when(geo.height(anyInt(), anyInt(), anyInt())).thenAnswer(call -> call.getArgument(2));
             return geo;
         }
 
         private static void respawnTwice(GeoEngine geo, Spawn spawn, Npc npc, Runnable setup) {
-            try (MockedStatic<GeoEngine> geoEngine = mockStatic(GeoEngine.class);
-                    MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
+            try (MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
                     MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class);
                     MockedStatic<NpcData> npcs = mockStatic(NpcData.class)) {
                 npcs.when(NpcData::getInstance).thenReturn(mock(NpcData.class));
-                geoEngine.when(GeoEngine::getInstance).thenReturn(geo);
                 zoneManager.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
                 walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
                 WorldLoopExtension.runInPass(() -> {
-                    setup.run();
-                    spawn.respawnNpc(npc);
-                    spawn.respawnNpc(npc);
+                    Geo.bind(geo, null);
+                    try {
+                        setup.run();
+                        spawn.respawnNpc(npc);
+                        spawn.respawnNpc(npc);
+                    } finally {
+                        Geo.bind(null, null);
+                    }
                 });
             }
         }
@@ -261,7 +265,7 @@ class SpawnTest {
 
             respawnTwice(geo, spawn, npc, () -> spawn.setSpawnTerritory(territory));
 
-            verify(geo, never()).canMoveToTarget(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
+            verify(geo, never()).canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
             verify(npc, times(2)).spawnMe(BASE_X, BASE_Y, BASE_Z);
         }
 
@@ -281,7 +285,7 @@ class SpawnTest {
 
             final ArgumentCaptor<Integer> x = ArgumentCaptor.forClass(Integer.class);
             final ArgumentCaptor<Integer> y = ArgumentCaptor.forClass(Integer.class);
-            verify(geo, times(2)).canMoveToTarget(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
+            verify(geo, times(2)).canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
             verify(npc, times(2)).spawnMe(x.capture(), y.capture(), eq(BASE_Z));
             assertThat(x.getAllValues()).allSatisfy(value -> assertThat(value).isBetween(BASE_X - 150, BASE_X + 150));
             assertThat(y.getAllValues()).allSatisfy(value -> assertThat(value).isBetween(BASE_Y - 150, BASE_Y + 150));
@@ -309,10 +313,8 @@ class SpawnTest {
             final Npc npc = mock(Npc.class);
 
             final Location actual;
-            try (MockedStatic<GeoEngine> geoEngine = mockStatic(GeoEngine.class);
-                    MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
+            try (MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
                     MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class)) {
-                geoEngine.when(GeoEngine::getInstance).thenReturn(mock(GeoEngine.class));
                 zoneManager.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
                 walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
                 actual = WorldLoopExtension.callInPass(() -> {

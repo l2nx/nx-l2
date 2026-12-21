@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":libs:gslink"))
     implementation(project(":libs:logging"))
     api(project(":engine:core"))
+    api(project(":engine:geo"))
     implementation(project(":engine:mail"))
     implementation(libs.bucket4j.core)
     implementation(libs.classgraph)

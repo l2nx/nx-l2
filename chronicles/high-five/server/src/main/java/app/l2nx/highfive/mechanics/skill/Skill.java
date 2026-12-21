@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.handler.TargetHandler;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -734,7 +734,7 @@ public class Skill {
             }
         }
 
-        if (!GeoEngine.getInstance().canSeeTarget(caster, target)) {
+        if (!Geo.canSee(caster, target)) {
             return false;
         }
 

@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -48,7 +48,7 @@ public class TeleportToTarget extends AbstractEffect {
 
     @Override
     public boolean canStart(Creature effector, Creature effected, Skill skill) {
-        return (effected != null) && GeoEngine.getInstance().canSeeTarget(effected, effector);
+        return (effected != null) && Geo.canSee(effected, effector);
     }
 
     @Override
@@ -74,8 +74,7 @@ public class TeleportToTarget extends AbstractEffect {
         final int x = (int) (px + (25 * Math.cos(ph)));
         final int y = (int) (py + (25 * Math.sin(ph)));
         final int z = effected.getZ();
-        final Location loc = GeoEngine.getInstance()
-                .getValidLocation(effector.getX(), effector.getY(), effector.getZ(), x, y, z, effector.getInstanceId());
+        final Location loc = Geo.reachable(effector, x, y, z);
         effector.getAI().setIntentionIdle();
         effector.broadcastPacket(new FlyToLocation(effector, loc.getX(), loc.getY(), loc.getZ(), FlyType.DUMMY));
         effector.abortAttack();

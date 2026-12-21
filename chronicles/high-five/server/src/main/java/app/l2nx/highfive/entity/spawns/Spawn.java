@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.interfaces.IPositionable;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -242,10 +242,8 @@ public class Spawn extends Location {
             final int maxRange = RandomSpawnsConfig.MOB_MAX_SPAWN_RANGE;
             final int randX = newlocx + (minRange < maxRange ? random.nextInt(minRange, maxRange + 1) : minRange);
             final int randY = newlocy + (minRange < maxRange ? random.nextInt(minRange, maxRange + 1) : minRange);
-            if (GeoEngine.getInstance()
-                            .canMoveToTarget(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId()) //
-                    && GeoEngine.getInstance()
-                            .canSeeTarget(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId())) {
+            if (Geo.canMove(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId()) //
+                    && Geo.canSee(newlocx, newlocy, newlocz, randX, randY, newlocz, getInstanceId())) {
                 newlocx = randX;
                 newlocy = randY;
                 super.setXYZ(newlocx, newlocy, newlocz);
@@ -253,7 +251,7 @@ public class Spawn extends Location {
         }
 
         if (npc.isMonster() && !npc.isFlying() && (water == null)) {
-            final int geoZ = GeoEngine.getInstance().getHeight(newlocx, newlocy, newlocz);
+            final int geoZ = Geo.height(newlocx, newlocy, newlocz);
             if (LocationUtil.calculateDistance(newlocx, newlocy, newlocz, newlocx, newlocy, geoZ, true, true) < 300) {
                 newlocz = geoZ;
             }

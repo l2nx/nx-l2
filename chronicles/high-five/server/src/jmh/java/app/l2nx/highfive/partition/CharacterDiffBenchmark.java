@@ -44,7 +44,7 @@ import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.CharacterRelationsManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -184,7 +184,6 @@ public class CharacterDiffBenchmark {
             PremiumManager.class,
             SevenSigns.class);
     private static final List<Class<?>> STATIC_DATA = List.of(
-            GeoEngine.class,
             CharInfoTable.class,
             Hero.class,
             CursedWeaponsManager.class,
@@ -571,6 +570,7 @@ public class CharacterDiffBenchmark {
                         mock(AccountVariableRepository.class),
                         mock(BackgroundQueries.class)));
         final List<MockedStatic<?>> bound = new ArrayList<>();
+        bound.add(mockStatic(Geo.class, inline()));
         singletons.forEach((type, instance) -> bound.add(bind(type, instance)));
 
         final Map<Integer, PlayerTemplate> templates = new HashMap<>();

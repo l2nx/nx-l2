@@ -25,7 +25,7 @@ package app.l2nx.highfive.entity.zone.type;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.zone.ZoneForm;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -87,7 +87,7 @@ public class NpcSpawnTerritory {
                     }
                 }
 
-                if (GeoEngine.getInstance().getHeight(randomX, randomY, randomZ) > this.territory.getHighZ()) {
+                if (Geo.height(randomX, randomY, randomZ) > this.territory.getHighZ()) {
                     continue;
                 }
 
@@ -119,7 +119,7 @@ public class NpcSpawnTerritory {
             randomY = location.getY();
             randomZ = location.getZ();
 
-            if (GeoEngine.getInstance().getHeight(randomX, randomY, randomZ) > this.territory.getHighZ()) {
+            if (Geo.height(randomX, randomY, randomZ) > this.territory.getHighZ()) {
                 continue;
             }
 

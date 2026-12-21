@@ -10,7 +10,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -18,7 +17,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.item.type.ActionType;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
@@ -145,11 +144,9 @@ class SummonTest {
 
     // Static mocks are thread-local, so the geodata stub is opened on the loop thread that builds the summon.
     private static Summon newSummon(Player owner) {
-        final GeoEngine geoEngine = mock(GeoEngine.class);
-        when(geoEngine.getValidLocation(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(new Location(0, 0, 0));
-        try (MockedStatic<GeoEngine> geo = mockStatic(GeoEngine.class)) {
-            geo.when(GeoEngine::getInstance).thenReturn(geoEngine);
+        try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+            geo.when(() -> Geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(new Location(0, 0, 0));
             return new TestSummon(owner);
         }
     }

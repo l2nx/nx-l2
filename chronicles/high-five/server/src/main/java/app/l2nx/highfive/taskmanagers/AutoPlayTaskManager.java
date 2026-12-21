@@ -38,7 +38,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
@@ -126,7 +126,7 @@ public class AutoPlayTaskManager {
 
                             player.setTarget(null);
                         } else if ((creature.getTarget() == player) || (creature.getTarget() == null)) {
-                            if (!GeoEngine.getInstance().canSeeTarget(player, creature)) {
+                            if (!Geo.canSee(player, creature)) {
                                 player.setTarget(null);
                                 continue PLAY;
                             }
@@ -139,7 +139,7 @@ public class AutoPlayTaskManager {
                                     && (summon.getAI().getIntention() != Intention.ATTACK)
                                     && (summon.getAI().getIntention() != Intention.CAST)
                                     && creature.isAutoAttackable(player)
-                                    && GeoEngine.getInstance().canSeeTarget(player, creature)) {
+                                    && Geo.canSee(player, creature)) {
                                 summon.getAI().setIntentionAttack(creature);
                             }
 
@@ -162,7 +162,7 @@ public class AutoPlayTaskManager {
                                     && !player.isDisabled()) {
                                 if (player.getAI().getIntention() != Intention.ATTACK) {
                                     if (creature.isAutoAttackable(player)) {
-                                        if (!GeoEngine.getInstance().canSeeTarget(player, creature)) {
+                                        if (!Geo.canSee(player, creature)) {
                                             player.setTarget(null);
                                             continue PLAY;
                                         }
@@ -222,15 +222,7 @@ public class AutoPlayTaskManager {
                         final Item droppedItem = World.getFirstVisibleObjectInRange(player, Item.class, 200, item -> {
                             if (!item.isSpawned()
                                     || AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.contains(item.getId())
-                                    || !GeoEngine.getInstance()
-                                            .canMoveToTarget(
-                                                    player.getX(),
-                                                    player.getY(),
-                                                    player.getZ(),
-                                                    item.getX(),
-                                                    item.getY(),
-                                                    item.getZ(),
-                                                    player.getInstanceId())) {
+                                    || !Geo.canMove(player, item)) {
                                 return false;
                             }
                             if (player.calculateDistance2D(item) > 70) {
@@ -300,16 +292,8 @@ public class AutoPlayTaskManager {
                                     }
 
                                     return (Math.abs(player.getZ() - nearby.getZ()) < 800)
-                                            && GeoEngine.getInstance().canSeeTarget(player, nearby)
-                                            && GeoEngine.getInstance()
-                                                    .canMoveToTarget(
-                                                            player.getX(),
-                                                            player.getY(),
-                                                            player.getZ(),
-                                                            nearby.getX(),
-                                                            nearby.getY(),
-                                                            nearby.getZ(),
-                                                            player.getInstanceId());
+                                            && Geo.canSee(player, nearby)
+                                            && Geo.canMove(player, nearby);
                                 });
                     }
 

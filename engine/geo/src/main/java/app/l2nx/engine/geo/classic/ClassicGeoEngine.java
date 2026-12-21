@@ -21,846 +21,235 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.geoengine;
+package app.l2nx.engine.geo.classic;
 
-import app.l2nx.highfive.config.GeoEngineConfig;
-import app.l2nx.highfive.data.xml.DoorData;
-import app.l2nx.highfive.data.xml.FenceData;
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.geoengine.geodata.Cell;
-import app.l2nx.highfive.geoengine.geodata.IRegion;
-import app.l2nx.highfive.geoengine.geodata.regions.NullRegion;
-import app.l2nx.highfive.geoengine.geodata.regions.Region;
-import app.l2nx.highfive.geoengine.util.GridLineIterator2D;
-import app.l2nx.highfive.geoengine.util.GridLineIterator3D;
-import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.util.GeoUtils;
-import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.channels.FileChannel.MapMode;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Arrays;
+import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.Obstacles;
+import app.l2nx.engine.geo.classic.geodata.Direction;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
+import java.util.List;
+import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * The {@code GeoEngine} class is responsible for managing geospatial data used in the game.<br>
- * It handles geodata loading, movement validation, line-of-sight (LOS) checks and other spatial calculations related to the game's 3D world.
- * <p>
- * Key functionalities include:
- * <ul>
- * <li>Loading geodata files for specific regions.</li>
- * <li>Converting between world and geodata coordinates.</li>
- * <li>Validating movement paths and detecting obstacles.</li>
- * <li>Checking line-of-sight (LOS) between two positions.</li>
- * <li>Retrieving terrain height and handling elevation-related calculations.</li>
- * </ul>
  * @author -Nemesiss-, HorridoJoho, Mobius
  */
 @Slf4j
-public class GeoEngine {
-
-    // Constants.
-    public static final String FILE_NAME_FORMAT = "%d_%d.l2j";
+public final class ClassicGeoEngine implements GeoEngine {
     private static final int ELEVATED_SEE_OVER_DISTANCE = 2;
     private static final int MAX_SEE_OVER_HEIGHT = 48;
-    private static final int SPAWN_Z_DELTA_LIMIT = 100;
-    private static final int WORLD_MIN_X = -655360;
-    private static final int WORLD_MIN_Y = -589824;
-    private static final int GEO_REGIONS_X = 32;
-    private static final int GEO_REGIONS_Y = 32;
-    private static final int GEO_REGIONS = GEO_REGIONS_X * GEO_REGIONS_Y;
-    private static final int COORDINATE_SCALE = 16;
-    private static final int COORDINATE_OFFSET = 8;
     private static final int HEIGHT_INCREASE_LIMIT = 40;
-    private static final int SPAWN_HEIGHT_OFFSET = 20;
-    /** When the height check in pathing fails on a single cell, accept the move if any NSWE neighbour of that cell has a layer within this many game units of the source Z - the cell is then treated as a continuous-surface gap. */
-    private static final int PATH_CONTINUITY_TOLERANCE = 16;
+    private static final int SURFACE_TOLERANCE = 16;
 
-    private final IRegion[] regions = new IRegion[GEO_REGIONS];
+    private final Geodata geodata;
+    private final Obstacles obstacles;
+    private final boolean pathfindingEnabled;
+    private final PathFinder pathFinder;
 
-    protected GeoEngine() {
-        Arrays.fill(regions, NullRegion.INSTANCE);
-
-        int loadedRegions = 0;
-        try {
-            for (int regionX = World.TILE_X_MIN; regionX <= World.TILE_X_MAX; regionX++) {
-                for (int regionY = World.TILE_Y_MIN; regionY <= World.TILE_Y_MAX; regionY++) {
-                    final Path geoFilePath =
-                            GeoEngineConfig.GEODATA_PATH.resolve(String.format(FILE_NAME_FORMAT, regionX, regionY));
-                    if (Files.exists(geoFilePath)) {
-                        try {
-                            // LOGGER.info(getClass().getSimpleName() + ": Loading " + geoFilePath.getFileName() +
-                            // "...");
-                            loadRegion(geoFilePath, regionX, regionY);
-                            loadedRegions++;
-                        } catch (Exception e) {
-                            log.warn("Failed to load {}!", geoFilePath.getFileName(), e);
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                    getClass().getSimpleName() + ": Critical error during geodata initialization!", e);
-        }
-
-        log.info("Loaded {} regions.", loadedRegions);
-
-        // Avoid wrong configuration when no files are loaded.
-        if ((loadedRegions == 0) && (GeoEngineConfig.PATHFINDING > 0)) {
-            GeoEngineConfig.PATHFINDING = 0;
-            log.info("Pathfinding is disabled.");
+    public ClassicGeoEngine(Geodata geodata, Obstacles obstacles, ClassicGeoSettings settings) {
+        this.geodata = geodata;
+        this.obstacles = obstacles;
+        pathfindingEnabled = settings.pathfinding();
+        pathFinder = new PathFinder(geodata, this, settings);
+        if (pathfindingEnabled && !pathfinding()) {
+            log.info("No geodata, pathfinding is off.");
         }
     }
 
-    /**
-     * Loads geodata for a specific region from the provided file path.
-     * @param filePath The path to the geodata file
-     * @param regionX The X coordinate of the region
-     * @param regionY The Y coordinate of the region
-     * @throws IOException if an error occurs while reading the file
-     */
-    private void loadRegion(Path filePath, int regionX, int regionY) throws IOException {
-        final int regionOffset = (regionX * GEO_REGIONS_Y) + regionY;
-        try (RandomAccessFile randomAccessFile = new RandomAccessFile(filePath.toFile(), "r")) {
-            regions[regionOffset] = new Region(randomAccessFile
-                    .getChannel()
-                    .map(MapMode.READ_ONLY, 0, randomAccessFile.length())
-                    .order(ByteOrder.LITTLE_ENDIAN));
-        }
+    @Builder(toBuilder = true)
+    private record Cell(int geoX, int geoY, int z) {}
+
+    @Override
+    public boolean covers(int x, int y) {
+        return geodata.covers(Geodata.toGeoX(x), Geodata.toGeoY(y));
     }
 
-    /**
-     * Reloads a specific geodata region from file.
-     * @param regionX The X coordinate of the region
-     * @param regionY The Y coordinate of the region
-     * @return true if reloaded successfully, false otherwise
-     */
-    public boolean reloadRegion(int regionX, int regionY) {
-        final Path geoFilePath =
-                GeoEngineConfig.GEODATA_PATH.resolve(String.format(FILE_NAME_FORMAT, regionX, regionY));
-        if (!Files.exists(geoFilePath)) {
-            log.warn("Cannot reload, file not found for region {}_{}", regionX, regionY);
+    @Override
+    public int height(int x, int y, int z) {
+        return geodata.nearestZ(Geodata.toGeoX(x), Geodata.toGeoY(y), z);
+    }
+
+    @Override
+    public boolean standable(int x, int y, int z) {
+        return !isEnclosed(Geodata.toGeoX(x), Geodata.toGeoY(y), z);
+    }
+
+    private boolean isEnclosed(int geoX, int geoY, int z) {
+        return pathfindingEnabled && (geodata.openDirections(geoX, geoY, z) == 0);
+    }
+
+    @Override
+    public boolean canSee(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        if (obstacles.blockSight(x, y, z, targetX, targetY, targetZ, instanceId)) {
             return false;
         }
 
-        try {
-            final Region region =
-                    new Region(ByteBuffer.wrap(Files.readAllBytes(geoFilePath)).order(ByteOrder.LITTLE_ENDIAN));
-            regions[(regionX * GEO_REGIONS_Y) + regionY] = region;
-            log.info("Reloaded region {}_{}.", regionX, regionY);
-            return true;
-        } catch (Exception e) {
-            log.warn("Failed to reload region {}_{}!", regionX, regionY, e);
-            return false;
-        }
-    }
-
-    /**
-     * Retrieves the geodata region for the specified coordinates.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @return the geodata region
-     */
-    public IRegion getRegion(int geoX, int geoY) {
-        return regions[((geoX / IRegion.REGION_CELLS_X) * GEO_REGIONS_Y) + (geoY / IRegion.REGION_CELLS_Y)];
-    }
-
-    /**
-     * Checks if geodata is available at the specified coordinates.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @return {@code true} if geodata is available, {@code false} otherwise
-     */
-    public boolean hasGeoPos(int geoX, int geoY) {
-        return getRegion(geoX, geoY).hasGeo();
-    }
-
-    /**
-     * Checks if movement is possible in the specified direction (NSWE) from the given geodata coordinates and height.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @param worldZ The world Z coordinate
-     * @param nswe The direction to check
-     * @return {@code true} if movement is possible, {@code false} otherwise
-     */
-    public boolean checkNearestNswe(int geoX, int geoY, int worldZ, int nswe) {
-        return getRegion(geoX, geoY).checkNearestNswe(geoX, geoY, worldZ, nswe);
-    }
-
-    /**
-     * Checks if movement is possible in the specified direction (NSWE) from the given geodata coordinates and height, considering anti-corner-cut logic.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @param worldZ The world Z coordinate
-     * @param nswe The direction to check
-     * @return {@code true} if movement is possible, {@code false} otherwise
-     */
-    public boolean checkNearestNsweAntiCornerCut(int geoX, int geoY, int worldZ, int nswe) {
-        boolean canMove = true;
-
-        final IRegion region = getRegion(geoX, geoY);
-        if ((nswe & Cell.NSWE_NORTH_EAST) == Cell.NSWE_NORTH_EAST) {
-            canMove = region.checkNearestNswe(geoX, geoY - 1, worldZ, Cell.NSWE_EAST)
-                    && region.checkNearestNswe(geoX + 1, geoY, worldZ, Cell.NSWE_NORTH);
-        }
-
-        if (canMove && ((nswe & Cell.NSWE_NORTH_WEST) == Cell.NSWE_NORTH_WEST)) {
-            canMove = region.checkNearestNswe(geoX, geoY - 1, worldZ, Cell.NSWE_WEST)
-                    && region.checkNearestNswe(geoX - 1, geoY, worldZ, Cell.NSWE_NORTH);
-        }
-
-        if (canMove && ((nswe & Cell.NSWE_SOUTH_EAST) == Cell.NSWE_SOUTH_EAST)) {
-            canMove = region.checkNearestNswe(geoX, geoY + 1, worldZ, Cell.NSWE_EAST)
-                    && region.checkNearestNswe(geoX + 1, geoY, worldZ, Cell.NSWE_SOUTH);
-        }
-
-        if (canMove && ((nswe & Cell.NSWE_SOUTH_WEST) == Cell.NSWE_SOUTH_WEST)) {
-            canMove = region.checkNearestNswe(geoX, geoY + 1, worldZ, Cell.NSWE_WEST)
-                    && region.checkNearestNswe(geoX - 1, geoY, worldZ, Cell.NSWE_SOUTH);
-        }
-
-        return canMove && region.checkNearestNswe(geoX, geoY, worldZ, nswe);
-    }
-
-    /**
-     * Sets the nearest NSWE data at the specified coordinates and height.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @param worldZ The world Z coordinate
-     * @param nswe The direction data to set
-     */
-    public void setNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        getRegion(geoX, geoY).setNearestNswe(geoX, geoY, worldZ, nswe);
-    }
-
-    /**
-     * Removes the nearest NSWE data at the specified coordinates and height.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @param worldZ The world Z coordinate
-     * @param nswe The direction data to remove
-     */
-    public void unsetNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        getRegion(geoX, geoY).unsetNearestNswe(geoX, geoY, worldZ, nswe);
-    }
-
-    /**
-     * Retrieves the nearest Z coordinate at the specified geodata coordinates and height.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @param worldZ The world Z coordinate
-     * @return the nearest Z coordinate
-     */
-    public int getNearestZ(int geoX, int geoY, int worldZ) {
-        return getRegion(geoX, geoY).getNearestZ(geoX, geoY, worldZ);
-    }
-
-    /**
-     * Retrieves the next lower Z coordinate at the specified geodata coordinates and height.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @param worldZ The world Z coordinate
-     * @return the next lower Z coordinate
-     */
-    public int getNextLowerZ(int geoX, int geoY, int worldZ) {
-        return getRegion(geoX, geoY).getNextLowerZ(geoX, geoY, worldZ);
-    }
-
-    /**
-     * Retrieves the next higher Z coordinate at the specified geodata coordinates and height.
-     * @param geoX The geodata X coordinate
-     * @param geoY The geodata Y coordinate
-     * @param worldZ The world Z coordinate
-     * @return the next higher Z coordinate
-     */
-    public int getNextHigherZ(int geoX, int geoY, int worldZ) {
-        return getRegion(geoX, geoY).getNextHigherZ(geoX, geoY, worldZ);
-    }
-
-    /**
-     * Converts a world X coordinate to a geodata X coordinate.
-     * @param worldX The world X coordinate
-     * @return the corresponding geodata X coordinate
-     */
-    public static int getGeoX(int worldX) {
-        return (worldX - WORLD_MIN_X) / COORDINATE_SCALE;
-    }
-
-    /**
-     * Converts a world Y coordinate to a geodata Y coordinate.
-     * @param worldY The world Y coordinate
-     * @return the corresponding geodata Y coordinate
-     */
-    public static int getGeoY(int worldY) {
-        return (worldY - WORLD_MIN_Y) / COORDINATE_SCALE;
-    }
-
-    /**
-     * Converts a geodata X coordinate to a world X coordinate.
-     * @param geoX The geodata X coordinate
-     * @return the corresponding world X coordinate
-     */
-    public static int getWorldX(int geoX) {
-        return (geoX * COORDINATE_SCALE) + WORLD_MIN_X + COORDINATE_OFFSET;
-    }
-
-    /**
-     * Converts a geodata Y coordinate to a world Y coordinate.
-     * @param geoY The geodata Y coordinate
-     * @return the corresponding world Y coordinate
-     */
-    public static int getWorldY(int geoY) {
-        return (geoY * COORDINATE_SCALE) + WORLD_MIN_Y + COORDINATE_OFFSET;
-    }
-
-    /**
-     * Gets the height at the specified coordinates.
-     * @param x The x coordinate
-     * @param y The y coordinate
-     * @param z The z coordinate
-     * @return the height
-     */
-    public int getHeight(int x, int y, int z) {
-        return getNearestZ(getGeoX(x), getGeoY(y), z);
-    }
-
-    /**
-     * Gets the spawn height at the specified coordinates.<br>
-     * Calculates appropriate spawn position based on terrain height and spawn limits.
-     * @param x The x coordinate
-     * @param y The y coordinate
-     * @param z The z coordinate
-     * @return the spawn height
-     */
-    public int getSpawnHeight(int x, int y, int z) {
-        final int geoX = getGeoX(x);
-        final int geoY = getGeoY(y);
-
-        if (!hasGeoPos(geoX, geoY)) {
-            return z;
-        }
-
-        final int nextLowerZ = getNextLowerZ(geoX, geoY, z + SPAWN_HEIGHT_OFFSET);
-        return Math.abs(nextLowerZ - z) <= SPAWN_Z_DELTA_LIMIT ? nextLowerZ : z;
-    }
-
-    /**
-     * Gets the spawn height at the specified location.
-     * @param location The location
-     * @return the spawn height
-     */
-    public int getSpawnHeight(Location location) {
-        return getSpawnHeight(location.getX(), location.getY(), location.getZ());
-    }
-
-    /**
-     * Checks if creature can see target.<br>
-     * Doors as target always return true and checks doors between positions.
-     * @param creature The creature
-     * @param target The target
-     * @return {@code true} if the creature can see the target (LOS), {@code false} otherwise
-     */
-    public boolean canSeeTarget(WorldObject creature, WorldObject target) {
-        return (target != null)
-                && (target.isDoor()
-                        || target.isArtefact()
-                        || canSeeTarget(
-                                creature.getX(),
-                                creature.getY(),
-                                creature.getZ(),
-                                creature.getInstanceId(),
-                                target.getX(),
-                                target.getY(),
-                                target.getZ(),
-                                target.getInstanceId()));
-    }
-
-    /**
-     * Checks if creature can see target at the given world position.
-     * @param creature The creature
-     * @param worldPosition The world position
-     * @return {@code true} if the creature can see the target at the given world position, {@code false} otherwise
-     */
-    public boolean canSeeTarget(WorldObject creature, ILocational worldPosition) {
-        return canSeeTarget(
-                creature.getX(),
-                creature.getY(),
-                creature.getZ(),
-                worldPosition.getX(),
-                worldPosition.getY(),
-                worldPosition.getZ(),
-                creature.getInstanceId());
-    }
-
-    /**
-     * Checks if position can see target position with instance validation.
-     * @param x The x coordinate
-     * @param y The y coordinate
-     * @param z The z coordinate
-     * @param instanceId the instance id
-     * @param targetX The target's x coordinate
-     * @param targetY The target's y coordinate
-     * @param targetZ The target's z coordinate
-     * @param targetInstanceId the target's instance id
-     * @return true if there is line of sight between positions in same instance, false otherwise
-     */
-    public boolean canSeeTarget(
-            int x, int y, int z, int instanceId, int targetX, int targetY, int targetZ, int targetInstanceId) {
-        return (instanceId == targetInstanceId) && canSeeTarget(x, y, z, targetX, targetY, targetZ, instanceId);
-    }
-
-    /**
-     * Checks if position can see target position with door and fence validation.
-     * @param x The x coordinate
-     * @param y The y coordinate
-     * @param z The z coordinate
-     * @param targetX The target's x coordinate
-     * @param targetY The target's y coordinate
-     * @param targetZ The target's z coordinate
-     * @param instanceId the instance id
-     * @return {@code true} if there is line of sight between the given coordinate sets, {@code false} otherwise
-     */
-    public boolean canSeeTarget(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
-        // Door checks.
-        if (DoorData.getInstance().checkIfDoorsBetween(x, y, z, targetX, targetY, targetZ, instanceId, true)) {
-            return false;
-        }
-
-        // Fence checks.
-        if (FenceData.getInstance().checkIfFenceBetween(x, y, z, targetX, targetY, targetZ, instanceId)) {
-            return false;
-        }
-
-        return canSeeTarget(x, y, z, targetX, targetY, targetZ);
-    }
-
-    /**
-     * Calculates line-of-sight Z coordinate for movement validation.
-     * @param previousX The previous X coordinate
-     * @param previousY The previous Y coordinate
-     * @param previousGeoZ The previous geo Z coordinate
-     * @param currentX The current X coordinate
-     * @param currentY The current Y coordinate
-     * @param nswe The movement direction
-     * @return the calculated geo Z coordinate
-     */
-    private int getLosGeoZ(int previousX, int previousY, int previousGeoZ, int currentX, int currentY, int nswe) {
-        if ((((nswe & Cell.NSWE_NORTH) != 0) && ((nswe & Cell.NSWE_SOUTH) != 0))
-                || (((nswe & Cell.NSWE_WEST) != 0) && ((nswe & Cell.NSWE_EAST) != 0))) {
-            throw new RuntimeException("Multiple directions specified in NSWE: " + nswe);
-        }
-
-        return checkNearestNsweAntiCornerCut(previousX, previousY, previousGeoZ, nswe)
-                ? getNearestZ(currentX, currentY, previousGeoZ)
-                : getNextHigherZ(currentX, currentY, previousGeoZ);
-    }
-
-    /**
-     * Checks if position can see target position without door and fence validation.
-     * @param x The x coordinate
-     * @param y The y coordinate
-     * @param z The z coordinate
-     * @param targetX The target's x coordinate
-     * @param targetY The target's y coordinate
-     * @param targetZ The target's z coordinate
-     * @return {@code true} if there is line of sight between the given coordinate sets, {@code false} otherwise
-     */
-    public boolean canSeeTarget(int x, int y, int z, int targetX, int targetY, int targetZ) {
-        int geoX = getGeoX(x);
-        int geoY = getGeoY(y);
-        int targetGeoX = getGeoX(targetX);
-        int targetGeoY = getGeoY(targetY);
-
-        int nearestFromZ = getNearestZ(geoX, geoY, z);
-        int nearestToZ = getNearestZ(targetGeoX, targetGeoY, targetZ);
-
-        // Fastpath for same coordinates.
+        final int geoX = Geodata.toGeoX(x);
+        final int geoY = Geodata.toGeoY(y);
+        final int targetGeoX = Geodata.toGeoX(targetX);
+        final int targetGeoY = Geodata.toGeoY(targetY);
+        final int fromZ = geodata.nearestZ(geoX, geoY, z);
+        final int toZ = geodata.nearestZ(targetGeoX, targetGeoY, targetZ);
         if ((geoX == targetGeoX) && (geoY == targetGeoY)) {
-            return !hasGeoPos(targetGeoX, targetGeoY) || (nearestFromZ == nearestToZ);
+            return !geodata.covers(geoX, geoY) || (fromZ == toZ);
         }
 
-        int fromX = x;
-        int fromY = y;
-        int toX = targetX;
-        int toY = targetY;
-        if (nearestToZ > nearestFromZ) {
-            int temp = toX;
-            toX = fromX;
-            fromX = temp;
+        return toZ > fromZ
+                ? isLineClear(targetGeoX, targetGeoY, toZ, geoX, geoY, fromZ)
+                : isLineClear(geoX, geoY, fromZ, targetGeoX, targetGeoY, toZ);
+    }
 
-            temp = toY;
-            toY = fromY;
-            fromY = temp;
-
-            temp = nearestToZ;
-            nearestToZ = nearestFromZ;
-            nearestFromZ = temp;
-
-            temp = targetGeoX;
-            targetGeoX = geoX;
-            geoX = temp;
-
-            temp = targetGeoY;
-            targetGeoY = geoY;
-            geoY = temp;
-        }
-
-        final GridLineIterator3D pointIterator =
-                new GridLineIterator3D(geoX, geoY, nearestFromZ, targetGeoX, targetGeoY, nearestToZ);
-
-        // First point is guaranteed to be available, skip it, we can always see our own position.
-        pointIterator.next();
-        int previousX = pointIterator.x();
-        int previousY = pointIterator.y();
-        int previousGeoZ = pointIterator.z();
-        int pointIndex = 0;
-        while (pointIterator.next()) {
-            final int currentX = pointIterator.x();
-            final int currentY = pointIterator.y();
-
+    private boolean isLineClear(int geoX, int geoY, int z, int targetGeoX, int targetGeoY, int targetZ) {
+        final GridLineIterator3D line = new GridLineIterator3D(geoX, geoY, z, targetGeoX, targetGeoY, targetZ);
+        line.next();
+        int previousX = line.x();
+        int previousY = line.y();
+        int previousZ = line.z();
+        int cells = 0;
+        while (line.next()) {
+            final int currentX = line.x();
+            final int currentY = line.y();
             if ((currentX == previousX) && (currentY == previousY)) {
                 continue;
             }
 
-            final int beeCurrentZ = pointIterator.z();
-            int currentGeoZ = previousGeoZ;
-
-            // Check if the position has geodata.
-            if (hasGeoPos(currentX, currentY)) {
-                final int nswe = GeoUtils.computeNswe(previousX, previousY, currentX, currentY);
-                currentGeoZ = getLosGeoZ(previousX, previousY, previousGeoZ, currentX, currentY, nswe);
-                final int maxHeight = pointIndex < ELEVATED_SEE_OVER_DISTANCE
-                        ? nearestFromZ + MAX_SEE_OVER_HEIGHT
-                        : beeCurrentZ + MAX_SEE_OVER_HEIGHT;
-                boolean canSeeThrough = false;
-                if (currentGeoZ <= maxHeight) {
-                    if ((nswe & Cell.NSWE_NORTH_EAST) == Cell.NSWE_NORTH_EAST) {
-                        final int northGeoZ = getLosGeoZ(
-                                previousX, previousY, previousGeoZ, previousX, previousY - 1, Cell.NSWE_NORTH);
-                        final int eastGeoZ = getLosGeoZ(
-                                previousX, previousY, previousGeoZ, previousX + 1, previousY, Cell.NSWE_EAST);
-                        canSeeThrough = (northGeoZ <= maxHeight)
-                                && (eastGeoZ <= maxHeight)
-                                && (northGeoZ <= getNearestZ(previousX, previousY - 1, beeCurrentZ))
-                                && (eastGeoZ <= getNearestZ(previousX + 1, previousY, beeCurrentZ));
-                    } else if ((nswe & Cell.NSWE_NORTH_WEST) == Cell.NSWE_NORTH_WEST) {
-                        final int northGeoZ = getLosGeoZ(
-                                previousX, previousY, previousGeoZ, previousX, previousY - 1, Cell.NSWE_NORTH);
-                        final int westGeoZ = getLosGeoZ(
-                                previousX, previousY, previousGeoZ, previousX - 1, previousY, Cell.NSWE_WEST);
-                        canSeeThrough = (northGeoZ <= maxHeight)
-                                && (westGeoZ <= maxHeight)
-                                && (northGeoZ <= getNearestZ(previousX, previousY - 1, beeCurrentZ))
-                                && (westGeoZ <= getNearestZ(previousX - 1, previousY, beeCurrentZ));
-                    } else if ((nswe & Cell.NSWE_SOUTH_EAST) == Cell.NSWE_SOUTH_EAST) {
-                        final int southGeoZ = getLosGeoZ(
-                                previousX, previousY, previousGeoZ, previousX, previousY + 1, Cell.NSWE_SOUTH);
-                        final int eastGeoZ = getLosGeoZ(
-                                previousX, previousY, previousGeoZ, previousX + 1, previousY, Cell.NSWE_EAST);
-                        canSeeThrough = (southGeoZ <= maxHeight)
-                                && (eastGeoZ <= maxHeight)
-                                && (southGeoZ <= getNearestZ(previousX, previousY + 1, beeCurrentZ))
-                                && (eastGeoZ <= getNearestZ(previousX + 1, previousY, beeCurrentZ));
-                    } else if ((nswe & Cell.NSWE_SOUTH_WEST) == Cell.NSWE_SOUTH_WEST) {
-                        final int southGeoZ = getLosGeoZ(
-                                previousX, previousY, previousGeoZ, previousX, previousY + 1, Cell.NSWE_SOUTH);
-                        final int westGeoZ = getLosGeoZ(
-                                previousX, previousY, previousGeoZ, previousX - 1, previousY, Cell.NSWE_WEST);
-                        canSeeThrough = (southGeoZ <= maxHeight)
-                                && (westGeoZ <= maxHeight)
-                                && (southGeoZ <= getNearestZ(previousX, previousY + 1, beeCurrentZ))
-                                && (westGeoZ <= getNearestZ(previousX - 1, previousY, beeCurrentZ));
-                    } else {
-                        canSeeThrough = true;
-                    }
-                }
-
-                if (!canSeeThrough) {
+            if (geodata.covers(currentX, currentY)) {
+                final int lineZ = line.z();
+                final int maxZ = (cells < ELEVATED_SEE_OVER_DISTANCE ? z : lineZ) + MAX_SEE_OVER_HEIGHT;
+                final int directions = Direction.towards(previousX, previousY, currentX, currentY);
+                final int currentZ = sightZ(previousX, previousY, previousZ, currentX, currentY, directions);
+                if (currentZ > maxZ) {
                     return false;
                 }
+
+                if ((currentX != previousX)
+                        && (currentY != previousY)
+                        && !(isBesideLow(previousX, previousY, previousZ, previousX, currentY, lineZ, maxZ)
+                                && isBesideLow(previousX, previousY, previousZ, currentX, previousY, lineZ, maxZ))) {
+                    return false;
+                }
+
+                previousZ = currentZ;
             }
 
             previousX = currentX;
             previousY = currentY;
-            previousGeoZ = currentGeoZ;
-            ++pointIndex;
+            cells++;
         }
 
         return true;
     }
 
-    /**
-     * Returns {@code true} if any of the four NSWE neighbours of {@code (geoX, geoY)} has a layer within {@code tolerance} game units of {@code worldZ}.<br>
-     * Used to detect single-cell layer gaps where the surface is continuous through a neighbour even though the cell itself lacks the matching layer.<br>
-     * Cells without geodata are not considered matches.
-     * @param geoX the cell X
-     * @param geoY the cell Y
-     * @param worldZ the source Z value to match
-     * @param tolerance maximum {@code |neighbourLayerZ - worldZ|} for a neighbour to be considered "the same surface"
-     * @return {@code true} if at least one geo-bearing NSWE neighbour has a near match
-     */
-    private boolean hasNeighbourLayerNear(int geoX, int geoY, int worldZ, int tolerance) {
-        // @formatter:off
-        final int[] dx = {1, -1, 0, 0};
-        final int[] dy = {0, 0, 1, -1};
-        // @formatter:on
-
-        for (int i = 0; i < 4; i++) {
-            final int nx = geoX + dx[i];
-            final int ny = geoY + dy[i];
-            if (hasGeoPos(nx, ny) && (Math.abs(getNearestZ(nx, ny, worldZ) - worldZ) <= tolerance)) {
-                return true;
-            }
-        }
-
-        return false;
+    private boolean isBesideLow(int geoX, int geoY, int z, int besideX, int besideY, int lineZ, int maxZ) {
+        final int directions = Direction.towards(geoX, geoY, besideX, besideY);
+        final int besideZ = sightZ(geoX, geoY, z, besideX, besideY, directions);
+        return (besideZ <= maxZ) && (besideZ <= geodata.nearestZ(besideX, besideY, lineZ));
     }
 
-    /**
-     * Verifies if there is a path between origin and destination locations.<br>
-     * Returns the destination if there is a path or the closest valid location.
-     * @param origin The origin
-     * @param destination The destination
-     * @return the destination if there is a path or the closest location
-     */
-    public Location getValidLocation(ILocational origin, ILocational destination) {
-        return getValidLocation(
-                origin.getX(),
-                origin.getY(),
-                origin.getZ(),
-                destination.getX(),
-                destination.getY(),
-                destination.getZ(),
-                0);
+    // What the eye meets in the next cell: its ground, or the top of the wall when the way there is closed.
+    private int sightZ(int geoX, int geoY, int z, int nextGeoX, int nextGeoY, int directions) {
+        return geodata.canStep(geoX, geoY, z, directions)
+                ? geodata.nearestZ(nextGeoX, nextGeoY, z)
+                : geodata.nextHigherZ(nextGeoX, nextGeoY, z);
     }
 
-    /**
-     * Performs movement validation and returns the last valid location before obstacles.
-     * @param x The x coordinate
-     * @param y The y coordinate
-     * @param z The z coordinate
-     * @param targetX The target's x coordinate
-     * @param targetY The target's y coordinate
-     * @param targetZ The target's z coordinate
-     * @param instanceId the instance id
-     * @return the last Location where player can walk - just before wall
-     */
-    public Location getValidLocation(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
-        final int geoX = getGeoX(x);
-        final int geoY = getGeoY(y);
-        final int nearestFromZ = getNearestZ(geoX, geoY, z);
-        final int targetGeoX = getGeoX(targetX);
-        final int targetGeoY = getGeoY(targetY);
-        final int nearestToZ = getNearestZ(targetGeoX, targetGeoY, targetZ);
-
-        // Door checks.
-        if (DoorData.getInstance()
-                .checkIfDoorsBetween(x, y, nearestFromZ, targetX, targetY, nearestToZ, instanceId, false)) {
-            return new Location(x, y, getHeight(x, y, nearestFromZ));
+    @Override
+    public boolean canMove(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        final int geoX = Geodata.toGeoX(x);
+        final int geoY = Geodata.toGeoY(y);
+        final int fromZ = geodata.nearestZ(geoX, geoY, z);
+        final int targetGeoX = Geodata.toGeoX(targetX);
+        final int targetGeoY = Geodata.toGeoY(targetY);
+        final int toZ = geodata.nearestZ(targetGeoX, targetGeoY, targetZ);
+        if (obstacles.blockMovement(x, y, fromZ, targetX, targetY, toZ, instanceId)) {
+            return false;
         }
 
-        // Fence checks.
-        if (FenceData.getInstance().checkIfFenceBetween(x, y, nearestFromZ, targetX, targetY, nearestToZ, instanceId)) {
-            return new Location(x, y, getHeight(x, y, nearestFromZ));
+        final Cell last = walk(geoX, geoY, fromZ, targetGeoX, targetGeoY, false);
+        return (last.geoX() == targetGeoX) && (last.geoY() == targetGeoY) && isOnLayer(last, toZ);
+    }
+
+    @Override
+    public GeoPoint reachable(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
+        final int geoX = Geodata.toGeoX(x);
+        final int geoY = Geodata.toGeoY(y);
+        final int fromZ = geodata.nearestZ(geoX, geoY, z);
+        final int targetGeoX = Geodata.toGeoX(targetX);
+        final int targetGeoY = Geodata.toGeoY(targetY);
+        final int toZ = geodata.nearestZ(targetGeoX, targetGeoY, targetZ);
+        if (obstacles.blockMovement(x, y, fromZ, targetX, targetY, toZ, instanceId)) {
+            return new GeoPoint(x, y, fromZ);
         }
 
-        final GridLineIterator2D pointIterator = new GridLineIterator2D(geoX, geoY, targetGeoX, targetGeoY);
+        final Cell last = walk(geoX, geoY, fromZ, targetGeoX, targetGeoY, true);
+        if ((last.geoX() != targetGeoX) || (last.geoY() != targetGeoY)) {
+            return new GeoPoint(Geodata.toWorldX(last.geoX()), Geodata.toWorldY(last.geoY()), last.z());
+        }
+        return isOnLayer(last, toZ) ? new GeoPoint(targetX, targetY, toZ) : new GeoPoint(x, y, fromZ);
+    }
 
-        // First point is guaranteed to be available.
-        pointIterator.next();
-        int previousX = pointIterator.x();
-        int previousY = pointIterator.y();
-        int previousZ = nearestFromZ;
+    // Reaching the cell on another layer, for example below a bridge, is not reaching the target.
+    private boolean isOnLayer(Cell cell, int z) {
+        return (cell.z() == z) || !geodata.covers(cell.geoX(), cell.geoY());
+    }
 
-        while (pointIterator.next()) {
-            final int currentX = pointIterator.x();
-            final int currentY = pointIterator.y();
-            final int rawCurrentZ = getNearestZ(currentX, currentY, previousZ);
-            final int currentZ;
-            if ((rawCurrentZ - previousZ) > HEIGHT_INCREASE_LIMIT) // Check for sudden height increase.
-            {
-                // Single-cell layer-gap fallback: if any NSWE neighbour of this cell has a layer near previousZ, the
-                // surface is continuous through this cell even though its own nearest layer is far.
-                // Step over the gap by treating the current cell as if it had a layer at previousZ.
-                if (!hasNeighbourLayerNear(currentX, currentY, previousZ, PATH_CONTINUITY_TOLERANCE)) {
-                    // Genuine wall, return previous location.
-                    return new Location(getWorldX(previousX), getWorldY(previousY), previousZ);
+    private Cell walk(int geoX, int geoY, int z, int targetGeoX, int targetGeoY, boolean stopBeforeEnclosed) {
+        final GridLineIterator2D line = new GridLineIterator2D(geoX, geoY, targetGeoX, targetGeoY);
+        line.next();
+        int previousX = geoX;
+        int previousY = geoY;
+        int previousZ = z;
+        while (line.next()) {
+            final int currentX = line.x();
+            final int currentY = line.y();
+            int currentZ = geodata.nearestZ(currentX, currentY, previousZ);
+            if ((currentZ - previousZ) > HEIGHT_INCREASE_LIMIT) {
+                // One cell can miss the layer its neighbours have; the walk goes on at the height it came from.
+                // TODO: the cell the walk comes from counts as such a neighbour, so the limit stops it one cell late
+                // (https://github.com/l2nx/nx-l2/issues/313).
+                if (!hasNeighbourAt(currentX, currentY, previousZ)) {
+                    break;
                 }
-
                 currentZ = previousZ;
-            } else {
-                currentZ = rawCurrentZ;
             }
 
-            if (hasGeoPos(previousX, previousY)) {
-                if (isCompletelyBlocked(currentX, currentY, currentZ)) {
-                    // Can't move, return previous location.
-                    return new Location(getWorldX(previousX), getWorldY(previousY), previousZ);
-                }
-
-                if (!checkNearestNsweAntiCornerCut(
-                        previousX,
-                        previousY,
-                        previousZ,
-                        GeoUtils.computeNswe(previousX, previousY, currentX, currentY))) {
-                    // Can't move, return previous location.
-                    return new Location(getWorldX(previousX), getWorldY(previousY), previousZ);
-                }
+            if (geodata.covers(previousX, previousY)
+                    && ((stopBeforeEnclosed && isEnclosed(currentX, currentY, currentZ))
+                            || !geodata.canStep(
+                                    previousX,
+                                    previousY,
+                                    previousZ,
+                                    Direction.towards(previousX, previousY, currentX, currentY)))) {
+                break;
             }
 
             previousX = currentX;
             previousY = currentY;
             previousZ = currentZ;
         }
-
-        return hasGeoPos(previousX, previousY) && (previousZ != nearestToZ)
-                ? new Location(x, y, nearestFromZ)
-                : new Location(targetX, targetY, nearestToZ);
+        return new Cell(previousX, previousY, previousZ);
     }
 
-    /**
-     * Checks if it is possible to move from one location to another.
-     * @param fromX The X coordinate to start checking from
-     * @param fromY The Y coordinate to start checking from
-     * @param fromZ The Z coordinate to start checking from
-     * @param toX The X coordinate to end checking at
-     * @param toY The Y coordinate to end checking at
-     * @param toZ The Z coordinate to end checking at
-     * @param instanceId the instance id
-     * @return {@code true} if the creature at start coordinates can move to end coordinates, {@code false} otherwise
-     */
-    public boolean canMoveToTarget(int fromX, int fromY, int fromZ, int toX, int toY, int toZ, int instanceId) {
-        final int geoX = getGeoX(fromX);
-        final int geoY = getGeoY(fromY);
-        final int nearestFromZ = getNearestZ(geoX, geoY, fromZ);
-        final int targetGeoX = getGeoX(toX);
-        final int targetGeoY = getGeoY(toY);
-        final int nearestToZ = getNearestZ(targetGeoX, targetGeoY, toZ);
-
-        // Door checks.
-        if (DoorData.getInstance()
-                .checkIfDoorsBetween(fromX, fromY, nearestFromZ, toX, toY, nearestToZ, instanceId, false)) {
-            return false;
-        }
-
-        // Fence checks.
-        if (FenceData.getInstance().checkIfFenceBetween(fromX, fromY, nearestFromZ, toX, toY, nearestToZ, instanceId)) {
-            return false;
-        }
-
-        final GridLineIterator2D pointIterator = new GridLineIterator2D(geoX, geoY, targetGeoX, targetGeoY);
-
-        // First point is guaranteed to be available.
-        pointIterator.next();
-        int previousX = pointIterator.x();
-        int previousY = pointIterator.y();
-        int previousZ = nearestFromZ;
-
-        while (pointIterator.next()) {
-            final int currentX = pointIterator.x();
-            final int currentY = pointIterator.y();
-            final int rawCurrentZ = getNearestZ(currentX, currentY, previousZ);
-            final int currentZ;
-            if ((rawCurrentZ - previousZ) > HEIGHT_INCREASE_LIMIT) // Check for sudden height increase.
-            {
-                // Single-cell layer-gap fallback (mirrors getValidLocation): treat as continuous surface if any NSWE
-                // neighbour of the current cell has a layer near previousZ.
-                if (!hasNeighbourLayerNear(currentX, currentY, previousZ, PATH_CONTINUITY_TOLERANCE)) {
-                    return false;
-                }
-
-                currentZ = previousZ;
-            } else {
-                currentZ = rawCurrentZ;
-            }
-
-            if (hasGeoPos(previousX, previousY)) {
-                final int nswe = GeoUtils.computeNswe(previousX, previousY, currentX, currentY);
-                if (GeoEngineConfig.AVOID_OBSTRUCTED_PATH_NODES
-                        && !checkNearestNswe(previousX, previousY, previousZ, nswe)) {
-                    return false;
-                }
-
-                if (!checkNearestNsweAntiCornerCut(previousX, previousY, previousZ, nswe)) {
-                    return false;
-                }
-            }
-
-            previousX = currentX;
-            previousY = currentY;
-            previousZ = currentZ;
-        }
-
-        return !hasGeoPos(previousX, previousY) || (previousZ == nearestToZ);
+    private boolean hasNeighbourAt(int geoX, int geoY, int z) {
+        return isSurfaceAt(geoX + 1, geoY, z)
+                || isSurfaceAt(geoX - 1, geoY, z)
+                || isSurfaceAt(geoX, geoY + 1, z)
+                || isSurfaceAt(geoX, geoY - 1, z);
     }
 
-    /**
-     * Checks if it is possible to move from one location to another.
-     * @param from The {@code ILocational} to start checking from
-     * @param toX The X coordinate to end checking at
-     * @param toY The Y coordinate to end checking at
-     * @param toZ The Z coordinate to end checking at
-     * @return {@code true} if the creature at start coordinates can move to end coordinates, {@code false} otherwise
-     */
-    public boolean canMoveToTarget(ILocational from, int toX, int toY, int toZ) {
-        return canMoveToTarget(from.getX(), from.getY(), from.getZ(), toX, toY, toZ, 0);
+    private boolean isSurfaceAt(int geoX, int geoY, int z) {
+        return geodata.covers(geoX, geoY) && (Math.abs(geodata.nearestZ(geoX, geoY, z) - z) <= SURFACE_TOLERANCE);
     }
 
-    /**
-     * Checks if it is possible to move from one location to another.
-     * @param from The {@code ILocational} to start checking from
-     * @param to The {@code ILocational} to end checking at
-     * @return {@code true} if the creature at start coordinates can move to end coordinates, {@code false} otherwise
-     */
-    public boolean canMoveToTarget(ILocational from, ILocational to) {
-        return canMoveToTarget(from, to.getX(), to.getY(), to.getZ());
+    @Override
+    public List<GeoPoint> findPath(
+            int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
+        return pathFinder.findPath(x, y, z, targetX, targetY, targetZ, instanceId, playable);
     }
 
-    /**
-     * Checks the specified position for available geodata.
-     * @param x The X coordinate
-     * @param y The Y coordinate
-     * @return {@code true} if there is geodata for the given coordinates, {@code false} otherwise
-     */
-    public boolean hasGeo(int x, int y) {
-        return hasGeoPos(getGeoX(x), getGeoY(y));
-    }
-
-    /**
-     * Checks if all directions (North, South, East, West) are blocked at the specified geo coordinates.
-     * @param geoX The geo X coordinate to check
-     * @param geoY The geo Y coordinate to check
-     * @param geoZ The geo Z coordinate to check
-     * @return {@code true} if all directions (North, South, East, West) are blocked, {@code false} otherwise.
-     */
-    public boolean isCompletelyBlocked(int geoX, int geoY, int geoZ) {
-        if (GeoEngineConfig.PATHFINDING < 1) {
-            return false;
-        }
-
-        final IRegion region = getRegion(geoX, geoY);
-        if (region != null) {
-            return region.hasGeo()
-                    && !region.checkNearestNswe(geoX, geoY, geoZ, Cell.NSWE_NORTH)
-                    && !region.checkNearestNswe(geoX, geoY, geoZ, Cell.NSWE_SOUTH)
-                    && !region.checkNearestNswe(geoX, geoY, geoZ, Cell.NSWE_EAST)
-                    && !region.checkNearestNswe(geoX, geoY, geoZ, Cell.NSWE_WEST);
-        }
-
-        return true;
-    }
-
-    public static GeoEngine getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
-
-    private static class SingletonHolder {
-        protected static final GeoEngine INSTANCE = new GeoEngine();
+    @Override
+    public boolean pathfinding() {
+        return pathfindingEnabled && !geodata.isEmpty();
     }
 }

@@ -21,7 +21,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -65,8 +65,7 @@ public class Blink extends AbstractEffect {
         final int x = effected.getX() + x1;
         final int y = effected.getY() + y1;
         final int z = effected.getZ();
-        final Location destination = GeoEngine.getInstance()
-                .getValidLocation(effected.getX(), effected.getY(), effected.getZ(), x, y, z, effected.getInstanceId());
+        final Location destination = Geo.reachable(effected, x, y, z);
         effected.getAI().setIntentionIdle();
         effected.broadcastPacket(new FlyToLocation(effected, destination, FlyType.DUMMY));
         effected.abortAttack();

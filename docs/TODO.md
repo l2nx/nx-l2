@@ -8,6 +8,8 @@ lists what is open.
 - [#317](https://github.com/l2nx/nx-l2/issues/317) Seed of Infinity screen messages are sent without the values of their placeholders
 - [#316](https://github.com/l2nx/nx-l2/issues/316) Hits on Ekimus put dead feral hounds back into the AI loop
 - [#314](https://github.com/l2nx/nx-l2/issues/314) Hall of Erosion and Heart of Infinity Defence keep their state across instances and list dead tumors twice
+- [#313](https://github.com/l2nx/nx-l2/issues/313) The climb limit of the move check triggers one cell late
+- [#312](https://github.com/l2nx/nx-l2/issues/312) Diagonal moves at a map tile edge read geodata of the opposite edge
 - [#290](https://github.com/l2nx/nx-l2/issues/290) Setting a clan hall owner by admin leaves its sale running and keeps the bidders' deposits
 - [#286](https://github.com/l2nx/nx-l2/issues/286) A cursed weapons reload leaves the old weapons' remove timers running
 - [#154](https://github.com/l2nx/nx-l2/issues/154) Hide Receive and Cancel on a settled mail with a client patch

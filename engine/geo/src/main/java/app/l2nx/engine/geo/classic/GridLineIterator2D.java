@@ -20,7 +20,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.geoengine.util;
+package app.l2nx.engine.geo.classic;
 
 /**
  * An iterator that steps through points on a straight line using Bresenham's line-drawing algorithm.
@@ -29,124 +29,80 @@ package app.l2nx.highfive.geoengine.util;
  * </p>
  * @author Mobius
  */
-public class GridLineIterator2D {
-    // Current position of the iterator.
-    private int currentX; // Current X position of the iterator.
-    private int currentY; // Current Y position of the iterator.
+class GridLineIterator2D {
+    private int currentX;
+    private int currentY;
 
-    // Target endpoint of the line.
-    private final int targetX; // Target X endpoint of the line.
-    private final int targetY; // Target Y endpoint of the line.
+    private final int targetX;
+    private final int targetY;
 
-    // Step directions for movement along the X and Y axes.
-    private final int stepX; // Step direction for X (-1, 0 or 1).
-    private final int stepY; // Step direction for Y (-1, 0 or 1).
+    private final int stepX;
+    private final int stepY;
 
-    // Absolute distances along X and Y axes.
-    private final int deltaX; // Absolute difference in X coordinates.
-    private final int deltaY; // Absolute difference in Y coordinates.
+    private final int deltaX;
+    private final int deltaY;
 
-    // Indicates whether the line is steep (Y changes faster than X).
     private final boolean steep;
 
-    // Tracks the accumulated error term for adjusting the minor axis.
     private int accumulatedError;
 
-    // Indicates whether the iteration has started.
     private boolean hasStarted;
 
-    /**
-     * Initializes the iterator to step through points along a line from (startX, startY) to (endX, endY).
-     * @param startX the X-coordinate of the start point
-     * @param startY the Y-coordinate of the start point
-     * @param endX the X-coordinate of the end point
-     * @param endY the Y-coordinate of the end point
-     */
-    public GridLineIterator2D(int startX, int startY, int endX, int endY) {
-        // Initialize current position.
+    GridLineIterator2D(int startX, int startY, int endX, int endY) {
         currentX = startX;
         currentY = startY;
 
-        // Initialize target position.
         targetX = endX;
         targetY = endY;
 
-        // Calculate absolute differences in X and Y coordinates.
         deltaX = Math.abs(endX - startX);
         deltaY = Math.abs(endY - startY);
 
-        // Determine step directions for X and Y.
-        stepX = Integer.compare(endX, startX); // -1, 0 or 1.
-        stepY = Integer.compare(endY, startY); // -1, 0 or 1.
+        stepX = Integer.compare(endX, startX);
+        stepY = Integer.compare(endY, startY);
 
-        // Determine if the line is steep (Y changes more than X).
         steep = deltaY > deltaX;
 
-        // Initialize the accumulated error term.
-        // Start with half the dominant axis to balance initial adjustment.
         accumulatedError = (steep ? deltaY : deltaX) / 2;
 
-        // Set the initial iteration state.
         hasStarted = false;
     }
 
-    /**
-     * Advances the iterator to the next point on the line.
-     * <p>
-     * This method implements Bresenham's line-drawing algorithm,<br>
-     * using an accumulated error term to determine when to step along the minor axis.
-     * </p>
-     * @return {@code true} if the iterator successfully moved to the next point or<br>
-     *         {@code false} if the end of the line has been reached.
-     */
-    public boolean next() {
+    /** The first call stays on the start point. */
+    boolean next() {
         if (!hasStarted) {
-            hasStarted = true; // Start the iteration on the first call.
+            hasStarted = true;
             return true;
         }
 
-        // If the current position equals the target, stop iteration.
         if ((currentX == targetX) && (currentY == targetY)) {
             return false;
         }
 
-        // Move along the line.
         if (steep) {
-            // For steep lines, Y is the dominant axis.
             currentY += stepY;
             accumulatedError -= deltaX;
             if (accumulatedError < 0) {
-                // Step along X when the accumulated error exceeds the threshold.
                 currentX += stepX;
                 accumulatedError += deltaY;
             }
         } else {
-            // For shallow lines, X is the dominant axis.
             currentX += stepX;
             accumulatedError -= deltaY;
             if (accumulatedError < 0) {
-                // Step along Y when the accumulated error exceeds the threshold.
                 currentY += stepY;
                 accumulatedError += deltaX;
             }
         }
 
-        return true; // Continue iteration.
+        return true;
     }
 
-    /**
-     * Returns the current X-coordinate of the iterator's position.
-     * @return the current X-coordinate
-     */
-    public int x() {
+    int x() {
         return currentX;
     }
 
-    /**
-     * Returns the current Y-coordinate of the iterator's position.
-     * @return the current Y-coordinate
-     */
-    public int y() {
+    int y() {
         return currentY;
     }
 

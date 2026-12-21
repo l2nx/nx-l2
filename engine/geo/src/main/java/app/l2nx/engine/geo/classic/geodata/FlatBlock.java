@@ -1,4 +1,5 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -20,56 +21,48 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.geoengine.geodata.blocks;
+package app.l2nx.engine.geo.classic.geodata;
 
-import app.l2nx.highfive.geoengine.geodata.Cell;
-import app.l2nx.highfive.geoengine.geodata.IBlock;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
-import lombok.Getter;
 
 /**
+ * A block without layers and walls: one height for all its cells, every direction open.
  * @author HorridoJoho, Mobius
  */
-public class FlatBlock implements IBlock {
-    @Getter
+final class FlatBlock implements Block {
+    static final byte TYPE = 0;
+
     private final short height;
 
-    public FlatBlock(ByteBuffer bb) {
-        height = bb.getShort();
+    FlatBlock(ByteBuffer file) {
+        height = file.getShort();
     }
 
     @Override
-    public boolean checkNearestNswe(int geoX, int geoY, int worldZ, int nswe) {
-        return true;
+    public int openDirections(int cell, int z) {
+        return Direction.ALL;
     }
 
     @Override
-    public void setNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        throw new RuntimeException("Cannot set NSWE on a flat block!");
+    public Block setOpenDirections(int cell, int z, int directions) {
+        return directions == Direction.ALL ? this : new ComplexBlock(height).setOpenDirections(cell, z, directions);
     }
 
     @Override
-    public void unsetNearestNswe(int geoX, int geoY, int worldZ, byte nswe) {
-        throw new RuntimeException("Cannot unset NSWE on a flat block!");
-    }
-
-    @Override
-    public short getNearestNswe(int geoX, int geoY, int worldZ) {
-        return Cell.NSWE_ALL;
-    }
-
-    @Override
-    public int getNearestZ(int geoX, int geoY, int worldZ) {
+    public int nearestZ(int cell, int z) {
         return height;
     }
 
     @Override
-    public int getNextLowerZ(int geoX, int geoY, int worldZ) {
-        return height <= worldZ ? height : worldZ;
+    public int nextHigherZ(int cell, int z) {
+        return Math.max(height, z);
     }
 
     @Override
-    public int getNextHigherZ(int geoX, int geoY, int worldZ) {
-        return height >= worldZ ? height : worldZ;
+    public void write(OutputStream out) throws IOException {
+        out.write(TYPE);
+        Block.writeShort(out, height);
     }
 }

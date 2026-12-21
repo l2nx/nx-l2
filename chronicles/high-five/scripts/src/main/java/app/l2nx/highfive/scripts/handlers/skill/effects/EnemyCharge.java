@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -97,8 +97,7 @@ public class EnemyCharge extends AbstractEffect {
         final int x = curX + (int) ((distance - offset) * cos);
         final int y = curY + (int) ((distance - offset) * sin);
         final int z = effected.getZ();
-        final Location destination = GeoEngine.getInstance()
-                .getValidLocation(effector.getX(), effector.getY(), effector.getZ(), x, y, z, effector.getInstanceId());
+        final Location destination = Geo.reachable(effector, x, y, z);
         effector.broadcastPacket(new FlyToLocation(effector, destination, FlyType.CHARGE));
         effector.setXYZ(destination);
         effector.broadcastPacket(new ValidateLocation(effector));

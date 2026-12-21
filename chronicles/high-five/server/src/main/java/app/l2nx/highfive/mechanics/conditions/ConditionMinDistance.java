@@ -24,7 +24,7 @@ package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 
 /**
@@ -41,6 +41,6 @@ public class ConditionMinDistance extends Condition {
     public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
         return (effected != null) //
                 && (effector.calculateDistance3D(effected) >= distance) //
-                && GeoEngine.getInstance().canSeeTarget(effector, effected);
+                && Geo.canSee(effector, effected);
     }
 }

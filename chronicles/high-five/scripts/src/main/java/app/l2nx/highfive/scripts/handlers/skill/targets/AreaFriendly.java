@@ -25,7 +25,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.geoengine.GeoEngine;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
@@ -85,7 +85,7 @@ public class AreaFriendly implements ITargetTypeHandler {
             return false;
         }
 
-        if (!GeoEngine.getInstance().canSeeTarget(player, target)) {
+        if (!Geo.canSee(player, target)) {
             return false;
         }
 
