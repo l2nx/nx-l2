@@ -16,6 +16,7 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.CastleManager;
@@ -48,6 +49,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("GeneralConfig")
+@ResourceLock("RatesConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CastleManorAggregateWriteTest extends RepositoryTest {
@@ -64,11 +66,14 @@ class CastleManorAggregateWriteTest extends RepositoryTest {
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private boolean allowManor;
+    private int manorRate;
 
     @BeforeEach
     void storeManor() {
         allowManor = GeneralConfig.ALLOW_MANOR;
         GeneralConfig.ALLOW_MANOR = true;
+        manorRate = RatesConfig.RATE_DROP_MANOR;
+        RatesConfig.RATE_DROP_MANOR = 1;
         final Castle castle = mock(Castle.class);
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
         final CastleManager castles = mock(CastleManager.class);
@@ -104,6 +109,7 @@ class CastleManorAggregateWriteTest extends RepositoryTest {
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
         GeneralConfig.ALLOW_MANOR = allowManor;
+        RatesConfig.RATE_DROP_MANOR = manorRate;
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -135,8 +141,8 @@ class CastleManorAggregateWriteTest extends RepositoryTest {
             WorldLoopExtension.runInPass(() -> {
                 manor.getSeedProduct(CASTLE_ID, 5053, false).decreaseAmount(1);
                 manor.getCropProcure(CASTLE_ID, 5082, false).decreaseAmount(1);
-                manor.setNextSeedProduction(new ArrayList<>(List.of(new SeedProduction(5687, 5, 50, 5))), CASTLE_ID);
-                manor.setNextCropProcure(new ArrayList<>(List.of(new CropProcure(5828, 3, 1, 3, 200))), CASTLE_ID);
+                manor.setNextSeedProduction(new ArrayList<>(List.of(new SeedProduction(5687, 5, 5, 5))), CASTLE_ID);
+                manor.setNextCropProcure(new ArrayList<>(List.of(new CropProcure(5828, 3, 1, 3, 10))), CASTLE_ID);
             });
 
             save();

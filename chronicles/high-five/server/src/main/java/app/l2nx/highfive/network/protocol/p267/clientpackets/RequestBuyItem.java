@@ -271,7 +271,7 @@ public class RequestBuyItem extends ClientPacket {
         }
 
         if (merchant instanceof Merchant) {
-            ((Merchant) merchant).getCastle().addToTreasury((long) (subTotal * castleTaxRate));
+            ((Merchant) merchant).getCastle().depositTax((long) (subTotal * castleTaxRate));
         }
 
         final StatusUpdate su = new StatusUpdate(player);

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -34,10 +38,12 @@ import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Collections;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * Sell Buffs bypass commands.
@@ -141,27 +147,19 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                     final StringTokenizer st = new StringTokenizer(params, " ");
 
                     int skillId = -1;
-                    int price = -1;
 
                     if (st.hasMoreTokens()) {
                         skillId = Integer.parseInt(st.nextToken());
                     }
 
-                    if (st.hasMoreTokens()) {
-                        try {
-                            price = Integer.parseInt(st.nextToken());
-                        } catch (NumberFormatException e) {
-                            player.sendMessage("Too big price! Maximum price is " + SellBuffsConfig.SELLBUFF_MAX_PRICE);
-                            SellBuffsManager.getInstance().sendBuffEditMenu(player);
-                        }
-                    }
+                    final long price = typedPrice(st);
 
-                    if ((skillId == -1) || (price == -1)) {
+                    if (skillId == -1) {
                         return false;
                     }
 
                     final Skill skillToChange = player.getKnownSkill(skillId);
-                    if (skillToChange == null) {
+                    if ((skillToChange == null) || !isPriceAllowed(player, price)) {
                         return false;
                     }
 
@@ -209,33 +207,19 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                     final StringTokenizer st = new StringTokenizer(params, " ");
 
                     int skillId = -1;
-                    long price = -1;
 
                     if (st.hasMoreTokens()) {
                         skillId = Integer.parseInt(st.nextToken());
                     }
 
-                    if (st.hasMoreTokens()) {
-                        try {
-                            price = Integer.parseInt(st.nextToken());
-                        } catch (NumberFormatException e) {
-                            player.sendMessage("Too big price! Maximum price is " + SellBuffsConfig.SELLBUFF_MIN_PRICE);
-                            SellBuffsManager.getInstance().sendBuffEditMenu(player);
-                        }
-                    }
+                    final long price = typedPrice(st);
 
-                    if ((skillId == -1) || (price == -1)) {
+                    if (skillId == -1) {
                         return false;
                     }
 
                     final Skill skillToAdd = player.getKnownSkill(skillId);
-                    if (skillToAdd == null) {
-                        return false;
-                    } else if (price < SellBuffsConfig.SELLBUFF_MIN_PRICE) {
-                        player.sendMessage("Too small price! Minimum price is " + SellBuffsConfig.SELLBUFF_MIN_PRICE);
-                        return false;
-                    } else if (price > SellBuffsConfig.SELLBUFF_MAX_PRICE) {
-                        player.sendMessage("Too big price! Maximum price is " + SellBuffsConfig.SELLBUFF_MAX_PRICE);
+                    if ((skillToAdd == null) || !isPriceAllowed(player, price)) {
                         return false;
                     } else if (player.getSellingBuffCount() >= SellBuffsConfig.SELLBUFF_MAX_BUFFS) {
                         player.sendMessage("You already reached max count of buffs! Max buffs is: "
@@ -338,10 +322,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
 
                     final SellBuffHolder holder = seller.getSellingBuff(skillToBuy.getId());
                     if (holder != null) {
-                        if (Quest.getQuestItemsCount(player, SellBuffsConfig.SELLBUFF_PAYMENT_ID)
-                                >= holder.getPrice()) {
-                            Quest.takeItems(player, SellBuffsConfig.SELLBUFF_PAYMENT_ID, holder.getPrice());
-                            Quest.giveItems(seller, SellBuffsConfig.SELLBUFF_PAYMENT_ID, holder.getPrice());
+                        if (pay(player, seller, holder.getPrice())) {
                             seller.reduceCurrentMp(skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER);
 
                             if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {
@@ -350,14 +331,6 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                             }
 
                             skillToBuy.activateSkill(seller, Collections.singletonList(player));
-                        } else {
-                            final ItemTemplate item =
-                                    ItemData.getInstance().getTemplate(SellBuffsConfig.SELLBUFF_PAYMENT_ID);
-                            if (item != null) {
-                                player.sendMessage("Not enough " + item.getName() + "!");
-                            } else {
-                                player.sendMessage("Not enough items!");
-                            }
                         }
                     }
 
@@ -429,32 +402,17 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
 
                     final SellBuffHolder holder = seller.getSellingBuff(skillToBuy.getId());
                     if (holder != null) {
-                        if (Quest.getQuestItemsCount(player, SellBuffsConfig.SELLBUFF_PAYMENT_ID)
-                                >= holder.getPrice()) {
-                            if ((player.getSummon() == null)
-                                    || player.getSummon().isDead()) {
-                                player.sendMessage("Your pet must be summoned and alive to receive buffs.");
-                            } else {
-                                Quest.takeItems(player, SellBuffsConfig.SELLBUFF_PAYMENT_ID, holder.getPrice());
-                                Quest.giveItems(seller, SellBuffsConfig.SELLBUFF_PAYMENT_ID, holder.getPrice());
-                                seller.reduceCurrentMp(
-                                        skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER);
+                        if ((player.getSummon() == null) || player.getSummon().isDead()) {
+                            player.sendMessage("Your pet must be summoned and alive to receive buffs.");
+                        } else if (pay(player, seller, holder.getPrice())) {
+                            seller.reduceCurrentMp(skillToBuy.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER);
 
-                                if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {
-                                    seller.destroyItemByItemId(
-                                            ItemProcessType.FEE, itemConsumeId, itemConsumeCount, player, true);
-                                }
+                            if ((itemConsumeId > 0) && (itemConsumeCount > 0)) {
+                                seller.destroyItemByItemId(
+                                        ItemProcessType.FEE, itemConsumeId, itemConsumeCount, player, true);
+                            }
 
-                                skillToBuy.activateSkill(seller, Collections.singletonList(player.getSummon()));
-                            }
-                        } else {
-                            final ItemTemplate item =
-                                    ItemData.getInstance().getTemplate(SellBuffsConfig.SELLBUFF_PAYMENT_ID);
-                            if (item != null) {
-                                player.sendMessage("Not enough " + item.getName() + "!");
-                            } else {
-                                player.sendMessage("Not enough items!");
-                            }
+                            skillToBuy.activateSkill(seller, Collections.singletonList(player.getSummon()));
                         }
                     }
 
@@ -465,6 +423,42 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
         }
 
         return true;
+    }
+
+    /** Non-numbers default to {@code Long.MAX_VALUE} because a number beyond {@code long} must read as too big. */
+    private static long typedPrice(StringTokenizer st) {
+        return st.hasMoreTokens() ? NumberUtils.toLong(st.nextToken(), Long.MAX_VALUE) : -1;
+    }
+
+    private static boolean isPriceAllowed(Player player, long price) {
+        if (price < SellBuffsConfig.SELLBUFF_MIN_PRICE) {
+            player.sendMessage("Too small price! Minimum price is " + SellBuffsConfig.SELLBUFF_MIN_PRICE);
+            return false;
+        }
+
+        if (price > SellBuffsConfig.SELLBUFF_MAX_PRICE) {
+            player.sendMessage("Too big price! Maximum price is " + SellBuffsConfig.SELLBUFF_MAX_PRICE);
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean pay(Player buyer, Player seller, long price) {
+        final boolean paid = WorldPartition.writeBehind().move(() -> {
+            if (!Quest.takeItems(buyer, SellBuffsConfig.SELLBUFF_PAYMENT_ID, price)) {
+                return false;
+            }
+
+            Quest.giveItems(seller, SellBuffsConfig.SELLBUFF_PAYMENT_ID, price);
+            return true;
+        });
+        if (!paid) {
+            final ItemTemplate item = ItemData.getInstance().getTemplate(SellBuffsConfig.SELLBUFF_PAYMENT_ID);
+            buyer.sendMessage(item != null ? "Not enough " + item.getName() + "!" : "Not enough items!");
+        }
+
+        return paid;
     }
 
     @Override

@@ -66,6 +66,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
@@ -85,13 +86,14 @@ class CastleTest {
     private final CastleManager castles = mock(CastleManager.class);
     private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
     private final ClanTable clans = mock(ClanTable.class);
+    private final CastleData castleData = mock(CastleData.class);
+    private final CastleManorManager manor = mock(CastleManorManager.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     @BeforeEach
     void bindSingletons() {
         final SkillTreeData skillTree = mock(SkillTreeData.class);
         when(skillTree.getAvailableResidentialSkills(anyInt())).thenReturn(List.of());
-        final CastleData castleData = mock(CastleData.class);
         when(castleData.getCastle(CASTLE_ID)).thenReturn(new CastleTemplate(CASTLE_ID, "Giran", List.of()));
         when(castleData.getCastle(OTHER_CASTLE_ID)).thenReturn(new CastleTemplate(OTHER_CASTLE_ID, "Oren", List.of()));
         new IdManager(registry);
@@ -100,7 +102,7 @@ class CastleTest {
         bind(CastleData.class, CastleData::getInstance, castleData);
         bind(CastleManager.class, CastleManager::getInstance, castles);
         bind(ZoneManager.class, ZoneManager::getInstance, mock(ZoneManager.class));
-        bind(CastleManorManager.class, CastleManorManager::getInstance, mock(CastleManorManager.class));
+        bind(CastleManorManager.class, CastleManorManager::getInstance, manor);
         bind(SiegeScheduleData.class, SiegeScheduleData::getInstance, mock(SiegeScheduleData.class));
         bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, territories);
         bind(ClanTable.class, ClanTable::getInstance, clans);
@@ -171,8 +173,11 @@ class CastleTest {
                     Named.of("setTicketBuyCount", c -> c.setTicketBuyCount(1)),
                     Named.of("isFirstMidVictory", Castle::isFirstMidVictory),
                     Named.of("setFirstMidVictory", c -> c.setFirstMidVictory(true)),
-                    Named.of("addToTreasury", c -> c.addToTreasury(1)),
-                    Named.of("addToTreasuryNoTax", c -> c.addToTreasuryNoTax(1)),
+                    Named.of("depositTax", c -> c.depositTax(1)),
+                    Named.of("deposit", c -> c.deposit(1)),
+                    Named.of("withdraw", c -> c.withdraw(1)),
+                    Named.of("getManorPeriodStartedAt", Castle::getManorPeriodStartedAt),
+                    Named.of("setManorPeriodStartedAt", c -> c.setManorPeriodStartedAt(null)),
                     Named.of("getFunction", c -> c.getFunction(Castle.FUNC_TELEPORT)),
                     Named.of("removeFunction", c -> c.removeFunction(Castle.FUNC_TELEPORT)),
                     Named.of("updateFunctions", c -> c.updateFunctions(null, 1, 1, 0, 1, true)),
@@ -229,6 +234,104 @@ class CastleTest {
             });
 
             assertThat(actual).containsExactly(2, null, null, List.of());
+        }
+    }
+
+    @Nested
+    class Treasury {
+        private static final long MAX_ADENA = 1_000;
+
+        private long maxAdena;
+
+        @BeforeEach
+        void limitAdena() {
+            maxAdena = PlayerConfig.MAX_ADENA;
+            PlayerConfig.MAX_ADENA = MAX_ADENA;
+        }
+
+        @AfterEach
+        void restoreLimit() {
+            PlayerConfig.MAX_ADENA = maxAdena;
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("badValues")
+        void change_shouldThrow_whenTheValueIsOutOfItsRange(Consumer<Castle> change) {
+            assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> change.accept(castle())))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        static Stream<Named<Consumer<Castle>>> badValues() {
+            return Stream.of(
+                    Named.of("negative deposit", c -> c.deposit(-1)),
+                    Named.of("negative withdrawal", c -> c.withdraw(-1)),
+                    Named.of("negative tax deposit", c -> c.depositTax(-1)),
+                    Named.of("tax below 0", c -> c.setTaxPercent(-1)),
+                    Named.of("tax above 100", c -> c.setTaxPercent(101)));
+        }
+
+        @Test
+        void deposit_shouldCutAtTheAdenaLimit() {
+            final long actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
+                castle.deposit(900);
+                castle.deposit(200);
+                return castle.getTreasury();
+            });
+
+            assertThat(actual).isEqualTo(MAX_ADENA);
+        }
+
+        @Test
+        void withdraw_shouldTakeTheAmount_whenTheTreasuryHoldsIt() {
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
+                castle.deposit(100);
+                return List.of(castle.withdraw(40), castle.getTreasury());
+            });
+
+            assertThat(actual).containsExactly(true, 60L);
+        }
+
+        @Test
+        void withdraw_shouldTakeNothing_whenTheTreasuryIsShort() {
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
+                castle.deposit(100);
+                return List.of(castle.withdraw(101), castle.getTreasury());
+            });
+
+            assertThat(actual).containsExactly(false, 100L);
+        }
+
+        @Test
+        void treasury_shouldTakeAndPayNothing_whenTheCastleHasNoOwner() {
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = new Castle(CASTLE_ID, owned(CASTLE_ID, null));
+                castle.deposit(100);
+                return List.of(castle.withdraw(0), castle.getTreasury());
+            });
+
+            assertThat(actual).containsExactly(false, 0L);
+        }
+
+        @ParameterizedTest(name = "{0} shares with {1}")
+        @CsvSource({"Giran, aden", "Goddard, rune"})
+        void depositTax_shouldShareWithTheCastleAbove(String name, String above) {
+            when(castleData.getCastle(CASTLE_ID)).thenReturn(new CastleTemplate(CASTLE_ID, name, List.of()));
+            final Castle taxing = mock(Castle.class);
+            when(taxing.getTaxRate()).thenReturn(0.2);
+            when(taxing.getOwnerId()).thenReturn(ownerClan);
+            when(castles.getCastle(above)).thenReturn(taxing);
+
+            final long actual = WorldLoopExtension.callInPass(() -> {
+                final Castle castle = castle();
+                castle.depositTax(100);
+                return castle.getTreasury();
+            });
+
+            assertThat(actual).isEqualTo(80);
+            verify(taxing).depositTax(20);
         }
     }
 
@@ -376,6 +479,7 @@ class CastleTest {
             final CastleState actual = WorldLoopExtension.callInPass(() -> {
                 final Castle castle = castle();
                 castle.setSiegeDate(siegeAt);
+                castle.setManorPeriodStartedAt(ClockBridgeExtension.WALL_START);
                 castle.setTimeRegistrationOverDate(0);
                 castle.setTimeRegistrationOver(false);
                 return castle.stateRows().getFirst();
@@ -387,6 +491,7 @@ class CastleTest {
                             .ownerClanId(ownerClanId)
                             .siegeAt(ClockBridgeExtension.WALL_START.plusSeconds(86_400))
                             .registrationOver(false)
+                            .manorPeriodStartedAt(ClockBridgeExtension.WALL_START)
                             .build());
         }
     }
@@ -466,7 +571,11 @@ class CastleTest {
             final Function<Castle, UUID> castleItself = Castle::getPersistentId;
             final Function<Castle, UUID> siege = c -> AggregateIds.named(CastleSiegeAggregate.TYPE, CASTLE_ID);
             return Stream.of(
-                    Named.of("addToTreasuryNoTax", new Change(c -> c.addToTreasuryNoTax(100), castleItself)),
+                    Named.of("deposit", new Change(c -> c.deposit(100), castleItself)),
+                    Named.of("withdraw", new Change(c -> c.withdraw(0), castleItself)),
+                    Named.of(
+                            "setManorPeriodStartedAt",
+                            new Change(c -> c.setManorPeriodStartedAt(ClockBridgeExtension.WALL_START), castleItself)),
                     Named.of("setDoorUpgrade", new Change(c -> c.setDoorUpgrade(7, 3), castleItself)),
                     Named.of("setTrapUpgrade", new Change(c -> c.setTrapUpgrade(0, 2), siege)));
         }
@@ -494,6 +603,27 @@ class CastleTest {
 
             verify(castles).removeCirclet(first, CASTLE_ID);
             verify(castles).removeCirclet(second, CASTLE_ID);
+        }
+
+        @Test
+        void setOwner_shouldClearTheNextManorPlanOnly_whenAnotherClanTakesTheCastle() {
+            final Clan winner = clan(registry.handleOf(EntityIds.next()));
+            when(territories.getTerritory(CASTLE_ID)).thenReturn(mock(TerritoryWarManager.Territory.class));
+
+            WorldLoopExtension.runInPass(() -> castle().setOwner(winner));
+
+            verify(manor).clearNextPlan(CASTLE_ID);
+            verify(manor, never()).resetManorData(anyInt());
+        }
+
+        @Test
+        void setOwner_shouldKeepTheNextManorPlan_whenTheOwnerDefendedTheCastle() {
+            final Clan owner = clan(ownerClan);
+            when(territories.getTerritory(CASTLE_ID)).thenReturn(mock(TerritoryWarManager.Territory.class));
+
+            WorldLoopExtension.runInPass(() -> castle().setOwner(owner));
+
+            verify(manor, never()).clearNextPlan(anyInt());
         }
 
         private Clan clan(int handle) {

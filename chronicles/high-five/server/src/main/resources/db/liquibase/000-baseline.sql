@@ -402,15 +402,17 @@ CREATE INDEX clan_wars_enemy_clan_id_idx ON clan_wars (enemy_clan_id);
 
 -- Defaults are the in-game initial values of a castle that has no row yet.
 CREATE TABLE castle_states (
-    castle_id            integer PRIMARY KEY,
-    owner_clan_id        uuid REFERENCES clans (id) ON DELETE SET NULL,
-    tax_percent          integer NOT NULL DEFAULT 0 CHECK (tax_percent BETWEEN 0 AND 100),
-    treasury             bigint NOT NULL DEFAULT 0 CHECK (treasury >= 0),
-    siege_at             timestamptz,
-    registration_ends_at timestamptz,
-    registration_over    boolean NOT NULL DEFAULT true,
-    show_npc_crest       boolean NOT NULL DEFAULT false,
-    ticket_buy_count     integer NOT NULL DEFAULT 0 CHECK (ticket_buy_count >= 0),
+    castle_id               integer PRIMARY KEY,
+    owner_clan_id           uuid REFERENCES clans (id) ON DELETE SET NULL,
+    tax_percent             integer NOT NULL DEFAULT 0 CHECK (tax_percent BETWEEN 0 AND 100),
+    treasury                bigint NOT NULL DEFAULT 0 CHECK (treasury >= 0),
+    siege_at                timestamptz,
+    registration_ends_at    timestamptz,
+    registration_over       boolean NOT NULL DEFAULT true,
+    show_npc_crest          boolean NOT NULL DEFAULT false,
+    ticket_buy_count        integer NOT NULL DEFAULT 0 CHECK (ticket_buy_count >= 0),
+    -- The scheduled moment of the last manor period change, not the time it ran; NULL: no period yet.
+    manor_period_started_at timestamptz,
     -- Deferred: a clan winning a second castle frees the first one in the same transaction, in either order.
     CONSTRAINT castle_states_owner_clan_id_key UNIQUE (owner_clan_id) DEFERRABLE INITIALLY DEFERRED
 );

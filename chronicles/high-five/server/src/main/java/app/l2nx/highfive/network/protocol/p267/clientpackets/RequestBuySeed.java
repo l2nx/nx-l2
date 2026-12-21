@@ -175,7 +175,7 @@ public class RequestBuySeed extends ClientPacket {
         }
 
         if (totalPrice > 0) {
-            castle.addToTreasuryNoTax(totalPrice);
+            castle.deposit(totalPrice);
 
             final SystemMessage sm = new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED);
             sm.addLong(totalPrice);

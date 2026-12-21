@@ -128,7 +128,7 @@ class MultiSellChooseTest {
             doAnswer(_ -> actual.add(
                             "tax paid, moving " + WorldPartition.writeBehind().isMoving()))
                     .when(castle)
-                    .addToTreasury(30L);
+                    .depositTax(30L);
 
             WorldLoopExtension.runInPass(MultiSellChooseTest.this::choose);
 

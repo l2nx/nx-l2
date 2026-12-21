@@ -179,6 +179,52 @@ Consumers of the runner: mail ([spec 010 §3.5](../010-mail/spec.md#35-value-tra
 freight send and the item auction end. They share the chronicle's item reservation (loop) and item row moves
 (transaction) taken out of mail's implementation.
 
+### 3.3 Castle treasury and manor payments
+
+**Threat model.** The attacker is a player with a clan privilege of the castle (vault or manor), or any player where a
+dialog has an input field: everything typed into a dialog or sent in a packet is theirs, any sign and size, repeated
+entries included. Out of scope: a changed database, a GM.
+
+- **The sign is not a direction** ([#320](https://github.com/l2nx/nx-l2/issues/320)). `Castle` has `deposit` and
+  `withdraw`, and `depositTax` for taxes shared with Aden or Rune; each takes a non-negative amount. `withdraw`
+  answers whether the treasury paid, and what is bought happens only then. The tax is 0 to 100. What a player typed or
+  sent is checked before and refused with an answer to the player; the methods throw on a bad value, so a check missed
+  in our own code fails instead of creating adena. Rejected: checks at the callers only, which is how the hole
+  appeared.
+- **A player's own adena is never cut at the limit.** A deposit the treasury cannot hold and a withdrawal the player
+  cannot hold are refused before the move. Income of the castle above the limit is cut: taxes, sold seeds, the refund
+  of unsold crops, the fee of a contracted fort. Refusing it instead would stop the buyers of a whole town because one
+  treasury is full.
+- **Goods are taken before anything is given for them.** A crop leaves the seller before the castle's stock goes down
+  and before the reward, so a request that names one item twice moves it once.
+- **The manor is paid when its period starts** ([#321](https://github.com/l2nx/nx-l2/issues/321)): for each castle the
+  delivery of the crops, the refund of the unsold ones, the payment of the new period and the change of the period are
+  one move, so a running period is always a paid one. A castle that cannot pay the whole plan starts the period
+  without a manor: nothing is bought, nothing is refunded later, and the clan leader is told that the funds are short.
+  The approval, hours earlier, only checks: with too little money, the refund still to come included, or too little
+  warehouse room the plan is dropped and the leader is told. Rejected: payment at the approval, as before, since a
+  server that is down at the approval or at the start of the period then refunds an unpaid period or takes the money
+  twice.
+- **A period changes once, also over a crash or a stop.** `castle_states.manor_period_started_at` holds the scheduled
+  moment of the last change and commits in the same move, so after a crash the change is there whole or not at all.
+  The start of the server makes a change whose moment passed meanwhile, once, however many were missed; a castle that
+  never had a period takes the last scheduled moment without a change. If our own code throws in the middle, the
+  castle keeps the new moment and an empty period and the error is logged: a lost manor day is repaired by hand, a
+  payment or a delivery made twice is not. Rejected: a stored "paid" flag, a second state to keep in step, which also
+  says nothing about a missed change.
+- **A plan belongs to the clan that made it.** When a castle passes to another clan its next plan is dropped, since
+  the new owner's treasury would pay it; the running period is paid and stays.
+- **The next period's plan is a copy** of the current one, not the same objects, so sales of the current period do not
+  change it.
+- **The manager accepts a plan whole or not at all.** `CastleManorManager` refuses a plan that names a crop or seed
+  twice, names one of another castle's manor, or holds an amount, a price or a kind of reward outside the seed data;
+  the stored plan stays and the player gets an answer. An empty plan is a plan: it cancels the stored one. The rule is
+  not in the packets, which change with the client protocol.
+- **From the framework:** PostgreSQL refuses a negative treasury, a tax outside 0 to 100, a wrong reward kind and a
+  repeated crop (`CHECK` and primary keys of the castle tables), but only at the save, after the goods are handed out,
+  and the refused save then holds back the whole aggregate and, through linked moves, the characters that traded with
+  it. The rule therefore sits in the operation; the constraints stay as the last line.
+
 ## 4. Write-behind
 
 Everything that is not a value transfer: position, experience, HP and MP, effects, skills, quest progress, settings.

@@ -6,60 +6,101 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.CastleAggregate;
+import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
+import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
+import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleManorProcurementRepository;
 import app.l2nx.highfive.repository.residence.CastleManorProductionRepository;
 import app.l2nx.highfive.repository.residence.model.ManorProcurement;
+import app.l2nx.highfive.repository.residence.model.ManorProduction;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.File;
 import java.io.StringReader;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
+import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.TransactionSystemException;
 import org.w3c.dom.Document;
 import org.xml.sax.InputSource;
 
-@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("GeneralConfig")
+@ResourceLock("RatesConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CastleManorManagerTest {
+    // A loop per test: a start leaves its timer and a save may leave its retry behind.
+    @RegisterExtension
+    static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
+
     private static final int CASTLE_ID = 3;
+    private static final int OTHER_CASTLE_ID = 4;
     private static final int CROP_ID = 20_000_070;
     private static final int SEED_ID = 20_000_071;
     private static final int MATURE_ID = 20_000_072;
+    private static final int OTHER_CROP_ID = 20_000_080;
+    private static final int OTHER_SEED_ID = 20_000_081;
+
+    private static final UUID CASTLE_AGGREGATE_ID = AggregateIds.named(CastleAggregate.TYPE, CASTLE_ID);
 
     private static final ManorProcurement PROCURED = ManorProcurement.builder()
             .id(new ManorProcurement.Key(CASTLE_ID, CROP_ID, false))
@@ -68,24 +109,67 @@ class CastleManorManagerTest {
             .price(100)
             .rewardType(1)
             .build();
+    private static final ManorProcurement PLANNED = ManorProcurement.builder()
+            .id(new ManorProcurement.Key(CASTLE_ID, CROP_ID, true))
+            .amount(10)
+            .startAmount(10)
+            .price(50)
+            .rewardType(1)
+            .build();
+
+    private static final Instant LAST_CHANGE = Instant.parse("2026-01-04T20:00:00Z");
+    private static final Instant NEXT_CHANGE = Instant.parse("2026-01-05T20:00:00Z");
+
+    private static final SystemMessageId NO_FUNDS =
+            SystemMessageId.YOU_DO_NOT_HAVE_ENOUGH_FUNDS_IN_THE_CLAN_WAREHOUSE_FOR_THE_MANOR_TO_OPERATE;
 
     private final CastleManorProcurementRepository procurements = mock(CastleManorProcurementRepository.class);
     private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
     private final Castle castle = mock(Castle.class);
+    private final CastleManager castles = mock(CastleManager.class);
     private final ItemContainer warehouse = mock(ItemContainer.class);
+    private final Player leader = mock(Player.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private final int[] manorTimes = new int[5];
+    private long treasury;
+    private Instant periodStartedAt = LAST_CHANGE;
     private boolean allowManor;
+    private int manorRate;
     private CastleManorManager manor;
 
     @BeforeEach
     void manorOfAnOwnedCastle() throws Exception {
         final Clan owner = mock(Clan.class);
         when(owner.getWarehouse()).thenReturn(warehouse);
+        when(warehouse.validateCapacity(anyLong())).thenReturn(true);
+        final ClanMember leadingMember = mock(ClanMember.class);
+        when(leadingMember.isOnline()).thenReturn(true);
+        when(leadingMember.getPlayer()).thenReturn(leader);
+        when(owner.getLeader()).thenReturn(leadingMember);
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
         when(castle.getOwner()).thenReturn(owner);
-        final CastleManager castles = mock(CastleManager.class);
+        when(castle.getTreasury()).thenAnswer(_ -> treasury);
+        doAnswer(call -> treasury += call.<Long>getArgument(0)).when(castle).deposit(anyLong());
+        when(castle.withdraw(anyLong())).thenAnswer(call -> {
+            final long amount = call.getArgument(0);
+            if (treasury < amount) {
+                return false;
+            }
+
+            treasury -= amount;
+            return true;
+        });
+        when(castle.getManorPeriodStartedAt()).thenAnswer(_ -> periodStartedAt);
+        doAnswer(call -> {
+                    periodStartedAt = call.getArgument(0);
+                    WorldPartition.writeBehind().join(CASTLE_AGGREGATE_ID);
+                    return null;
+                })
+                .when(castle)
+                .setManorPeriodStartedAt(any());
         when(castles.getCastles()).thenReturn(List.of(castle));
+        when(template.insertAll(any())).thenAnswer(call -> call.getArgument(0));
+        when(template.updateAll(any())).thenAnswer(call -> call.getArgument(0));
         bind(CastleManager.class, CastleManager::getInstance, castles);
         bind(ItemData.class, ItemData::getInstance, mock(ItemData.class));
         // Six of the ten crops the castle procures were sold: the clan gets them, the treasury the price of four.
@@ -93,6 +177,8 @@ class CastleManorManagerTest {
 
         allowManor = GeneralConfig.ALLOW_MANOR;
         GeneralConfig.ALLOW_MANOR = true;
+        manorRate = RatesConfig.RATE_DROP_MANOR;
+        RatesConfig.RATE_DROP_MANOR = 1;
         manorTimes[0] = GeneralConfig.ALT_MANOR_REFRESH_TIME;
         manorTimes[1] = GeneralConfig.ALT_MANOR_REFRESH_MIN;
         manorTimes[2] = GeneralConfig.ALT_MANOR_MAINTENANCE_MIN;
@@ -107,10 +193,19 @@ class CastleManorManagerTest {
         manor = new CastleManorManager(mock(CastleManorProductionRepository.class), procurements, template);
         final Document seeds = DocumentBuilderFactory.newInstance()
                 .newDocumentBuilder()
-                .parse(new InputSource(new StringReader("<list><castle id=\"" + CASTLE_ID + "\"><crop id=\""
-                        + CROP_ID + "\" seedId=\"" + SEED_ID + "\" mature_Id=\"" + MATURE_ID
-                        + "\" level=\"1\" reward1=\"1\" reward2=\"2\" alternative=\"false\" limit_crops=\"10\""
-                        + " limit_seed=\"10\"/></castle></list>")));
+                .parse(new InputSource(new StringReader("""
+                        <list>
+                            <castle id="%d">
+                                <crop id="%d" seedId="%d" mature_Id="%d" level="1" reward1="1" reward2="2"
+                                        alternative="false" limit_crops="10" limit_seed="10"/>
+                            </castle>
+                            <castle id="%d">
+                                <crop id="%d" seedId="%d" mature_Id="20000082" level="1" reward1="1" reward2="2"
+                                        alternative="false" limit_crops="10" limit_seed="10"/>
+                            </castle>
+                        </list>
+                        """.formatted(
+                        CASTLE_ID, CROP_ID, SEED_ID, MATURE_ID, OTHER_CASTLE_ID, OTHER_CROP_ID, OTHER_SEED_ID))));
         WorldLoopExtension.runInPass(() -> {
             manor.parseDocument(seeds, new File("test.xml"));
             manor.init();
@@ -120,6 +215,7 @@ class CastleManorManagerTest {
     @AfterEach
     void tearDown() {
         GeneralConfig.ALLOW_MANOR = allowManor;
+        RatesConfig.RATE_DROP_MANOR = manorRate;
         GeneralConfig.ALT_MANOR_REFRESH_TIME = manorTimes[0];
         GeneralConfig.ALT_MANOR_REFRESH_MIN = manorTimes[1];
         GeneralConfig.ALT_MANOR_MAINTENANCE_MIN = manorTimes[2];
@@ -131,7 +227,9 @@ class CastleManorManagerTest {
     @Nested
     class ChangeMode {
         @Test
-        void changeMode_shouldDeliverTheCropsAndRefundTheTreasury_inOneMove() {
+        void changeMode_shouldDeliverRefundAndPayTheNewPeriod_inOneMove() {
+            restart(PROCURED, PLANNED);
+            treasury = 1_000;
             final List<String> actual = new ArrayList<>();
             when(warehouse.addItem(ItemProcessType.REWARD, MATURE_ID, 5, null, null))
                     .thenAnswer(_ -> {
@@ -139,45 +237,364 @@ class CastleManorManagerTest {
                                 + WorldPartition.writeBehind().isMoving());
                         return null;
                     });
-            when(castle.addToTreasuryNoTax(400)).thenAnswer(_ -> {
-                actual.add("treasury refunded, moving "
-                        + WorldPartition.writeBehind().isMoving());
+            doAnswer(_ -> actual.add("treasury refunded, moving "
+                            + WorldPartition.writeBehind().isMoving()))
+                    .when(castle)
+                    .deposit(400);
+            when(castle.withdraw(500)).thenAnswer(_ -> {
+                actual.add("period paid, moving " + WorldPartition.writeBehind().isMoving());
                 return true;
             });
 
             WorldLoopExtension.runInPass(manor::changeMode);
 
-            assertThat(actual).containsExactly("crops delivered, moving true", "treasury refunded, moving true");
+            assertThat(actual)
+                    .containsExactly(
+                            "crops delivered, moving true",
+                            "treasury refunded, moving true",
+                            "period paid, moving true");
+            assertThat(periodStartedAt).isEqualTo(NEXT_CHANGE);
         }
 
         @Test
         void changeMode_shouldCommitTheNewPeriodWithTheDeliveredCrops_inOneTransaction() {
             final List<String> actual = new ArrayList<>();
             final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-            when(transactions.getTransaction(any())).thenAnswer(_ -> {
-                actual.add("begin");
-                return mock(TransactionStatus.class);
-            });
             doAnswer(_ -> actual.add("commit")).when(transactions).commit(any());
-            WorldLoopExtension.installWriteBehind(new AggregateWriter(
-                    mock(JdbcTemplate.class), transactions, Runnable::run, new SimpleMeterRegistry()));
-            // The new write-behind knows no aggregate yet: the manor registers its castles again.
-            WorldLoopExtension.runInPass(manor::init);
-            when(warehouse.addItem(ItemProcessType.REWARD, MATURE_ID, 5, null, null))
-                    .thenAnswer(_ -> {
-                        WorldPartition.writeBehind().linkUnheld(List.of(), reconcile -> () -> {
-                            actual.add("crops");
-                            return () -> {};
-                        });
-                        return null;
-                    });
-            // The new period leaves the delivered procurement row behind.
-            doAnswer(_ -> actual.add("manor")).when(template).deleteAll(any(Iterable.class));
+            recordTransactions(actual, transactions);
 
             WorldLoopExtension.runInPass(manor::changeMode);
             WorldLoopExtension.passAfter(Duration.ZERO);
 
-            assertThat(actual).hasSize(4).startsWith("begin").endsWith("commit").contains("crops", "manor");
+            assertThat(actual).hasSize(5).startsWith("begin").endsWith("commit").contains("crops", "manor", "castle");
+        }
+
+        @Test
+        void changeMode_shouldWriteTheWholeChangeAgain_whenItsSaveFailed() {
+            final List<String> actual = new ArrayList<>();
+            final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
+            doThrow(new TransactionSystemException("connection lost"))
+                    .doAnswer(_ -> actual.add("commit"))
+                    .when(transactions)
+                    .commit(any());
+            when(procurements.findAllByCastleId(CASTLE_ID)).thenReturn(List.of(PROCURED));
+            recordTransactions(actual, transactions);
+
+            WorldLoopExtension.runInPass(manor::changeMode);
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+
+            assertThat(actual).hasSize(9);
+            assertThat(actual.subList(0, 4)).startsWith("begin").contains("crops", "manor", "castle");
+            assertThat(actual.subList(4, 9))
+                    .startsWith("begin")
+                    .endsWith("commit")
+                    .contains("crops", "manor", "castle");
+        }
+
+        @Test
+        void changeMode_shouldStartWithoutAManor_whenTheTreasuryIsShort() {
+            restart(PROCURED, PLANNED);
+            treasury = 99;
+
+            WorldLoopExtension.runInPass(manor::changeMode);
+
+            assertThat(crops(false)).isEmpty();
+            assertThat(crops(true)).isEmpty();
+            assertThat(treasury).as("the refund of four crops only").isEqualTo(499);
+            verify(leader).sendPacket(NO_FUNDS);
+        }
+
+        @Test
+        void changeMode_shouldLeaveTheNextPlanAtItsFullAmount_whenTheCurrentPeriodTrades() {
+            restart(PROCURED, PLANNED);
+            treasury = 1_000;
+            final List<Long> actual = WorldLoopExtension.callInPass(() -> {
+                manor.setNextSeedProduction(List.of(new SeedProduction(SEED_ID, 8, 1, 8)), CASTLE_ID);
+                manor.changeMode();
+                manor.getCropProcure(CASTLE_ID, CROP_ID, false).decreaseAmount(3);
+                manor.getSeedProduct(CASTLE_ID, SEED_ID, false).decreaseAmount(4);
+                return List.of(
+                        manor.getCropProcure(CASTLE_ID, CROP_ID, false).getAmount(),
+                        manor.getCropProcure(CASTLE_ID, CROP_ID, true).getAmount(),
+                        manor.getSeedProduct(CASTLE_ID, SEED_ID, false).getAmount(),
+                        manor.getSeedProduct(CASTLE_ID, SEED_ID, true).getAmount());
+            });
+
+            assertThat(actual).containsExactly(7L, 10L, 4L, 8L);
+        }
+
+        @Test
+        void changeMode_shouldOnlyTakeTheMoment_whenTheCastleHasNoOwner() {
+            when(castle.getOwner()).thenReturn(null);
+
+            WorldLoopExtension.runInPass(manor::changeMode);
+
+            assertThat(periodStartedAt).isEqualTo(NEXT_CHANGE);
+            assertThat(treasury).isZero();
+        }
+
+        @Test
+        void changeMode_shouldChangeTheOtherCastles_whenOneFails() {
+            final Castle failing = mock(Castle.class);
+            when(failing.getResidenceId()).thenReturn(OTHER_CASTLE_ID);
+            when(failing.getManorPeriodStartedAt()).thenReturn(LAST_CHANGE);
+            when(failing.getOwner()).thenThrow(new IllegalStateException("broken castle"));
+            when(castles.getCastles()).thenReturn(List.of(failing, castle));
+            restart(PROCURED);
+
+            WorldLoopExtension.runInPass(manor::changeMode);
+
+            assertThat(periodStartedAt).isEqualTo(NEXT_CHANGE);
+            assertThat(treasury).isEqualTo(400);
+        }
+
+        @Test
+        void changeMode_shouldEndAnEmptyMaintenanceAtOnce_whenTheTimerFiresLate() {
+            GeneralConfig.ALT_MANOR_MAINTENANCE_MIN = 0;
+
+            try (FixedClockBinding _ = clockAt(NEXT_CHANGE.plusMillis(5), ZoneOffset.UTC)) {
+                WorldLoopExtension.runInPass(manor::changeMode);
+            }
+
+            final List<String> actual =
+                    WorldLoopExtension.callInPass(() -> List.of(manor.getCurrentModeName(), manor.getNextModeChange()));
+            assertThat(actual).containsExactly("MAINTENANCE", "05/01 20:00:00");
+        }
+    }
+
+    @Nested
+    class Approval {
+        @BeforeEach
+        void startBeforeTheApproval() {
+            GeneralConfig.ALT_MANOR_APPROVE_TIME = 13;
+            restart(PROCURED, PLANNED);
+        }
+
+        @ParameterizedTest(name = "treasury {0}, room in the warehouse {1}")
+        @CsvSource({"99, true", "1000, false"})
+        void changeMode_shouldDropThePlanAndTellTheLeader_whenMoneyOrRoomIsShort(long money, boolean room) {
+            treasury = money;
+            when(warehouse.validateCapacity(1)).thenReturn(room);
+
+            WorldLoopExtension.runInPass(manor::changeMode);
+
+            assertThat(crops(true)).isEmpty();
+            assertThat(treasury).isEqualTo(money);
+            verify(leader).sendPacket(NO_FUNDS);
+        }
+
+        @Test
+        void changeMode_shouldKeepThePlanAndTakeNoMoney_whenTheRefundToComeCoversTheRest() {
+            treasury = 100;
+
+            WorldLoopExtension.runInPass(manor::changeMode);
+
+            assertThat(crops(true)).containsExactly(CROP_ID);
+            assertThat(treasury).isEqualTo(100);
+            verify(leader, never()).sendPacket(NO_FUNDS);
+        }
+
+        @Test
+        void changeMode_shouldKeepThePlan_whenAFullWarehouseAlreadyHoldsTheCrop() {
+            treasury = 1_000;
+            when(warehouse.getAllItemsByItemId(MATURE_ID)).thenReturn(List.of(mock(Item.class)));
+            when(warehouse.validateCapacity(anyLong())).thenReturn(false);
+
+            WorldLoopExtension.runInPass(manor::changeMode);
+
+            assertThat(crops(true)).containsExactly(CROP_ID);
+        }
+
+        @Test
+        void changeMode_shouldTellNobody_whenThereIsNoPlan() {
+            restart(PROCURED);
+            when(warehouse.validateCapacity(anyLong())).thenReturn(false);
+
+            WorldLoopExtension.runInPass(manor::changeMode);
+
+            verify(leader, never()).sendPacket(NO_FUNDS);
+        }
+    }
+
+    @Nested
+    class Init {
+        @Test
+        void init_shouldChangeThePeriodOnce_whenSeveralDaysWereMissed() {
+            treasury = 1_000;
+            periodStartedAt = LAST_CHANGE.minus(Duration.ofDays(3));
+
+            restart(PROCURED, PLANNED);
+
+            assertThat(treasury).as("one refund, one payment").isEqualTo(900);
+            assertThat(periodStartedAt).isEqualTo(LAST_CHANGE);
+        }
+
+        @Test
+        void init_shouldTakeTheLastMomentWithoutAChange_whenTheCastleNeverHadAPeriod() {
+            treasury = 1_000;
+            periodStartedAt = null;
+
+            restart(PROCURED, PLANNED);
+
+            assertThat(treasury).isEqualTo(1_000);
+            assertThat(periodStartedAt).isEqualTo(LAST_CHANGE);
+        }
+
+        @Test
+        void init_shouldNotRepeatTheChange_whenTheTimerMadeItAtTheSameMoment() {
+            WorldLoopExtension.runInPass(manor::changeMode);
+            treasury = 1_000;
+
+            try (FixedClockBinding _ = clockAt(NEXT_CHANGE, ZoneOffset.UTC)) {
+                restart(PROCURED, PLANNED);
+            }
+
+            assertThat(treasury).isEqualTo(1_000);
+        }
+
+        @Test
+        void init_shouldChangeThePeriod_whenTheStartCrossesTheRefresh() {
+            final ManualGameClock clock = new ManualGameClock(NEXT_CHANGE.minusSeconds(1), ZoneOffset.UTC);
+            when(castle.getManorPeriodStartedAt()).thenAnswer(_ -> {
+                if (clock.wallMillis() < NEXT_CHANGE.toEpochMilli()) {
+                    clock.advanceWall(Duration.ofSeconds(2));
+                }
+                return periodStartedAt;
+            });
+
+            try (FixedClockBinding _ = bind(clock)) {
+                restart(PROCURED);
+                WorldLoopExtension.runInPass(manor::changeMode);
+            }
+
+            assertThat(periodStartedAt).isEqualTo(NEXT_CHANGE);
+            assertThat(treasury).isEqualTo(400);
+        }
+
+        // The refresh at 02:30 falls into the hour the clocks skip in spring and repeat in autumn.
+        @ParameterizedTest(name = "refresh at {0}")
+        @ValueSource(strings = {"2026-03-29T01:30:00Z", "2026-10-25T00:30:00Z"})
+        void init_shouldReadTheMomentTheTimerUsed_onADaylightSavingDay(Instant refresh) {
+            final ZoneId warsaw = ZoneId.of("Europe/Warsaw");
+            GeneralConfig.ALT_MANOR_REFRESH_TIME = 2;
+            GeneralConfig.ALT_MANOR_REFRESH_MIN = 30;
+            periodStartedAt = refresh.minus(Duration.ofDays(1));
+
+            try (FixedClockBinding _ = clockAt(refresh.minus(Duration.ofHours(12)), warsaw)) {
+                restart(PROCURED);
+                WorldLoopExtension.runInPass(manor::changeMode);
+            }
+            final Instant timed = periodStartedAt;
+            try (FixedClockBinding _ = clockAt(refresh.plus(Duration.ofHours(2)), warsaw)) {
+                restart(PROCURED);
+            }
+
+            assertThat(List.of(timed, periodStartedAt)).containsExactly(refresh, refresh);
+            assertThat(treasury).as("one refund").isEqualTo(400);
+        }
+
+        @ParameterizedTest(name = "{0}: {1} until {2}")
+        @CsvSource({
+            "2026-01-05T03:00:00Z, MODIFIABLE, 05/01 04:30:00",
+            "2026-01-05T04:30:00Z, MODIFIABLE, 05/01 04:30:00",
+            "2026-01-05T04:30:30Z, APPROVED, 05/01 20:00:00",
+            "2026-01-05T12:00:00Z, APPROVED, 05/01 20:00:00",
+            "2026-01-05T20:03:00Z, MAINTENANCE, 05/01 20:06:00",
+            "2026-01-05T21:03:00Z, MODIFIABLE, 06/01 04:30:00"
+        })
+        void init_shouldTakeTheModeOfTheTimeOfDay(Instant start, String mode, String nextChange) {
+            try (FixedClockBinding _ = clockAt(start, ZoneOffset.UTC)) {
+                restart(PROCURED);
+            }
+
+            final List<String> actual =
+                    WorldLoopExtension.callInPass(() -> List.of(manor.getCurrentModeName(), manor.getNextModeChange()));
+
+            assertThat(actual).containsExactly(mode, nextChange);
+        }
+    }
+
+    @Nested
+    class SetNextPlan {
+        @BeforeEach
+        void storeAPlan() {
+            restart(PROCURED, PLANNED);
+            WorldLoopExtension.runInPass(
+                    () -> manor.setNextSeedProduction(List.of(new SeedProduction(SEED_ID, 8, 1, 8)), CASTLE_ID));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("refusedCrops")
+        void setNextCropProcure_shouldKeepTheStoredPlan_whenTheListIsRefused(List<CropProcure> list) {
+            final boolean actual = WorldLoopExtension.callInPass(() -> manor.setNextCropProcure(list, CASTLE_ID));
+
+            assertThat(actual).isFalse();
+            assertThat(WorldLoopExtension.callInPass(() -> manor.procurementRows(CASTLE_ID)))
+                    .containsExactly(PROCURED, PLANNED);
+        }
+
+        static Stream<Named<List<CropProcure>>> refusedCrops() {
+            return Stream.of(
+                    Named.of(
+                            "a crop named twice",
+                            List.of(new CropProcure(CROP_ID, 1, 1, 1, 1), new CropProcure(CROP_ID, 2, 1, 2, 1))),
+                    Named.of("an unknown crop", List.of(new CropProcure(1, 1, 1, 1, 1))),
+                    Named.of("a crop of another castle", List.of(new CropProcure(OTHER_CROP_ID, 1, 1, 1, 1))),
+                    Named.of("no amount", List.of(new CropProcure(CROP_ID, 0, 1, 0, 1))),
+                    Named.of("an amount above the limit", List.of(new CropProcure(CROP_ID, 11, 1, 11, 1))),
+                    Named.of("a price below the limit", List.of(new CropProcure(CROP_ID, 1, 1, 1, -1))),
+                    Named.of("a price above the limit", List.of(new CropProcure(CROP_ID, 1, 1, 1, 11))),
+                    Named.of("a reward kind of 0", List.of(new CropProcure(CROP_ID, 1, 0, 1, 1))),
+                    Named.of("a reward kind of 3", List.of(new CropProcure(CROP_ID, 1, 3, 1, 1))));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("refusedSeeds")
+        void setNextSeedProduction_shouldKeepTheStoredPlan_whenTheListIsRefused(List<SeedProduction> list) {
+            final boolean actual = WorldLoopExtension.callInPass(() -> manor.setNextSeedProduction(list, CASTLE_ID));
+
+            assertThat(actual).isFalse();
+            assertThat(WorldLoopExtension.callInPass(() -> manor.productionRows(CASTLE_ID)))
+                    .extracting(ManorProduction::startAmount)
+                    .containsExactly(8L);
+        }
+
+        static Stream<Named<List<SeedProduction>>> refusedSeeds() {
+            return Stream.of(
+                    Named.of(
+                            "a seed named twice",
+                            List.of(new SeedProduction(SEED_ID, 1, 1, 1), new SeedProduction(SEED_ID, 2, 1, 2))),
+                    Named.of("an unknown seed", List.of(new SeedProduction(1, 1, 1, 1))),
+                    Named.of("a seed of another castle", List.of(new SeedProduction(OTHER_SEED_ID, 1, 1, 1))),
+                    Named.of("no amount", List.of(new SeedProduction(SEED_ID, 0, 1, 0))),
+                    Named.of("an amount above the limit", List.of(new SeedProduction(SEED_ID, 11, 1, 11))),
+                    Named.of("a price below the limit", List.of(new SeedProduction(SEED_ID, 1, -1, 1))),
+                    Named.of("a price above the limit", List.of(new SeedProduction(SEED_ID, 1, 11, 1))));
+        }
+
+        @Test
+        void setNextPlan_shouldStoreThePlan_whenItIsAtTheLimits() {
+            final List<Object> actual = WorldLoopExtension.callInPass(() -> List.of(
+                    manor.setNextCropProcure(List.of(new CropProcure(CROP_ID, 10, 2, 10, 10)), CASTLE_ID),
+                    manor.setNextSeedProduction(List.of(new SeedProduction(SEED_ID, 10, 10, 10)), CASTLE_ID),
+                    manor.getCropProcure(CASTLE_ID, CROP_ID, true).getPrice(),
+                    manor.getSeedProduct(CASTLE_ID, SEED_ID, true).getStartAmount()));
+
+            assertThat(actual).containsExactly(true, true, 10L, 10L);
+        }
+    }
+
+    @Nested
+    class ClearNextPlan {
+        @Test
+        void clearNextPlan_shouldLeaveTheRunningPeriod() {
+            restart(PROCURED, PLANNED);
+
+            WorldLoopExtension.runInPass(() -> manor.clearNextPlan(CASTLE_ID));
+
+            assertThat(crops(true)).isEmpty();
+            assertThat(crops(false)).containsExactly(CROP_ID);
         }
     }
 
@@ -255,6 +672,72 @@ class CastleManorManagerTest {
 
             assertThat(actual).containsExactly(PROCURED.toBuilder().amount(3).build());
         }
+    }
+
+    private static FixedClockBinding clockAt(Instant now, ZoneId zone) {
+        return bind(new ManualGameClock(now, zone));
+    }
+
+    private static FixedClockBinding bind(ManualGameClock clock) {
+        final Random random = new Random(ClockBridgeExtension.SEED);
+        return FixedClockBinding.bind(clock, () -> random);
+    }
+
+    private void restart(ManorProcurement... stored) {
+        when(procurements.findAll()).thenReturn(List.of(stored));
+        WorldLoopExtension.runInPass(manor::init);
+    }
+
+    private List<Integer> crops(boolean nextPeriod) {
+        return WorldLoopExtension.callInPass(() -> manor.getCropProcure(CASTLE_ID, nextPeriod).stream()
+                .map(CropProcure::getId)
+                .toList());
+    }
+
+    private void recordTransactions(List<String> actual, PlatformTransactionManager transactions) {
+        when(transactions.getTransaction(any())).thenAnswer(_ -> {
+            actual.add("begin");
+            return mock(TransactionStatus.class);
+        });
+        WorldLoopExtension.installWriteBehind(
+                new AggregateWriter(mock(JdbcTemplate.class), transactions, Runnable::run, new SimpleMeterRegistry()));
+        WorldLoopExtension.runInPass(() -> {
+            manor.init();
+            WorldPartition.writeBehind()
+                    .register(new CastleAggregate(
+                            CASTLE_AGGREGATE_ID,
+                            List.of(new AggregatePart<>(
+                                    "castle_states",
+                                    Map.of(CASTLE_ID, LAST_CHANGE),
+                                    () -> Map.of(CASTLE_ID, periodStartedAt),
+                                    new RecordingWriter(actual),
+                                    _ -> Map.of(CASTLE_ID, LAST_CHANGE)))));
+        });
+        when(warehouse.addItem(ItemProcessType.REWARD, MATURE_ID, 5, null, null))
+                .thenAnswer(_ -> {
+                    WorldPartition.writeBehind().linkUnheld(List.of(), reconcile -> () -> {
+                        actual.add("crops");
+                        return () -> {};
+                    });
+                    return null;
+                });
+        doAnswer(_ -> actual.add("manor")).when(template).deleteAll(any(Iterable.class));
+    }
+
+    private record RecordingWriter(List<String> actual) implements PartWriter<Instant> {
+        @Override
+        public List<Instant> insert(List<Instant> rows) {
+            return update(rows);
+        }
+
+        @Override
+        public List<Instant> update(List<Instant> rows) {
+            actual.add("castle");
+            return rows;
+        }
+
+        @Override
+        public void delete(Collection<Instant> rows) {}
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
