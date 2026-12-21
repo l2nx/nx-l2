@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.util.ArrayUtil;
+import app.l2nx.highfive.world.combat.Hostility;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -195,7 +196,7 @@ public class SelMahumDrill extends Script {
                             receiver.say(ChatType.NPC_GENERAL, SOLDIER_FSTRINGS[getRandom(2)]);
                         }
 
-                        if (receiver.canBeAttacked()) {
+                        if (Hostility.mayAttack(receiver)) {
                             receiver.asAttackable().clearAggroList();
                         }
 

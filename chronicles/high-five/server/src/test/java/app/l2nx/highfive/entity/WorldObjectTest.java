@@ -7,7 +7,6 @@ package app.l2nx.highfive.entity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.HashSet;
@@ -31,11 +30,6 @@ class WorldObjectTest {
 
     static WorldObject objectWithId(int objectId) {
         return new WorldObject(objectId) {
-            @Override
-            public boolean isAutoAttackable(Creature attacker) {
-                return false;
-            }
-
             @Override
             public void sendInfo(Player player) {}
         };

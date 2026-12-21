@@ -14,7 +14,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -90,11 +89,6 @@ class ClientViewTest {
 
         private Seen() {
             super(OBJECT_ID);
-        }
-
-        @Override
-        public boolean isAutoAttackable(Creature attacker) {
-            return false;
         }
 
         @Override

@@ -1397,12 +1397,6 @@ public class Attackable extends Npc {
     }
 
     @Override
-    public boolean canBeAttacked() {
-        WorldPartition.assertOwner();
-        return true;
-    }
-
-    @Override
     public void onSpawn() {
         WorldPartition.assertOwner();
         spawnTime = ClockBridge.gameMillis();

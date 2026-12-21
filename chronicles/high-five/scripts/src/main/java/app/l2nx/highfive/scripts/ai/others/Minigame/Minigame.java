@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Disposition;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -286,7 +287,7 @@ public class Minigame extends Script {
         for (Spawn spawn : SpawnTable.getInstance().getSpawns(BURNER)) {
             lastSpawn = spawn.getLastSpawn();
             if ((potNumber <= 8) && LocationUtil.checkIfInRange(1000, manager, lastSpawn, false)) {
-                lastSpawn.setAutoAttackable(true);
+                lastSpawn.setDisposition(Disposition.DUMMY);
                 burners[potNumber++] = lastSpawn;
             }
         }

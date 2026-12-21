@@ -17,7 +17,6 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -69,11 +68,6 @@ class WorldRegionsOnDemandTest {
     private class Thing extends WorldObject {
         private Thing() {
             super(nextObjectId++);
-        }
-
-        @Override
-        public boolean isAutoAttackable(Creature attacker) {
-            return false;
         }
 
         @Override

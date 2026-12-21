@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collection;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -170,7 +171,7 @@ public class FortSiegeGuardAI extends CreatureAI implements Runnable {
         return (!currentTarget.isPlayable()
                         || !currentTarget.asPlayable().isSilentMovingAffected()
                         || actor.isInsideRadius2D(currentTarget, 250))
-                && actor.isAutoAttackable(currentTarget)
+                && Hostility.attacksOnClick(currentTarget, actor)
                 && Geo.canSee(actor, currentTarget);
     }
 

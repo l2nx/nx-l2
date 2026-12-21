@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ConfirmDlg;
+import app.l2nx.highfive.world.combat.Hostility;
 
 public class DoorClick implements IActionClickHandler {
     @Override
@@ -45,7 +46,7 @@ public class DoorClick implements IActionClickHandler {
             // MyTargetSelected my = new MyTargetSelected(getObjectId(), player.getLevel());
             // player.sendPacket(my);
             final Clan clan = player.getClan();
-            if (target.isAutoAttackable(player)) {
+            if (Hostility.attacksOnClick(player, target)) {
                 if (Math.abs(player.getZ() - target.getZ()) < 400) {
                     player.getAI().setIntentionAttack(target);
                 }

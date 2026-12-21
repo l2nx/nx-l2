@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
+import app.l2nx.highfive.world.combat.Hostility;
 
 public class PlayerClick implements IActionClickHandler {
     private static final int CURSED_WEAPON_VICTIM_MIN_LEVEL = 21;
@@ -73,7 +74,7 @@ public class PlayerClick implements IActionClickHandler {
                 player.getAI().setIntentionInteract(target);
             } else {
                 // Check if this Player is autoAttackable.
-                if (target.isAutoAttackable(player)) {
+                if (Hostility.attacksOnClick(player, target)) {
                     // Player with level < 21 can't attack a cursed weapon holder.
                     // And a cursed weapon holder can't attack players with level < 21.
                     if ((targetPlayer.isCursedWeaponEquipped()

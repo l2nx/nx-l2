@@ -24,10 +24,10 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 
 /**
  * This class represents Friendly Mobs lying over the world.<br>
@@ -38,16 +38,7 @@ public class FriendlyMob extends Attackable {
     public FriendlyMob(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.FriendlyMob);
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if (attacker.isPlayer()) {
-            return attacker.asPlayer().getKarma() > 0;
-        }
-
-        return false;
+        setDisposition(Disposition.FRIENDLY);
     }
 
     @Override

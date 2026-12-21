@@ -23,8 +23,6 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -34,6 +32,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 import java.util.List;
 
 /**
@@ -55,7 +54,7 @@ public class Monster extends Attackable {
     public Monster(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.Monster);
-        setAutoAttackable(true);
+        setDisposition(Disposition.MONSTER);
     }
 
     public Monster getLeader() {
@@ -66,34 +65,6 @@ public class Monster extends Attackable {
     public void setLeader(Monster leader) {
         WorldPartition.assertOwner();
         this.leader = leader;
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if (isFakePlayer()) {
-            return FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE
-                    || isInCombat()
-                    || attacker.isMonster()
-                    || (getScriptValue() > 0);
-        }
-
-        if (NpcConfig.GUARD_ATTACK_AGGRO_MOB && isAggressive() && (attacker instanceof Guard)) {
-            return true;
-        }
-
-        if (attacker.isMonster()) {
-            return attacker.isFakePlayer();
-        }
-
-        if (!attacker.isPlayable()
-                && !attacker.isAttackable()
-                && !(attacker instanceof Trap)
-                && !(attacker instanceof EffectPoint)) {
-            return false;
-        }
-
-        return super.isAutoAttackable(attacker);
     }
 
     @Override

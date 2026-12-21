@@ -24,7 +24,6 @@ package app.l2nx.highfive.entity.actor.status;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.instance.ClanHallManager;
 import app.l2nx.highfive.entity.actor.instance.Folk;
@@ -34,11 +33,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 public class FolkStatus extends NpcStatus {
     public FolkStatus(Npc activeChar) {
         super(activeChar);
-    }
-
-    @Override
-    public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
-        WorldPartition.assertOwner();
     }
 
     @Override

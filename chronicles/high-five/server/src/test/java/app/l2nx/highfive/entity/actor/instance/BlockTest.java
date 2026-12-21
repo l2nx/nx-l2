@@ -59,8 +59,7 @@ class BlockTest {
                     call("getColorEffect (accessor)", BlockTest::block, Block::getColorEffect),
                     call("setRed", BlockTest::block, block -> block.setRed(true)),
                     call("changeColor (was synchronized)", BlockTest::block, block -> block.changeColor(null, null, 0)),
-                    call("doDie", BlockTest::block, block -> block.doDie(null)),
-                    call("isAutoAttackable", BlockTest::block, block -> block.isAutoAttackable(null)));
+                    call("doDie", BlockTest::block, block -> block.doDie(null)));
         }
     }
 

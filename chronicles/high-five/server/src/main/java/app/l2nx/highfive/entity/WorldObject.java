@@ -284,13 +284,6 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         spawnMe();
     }
 
-    public boolean canBeAttacked() {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
-    public abstract boolean isAutoAttackable(Creature attacker);
-
     public int getId() {
         WorldPartition.assertOwner();
         return 0;

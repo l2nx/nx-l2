@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
@@ -23,6 +22,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.NpcInfo;
+import app.l2nx.highfive.world.combat.Hostility;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
@@ -48,6 +48,7 @@ class ReceiverDependentPacketsTest {
     private static final int NPC_ID = 20120;
     private static final String LOCALISED = "Гремлин";
 
+    private final MockedStatic<Hostility> hostility = mockStatic(Hostility.class);
     private boolean multilang;
 
     @BeforeEach
@@ -58,6 +59,7 @@ class ReceiverDependentPacketsTest {
     @AfterEach
     void restore() {
         MultilingualSupportConfig.MULTILANG_ENABLE = multilang;
+        hostility.close();
     }
 
     @Nested
@@ -117,7 +119,6 @@ class ReceiverDependentPacketsTest {
         when(npc.getId()).thenReturn(NPC_ID);
         when(npc.getTemplate()).thenReturn(template);
         when(npc.getTeam()).thenReturn(Team.NONE);
-        when(npc.isAutoAttackable(any(Creature.class))).thenReturn(false);
         return npc;
     }
 

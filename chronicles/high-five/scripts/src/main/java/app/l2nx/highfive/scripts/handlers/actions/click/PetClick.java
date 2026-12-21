@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow;
+import app.l2nx.highfive.world.combat.Hostility;
 
 public class PetClick implements IActionClickHandler {
     @Override
@@ -52,7 +53,7 @@ public class PetClick implements IActionClickHandler {
             player.setTarget(target);
         } else if (interact) {
             // Check if the pet is attackable (without a forced attack) and isn't dead.
-            if (target.isAutoAttackable(player) && !isOwner) {
+            if (Hostility.attacksOnClick(player, target) && !isOwner) {
                 player.getAI().setIntentionAttack(target);
                 player.onActionRequest();
             } else if (!target.asCreature().isInsideRadius2D(player, 150)) {

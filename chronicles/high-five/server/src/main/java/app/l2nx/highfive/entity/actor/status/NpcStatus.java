@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Hostility;
 
 @SingleWriter
 public class NpcStatus extends CreatureStatus {
@@ -39,7 +40,7 @@ public class NpcStatus extends CreatureStatus {
     public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
         WorldPartition.assertOwner();
         final Npc npc = getActiveChar();
-        if (npc.isDead()) {
+        if (npc.isDead() || !Hostility.takesDamage(npc)) {
             return;
         }
 

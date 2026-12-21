@@ -224,12 +224,6 @@ public abstract class Playable extends Creature {
         return true;
     }
 
-    @Override
-    public boolean canBeAttacked() {
-        WorldPartition.assertOwner();
-        return true;
-    }
-
     public boolean isNoblesseBlessedAffected() {
         WorldPartition.assertOwner();
         return isAffected(EffectFlag.NOBLESS_BLESSING);

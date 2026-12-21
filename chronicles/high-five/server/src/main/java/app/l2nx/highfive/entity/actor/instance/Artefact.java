@@ -23,12 +23,10 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
 
@@ -53,30 +51,8 @@ public class Artefact extends Npc {
     }
 
     @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
-    @Override
-    public boolean canBeAttacked() {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
-    @Override
     public void onForcedAttack(Player player) {
         WorldPartition.assertOwner();
         player.sendPacket(ActionFailed.STATIC_PACKET);
-    }
-
-    @Override
-    public void reduceCurrentHp(double damage, Creature attacker, Skill skill) {
-        WorldPartition.assertOwner();
-    }
-
-    @Override
-    public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
-        WorldPartition.assertOwner();
     }
 }

@@ -36,7 +36,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.stat.DoorStat;
 import app.l2nx.highfive.entity.actor.status.DoorStatus;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
-import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -44,7 +43,6 @@ import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
@@ -312,63 +310,6 @@ public class Door extends Creature {
         }
 
         return false;
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if (!attacker.isPlayable()) {
-            return false;
-        }
-
-        if (attackableDoor) {
-            return true;
-        }
-
-        if (!isShowHp()) {
-            return false;
-        }
-
-        final Player actingPlayer = attacker.asPlayer();
-        if ((clanHall != null) && clanHall.isSiegableHall()) {
-            final SiegableHall hall = (SiegableHall) clanHall;
-            if (!hall.isSiegableHall()) {
-                return false;
-            }
-
-            return hall.isInSiege()
-                    && hall.getSiege().doorIsAutoAttackable()
-                    && hall.getSiege().checkIsAttacker(actingPlayer.getClan());
-        }
-
-        if (TerritoryWarManager.getInstance().isTWInProgress()) {
-            final int activeSiegeId = (getFort() != null
-                    ? getFort().getResidenceId()
-                    : (getCastle() != null ? getCastle().getResidenceId() : 0));
-            return !TerritoryWarManager.getInstance().isAllyField(actingPlayer, activeSiegeId);
-        }
-
-        final boolean isFort = ((getFort() != null)
-                && (getFort().getResidenceId() > 0)
-                && getFort().getZone().isActive());
-        if (isFort) {
-            final Clan clan = actingPlayer.getClan();
-            if ((clan != null) && (clan == getFort().getOwnerClan())) {
-                return false;
-            }
-        }
-
-        final boolean isCastle = ((getCastle() != null)
-                && (getCastle().getResidenceId() > 0)
-                && getCastle().getZone().isActive());
-        if (isCastle) {
-            final Clan clan = actingPlayer.getClan();
-            if ((clan != null) && (clan.getId() == getCastle().getOwnerId())) {
-                return false;
-            }
-        }
-
-        return (isCastle || isFort);
     }
 
     @Override

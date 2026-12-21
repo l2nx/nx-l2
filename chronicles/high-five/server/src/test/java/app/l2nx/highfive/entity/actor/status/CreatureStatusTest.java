@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -16,8 +15,9 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.IdManager;
@@ -234,13 +234,17 @@ class CreatureStatusTest {
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("overloads")
-        void reduceHp_shouldIgnoreTheDamage_whenTheCreatureIsFolk(Consumer<CreatureStatus> overload) {
-            final Npc folk = mock(Npc.class);
-            final FolkStatus status = new FolkStatus(folk);
+        void reduceHp_shouldIgnoreTheDamage_whenTheNpcIsPeaceful(Consumer<CreatureStatus> overload) {
+            final double actual = WorldLoopExtension.callInPass(() -> {
+                final Creature peaceful = new OlympiadManager(template());
+                final CreatureStatus status = peaceful.getStatus();
+                status.setCurrentHp(peaceful.getMaxHp());
+                overload.accept(status);
+                status.stopHpMpRegeneration();
+                return peaceful.getMaxHp() - status.getCurrentHp();
+            });
 
-            WorldLoopExtension.runInPass(() -> overload.accept(status));
-
-            verifyNoInteractions(folk);
+            assertThat(actual).isZero();
         }
 
         static Stream<Named<Consumer<CreatureStatus>>> overloads() {
@@ -281,7 +285,7 @@ class CreatureStatusTest {
     }
 
     private static Creature creature() {
-        return new Attackable(template());
+        return new Monster(template());
     }
 
     private static void sendStatus(CreatureStatus status) {

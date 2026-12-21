@@ -64,7 +64,7 @@ class NpcTest {
                     Named.of("getScriptValue (accessor)", Npc::getScriptValue),
                     Named.of("isBusy (accessor)", Npc::isBusy),
                     Named.of("getSpawn (accessor)", Npc::getSpawn),
-                    Named.of("isAutoAttackable (override)", npc -> npc.isAutoAttackable(null)),
+                    Named.of("getDisposition (accessor)", Npc::getDisposition),
                     Named.of("onRandomAnimation", npc -> npc.onRandomAnimation(1)),
                     Named.of("addSummonedNpc", npc -> npc.addSummonedNpc(npc)),
                     Named.of("getSummonedNpcCount", Npc::getSummonedNpcCount),

@@ -162,12 +162,6 @@ public class Decoy extends Creature {
     }
 
     @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return owner.isAutoAttackable(attacker);
-    }
-
-    @Override
     public Item getActiveWeaponInstance() {
         WorldPartition.assertOwner();
         return null;

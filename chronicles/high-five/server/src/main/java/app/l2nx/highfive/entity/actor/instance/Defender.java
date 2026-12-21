@@ -34,12 +34,13 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
+import app.l2nx.highfive.world.combat.Hostility;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -52,6 +53,25 @@ public class Defender extends Attackable {
     public Defender(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.Defender);
+        setDisposition(Disposition.DEFENDER);
+    }
+
+    public boolean isResidenceUnderSiege() {
+        WorldPartition.assertOwner();
+        return ((fort != null) && fort.getZone().isActive())
+                || ((castle != null) && castle.getZone().isActive())
+                || ((hall != null) && hall.getSiegeZone().isActive());
+    }
+
+    public int getDefendedResidenceId() {
+        WorldPartition.assertOwner();
+        if (fort != null) {
+            return fort.getResidenceId();
+        }
+        if (castle != null) {
+            return castle.getResidenceId();
+        }
+        return hall != null ? hall.getId() : 0;
     }
 
     @Override
@@ -63,34 +83,6 @@ public class Defender extends Attackable {
         }
 
         return new SpecialSiegeGuardAI(this);
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        if (!attacker.isPlayable()) {
-            return false;
-        }
-
-        final Player player = attacker.asPlayer();
-
-        if (((fort != null) && fort.getZone().isActive())
-                || ((castle != null) && castle.getZone().isActive())
-                || ((hall != null) && hall.getSiegeZone().isActive())) {
-            final int activeSiegeId = (fort != null
-                    ? fort.getResidenceId()
-                    : (castle != null ? castle.getResidenceId() : (hall != null ? hall.getId() : 0)));
-
-            if ((player != null)
-                    && (((player.getSiegeState() == 2) && !player.isRegisteredOnThisSiegeField(activeSiegeId))
-                            || ((player.getSiegeState() == 1)
-                                    && !TerritoryWarManager.getInstance().isAllyField(player, activeSiegeId))
-                            || (player.getSiegeState() == 0))) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     @Override
@@ -149,11 +141,11 @@ public class Defender extends Attackable {
         if (this != player.getTarget()) {
             player.setTarget(this);
         } else if (interact) {
-            if (isAutoAttackable(player) && !isAlikeDead() && (Math.abs(player.getZ() - getZ()) < 600)) {
+            if (Hostility.attacksOnClick(player, this) && !isAlikeDead() && (Math.abs(player.getZ() - getZ()) < 600)) {
                 player.getAI().setIntentionAttack(this);
             }
 
-            if (!isAutoAttackable(player) && !canInteract(player)) {
+            if (!Hostility.attacksOnClick(player, this) && !canInteract(player)) {
                 player.getAI().setIntentionInteract(this);
             }
         }

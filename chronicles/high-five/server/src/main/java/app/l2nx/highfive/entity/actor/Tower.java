@@ -24,6 +24,8 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
+import app.l2nx.highfive.world.combat.Hostility;
 
 /**
  * This class is a super-class for ControlTower and FlameTower.
@@ -33,26 +35,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 public abstract class Tower extends Npc {
     public Tower(NpcTemplate template) {
         super(template);
+        setDisposition(Disposition.FEATURE);
         setInvul(false);
-    }
-
-    @Override
-    public boolean canBeAttacked() {
-        WorldPartition.assertOwner();
-        return (getCastle() != null)
-                && (getCastle().getResidenceId() > 0)
-                && getCastle().getSiege().isInProgress();
-    }
-
-    @Override
-    public boolean isAutoAttackable(Creature attacker) {
-        WorldPartition.assertOwner();
-        return (attacker != null)
-                && attacker.isPlayer()
-                && (getCastle() != null)
-                && (getCastle().getResidenceId() > 0)
-                && getCastle().getSiege().isInProgress()
-                && getCastle().getSiege().checkIsAttacker(attacker.asPlayer().getClan());
     }
 
     @Override
@@ -65,7 +49,7 @@ public abstract class Tower extends Npc {
         if (this != player.getTarget()) {
             player.setTarget(this);
         } else if (interact
-                && isAutoAttackable(player)
+                && Hostility.attacksOnClick(player, this)
                 && (Math.abs(player.getZ() - getZ()) < 100)
                 && Geo.canSee(player, this)) {
             player.getAI().setIntentionAttack(this);

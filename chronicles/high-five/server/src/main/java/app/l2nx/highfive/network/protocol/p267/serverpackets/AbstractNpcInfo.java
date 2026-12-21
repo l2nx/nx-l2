@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.managers.TownManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.network.codec.PacketWriter;
 
 public abstract class AbstractNpcInfo extends ServerPacket {
@@ -106,7 +107,7 @@ public abstract class AbstractNpcInfo extends ServerPacket {
             enchantEffect = cha.getEnchantEffect();
             collisionHeight = cha.getTemplate().getFCollisionHeight(); // On every subclass
             collisionRadius = cha.getTemplate().getFCollisionRadius(); // On every subclass
-            attackable = cha.isAutoAttackable(attacker);
+            attackable = Hostility.attacksOnClick(attacker, cha);
 
             // npc crest of owning clan/ally of castle
             if (cha.isNpc()
@@ -281,7 +282,7 @@ public abstract class AbstractNpcInfo extends ServerPacket {
             super(cha, (attacker != null) && attacker.isGM());
             trap = cha;
             displayId = cha.getTemplate().getDisplayId();
-            attackable = cha.isAutoAttackable(attacker);
+            attackable = Hostility.attacksOnClick(attacker, cha);
             rhand = 0;
             lhand = 0;
             collisionHeight = trap.getTemplate().getFCollisionHeight();
@@ -371,7 +372,7 @@ public abstract class AbstractNpcInfo extends ServerPacket {
             summon = cha;
             this.value = value;
             form = cha.getFormId();
-            attackable = cha.isAutoAttackable(attacker);
+            attackable = Hostility.attacksOnClick(attacker, cha);
             rhand = cha.getWeapon();
             lhand = 0;
             chest = cha.getArmor();

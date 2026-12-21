@@ -31,7 +31,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.Location;
@@ -48,7 +47,6 @@ import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
-import app.l2nx.highfive.entity.actor.instance.FriendlyMob;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -59,7 +57,6 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.geo.Geo;
@@ -81,6 +78,7 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
@@ -323,66 +321,7 @@ public class AttackableAI extends CreatureAI {
             }
         }
 
-        // Check if the actor is a GuardInstance.
-        if (me instanceof Guard) {
-            // Check if the Player target has karma (=PK).
-            if ((player != null) && (player.getKarma() > 0)) {
-                return Geo.canSee(me, player); // Los Check
-            }
-
-            // Check if the Monster target is aggressive.
-            if (target.isMonster() && NpcConfig.GUARD_ATTACK_AGGRO_MOB) {
-                return (target.asMonster().isAggressive() && Geo.canSee(me, target));
-            }
-
-            return false;
-        } else if (me instanceof FriendlyMob) {
-            // Check if the target isn't another Npc.
-            if (target instanceof Npc) {
-                return false;
-            }
-
-            // Check if the Player target has karma (=PK).
-            if (target.isPlayer() && (target.asPlayer().getKarma() > 0)) {
-                return Geo.canSee(me, target); // Los Check
-            }
-
-            return false;
-        } else {
-            if (target.isAttackable()) {
-                if (!target.isAutoAttackable(me)) {
-                    return false;
-                }
-
-                if (me.isChaos() && me.isInsideRadius2D(target, me.getAggroRange())) {
-                    if (target.asAttackable().isInMyClan(me)) {
-                        return false;
-                    }
-
-                    // Los Check
-                    return Geo.canSee(me, target);
-                }
-            }
-
-            if (target.isAttackable() || (target instanceof Npc)) {
-                return false;
-            }
-
-            // depending on config, do not allow mobs to attack _new_ players in peacezones,
-            // unless they are already following those players from outside the peacezone.
-            if (!NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE
-                    && target.isInsideZone(ZoneId.PEACE)
-                    && target.isInsideZone(ZoneId.NO_PVP)) {
-                return false;
-            }
-
-            if (me.isChampion() && ChampionMonstersConfig.CHAMPION_PASSIVE) {
-                return false;
-            }
-
-            // Check if the actor is Aggressive.
-            return me.isAggressive() && Geo.canSee(me, target);
-        }
+        return Hostility.aggressiveTo(me, target) && Geo.canSee(me, target);
     }
 
     public void startAITask() {
@@ -1334,7 +1273,7 @@ public class AttackableAI extends CreatureAI {
                 }
             }
 
-            if (!target.isAutoAttackable(npc)) {
+            if (!Hostility.attacksOnClick(npc, target)) {
                 return false;
             }
         }
