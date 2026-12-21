@@ -1130,12 +1130,15 @@ public class CastleChamberlain extends Script {
                                 final long totalCost =
                                         FeatureConfig.SSQ_DAWN_TICKET_PRICE * FeatureConfig.SSQ_DAWN_TICKET_BUNDLE;
                                 if (player.getAdena() >= totalCost) {
-                                    takeItems(player, Inventory.ADENA_ID, totalCost);
-                                    giveItems(
-                                            player,
-                                            FeatureConfig.SSQ_MANORS_AGREEMENT_ID,
-                                            FeatureConfig.SSQ_DAWN_TICKET_BUNDLE);
-                                    castle.setTicketBuyCount(ticketCount + 1);
+                                    WorldPartition.writeBehind().move(() -> {
+                                        if (takeItems(player, Inventory.ADENA_ID, totalCost)) {
+                                            giveItems(
+                                                    player,
+                                                    FeatureConfig.SSQ_MANORS_AGREEMENT_ID,
+                                                    FeatureConfig.SSQ_DAWN_TICKET_BUNDLE);
+                                            castle.setTicketBuyCount(ticketCount + 1);
+                                        }
+                                    });
                                 } else {
                                     htmltext = "chamberlain-09.html";
                                 }

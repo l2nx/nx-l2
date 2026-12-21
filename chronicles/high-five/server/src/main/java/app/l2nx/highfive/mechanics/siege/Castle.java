@@ -827,6 +827,7 @@ public class Castle extends AbstractResidence {
     public void setTicketBuyCount(int count) {
         WorldPartition.assertOwner();
         ticketBuyCount = count;
+        WorldPartition.writeBehind().join(persistentId);
     }
 
     /**

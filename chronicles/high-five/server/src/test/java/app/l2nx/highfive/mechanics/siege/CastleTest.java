@@ -572,6 +572,7 @@ class CastleTest {
             final Function<Castle, UUID> siege = c -> AggregateIds.named(CastleSiegeAggregate.TYPE, CASTLE_ID);
             return Stream.of(
                     Named.of("deposit", new Change(c -> c.deposit(100), castleItself)),
+                    Named.of("setTicketBuyCount", new Change(c -> c.setTicketBuyCount(1), castleItself)),
                     Named.of("withdraw", new Change(c -> c.withdraw(0), castleItself)),
                     Named.of(
                             "setManorPeriodStartedAt",
