@@ -62,7 +62,6 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
@@ -412,16 +411,11 @@ public class Pet extends Summon {
         return true;
     }
 
-    /**
-     * One move, as a pickup by the master: see {@link Player#doPickupItem}. A fresh drop has no row and no holder, so
-     * nothing has to commit with what the pet or the party gains: a move would only cost a save of every member.
-     */
+    /** As a pickup by the master, see {@link Player#doPickupItem}. */
     @Override
     public void doPickupItem(WorldObject object) {
         WorldPartition.assertOwner();
-        if ((object instanceof Item item)
-                && ((item.getHolder() != null)
-                        || IdManager.getInstance().findId(item.getObjectId()).isPresent())) {
+        if ((object instanceof Item item) && ItemHolding.hasHolderOrRow(item)) {
             WorldPartition.writeBehind().move(() -> {
                 ItemHolding.link(item.getHolder(), null);
                 pickUp(item);

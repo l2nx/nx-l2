@@ -62,6 +62,16 @@ public final class ItemHolding {
                         List.of());
     }
 
+    /**
+     * Whether a pickup has to commit with where the item came from. A fresh drop has no holder and no row, so nothing
+     * could come back after a crash: a move would only cost a save of everyone who gains.
+     */
+    public static boolean hasHolderOrRow(Item item) {
+        WorldPartition.assertOwner();
+        return (item.getHolder() != null)
+                || IdManager.getInstance().findId(item.getObjectId()).isPresent();
+    }
+
     /** The ids of destroyed items; the character's items part forgets the ones it has no row of. */
     public Set<UUID> destroyed() {
         WorldPartition.assertOwner();

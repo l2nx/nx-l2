@@ -4416,12 +4416,22 @@ public class Player extends Playable {
 
     /**
      * The pickup is one move: what the picker or the party gains commits with the dropper, who still holds the item
-     * while it lies on the ground.
+     * while it lies on the ground. A fresh drop needs none, see {@link ItemHolding#hasHolderOrRow}, but a cursed weapon:
+     * the karma and PK count it takes from its holder are kept in the weapon's row only.
      */
     @Override
     public void doPickupItem(WorldObject object) {
         WorldPartition.assertOwner();
-        WorldPartition.writeBehind().move(() -> pickUp(object));
+        if ((object instanceof Item item)
+                && (ItemHolding.hasHolderOrRow(item)
+                        || CursedWeaponsManager.getInstance().isCursed(item.getId()))) {
+            WorldPartition.writeBehind().move(() -> {
+                ItemHolding.link(item.getHolder(), null);
+                pickUp(item);
+            });
+        } else {
+            pickUp(object);
+        }
     }
 
     private void pickUp(WorldObject object) {
@@ -4500,7 +4510,6 @@ public class Player extends Playable {
             target.resetOwnerTimer();
         }
 
-        ItemHolding.link(target.getHolder(), null);
         target.pickupMe(this);
         if (GeneralConfig.SAVE_DROPPED_ITEM) {
             ItemsOnGroundManager.getInstance().removeObject(target);

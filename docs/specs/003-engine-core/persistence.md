@@ -258,9 +258,10 @@ Threat model as in §3.3: any clan member, everything typed or sent.
   which needs the pool's first size stored as well.
 - **An item changes its place in one move, whoever moves it** ([#328](https://github.com/l2nx/nx-l2/issues/328)): a
   pickup by a pet links a ground item somebody held like a pickup by its owner (a fresh monster drop has no holder and
-  no row, and a move for it would diff the whole party for nothing), and an item mall purchase takes the points, gives
-  the items and records the purchase together, retried together until it commits. What refers to an item over a
-  restart stores its UUID, never the wire handle: the certification books.
+  no row, and a move for it would diff the whole party for nothing, whoever picks it up; a cursed weapon is the
+  exception, its row keeps the karma of its holder), and an item mall purchase takes the points, gives the items and
+  records the purchase together, retried together until it commits. What refers to an item over a restart stores its
+  UUID, never the wire handle: the certification books.
 - **From the framework:** PostgreSQL refuses a starting price or a bid that is not positive and a second bid of a clan
   (`CHECK`, `UNIQUE`), only at the save; see §3.3.
 

@@ -10,9 +10,12 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -30,10 +33,12 @@ import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.lang.reflect.Field;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -57,9 +62,12 @@ import org.springframework.transaction.TransactionStatus;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class PlayerPickupTest {
+    private static final int CURSED_WEAPON = 8190;
+
     private final List<String> events = new ArrayList<>();
     private final Player picker = mock(Player.class);
     private final Item dropped = mock(Item.class);
+    private final CursedWeaponsManager cursedWeapons = mock(CursedWeaponsManager.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private ItemHolding dropper;
 
@@ -103,12 +111,13 @@ class PlayerPickupTest {
         WorldLoopExtension.installWriteBehind(
                 new AggregateWriter(mock(JdbcTemplate.class), transactions, Runnable::run, new SimpleMeterRegistry()));
 
+        new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
         final FortSiegeManager forts = mock(FortSiegeManager.class);
         final MockedStatic<FortSiegeManager> fortBridge = mockStatic(FortSiegeManager.class);
         fortBridge.when(FortSiegeManager::getInstance).thenReturn(forts);
         bridges.add(fortBridge);
         final MockedStatic<CursedWeaponsManager> cursedBridge = mockStatic(CursedWeaponsManager.class);
-        cursedBridge.when(CursedWeaponsManager::getInstance).thenReturn(mock(CursedWeaponsManager.class));
+        cursedBridge.when(CursedWeaponsManager::getInstance).thenReturn(cursedWeapons);
         bridges.add(cursedBridge);
 
         final PlayerInventory inventory = mock(PlayerInventory.class);
@@ -163,6 +172,51 @@ class PlayerPickupTest {
             WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(events).containsExactly("begin", "dropper", "looter", "commit");
+        }
+
+        @Test
+        void doPickupItem_shouldSaveNobodyAtOnce_whenThePartySharesAFreshDrop() throws ReflectiveOperationException {
+            when(dropped.getHolder()).thenReturn(null);
+            final ItemHolding looter = registered("looter");
+            final ItemHolding otherLooter = registered("other looter");
+            final Party party = mock(Party.class);
+            when(party.getDistributionType()).thenReturn(PartyDistributionType.RANDOM);
+            doAnswer(_ -> {
+                        WorldPartition.writeBehind().join(looter.characterId());
+                        WorldPartition.writeBehind().join(otherLooter.characterId());
+                        return null;
+                    })
+                    .when(party)
+                    .distributeItem(picker, dropped);
+            install("party", party);
+            when(picker.isInParty()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> picker.doPickupItem(dropped));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            verify(party).distributeItem(picker, dropped);
+            assertThat(events).isEmpty();
+        }
+
+        @Test
+        void doPickupItem_shouldCommitThePickerWithTheWeapon_whenAMonsterDroppedACursedOne() {
+            when(dropped.getHolder()).thenReturn(null);
+            when(dropped.getId()).thenReturn(CURSED_WEAPON);
+            when(cursedWeapons.isCursed(CURSED_WEAPON)).thenReturn(true);
+            final ItemHolding holding = registered("picker");
+            final ItemHolding weapons = registered("cursed weapons");
+            doAnswer(_ -> {
+                        WorldPartition.writeBehind().join(holding.characterId());
+                        WorldPartition.writeBehind().join(weapons.characterId());
+                        return null;
+                    })
+                    .when(picker)
+                    .addItem(ItemProcessType.PICKUP, dropped, null, true);
+
+            WorldLoopExtension.runInPass(() -> picker.doPickupItem(dropped));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(events).containsExactly("begin", "picker", "cursed weapons", "commit");
         }
     }
 
