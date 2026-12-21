@@ -20,27 +20,17 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNeedToChangeName;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Reply for {@link ExNeedToChangeName}
  * @author JIV
  */
-@Slf4j
 public class RequestExChangeName extends ClientPacket {
-    private String newName;
-    private int type;
-    private int charSlot;
-
     @Override
     protected void readImpl() {
-        type = readInt();
-        newName = readString();
-        charSlot = readInt();
+        // The server offers no renaming, so the new name and the slot stay unread.
     }
 
     @Override
-    protected void runImpl() {
-        log.info("Received {} name: {} type: {} CharSlot: {}", getClass().getSimpleName(), newName, type, charSlot);
-    }
+    protected void runImpl() {}
 }
