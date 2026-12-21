@@ -32,13 +32,16 @@ class LoopDeadlinesTest {
     private static final Duration DEADLINE_BUDGET = EngineProperties.defaults().deadlineBudget();
 
     private final ManualGameClock clock = TestLoops.clock();
-    // Its own time stands still: on the real one a stall of the machine spends the deadline budget.
-    private final Loop loop =
-            TestLoops.loop("deadlines", clock, new SimpleMeterRegistry(SimpleConfig.DEFAULT, new MockClock()));
+    private final Loop loop = TestLoops.loop(clock);
     private final RecordingTimerHandler handler = new RecordingTimerHandler();
     private final MockClock monotonic = new MockClock();
-    private final Loop budgeted =
-            TestLoops.loop("budgeted", clock, new SimpleMeterRegistry(SimpleConfig.DEFAULT, monotonic));
+    // The only loop here with the real deadline budget, spent on a clock the test moves.
+    private final Loop budgeted = new Loop(
+            "budgeted",
+            clock,
+            TestLoops.SEED,
+            EngineProperties.defaults(),
+            new SimpleMeterRegistry(SimpleConfig.DEFAULT, monotonic));
 
     private TimerSpec slow(Duration cost, String name) {
         return TimerSpec.builder()

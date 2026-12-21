@@ -17,6 +17,7 @@ import app.l2nx.engine.core.clock.SystemGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopGroup;
+import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.DrainScheduler;
@@ -200,7 +201,7 @@ class AuthenticationResultHandlerTest {
                 PartitionRuntime.WORLD,
                 new SystemGameClock(Clock.systemUTC()),
                 42L,
-                EngineProperties.defaults(),
+                LoopSettings.unhurried(),
                 registry);
 
         @AfterEach

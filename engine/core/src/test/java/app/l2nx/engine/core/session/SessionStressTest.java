@@ -7,8 +7,8 @@ package app.l2nx.engine.core.session;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
-import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
 import app.l2nx.engine.core.session.command.CommandRegistry;
@@ -85,7 +85,7 @@ class SessionStressTest {
     class OnTheLoop {
         private final ManualGameClock clock =
                 new ManualGameClock(Instant.parse("2026-10-21T12:00:00Z"), ZoneOffset.UTC);
-        private final Loop loop = new Loop("test", clock, 42L, EngineProperties.defaults(), new SimpleMeterRegistry());
+        private final Loop loop = new Loop("test", clock, 42L, LoopSettings.unhurried(), new SimpleMeterRegistry());
 
         @Test
         @Timeout(60)

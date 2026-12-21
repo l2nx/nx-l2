@@ -15,8 +15,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
-import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -177,7 +177,7 @@ class AttackableThinkSystemTest {
                     "restarted",
                     new ManualGameClock(WorldLoopExtension.WALL_START, ZoneOffset.UTC),
                     WorldLoopExtension.SEED,
-                    EngineProperties.defaults(),
+                    LoopSettings.unhurried(),
                     registry);
 
             WorldLoopExtension.runInPass(() -> system.install(restarted, CADENCE));

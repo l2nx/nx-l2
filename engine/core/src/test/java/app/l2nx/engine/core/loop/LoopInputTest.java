@@ -89,8 +89,13 @@ class LoopInputTest {
     @Nested
     class ArrivalOrder {
         private final MockClock monotonic = new MockClock();
-        private final Loop timed =
-                TestLoops.loop("timed", TestLoops.clock(), new SimpleMeterRegistry(SimpleConfig.DEFAULT, monotonic));
+        // With the real deadline budget, spent on a clock the test moves.
+        private final Loop timed = new Loop(
+                "timed",
+                TestLoops.clock(),
+                TestLoops.SEED,
+                EngineProperties.defaults(),
+                new SimpleMeterRegistry(SimpleConfig.DEFAULT, monotonic));
 
         private void arrive(FakeInput source, long millisAfterPassStart) {
             source.arrival = monotonic.monotonicTime() + TimeUnit.MILLISECONDS.toNanos(millisAfterPassStart);

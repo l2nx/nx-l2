@@ -27,6 +27,6 @@ final class TestLoops {
     }
 
     static Loop loop(String name, GameClock clock, MeterRegistry registry) {
-        return new Loop(name, clock, SEED, EngineProperties.defaults(), registry);
+        return new Loop(name, clock, SEED, LoopSettings.unhurried(), registry);
     }
 }

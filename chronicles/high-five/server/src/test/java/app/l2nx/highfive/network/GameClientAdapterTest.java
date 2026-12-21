@@ -7,8 +7,8 @@ package app.l2nx.highfive.network;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
-import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.network.channel.Connections;
@@ -60,7 +60,7 @@ class GameClientAdapterTest {
                     "world",
                     new ManualGameClock(Instant.parse("2026-11-08T12:00:00Z"), ZoneOffset.UTC),
                     1L,
-                    EngineProperties.defaults(),
+                    LoopSettings.unhurried(),
                     new SimpleMeterRegistry());
             final List<Integer> wakeUpsBeforeFlush = new ArrayList<>();
             loop.addHook(PassPhase.FLUSH, (l, now) -> wakeUpsBeforeFlush.add(executor.immediate()));

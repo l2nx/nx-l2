@@ -6,8 +6,8 @@ package app.l2nx.engine.mail.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.mail.ItemCount;
 import app.l2nx.engine.mail.MailAction;
@@ -60,8 +60,7 @@ class MailFlowsOffLoopTest {
     private final MailWorld world =
             new MailWorld(MailSettings.defaults(), runner, background, this::countingConnectionsOnLoop);
 
-    private final Loop loop =
-            new Loop("world", world.clock, 42L, EngineProperties.defaults(), new SimpleMeterRegistry());
+    private final Loop loop = new Loop("world", world.clock, 42L, LoopSettings.unhurried(), new SimpleMeterRegistry());
     private final MailActor sender = world.online("Sender");
     private final MailActor receiver = world.online("Receiver");
 

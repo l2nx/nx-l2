@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.loop.Message;
 import app.l2nx.engine.core.loop.inbox.InputItem;
 import app.l2nx.engine.core.session.command.CoalescableCommand;
@@ -438,8 +439,7 @@ class SessionTest {
     class AuthedDrain {
         private final ManualGameClock clock =
                 new ManualGameClock(Instant.parse("2026-10-21T12:00:00Z"), ZoneOffset.UTC);
-        private final Loop world =
-                new Loop("world", clock, 42L, EngineProperties.defaults(), new SimpleMeterRegistry());
+        private final Loop world = new Loop("world", clock, 42L, LoopSettings.unhurried(), new SimpleMeterRegistry());
         private final Session session = session(limits(256, 16), DrainScheduler.loop(() -> world));
 
         @Test

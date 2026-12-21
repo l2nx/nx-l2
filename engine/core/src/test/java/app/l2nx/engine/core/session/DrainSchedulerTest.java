@@ -10,6 +10,7 @@ import app.l2nx.engine.core.clock.SystemGameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopGroup;
+import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.loop.ThreadFailureHandler;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
@@ -41,7 +42,7 @@ class DrainSchedulerTest {
     private final List<String> log = new CopyOnWriteArrayList<>();
     private final LoopGroup group = new LoopGroup("test-loop", registry, EngineProperties.defaults(), UNEXPECTED);
     private final Loop world =
-            new Loop("world", new SystemGameClock(Clock.systemUTC()), 42L, EngineProperties.defaults(), registry);
+            new Loop("world", new SystemGameClock(Clock.systemUTC()), 42L, LoopSettings.unhurried(), registry);
     private final SessionMetrics metrics = SessionMetrics.noop();
     private final SessionFactory factory = new SessionFactory(
             Session.Limits.builder()
