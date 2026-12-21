@@ -84,6 +84,23 @@ class MoveToHandlerTest {
             verify(player, never()).getAI();
         }
 
+        @Test
+        void handle_shouldCancelAKeyboardMove_whenKeyboardMovementIsOff() {
+            final MoveTo move = MOUSE_MOVE.toBuilder().input(MoveInput.KEYBOARD).build();
+
+            try (MockedStatic<GeoEngine> geo = mockStatic(GeoEngine.class);
+                    MockedStatic<DoorData> doors = mockStatic(DoorData.class)) {
+                geo.when(GeoEngine::getInstance).thenReturn(mock(GeoEngine.class));
+                doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
+
+                handler.handle(player, move);
+            }
+
+            verify(port).emit(ActionCancelled.INSTANCE);
+            verify(player, never()).setCursorKeyMovement(true);
+            verify(player, never()).getAI();
+        }
+
         @ParameterizedTest(name = "origin offset ({0}, {1}) synced: {2}")
         @CsvSource({"500,0,true", "0,-999,true", "1500,0,false", "65536,0,false", "65536,65536,false"})
         void handle_shouldSyncToTheKeyboardOrigin_whenItIsNear(int offsetX, int offsetY, boolean synced) {

@@ -109,6 +109,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             }
         } else {
             if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT && !player.inObserverMode()) {
+                player.getPort().emit(ActionCancelled.INSTANCE);
                 return;
             }
 
