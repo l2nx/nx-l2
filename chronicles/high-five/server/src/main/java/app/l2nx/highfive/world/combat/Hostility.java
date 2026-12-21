@@ -99,7 +99,9 @@ public final class Hostility {
         if (target.isInvisible() && target.isGM()) {
             return false;
         }
-        if ((attacker == target) || (attacker == target.getSummon())) {
+        // A summon is judged by its master, whoever of the two attacks or is attacked.
+        final Player controller = attacker.asPlayer();
+        if (attacker.isPlayable() && (controller == target)) {
             return false;
         }
         if (dispositionOf(attacker) == Disposition.FRIENDLY) {
@@ -109,17 +111,16 @@ public final class Hostility {
             return true;
         }
 
-        final Player controller = attacker.asPlayer();
         if (attacker.isPlayable()
                 && (target.getDuelState() == Duel.DUELSTATE_DUELLING)
                 && (target.getDuelId() == controller.getDuelId())) {
             return true;
         }
         // Before the olympiad: team mates of a match cannot attack each other.
-        if (target.isInParty() && attacker.isPlayer() && target.getParty().containsPlayer(controller)) {
+        if (target.isInParty() && attacker.isPlayable() && target.getParty().containsPlayer(controller)) {
             return false;
         }
-        if (attacker.isPlayer() && controller.isInOlympiadMode()) {
+        if (attacker.isPlayable() && controller.isInOlympiadMode()) {
             return target.isInOlympiadMode()
                     && target.isOlympiadStart()
                     && (controller.getOlympiadGameId() == target.getOlympiadGameId());
@@ -179,10 +180,10 @@ public final class Hostility {
         if (inPvpZone && !inSiegeZone) {
             return true;
         }
-        if ((clan != null) && clan.isMember(attacker.getObjectId())) {
+        if ((clan != null) && clan.isMember(controller.getObjectId())) {
             return false;
         }
-        if (attacker.isPlayer() && (target.getAllyId() != 0) && (target.getAllyId() == controller.getAllyId())) {
+        if ((target.getAllyId() != 0) && (target.getAllyId() == controller.getAllyId())) {
             return false;
         }
         if (inPvpZone) {
