@@ -120,16 +120,91 @@ app.l2nx.highfive
   mail        the chronicle SPI of `engine/mail`: item snapshots and moves, participants
   geo         the static bridge `Geo` of legacy code to `engine/geo` and the doors and fences the engine asks for; not
               a migrated slice
-  combat  skill  effect  ai  item  trade  auction
+  world       the simulation core: kinds, stats, effects, skills, casting, combat, movement, ai, space
+              ([entities.md §1.4](entities.md#14-one-module-for-the-core))
+  item  trade  auction
   clan  party  siege  olympiad  quest  reflection  ...
 ```
 
+- **`world` is one module and not a slice per system:** its parts need each other, and its packages follow the directions of
+  [entities.md §1.4](entities.md#14-one-module-for-the-core) instead of the fixed subpackages below. Slices sit above it; it never names one.
 - **A slice owns** its components and systems, its static data loader and registry, its commands and their
   handlers, the view events it emits to clients, its repositories, tables and Liquibase changesets, its
   `@ConfigurationProperties`. Packets belong to the protocol adapters, not to slices
   ([spec 008 §8](../008-network.md#8-ports-and-protocol-adapters)).
 - **Catch-all packages dissolve** into slices as code is reworked: `managers`, `util`, `holders`, `taskmanagers`,
   `data/xml`, and the stage 3 `repository` groups ([#49](https://github.com/l2nx/nx-l2/issues/49)).
+
+#### Modules
+
+The target of the migration: 42 modules in six layers. A module appears with its first delivery, and from then on Spring Modulith checks its
+dependencies (`allowedDependencies`).
+
+| Layer        | Modules                                                     |
+| ------------ | ----------------------------------------------------------- |
+| 0 engine     | `engine/core`, `engine/geo`, `libs/*`                       |
+| 1 shown      | `message`                                                   |
+| 2 simulation | `world`                                                     |
+| 3 talk       | `html`, `chat`                                              |
+| 4 base       | `item`, `party`, `clan`, `quest`, `reflection`, `residence` |
+| 5 features   | all others                                                  |
+| 6 operations | `admin`, `ban`, `autohunt`, `communityboard`                |
+
+- **Dependencies point down only.** Inside a layer only the edges of the table below are allowed.
+- **Upwards there are two ways:** a lower module publishes a fact, or asks a rule through an interface it owns and a higher module implements.
+- **Two modules that must call each other** first look for the direction with these two ways. They are one module only when the game itself makes them one thing.
+- **No module without a rule or a state of its own.** What only shows something on the screen belongs to `message`.
+
+| Module                                                                | Takes in                                                                                                                                                                                                        | May also depend on, inside its layer                                     |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `message`                                                             | message, action (the answer to a refused action), radar, scene, event, screen text, sound                                                                                                                       | -                                                                        |
+| `world`                                                               | kinds, vitals, stats, effects, skill, casting, combat, movement, ai, class and level of `Player`, space, visibility, spawn, zone, transformation, vehicle movement, the hooks scripts answer, `PlayerLifecycle` | its packages: [entities.md §1.4](entities.md#14-one-module-for-the-core) |
+| `html`                                                                | html, typed dialog actions, tutorial window                                                                                                                                                                     | -                                                                        |
+| `chat`                                                                | chat, announcement, NPC speech (`Npc.say` leaves the kind)                                                                                                                                                      | -                                                                        |
+| `item`                                                                | item, `GroundItem`, warehouse, appearance, containers, value moves, equipment bonuses                                                                                                                           | -                                                                        |
+| `party`                                                               | party, partymatchingroom, command channel, sharing of rewards and loot after a kill                                                                                                                             | `item`                                                                   |
+| `clan`                                                                | clan, alliance, crests, clan skills, clan warehouse rules                                                                                                                                                       | `item`                                                                   |
+| `quest`                                                               | quest log, quest progress, script API                                                                                                                                                                           | `item`, `party`, `clan`, `reflection`                                    |
+| `reflection`                                                          | instances: templates, entry conditions, lifetime                                                                                                                                                                | `party`                                                                  |
+| `residence`                                                           | castle, fort, clan hall: ownership, treasury, functions, doors                                                                                                                                                  | `clan`, `item`                                                           |
+| `character`                                                           | login lobby, creation, deletion, secondarypassword, world entry, play time, offline characters                                                                                                                  | -                                                                        |
+| `henna`, `shortcut`, `rebirth`, `schemebuffer`                        | the same                                                                                                                                                                                                        | -                                                                        |
+| `vitality`                                                            | vitality, recommendation, Nevit                                                                                                                                                                                 | -                                                                        |
+| `pet`                                                                 | pet growth, food, inventory, mount, companions                                                                                                                                                                  | -                                                                        |
+| `fishing`, `teleport`, `petition`, `duel`, `raidboss`, `cursedweapon` | the same                                                                                                                                                                                                        | -                                                                        |
+| `friend`                                                              | friend, block and contact lists, couple                                                                                                                                                                         | -                                                                        |
+| `enchant`, `augmentation`, `recipe`, `itemauction`                    | the same; attributes in `enchant`                                                                                                                                                                               | -                                                                        |
+| `shop`                                                                | shop, multisell, refund                                                                                                                                                                                         | -                                                                        |
+| `trade`                                                               | privatestore, offline stores                                                                                                                                                                                    | `recipe`                                                                 |
+| `exchange`                                                            | exchange (hand to hand)                                                                                                                                                                                         | -                                                                        |
+| `premium`                                                             | premium, itemmall, game points                                                                                                                                                                                  | -                                                                        |
+| `manor`                                                               | manor                                                                                                                                                                                                           | -                                                                        |
+| `siege`                                                               | siege, territorywar, siege guards                                                                                                                                                                               | -                                                                        |
+| `sevensigns`                                                          | sevensigns, festival                                                                                                                                                                                            | -                                                                        |
+| `olympiad`                                                            | olympiad, hero, observers                                                                                                                                                                                       | -                                                                        |
+| `minigame`                                                            | minigame and custom events                                                                                                                                                                                      | -                                                                        |
+| `vehicle`                                                             | boats, airships as a feature: routes, tickets, docking                                                                                                                                                          | -                                                                        |
+| `admin`                                                               | GM commands                                                                                                                                                                                                     | everything                                                               |
+| `ban`                                                                 | ban, bot reports, captcha                                                                                                                                                                                       | `admin` no, everything below yes                                         |
+| `autohunt`                                                            | autohunt, offline play                                                                                                                                                                                          | everything below                                                         |
+| `communityboard`                                                      | communityboard                                                                                                                                                                                                  | everything below                                                         |
+
+Edges that point up today and how each is turned:
+
+| Today                                                          | Turned by                                                                                                                                                                       |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Creature` knows clan, party, duel, olympiad, siege            | `controller()`, hostility rule, components of the features                                                                                                                      |
+| `residence` asks `siege` (22 shared classes)                   | `residence` owns the question "under siege?", `siege` answers it; ownership changes are facts                                                                                   |
+| `clan` asks `residence` (14)                                   | a clan does not know its castle; `residence` finds the owner                                                                                                                    |
+| `item` asks `pet` (15)                                         | a pet has a container of `item`; `item` does not know pets                                                                                                                      |
+| `item` asks `enchant` (12)                                     | an item carries its values, `enchant` changes them through the API of `item`                                                                                                    |
+| `item` asks `quest` (9)                                        | quest items are a flag of the template, quests listen to "item obtained"                                                                                                        |
+| `world` asks `item`                                            | worn-equipment facts handed down as a value                                                                                                                                     |
+| `character` sends the first packets of 15 slices               | `PlayerLifecycle.entered`                                                                                                                                                       |
+| a hit or a cast takes arrows, shots and items                  | before the effect `world` asks once "take what this action consumes"; `item` takes all of it or refuses the action                                                              |
+| `Attackable` drops items and shares experience                 | `CreatureDied` carries the damage shares; `item` decides what drops, `party` shares it and the experience, a lone player on the same path; `vitality` answers a rule of `party` |
+| `World` creates and shows the item on the ground               | `GroundItem` extends `WorldObject` in the module `item`; `world` knows only the parent                                                                                          |
+| castles, forts and halls change regeneration inside `Formulas` | they add a stat modifier with themselves as its source                                                                                                                          |
 
 #### Inside a slice
 

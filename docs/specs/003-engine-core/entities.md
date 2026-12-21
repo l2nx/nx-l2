@@ -47,7 +47,7 @@ flowchart LR
 - **`Damageable`** is the one interface across kinds: a creature or a door, which have vitals and stats. It is the target
   type of damage.
 - **Component.** A small class with the state of one concern, keeping only its own invariants (HP stays between 0 and
-  the maximum). It knows no other component, no packet, no timer and no rule of the game.
+  the maximum). It knows no other component, no packet and no rule of the game, and starts no timer.
 - **System.** A bean with the logic of one concern. It holds no state of a single entity; an index such as "creatures
   moving now" is allowed. Only the system that owns a component changes it.
 - **Master.** `master` is the handle (§2) of the entity a summon, trap, decoy or effect point belongs to. `controller()` answers "which
@@ -66,7 +66,7 @@ flowchart LR
   serialized once for all viewers.
 - **NPC roles.** What an NPC offers in a talk is a stateless handler chosen by the template's `type`, registered as a bean.
   `Class.forName` goes away; the datapack does not change.
-- **Place.** Instance, coordinates and region change in one step: `World.enter`, `World.move`, `World.leave`. Nothing
+- **Place** is a space (the open world or one reflection) with coordinates in it. Both change in one step: `World.enter`, `World.move`, `World.leave`. Nothing
   sees an object that is half in the world. How it arrives (appeared, summoned, teleported) is an argument of `enter`, not state.
 - **Visibility** changes in one place, `World.visibilityChanged(object)`, whatever the cause: a new place, invisibility, a GM
   right, a discovered trap. A cause is never listed there; whoever changes an input of the rule calls it.
@@ -98,16 +98,42 @@ flowchart LR
 - **Why not a map in the system** (`Map<Player, Duel>`). It needs no code in `Player`, but each slice then has to clean up at
   every way out of the world, and a forgotten one leaks a player. A component leaves memory with its entity.
 
-### 1.4 Rules checked by the build
+### 1.4 One module for the core
+
+The kinds, the core components and their systems are one module, `world`. A creature holds its stats, effects and combat state as fields, and
+these systems need the creature: as separate slices they would form a cycle, which Spring Modulith rejects. Its packages:
+
+| Package    | Holds                                                | May know                                          |
+| ---------- | ---------------------------------------------------- | ------------------------------------------------- |
+| `kind`     | the kinds, `Damageable`, `ComponentKey`              | the components of every package, no system        |
+| `stats`    | stats and vitals                                     | nobody                                            |
+| `effects`  | the effects on a creature: stacking, duration, ticks | `stats`                                           |
+| `space`    | place, regions, visibility                           | nobody                                            |
+| `movement` | movement and routes                                  | `stats`, `space`                                  |
+| `skills`   | known skills, cooldowns                              | `stats`                                           |
+| `combat`   | attack, damage, death, aggro                         | `stats`, `effects`, `space`, `movement`, `skills` |
+| `casting`  | casts and their targets                              | the same and `combat`                             |
+| `ai`       | what a creature does next                            | all of them; nobody knows `ai`                    |
+
+- **No interfaces between these packages;** ArchUnit pins the directions. They hold between components and systems; systems may take a
+  kind as a parameter, which is why `kind` stands apart: it knows components only, and a component knows no kind.
+- **An effect that deals damage does not turn `effects` against `combat`:** the package keeps the list and calls the handler of the effect, which lives above the core and
+  asks the damage system.
+- **Facts go up, rules are asked.** The core never names a feature module. It publishes what happened (`CreatureDied`), and it asks rules
+  through interfaces it owns: hostility and damage reduction, answered by siege, duel or olympiad, and what an attack or a cast consumes, answered by `item`. `ai` learns the same way that an attack
+  ended, a creature arrived or was hit.
+- **Items are above the core,** and so is `GroundItem`: it extends `WorldObject` in the module `item`, and the core knows only the parent. The module `item` hands the core one value with the facts of what is worn: weapon type, bonuses, granted skills.
+
+### 1.5 Rules checked by the build
 
 1. Kinds and components declare no overridable method; no class extends a kind (ArchUnit).
-2. A component depends on no system, repository, packet or timer.
+2. A component depends on no system, repository or packet and starts no timer; it may keep the handle of a deadline its system started.
 3. A method of a component that is not in its read-only view is called only from the slice that owns it. The build checks production code; in
    tests the slice's own tests call everything, and a test of another slice sets the state through the root API or the test fixtures of the owner.
 4. A script's component has no field of a script type.
 5. `EntityFacadeSizeTest` limits the fields and methods of `Player` and `Creature` until they are kinds as above.
 
-### 1.5 Contact with the other parts
+### 1.6 Contact with the other parts
 
 - **Replication.** Each entity has one `Changes` object: a mask with a bit per group below, and the world's list of changed entities. A component gets it at
   creation, and its setter sets the bit of its group; the first bit puts the entity on the list. So no caller can forget a mark, and a component knows
@@ -169,7 +195,7 @@ flowchart LR
 - **Scripts** keep receiving `Player`, `Npc` and `Creature`. Actions move from the entity to the script context (§7):
   `npc.doCast(skill)` becomes `ctx.casting().cast(npc, skill)`.
 
-### 1.6 Models compared
+### 1.7 Models compared
 
 |                       | A. Tree plus components                               | **B. Flat kinds plus components**                | C. Archetype ECS                                                             | D. Primitive arrays plus thin objects |
 | --------------------- | ----------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------- |
@@ -200,9 +226,9 @@ script volume alone is a cost, not a flaw. What decides is this:
 **What others do.** Unreal: an actor is a container of components, and the Gameplay Ability System is one component any actor can
 own; that is B. TrinityCore: `Unit` keeps threat and combat in helper objects, and a door or a destructible
 building is a `GameObject` with its own health, not a `Unit`. The header of its `Player` alone is still 175,000 characters long: helper
-objects do not stop the growth, the rules of §1.4 do. EVE's Dogma was looked at too, but no first-hand description of its design was found, so nothing here rests on it.
+objects do not stop the growth, the rules of §1.5 do. EVE's Dogma was looked at too, but no first-hand description of its design was found, so nothing here rests on it.
 
-### 1.7 Five cases
+### 1.8 Five cases
 
 **A hit: attack, damage, death, drop.**
 
@@ -252,7 +278,7 @@ like a player, is an `Npc` with another form in `looks`. Today the first is a se
 Both finalists read well in all five cases. B wins on understanding, because the compiler says what a door can do, and on the
 way there: the types scripts use stay.
 
-### 1.8 Where every class goes
+### 1.9 Where every class goes
 
 All 82 classes of today. Role: a talk handler (§1.2). Rule: hostility or damage rules. The state of an NPC that belongs to one feature goes
 to a component of that slice.
@@ -288,13 +314,13 @@ What is often taken for a kind and is not:
 - **Siege weapon:** a `Summon` whose template has the race siege weapon; what it may damage is a rule.
 - **Cursed weapon:** a record of the slice `cursedweapon` about one item, held by a player or lying as a `GroundItem`.
 
-### 1.9 The way there
+### 1.10 The way there
 
 Every step lands on `main` in pieces of hours, and the server is playable after each. Steps 2 to 4 run in parallel, by slice.
 
 | #   | Step                                                                                               | Who                                 | Removes                                                                   |
 | --- | -------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------- |
-| 1   | The size limit; `ComponentKey` and the slots; the build rules of §1.4                              | l2_8                                | -                                                                         |
+| 1   | The size limit; `ComponentKey` and the slots; the build rules of §1.5                              | l2_8                                | -                                                                         |
 | 2   | Feature components: each slice takes its state out of `Player`, with its rows and its script calls | the slice's lane, unowned ones l2_8 | most fields of `Player`                                                   |
 | 3   | `controller()` and hostility: split `asPlayer()`, collect `isAutoAttackable` and `isAggressive`    | l2_8                                | about 37 overrides                                                        |
 | 4   | NPC roles instead of profession classes                                                            | l2_8                                | 20 classes at once, the stateful ones after their slices; `Class.forName` |

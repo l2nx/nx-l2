@@ -105,7 +105,7 @@ flowchart LR
   ordering is nondeterministic and correctness depends on ad-hoc locks.
 - **An entity-component-system framework.** Checked again for [#348](https://github.com/l2nx/nx-l2/issues/348): what it
   gives in decoupling the chosen model has as well, and its speed gain has little to work on here
-  ([entities.md §1.6](entities.md#16-models-compared)).
+  ([entities.md §1.7](entities.md#17-models-compared)).
 - **Netty's event loop or Agrona's `AgentRunner` as the partition loop.** The partition loop follows Netty's
   `SingleThreadEventExecutor` in shape (pinned thread, MPSC inbox, `inEventLoop` test, scheduling from any thread)
   and uses JCTools parts, but neither runner fits as is. A partition keeps two time bases (game and wall
