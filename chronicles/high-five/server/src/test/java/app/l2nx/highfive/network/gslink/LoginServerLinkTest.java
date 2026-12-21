@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.session.command.Command;
@@ -21,6 +22,7 @@ import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage.MessageCase;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.ListingStatus;
+import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.login.command.KickAccount;
 import app.l2nx.highfive.login.command.LinkLost;
@@ -54,6 +56,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -96,6 +99,7 @@ class LoginServerLinkTest {
     private Server server;
     private ManagedChannel channel;
     private LoginServerLink link;
+    private final LoginService loginService = mock(LoginService.class);
     // Set by a test to hold the link's thread inside the call's creation, before the stream exists.
     private volatile CountDownLatch connectEntered;
     private volatile CountDownLatch connectReleased;
@@ -170,6 +174,12 @@ class LoginServerLinkTest {
                     public CommandDispatcher getObject() {
                         return dispatcher;
                     }
+                },
+                new ObjectProvider<>() {
+                    @Override
+                    public LoginService getObject() {
+                        return loginService;
+                    }
                 });
     }
 
@@ -191,7 +201,11 @@ class LoginServerLinkTest {
     @Nested
     class Start {
         @Test
-        void start_shouldRegisterFirstWithTheServerIniData() throws Exception {
+        void start_shouldRegisterFirstWithTheServerIniData_theListingAndTheHeldAccounts() throws Exception {
+            final UUID heldAccount = UUID.randomUUID();
+            when(loginService.listing()).thenReturn(Map.of(ListingAttribute.MAX_PLAYERS, 100));
+            when(loginService.onlineAccountIds()).thenReturn(List.of(heldAccount));
+
             link.start(GAME_PORT);
 
             final GsLinkProto.GameServerMessage actual =
@@ -204,10 +218,11 @@ class LoginServerLinkTest {
                             .setHexId(ByteString.copyFrom(HEX_ID))
                             .setChronicle(LoginServerLink.CHRONICLE)
                             .setPort(GAME_PORT)
-                            .setMaxPlayers(100)
+                            .setListing(GsLinkProto.PublishListing.newBuilder().setMaxPlayers(100))
                             .addAddresses(GsLinkProto.GameServerAddress.newBuilder()
                                     .setSubnet("0.0.0.0/0")
                                     .setAddress("127.0.0.1"))
+                            .addAccountIds(heldAccount.toString())
                             .build());
         }
     }
@@ -415,21 +430,21 @@ class LoginServerLinkTest {
         }
 
         @Test
-        void authenticate_shouldReportTheLinkDownAndLeaveRegisterFirst_whenTheStreamOpens() throws Exception {
+        void authenticate_shouldFollowRegister_whenSentWhileTheStreamOpens() throws Exception {
             final CountDownLatch entered = new CountDownLatch(1);
             connectEntered = entered;
             connectReleased = new CountDownLatch(1);
             final Thread starting = Thread.ofPlatform().start(() -> link.start(GAME_PORT));
             assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
-
-            final boolean actual = link.authenticate(REQUEST, "player", KEY);
+            final CompletableFuture<Boolean> sent =
+                    CompletableFuture.supplyAsync(() -> link.authenticate(REQUEST, "player", KEY));
 
             connectReleased.countDown();
             starting.join(TimeUnit.SECONDS.toMillis(5));
-            assertThat(actual).isFalse();
+
+            assertThat(sent.get(5, TimeUnit.SECONDS)).isTrue();
             final FakeLoginServer.Connection connection = loginServer.nextConnection();
             assertThat(connection.received().next().hasRegister()).isTrue();
-            assertThat(link.authenticate(REQUEST, "player", KEY)).isTrue();
             final GsLinkProto.Authenticate authenticate =
                     connection.received().next().getAuthenticate();
             assertThat(authenticate.getLogin()).isEqualTo("player");

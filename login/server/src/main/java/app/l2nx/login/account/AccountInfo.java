@@ -26,7 +26,7 @@
  */
 package app.l2nx.login.account;
 
-import java.util.Locale;
+import app.l2nx.gslink.Logins;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.Builder;
@@ -39,7 +39,7 @@ import lombok.Builder;
 public record AccountInfo(UUID id, String login, String passwordHash, int accessLevel, int lastServer) {
     public AccountInfo {
         Objects.requireNonNull(id, "id");
-        login = requireNonEmpty(login, "login").toLowerCase(Locale.ROOT);
+        login = Logins.normalize(requireNonEmpty(login, "login"));
         passwordHash = requireNonEmpty(passwordHash, "passwordHash");
     }
 

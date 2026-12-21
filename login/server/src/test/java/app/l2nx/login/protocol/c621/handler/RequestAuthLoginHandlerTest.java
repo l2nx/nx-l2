@@ -114,7 +114,6 @@ class RequestAuthLoginHandlerTest {
 
             handler.handle(client, validLogin());
 
-            verify(client).setAccount("test1");
             verify(client).sendServerList();
             verify(client, never()).close(any(LoginFailReason.class));
         }

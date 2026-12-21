@@ -52,9 +52,13 @@ message Register {
   // The chronicle, e.g. "high-five": the login server lists the server only to clients whose protocol enters it.
   string chronicle = 4;
   int32 port = 5;
-  int32 max_players = 6;
+  reserved 6;
+  reserved "max_players";
   // At most 32.
   repeated GameServerAddress addresses = 7;
+  // Both apply before the login server answers, so a registered server is never listed down and empty.
+  PublishListing listing = 8;
+  repeated string account_ids = 9;
 }
 
 message GameServerAddress {

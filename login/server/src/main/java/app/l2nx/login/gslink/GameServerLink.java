@@ -35,17 +35,21 @@ import app.l2nx.login.account.AccountService;
 import app.l2nx.login.gameserver.GameServerRegistry;
 import app.l2nx.login.gameserver.GameServerTable;
 import app.l2nx.login.gameserver.model.GameServerInfo;
+import app.l2nx.login.gameserver.model.GameServerInfo.GameServerAddress;
 import app.l2nx.login.gameserver.model.ListingStatus;
 import app.l2nx.login.gameserver.model.Registration;
 import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.SessionKey;
+import app.l2nx.network.exec.BlockingTaskExecutor;
+import app.l2nx.network.exec.SerialExecutor;
 import com.google.protobuf.Timestamp;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import java.net.UnknownHostException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -59,13 +63,17 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.scheduling.TaskScheduler;
 
 /**
- * gRPC delivers the messages of one stream one at a time, so the handlers of a link never overlap; the deadline and
- * other threads only send, through the writer.
+ * The stream lane runs only in-memory work; database and password-hash work runs in order on the link's database lane,
+ * so an {@code Authenticate} never waits behind it. The database lane, the deadline and other threads send through
+ * the writer.
  */
 @Slf4j
 public class GameServerLink implements StreamObserver<GameServerMessage> {
     private static final int MAX_HEX_ID_BYTES = 64;
     private static final int MAX_ADDRESSES = 32;
+    // Route reports arrive one per entering player, so a burst of entries after a game server start queues them.
+    static final int DATABASE_LANE_LIMIT = 1024;
+    private static final String STOPPING = "the login server is stopping";
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     private enum State {
@@ -83,6 +91,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
     private final AccountService accountService;
     private final boolean checkLoginPair;
     private final Consumer<GameServerLink> ended;
+    private final SerialExecutor databaseLane;
 
     @Getter
     private volatile GameServerInfo gameServerInfo;
@@ -96,8 +105,10 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             LoginController loginController,
             AccountService accountService,
             boolean checkLoginPair,
+            BlockingTaskExecutor blockingTasks,
             Consumer<GameServerLink> ended) {
         writer = new GsLinkStreamWriter<>(responses);
+        databaseLane = blockingTasks.newLane(DATABASE_LANE_LIMIT, task -> laneRefused("a message", STOPPING));
         this.registry = registry;
         this.gameServerTable = gameServerTable;
         this.loginController = loginController;
@@ -190,9 +201,7 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         switch (message.getMessageCase()) {
             case AUTHENTICATE -> authenticate(message.getAuthenticate());
             case ACCOUNTS_ENTERED ->
-                message.getAccountsEntered().getAccountIdsList().stream()
-                        .map(UUID::fromString)
-                        .forEach(this::addAccountOnGameServer);
+                accountIds(message.getAccountsEntered().getAccountIdsList()).forEach(this::addAccountOnGameServer);
             case ACCOUNT_LEFT ->
                 removeAccountOnGameServer(
                         UUID.fromString(message.getAccountLeft().getAccountId()));
@@ -218,20 +227,53 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             refuse(Status.INVALID_ARGUMENT, "the hex id must have 1 to " + MAX_HEX_ID_BYTES + " bytes");
             return;
         }
-        if (registration.getAddressesCount() > MAX_ADDRESSES) {
-            refuse(Status.INVALID_ARGUMENT, "more than " + MAX_ADDRESSES + " game server addresses");
+        if ((registration.getAddressesCount() == 0) || (registration.getAddressesCount() > MAX_ADDRESSES)) {
+            refuse(Status.INVALID_ARGUMENT, "it needs 1 to " + MAX_ADDRESSES + " game server addresses");
+            return;
+        }
+        final List<GameServerAddress> addresses = new ArrayList<>(registration.getAddressesCount());
+        for (GsLinkProto.GameServerAddress address : registration.getAddressesList()) {
+            try {
+                addresses.add(GameServerAddress.resolve(address.getSubnet(), address.getAddress()));
+            } catch (UnknownHostException | IllegalArgumentException e) {
+                refuse(
+                        Status.INVALID_ARGUMENT,
+                        "the address \"" + address.getAddress() + "\" of subnet \"" + address.getSubnet()
+                                + "\" is unusable (" + e.getMessage() + ")");
+                return;
+            }
+        }
+        final GsLinkProto.PublishListing listing = registration.getListing();
+        final ListingStatus status = listing.hasStatus() ? listingStatus(listing.getStatus()) : null;
+        if (listing.hasStatus() && (status == null)) {
+            refuse(Status.INVALID_ARGUMENT, "unknown listing status " + listing.getStatusValue());
+            return;
+        }
+        final List<UUID> accountIds;
+        try {
+            accountIds = accountIds(registration.getAccountIdsList());
+        } catch (IllegalArgumentException e) {
+            refuse(Status.INVALID_ARGUMENT, "an account id is not a UUID (" + e.getMessage() + ")");
             return;
         }
         switch (registry.register(
                 registration.getServerId(),
                 registration.getHexId().toByteArray(),
                 registration.getAcceptAlternativeId())) {
-            case Registration.Accepted(GameServerInfo info) -> attach(info, registration, chronicle);
+            case Registration.Accepted(GameServerInfo info) ->
+                attach(info, registration.getPort(), chronicle, addresses, listing, status, accountIds);
             case Registration.Refused(Registration.Reason reason, String detail) -> refuse(refusal(reason), detail);
         }
     }
 
-    private void attach(GameServerInfo info, GsLinkProto.Register registration, String chronicle) {
+    private void attach(
+            GameServerInfo info,
+            int port,
+            String chronicle,
+            List<GameServerAddress> addresses,
+            GsLinkProto.PublishListing listing,
+            ListingStatus status,
+            List<UUID> accountIds) {
         final String previousChronicle;
         synchronized (info) {
             if (info.getGameServerLink() != null) {
@@ -243,16 +285,19 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             }
             previousChronicle = info.getChronicle();
             gameServerInfo = info;
+            applyListing(info, listing, status);
+            accountsOnGameServer.addAll(accountIds);
             info.setGameServerLink(this);
-            info.setPort(registration.getPort());
-            info.setMaxPlayers(registration.getMaxPlayers());
+            info.setPort(port);
             info.setChronicle(chronicle);
-            setGameHosts(info, registration.getAddressesList());
+            info.setServerAddresses(addresses);
             info.setAuthed(true);
         }
         cancelRegistrationDeadline();
+        // A login made while the link was down must not take a second server for an account in game on this one.
+        accountIds.forEach(loginController::removeAuthedLoginClient);
         if (!chronicle.equals(previousChronicle)) {
-            registry.storeChronicle(info.getId(), chronicle);
+            runOnDatabaseLane("the chronicle", () -> registry.storeChronicle(info.getId(), chronicle));
         }
         final GsLinkProto.RegistrationResult.Builder result =
                 GsLinkProto.RegistrationResult.newBuilder().setServerId(info.getId());
@@ -262,7 +307,12 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         }
         writer.send(
                 LoginServerMessage.newBuilder().setRegistrationResult(result).build());
-        log.info("Game server [{}] {} registered, chronicle {}.", info.getId(), name, chronicle);
+        log.info(
+                "Game server [{}] {} registered, chronicle {}, addresses {}.",
+                info.getId(),
+                name,
+                chronicle,
+                String.join(", ", info.getServerAddresses()));
     }
 
     /**
@@ -326,9 +376,9 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         }
     }
 
+    /** Idempotent: the accepted {@code Authenticate} already took the account and redeemed its login session. */
     private void addAccountOnGameServer(UUID accountId) {
         accountsOnGameServer.add(accountId);
-        loginController.removeAuthedLoginClient(accountId);
     }
 
     private void removeAccountOnGameServer(UUID accountId) {
@@ -341,17 +391,13 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
         final GsLinkProto.AuthenticationResult.Builder result = GsLinkProto.AuthenticationResult.newBuilder()
                 .setLogin(request.getLogin())
                 .setRequestId(request.getRequestId());
-        if (isRedeemable(client, request)) {
+        if (isRedeemable(client, request) && redeem(client)) {
             result.setAccepted(true).setAccountId(client.getAccountId().toString());
         }
         writer.send(
                 LoginServerMessage.newBuilder().setAuthenticationResult(result).build());
     }
 
-    /**
-     * A key enters only the server its PlayOk named, and only once: removal from the authed clients is the
-     * redemption, so a replay or another server finds nothing.
-     */
     private boolean isRedeemable(LoginClient client, GsLinkProto.Authenticate request) {
         if (client == null) {
             return false;
@@ -370,8 +416,23 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             }
             return false;
         }
-        return client.getSessionKey().matches(sessionKey(request.getKey()), checkLoginPair)
-                && loginController.removeAuthedLoginClientIfCurrent(client);
+        return client.getSessionKey().matches(sessionKey(request.getKey()), checkLoginPair);
+    }
+
+    /**
+     * Removal from the authed clients is the redemption, so a replay or another server finds nothing. The account
+     * joins this server first: a check-in that finds the login session gone then finds the account in game.
+     */
+    private boolean redeem(LoginClient client) {
+        final UUID accountId = client.getAccountId();
+        final boolean added = accountsOnGameServer.add(accountId);
+        if (loginController.removeAuthedLoginClientIfCurrent(client)) {
+            return true;
+        }
+        if (added) {
+            accountsOnGameServer.remove(accountId);
+        }
+        return false;
     }
 
     private static SessionKey sessionKey(GsLinkProto.SessionKey key) {
@@ -384,41 +445,69 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
     }
 
     private void changeAccessLevel(GsLinkProto.ChangeAccessLevel change) {
-        accountService.changeAccessLevel(UUID.fromString(change.getAccountId()), change.getLevel(), getServerId());
+        final UUID accountId = UUID.fromString(change.getAccountId());
+        final int level = change.getLevel();
+        final int serverId = getServerId();
+        runOnDatabaseLane("an access level change", () -> accountService.changeAccessLevel(accountId, level, serverId));
     }
 
     private void reportRoute(GsLinkProto.ReportRoute route) {
         final UUID accountId = UUID.fromString(route.getAccountId());
-        accountService.reportRoute(
-                accountId,
-                route.hasClientAddress() ? StringUtils.trimToNull(route.getClientAddress()) : null,
-                route.getHopsList().stream().map(StringUtils::trimToNull).toList(),
-                hasAccountOnGameServer(accountId),
-                getServerId());
+        final String clientAddress = route.hasClientAddress() ? StringUtils.trimToNull(route.getClientAddress()) : null;
+        final List<String> hops =
+                route.getHopsList().stream().map(StringUtils::trimToNull).toList();
+        final boolean onServer = hasAccountOnGameServer(accountId);
+        final int serverId = getServerId();
+        runOnDatabaseLane(
+                "a route report", () -> accountService.reportRoute(accountId, clientAddress, hops, onServer, serverId));
     }
 
     private void requestTempBan(GsLinkProto.RequestTempBan request) {
         final UUID accountId = UUID.fromString(request.getAccountId());
-        accountService.tempBan(
-                accountId,
-                Duration.ofSeconds(
-                        request.getDuration().getSeconds(),
-                        request.getDuration().getNanos()),
-                request.hasIp() ? StringUtils.trimToNull(request.getIp()) : null,
-                hasAccountOnGameServer(accountId),
-                getServerId());
+        final Duration duration = Duration.ofSeconds(
+                request.getDuration().getSeconds(), request.getDuration().getNanos());
+        final String ip = request.hasIp() ? StringUtils.trimToNull(request.getIp()) : null;
+        final boolean onServer = hasAccountOnGameServer(accountId);
+        final int serverId = getServerId();
+        runOnDatabaseLane("a temporary ban", () -> accountService.tempBan(accountId, duration, ip, onServer, serverId));
     }
 
     private void changePassword(GsLinkProto.ChangePassword request) {
         final UUID accountId = UUID.fromString(request.getAccountId());
-        final String message = accountService.changePassword(
-                accountId,
-                request.getCharacterName(),
-                request.getOldPassword(),
-                request.getNewPassword(),
-                hasAccountOnGameServer(accountId),
-                getServerId());
-        passwordChangeResult(request.getRequestId(), request.getCharacterName(), message);
+        final boolean onServer = hasAccountOnGameServer(accountId);
+        final int serverId = getServerId();
+        final boolean accepted = runOnDatabaseLane("a password change", () -> {
+            // Its answer can no longer reach the player, who would not learn that the password changed.
+            if (state.get() == State.ENDED) {
+                return;
+            }
+            final String message = accountService.changePassword(
+                    accountId,
+                    request.getCharacterName(),
+                    request.getOldPassword(),
+                    request.getNewPassword(),
+                    onServer,
+                    serverId);
+            passwordChangeResult(request.getRequestId(), request.getCharacterName(), message);
+        });
+        if (!accepted) {
+            passwordChangeResult(
+                    request.getRequestId(), request.getCharacterName(), AccountService.MSG_PASSWORD_CHANGE_FAILED);
+        }
+    }
+
+    private boolean runOnDatabaseLane(String what, Runnable work) {
+        if (databaseLane.execute(work)) {
+            return true;
+        }
+        laneRefused(what, databaseLane.isClosed() ? STOPPING : "its database lane is full");
+        return false;
+    }
+
+    private void laneRefused(String what, String reason) {
+        if (RATE.tryAcquire("database-lane")) {
+            log.warn("Dropped {} of {}: {}.", what, describe(), reason);
+        }
     }
 
     private void passwordChangeResult(String requestId, String characterName, String message) {
@@ -438,6 +527,10 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
                 UUID.fromString(report.getAccountId()), report.getCount(), deleteTimes, getServerId());
     }
 
+    private static List<UUID> accountIds(List<String> ids) {
+        return ids.stream().map(UUID::fromString).toList();
+    }
+
     private static long epochMillis(Timestamp time) {
         return Instant.ofEpochSecond(time.getSeconds(), time.getNanos()).toEpochMilli();
     }
@@ -451,7 +544,11 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             }
             return;
         }
-        final GameServerInfo info = gameServerInfo;
+        applyListing(gameServerInfo, listing, status);
+    }
+
+    /** @param status the mapped status of {@code listing}, {@code null} when it carries none */
+    private static void applyListing(GameServerInfo info, GsLinkProto.PublishListing listing, ListingStatus status) {
         if (status != null) {
             info.setStatus(status);
         }
@@ -480,22 +577,6 @@ public class GameServerLink implements StreamObserver<GameServerMessage> {
             case LISTING_STATUS_GM_ONLY -> ListingStatus.GM_ONLY;
             case UNRECOGNIZED -> null;
         };
-    }
-
-    private void setGameHosts(GameServerInfo info, List<GsLinkProto.GameServerAddress> addresses) {
-        info.clearServerAddresses();
-        for (GsLinkProto.GameServerAddress address : addresses) {
-            try {
-                info.addServerAddress(address.getSubnet(), address.getAddress());
-            } catch (UnknownHostException | IllegalArgumentException e) {
-                log.warn("Skipped the game server address of subnet \"{}\" - {}", address.getSubnet(), e.getMessage());
-            }
-        }
-        log.info(
-                "Updated Gameserver [{}] {} IP's: {}",
-                info.getId(),
-                gameServerTable.getServerNameById(info.getId()),
-                String.join(", ", info.getServerAddresses()));
     }
 
     private String describe() {

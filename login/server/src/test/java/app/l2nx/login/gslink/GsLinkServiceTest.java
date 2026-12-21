@@ -6,6 +6,7 @@ package app.l2nx.login.gslink;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.gslink.SharedSecretServerInterceptor;
 import app.l2nx.gslink.test.RecordingStreamObserver;
@@ -14,6 +15,7 @@ import app.l2nx.gslink.v1.GsLinkProto;
 import app.l2nx.gslink.v1.GsLinkProto.AuthenticationResult;
 import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
+import app.l2nx.login.LoginServer;
 import app.l2nx.login.account.AccountInfo;
 import app.l2nx.login.account.AccountRepository;
 import app.l2nx.login.account.AccountService;
@@ -23,12 +25,14 @@ import app.l2nx.login.gameserver.GameServerRegistry;
 import app.l2nx.login.gameserver.GameServerRepository;
 import app.l2nx.login.gameserver.GameServerTable;
 import app.l2nx.login.gameserver.model.GameServerInfo;
+import app.l2nx.login.gameserver.model.ListingStatus;
 import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.network.LoginKeys;
 import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.SessionKey;
 import app.l2nx.network.config.NetworkProperties;
+import app.l2nx.network.exec.BlockingTaskExecutor;
 import io.grpc.ManagedChannel;
 import io.grpc.Server;
 import io.grpc.ServerInterceptors;
@@ -36,6 +40,7 @@ import io.grpc.Status;
 import io.grpc.inprocess.InProcessChannelBuilder;
 import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,6 +67,8 @@ class GsLinkServiceTest {
     Path datapackRoot;
 
     private final ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+    private final BlockingTaskExecutor blockingTasks =
+            new BlockingTaskExecutor("gslink-service-test", 4, Duration.ofSeconds(1), new SimpleMeterRegistry());
     private GameServerTable table;
     private LoginController sessions;
     private GsLinkService service;
@@ -78,6 +85,8 @@ class GsLinkServiceTest {
         table.load();
         scheduler.initialize();
         sessions = new LoginController(mock(AccountRepository.class), table, scheduler);
+        final LoginServer loginServer = mock(LoginServer.class);
+        when(loginServer.getBlockingTasks()).thenReturn(blockingTasks);
         service = new GsLinkService(
                 new GameServerRegistry(table, repository, properties),
                 table,
@@ -87,7 +96,8 @@ class GsLinkServiceTest {
                 NetworkProperties.defaults().toBuilder()
                         .handshakeTimeout(HANDSHAKE_TIMEOUT)
                         .build(),
-                properties);
+                properties,
+                loginServer);
         final String name = InProcessServerBuilder.generateName();
         server = InProcessServerBuilder.forName(name)
                 .addService(ServerInterceptors.intercept(service, new SharedSecretServerInterceptor(SECRET)))
@@ -101,6 +111,7 @@ class GsLinkServiceTest {
         channel.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
         server.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
         scheduler.shutdown();
+        blockingTasks.close();
     }
 
     @Test
@@ -112,6 +123,27 @@ class GsLinkServiceTest {
         assertThat(stream.responses().next().getRegistrationResult().getServerName())
                 .isEqualTo("Bartz");
         assertThat(table.getRegisteredGameServerById(1).isAuthed()).isTrue();
+    }
+
+    @Test
+    void connect_shouldListTheServerAndHoldItsAccounts_whenTheRegistrationResultArrives() throws Exception {
+        final Stream stream = connect(SECRET);
+        final GsLinkProto.Register register = GameServerLinkTest.register(
+                        1, GameServerLinkTest.HEX_ID, false, "high-five")
+                .getRegister();
+
+        stream.requests()
+                .onNext(GameServerMessage.newBuilder()
+                        .setRegister(register.toBuilder()
+                                .setListing(register.getListing().toBuilder()
+                                        .setStatus(GsLinkProto.ListingStatus.LISTING_STATUS_GOOD))
+                                .addAccountIds(ACCOUNT.toString()))
+                        .build());
+        stream.responses().next();
+
+        final GameServerInfo actual = table.getRegisteredGameServerById(1);
+        assertThat(actual.getStatus()).isEqualTo(ListingStatus.GOOD);
+        assertThat(actual.getGameServerLink().hasAccountOnGameServer(ACCOUNT)).isTrue();
     }
 
     @ParameterizedTest(name = "{0}")

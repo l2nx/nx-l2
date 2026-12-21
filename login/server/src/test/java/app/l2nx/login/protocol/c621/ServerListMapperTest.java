@@ -13,6 +13,7 @@ import app.l2nx.login.config.TestLoginProperties;
 import app.l2nx.login.gameserver.GameServerRepository;
 import app.l2nx.login.gameserver.GameServerTable;
 import app.l2nx.login.gameserver.model.GameServerInfo;
+import app.l2nx.login.gameserver.model.GameServerInfo.GameServerAddress;
 import app.l2nx.login.gameserver.model.ListingStatus;
 import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.protocol.LoginVariant;
@@ -21,9 +22,11 @@ import app.l2nx.protocol.login.c621.serverpackets.ServerList.Server;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import java.net.UnknownHostException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +55,7 @@ class ServerListMapperTest {
         mapper = new ServerListMapper(table);
         client = mock(LoginClient.class);
         when(client.getLastServer()).thenReturn(1);
+        when(client.getIp()).thenReturn("127.0.0.1");
         when(client.getCharsOnServ()).thenReturn(counts);
         when(client.getCharsWaitingDelOnServ()).thenReturn(new ConcurrentHashMap<>());
     }
@@ -119,7 +123,6 @@ class ServerListMapperTest {
             table.register(12, server(12, "essence"));
             table.register(13, server(13, null));
             when(client.getVariant()).thenReturn(LoginVariant.C621);
-            when(client.getIp()).thenReturn("127.0.0.1");
 
             final ServerList actual = mapper.map(client);
 
@@ -143,7 +146,6 @@ class ServerListMapperTest {
             info.setStatus(status);
             table.register(11, info);
             when(client.getVariant()).thenReturn(LoginVariant.C621);
-            when(client.getIp()).thenReturn("127.0.0.1");
             when(client.getAccessLevel()).thenReturn(accessLevel);
 
             final ServerList actual = mapper.map(client);
@@ -172,7 +174,6 @@ class ServerListMapperTest {
             info.setAgeLimit(18);
             table.register(11, info);
             when(client.getVariant()).thenReturn(LoginVariant.C621);
-            when(client.getIp()).thenReturn("127.0.0.1");
 
             final String actual = hex(mapper.map(client));
 
@@ -184,24 +185,57 @@ class ServerListMapperTest {
     @Nested
     class Address {
         @ParameterizedTest(name = "{0} -> {1}")
-        @CsvSource({"127.0.0.5, 7f000005", "::1, 7f000001", "localhost, 7f000001"})
+        @CsvSource({"127.0.0.5, 7f000005", "localhost, 7f000001"})
         void map_shouldListAnIpv4Address(String host, String expected) throws Exception {
             final GameServerInfo info = server(11, "high-five");
-            info.addServerAddress("0.0.0.0/0", host);
+            info.setServerAddresses(List.of(GameServerAddress.resolve("0.0.0.0/0", host)));
             table.register(11, info);
             when(client.getVariant()).thenReturn(LoginVariant.C621);
-            when(client.getIp()).thenReturn("127.0.0.1");
 
             final String actual = hex(mapper.map(client));
 
             // opcode, 1 server, last server, server id; the address follows
             assertThat(actual.substring(8, 16)).isEqualTo(expected);
         }
+
+        @Test
+        void map_shouldOmitTheServer_whenNoPairHoldsTheClientsAddress() throws Exception {
+            final GameServerInfo info = server(11, "high-five");
+            info.setServerAddresses(List.of(GameServerAddress.resolve("10.0.0.0/8", "10.0.0.1")));
+            table.register(11, info);
+            when(client.getVariant()).thenReturn(LoginVariant.C621);
+            when(client.getIp()).thenReturn("203.0.113.7");
+
+            final ServerList actual = mapper.map(client);
+
+            assertThat(actual.servers()).isEmpty();
+        }
+
+        @Test
+        void map_shouldListTheAddressOfTheFirstPairHoldingTheClientsAddress() throws Exception {
+            final GameServerInfo info = server(11, "high-five");
+            info.setServerAddresses(List.of(
+                    GameServerAddress.resolve("10.0.0.0/8", "10.0.0.1"),
+                    GameServerAddress.resolve("0.0.0.0/0", "198.51.100.1"),
+                    GameServerAddress.resolve("203.0.113.0/24", "10.0.0.2")));
+            table.register(11, info);
+            when(client.getVariant()).thenReturn(LoginVariant.C621);
+            when(client.getIp()).thenReturn("203.0.113.7");
+
+            final String actual = hex(mapper.map(client));
+
+            assertThat(actual.substring(8, 16)).isEqualTo("c6336401");
+        }
     }
 
     private static GameServerInfo server(int id, String chronicle) {
         final GameServerInfo info = new GameServerInfo(id, new byte[] {(byte) id});
         info.setChronicle(chronicle);
+        try {
+            info.setServerAddresses(List.of(GameServerAddress.resolve("0.0.0.0/0", "127.0.0.1")));
+        } catch (UnknownHostException e) {
+            throw new IllegalStateException(e);
+        }
         return info;
     }
 

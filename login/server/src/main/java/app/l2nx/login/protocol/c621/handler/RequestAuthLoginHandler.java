@@ -104,7 +104,6 @@ public final class RequestAuthLoginHandler {
 
         switch (result) {
             case AUTH_SUCCESS: {
-                client.setAccount(info.login());
                 client.setConnectionState(ConnectionState.AUTHED_LOGIN);
                 client.authDone();
                 client.setSessionKey(loginController.newSessionKey());

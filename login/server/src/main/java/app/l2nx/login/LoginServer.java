@@ -86,7 +86,10 @@ public class LoginServer implements SmartLifecycle {
     private final NetworkProperties networkProperties;
     private final NetworkMetrics networkMetrics;
     private final List<NetworkServer> clientServers = new ArrayList<>();
-    private BlockingTaskExecutor blockingTasks;
+    /** Shared by the client lanes and the GS-link database lanes; gRPC starts after it and stops before it. */
+    @Getter
+    private volatile BlockingTaskExecutor blockingTasks;
+
     private ScheduledFuture<?> restartTask;
 
     @Getter

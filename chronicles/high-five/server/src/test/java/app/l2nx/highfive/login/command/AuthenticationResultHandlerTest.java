@@ -152,16 +152,34 @@ class AuthenticationResultHandlerTest {
         }
 
         @Test
-        void handle_shouldIgnoreTheAnswer_whenTheRequestIsGone() {
+        void handle_shouldGiveTheAccountBack_whenTheRequestIsGone() {
+            final UUID accountId = UUID.randomUUID();
+
             handler.handle(
                     session,
                     AuthenticationResult.builder()
                             .requestId(UUID.randomUUID())
-                            .accountId(UUID.randomUUID())
+                            .accountId(accountId)
                             .accepted(true)
                             .build());
 
             verify(client, never()).setAccountId(any());
+            assertThat(port.getCalls()).containsExactly(Call.of("accountLeft", accountId));
+        }
+
+        @Test
+        void handle_shouldKeepTheAccount_whenTheRequestIsGoneButAnotherSessionHoldsIt() {
+            final UUID accountId = UUID.randomUUID();
+            accounts.enter(accountId, mock(GameClient.class));
+
+            handler.handle(
+                    session,
+                    AuthenticationResult.builder()
+                            .requestId(UUID.randomUUID())
+                            .accountId(accountId)
+                            .accepted(true)
+                            .build());
+
             assertThat(port.getCalls()).isEmpty();
         }
     }

@@ -154,6 +154,15 @@ public class LoginService {
         return true;
     }
 
+    public Map<ListingAttribute, Integer> listing() {
+        return listing.full();
+    }
+
+    /** Every session this server holds, offline traders included: login must keep their accounts taken. */
+    public List<UUID> onlineAccountIds() {
+        return accounts.accountIds();
+    }
+
     public ListingStatus getStatus() {
         return listing.getStatus();
     }

@@ -25,12 +25,13 @@ package app.l2nx.login.gameserver.model;
 import app.l2nx.login.gslink.GameServerLink;
 import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.protocol.LoginVariant;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
+import org.apache.commons.lang3.StringUtils;
 
 public class GameServerInfo {
     @Getter
@@ -42,7 +43,7 @@ public class GameServerInfo {
 
     @Getter
     @Setter
-    private boolean authed;
+    private volatile boolean authed;
 
     @Getter
     @Setter
@@ -58,11 +59,12 @@ public class GameServerInfo {
     @Setter
     private volatile ListingStatus status;
 
-    private final List<GameServerAddress> addrs = new ArrayList<>(5);
+    // Replaced whole, never changed in place: a server list reads it while the server registers again.
+    private volatile List<GameServerAddress> addresses = List.of();
 
     @Getter
     @Setter
-    private int port;
+    private volatile int port;
 
     private static final boolean IS_PVP = true;
 
@@ -122,46 +124,60 @@ public class GameServerInfo {
         status = ListingStatus.DOWN;
     }
 
-    public void addServerAddress(String subnet, String addr) throws UnknownHostException {
-        addrs.add(new GameServerAddress(subnet, addr));
+    public void setServerAddresses(List<GameServerAddress> addresses) {
+        this.addresses = List.copyOf(addresses);
     }
 
-    @SuppressWarnings("unlikely-arg-type")
-    public String getServerAddress(InetAddress addr) {
-        for (GameServerAddress a : addrs) {
-            if (a.equals(addr)) {
-                return a.getServerAddress();
+    /** @return the IPv4 address of the first pair whose subnet holds {@code client}, {@code null} if none does */
+    public byte[] getServerAddress(byte[] client) {
+        for (GameServerAddress address : addresses) {
+            if (address.isInSubnet(client)) {
+                return address.getIpv4();
             }
         }
 
         return null;
     }
 
-    public String[] getServerAddresses() {
-        final String[] result = new String[addrs.size()];
-        for (int i = 0; i < result.length; i++) {
-            result[i] = addrs.get(i).toString();
+    public List<String> getServerAddresses() {
+        return addresses.stream().map(GameServerAddress::toString).toList();
+    }
+
+    public static final class GameServerAddress extends Subnet {
+        private final String host;
+        private final byte[] ipv4;
+
+        private GameServerAddress(String subnet, String host, byte[] ipv4) throws UnknownHostException {
+            super(subnet);
+            this.host = host;
+            this.ipv4 = ipv4;
         }
 
-        return result;
-    }
+        /**
+         * The first IPv4 address of {@code host}: the server list has room for IPv4 only.
+         * @throws UnknownHostException when either is blank, the host has no IPv4 address, or the subnet is no address
+         * @throws IllegalArgumentException when the subnet's prefix length is invalid
+         */
+        public static GameServerAddress resolve(String subnet, String host) throws UnknownHostException {
+            // A blank name resolves to the loopback address.
+            if (StringUtils.isBlank(host) || StringUtils.isBlank(subnet)) {
+                throw new UnknownHostException("the host and the subnet must not be blank");
+            }
+            for (InetAddress address : InetAddress.getAllByName(host)) {
+                if (address instanceof Inet4Address) {
+                    return new GameServerAddress(subnet, host, address.getAddress());
+                }
+            }
+            throw new UnknownHostException(host + " has no IPv4 address");
+        }
 
-    public void clearServerAddresses() {
-        addrs.clear();
-    }
-
-    private class GameServerAddress extends Subnet {
-        @Getter
-        private final String serverAddress;
-
-        public GameServerAddress(String subnet, String address) throws UnknownHostException {
-            super(subnet);
-            serverAddress = address;
+        public byte[] getIpv4() {
+            return ipv4.clone();
         }
 
         @Override
         public String toString() {
-            return serverAddress + "/" + super.toString();
+            return host + "/" + super.toString();
         }
     }
 }

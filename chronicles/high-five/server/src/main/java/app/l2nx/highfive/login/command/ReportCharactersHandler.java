@@ -28,6 +28,7 @@ package app.l2nx.highfive.login.command;
 
 import app.l2nx.engine.core.session.command.ServiceCommandHandler;
 import app.l2nx.highfive.login.LoginPort;
+import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import java.time.Instant;
 import java.util.List;
@@ -45,9 +46,13 @@ class ReportCharactersHandler implements ServiceCommandHandler<ReportCharacters>
     private final LoginPort port;
     private final CharacterRepository characters;
 
+    /** Off the GS-link lane: a slow database must not hold a kick or an authentication result behind the reads. */
     @Override
     public void handle(ReportCharacters command) {
-        final UUID accountId = command.accountId();
+        BackgroundTasks.execute(() -> report(command.accountId()));
+    }
+
+    private void report(UUID accountId) {
         final int count;
         final List<Instant> deleteTimes;
         try {

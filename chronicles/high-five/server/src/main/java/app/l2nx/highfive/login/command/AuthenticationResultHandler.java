@@ -55,6 +55,13 @@ class AuthenticationResultHandler implements SessionCommandHandler<Authenticatio
         // Gone when the link loss already failed it; another client's entry never matches.
         final PendingAuthentication pending = accounts.takePending(result.requestId(), client);
         if (pending == null) {
+            // Login took the account on accepting; with the request gone nobody enters it, so give it back.
+            if (result.accepted()
+                    && (result.accountId() != null)
+                    && (accounts.requester(result.requestId()) == null)
+                    && (accounts.find(result.accountId()) == null)) {
+                port.accountLeft(result.accountId());
+            }
             return;
         }
         if (!result.accepted() || (result.accountId() == null)) {

@@ -109,6 +109,7 @@ class LoginControllerTest {
 
         private LoginClient client(boolean joinedGameServer, long connectionStartTime, boolean connected) {
             final LoginClient client = mock(LoginClient.class);
+            when(client.getAccount()).thenReturn("first");
             when(client.hasJoinedGS()).thenReturn(joinedGameServer);
             when(client.getConnectionStartTime()).thenReturn(connectionStartTime);
             when(client.isConnected()).thenReturn(connected);
@@ -143,10 +144,43 @@ class LoginControllerTest {
             assertThat(controller.getAuthedClientByLogin("other")).isNull();
         }
 
+        @Test
+        void getAuthedClientByLogin_shouldReturnNull_afterTheClientWasRemoved() {
+            final LoginClient client = authedClient(ACCOUNT_ID, "first");
+
+            controller.removeAuthedLoginClientIfCurrent(client);
+
+            assertThat(controller.getAuthedClientByLogin("first")).isNull();
+        }
+
+        @Test
+        void getAuthedClientByLogin_shouldReturnTheNewerClient_whenTheOlderOneIsRemovedLate() {
+            final LoginClient old = authedClient(ACCOUNT_ID, "first");
+            controller.removeAuthedLoginClient(ACCOUNT_ID);
+            final LoginClient newer = authedClient(ACCOUNT_ID, "first");
+
+            controller.removeAuthedLoginClientIfCurrent(old);
+
+            assertThat(controller.getAuthedClientByLogin("first")).isSameAs(newer);
+        }
+
         private LoginClient authedClient(UUID accountId, String login) {
-            final LoginClient client = mock(LoginClient.class);
-            when(client.getAccount()).thenReturn(login);
-            controller.loginServerClients.put(accountId, client);
+            final LoginClient client = new LoginClient(
+                    new EmbeddedChannel(),
+                    LoginVariant.C621,
+                    LoginKeys.builder().blowfishKey(new byte[16]).build(),
+                    1,
+                    null,
+                    null);
+            final AccountInfo info = AccountInfo.builder()
+                    .id(accountId)
+                    .login(login)
+                    .passwordHash("hash")
+                    .accessLevel(0)
+                    .lastServer(1)
+                    .build();
+            assertThat(controller.tryCheckinAccount(client, "203.0.113.7", info))
+                    .isEqualTo(LoginResult.AUTH_SUCCESS);
             return client;
         }
     }
@@ -200,6 +234,7 @@ class LoginControllerTest {
         private LoginClient clientOf(UUID accountId) {
             final LoginClient client = mock(LoginClient.class);
             when(client.getAccountId()).thenReturn(accountId);
+            when(client.getAccount()).thenReturn("first");
             return client;
         }
     }
@@ -236,6 +271,20 @@ class LoginControllerTest {
             closeAndRelease(client);
 
             assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
+        }
+
+        @Test
+        void tryCheckinAccount_shouldRefuse_whenAGameServerTookTheAccountDuringTheCheckin() {
+            final GameServerLink link = mock(GameServerLink.class);
+            when(link.hasAccountOnGameServer(ACCOUNT_ID)).thenReturn(false, true);
+            gameServers.register(1, server(1, "high-five", link, true));
+            final LoginClient client = loginClient();
+
+            final LoginResult actual = controller.tryCheckinAccount(client, "203.0.113.7", info);
+
+            assertThat(actual).isEqualTo(LoginResult.ALREADY_ON_GS);
+            assertThat(controller.getAuthedClient(ACCOUNT_ID)).isNull();
+            assertThat(controller.getAuthedClientByLogin("first")).isNull();
         }
 
         @Test

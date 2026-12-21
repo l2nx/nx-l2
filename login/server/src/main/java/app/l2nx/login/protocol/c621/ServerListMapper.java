@@ -33,19 +33,15 @@ import app.l2nx.login.network.LoginClient;
 import app.l2nx.protocol.login.c621.serverpackets.ServerList;
 import app.l2nx.protocol.login.c621.serverpackets.ServerList.Characters;
 import app.l2nx.protocol.login.c621.serverpackets.ServerList.Server;
-import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
-@Slf4j
 @RequiredArgsConstructor
 public final class ServerListMapper {
     private final GameServerTable gameServerTable;
@@ -53,6 +49,7 @@ public final class ServerListMapper {
     public ServerList map(LoginClient client) {
         final Map<Integer, GameServerInfo> registered = gameServerTable.getRegisteredGameServers();
         final List<Server> servers = new ArrayList<>(registered.size());
+        final byte[] clientAddress = address(client);
         for (GameServerInfo gsi : registered.values()) {
             final ListingStatus status = gsi.getStatus();
             if ((status == ListingStatus.GM_ONLY) && (client.getAccessLevel() < 1)) {
@@ -63,7 +60,13 @@ public final class ServerListMapper {
                 continue;
             }
 
-            servers.add(server(client, gsi, status));
+            // No pair covers the client: any address would be a guess it cannot connect to.
+            final byte[] ip = (clientAddress != null) ? gsi.getServerAddress(clientAddress) : null;
+            if (ip == null) {
+                continue;
+            }
+
+            servers.add(server(client, gsi, status, ip));
         }
 
         // Snapshot: game servers answer from other threads, possibly after sendServerList stopped waiting.
@@ -92,9 +95,7 @@ public final class ServerListMapper {
     }
 
     /** @param status read once by the caller: the GS-link thread may change it between two reads */
-    private static Server server(LoginClient client, GameServerInfo gsi, ListingStatus status) {
-        final byte[] ip = ipv4(client, gsi);
-
+    private static Server server(LoginClient client, GameServerInfo gsi, ListingStatus status, byte[] ip) {
         final boolean up = (client.getAccessLevel() >= 0)
                 && (status != ListingStatus.DOWN)
                 && ((status != ListingStatus.GM_ONLY) || (client.getAccessLevel() > 0));
@@ -112,19 +113,12 @@ public final class ServerListMapper {
                 .build();
     }
 
-    /** The list has room for IPv4 only, so a host name resolves to its first IPv4 address. */
-    private static byte[] ipv4(LoginClient client, GameServerInfo gsi) {
+    /** @return {@code null} for a connection without an IP address (a local channel), which no pair covers */
+    private static byte[] address(LoginClient client) {
         try {
-            final String host = gsi.getServerAddress(InetAddress.getByName(client.getIp()));
-            for (InetAddress address : InetAddress.getAllByName(host)) {
-                if (address instanceof Inet4Address) {
-                    return address.getAddress();
-                }
-            }
-            log.warn("Game server {} address {} has no IPv4 address", gsi.getId(), host);
-        } catch (UnknownHostException e) {
-            log.warn("{}", e.getMessage());
+            return InetAddress.ofLiteral(client.getIp()).getAddress();
+        } catch (IllegalArgumentException e) {
+            return null;
         }
-        return new byte[] {127, 0, 0, 1};
     }
 }

@@ -8,6 +8,7 @@ import app.l2nx.gslink.SharedSecretServerInterceptor;
 import app.l2nx.gslink.v1.GsLinkGrpc;
 import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
+import app.l2nx.login.LoginServer;
 import app.l2nx.login.account.AccountService;
 import app.l2nx.login.config.LoginProperties;
 import app.l2nx.login.gameserver.GameServerRegistry;
@@ -35,6 +36,7 @@ public class GsLinkService extends GsLinkGrpc.GsLinkImplBase {
     private final TaskScheduler taskScheduler;
     private final NetworkProperties network;
     private final LoginProperties properties;
+    private final LoginServer loginServer;
 
     @Override
     public StreamObserver<GameServerMessage> connect(StreamObserver<LoginServerMessage> responses) {
@@ -45,6 +47,7 @@ public class GsLinkService extends GsLinkGrpc.GsLinkImplBase {
                 loginController,
                 accountService,
                 properties.showLicence(),
+                loginServer.getBlockingTasks(),
                 links::remove);
         links.add(link);
         link.awaitRegistration(taskScheduler, network.handshakeTimeout());

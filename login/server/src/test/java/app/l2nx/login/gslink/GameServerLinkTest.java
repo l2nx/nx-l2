@@ -7,9 +7,11 @@ package app.l2nx.login.gslink;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -35,9 +37,11 @@ import app.l2nx.login.protocol.LoginVariant;
 import app.l2nx.login.session.LoginController;
 import app.l2nx.login.session.model.LoginResult;
 import app.l2nx.login.session.model.SessionKey;
+import app.l2nx.network.exec.BlockingTaskExecutor;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Timestamp;
 import io.grpc.Status;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,6 +50,8 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -66,6 +72,7 @@ class GameServerLinkTest {
         """;
     private static final UUID ACCOUNT = UUID.fromString("0192f0a0-0000-7000-8000-000000000001");
     private static final UUID REQUEST = UUID.fromString("0192f0a0-0000-7000-8000-0000000000aa");
+    private static final long VERIFY_MILLIS = 5_000;
 
     @TempDir
     Path datapackRoot;
@@ -74,6 +81,8 @@ class GameServerLinkTest {
     private final AccountService accounts = mock(AccountService.class);
     private final GameServerRepository repository = mock(GameServerRepository.class);
     private final RecordingStreamObserver<LoginServerMessage> responses = new RecordingStreamObserver<>();
+    private final BlockingTaskExecutor blockingTasks =
+            new BlockingTaskExecutor("gslink-test", 4, Duration.ofSeconds(1), new SimpleMeterRegistry());
     private GameServerTable table;
 
     @BeforeEach
@@ -82,6 +91,11 @@ class GameServerLinkTest {
         Files.writeString(datapackRoot.resolve("data/servername.xml"), SERVER_NAMES);
         table = new GameServerTable(repository, TestLoginProperties.create(datapackRoot.toFile()));
         table.load();
+    }
+
+    @AfterEach
+    void closeTasks() {
+        blockingTasks.close();
     }
 
     @Nested
@@ -139,7 +153,7 @@ class GameServerLinkTest {
 
             link(new RecordingStreamObserver<>(), true).onNext(register(1, HEX_ID, false, "high-five"));
 
-            verify(repository, times(1)).updateChronicle(1, "high-five");
+            verify(repository, timeout(VERIFY_MILLIS).times(1)).updateChronicle(1, "high-five");
         }
 
         @Test
@@ -150,7 +164,7 @@ class GameServerLinkTest {
             link(nextResponses, true).onNext(register(1, HEX_ID, false, "essence"));
 
             nextResponses.next();
-            verify(repository).updateChronicle(1, "essence");
+            verify(repository, timeout(VERIFY_MILLIS)).updateChronicle(1, "essence");
             assertThat(table.getRegisteredGameServerById(1).getChronicle()).isEqualTo("essence");
         }
 
@@ -166,6 +180,100 @@ class GameServerLinkTest {
         @Test
         void register_shouldBeRefused_whenItCarriesMoreThan32Addresses() throws Exception {
             link(true).onNext(withAddresses(register(1, HEX_ID, false, "high-five"), 33));
+
+            assertThat(responses.awaitEnd().getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
+            assertThat(table.getRegisteredGameServerById(1)).isNull();
+        }
+
+        @Test
+        void register_shouldBeRefused_whenAHostHasNoIpv4Address() throws Exception {
+            final GameServerMessage message = register(1, HEX_ID, false, "high-five");
+
+            link(true)
+                    .onNext(GameServerMessage.newBuilder()
+                            .setRegister(message.getRegister().toBuilder()
+                                    .addAddresses(GsLinkProto.GameServerAddress.newBuilder()
+                                            .setSubnet("10.0.0.0/8")
+                                            .setAddress("::1")))
+                            .build());
+
+            final Status actual = responses.awaitEnd();
+            assertThat(actual.getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
+            assertThat(actual.getDescription()).contains("::1");
+            assertThat(table.getRegisteredGameServerById(1)).isNull();
+        }
+
+        @ParameterizedTest(name = "subnet \"{0}\", host \"{1}\"")
+        @CsvSource({"'', 127.0.0.1", "10.0.0.0/8, ''", "10.0.0.0/8, ' '"})
+        void register_shouldBeRefused_whenAHostOrASubnetIsBlank(String subnet, String host) throws Exception {
+            final GameServerMessage message = register(1, HEX_ID, false, "high-five");
+
+            link(true)
+                    .onNext(GameServerMessage.newBuilder()
+                            .setRegister(message.getRegister().toBuilder()
+                                    .clearAddresses()
+                                    .addAddresses(GsLinkProto.GameServerAddress.newBuilder()
+                                            .setSubnet(subnet)
+                                            .setAddress(host)))
+                            .build());
+
+            assertThat(responses.awaitEnd().getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
+            assertThat(table.getRegisteredGameServerById(1)).isNull();
+        }
+
+        @Test
+        void register_shouldEndTheLoginSessionOfAHeldAccount() throws Exception {
+            final GameServerMessage message = register(1, HEX_ID, false, "high-five");
+            final GameServerLink link = link(true);
+
+            link.onNext(GameServerMessage.newBuilder()
+                    .setRegister(message.getRegister().toBuilder().addAccountIds(ACCOUNT.toString()))
+                    .build());
+
+            responses.next();
+            assertThat(link.hasAccountOnGameServer(ACCOUNT)).isTrue();
+            verify(loginController).removeAuthedLoginClient(ACCOUNT);
+        }
+
+        @Test
+        void register_shouldBeRefused_whenItCarriesNoAddress() throws Exception {
+            final GameServerMessage message = register(1, HEX_ID, false, "high-five");
+
+            link(true)
+                    .onNext(GameServerMessage.newBuilder()
+                            .setRegister(message.getRegister().toBuilder().clearAddresses())
+                            .build());
+
+            assertThat(responses.awaitEnd().getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
+            assertThat(table.getRegisteredGameServerById(1)).isNull();
+        }
+
+        @Test
+        void register_shouldBeRefused_andHoldNoAccount_whenAnAccountIdIsMalformed() throws Exception {
+            final GameServerMessage message = register(1, HEX_ID, false, "high-five");
+            final GameServerLink link = link(true);
+
+            link.onNext(GameServerMessage.newBuilder()
+                    .setRegister(message.getRegister().toBuilder()
+                            .addAccountIds(ACCOUNT.toString())
+                            .addAccountIds("not-a-uuid"))
+                    .build());
+
+            assertThat(responses.awaitEnd().getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
+            assertThat(link.hasAccountOnGameServer(ACCOUNT)).isFalse();
+            assertThat(table.getRegisteredGameServerById(1)).isNull();
+        }
+
+        @Test
+        void register_shouldBeRefused_whenTheListingStatusIsUnknown() throws Exception {
+            final GameServerMessage message = register(1, HEX_ID, false, "high-five");
+
+            link(true)
+                    .onNext(GameServerMessage.newBuilder()
+                            .setRegister(message.getRegister().toBuilder()
+                                    .setListing(message.getRegister().getListing().toBuilder()
+                                            .setStatusValue(42)))
+                            .build());
 
             assertThat(responses.awaitEnd().getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
             assertThat(table.getRegisteredGameServerById(1)).isNull();
@@ -225,14 +333,14 @@ class GameServerLinkTest {
     @Nested
     class Accounts {
         @Test
-        void accountsEntered_shouldHoldTheAccount_andForgetItsLoginSession() throws Exception {
+        void accountsEntered_shouldHoldTheAccount_once() throws Exception {
             final GameServerLink link = registered();
 
+            link.onNext(accountsEntered(ACCOUNT));
             link.onNext(accountsEntered(ACCOUNT));
 
             assertThat(link.hasAccountOnGameServer(ACCOUNT)).isTrue();
             assertThat(link.getPlayerCount()).isEqualTo(1);
-            verify(loginController).removeAuthedLoginClient(ACCOUNT);
         }
 
         @Test
@@ -304,7 +412,7 @@ class GameServerLinkTest {
                             .setLevel(-1))
                     .build());
 
-            verify(accounts).changeAccessLevel(ACCOUNT, -1, 1);
+            verify(accounts, timeout(VERIFY_MILLIS)).changeAccessLevel(ACCOUNT, -1, 1);
         }
 
         @ParameterizedTest(name = "on the server: {0}")
@@ -317,7 +425,7 @@ class GameServerLinkTest {
 
             link.onNext(tempBan(" 10.0.0.7 ", Duration.ofMinutes(30)));
 
-            verify(accounts).tempBan(ACCOUNT, Duration.ofMinutes(30), "10.0.0.7", onServer, 1);
+            verify(accounts, timeout(VERIFY_MILLIS)).tempBan(ACCOUNT, Duration.ofMinutes(30), "10.0.0.7", onServer, 1);
         }
 
         @ParameterizedTest(name = "\"{0}\"")
@@ -327,7 +435,7 @@ class GameServerLinkTest {
 
             link.onNext(tempBan(ip, Duration.ofMinutes(30)));
 
-            verify(accounts).tempBan(ACCOUNT, Duration.ofMinutes(30), null, false, 1);
+            verify(accounts, timeout(VERIFY_MILLIS)).tempBan(ACCOUNT, Duration.ofMinutes(30), null, false, 1);
         }
 
         @Test
@@ -342,7 +450,8 @@ class GameServerLinkTest {
                             .addAllHops(List.of(" 10.0.0.2", " ", "10.0.0.4 ")))
                     .build());
 
-            verify(accounts).reportRoute(ACCOUNT, "10.0.0.1", Arrays.asList("10.0.0.2", null, "10.0.0.4"), true, 1);
+            verify(accounts, timeout(VERIFY_MILLIS))
+                    .reportRoute(ACCOUNT, "10.0.0.1", Arrays.asList("10.0.0.2", null, "10.0.0.4"), true, 1);
         }
 
         @Test
@@ -372,6 +481,30 @@ class GameServerLinkTest {
                     .isEqualTo("The password change was unsuccessful!");
         }
 
+        @Test
+        void changePassword_shouldAnswerTheFailure_whenTheDatabaseLaneIsFull() throws Exception {
+            final GameServerLink link = registered();
+            final CountDownLatch database = new CountDownLatch(1);
+            when(accounts.changePassword(any(), anyString(), anyString(), anyString(), anyBoolean(), anyInt()))
+                    .thenAnswer(invocation -> {
+                        database.await();
+                        return "You have successfully changed your password!";
+                    });
+            try {
+                // One change holds the lane, the limit waits behind it, the next one finds the lane full.
+                deliver(() -> {
+                    for (int i = 0; i < GameServerLink.DATABASE_LANE_LIMIT + 2; i++) {
+                        link.onNext(changePassword());
+                    }
+                });
+
+                assertThat(responses.next().getPasswordChangeResult().getMessage())
+                        .isEqualTo("The password change was unsuccessful!");
+            } finally {
+                database.countDown();
+            }
+        }
+
         private static GameServerMessage tempBan(String ip, Duration duration) {
             return GameServerMessage.newBuilder()
                     .setRequestTempBan(GsLinkProto.RequestTempBan.newBuilder()
@@ -382,17 +515,22 @@ class GameServerLinkTest {
                                     .setNanos(duration.getNano())))
                     .build();
         }
+    }
 
-        private static GameServerMessage changePassword() {
-            return GameServerMessage.newBuilder()
-                    .setChangePassword(GsLinkProto.ChangePassword.newBuilder()
-                            .setRequestId(REQUEST.toString())
-                            .setAccountId(ACCOUNT.toString())
-                            .setCharacterName("Hero")
-                            .setOldPassword("old-pass")
-                            .setNewPassword("new-pass"))
-                    .build();
-        }
+    static GameServerMessage changePassword() {
+        return GameServerMessage.newBuilder()
+                .setChangePassword(GsLinkProto.ChangePassword.newBuilder()
+                        .setRequestId(REQUEST.toString())
+                        .setAccountId(ACCOUNT.toString())
+                        .setCharacterName("Hero")
+                        .setOldPassword("old-pass")
+                        .setNewPassword("new-pass"))
+                .build();
+    }
+
+    /** Delivers on another thread, as gRPC does, so a handler that blocks fails the test instead of hanging it. */
+    private static void deliver(Runnable messages) {
+        Thread.ofVirtual().start(messages);
     }
 
     @Nested
@@ -447,6 +585,57 @@ class GameServerLinkTest {
                 assertThat(actual.hasAccountId()).isFalse();
                 assertThat(sessions.getAuthedClient(ACCOUNT)).isSameAs(client);
             }
+        }
+
+        @Test
+        void tryCheckinAccount_shouldRefuseASecondLogin_betweenTheAuthenticateAndAccountsEntered() throws Exception {
+            final GameServerLink link = registered(1, HEX_ID, true);
+            playOk(1);
+            link.onNext(authenticate(ISSUED));
+            assertThat(responses.next().getAuthenticationResult().getAccepted()).isTrue();
+
+            final LoginResult actual = sessions.tryCheckinAccount(newClient(), "203.0.113.7", account());
+
+            assertThat(actual).isEqualTo(LoginResult.ALREADY_ON_GS);
+            assertThat(link.hasAccountOnGameServer(ACCOUNT)).isTrue();
+        }
+
+        @Test
+        void accountsEntered_shouldKeepTheLoginSessionOfTheAccount() throws Exception {
+            final GameServerLink link = registered(1, HEX_ID, true);
+            final LoginClient client = loggedIn();
+
+            link.onNext(accountsEntered(ACCOUNT));
+
+            assertThat(link.hasAccountOnGameServer(ACCOUNT)).isTrue();
+            assertThat(sessions.getAuthedClient(ACCOUNT)).isSameAs(client);
+        }
+
+        @Test
+        void authenticate_shouldAnswer_whileAPasswordChangeWaitsForTheDatabase() throws Exception {
+            final GameServerLink link = registered(1, HEX_ID, true);
+            playOk(1);
+            final CountDownLatch database = new CountDownLatch(1);
+            when(accounts.changePassword(any(), anyString(), anyString(), anyString(), anyBoolean(), anyInt()))
+                    .thenAnswer(invocation -> {
+                        database.await();
+                        return "You have successfully changed your password!";
+                    });
+            try {
+                deliver(() -> {
+                    link.onNext(changePassword());
+                    link.onNext(authenticate(ISSUED));
+                });
+
+                final LoginServerMessage actual = responses.next();
+
+                assertThat(actual.hasAuthenticationResult()).isTrue();
+                assertThat(actual.getAuthenticationResult().getAccepted()).isTrue();
+            } finally {
+                database.countDown();
+            }
+            assertThat(responses.next().getPasswordChangeResult().getMessage())
+                    .isEqualTo("You have successfully changed your password!");
         }
 
         @Test
@@ -507,35 +696,39 @@ class GameServerLinkTest {
         }
 
         private GameServerLink registered(int serverId, byte[] hexId, boolean checkLoginPair) throws Exception {
-            final GameServerLink link =
-                    new GameServerLink(responses, registry, table, sessions, accounts, checkLoginPair, ended -> {});
+            final GameServerLink link = new GameServerLink(
+                    responses, registry, table, sessions, accounts, checkLoginPair, blockingTasks, ended -> {});
             link.onNext(register(serverId, hexId, false, "high-five"));
             assertThat(responses.next().getRegistrationResult().getServerId()).isEqualTo(serverId);
             return link;
         }
 
         private LoginClient loggedIn() {
-            final LoginClient client = new LoginClient(
+            final LoginClient client = newClient();
+            assertThat(sessions.tryCheckinAccount(client, "203.0.113.7", account()))
+                    .isEqualTo(LoginResult.AUTH_SUCCESS);
+            client.setSessionKey(ISSUED);
+            return client;
+        }
+
+        private static LoginClient newClient() {
+            return new LoginClient(
                     new EmbeddedChannel(),
                     LoginVariant.C621,
                     LoginKeys.builder().blowfishKey(new byte[16]).build(),
                     1,
                     null,
                     null);
-            client.setAccount("hero");
-            assertThat(sessions.tryCheckinAccount(
-                            client,
-                            "203.0.113.7",
-                            AccountInfo.builder()
-                                    .id(ACCOUNT)
-                                    .login("hero")
-                                    .passwordHash("hash")
-                                    .accessLevel(0)
-                                    .lastServer(1)
-                                    .build()))
-                    .isEqualTo(LoginResult.AUTH_SUCCESS);
-            client.setSessionKey(ISSUED);
-            return client;
+        }
+
+        private static AccountInfo account() {
+            return AccountInfo.builder()
+                    .id(ACCOUNT)
+                    .login("hero")
+                    .passwordHash("hash")
+                    .accessLevel(0)
+                    .lastServer(1)
+                    .build();
         }
 
         private LoginClient playOk(int serverId) {
@@ -632,7 +825,8 @@ class GameServerLinkTest {
     }
 
     private GameServerLink link(RecordingStreamObserver<LoginServerMessage> observer, GameServerRegistry registry) {
-        return new GameServerLink(observer, registry, table, loginController, accounts, false, ended -> {});
+        return new GameServerLink(
+                observer, registry, table, loginController, accounts, false, blockingTasks, ended -> {});
     }
 
     private GameServerLink registered() throws Exception {
@@ -650,7 +844,7 @@ class GameServerLinkTest {
                         .setHexId(ByteString.copyFrom(hexId))
                         .setChronicle(chronicle)
                         .setPort(7777)
-                        .setMaxPlayers(100)
+                        .setListing(GsLinkProto.PublishListing.newBuilder().setMaxPlayers(100))
                         .addAddresses(GsLinkProto.GameServerAddress.newBuilder()
                                 .setSubnet("0.0.0.0/0")
                                 .setAddress("127.0.0.1")))

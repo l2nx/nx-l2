@@ -36,6 +36,7 @@ import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginPort;
+import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.login.command.KickAccount;
 import app.l2nx.highfive.login.command.LinkLost;
@@ -88,6 +89,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     private final Duration shutdownTimeout;
     private final TaskScheduler scheduler;
     private final ObjectProvider<CommandDispatcher> commands;
+    private final ObjectProvider<LoginService> login;
     private final RateLimitedLog rate = RateLimitedLog.everyTenSeconds();
 
     // Published only once Register is queued on it, so every other message follows Register.
@@ -103,7 +105,6 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     private boolean acceptAlternate;
     private byte[] hexId;
     private int gamePort;
-    private int maxPlayers;
     private List<String> subnets;
     private List<String> hosts;
 
@@ -113,13 +114,15 @@ public class LoginServerLink implements LoginPort, DisposableBean {
             GsLinkProperties properties,
             NetworkProperties network,
             TaskScheduler taskScheduler,
-            ObjectProvider<CommandDispatcher> commands) {
+            ObjectProvider<CommandDispatcher> commands,
+            ObjectProvider<LoginService> login) {
         channel = gsLinkChannel;
         stub = GsLinkGrpc.newStub(gsLinkChannel);
         reconnectDelay = properties.reconnectDelay().backOff();
         shutdownTimeout = network.shutdownTimeout();
         scheduler = taskScheduler;
         this.commands = commands;
+        this.login = login;
     }
 
     /** @param gamePort the port the game server bound, which a configured port 0 leaves to the system */
@@ -251,6 +254,12 @@ public class LoginServerLink implements LoginPort, DisposableBean {
 
     @Override
     public void publishListing(Map<ListingAttribute, Integer> attributes) {
+        send(GameServerMessage.newBuilder()
+                .setPublishListing(listing(attributes))
+                .build());
+    }
+
+    private static GsLinkProto.PublishListing listing(Map<ListingAttribute, Integer> attributes) {
         final GsLinkProto.PublishListing.Builder listing = GsLinkProto.PublishListing.newBuilder();
         attributes.forEach((attribute, value) -> {
             switch (attribute) {
@@ -267,10 +276,11 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                 case AGE -> listing.setAge(value);
             }
         });
-        send(GameServerMessage.newBuilder().setPublishListing(listing).build());
+        return listing.build();
     }
 
-    private boolean send(GameServerMessage message) {
+    // Holds the monitor of open(), so nothing published between the snapshot of Register and the new stream is lost.
+    private synchronized boolean send(GameServerMessage message) {
         final Stream stream = current;
         if (stream == null) {
             return false;
@@ -373,7 +383,6 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         acceptAlternate = ServerConfig.ACCEPT_ALTERNATE_ID;
         subnets = ServerConfig.GAME_SERVER_SUBNETS;
         hosts = ServerConfig.GAME_SERVER_HOSTS;
-        maxPlayers = ServerConfig.MAXIMUM_ONLINE_USERS;
         if (ServerConfig.HEX_ID == null) {
             requestId = ServerConfig.REQUEST_ID;
             hexId = generateHexBytes(HEX_ID_SIZE);
@@ -384,13 +393,15 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     }
 
     private GsLinkProto.Register registration() {
+        final LoginService service = login.getObject();
         final GsLinkProto.Register.Builder register = GsLinkProto.Register.newBuilder()
                 .setServerId(requestId)
                 .setAcceptAlternativeId(acceptAlternate)
                 .setHexId(ByteString.copyFrom(hexId))
                 .setChronicle(CHRONICLE)
                 .setPort(gamePort)
-                .setMaxPlayers(maxPlayers);
+                .setListing(listing(service.listing()));
+        service.onlineAccountIds().forEach(accountId -> register.addAccountIds(accountId.toString()));
         for (int i = 0; i < Math.min(subnets.size(), hosts.size()); i++) {
             register.addAddresses(GsLinkProto.GameServerAddress.newBuilder()
                     .setSubnet(subnets.get(i))

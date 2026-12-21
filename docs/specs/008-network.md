@@ -557,7 +557,7 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
     burst of logins would run one per carrier thread and need heap in proportion to the core count. The encoder bean
     wraps the Argon2id encoder in a fair semaphore of `l2nx.login.password.max-concurrent-hashes` permits (default 4),
     taken by `encode` and `matches`, the anti-enumeration hash included; `upgradeEncoding` only parses the stored hash
-    and takes none. Callers wait on their virtual thread: the login lane or the GS-link stream lane. Worst case
+    and takes none. Callers wait on their virtual thread: the login lane or the GS-link database lane (§10). Worst case
     4 × 16.6 MiB ≈ 66 MiB of the distribution's `-Xmx256m`; the key and the heap are raised together. The wait is the
     timer `l2nx.login.password.wait`, the waiting hashes the gauge `l2nx.login.password.queued` (§11).
 - **Codecs and handlers:** the records, the frame cipher and the credentials block are `protocols/login/c621`
@@ -600,7 +600,13 @@ service GsLink {
   server pushes its requests (kick, character count) on the same stream. Each direction is a `oneof` envelope; the
   message names are the commands and port calls of the `login` slice. The proto package carries the version
   (`l2nx.gslink.v1`); a breaking change is a new package, not a revision field.
-- **Registration:** the first message is `Register` with the hex id and the chronicle; a stream that sends anything
+- **Registration:** the first message is `Register` with the hex id, the chronicle, the full listing and the accounts
+  online on the game server; the login server applies the listing and the accounts before it answers
+  `RegistrationResult`, so a registered server is never listed down and empty, nor an account of it free, for a round
+  trip after a login restart. The authenticated login sessions of those accounts end then, so a login made while the
+  link was down cannot take a second server for an account in game. The game server takes the snapshot under the
+  monitor its sends take, so a state change or an `AccountLeft` published meanwhile follows `Register` on the new
+  stream instead of being lost. A stream that sends anything
   else first, or nothing within `handshake-timeout`, is cancelled. A registration with the hex id of a live stream is
   refused (`ALREADY_EXISTS`), so two processes started with the same hex id cannot evict each other in a loop; a dead
   stream is closed by keepalive or by its end, and the game server's next attempt then registers. Which server id a
@@ -624,20 +630,41 @@ service GsLink {
   backoff; when the stream fails, the game server opens a new one after a delay from Spring's `ExponentialBackOff`
   (`l2nx.gslink.reconnect-delay.initial` 1 s doubling to `.max` 30 s) and registers again.
 - **Threading:** gRPC delivers the messages of one stream one at a time on its executor, never on a Netty IO
-  thread, so each link is a serial lane without an executor of ours; sends to a stream go through one serializing
-  writer, since a `StreamObserver` is not thread-safe.
+  thread, so each link is a serial lane; sends to a stream go through one serializing writer, since a
+  `StreamObserver` is not thread-safe. The lane runs only work in memory: on the login server the messages that touch
+  the database or hash a password (`ChangeAccessLevel`, `RequestTempBan`, `ReportRoute`, `ChangePassword`) run on a
+  second lane of the link, a `SerialExecutor` over the login's bounded blocking executor, in their order, and answer
+  through the writer. What the lane accepted still runs after the link ends (a ban or access level the game server
+  sent must not be lost with the stream), except a password change, whose answer could no longer reach the player;
+  a login server that stops lets the running task finish within the blocking executor's wait and drops the queued ones
+  with the stopping warning; a
+  full lane refuses with a rate-limited warning, a password change with the failure text; an `Authenticate` or `AccountsEntered` no longer waits behind a password change and its two
+  hashes. On the game server `ReportCharacters` reads its counts on `BackgroundTasks` and answers from there, so a slow
+  database does not hold a kick or an authentication result behind it.
 - **Messages** carry the account by UUID ([persistence.md §1](003-engine-core/persistence.md#1-persistent-identity),
   [spec 006](006-database.md)). `Register` is bounded: a hex id of 1 to 64 bytes (stored as raw bytes, `bytea`) and
-  at most 32 host and subnet pairs; anything else is refused with `INVALID_ARGUMENT`.
+  at most 32 host and subnet pairs; anything else is refused with `INVALID_ARGUMENT`. A `Register` is checked whole
+  before anything applies: an unknown listing status or an account id that is not a UUID refuses it the same way.
+- **Addresses:** each host and subnet pair of `Register` resolves to its IPv4 address when the server registers;
+  a host with no IPv4 address, a subnet that does not parse or no pair at all refuses the registration
+  (`INVALID_ARGUMENT`), a misconfiguration that would leave the server invisible, since the High Five list has room for
+  IPv4 only. The server list then takes the address of the first pair whose subnet holds the client's address,
+  without a lookup per list; a client that no pair covers does not see the server (before, it was sent to
+  `127.0.0.1`). The pairs of a registration are replaced as one immutable list.
 - **Chronicle:** the game server reports its chronicle when it registers, and the login server stores it with the
-  server. A client sees and enters only servers of the chronicles its protocol variant serves; a server that never
+  server, on the link's database lane. A client sees and enters only servers of the chronicles its protocol variant serves; a server that never
   registered has no chronicle and is listed to nobody.
 - **A player's entry:** `Authenticate` carries the login and the session key the client shows the game server. Both
   servers lower-case the login with `Locale.ROOT`, so the login server finds the client by plain equality whatever
   either machine's default locale is (a Turkish one would turn `I` into a dotless `ı`). The
   login server accepts it only on the stream of the game server the client got `PlayOk` for, when the PlayOk pair
   matches, and the LoginOk pair too when `l2nx.login.show-licence` is on (only then did the client receive it).
-  Accepting removes the client from the authenticated clients, so a key is redeemed once and a replay finds nothing.
+  Accepting removes the client from the authenticated clients and puts the account on the game server at once, so a
+  key is redeemed once, a replay finds nothing, and a second login of the account in the round trip before
+  `AccountsEntered` is refused as already in game; `AccountsEntered` is idempotent and never drops the entry of
+  another client. A game server whose client is gone before the accepted answer arrives gives the account back with
+  `AccountLeft`, unless another session of it holds the account. The login server finds the authenticated client by an index on the normalized login, which
+  `libs/gslink` normalizes for both servers in one place.
   Another game server presenting the key is refused with a rate-limited warning, and the key stays valid for the
   selected server.
 - **Listing:** `PublishListing` sets only the attributes it carries. The login server maps the proto `ListingStatus`
@@ -799,7 +826,5 @@ Stage 4 is done when:
 - Client protocol 140 over High Five content: [#27](https://github.com/l2nx/nx-l2/issues/27).
 - Client protocol 557 over High Five content: [#28](https://github.com/l2nx/nx-l2/issues/28).
 - Edge gateway: [#4](https://github.com/l2nx/nx-l2/issues/4).
-- Database work and password hashing off the GS-link stream's lane:
-  [#93](https://github.com/l2nx/nx-l2/issues/93).
 - Client packets byte-identical to the stock client of each protocol:
   [#223](https://github.com/l2nx/nx-l2/issues/223).

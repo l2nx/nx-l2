@@ -26,6 +26,7 @@
  */
 package app.l2nx.login.session;
 
+import app.l2nx.gslink.Logins;
 import app.l2nx.login.account.AccountInfo;
 import app.l2nx.login.account.AccountRepository;
 import app.l2nx.login.account.AccountRepository.IpRule;
@@ -73,6 +74,7 @@ public class LoginController {
     private final TaskScheduler taskScheduler;
 
     final Map<UUID, LoginClient> loginServerClients = new ConcurrentHashMap<>();
+    private final Map<String, LoginClient> loginServerClientsByLogin = new ConcurrentHashMap<>();
 
     private ScrambledKeyPair[] keyPairs;
     private ScheduledFuture<?> purgeTask;
@@ -115,7 +117,10 @@ public class LoginController {
             return;
         }
 
-        loginServerClients.remove(accountId);
+        final LoginClient removed = loginServerClients.remove(accountId);
+        if (removed != null) {
+            loginServerClientsByLogin.remove(removed.getAccount(), removed);
+        }
     }
 
     /**
@@ -128,7 +133,10 @@ public class LoginController {
             return false;
         }
 
-        return loginServerClients.remove(accountId, client);
+        final boolean removed = loginServerClients.remove(accountId, client);
+        // Even when the entry was gone: a close between a check-in's two puts left only the login entry.
+        loginServerClientsByLogin.remove(client.getAccount(), client);
+        return removed;
     }
 
     public LoginClient getAuthedClient(UUID accountId) {
@@ -136,18 +144,11 @@ public class LoginController {
     }
 
     /**
-     * Matched by login: the game server knows only the typed login. The map holds only clients between login and game
-     * server entry, so the scan is short.
+     * Matched by login: the game server knows only the typed login, normalized by {@link Logins}.
      * @return the authed client of that account, {@code null} if none
      */
     public LoginClient getAuthedClientByLogin(String login) {
-        for (LoginClient client : loginServerClients.values()) {
-            if (login.equals(client.getAccount())) {
-                return client;
-            }
-        }
-
-        return null;
+        return loginServerClientsByLogin.get(login);
     }
 
     public LoginResult tryCheckinAccount(LoginClient client, String address, AccountInfo info) {
@@ -163,10 +164,18 @@ public class LoginController {
                 ret = LoginResult.ALREADY_ON_LS;
                 // Set before the entry exists, so a close from now on finds the entry it has to remove.
                 client.setAccountId(info.id());
+                client.setAccount(info.login());
                 if (loginServerClients.putIfAbsent(info.id(), client) == null) {
+                    loginServerClientsByLogin.put(info.login(), client);
+                    // A game server that redeemed the previous session after the check above took the account
+                    // before it removed that session, so this check sees it.
+                    if (isAccountInAnyGameServer(info.id())) {
+                        removeAuthedLoginClientIfCurrent(client);
+                        return LoginResult.ALREADY_ON_GS;
+                    }
                     // A close before the entry existed had nothing to remove.
                     if (!client.isConnected()) {
-                        loginServerClients.remove(info.id(), client);
+                        removeAuthedLoginClientIfCurrent(client);
                     }
                     ret = LoginResult.AUTH_SUCCESS;
                 }
@@ -311,6 +320,7 @@ public class LoginController {
                     || !client.isConnected()) {
                 client.closeForExpiry();
                 iterator.remove();
+                loginServerClientsByLogin.remove(client.getAccount(), client);
             }
         }
     }

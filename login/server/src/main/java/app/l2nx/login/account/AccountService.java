@@ -32,7 +32,7 @@ import org.springframework.stereotype.Component;
 public class AccountService implements InitializingBean {
     private static final String MSG_INVALID_PASSWORD_DATA = "Invalid password data! Try again.";
     private static final String MSG_PASSWORD_CHANGED = "You have successfully changed your password!";
-    private static final String MSG_PASSWORD_CHANGE_FAILED = "The password change was unsuccessful!";
+    public static final String MSG_PASSWORD_CHANGE_FAILED = "The password change was unsuccessful!";
     private static final String MSG_CURRENT_PASSWORD_MISMATCH =
             "The typed current password doesn't match with your current one.";
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
