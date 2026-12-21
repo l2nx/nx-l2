@@ -221,6 +221,20 @@ class FortAggregateWriteTest extends RepositoryTest {
         }
 
         @Test
+        void save_shouldInsertTheState_whenTheDatabaseHasNone() {
+            JDBC.sql("DELETE FROM fort_states WHERE fort_id = ?").param(fortId).update();
+            final FortManager firstStart = new FortManager(stateRows, functionRows, doorUpgradeRows, DATA.template());
+            WorldLoopExtension.runInPass(firstStart::loadInstances);
+            fort = WorldLoopExtension.callInPass(() -> firstStart.getFortById(fortId));
+
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(stateRows.findById(fortId).stream().toList())
+                    .isEqualTo(WorldLoopExtension.callInPass(fort::stateRows));
+        }
+
+        @Test
         void save_shouldWriteNothing_whenMemoryIsAsLoaded() {
             final boolean actual = WorldLoopExtension.callInPass(
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(fort.getPersistentId()));

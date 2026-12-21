@@ -168,6 +168,22 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
         }
 
         @Test
+        void save_shouldInsertTheState_whenTheDatabaseHasNone() {
+            JDBC.sql("DELETE FROM clan_hall_states WHERE clan_hall_id = ?")
+                    .param(hallId)
+                    .update();
+            final ClanHallTable firstStart = new ClanHallTable(stateRows, functionRows, DATA.template());
+            WorldLoopExtension.runInPass(firstStart::load);
+            hall = WorldLoopExtension.callInPass(() -> firstStart.getAuctionableHallById(hallId));
+
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(stateRows.findById(hallId).stream().toList())
+                    .isEqualTo(WorldLoopExtension.callInPass(hall::stateRows));
+        }
+
+        @Test
         void save_shouldWriteNothing_whenMemoryIsAsLoaded() {
             final boolean actual = WorldLoopExtension.callInPass(
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(hall.getPersistentId()));

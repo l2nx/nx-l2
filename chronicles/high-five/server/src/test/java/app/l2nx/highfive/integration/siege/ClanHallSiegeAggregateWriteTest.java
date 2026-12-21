@@ -315,6 +315,23 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
         }
 
         @Test
+        void save_shouldInsertTheState_whenTheDatabaseHasNone() {
+            JDBC.sql("DELETE FROM siegable_clan_hall_states WHERE clan_hall_id = ?")
+                    .param(HALL)
+                    .update();
+            final CHSiegeManager firstStart = new CHSiegeManager(
+                    stateRows, functionRows, attackerRows, flagWarRows, memberRows, rainbowRows, DATA.template());
+            WorldLoopExtension.runInPass(firstStart::loadClanHalls);
+            hall = WorldLoopExtension.callInPass(() -> firstStart.getSiegableHall(HALL));
+
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(stateRows.findById(HALL).stream().toList())
+                    .isEqualTo(WorldLoopExtension.callInPass(hall::stateRows));
+        }
+
+        @Test
         void save_shouldWriteNothing_whenMemoryIsAsLoaded() {
             final boolean actual = WorldLoopExtension.callInPass(
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(hall.getPersistentId()));

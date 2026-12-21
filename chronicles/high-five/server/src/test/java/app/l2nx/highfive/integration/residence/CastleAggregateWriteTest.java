@@ -205,6 +205,28 @@ class CastleAggregateWriteTest extends RepositoryTest {
         }
 
         @Test
+        void save_shouldInsertTheState_whenTheDatabaseHasNone() {
+            JDBC.sql("DELETE FROM castle_states WHERE castle_id = ?")
+                    .param(castleId)
+                    .update();
+            final CastleManager firstStart = new CastleManager(
+                    stateRows,
+                    functionRows,
+                    doorUpgradeRows,
+                    mock(ItemRepository.class),
+                    DATA.template(),
+                    mock(PlayerPersistenceManager.class));
+            WorldLoopExtension.runInPass(firstStart::loadInstances);
+            castle = WorldLoopExtension.callInPass(() -> firstStart.getCastleById(castleId));
+
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(stateRows.findById(castleId).stream().toList())
+                    .isEqualTo(WorldLoopExtension.callInPass(castle::stateRows));
+        }
+
+        @Test
         void save_shouldWriteNothing_whenMemoryIsAsLoaded() {
             final boolean actual = WorldLoopExtension.callInPass(
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(castle.getPersistentId()));

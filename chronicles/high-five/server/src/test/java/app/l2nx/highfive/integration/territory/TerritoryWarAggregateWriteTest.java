@@ -195,6 +195,20 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
         }
 
         @Test
+        void save_shouldInsertTheStates_whenTheDatabaseHasNone() {
+            JDBC.sql("DELETE FROM territory_states").update();
+            final TerritoryWarManager firstStart =
+                    new TerritoryWarManager(registrationRows, stateRows, DATA.template());
+            WorldLoopExtension.runInPass(firstStart::load);
+
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(stateRows.findAll())
+                    .containsExactlyInAnyOrderElementsOf(WorldLoopExtension.callInPass(firstStart::stateRows));
+        }
+
+        @Test
         void save_shouldWriteNothing_whenMemoryIsAsLoaded() {
             final boolean actual = WorldLoopExtension.callInPass(
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(TERRITORY_WAR_ID));
