@@ -465,7 +465,7 @@ class GateTest {
             assertThat(actual.passed()).isFalse();
             assertThat(result(actual, GateCriterion.COMPARABLE_RUNS).reason())
                     .isEqualTo(
-                            "runs [base1, base2, base3] were taken with report version [1], the gate reads version 3:"
+                            "runs [base1, base2, base3] were taken with report version [1], the gate reads version 4:"
                                     + " take them again");
         }
 
@@ -539,7 +539,7 @@ class GateTest {
                     Arguments.of(
                             "another report version",
                             run("x").toBuilder().reportVersion(1).build(),
-                            "runs [x] were taken with report version [1], the gate reads version 3: take them again"));
+                            "runs [x] were taken with report version [1], the gate reads version 4: take them again"));
         }
 
         @ParameterizedTest(name = "{0}")

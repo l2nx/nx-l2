@@ -911,6 +911,19 @@ class LoadBotTest {
             assertThat(bot.failedIntents(IntentKind.ATTACK)).isEqualTo(1);
             assertThat(bot.failedIntents(IntentKind.MOVE_TO)).isZero();
         }
+
+        @Test
+        void waiting_shouldEndWithTheTimeout() {
+            final Harness harness = new Harness();
+            harness.protocol.neverAcknowledge(IntentKind.ATTACK);
+            final LoadBot bot = harness.start(new ScriptedScenario(new Attack(77)), Duration.ofMillis(200));
+            harness.runFor(Duration.ofMillis(150));
+            final boolean sent = bot.waiting(IntentKind.ATTACK);
+            harness.runFor(Duration.ofMillis(200));
+
+            assertThat(sent).isTrue();
+            assertThat(bot.waiting(IntentKind.ATTACK)).isFalse();
+        }
     }
 
     @Nested
