@@ -32,7 +32,7 @@ One pass runs, in this order:
 3. **Periodic systems** that are due (§5).
 4. **Side effects:** the deferred queue built during phases 1–3 ([entities.md §4](entities.md#4-events-and-side-effects)),
    then stat recalculation of creatures marked dirty ([effects.md §6](effects.md#6-stats-once-per-pass)).
-5. **Replication:** visibility diffs, outgoing events, coalesced state ([replication.md](replication.md)).
+5. **Replication:** coalesced state ([replication.md](replication.md)).
 6. **Flush:** the network hand-off wakes once each event loop that got outbound drains during the pass
    ([replication.md §6](replication.md#6-network-hand-off)).
 
@@ -194,7 +194,6 @@ Systems that do work per entity regardless of input run on their own cadence, ex
 | player movement | `player-movement` | 50 ms           | `l2nx.movement.player-cadence` | position is a function of time; checks for range, collision, arrival            |
 | NPC movement    | `npc-movement`    | 100 ms          | `l2nx.movement.npc-cadence`    | every other moving creature; arrival is re-checked at this cadence              |
 | AI think        | `ai-think`        | 1 s             | `l2nx.ai.think-cadence`        | the think step of every attackable with an active AI, the Mobius think interval |
-| visibility      | -                 | 100 ms          | -                              | from E8: recomputed for entities that crossed a cell, see replication.md        |
 
 Every cadence is a configuration property (whole milliseconds); the values above are starting points to be tuned
 with bot load tests. The same holds for every other default in this spec. No game logic counts ticks or passes.
@@ -211,9 +210,8 @@ entities (a death, an arrival) is safe and the order of a pass is deterministic;
 logged, not the run of the others. A system outlives a world loop, so installing it clears the entities of the
 previous one. Missed runs are skipped and counted in `l2nx.engine.system.skipped`, never replayed.
 
-Not periodic systems: routing outgoing events and coalesced state runs in every pass (replication phase), and
-per-creature work with its own rhythm (regeneration, effect ticks, attack intervals) is a deadline per creature,
-not a scan.
+Not periodic systems: per-creature work with its own rhythm (regeneration, effect ticks, attack intervals) is a deadline
+per creature, not a scan.
 
 ## 6. Clock and randomness
 
@@ -489,9 +487,9 @@ copy would allocate on every walk), so they allocate nothing in a steady state; 
 library offers single-threaded scratch buffers, and Netty's `Recycler` pools objects per thread. Region sets are
 fastutil `ObjectArraySet`, a dense array whose copy is one `arraycopy`; adding and removing scan it, which happens
 only when an object enters or leaves a region. The visibility paths measured 7–48% faster than with
-`ConcurrentHashMap`. The target design is to defer membership changes to a sync point of the pass instead of copying
-([#122](https://github.com/l2nx/nx-l2/issues/122), E7): it changes the immediate-removal semantics legacy code
-relies on.
+`ConcurrentHashMap`. Rejected: deferring membership changes to a sync point of the pass
+([#122](https://github.com/l2nx/nx-l2/issues/122)), which leaves two states of the world inside one pass, so the client
+view ([replication.md §1](replication.md#1-client-view)) would disagree with the regions.
 
 **Iteration order is deterministic.** A replacement collection keeps an order that does not depend on the JVM run,
 since ties in hate, the drop owner and seeded random picks over a list follow it, and replay (§9) needs the same

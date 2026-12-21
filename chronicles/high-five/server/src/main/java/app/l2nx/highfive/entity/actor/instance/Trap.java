@@ -41,7 +41,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo.TrapInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -122,13 +121,9 @@ public class Trap extends Npc {
     }
 
     @Override
-    public void broadcastPacket(ServerPacket packet) {
+    public boolean isVisibleFor(Player player) {
         WorldPartition.assertOwner();
-        World.forEachVisibleObject(this, Player.class, player -> {
-            if (triggered || canBeSeen(player)) {
-                player.sendPacket(packet);
-            }
-        });
+        return super.isVisibleFor(player) && (triggered || canBeSeen(player));
     }
 
     public boolean canBeSeen(Creature creature) {
@@ -309,25 +304,19 @@ public class Trap extends Npc {
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        if (triggered || canBeSeen(player)) {
-            player.sendPacket(new TrapInfo(this, player));
-        }
+        player.sendPacket(new TrapInfo(this, player));
     }
 
     public void setDetected(Creature detector) {
         WorldPartition.assertOwner();
         if (inArena) {
-            if (detector.isPlayable()) {
-                sendInfo(detector.asPlayer());
-            }
+            revealTo(detector);
             return;
         }
 
         if ((owner != null) && (owner.getPvpFlag() == 0) && (owner.getKarma() == 0)) {
             return;
         }
-
-        playersWhoDetectedMe.add(detector.getObjectId());
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_TRAP_ACTION, this)) {
             EventDispatcher.getInstance()
@@ -340,9 +329,16 @@ public class Trap extends Npc {
                             this);
         }
 
+        revealTo(detector);
+    }
+
+    private void revealTo(Creature detector) {
+        playersWhoDetectedMe.add(detector.getObjectId());
         if (detector.isPlayable()) {
-            sendInfo(detector.asPlayer());
+            // A servitor detects for its owner, whose client has to show the trap.
+            playersWhoDetectedMe.add(detector.asPlayer().getObjectId());
         }
+        World.updateVisibility(this);
     }
 
     public void stopDecay() {
@@ -359,6 +355,7 @@ public class Trap extends Npc {
 
         triggered = true;
         broadcastPacket(new TrapInfo(this, null));
+        World.updateVisibility(this);
         setTarget(target);
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_TRAP_ACTION, this)) {

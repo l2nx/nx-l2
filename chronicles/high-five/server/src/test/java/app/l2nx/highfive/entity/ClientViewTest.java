@@ -1,0 +1,265 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.view.Despawned;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class ClientViewTest {
+    private static final int OBJECT_ID = 0x7ffe_0501;
+    private static final int INSTANCE = 7;
+
+    private final WorldRegion near = new WorldRegion(0, 0, 0);
+    private final WorldRegion far = new WorldRegion(5, 0, 0);
+    private final List<Object> sent = new ArrayList<>();
+
+    ClientViewTest() {
+        WorldLoopExtension.runInPass(() -> {
+            near.setSurroundingRegions(new WorldRegion[] {near});
+            far.setSurroundingRegions(new WorldRegion[] {far});
+        });
+    }
+
+    // The regions of the test replace the map: an object lies in the region it was put into.
+    private static void inWorld(Runnable body) {
+        WorldLoopExtension.runInPass(() -> {
+            try (MockedStatic<World> ignored = mockStatic(World.class, call -> {
+                final boolean regionOfObject = call.getMethod().getName().equals("getRegion")
+                        && (call.getMethod().getParameterCount() == 1);
+                return regionOfObject ? call.<WorldObject>getArgument(0).getWorldRegion() : call.callRealMethod();
+            })) {
+                body.run();
+            }
+        });
+    }
+
+    private Player viewerIn(WorldRegion region) {
+        final Player viewer = WorldTestObjects.player(0x7ffe_0500);
+        final ClientPort port = mock(ClientPort.class);
+        when(viewer.isSpawned()).thenReturn(true);
+        when(viewer.getWorldRegion()).thenReturn(region);
+        when(viewer.getPort()).thenReturn(port);
+        doAnswer(call -> sent.add(call.<ViewEvent>getArgument(0))).when(port).emit(any());
+        region.addVisibleObject(viewer);
+        return viewer;
+    }
+
+    private final class Seen extends WorldObject {
+        private Seen() {
+            super(OBJECT_ID);
+        }
+
+        @Override
+        public boolean isAutoAttackable(Creature attacker) {
+            return false;
+        }
+
+        @Override
+        public void sendInfo(Player player) {
+            sent.add("info");
+        }
+    }
+
+    private Seen spawnedIn(WorldRegion region) {
+        final Seen object = new Seen();
+        object.setSpawned(true);
+        object.setWorldRegion(region);
+        region.addVisibleObject(object);
+        World.addVisibleObject(object, region);
+        return object;
+    }
+
+    @Nested
+    class Spawn {
+        @Test
+        void addVisibleObject_shouldSendTheObjectAgain_whenItIsSpawnedAgain() {
+            inWorld(() -> {
+                viewerIn(near);
+                final Seen object = spawnedIn(near);
+
+                World.addVisibleObject(object, near);
+            });
+
+            assertThat(sent).containsExactly("info", new Despawned(OBJECT_ID), "info");
+        }
+
+        @Test
+        void addVisibleObject_shouldShowTheObject_whenOnlyTheNeighbourRegionIsActiveYet() {
+            inWorld(() -> {
+                final WorldRegion neighbour = new WorldRegion(1, 0, 0);
+                near.setSurroundingRegions(new WorldRegion[] {near, neighbour});
+                neighbour.setSurroundingRegions(new WorldRegion[] {neighbour, near});
+                viewerIn(near);
+
+                spawnedIn(neighbour);
+            });
+
+            assertThat(sent).containsExactly("info");
+        }
+    }
+
+    @Nested
+    class Leaving {
+        @Test
+        void decayMe_shouldDespawnTheObjectOnce() {
+            inWorld(() -> {
+                viewerIn(near);
+                final Seen object = spawnedIn(near);
+                sent.clear();
+
+                object.decayMe();
+                object.decayMe();
+            });
+
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID));
+        }
+
+        @Test
+        void switchRegion_shouldDespawnTheObject_whenItLeavesTheSurroundingRegions() {
+            inWorld(() -> {
+                viewerIn(near);
+                final Seen object = spawnedIn(near);
+                sent.clear();
+
+                World.switchRegion(object, near, far);
+            });
+
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID));
+        }
+
+        @Test
+        void removeVisibleObject_shouldEmptyTheViewOfThePlayer_whenThePlayerLeaves() {
+            final List<Boolean> actual = new ArrayList<>();
+
+            inWorld(() -> {
+                final Player viewer = viewerIn(near);
+                final Seen object = spawnedIn(near);
+                sent.clear();
+
+                World.removeVisibleObject(viewer, near);
+                actual.add(viewer.clientView().contains(object));
+                object.forEachViewer(ignored -> actual.add(true));
+            });
+
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID));
+            assertThat(actual).containsExactly(false);
+        }
+    }
+
+    @Nested
+    class Visibility {
+        @Test
+        void setInvisible_shouldDespawnTheObject_whenThePlayerIsNoGm() {
+            inWorld(() -> {
+                viewerIn(near);
+                final Seen object = spawnedIn(near);
+                sent.clear();
+
+                object.setInvisible(true);
+            });
+
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID));
+        }
+
+        @Test
+        void setInvisible_shouldShowTheObjectOnce_whenItBecomesVisible() {
+            inWorld(() -> {
+                viewerIn(near);
+                final Seen object = spawnedIn(near);
+                object.setInvisible(true);
+                sent.clear();
+
+                object.setInvisible(false);
+            });
+
+            assertThat(sent).containsExactly("info");
+        }
+
+        @Test
+        void setInstanceId_shouldDespawnTheObject_whenItLeavesTheInstanceOfThePlayer() {
+            final InstanceManager instances = mock(InstanceManager.class);
+            final Instance instance = mock(Instance.class);
+            when(instances.getInstance(anyInt())).thenReturn(instance);
+
+            inWorld(() -> {
+                viewerIn(near);
+                final Seen object = spawnedIn(near);
+                sent.clear();
+
+                try (MockedStatic<InstanceManager> manager = mockStatic(InstanceManager.class)) {
+                    manager.when(InstanceManager::getInstance).thenReturn(instances);
+                    object.setInstanceId(INSTANCE);
+                }
+            });
+
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID));
+        }
+    }
+
+    @Nested
+    class ForEachViewer {
+        @Test
+        void forEachViewer_shouldSkipAViewer_whenAnEarlierOneRemovedIt() {
+            final List<Player> visited = new ArrayList<>();
+
+            inWorld(() -> {
+                final Player first = viewerIn(near);
+                final Player second = viewerIn(near);
+                final Seen object = spawnedIn(near);
+
+                object.forEachViewer(viewer -> {
+                    visited.add(viewer);
+                    World.removeVisibleObject((viewer == first) ? second : first, near);
+                });
+            });
+
+            assertThat(visited).hasSize(1);
+        }
+
+        @Test
+        void forEachViewer_shouldStop_whenAnActionTakesTheObjectOut() {
+            final List<Player> visited = new ArrayList<>();
+
+            inWorld(() -> {
+                viewerIn(near);
+                viewerIn(near);
+                final Seen object = spawnedIn(near);
+
+                object.forEachViewer(viewer -> {
+                    visited.add(viewer);
+                    object.decayMe();
+                });
+            });
+
+            assertThat(visited).hasSize(1);
+        }
+    }
+}

@@ -855,7 +855,7 @@ public abstract class Summon extends Playable {
 
     public void broadcastNpcInfo(int value) {
         WorldPartition.assertOwner();
-        World.forEachVisibleObject(this, Player.class, player -> {
+        forEachViewer(player -> {
             if (player == owner) {
                 return;
             }

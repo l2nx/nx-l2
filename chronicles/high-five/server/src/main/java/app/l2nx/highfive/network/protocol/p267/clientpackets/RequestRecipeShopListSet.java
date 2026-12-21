@@ -25,7 +25,6 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.RecipeData;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
@@ -121,6 +120,6 @@ public class RequestRecipeShopListSet extends ClientPacket {
         player.setPrivateStoreType(PrivateStoreType.MANUFACTURE);
         player.sitDown();
         player.broadcastUserInfo();
-        World.broadcastToSelfAndVisiblePlayers(player, new RecipeShopMsg(player));
+        player.broadcastPacket(new RecipeShopMsg(player));
     }
 }

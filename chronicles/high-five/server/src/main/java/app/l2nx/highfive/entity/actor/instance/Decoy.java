@@ -24,7 +24,6 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -146,11 +145,7 @@ public class Decoy extends Creature {
     @Override
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
-        World.forEachVisibleObject(this, Player.class, player -> {
-            if (isVisibleFor(player)) {
-                player.sendPacket(new CharInfo(this, false));
-            }
-        });
+        forEachViewer(player -> player.sendPacket(new CharInfo(this, false)));
     }
 
     public void stopDecay() {

@@ -499,11 +499,7 @@ public class Npc extends Creature {
     @Override
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
-        World.forEachVisibleObject(this, Player.class, player -> {
-            if (!isVisibleFor(player)) {
-                return;
-            }
-
+        forEachViewer(player -> {
             if (fakePlayer) {
                 player.sendPacket(new FakePlayerInfo(this));
             } else if (getRunSpeed() == 0) {

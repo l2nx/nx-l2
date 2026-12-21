@@ -29,9 +29,9 @@ import app.l2nx.highfive.entity.actor.stat.ControllableAirShipStat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.view.Despawned;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -253,7 +253,6 @@ public class ControllableAirShip extends AirShip {
             consumeFuelTask = null;
         }
 
-        broadcastPacket(new DeleteObject(helmObjectId));
         return true;
     }
 
@@ -272,6 +271,12 @@ public class ControllableAirShip extends AirShip {
         if (captain != null) {
             captain.sendInfo(player);
         }
+    }
+
+    @Override
+    protected void sendDespawn(Player player) {
+        super.sendDespawn(player);
+        player.getPort().emit(new Despawned(helmObjectId));
     }
 
     protected class ConsumeFuelTask implements Runnable {

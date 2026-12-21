@@ -92,6 +92,7 @@ import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.data.xml.SendMessageLocalisationData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
@@ -471,6 +472,7 @@ public class Player extends Playable {
     private static final int NEVIT_HOURGLASS_MAINTAIN = 10;
 
     private GameClient client;
+    private final ClientView clientView = new ClientView(this);
 
     private String ipAddress = "N/A";
 
@@ -2832,7 +2834,7 @@ public class Player extends Playable {
             sendPacket(new RelationChanged(summon, getRelation(this), false));
         }
 
-        World.forEachVisibleObject(this, Player.class, target -> {
+        forEachViewer(target -> {
             target.sendPacket(new RelationChanged(this, getRelation(target), isAutoAttackable(target)));
             if (hasSummon()) {
                 target.sendPacket(new RelationChanged(summon, getRelation(target), isAutoAttackable(target)));
@@ -4516,7 +4518,7 @@ public class Player extends Playable {
                                 final CharInfo charInfo = new CharInfo(this, false);
                                 charInfo.sendInBroadcast();
                                 try {
-                                    World.forEachVisibleObject(this, Player.class, player -> {
+                                    forEachViewer(player -> {
                                         if (isVisibleFor(player)) {
                                             if (isInvisible() && isGM()) {
                                                 player.sendPacket(new CharInfo(this, true));
@@ -4572,11 +4574,7 @@ public class Player extends Playable {
                 sendPacket(packet);
             }
 
-            World.forEachVisibleObject(this, Player.class, player -> {
-                if (!isVisibleFor(player)) {
-                    return;
-                }
-
+            forEachViewer(player -> {
                 player.sendPacket(packet);
 
                 if (isCharInfo) {
@@ -4600,17 +4598,18 @@ public class Player extends Playable {
         }
     }
 
+    public ClientView clientView() {
+        WorldPartition.assertOwner();
+        return clientView;
+    }
+
     public List<ClientPort> observerPorts(boolean includeSelf) {
         WorldPartition.assertOwner();
         final List<ClientPort> ports = new ArrayList<>();
         if (includeSelf) {
             ports.add(getPort());
         }
-        World.forEachVisibleObject(this, Player.class, player -> {
-            if (isVisibleFor(player)) {
-                ports.add(player.getPort());
-            }
-        });
+        forEachViewer(player -> ports.add(player.getPort()));
         return ports;
     }
 
@@ -5059,8 +5058,9 @@ public class Player extends Playable {
             su.addAttribute(StatusUpdate.CUR_HP, (int) target.getCurrentHp());
             sendPacket(su);
 
-            World.broadcastToVisiblePlayers(
-                    this, new TargetSelected(getObjectId(), newTarget.getObjectId(), getX(), getY(), getZ()));
+            final TargetSelected selected =
+                    new TargetSelected(getObjectId(), newTarget.getObjectId(), getX(), getY(), getZ());
+            forEachViewer(player -> player.sendPacket(selected));
         }
 
         if ((newTarget == null) && (getTarget() != null)) {
@@ -6391,6 +6391,7 @@ public class Player extends Playable {
         accessLevel = AdminData.getInstance().getAccessLevel(level);
         appearance.setNameColor(accessLevel.getNameColor());
         appearance.setTitleColor(accessLevel.getTitleColor());
+        World.updateVisibility(this);
         broadcastUserInfo();
 
         CharInfoTable.getInstance().addName(this);
@@ -6449,7 +6450,7 @@ public class Player extends Playable {
     public void setKarmaFlag() {
         WorldPartition.assertOwner();
         updateUserInfo();
-        World.forEachVisibleObject(this, Player.class, player -> {
+        forEachViewer(player -> {
             player.sendPacket(new RelationChanged(this, getRelation(player), isAutoAttackable(player)));
             if (hasSummon()) {
                 player.sendPacket(new RelationChanged(summon, getRelation(player), isAutoAttackable(player)));
@@ -6463,7 +6464,7 @@ public class Player extends Playable {
         su.addAttribute(StatusUpdate.KARMA, getKarma());
         sendPacket(su);
 
-        World.forEachVisibleObject(this, Player.class, player -> {
+        forEachViewer(player -> {
             player.sendPacket(new RelationChanged(this, getRelation(player), isAutoAttackable(player)));
             if (hasSummon()) {
                 player.sendPacket(new RelationChanged(summon, getRelation(player), isAutoAttackable(player)));

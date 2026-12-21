@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
@@ -287,11 +286,37 @@ public class World {
 
     public static void addVisibleObject(WorldObject object, WorldRegion newRegion) {
         WorldPartition.checkOwner();
-        if (!newRegion.isActive()) {
+        // An object spawned again is shown again: the client gets its new state.
+        leaveViews(object);
+        if (newRegion.areNeighborsEmpty()) {
             return;
         }
 
         forEachVisibleObject(object, WorldObject.class, wo -> reveal(object, wo));
+    }
+
+    /** Call after anything but a move changed who may see the object, or what a player may see. */
+    public static void updateVisibility(WorldObject object) {
+        WorldPartition.checkOwner();
+        object.forEachViewer(viewer -> {
+            if (!viewer.clientView().mayShow(object)) {
+                viewer.clientView().hide(object);
+            }
+        });
+        if (object.isPlayer()) {
+            object.asPlayer().clientView().hideUnseen();
+        }
+
+        if (object.isSpawned()) {
+            forEachVisibleObject(object, WorldObject.class, wo -> reveal(object, wo));
+        }
+    }
+
+    private static void leaveViews(WorldObject object) {
+        object.forEachViewer(viewer -> viewer.clientView().hide(object));
+        if (object.isPlayer()) {
+            object.asPlayer().clientView().clear();
+        }
     }
 
     public static void addFactionPlayerToWorld(Player player) {
@@ -328,12 +353,13 @@ public class World {
                 }
             }
         }
+
+        leaveViews(object);
     }
 
-    public static void switchRegion(WorldObject object, WorldRegion newRegion) {
+    static void switchRegion(WorldObject object, WorldRegion oldRegion, WorldRegion newRegion) {
         WorldPartition.checkOwner();
-        final WorldRegion oldRegion = object.getWorldRegion();
-        if ((oldRegion == null) || (oldRegion == newRegion)) {
+        if (oldRegion == null) {
             return;
         }
 
@@ -351,6 +377,7 @@ public class World {
                     final WorldObject wo = snapshot.get(j);
                     if ((wo != object) && wo.isSpawned()) {
                         forget(object, wo);
+                        hide(object, wo);
                     }
                 }
             }
@@ -377,64 +404,52 @@ public class World {
     }
 
     private static void reveal(WorldObject object, WorldObject wo) {
-        if (object.isPlayer() && wo.isVisibleFor(object.asPlayer())) {
-            wo.sendInfo(object.asPlayer());
-            if (wo.isCreature()) {
-                final CreatureAI ai = wo.asCreature().getAI();
-                if (ai != null) {
-                    ai.describeStateToPlayer(object.asPlayer());
-                    if (wo.isMonster() && (ai.getIntention() == Intention.IDLE)) {
-                        ai.setIntentionActive();
-                    }
-                }
-            }
+        if (object.isPlayer()) {
+            show(object.asPlayer(), wo);
         }
 
-        if (wo.isPlayer() && object.isVisibleFor(wo.asPlayer())) {
-            object.sendInfo(wo.asPlayer());
-            if (object.isCreature()) {
-                final CreatureAI ai = object.asCreature().getAI();
-                if (ai != null) {
-                    ai.describeStateToPlayer(wo.asPlayer());
-                    if (object.isMonster() && (ai.getIntention() == Intention.IDLE)) {
-                        ai.setIntentionActive();
-                    }
-                }
+        if (wo.isPlayer()) {
+            show(wo.asPlayer(), object);
+        }
+    }
+
+    private static void show(Player player, WorldObject seen) {
+        if (player.clientView().show(seen) && seen.isMonster()) {
+            final CreatureAI ai = seen.asCreature().getAI();
+            if ((ai != null) && (ai.getIntention() == Intention.IDLE)) {
+                ai.setIntentionActive();
             }
+        }
+    }
+
+    private static void hide(WorldObject object, WorldObject wo) {
+        if (object.isPlayer()) {
+            object.asPlayer().clientView().hide(wo);
+        }
+
+        if (wo.isPlayer()) {
+            wo.asPlayer().clientView().hide(object);
         }
     }
 
     private static void forget(WorldObject object, WorldObject wo) {
         if (object.isCreature()) {
-            final Creature objectCreature = object.asCreature();
-            final CreatureAI ai = objectCreature.getAI();
-            if (ai != null) {
-                ai.notifyActionForgetObject(wo);
-            }
-
-            if (objectCreature.getTarget() == wo) {
-                objectCreature.setTarget(null);
-            }
-
-            if (object.isPlayer()) {
-                object.sendPacket(new DeleteObject(wo));
-            }
+            forget(object.asCreature(), wo);
         }
 
         if (wo.isCreature()) {
-            final Creature woCreature = wo.asCreature();
-            final CreatureAI ai = woCreature.getAI();
-            if (ai != null) {
-                ai.notifyActionForgetObject(object);
-            }
+            forget(wo.asCreature(), object);
+        }
+    }
 
-            if (woCreature.getTarget() == object) {
-                woCreature.setTarget(null);
-            }
+    private static void forget(Creature creature, WorldObject gone) {
+        final CreatureAI ai = creature.getAI();
+        if (ai != null) {
+            ai.notifyActionForgetObject(gone);
+        }
 
-            if (wo.isPlayer()) {
-                wo.sendPacket(new DeleteObject(object));
-            }
+        if (creature.getTarget() == gone) {
+            creature.setTarget(null);
         }
     }
 

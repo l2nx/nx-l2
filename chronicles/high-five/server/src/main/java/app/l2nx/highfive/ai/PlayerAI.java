@@ -156,15 +156,6 @@ public class PlayerAI extends PlayableAI {
         super.notifyActionReadyToAct();
     }
 
-    @Override
-    public void notifyActionForgetObject(WorldObject object) {
-        if ((object != null) && object.isPlayer()) {
-            getActor().removeKnownRelation(object.getObjectId());
-        }
-
-        super.notifyActionForgetObject(object);
-    }
-
     /**
      * Launch actions corresponding to the Action Cancel.<br>
      * <br>

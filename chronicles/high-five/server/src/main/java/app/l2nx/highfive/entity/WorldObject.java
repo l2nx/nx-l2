@@ -50,12 +50,14 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.util.LocationUtil;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.HashMap;
+import java.util.function.Consumer;
 
 /**
  * Base class for all interactive objects.
@@ -71,6 +73,9 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     private boolean spawned;
 
     private boolean invisible;
+
+    // Null until the first viewer: most items never lie on the ground.
+    private ReferenceLinkedOpenHashSet<Player> viewers;
 
     private HashMap<String, Object> scripts;
 
@@ -128,6 +133,34 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     public void setSpawned(boolean spawned) {
         WorldPartition.assertOwner();
         this.spawned = spawned;
+    }
+
+    void addViewer(Player viewer) {
+        if (viewers == null) {
+            viewers = new ReferenceLinkedOpenHashSet<>();
+        }
+        viewers.add(viewer);
+    }
+
+    void removeViewer(Player viewer) {
+        viewers.remove(viewer);
+    }
+
+    /** The players whose clients have this object, never the player itself. The action may change who they are. */
+    public void forEachViewer(Consumer<Player> action) {
+        WorldPartition.assertOwner();
+        if ((viewers == null) || viewers.isEmpty()) {
+            return;
+        }
+
+        try (ScratchBuffers.Snapshot<Player> current = ScratchBuffers.snapshot(viewers)) {
+            for (int i = 0; i < current.size(); i++) {
+                final Player viewer = current.get(i);
+                if (viewers.contains(viewer)) {
+                    action.accept(viewer);
+                }
+            }
+        }
     }
 
     public boolean isInvisible() {
@@ -246,6 +279,11 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     public abstract void sendInfo(Player player);
+
+    /** Undoes {@link #sendInfo}: an object that spawns more than itself on the client takes the rest back too. */
+    protected void sendDespawn(Player player) {
+        player.getPort().emit(new Despawned(objectId));
+    }
 
     public void sendPacket(ServerPacket packet) {
         WorldPartition.assertOwner();
@@ -533,13 +571,15 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         if (spawned) {
             final WorldRegion newRegion = World.getRegion(this);
             if ((newRegion != null) && (newRegion != worldRegion)) {
-                if (worldRegion != null) {
-                    worldRegion.removeVisibleObject(this);
+                final WorldRegion oldRegion = worldRegion;
+                if (oldRegion != null) {
+                    oldRegion.removeVisibleObject(this);
                 }
 
                 newRegion.addVisibleObject(this);
-                World.switchRegion(this, newRegion);
+                // Set before the switch, whose sends may take this object out of the world again.
                 setWorldRegion(newRegion);
+                World.switchRegion(this, oldRegion, newRegion);
             }
         }
     }
@@ -603,6 +643,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         }
 
         location.setInstanceId(instanceId);
+        World.updateVisibility(this);
     }
 
     private void sendInstanceUpdate(Instance instance, boolean hide) {
@@ -660,16 +701,14 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         WorldPartition.assertOwner();
         this.invisible = invisible;
 
+        // Each viewer that stays gets the new state once: those who lose the object leave first, new ones come last.
         if (invisible) {
-            final DeleteObject deletePacket = new DeleteObject(this);
-            World.forEachVisibleObject(this, Player.class, player -> {
-                if (!isVisibleFor(player)) {
-                    player.sendPacket(deletePacket);
-                }
-            });
+            World.updateVisibility(this);
+            broadcastInfo();
+        } else {
+            broadcastInfo();
+            World.updateVisibility(this);
         }
-
-        broadcastInfo();
     }
 
     public boolean isVisibleFor(Player player) {
@@ -679,11 +718,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     public void broadcastInfo() {
         WorldPartition.assertOwner();
-        World.forEachVisibleObject(this, Player.class, player -> {
-            if (isVisibleFor(player)) {
-                sendInfo(player);
-            }
-        });
+        forEachViewer(this::sendInfo);
     }
 
     public boolean isInSurroundingRegion(WorldObject worldObject) {

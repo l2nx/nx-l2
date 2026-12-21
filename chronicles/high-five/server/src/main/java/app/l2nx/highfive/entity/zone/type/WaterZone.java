@@ -23,7 +23,6 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -52,7 +51,7 @@ public class WaterZone extends ZoneType {
                 player.broadcastUserInfo();
             }
         } else if (creature.isNpc()) {
-            World.forEachVisibleObject(creature, Player.class, player -> {
+            creature.forEachViewer(player -> {
                 if (creature.isFakePlayer()) {
                     player.sendPacket(new FakePlayerInfo(creature.asNpc()));
                 } else if (creature.getRunSpeed() == 0) {
@@ -78,7 +77,7 @@ public class WaterZone extends ZoneType {
                 creature.asPlayer().broadcastUserInfo();
             }
         } else if (creature.isNpc()) {
-            World.forEachVisibleObject(creature, Player.class, player -> {
+            creature.forEachViewer(player -> {
                 if (creature.isFakePlayer()) {
                     player.sendPacket(new FakePlayerInfo(creature.asNpc()));
                 } else if (creature.getRunSpeed() == 0) {

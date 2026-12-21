@@ -29,7 +29,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -409,11 +408,7 @@ public class Door extends Creature {
         final boolean useTargetable = ((getCastle() != null) && (getCastle().getResidenceId() > 0))
                 || ((getFort() != null) && (getFort().getResidenceId() > 0));
 
-        World.forEachVisibleObject(this, Player.class, player -> {
-            if (!isVisibleFor(player)) {
-                return;
-            }
-
+        forEachViewer(player -> {
             if (player.isGM() || useTargetable) {
                 player.sendPacket(targetableSu);
             } else {

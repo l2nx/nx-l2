@@ -33,12 +33,10 @@ app.l2nx.highfive.data.xml.MultisellData references app.l2nx.highfive.network.pr
 app.l2nx.highfive.data.xml.MultisellData references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.data.xml.TransformData references app.l2nx.highfive.network.protocol.p267.serverpackets.ExBasicActionList
 app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay
-app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject
 app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowScreenMessage
 app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
-app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Attackable references app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay
@@ -235,7 +233,6 @@ app.l2nx.highfive.entity.actor.instance.ClanHallDoorman references app.l2nx.high
 app.l2nx.highfive.entity.actor.instance.ClanHallManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.ClanHallManager references app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo
 app.l2nx.highfive.entity.actor.instance.ClanHallManager references app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage
-app.l2nx.highfive.entity.actor.instance.ControllableAirShip references app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject
 app.l2nx.highfive.entity.actor.instance.ControllableAirShip references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.instance.DawnPriest references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.DawnPriest references app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage
@@ -253,7 +250,6 @@ app.l2nx.highfive.entity.actor.instance.DungeonGatekeeper references app.l2nx.hi
 app.l2nx.highfive.entity.actor.instance.DuskPriest references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.DuskPriest references app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage
 app.l2nx.highfive.entity.actor.instance.EffectPoint references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
-app.l2nx.highfive.entity.actor.instance.Fence references app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject
 app.l2nx.highfive.entity.actor.instance.Fence references app.l2nx.highfive.network.protocol.p267.serverpackets.ExColosseumFenceInfo
 app.l2nx.highfive.entity.actor.instance.FestivalGuide references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.FestivalGuide references app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage
@@ -316,7 +312,6 @@ app.l2nx.highfive.entity.actor.instance.TerrainObject references app.l2nx.highfi
 app.l2nx.highfive.entity.actor.instance.TerritoryWard references app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed
 app.l2nx.highfive.entity.actor.instance.TerritoryWard references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.instance.Trap references app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractNpcInfo
-app.l2nx.highfive.entity.actor.instance.Trap references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.instance.Trap references app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage
 app.l2nx.highfive.entity.actor.instance.UCManager references app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage
 app.l2nx.highfive.entity.actor.instance.VillageMaster references app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList

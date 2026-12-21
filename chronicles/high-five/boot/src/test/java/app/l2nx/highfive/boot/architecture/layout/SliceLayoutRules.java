@@ -40,6 +40,7 @@ public final class SliceLayoutRules {
     static final List<String> MIGRATED = List.of(
             "login",
             "movement",
+            "replication",
             "partition",
             "message",
             "action",

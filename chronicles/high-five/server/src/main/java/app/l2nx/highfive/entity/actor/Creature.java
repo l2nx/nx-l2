@@ -852,11 +852,7 @@ public abstract class Creature extends WorldObject {
         WorldPartition.assertOwner();
         packet.sendInBroadcast();
         try {
-            World.forEachVisibleObject(this, Player.class, player -> {
-                if (isVisibleFor(player)) {
-                    player.sendPacket(packet);
-                }
-            });
+            forEachViewer(player -> player.sendPacket(packet));
         } finally {
             packet.releaseBroadcast();
         }
@@ -2617,11 +2613,7 @@ public abstract class Creature extends WorldObject {
         } else if (isSummon()) {
             broadcastStatusUpdate();
         } else if (isNpc()) {
-            World.forEachVisibleObject(this, Player.class, player -> {
-                if (!isVisibleFor(player)) {
-                    return;
-                }
-
+            forEachViewer(player -> {
                 if (isFakePlayer()) {
                     player.sendPacket(new FakePlayerInfo(asNpc()));
                 } else if (stat.getRunSpeed() == 0) {
@@ -3025,11 +3017,7 @@ public abstract class Creature extends WorldObject {
                 }
             } else if (isNpc()) {
                 if (broadcastFull) {
-                    World.forEachVisibleObject(this, Player.class, player -> {
-                        if (!isVisibleFor(player)) {
-                            return;
-                        }
-
+                    forEachViewer(player -> {
                         if (isFakePlayer()) {
                             player.sendPacket(new FakePlayerInfo(asNpc()));
                         } else if (this.stat.getRunSpeed() == 0) {

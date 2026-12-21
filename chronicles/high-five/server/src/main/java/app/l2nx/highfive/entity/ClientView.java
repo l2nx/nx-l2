@@ -1,0 +1,105 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.entity;
+
+import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.WorldPartition;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+
+/**
+ * The objects spawned on one player's client. Every object keeps the reverse side, its viewers, and both change only
+ * here. Compared by identity, since an object's id can change; linked, so the order does not depend on it.
+ */
+@SingleWriter
+public final class ClientView {
+    private final Player viewer;
+    private final ReferenceLinkedOpenHashSet<WorldObject> objects = new ReferenceLinkedOpenHashSet<>();
+
+    public ClientView(Player viewer) {
+        this.viewer = viewer;
+    }
+
+    public boolean contains(WorldObject object) {
+        WorldPartition.assertOwner();
+        return objects.contains(object);
+    }
+
+    /** Returns false when the client already has the object or may not see it. */
+    boolean show(WorldObject object) {
+        WorldPartition.assertOwner();
+        // An earlier send of the same walk may have taken either of them out of the world.
+        if (!viewer.isSpawned() || !object.isSpawned() || !object.isVisibleFor(viewer) || !objects.add(object)) {
+            return false;
+        }
+
+        object.addViewer(viewer);
+        send(object);
+        return true;
+    }
+
+    /** Sends the current state of every shown object again. */
+    public void resend() {
+        WorldPartition.assertOwner();
+        try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
+            for (int i = 0; i < shown.size(); i++) {
+                final WorldObject object = shown.get(i);
+                if (objects.contains(object)) {
+                    send(object);
+                }
+            }
+        }
+    }
+
+    private void send(WorldObject object) {
+        object.sendInfo(viewer);
+        if (object.isCreature()) {
+            final CreatureAI ai = object.asCreature().getAI();
+            if (ai != null) {
+                ai.describeStateToPlayer(viewer);
+            }
+        }
+    }
+
+    void hide(WorldObject object) {
+        WorldPartition.assertOwner();
+        if (!objects.remove(object)) {
+            return;
+        }
+
+        object.removeViewer(viewer);
+        if (object.isPlayer()) {
+            object.asPlayer().removeKnownRelation(viewer.getObjectId());
+        }
+        object.sendDespawn(viewer);
+    }
+
+    void hideUnseen() {
+        WorldPartition.assertOwner();
+        try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
+            for (int i = 0; i < shown.size(); i++) {
+                final WorldObject object = shown.get(i);
+                if (!mayShow(object)) {
+                    hide(object);
+                }
+            }
+        }
+    }
+
+    boolean mayShow(WorldObject object) {
+        WorldPartition.assertOwner();
+        return (object.getInstanceId() == viewer.getInstanceId()) && object.isVisibleFor(viewer);
+    }
+
+    void clear() {
+        WorldPartition.assertOwner();
+        try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
+            for (int i = 0; i < shown.size(); i++) {
+                hide(shown.get(i));
+            }
+        }
+    }
+}

@@ -22,9 +22,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 
 public class RequestRecordInfo extends ClientPacket {
@@ -39,19 +36,6 @@ public class RequestRecordInfo extends ClientPacket {
         }
 
         player.updateUserInfo();
-        World.forEachVisibleObject(player, WorldObject.class, object -> {
-            if (object.isVisibleFor(player)) {
-                object.sendInfo(player);
-
-                if (object.isCreature()) {
-                    // Update the state of the Creature object client side by sending Server->Client packet
-                    // MoveToPawn/MoveToLocation and AutoAttackStart to the Player
-                    final Creature creature = object.asCreature();
-                    if (creature.hasAI()) {
-                        creature.getAI().describeStateToPlayer(player);
-                    }
-                }
-            }
-        });
+        player.clientView().resend();
     }
 }

@@ -41,6 +41,7 @@ public final class P267Mappers {
             new WorldLeftMapper(),
             new RestartAnsweredMapper(),
             new PositionCorrectedMapper(),
+            new DespawnedMapper(),
             new ChatMessageMapper(),
             new ReceivedMailListMapper(),
             new SentMailListMapper(),

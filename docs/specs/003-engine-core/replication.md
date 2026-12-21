@@ -7,43 +7,58 @@ A Lineage 2 client does not take world snapshots. It learns objects through spaw
 (`MoveToLocation`), attacks, casts, status updates. Replication is therefore an exact mirror of what each client
 knows, plus the routing of events to the clients that know the object.
 
-Mobius has no known lists: visibility is computed per query by scanning neighbouring 2048×2048 regions, and
-`broadcastPacket` writes to sockets immediately from whatever thread runs. Each HP change is its own packet.
-
 ## 1. Client view
 
-- **Each session keeps the set of handles currently spawned on its client.** It is the source of truth for spawn and
-  despawn; a client can neither keep a phantom object nor miss one.
-- The view changes only in the replication phase, from the visibility diff below.
+- **Each player keeps the set of objects spawned on its client** (`ClientView`), and each object keeps the players that
+  see it, its viewers. Both sides change in one place, so a client neither keeps a phantom object nor misses one, and
+  a broadcast reads the viewers instead of scanning regions.
+- **The view changes at the moment the world changes:** spawn, decay, region switch, instance change, visibility
+  change. The spawn is therefore queued before any event about the object, and legacy packets need no buffering or
+  reordering. Nothing reaches a socket earlier for it: the flush phase wakes the event loops once per pass
+  ([§6](#6-network-hand-off)). Rejected: a diff in the replication phase, which has to hold back every packet of the
+  pass and sort it behind the spawns.
+- **A character that teleports leaves every view and empties its own,** with a despawn per object; the view fills again
+  when the client reports `Appearing`. Whether the client forgets the objects by itself is not confirmed
+  ([#307](https://github.com/l2nx/nx-l2/issues/307)).
+- **Whatever changes who may see an object says so** (`World.updateVisibility`): the view does not ask again on each
+  packet.
 
 ## 2. Visibility grid
 
-- **A uniform grid per partition.** Cell size and visibility radii are configuration properties; a cell is of the
-  order of the visibility radius.
-- **Only entities that crossed a cell boundary** (and their neighbours) get their visibility recomputed, on the
-  replication cadence ([execution.md §5](execution.md#5-periodic-systems)). Objects that stand still cost nothing.
+- **`WorldRegion` is the grid:** uniform cells of 2,048 units, an object is visible in its own and the adjacent cells.
+  Visibility is computed again only for an object that changes its cell. Rejected: a second grid beside the regions
+  with its own cell size, two structures with the same content.
 
 ## 3. Outgoing events
 
-- **Simulation never writes to sockets.** Systems append view events to the entity's outbox: started moving,
-  attacked, cast, appearance changed, status changed.
-- **The replication phase,** once per pass:
-  1. computes view diffs and emits spawn and despawn events, spawns before any event about the object;
-  2. routes each entity's events to the sessions whose view contains it;
-  3. coalesces state: several HP changes in a pass become one status change; the player's own state and its
-     appearance to others go once.
-- **Replication emits view events, not packets.** Each session's `ClientPort` hands them to the session's
-  protocol adapter, which maps them to packets and serializes them
-  ([spec 008 §8](../008-network.md#8-ports-and-protocol-adapters)). The classes below are properties of the
-  events; packet names in this document are those of the High Five protocol.
+- **Occurrences** (attack, cast, movement, social action) go to the viewers when they happen, in order. There is no
+  outbox per entity: the outbound queue of the session already is that buffer. The receivers are copied before the
+  walk, and one that stopped being a viewer meanwhile is skipped.
+- **State** (HP, MP and CP, appearance, a player's own stats) is to be marked as changed and sent by the replication
+  phase, the latest value once per interval; today per-player timers of 50 and 100 ms still do it. Not once per
+  pass: under load passes follow each other within milliseconds, so that would send more than the timers do.
+- **Events, not packets:** each session's `ClientPort` hands an event to the protocol adapter, which maps it to
+  packets ([spec 008 §8](../008-network.md#8-ports-and-protocol-adapters)). Legacy packets go to the same viewers in
+  the same order until their family moves.
+
+**Not routed by viewers,** because the receivers are chosen by something else than sight:
+
+| Traffic                                        | Receivers                                          |
+| ---------------------------------------------- | -------------------------------------------------- |
+| party, clan, alliance and duel windows         | the members                                        |
+| HP of the selected target                      | the players that target it (status listeners)      |
+| olympiad fights                                | the spectators of the stadium zone                 |
+| boats and airships                             | players near the points of the route               |
+| speech, NPC lines, dice                        | players in range, also when the speaker is hidden  |
+| zone, instance and server-wide announcements   | everyone in the zone, the instance or online       |
 
 ## 4. Event classes
 
-| Class              | Examples                                                                  | Rule                        |
-| ------------------ | ------------------------------------------------------------------------- | --------------------------- |
-| critical, ordered  | spawn, despawn, own state, damage to self, movement echo, system messages | always sent, in order       |
-| coalescable state  | HP / MP / CP of others, stats, appearance                                 | latest value per pass       |
-| droppable cosmetic | social actions and visual effects of distant objects                      | may be dropped under budget |
+| Class              | Examples                                                                  | Rule                          |
+| ------------------ | ------------------------------------------------------------------------- | ----------------------------- |
+| critical, ordered  | spawn, despawn, own state, damage to self, movement echo, system messages | always sent, in order         |
+| coalescable state  | HP / MP / CP of others, stats, appearance                                 | latest value per interval     |
+| droppable cosmetic | social actions and visual effects of distant objects                      | may be dropped under a budget |
 
 ## 5. Priority and budgets
 
@@ -60,8 +75,6 @@ came from one serialization per broadcast ([#194](https://github.com/l2nx/nx-l2/
 
 ## 6. Network hand-off
 
-- **Events and legacy packets emitted earlier in the pass are buffered per session** and released by the
-  replication phase in emission order, after the spawns of the pass, into each connection's outbound queue.
 - **The hand-off wakes per event loop, not per connection:** drains queued during the pass wait in their event
   loops' queues without a wake-up, and the flush phase wakes each such event loop once; a send from a thread other
   than the world loop wakes at once ([#194](https://github.com/l2nx/nx-l2/issues/194)). Serialization per session,

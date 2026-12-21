@@ -19,13 +19,13 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.util.LocationUtil;
 import lombok.extern.slf4j.Slf4j;
 
@@ -77,7 +77,7 @@ public class RequestExMagicSkillUseGround extends ClientPacket {
             // Normally magicskilluse packet turns char client side but for these skills, it doesn't (even with correct
             // target).
             player.setHeading(LocationUtil.calculateHeadingFrom(player.getX(), player.getY(), x, y));
-            World.broadcastToVisiblePlayers(player, new ValidateLocation(player));
+            Audience.emit(PositionCorrected.of(player), player.observerPorts(false));
             player.useMagic(skill, ctrlPressed, shiftPressed);
         } else {
             player.sendPacket(ActionFailed.STATIC_PACKET);

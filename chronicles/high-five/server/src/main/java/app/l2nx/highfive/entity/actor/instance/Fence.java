@@ -21,15 +21,14 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.xml.FenceData;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExColosseumFenceInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.view.Despawned;
 
 /**
  * @author HorridoJoho
@@ -138,22 +137,13 @@ public class Fence extends WorldObject {
     }
 
     @Override
-    public boolean decayMe() {
-        WorldPartition.assertOwner();
+    protected void sendDespawn(Player player) {
+        super.sendDespawn(player);
         if (heightFences != null) {
-            final DeleteObject[] deleteObjects = new DeleteObject[heightFences.length];
-            for (int i = 0; i < heightFences.length; i++) {
-                deleteObjects[i] = new DeleteObject(heightFences[i]);
+            for (int objId : heightFences) {
+                player.getPort().emit(new Despawned(objId));
             }
-
-            World.forEachVisibleObject(this, Player.class, player -> {
-                for (int i = 0; i < heightFences.length; i++) {
-                    player.sendPacket(deleteObjects[i]);
-                }
-            });
         }
-
-        return super.decayMe();
     }
 
     public boolean deleteMe() {

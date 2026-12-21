@@ -591,11 +591,7 @@ public class Siege implements Siegable {
                     }
 
                     member.updateUserInfo();
-                    World.forEachVisibleObject(member, Player.class, player -> {
-                        if (!member.isVisibleFor(player)) {
-                            return;
-                        }
-
+                    member.forEachViewer(player -> {
                         player.sendPacket(new RelationChanged(
                                 member, member.getRelation(player), member.isAutoAttackable(player)));
                         if (member.hasSummon()) {
@@ -636,11 +632,7 @@ public class Siege implements Siegable {
                     }
 
                     member.updateUserInfo();
-                    World.forEachVisibleObject(member, Player.class, player -> {
-                        if (!member.isVisibleFor(player)) {
-                            return;
-                        }
-
+                    member.forEachViewer(player -> {
                         player.sendPacket(new RelationChanged(
                                 member, member.getRelation(player), member.isAutoAttackable(player)));
                         if (member.hasSummon()) {
