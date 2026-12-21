@@ -5,6 +5,7 @@
 package app.l2nx.engine.core.persistence.query;
 
 import app.l2nx.engine.core.persistence.ScheduledRetry;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -12,12 +13,17 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.core.task.TaskRejectedException;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.RecoverableDataAccessException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionSystemException;
 
 /**
  * Runs database work that moves no value (reads, read marks, deletions, writes that hold state until they commit) on
@@ -28,8 +34,8 @@ import org.springframework.scheduling.TaskScheduler;
 public class BackgroundQueries implements DisposableBean {
     private final Executor executor;
     private final TaskScheduler scheduler;
-    // Scheduled write retries not run yet, with the work each writes; destroy() reports what is left.
-    private final Map<ScheduledRetry, String> pendingWrites = new ConcurrentHashMap<>();
+    // Scheduled write retries not run yet; destroy() reports what is left and gives it up.
+    private final Map<ScheduledRetry, PendingWrite> pendingWrites = new ConcurrentHashMap<>();
 
     /** A failed query is logged and delivers nothing: the caller reserved nothing that would wait for it. */
     public <T> void run(Supplier<T> query, Executor resultLoop, Consumer<T> onResult) {
@@ -86,32 +92,84 @@ public class BackgroundQueries implements DisposableBean {
     }
 
     /**
-     * Retries a failed write per {@link ScheduledRetry} until it commits; a constraint refusal is logged, not retried,
-     * and {@code onCommitted} never runs. A commit whose answer was lost is written again, so the write must be
-     * idempotent.
+     * Retries a write per {@link ScheduledRetry} until it commits, while its failure may pass or hide a commit; any
+     * other failure is logged and the write given up, so {@code onCommitted} never runs. A commit whose answer was lost
+     * is written again, so the write must be idempotent.
      */
     public <T> void runUntilCommitted(String work, Supplier<T> write, Executor resultLoop, Consumer<T> onCommitted) {
-        attemptWrite(work, write, resultLoop, onCommitted, new ScheduledRetry(scheduler, work));
+        runUntilCommitted(work, write, resultLoop, onCommitted, failure -> {});
+    }
+
+    /**
+     * As {@link #runUntilCommitted(String, Supplier, Executor, Consumer)}, for a caller that holds state until the
+     * write commits: a write given up (a failure not retried, a stopped scheduler, the server stopping before a retry)
+     * reaches {@code onRefused} on the result loop, with the failure that ended it.
+     */
+    public <T> void runUntilCommitted(
+            String work,
+            Supplier<T> write,
+            Executor resultLoop,
+            Consumer<T> onCommitted,
+            Consumer<RuntimeException> onRefused) {
+        attemptWrite(work, write, resultLoop, onCommitted, onRefused, new ScheduledRetry(scheduler, work));
+    }
+
+    /**
+     * The database may answer the next attempt: it timed out, lost the connection or was down, or a transaction's begin
+     * or commit failed, which may hide a commit. A constraint refusal, bad SQL or a bug fails the same way again.
+     */
+    private static boolean isRetried(RuntimeException failure) {
+        return (failure instanceof TransientDataAccessException
+                        || failure instanceof RecoverableDataAccessException
+                        || failure instanceof DataAccessResourceFailureException
+                        || failure instanceof TransactionSystemException
+                        || failure instanceof CannotCreateTransactionException)
+                && !isConstraintViolation(failure);
+    }
+
+    // A deferred constraint fails at commit, wrapped as a transaction failure: SQLState class 23 fails again every
+    // time.
+    private static boolean isConstraintViolation(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if ((cause instanceof SQLException sql)
+                    && (sql.getSQLState() != null)
+                    && sql.getSQLState().startsWith("23")) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private <T> void attemptWrite(
-            String work, Supplier<T> write, Executor resultLoop, Consumer<T> onCommitted, ScheduledRetry retry) {
+            String work,
+            Supplier<T> write,
+            Executor resultLoop,
+            Consumer<T> onCommitted,
+            Consumer<RuntimeException> onRefused,
+            ScheduledRetry retry) {
         submit(write, resultLoop, onCommitted, e -> {
-            if (e instanceof DataIntegrityViolationException) {
-                log.error("{} is refused by the database and not tried again", work, e);
+            if (!isRetried(e)) {
+                log.error("{} failed and is not tried again", work, e);
+                deliver(resultLoop, onRefused, e);
                 return;
             }
-            pendingWrites.put(retry, work);
+            pendingWrites.put(
+                    retry,
+                    PendingWrite.builder()
+                            .work(work)
+                            .giveUp(() -> deliver(resultLoop, onRefused, e))
+                            .build());
             final boolean scheduled = retry.again(
                     () -> {
-                        // Absent once destroy() reported the write as lost: it is not written after that.
+                        // Absent once destroy() gave the write up: it is not written after that.
                         if (pendingWrites.remove(retry) != null) {
-                            attemptWrite(work, write, resultLoop, onCommitted, retry);
+                            attemptWrite(work, write, resultLoop, onCommitted, onRefused, retry);
                         }
                     },
                     e);
-            if (!scheduled) {
-                pendingWrites.remove(retry);
+            if (!scheduled && (pendingWrites.remove(retry) != null)) {
+                deliver(resultLoop, onRefused, e);
             }
         });
     }
@@ -119,12 +177,16 @@ public class BackgroundQueries implements DisposableBean {
     @Override
     public void destroy() {
         for (ScheduledRetry retry : pendingWrites.keySet()) {
-            final String work = pendingWrites.remove(retry);
-            if (work != null) {
-                log.error("{} is lost: the server stopped before it was tried again", work);
+            final PendingWrite pending = pendingWrites.remove(retry);
+            if (pending != null) {
+                log.error("{} is lost: the server stopped before it was tried again", pending.work());
+                pending.giveUp().run();
             }
         }
     }
+
+    @Builder(toBuilder = true)
+    private record PendingWrite(String work, Runnable giveUp) {}
 
     private static <T> void deliver(Executor loop, Consumer<T> onResult, T result) {
         try {

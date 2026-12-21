@@ -6,6 +6,7 @@ package app.l2nx.engine.core.persistence.query;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -16,6 +17,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,15 +27,27 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.dao.RecoverableDataAccessException;
+import org.springframework.dao.TransientDataAccessResourceException;
+import org.springframework.jdbc.BadSqlGrammarException;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionSystemException;
 
 class BackgroundQueriesTest {
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
@@ -244,18 +258,66 @@ class BackgroundQueriesTest {
                             Instant.EPOCH.plus(Duration.ofSeconds(1)), Instant.EPOCH.plus(Duration.ofSeconds(5)));
         }
 
-        @Test
-        void runUntilCommitted_shouldLogAnErrorAndNotWriteAgain_whenTheDatabaseRefusesTheWriteByAConstraint() {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("retriedFailures")
+        void runUntilCommitted_shouldWriteAgainAfterAPause_whenTheFailureMayPassOrHideACommit(
+                RuntimeException failure) {
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+            final List<RuntimeException> refusals = new ArrayList<>();
+            final AtomicInteger writes = new AtomicInteger();
+
+            queries.runUntilCommitted(
+                    work,
+                    () -> {
+                        if (writes.incrementAndGet() == 1) {
+                            throw failure;
+                        }
+                        return "committed";
+                    },
+                    Runnable::run,
+                    delivered::add,
+                    refusals::add);
+            final ArgumentCaptor<Runnable> retry = ArgumentCaptor.forClass(Runnable.class);
+            verify(scheduler).schedule(retry.capture(), any(Instant.class));
+            retry.getValue().run();
+
+            assertThat(delivered).containsExactly("committed");
+            assertThat(refusals).isEmpty();
+        }
+
+        static Stream<Named<RuntimeException>> retriedFailures() {
+            final IllegalStateException io =
+                    new IllegalStateException("An I/O error occurred while sending to the backend");
+            return Stream.of(
+                    Named.of("query timeout", new QueryTimeoutException("statement timeout")),
+                    Named.of("transient resource", new TransientDataAccessResourceException("pool exhausted")),
+                    Named.of("recoverable", new RecoverableDataAccessException("connection reset")),
+                    Named.of("database down", new DataAccessResourceFailureException("connection refused")),
+                    Named.of("no connection", new CannotGetJdbcConnectionException("connection is not available")),
+                    Named.of("commit lost", new TransactionSystemException("JDBC commit failed", io)),
+                    Named.of("begin lost", new CannotCreateTransactionException("could not open JDBC connection", io)));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("refusedFailures")
+        void runUntilCommitted_shouldLogAnErrorAndRefuseOnceOnTheResultLoop_whenTheFailureIsNotRetried(
+                RuntimeException failure) {
+            final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+            final List<Runnable> loop = new ArrayList<>();
+            final List<RuntimeException> refusals = new ArrayList<>();
 
             queries.<String>runUntilCommitted(
                     work,
                     () -> {
-                        throw new DataIntegrityViolationException("violates foreign key constraint");
+                        throw failure;
                     },
-                    Runnable::run,
-                    delivered::add);
+                    loop::add,
+                    delivered::add,
+                    refusals::add);
+            assertThat(refusals).as("not before the loop runs it").isEmpty();
+            loop.forEach(Runnable::run);
 
+            assertThat(refusals).containsExactly(failure);
             assertThat(delivered).isEmpty();
             verify(scheduler, never()).schedule(any(Runnable.class), any(Instant.class));
             assertThat(logs.list)
@@ -264,22 +326,61 @@ class BackgroundQueriesTest {
                     .satisfies(event -> {
                         assertThat(event.getLevel()).isEqualTo(Level.ERROR);
                         assertThat(event.getThrowableProxy().getClassName())
-                                .isEqualTo(DataIntegrityViolationException.class.getName());
+                                .isEqualTo(failure.getClass().getName());
                     });
         }
 
+        static Stream<Named<RuntimeException>> refusedFailures() {
+            return Stream.of(
+                    Named.of("constraint", new DataIntegrityViolationException("violates foreign key constraint")),
+                    Named.of(
+                            "bad SQL",
+                            new BadSqlGrammarException("insert", "INSERT", new SQLException("syntax error"))),
+                    Named.of("bug", new IllegalStateException("no handle")),
+                    Named.of(
+                            "deferred constraint at commit",
+                            new TransactionSystemException(
+                                    "commit failed", new SQLException("duplicate key value", "23505"))),
+                    Named.of("executor stopped", new RejectedExecutionException("shut down")));
+        }
+
         @Test
-        void destroy_shouldLogAnErrorForTheWriteAndNotWriteAgain_whenItsRetryHasNotRun() {
+        void runUntilCommitted_shouldRefuse_whenTheSchedulerHasStopped() {
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+            final List<RuntimeException> refusals = new ArrayList<>();
+            final QueryTimeoutException failure = new QueryTimeoutException("database down");
+            doThrow(new TaskRejectedException("stopped"))
+                    .when(scheduler)
+                    .schedule(any(Runnable.class), any(Instant.class));
+
+            queries.<String>runUntilCommitted(
+                    work,
+                    () -> {
+                        throw failure;
+                    },
+                    Runnable::run,
+                    delivered::add,
+                    refusals::add);
+
+            assertThat(refusals).containsExactly(failure);
+            assertThat(delivered).isEmpty();
+        }
+
+        @Test
+        void destroy_shouldLogAnErrorForTheWrite_refuseIt_andNotWriteAgain_whenItsRetryHasNotRun() {
+            final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+            final List<RuntimeException> refusals = new ArrayList<>();
             final AtomicInteger writes = new AtomicInteger();
+            final QueryTimeoutException failure = new QueryTimeoutException("database down");
             queries.<String>runUntilCommitted(
                     work,
                     () -> {
                         writes.incrementAndGet();
-                        throw new QueryTimeoutException("database down");
+                        throw failure;
                     },
                     Runnable::run,
-                    delivered::add);
+                    delivered::add,
+                    refusals::add);
             final ArgumentCaptor<Runnable> retry = ArgumentCaptor.forClass(Runnable.class);
             verify(scheduler).schedule(retry.capture(), any(Instant.class));
 
@@ -289,6 +390,7 @@ class BackgroundQueriesTest {
             assertThat(writes)
                     .as("the retry the shutdown reported runs no write")
                     .hasValue(1);
+            assertThat(refusals).containsExactly(failure);
             assertThat(logs.list)
                     .filteredOn(event -> event.getFormattedMessage().contains(work))
                     .extracting(ILoggingEvent::getLevel)
