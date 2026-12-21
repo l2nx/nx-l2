@@ -270,7 +270,13 @@ public class ClanBoard implements IWriteBoardHandler {
     }
 
     private void clanHome(Player player) {
-        clanHome(player, player.getClan().getId());
+        final Clan clan = player.getClan();
+        if (clan == null) {
+            clanList(player, 1);
+            return;
+        }
+
+        clanHome(player, clan.getId());
     }
 
     private void clanHome(Player player, int clanId) {
