@@ -20,6 +20,7 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.data.xml.EnchantItemData;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
@@ -47,14 +48,14 @@ public class RequestExTryToPutEnchantSupportItem extends ClientPacket {
             return;
         }
 
-        if (player.isEnchanting()) {
+        if (EnchantWindows.isEnchanting(player)) {
             final Item item = player.getInventory().getItemByObjectId(enchantObjectId);
-            final Item scroll = player.getInventory().getItemByObjectId(player.getActiveEnchantItemId());
+            final Item scroll = EnchantWindows.scrollOf(player);
             final Item support = player.getInventory().getItemByObjectId(supportObjectId);
             if ((item == null) || (scroll == null) || (support == null)) {
                 // message may be custom
                 player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
-                player.setActiveEnchantSupportItemId(Player.ID_NONE);
+                EnchantWindows.removeSupport(player);
                 return;
             }
 
@@ -66,12 +67,12 @@ public class RequestExTryToPutEnchantSupportItem extends ClientPacket {
                     || !scrollTemplate.isValid(item, supportTemplate)) {
                 // message may be custom
                 player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
-                player.setActiveEnchantSupportItemId(Player.ID_NONE);
+                EnchantWindows.removeSupport(player);
                 player.sendPacket(new ExPutEnchantSupportItemResult(0));
                 return;
             }
 
-            player.setActiveEnchantSupportItemId(support.getObjectId());
+            EnchantWindows.placeSupport(player, support);
             player.sendPacket(new ExPutEnchantSupportItemResult(supportObjectId));
         }
     }

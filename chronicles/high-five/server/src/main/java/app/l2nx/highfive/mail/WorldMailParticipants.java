@@ -11,6 +11,7 @@ import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.MailParticipants;
 import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
@@ -69,7 +70,7 @@ class WorldMailParticipants implements MailParticipants {
                 .dead(player.isAlikeDead())
                 .busy((player.getActiveTradeList() != null)
                         || player.isInStoreMode()
-                        || player.isEnchanting()
+                        || EnchantWindows.isEnchanting(player)
                         || player.isInventoryDisabled())
                 .tradeAllowed(player.getAccessLevel().allowTransaction())
                 // The legacy jail rules: chat cut off means no mail at all, transactions cut off no attachments.

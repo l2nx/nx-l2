@@ -26,6 +26,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemData;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enchant.EnchantResultType;
@@ -68,20 +69,20 @@ public class RequestEnchantItem extends ClientPacket {
         }
 
         if (!player.isOnline() || getClient().isDetached()) {
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             return;
         }
 
         if (player.isProcessingTransaction() || player.isInStoreMode()) {
             player.sendPacket(SystemMessageId.YOU_CANNOT_ENCHANT_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             return;
         }
 
         final Item item = player.getInventory().getItemByObjectId(objectId);
-        Item scroll = player.getInventory().getItemByObjectId(player.getActiveEnchantItemId());
+        Item scroll = EnchantWindows.scrollOf(player);
         if ((item == null) || (scroll == null)) {
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             player.sendPacket(SystemMessageId.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
@@ -93,14 +94,14 @@ public class RequestEnchantItem extends ClientPacket {
             return;
         }
 
-        Item support = player.getInventory().getItemByObjectId(player.getActiveEnchantSupportItemId());
+        Item support = EnchantWindows.supportOf(player);
 
         // Template for support item, if exist.
         EnchantSupportItem supportTemplate = null;
         if (support != null) {
             supportTemplate = EnchantItemData.getInstance().getSupportItem(support);
             if (supportTemplate == null) {
-                player.setActiveEnchantItemId(Player.ID_NONE);
+                EnchantWindows.closeScroll(player);
                 return;
             }
         }
@@ -110,17 +111,16 @@ public class RequestEnchantItem extends ClientPacket {
                 || (PlayerConfig.DISABLE_OVER_ENCHANTING
                         && (item.getEnchantLevel() == scrollTemplate.getMaxEnchantLevel()))) {
             player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
         }
 
         // Fast auto-enchant cheat check.
-        if ((player.getActiveEnchantTimestamp() == 0)
-                || ((ClockBridge.gameMillis() - player.getActiveEnchantTimestamp()) < 2000)) {
+        if (!EnchantWindows.isTargetPlacedBefore(player, ClockBridge.gameMillis() - 2000)) {
             PunishmentManager.handleIllegalPlayerAction(
                     player, player + " use autoenchant program ", GeneralConfig.DEFAULT_PUNISH);
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
         }
@@ -132,7 +132,7 @@ public class RequestEnchantItem extends ClientPacket {
             player.sendPacket(SystemMessageId.INCORRECT_ITEM_COUNT_2);
             PunishmentManager.handleIllegalPlayerAction(
                     player, player + " tried to enchant with a scroll he doesn't have", GeneralConfig.DEFAULT_PUNISH);
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
         }
@@ -154,7 +154,7 @@ public class RequestEnchantItem extends ClientPacket {
                         player,
                         player + " tried to enchant with a support item he doesn't have",
                         GeneralConfig.DEFAULT_PUNISH);
-                player.setActiveEnchantItemId(Player.ID_NONE);
+                EnchantWindows.closeScroll(player);
                 player.sendPacket(new EnchantResult(2, 0, 0));
                 return;
             }
@@ -169,7 +169,7 @@ public class RequestEnchantItem extends ClientPacket {
         // Last validation check.
         if ((item.getOwnerId() != player.getObjectId()) || !item.isEnchantable()) {
             player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             player.sendPacket(new EnchantResult(2, 0, 0));
             return;
         }
@@ -178,7 +178,7 @@ public class RequestEnchantItem extends ClientPacket {
         switch (resultType) {
             case ERROR: {
                 player.sendPacket(SystemMessageId.INAPPROPRIATE_ENCHANT_CONDITIONS);
-                player.setActiveEnchantItemId(Player.ID_NONE);
+                EnchantWindows.closeScroll(player);
                 player.sendPacket(new EnchantResult(2, 0, 0));
                 break;
             }
@@ -631,7 +631,7 @@ public class RequestEnchantItem extends ClientPacket {
                                     player,
                                     "Unable to delete item on enchant failure from " + player + ", possible cheater !",
                                     GeneralConfig.DEFAULT_PUNISH);
-                            player.setActiveEnchantItemId(Player.ID_NONE);
+                            EnchantWindows.closeScroll(player);
                             player.sendPacket(new EnchantResult(2, 0, 0));
                             if (GeneralConfig.LOG_ITEM_ENCHANTS) {
                                 final StringBuilder sb = new StringBuilder();
@@ -903,6 +903,6 @@ public class RequestEnchantItem extends ClientPacket {
         player.flushInventoryUpdate();
         player.sendPacket(iu);
         player.broadcastUserInfo();
-        player.setActiveEnchantItemId(Player.ID_NONE);
+        EnchantWindows.closeScroll(player);
     }
 }

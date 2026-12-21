@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
@@ -45,7 +46,7 @@ public class PrivateWarehouse implements IBypassHandler {
             return false;
         }
 
-        if (player.isEnchanting()) {
+        if (EnchantWindows.isEnchanting(player)) {
             return false;
         }
 

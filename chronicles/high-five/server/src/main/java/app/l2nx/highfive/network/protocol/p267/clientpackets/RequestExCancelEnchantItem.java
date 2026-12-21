@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EnchantResult;
 
@@ -34,7 +35,7 @@ public class RequestExCancelEnchantItem extends ClientPacket {
         final Player player = getPlayer();
         if (player != null) {
             player.sendPacket(new EnchantResult(2, 0, 0));
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
         }
     }
 }

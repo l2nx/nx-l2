@@ -25,14 +25,22 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class RestartHandlerTest {
     private final CharacterService characters = mock(CharacterService.class);
     private final RestartHandler handler = new RestartHandler(characters);
@@ -47,8 +55,6 @@ class RestartHandlerTest {
         when(player.getClient()).thenReturn(client);
         when(player.getPort()).thenReturn(playerPort);
         when(client.port()).thenReturn(clientPort);
-        when(player.getActiveEnchantItemId()).thenReturn(Player.ID_NONE);
-        when(player.getActiveEnchantAttrItemId()).thenReturn(Player.ID_NONE);
     }
 
     @Nested
@@ -68,7 +74,7 @@ class RestartHandlerTest {
             try (MockedStatic<AttackStanceTaskManager> stance = mockStatic(AttackStanceTaskManager.class)) {
                 stance.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
 
-                handler.handle(player, Restart.INSTANCE);
+                WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
             }
 
             final InOrder order = inOrder(playerPort);
@@ -82,7 +88,7 @@ class RestartHandlerTest {
         void handle_shouldRefuseWithoutCancellingTheAction_whenThePlayerTrades() {
             when(player.isInStoreMode()).thenReturn(true);
 
-            handler.handle(player, Restart.INSTANCE);
+            WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
 
             verify(playerPort).emit(RestartAnswered.REFUSED);
             verify(playerPort, never()).emit(ActionCancelled.INSTANCE);
@@ -105,7 +111,7 @@ class RestartHandlerTest {
                 olympiads.when(OlympiadManager::getInstance).thenReturn(olympiad);
                 disconnections.when(() -> Disconnection.of(client, player)).thenReturn(disconnection);
 
-                handler.handle(player, Restart.INSTANCE);
+                WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
             }
 
             final InOrder order = inOrder(disconnection, clientPort, characters);
@@ -129,7 +135,7 @@ class RestartHandlerTest {
                 offline.when(OfflineTraderTable::getInstance).thenReturn(traders);
                 olympiads.when(OlympiadManager::getInstance).thenReturn(olympiad);
 
-                handler.handle(player, Restart.INSTANCE);
+                WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
             }
 
             verifyNoInteractions(clientPort, characters);

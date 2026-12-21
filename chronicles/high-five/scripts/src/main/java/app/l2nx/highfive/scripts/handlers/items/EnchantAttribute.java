@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -42,14 +43,14 @@ public class EnchantAttribute implements IItemHandler {
             return false;
         }
 
-        if (player.isEnchanting()) {
+        if (EnchantWindows.isEnchanting(player)) {
             player.sendPacket(
                     SystemMessageId
                             .ANOTHER_ENCHANTMENT_IS_IN_PROGRESS_PLEASE_COMPLETE_THE_PREVIOUS_TASK_THEN_TRY_AGAIN);
             return false;
         }
 
-        player.setActiveEnchantAttrItemId(item.getObjectId());
+        EnchantWindows.openWithStone(player, item);
         player.sendPacket(new ExChooseInventoryAttributeItem(item));
         return true;
     }

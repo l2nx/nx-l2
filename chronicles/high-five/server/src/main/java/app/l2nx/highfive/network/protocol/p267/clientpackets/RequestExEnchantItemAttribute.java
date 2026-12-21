@@ -26,6 +26,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.ElementalItemHolder;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -53,20 +54,20 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
 
         if (objectId == 0xFFFFFFFF) {
             // Player canceled enchant
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             player.sendPacket(SystemMessageId.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
             return;
         }
 
         if (!player.isOnline()) {
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             return;
         }
 
         if (player.isInStoreMode()) {
             player.sendPacket(
                     SystemMessageId.YOU_CANNOT_ADD_ELEMENTAL_POWER_WHILE_OPERATING_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP);
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             return;
         }
 
@@ -74,22 +75,22 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
         if (player.getActiveRequester() != null) {
             // Cancel trade
             player.cancelActiveTrade();
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             player.sendMessage("You cannot add elemental power while trading.");
             return;
         }
 
         final Item item = player.getInventory().getItemByObjectId(objectId);
-        final Item stone = player.getInventory().getItemByObjectId(player.getActiveEnchantAttrItemId());
+        final Item stone = EnchantWindows.stoneOf(player);
         if ((item == null) || (stone == null)) {
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             player.sendPacket(SystemMessageId.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
             return;
         }
 
         if (!item.isElementable()) {
             player.sendPacket(SystemMessageId.ELEMENTAL_POWER_ENHANCER_USAGE_REQUIREMENT_IS_NOT_SUFFICIENT);
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             return;
         }
 
@@ -97,13 +98,13 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
             case INVENTORY:
             case PAPERDOLL: {
                 if (item.getOwnerId() != player.getObjectId()) {
-                    player.setActiveEnchantAttrItemId(Player.ID_NONE);
+                    EnchantWindows.closeStone(player);
                     return;
                 }
                 break;
             }
             default: {
-                player.setActiveEnchantAttrItemId(Player.ID_NONE);
+                EnchantWindows.closeStone(player);
                 PunishmentManager.handleIllegalPlayerAction(
                         player, player + " tried to use enchant Exploit!", GeneralConfig.DEFAULT_PUNISH);
                 return;
@@ -127,7 +128,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
             player.sendPacket(
                     SystemMessageId
                             .ANOTHER_ELEMENTAL_POWER_HAS_ALREADY_BEEN_ADDED_THIS_ELEMENTAL_POWER_CANNOT_BE_ADDED);
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             return;
         }
 
@@ -139,7 +140,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
         if (item.isArmor() && item.hasElementals()) {
             for (Elementals elm : item.getElementals()) {
                 if (elm.getElement() == opositeElement) {
-                    player.setActiveEnchantAttrItemId(Player.ID_NONE);
+                    EnchantWindows.closeStone(player);
                     PunishmentManager.handleIllegalPlayerAction(
                             player, player + " tried to add oposite attribute to item!", GeneralConfig.DEFAULT_PUNISH);
                     return;
@@ -155,7 +156,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
 
         if (powerToAdd <= 0) {
             player.sendPacket(SystemMessageId.ATTRIBUTE_ITEM_USAGE_HAS_BEEN_CANCELLED);
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             return;
         }
 
@@ -165,7 +166,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
                     player,
                     player + " tried to attribute enchant with a stone he doesn't have",
                     GeneralConfig.DEFAULT_PUNISH);
-            player.setActiveEnchantAttrItemId(Player.ID_NONE);
+            EnchantWindows.closeStone(player);
             return;
         }
 
@@ -240,7 +241,7 @@ public class RequestExEnchantItemAttribute extends ClientPacket {
 
         player.sendPacket(new ExAttributeEnchantResult(powerToAdd));
         player.updateUserInfo();
-        player.setActiveEnchantAttrItemId(Player.ID_NONE);
+        EnchantWindows.closeStone(player);
     }
 
     public int getLimit(Item item, int sotneId) {

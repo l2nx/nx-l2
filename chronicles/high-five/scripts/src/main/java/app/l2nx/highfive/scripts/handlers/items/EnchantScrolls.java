@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -47,14 +48,14 @@ public class EnchantScrolls implements IItemHandler {
             return false;
         }
 
-        if (player.isEnchanting()) {
+        if (EnchantWindows.isEnchanting(player)) {
             player.sendPacket(
                     SystemMessageId
                             .ANOTHER_ENCHANTMENT_IS_IN_PROGRESS_PLEASE_COMPLETE_THE_PREVIOUS_TASK_THEN_TRY_AGAIN);
             return false;
         }
 
-        player.setActiveEnchantItemId(item.getObjectId());
+        EnchantWindows.openWithScroll(player, item);
         player.sendPacket(new ChooseInventoryItem(item.getId()));
         player.sendPacket(SystemMessageId.SELECT_ITEM_TO_ENCHANT);
         return true;

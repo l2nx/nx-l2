@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -56,7 +57,7 @@ public class ConvertItem extends AbstractEffect {
         }
 
         final Player player = effected.asPlayer();
-        if (player.isEnchanting()) {
+        if (EnchantWindows.isEnchanting(player)) {
             return;
         }
 

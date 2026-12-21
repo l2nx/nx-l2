@@ -24,6 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -102,10 +103,10 @@ public class SendWareHouseWithDrawList extends ClientPacket {
             return;
         }
 
-        if (player.getActiveEnchantItemId() != Player.ID_NONE) {
+        if (EnchantWindows.isScrollOpen(player)) {
             player.sendPacket(SystemMessageId.YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS);
             player.sendPacket(new EnchantResult(2, 0, 0));
-            player.setActiveEnchantItemId(Player.ID_NONE);
+            EnchantWindows.closeScroll(player);
             return;
         }
 
