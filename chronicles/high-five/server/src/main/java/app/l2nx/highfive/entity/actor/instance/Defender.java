@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -52,6 +53,25 @@ public class Defender extends Attackable {
     public Defender(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.Defender);
+        setDisposition(Disposition.DEFENDER);
+    }
+
+    public boolean isResidenceUnderSiege() {
+        WorldPartition.assertOwner();
+        return ((fort != null) && fort.getZone().isActive())
+                || ((castle != null) && castle.getZone().isActive())
+                || ((hall != null) && hall.getSiegeZone().isActive());
+    }
+
+    public int getDefendedResidenceId() {
+        WorldPartition.assertOwner();
+        if (fort != null) {
+            return fort.getResidenceId();
+        }
+        if (castle != null) {
+            return castle.getResidenceId();
+        }
+        return hall != null ? hall.getId() : 0;
     }
 
     @Override

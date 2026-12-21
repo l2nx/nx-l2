@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 import java.util.List;
 
 /**
@@ -55,6 +56,7 @@ public class Monster extends Attackable {
     public Monster(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.Monster);
+        setDisposition(Disposition.MONSTER);
         setAutoAttackable(true);
     }
 

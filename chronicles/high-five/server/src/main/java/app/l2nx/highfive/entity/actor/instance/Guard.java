@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 
 /**
  * This class manages all Guards in the world. It inherits all methods from Attackable and adds some more such as tracking PK and aggressive Monster.
@@ -45,6 +46,7 @@ public class Guard extends Attackable {
     public Guard(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.Guard);
+        setDisposition(Disposition.GUARD);
     }
 
     @Override

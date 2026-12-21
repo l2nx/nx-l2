@@ -7,13 +7,13 @@ package app.l2nx.highfive.world.combat;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.entity.Duel;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.Tower;
+import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.entity.actor.instance.Artefact;
 import app.l2nx.highfive.entity.actor.instance.Block;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
@@ -240,8 +240,7 @@ public final class Hostility {
                                 .checkIsAttacker(attacker.asPlayer().getClan());
             case TerritoryWard ward -> attacksWard(attacker, ward);
             case Trap trap -> !trap.canBeSeen(attacker);
-            case Block _ ->
-                !attacker.isPlayer() || (attacker.asPlayer().getBlockCheckerArena() > -1);
+            case Block _ -> !attacker.isPlayer() || (attacker.asPlayer().getBlockCheckerArena() > -1);
             case FestivalMonster _ -> !(attacker instanceof FestivalMonster);
             case TamedBeast beast -> !beast.isFreyaBeast();
             case Monster monster -> attacksMonster(attacker, monster);
@@ -269,8 +268,8 @@ public final class Hostility {
                     || attacker.isMonster()
                     || (monster.getScriptValue() > 0);
         }
-        final boolean isGuard = (dispositionOf(attacker) == Disposition.GUARD)
-                || (dispositionOf(attacker) == Disposition.ESCORT);
+        final boolean isGuard =
+                (dispositionOf(attacker) == Disposition.GUARD) || (dispositionOf(attacker) == Disposition.ESCORT);
         if (NpcConfig.GUARD_ATTACK_AGGRO_MOB && monster.isAggressive() && isGuard) {
             return true;
         }

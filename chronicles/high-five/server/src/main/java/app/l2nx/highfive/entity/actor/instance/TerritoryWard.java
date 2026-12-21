@@ -34,6 +34,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -41,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 public class TerritoryWard extends Attackable {
     public TerritoryWard(NpcTemplate template) {
         super(template);
+        setDisposition(Disposition.FEATURE);
 
         disableCoreAI(true);
     }

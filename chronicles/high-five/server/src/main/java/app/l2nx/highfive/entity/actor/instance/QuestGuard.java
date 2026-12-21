@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 
 /**
  * @author GKR
@@ -42,6 +43,7 @@ public class QuestGuard extends Guard {
     public QuestGuard(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.QuestGuard);
+        setDisposition(Disposition.ESCORT);
         setCanReturnToSpawnPoint(false);
     }
 

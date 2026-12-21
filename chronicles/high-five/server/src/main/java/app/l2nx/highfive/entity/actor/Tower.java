@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 
 /**
  * This class is a super-class for ControlTower and FlameTower.
@@ -33,6 +34,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 public abstract class Tower extends Npc {
     public Tower(NpcTemplate template) {
         super(template);
+        setDisposition(Disposition.FEATURE);
         setInvul(false);
     }
 

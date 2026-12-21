@@ -117,6 +117,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
+import app.l2nx.highfive.world.combat.Disposition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.io.File;
@@ -149,6 +150,7 @@ public class Npc extends Creature {
 
     private boolean inTown = false;
     private boolean autoAttackable = false;
+    private Disposition disposition = Disposition.PEACEFUL;
     private long lastSocialBroadcast = 0;
     /** Milliseconds. */
     private static final int MINIMUM_SOCIAL_INTERVAL = 6000;
@@ -254,6 +256,16 @@ public class Npc extends Creature {
     public void setAutoAttackable(boolean autoAttackable) {
         WorldPartition.assertOwner();
         this.autoAttackable = autoAttackable;
+    }
+
+    public Disposition getDisposition() {
+        WorldPartition.assertOwner();
+        return disposition;
+    }
+
+    public void setDisposition(Disposition disposition) {
+        WorldPartition.assertOwner();
+        this.disposition = disposition;
     }
 
     public void setRandomAnimationEnabled(boolean randomAnimationEnabled) {

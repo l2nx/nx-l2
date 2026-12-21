@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 
 @SingleWriter
 public class UCTower extends Folk {
@@ -36,6 +37,7 @@ public class UCTower extends Folk {
 
     public UCTower(UCTeam team, NpcTemplate template) {
         super(template);
+        setDisposition(Disposition.FEATURE);
         this.team = team;
     }
 

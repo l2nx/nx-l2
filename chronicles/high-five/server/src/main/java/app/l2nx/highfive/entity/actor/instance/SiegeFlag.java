@@ -41,6 +41,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.world.combat.Disposition;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
@@ -55,6 +56,7 @@ public class SiegeFlag extends Npc {
     public SiegeFlag(Player player, NpcTemplate template, boolean advanced, boolean outPost) {
         super(template);
         setInstanceType(InstanceType.SiegeFlag);
+        setDisposition(Disposition.FEATURE);
 
         if (TerritoryWarManager.getInstance().isTWInProgress()) {
             clan = player.getClan();
