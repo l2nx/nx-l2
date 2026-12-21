@@ -26,7 +26,9 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public final class NetworkMetrics {
     public static final AttributeKey<NetworkMetrics> KEY = AttributeKey.valueOf("l2nx.network.metrics");
 
@@ -40,6 +42,7 @@ public final class NetworkMetrics {
     private final ClassValue<Counter> commands;
     private final ClassValue<Map<Direction, Counter>> legacyPackets;
     private final Map<String, Counter> decodeErrors = new ConcurrentHashMap<>();
+    private final Map<Unsupported, Counter> unsupported = new ConcurrentHashMap<>();
     private final Map<EventExecutor, Counter> handoffs = new ConcurrentHashMap<>();
     private final Counter unwritable;
 
@@ -138,6 +141,30 @@ public final class NetworkMetrics {
         legacyPackets.get(type).get(direction).increment();
     }
 
+    /**
+     * A packet or event the client's protocol adapter cannot serve yet; its first occurrence is logged.
+     *
+     * @param type from a closed list, an opcode table or a class name: never bytes the client sent
+     */
+    public void unsupported(String protocol, Direction direction, String type) {
+        unsupported
+                .computeIfAbsent(new Unsupported(protocol, direction, type), this::newUnsupported)
+                .increment();
+    }
+
+    private Counter newUnsupported(Unsupported key) {
+        log.info(
+                "Protocol {} does not support {} ({}) yet",
+                key.protocol(),
+                key.type(),
+                key.direction().tag());
+        return Counter.builder("l2nx.network.unsupported")
+                .tag("protocol", key.protocol())
+                .tag("direction", key.direction().tag())
+                .tag("type", key.type())
+                .register(registry);
+    }
+
     public void decodeError(String state) {
         decodeErrors
                 .computeIfAbsent(
@@ -177,6 +204,8 @@ public final class NetworkMetrics {
                         .tag("name", threadName(e))
                         .register(registry));
     }
+
+    private record Unsupported(String protocol, Direction direction, String type) {}
 
     private static String threadName(EventExecutor executor) {
         return executor instanceof SingleThreadEventExecutor single

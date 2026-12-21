@@ -16,8 +16,9 @@ public interface OutboundMapper<E extends ViewEvent> {
     Class<E> eventType();
 
     /**
-     * A {@code GameServerPacket} of l2-protocol, or a {@code WirePacket} while l2-protocol lacks the record: its
-     * interface is sealed.
+     * One of three, which share no type: a {@code GameServerPacket} of l2-protocol, a {@code WirePacket} l2-protocol
+     * lacks, or an existing {@code ServerPacket}, the cheapest way to keep a ported feature in this client until p557
+     * replaces it. A {@code ServerPacket} is only written: its {@code runImpl} does not run.
      *
      * @return {@code null} when this viewer's client gets nothing for the event
      */

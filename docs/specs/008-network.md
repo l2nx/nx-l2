@@ -342,6 +342,10 @@ and is rejected the same way when it is missing; the legacy list shrinks as pack
   record to a command, an outbound mapper maps a view event to a record and writes it. Layouts are never written in
   the adapter. What its client cannot express is decided in its mapper. Mappers are beans that take their static data
   through the constructor; the adapter's registry is built from them and refuses two mappers of one event type.
+- **A `p267` mapper may return an existing legacy packet class** instead of a wire record: `p267` only has to keep the
+  features of ported slices until `p557` replaces it, and is not redesigned for that. `P267Mappers` writes all three
+  forms; the contract of any other adapter takes records only.
+- **A view event an adapter neither maps nor drops is counted** (`l2nx.network.unsupported`, §11) and sends nothing.
 - **Completeness is tested:** every command a client can send has a handler, and every view event has a mapper or
   an explicit drop, in each adapter.
 - **The first adapter is `p267`,** the High Five client, accepting protocol versions 267, 268, 271 and 273.
@@ -664,6 +668,7 @@ Micrometer, per server:
 | `l2nx.network.bytes`             | counter | `direction` (`in`, `out`)                                                                                                                                                                          |
 | `l2nx.network.commands`          | counter | `type`                                                                                                                                                                                             |
 | `l2nx.network.legacy.packets`    | counter | `type`, `direction`                                                                                                                                                                                |
+| `l2nx.network.unsupported`       | counter | `protocol`, `direction`, `type`: what the client's adapter cannot serve yet; `type` is a class or opcode name, never bytes the client sent |
 | `l2nx.network.decode.errors`     | counter | `state`                                                                                                                                                                                            |
 | `l2nx.network.dropped`           | counter | `reason` (`banned`, `connections-per-ip`, `accept-rate`, `max-connections`, `unknown-opcode`, `unauthenticated`, `wrong-state`, `ignored`, `closed`, `unhandled`, `no-session`, `serialize-error`) |
 | `l2nx.network.rate_limited`      | counter | `bucket` (`packets`, `bytes`), `outcome` (`throttled`, `closed`) |

@@ -6,7 +6,10 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
+import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import io.netty.buffer.ByteBuf;
@@ -40,16 +43,21 @@ public final class P267Mappers {
     public ByteBuf serialize(ViewEvent event, GameClient viewer, ByteBufAllocator alloc) {
         final OutboundMapper<ViewEvent> mapper = (OutboundMapper<ViewEvent>) byType.get(event.getClass());
         if (mapper == null) {
-            if (DROPPED.contains(event.getClass())) {
-                return null;
+            if (!DROPPED.contains(event.getClass())) {
+                viewer.connection()
+                        .metrics()
+                        .unsupported(
+                                P267Adapter.ID, Direction.OUT, event.getClass().getName());
             }
-            throw new IllegalStateException(
-                    "No p267 mapper for " + event.getClass().getName());
+            return null;
         }
         // Mapped before allocating, so a viewer whose client gets nothing costs no buffer.
         final Object packet = mapper.map(event, viewer);
         if (packet == null) {
             return null;
+        }
+        if (packet instanceof ServerPacket existing) {
+            return existing.serialize(viewer, alloc);
         }
         return Frames.write(alloc, mapper.sizeHint(), frame -> {
             switch (packet) {
