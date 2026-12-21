@@ -6,6 +6,7 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -43,6 +44,9 @@ import app.l2nx.highfive.repository.residence.CastleManorProcurementRepository;
 import app.l2nx.highfive.repository.residence.CastleManorProductionRepository;
 import app.l2nx.highfive.repository.residence.model.ManorProcurement;
 import app.l2nx.highfive.repository.residence.model.ManorProduction;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.File;
 import java.io.StringReader;
@@ -73,6 +77,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -360,6 +365,34 @@ class CastleManorManagerTest {
             final List<String> actual =
                     WorldLoopExtension.callInPass(() -> List.of(manor.getCurrentModeName(), manor.getNextModeChange()));
             assertThat(actual).containsExactly("MAINTENANCE", "05/01 20:00:00");
+        }
+
+        @Test
+        void changeMode_shouldLogWhatIsLeftToSettleAndNotRepeatIt_whenAChangeStopsHalfway() {
+            restart(PROCURED, PLANNED);
+            treasury = 1_000;
+            when(warehouse.addItem(any(), anyInt(), anyLong(), any(), any()))
+                    .thenThrow(new IllegalStateException("broken warehouse"));
+            final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+            final Logger logger = (Logger) LoggerFactory.getLogger(CastleManorManager.class);
+            appender.start();
+            logger.addAppender(appender);
+
+            try {
+                WorldLoopExtension.runInPass(manor::changeMode);
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list.getFirst().getFormattedMessage())
+                    .contains(
+                            "Castle " + CASTLE_ID,
+                            NEXT_CHANGE.toString(),
+                            "crop " + CROP_ID + ": 6 bought of 10",
+                            "refund: 400 adena",
+                            "new period: 500 adena",
+                            "1000 before, 1000 now");
+            assertThat(periodStartedAt).isEqualTo(NEXT_CHANGE);
         }
     }
 

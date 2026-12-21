@@ -194,7 +194,7 @@ entries included. Out of scope: a changed database, a GM.
 - **A player's own adena is never cut at the limit.** A deposit the treasury cannot hold and a withdrawal the player
   cannot hold are refused before the move. Income of the castle above the limit is cut: taxes, sold seeds, the refund
   of unsold crops, the fee of a contracted fort. Refusing it instead would stop the buyers of a whole town because one
-  treasury is full.
+  treasury is full; the log says how much was cut.
 - **Goods are taken before anything is given for them.** A crop leaves the seller before the castle's stock goes down
   and before the reward, so a request that names one item twice moves it once.
 - **The manor is paid when its period starts** ([#321](https://github.com/l2nx/nx-l2/issues/321)): for each castle the
@@ -209,9 +209,9 @@ entries included. Out of scope: a changed database, a GM.
   moment of the last change and commits in the same move, so after a crash the change is there whole or not at all.
   The start of the server makes a change whose moment passed meanwhile, once, however many were missed; a castle that
   never had a period takes the last scheduled moment without a change. If our own code throws in the middle, the
-  castle keeps the new moment and an empty period and the error is logged: a lost manor day is repaired by hand, a
-  payment or a delivery made twice is not. Rejected: a stored "paid" flag, a second state to keep in step, which also
-  says nothing about a missed change.
+  castle keeps the new moment and an empty period and the error is logged with what is left to settle: a lost manor
+  day is repaired by hand, a payment or a delivery made twice is not. Rejected: a stored "paid" flag, a second state
+  to keep in step, which also says nothing about a missed change.
 - **A plan belongs to the clan that made it.** When a castle passes to another clan its next plan is dropped, since
   the new owner's treasury would pay it; the running period is paid and stays.
 - **The next period's plan is a copy** of the current one, not the same objects, so sales of the current period do not

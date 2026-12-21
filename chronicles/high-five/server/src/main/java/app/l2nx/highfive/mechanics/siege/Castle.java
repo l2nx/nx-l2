@@ -317,7 +317,12 @@ public class Castle extends AbstractResidence {
             return;
         }
 
-        treasury = amount > (PlayerConfig.MAX_ADENA - treasury) ? PlayerConfig.MAX_ADENA : treasury + amount;
+        final long taken = Math.min(amount, PlayerConfig.MAX_ADENA - treasury);
+        if (taken < amount) {
+            log.info("The treasury of {} is full: {} adena of its income are lost", getName(), amount - taken);
+        }
+
+        treasury += taken;
         WorldPartition.writeBehind().join(persistentId);
     }
 

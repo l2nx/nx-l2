@@ -387,17 +387,39 @@ public class CastleManorManager implements IXmlReader {
         final List<CropProcure> ended = procure.put(castleId, new ArrayList<>());
         production.put(castleId, new ArrayList<>());
         final long manorCost = getManorCost(castleId, true);
-        deliver(owner.getWarehouse(), ended);
-        castle.deposit(refundOf(ended));
-        if (castle.withdraw(manorCost)) {
-            production.put(castleId, productionNext.get(castleId));
-            procure.put(castleId, procureNext.get(castleId));
-        } else {
-            tellFundsAreShort(owner);
-        }
+        final long treasuryBefore = castle.getTreasury();
+        try {
+            deliver(owner.getWarehouse(), ended);
+            castle.deposit(refundOf(ended));
+            if (castle.withdraw(manorCost)) {
+                production.put(castleId, productionNext.get(castleId));
+                procure.put(castleId, procureNext.get(castleId));
+            } else {
+                tellFundsAreShort(owner);
+            }
 
-        productionNext.put(castleId, fullProductions(production.get(castleId)));
-        procureNext.put(castleId, fullProcurements(procure.get(castleId)));
+            productionNext.put(castleId, fullProductions(production.get(castleId)));
+            procureNext.put(castleId, fullProcurements(procure.get(castleId)));
+        } catch (RuntimeException e) {
+            // Not repeated, so a GM settles it by hand from these numbers.
+            log.error(
+                    "Castle {}, clan {}: the manor period of {} stopped halfway. Ended period: {}; its refund: {} adena;"
+                            + " cost of the new period: {} adena; treasury: {} before, {} now",
+                    castleId,
+                    owner.getName(),
+                    scheduledAt,
+                    ended.stream().map(CastleManorManager::describe).toList(),
+                    refundOf(ended),
+                    manorCost,
+                    treasuryBefore,
+                    castle.getTreasury());
+            throw e;
+        }
+    }
+
+    private static String describe(CropProcure crop) {
+        return "crop %d: %d bought of %d"
+                .formatted(crop.getId(), crop.getStartAmount() - crop.getAmount(), crop.getStartAmount());
     }
 
     private void deliver(ItemContainer warehouse, List<CropProcure> ended) {
