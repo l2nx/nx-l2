@@ -22,7 +22,6 @@ import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -52,7 +51,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
     private static final String PASSWORD = "135790";
     private static final String NEW_PASSWORD = "246802";
 
-    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe(new SimpleMeterRegistry());
+    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
     private final DataSource dataSource = probe.wrap(DATA_SOURCE);
     private final SpringDataJdbc data = SpringDataJdbc.over(dataSource);
     private final Deque<Runnable> executor = new ArrayDeque<>();

@@ -614,7 +614,7 @@ the adapter; the transactions above are where they are written.
   dependencies. The loop side of the High Five mail slice is every implementation of `MailItems` and `MailParticipants`
   (found by type, not listed by name) and depends on no repository, `JdbcClient` or `DataSource`; since legacy item
   code reaches the database through long call chains a static rule cannot follow, the High Five mail flows also run
-  against PostgreSQL behind `JdbcOnLoopDataSourceProxy` and assert `l2nx.engine.jdbc.on.loop` stays zero.
+  against PostgreSQL behind a test probe that records the statements of loop threads and assert there are none.
 - **Real client (relay):** send with enchanted, augmented and elemental items and cash on delivery, receive, open the
   mail again and see the snapshot, press Receive on it, return, cancel, delete, expiry; a double click on Receive of
   two mails with the same stackable item gives one stack; a birthday gift; screenshots for the dev portal page.

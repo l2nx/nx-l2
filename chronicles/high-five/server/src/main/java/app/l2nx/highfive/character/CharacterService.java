@@ -41,11 +41,14 @@ public class CharacterService {
     private static CharacterService instance;
 
     private final CharacterSlots slots;
+    private final CharacterSummaries summaries;
     private final BackgroundQueries queries;
     private final IdentityRegistry registry;
 
-    public CharacterService(CharacterSlots slots, BackgroundQueries queries, IdentityRegistry registry) {
+    public CharacterService(
+            CharacterSlots slots, CharacterSummaries summaries, BackgroundQueries queries, IdentityRegistry registry) {
         this.slots = slots;
+        this.summaries = summaries;
         this.queries = queries;
         this.registry = registry;
         instance = this;
@@ -155,7 +158,7 @@ public class CharacterService {
                     continue;
                 }
             }
-            final CharacterSummary character = slots.summarize(slot);
+            final CharacterSummary character = summaries.summarize(slot);
             characters.add(character);
             disconnectOfflineSession(character.objectId());
         }

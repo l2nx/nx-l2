@@ -27,6 +27,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -182,6 +183,7 @@ public class CastleManorManager implements IXmlReader {
     }
 
     /** Reads the manor of every castle once; the rows read become the first saved-rows of each manor's aggregate. */
+    @StartupPass
     private void loadDb() {
         final Set<Integer> knownCropIds = getCropIds();
         final Map<Integer, List<ManorProduction>> productions = productionRepository.findAll().stream()

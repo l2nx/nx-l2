@@ -18,7 +18,6 @@ runs on the world loop and its meters time it.
 | `l2nx_engine_timers_overdue_total`       | `loop`                         | timers fired after their deadline was already older than `pass-min` before the pass                                                   |
 | `l2nx_engine_failures_total`             | `loop`, `phase`                | work that threw, per phase                                                                                                            |
 | `l2nx_engine_ownership_violations_total` | `loop`                         | calls into loop-owned state from another thread; any value above zero is a defect                                                     |
-| `l2nx_engine_jdbc_on_loop_seconds`       | `loop`                         | time the loop spends in JDBC calls until write-behind (E4) moves them off                                                             |
 | `l2nx_legacy_packet_seconds`             | `type`, `outcome`, `exception` | run time per client packet class: `_count`, `_sum`, `_max`                                                                            |
 | `executor_*`                             | `name`                         | pool size, active threads, queued tasks of the background and network pools (spec 002)                                                |
 | `l2nx_session_queue_depth`               |                                | items in a session queue right after each enqueue, one histogram                                                                      |
@@ -57,10 +56,6 @@ sum by (phase) (rate(l2nx_engine_failures_total{loop="world"}[5m]))
 
 # Must stay 0.
 sum(l2nx_engine_ownership_violations_total)
-
-# Loop-seconds per second spent in JDBC on the loops (#69): the share of the world loop the database takes until
-# write-behind (E4) moves it off. Its sites are named in the log by the WARN "JDBC statement ran on loop".
-sum by (loop) (rate(l2nx_engine_jdbc_on_loop_seconds_sum[5m]))
 
 # Packets by total run time, rate and slowest run, over both outcomes.
 topk(20, sum by (type) (rate(l2nx_legacy_packet_seconds_sum[5m])))

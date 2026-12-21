@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.communitybbs.Manager;
 
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
@@ -98,6 +99,7 @@ public class ForumsBBSManager extends BaseBBSManager implements CharacterRowHold
         instance = this;
     }
 
+    @StartupPass
     public void initRoot() {
         forums.clear();
         final List<ForumRow> storedForums = forumRepository.findAll();

@@ -6,7 +6,6 @@ package app.l2nx.highfive.character.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,8 +14,6 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.character.StoredCharacterSlot;
-import app.l2nx.highfive.character.view.CharacterSummary;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -39,7 +36,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -52,10 +48,9 @@ class CharacterSlotsTest {
     private final CharacterRepository characters = mock(CharacterRepository.class);
     private final CharacterSubclassRepository subclasses = mock(CharacterSubclassRepository.class);
     private final ItemRepository items = mock(ItemRepository.class);
-    private final CharacterSlots slots = new CharacterSlots(characters, subclasses, items, registry);
+    private final CharacterSlots slots = new CharacterSlots(characters, subclasses, items);
     private final UUID accountId = EntityIds.next();
     private final UUID characterId = EntityIds.next();
-    private final UUID clanId = EntityIds.next();
 
     private CharacterSubclass subclass(int classIndex, int classId) {
         return CharacterSubclass.builder()
@@ -124,59 +119,6 @@ class CharacterSlotsTest {
                     .extracting(StoredCharacterSlot::activeSubclass)
                     .isNull();
             verify(subclasses, never()).findAllByCharacterId(characterId);
-        }
-    }
-
-    @Nested
-    class Summarize {
-        @Test
-        void summarize_shouldAllocateTheHandlesAndShowTheActiveSubclass() {
-            final StoredCharacterSlot slot = StoredCharacterSlot.builder()
-                    .character(CharacterSlotRow.builder()
-                            .id(characterId)
-                            .clanId(clanId)
-                            .classId(12)
-                            .baseClassId(10)
-                            .level(80)
-                            .build())
-                    .paperdoll(List.of(sword.toBuilder()
-                            .augmentation(new ItemAugmentation(77))
-                            .build()))
-                    .activeSubclass(subclass(1, 12))
-                    .build();
-
-            final CharacterSummary actual;
-            try (MockedStatic<ItemData> itemData = mockStatic(ItemData.class)) {
-                itemData.when(ItemData::getInstance).thenReturn(mock(ItemData.class));
-                actual = WorldLoopExtension.callInPass(() -> slots.summarize(slot));
-            }
-
-            assertThat(actual.objectId()).isEqualTo(registry.handleOf(characterId));
-            assertThat(actual.clanId()).isEqualTo(registry.handleOf(clanId));
-            assertThat(actual.level()).isEqualTo(40);
-            assertThat(actual.exp()).isEqualTo(500);
-            assertThat(actual.augmentationId()).isEqualTo(77);
-            assertThat(actual.paperdoll()).hasSize(Inventory.PAPERDOLL_TOTALSLOTS);
-            assertThat(actual.paperdoll().get(Inventory.PAPERDOLL_RHAND))
-                    .isEqualTo(CharacterSummary.PaperdollSlot.builder()
-                            .objectId(registry.handleOf(swordId))
-                            .itemId(SWORD)
-                            .enchantLevel(7)
-                            .build());
-            assertThat(actual.paperdollItemId(Inventory.PAPERDOLL_HEAD)).isZero();
-        }
-
-        @Test
-        void summarize_shouldShowNoClan_whenTheCharacterHasNone() {
-            final StoredCharacterSlot slot = StoredCharacterSlot.builder()
-                    .character(CharacterSlotRow.builder().id(characterId).build())
-                    .paperdoll(List.of())
-                    .build();
-
-            final CharacterSummary actual = WorldLoopExtension.callInPass(() -> slots.summarize(slot));
-
-            assertThat(actual.clanId()).isZero();
-            assertThat(actual.augmentationId()).isZero();
         }
     }
 }

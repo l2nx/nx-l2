@@ -260,9 +260,10 @@ Scripts keep calling facades at every step.
 
 Step 6 carries the main risk: legacy code running on one thread may not fit the budget. Its cutover is in place: the
 world loop drains the session queues, loads the world in its startup pass before the game port opens, and runs every
-game timer; the Mobius `ThreadPool` is gone, and work without game state runs on a Spring task scheduler. The legacy
-database calls still run on the world loop until step 4. The step is accepted by the bot crowd PvP load run, and an
-overrun is fixed by profiling, not by going back to shared thread pools.
+game timer; the Mobius `ThreadPool` is gone, and work without game state runs on a Spring task scheduler. The
+step is accepted by the bot crowd PvP load run, and an overrun is fixed by profiling, not by going back to shared
+thread pools. Step 4 took the database calls off the world loop: state is saved write-behind, and the reads of play
+run off the loop.
 
 Step 7 has started: AI think and movement run as periodic systems, and a monster's drops and experience are side
 effects of its death.

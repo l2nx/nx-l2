@@ -37,7 +37,6 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -79,7 +78,7 @@ class DailyResetManagerTest extends RepositoryTest {
     // From the extensions' wall start, 12:00 UTC, to the next 06:30.
     private static final Duration UNTIL_NEXT_RESET = Duration.ofHours(18).plusMinutes(30);
 
-    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe(new SimpleMeterRegistry());
+    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
     private final DataSource dataSource = probe.wrap(DATA_SOURCE);
     private final SpringDataJdbc data = SpringDataJdbc.over(dataSource);
     private final Deque<Runnable> executor = new ArrayDeque<>();

@@ -24,6 +24,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -143,6 +144,7 @@ public class ItemAuctionManager implements CharacterRowHolder {
      * Startup pass: the stored auctions of the auctioneer, in creation order, with their bids. They are the saved-rows of
      * its aggregate, so a row the auctioneer does not take back into memory is deleted by the next save.
      */
+    @StartupPass
     public Map<ItemAuctionRow, List<ItemAuctionBidRow>> loadAuctions(int instanceId) {
         WorldPartition.assertOwner();
         final List<ItemAuctionRow> auctions = itemAuctionRepository.findByInstance(instanceId);

@@ -43,11 +43,6 @@ class ServerStatsAssemblerTest {
                             .failures(1)
                             .timersOverdue(2)
                             .ownershipViolations(1)
-                            .jdbcOnLoop(4)
-                            .jdbcOnLoopSeconds(0.25)
-                            .jdbcOnLoopShare(0.02)
-                            .jdbcReads(0L)
-                            .jdbcWrites(0L)
                             .phaseMeanMillis(Map.of("input", 0.5, "tick", 2.5))
                             .inboxDepthMax(12.0)
                             .inboxDepthP99(4.0)
@@ -67,8 +62,6 @@ class ServerStatsAssemblerTest {
                     .isEqualTo(LoopStats.builder()
                             .untimed(true)
                             .failures(2)
-                            .jdbcReads(0L)
-                            .jdbcWrites(0L)
                             .phaseMeanMillis(Map.of())
                             .build());
         }
@@ -107,33 +100,6 @@ class ServerStatsAssemblerTest {
             final ServerStats actual = ServerStatsAssembler.assemble(results);
 
             assertThat(actual.loops().get(WORLD).passMaxMillis()).isNull();
-        }
-
-        @Test
-        void assemble_shouldGiveTheReadsAndWritesOnTheLoop_whenTheStatementSeriesExist() {
-            final Map<ServerMeterQuery, List<Sample>> results = loopResults();
-            results.put(ServerMeterQuery.JDBC_READS_ON_LOOP, List.of(loop(WORLD, 0.0)));
-            results.put(ServerMeterQuery.JDBC_WRITES_ON_LOOP, List.of(loop(WORLD, 12.0)));
-
-            final LoopStats actual =
-                    ServerStatsAssembler.assemble(results).loops().get(WORLD);
-
-            assertThat(actual.jdbcReads()).isZero();
-            assertThat(actual.jdbcWrites()).isEqualTo(12);
-        }
-
-        @Test
-        void assemble_shouldCountNoJdbcCall_whenTheLoopHasNoJdbcSeries() {
-            final Map<ServerMeterQuery, List<Sample>> results = loopResults();
-            results.remove(ServerMeterQuery.JDBC_ON_LOOP);
-            results.remove(ServerMeterQuery.JDBC_ON_LOOP_SECONDS);
-            results.remove(ServerMeterQuery.JDBC_ON_LOOP_SHARE);
-
-            final ServerStats actual = ServerStatsAssembler.assemble(results);
-
-            assertThat(actual.loops().get(WORLD).jdbcOnLoop()).isZero();
-            assertThat(actual.loops().get(WORLD).jdbcOnLoopSeconds()).isNull();
-            assertThat(actual.loops().get(WORLD).jdbcOnLoopShare()).isNull();
         }
 
         @Test
@@ -327,9 +293,6 @@ class ServerStatsAssemblerTest {
         results.put(ServerMeterQuery.FAILURES, List.of(loop(WORLD, 1), loop("world-1", 0), loop(DRAIN, 2)));
         results.put(ServerMeterQuery.TIMERS_OVERDUE, List.of(loop(WORLD, 1.6), loop("world-1", 0)));
         results.put(ServerMeterQuery.OWNERSHIP_VIOLATIONS, List.of(loop(WORLD, 1), loop("world-1", 0)));
-        results.put(ServerMeterQuery.JDBC_ON_LOOP, List.of(loop(WORLD, 4)));
-        results.put(ServerMeterQuery.JDBC_ON_LOOP_SECONDS, List.of(loop(WORLD, 0.25)));
-        results.put(ServerMeterQuery.JDBC_ON_LOOP_SHARE, List.of(loop(WORLD, 0.02)));
         results.put(ServerMeterQuery.INBOX_DEPTH_MAX, List.of(loop(WORLD, 12), loop("world-1", 0)));
         results.put(ServerMeterQuery.INBOX_DEPTH_P99, List.of(loop(WORLD, 4), loop("world-1", 0)));
         results.put(ServerMeterQuery.PASS_BUSY_SHARE, List.of(loop(WORLD, 0.55), loop("world-1", 0)));

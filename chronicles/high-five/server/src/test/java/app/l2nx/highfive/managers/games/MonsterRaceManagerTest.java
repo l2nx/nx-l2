@@ -37,6 +37,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
@@ -123,7 +124,8 @@ class MonsterRaceManagerTest {
 
         static Stream<Arguments> failures() {
             return Stream.of(
-                    Arguments.of(Named.of("a failed write", new IllegalStateException("database down")), 2),
+                    Arguments.of(
+                            Named.of("a failed write", new DataAccessResourceFailureException("database down")), 2),
                     Arguments.of(Named.of("a refused write", new DataIntegrityViolationException("refused")), 1));
         }
     }

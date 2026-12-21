@@ -12,6 +12,9 @@ import com.tngtech.archunit.lang.ArchRule;
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class LoopSideJdbcArchitectureTest {
     @ArchTest
+    static final ArchRule noJdbcOnLoopThreads = LoopSideJdbcRules.NO_JDBC_ON_LOOP_THREADS;
+
+    @ArchTest
     static final ArchRule mailLoopSideTouchesNoDatabase = LoopSideJdbcRules.MAIL_LOOP_SIDE_TOUCHES_NO_DATABASE;
 
     @ArchTest

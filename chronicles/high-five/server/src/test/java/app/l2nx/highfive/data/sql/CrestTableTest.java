@@ -35,6 +35,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -139,7 +140,7 @@ class CrestTableTest {
                 offLoop.add(call.getArgument(0));
                 return null;
             });
-            doThrow(new IllegalStateException("database down"))
+            doThrow(new DataAccessResourceFailureException("database down"))
                     .doNothing()
                     .when(repository)
                     .delete(CREST);

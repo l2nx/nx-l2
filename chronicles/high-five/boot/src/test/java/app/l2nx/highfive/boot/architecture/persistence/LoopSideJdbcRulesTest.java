@@ -8,11 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.boot.architecture.persistence.fixture.LoopSideJdbcFixtures;
+import app.l2nx.highfive.boot.architecture.persistence.fixture.loop.LoopJdbcFixtures;
 import app.l2nx.highfive.boot.architecture.persistence.fixture.parts.PartFactoryFixtures;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -108,6 +110,29 @@ class LoopSideJdbcRulesTest {
                             PartFactoryFixtures.ReadsThroughTheRepository.class,
                             PartFactoryFixtures.NotAPartFactory.class))
                     .isFalse();
+        }
+    }
+
+    @Nested
+    class NoJdbcOnLoopThreads {
+        private static final ArchRule LOOP_RULE =
+                LoopSideJdbcRules.noJdbcOnLoopThreads(LoopJdbcFixtures.class.getPackageName(), Map.of());
+
+        private static boolean hasViolation(Class<?> caller) {
+            return LOOP_RULE
+                    .evaluate(new ClassFileImporter().importClasses(caller, LoopJdbcFixtures.RowRepository.class))
+                    .hasViolation();
+        }
+
+        @Test
+        void rule_shouldReport_whenAMethodCallsARepositoryDirectly() {
+            assertThat(hasViolation(LoopJdbcFixtures.ReadsOnTheLoop.class)).isTrue();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(classes = {LoopJdbcFixtures.ReadsInALambda.class, LoopJdbcFixtures.ReadsInTheStartupPass.class})
+        void rule_shouldPass_whenTheCallIsInALambdaOrAStartupPassMethod(Class<?> caller) {
+            assertThat(hasViolation(caller)).isFalse();
         }
     }
 }

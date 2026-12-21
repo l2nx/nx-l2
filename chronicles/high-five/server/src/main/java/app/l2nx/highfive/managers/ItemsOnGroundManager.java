@@ -27,6 +27,7 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -72,6 +73,7 @@ public class ItemsOnGroundManager {
         instance = this;
     }
 
+    @StartupPass
     public void load() {
         WorldPartition.assertOwner();
         // Stale rows would reappear if saving is re-enabled later.
@@ -195,6 +197,7 @@ public class ItemsOnGroundManager {
     }
 
     /** Runs in the startup pass only, before the aggregate holds any row. */
+    @StartupPass
     private void emptyTable() {
         groundItemRepository.deleteAll();
     }

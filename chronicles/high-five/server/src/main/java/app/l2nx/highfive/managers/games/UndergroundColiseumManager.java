@@ -27,6 +27,7 @@
 package app.l2nx.highfive.managers.games;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -224,6 +225,7 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
     }
 
     /** Reads the best teams once at startup; the rows read are the first saved-rows of the aggregate. */
+    @StartupPass
     void restoreBestTeams() {
         bestTeams.clear();
         final List<UndergroundColiseumBestTeam> stored = bestTeamRepository.findAll();

@@ -58,7 +58,6 @@ lists what is open.
 - [#68](https://github.com/l2nx/nx-l2/issues/68) E0: load harness in a separate process, gate of the E6 cutover ([spec 009](specs/009-load-harness.md))
 - E0 / relay: real-client checks of the first slice that need a second client (observer movement, party, clan and
   alliance chat between players, GM snoop, kick by a second login, 20-client load): the first-slice acceptance (stage 4)
-- [#69](https://github.com/l2nx/nx-l2/issues/69) JDBC runs on the world loop until write-behind (E4)
 - [#70](https://github.com/l2nx/nx-l2/issues/70) AdminPForge: forge a client packet through the player's adapter
 - [#71](https://github.com/l2nx/nx-l2/issues/71) Load scenario replaying recorded sessions
 - [#72](https://github.com/l2nx/nx-l2/issues/72) Castle siege as a load scenario
@@ -73,7 +72,6 @@ lists what is open.
 - [#99](https://github.com/l2nx/nx-l2/issues/99) Keep the loop out of overload spirals: coalesce missed fixed-rate runs, time-budget the deadlines phase
 - [#102](https://github.com/l2nx/nx-l2/issues/102) Close the gaps in the architecture rules: scheduled work, randomness and slice layout gates
 - [#103](https://github.com/l2nx/nx-l2/issues/103) Cut engine loop overhead and attribute heavy tasks in the meters
-- [#104](https://github.com/l2nx/nx-l2/issues/104) Size the game connection pool and task executor for write-behind
 - [#105](https://github.com/l2nx/nx-l2/issues/105) Update memory only after commit in clan destruction
 - [#106](https://github.com/l2nx/nx-l2/issues/106) Save a character in one transaction
 - [#107](https://github.com/l2nx/nx-l2/issues/107) Enforce the repository handle contract and issue handles only on demand

@@ -39,10 +39,15 @@ servers from MariaDB.
   survives an operator's own JDBC URL and a connection left in a transaction cannot hold locks indefinitely whatever
   the role is. Hikari keeps `auto-commit=true`; transactions are opened explicitly (§5).
 - **Pools fit the database's connection limit.** Both pools are fixed-size, as Hikari recommends (`minimum-idle`
-  left at its default, the maximum): the game server 20 connections, since game threads still run JDBC directly
-  until write-behind (spec 003), the login server 5. Write-behind sizes the game server's pool and Boot's task
-  executor together, from the diff benchmark and the E0 run
-  ([spec 003 persistence §4.5](003-engine-core/persistence.md#45-executor-and-pool)). Every process on one database adds its maximum, and the sum
+  left at its default, the maximum): the game server 10 connections, the login server 5. No game thread holds a
+  connection since E4, so the game server's pool serves only Boot's task executor, which runs the writes, value
+  transactions and background queries; both are 10, the executor's core and maximum equal to the pool, so a task
+  that has started never waits for a connection
+  ([spec 003 persistence §4.5](003-engine-core/persistence.md#45-executor-and-pool), [#104](https://github.com/l2nx/nx-l2/issues/104)).
+  The E0 run of 2026-12-21 at the gate size (1,000 load bots, `load-crowd-pvp` and `load-login-storm`) peaked at 2
+  active connections with none waiting (acquire at most 25 ms) and 3 busy executor threads with at most 3 queued
+  tasks; 10 leaves three times that for the bursts the run does not show, such as the shutdown's save of every
+  aggregate at once. Every process on one database adds its maximum, and the sum
   stays well below `max_connections` (100 by default, 3 reserved for superusers); an operator who raises a pool or
   adds game servers raises `max_connections` with it.
 

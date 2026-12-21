@@ -46,10 +46,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/**
- * Runs the handlers on a real loop; a flow that takes a database connection on the loop trips the chronicle's
- * {@code l2nx.engine.jdbc.on.loop} meter.
- */
+/** Runs the handlers on a real loop, where a flow that took a database connection would stall every session. */
 class MailFlowsOffLoopTest {
     static final int ARROW = 17;
     static final int SWORD = 1000;

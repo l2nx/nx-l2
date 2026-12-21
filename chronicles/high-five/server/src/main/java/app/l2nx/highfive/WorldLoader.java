@@ -225,6 +225,7 @@ public class WorldLoader {
         EnchantItemHPBonusData.getInstance();
         MerchantPriceConfigTable.getInstance().loadInstances();
         BuyListData.getInstance().load();
+        BuyListData.getInstance().restoreStock();
         MultisellData.getInstance();
         RecipeData.getInstance();
         ArmorSetData.getInstance();

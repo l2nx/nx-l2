@@ -25,6 +25,7 @@ package app.l2nx.highfive.data.xml;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -86,15 +87,18 @@ public class BuyListData implements IXmlReader {
         }
 
         log.info("Loaded {} buyLists.", loadingBuyLists.size());
-        if (previous.isEmpty()) {
-            restoreStock(loadingBuyLists);
-        } else {
-            keepStock(previous, loadingBuyLists);
-        }
+        keepStock(previous, loadingBuyLists);
         loadingBuyLists = null;
     }
 
-    /** Reads the stock once at startup; the rows read are the first saved-rows of the aggregate. */
+    /** Reads the stock once, after the first load; the rows read are the first saved-rows of the aggregate. */
+    @StartupPass
+    public void restoreStock() {
+        WorldPartition.assertOwner();
+        restoreStock(buyLists);
+    }
+
+    @StartupPass
     void restoreStock(Map<Integer, BuyListHolder> loaded) {
         final List<BuylistStock> stored = buylistStockRepository.findAll();
         for (BuylistStock stock : stored) {
@@ -131,7 +135,7 @@ public class BuyListData implements IXmlReader {
                                 buylistStockRepository::findAll))));
     }
 
-    /** A reload keeps the stock memory holds, which the rows lag until the next save. */
+    /** A reload keeps the stock memory holds, which the rows lag until the next save; the first load has none. */
     private void keepStock(Map<Integer, BuyListHolder> previous, Map<Integer, BuyListHolder> loaded) {
         final List<BuylistStock> kept = stockRows();
         // The old products would restock and overwrite the stock the new ones take.

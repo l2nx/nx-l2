@@ -42,7 +42,6 @@ import app.l2nx.highfive.repository.character.model.CharacterAccess;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.world.PunishmentRepository;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -84,7 +83,7 @@ class PunishmentWritesTest extends RepositoryTest {
     private static final String PUNISHED_BY = "Admin";
     private static final long HOUR_MILLIS = 3_600_000;
 
-    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe(new SimpleMeterRegistry());
+    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
     private final DataSource dataSource = probe.wrap(DATA_SOURCE);
     private final JdbcClient jdbc = JdbcClient.create(dataSource);
     private final SpringDataJdbc data = SpringDataJdbc.over(dataSource);

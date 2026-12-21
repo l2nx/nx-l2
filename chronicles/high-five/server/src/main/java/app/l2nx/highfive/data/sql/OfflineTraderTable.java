@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -71,6 +72,7 @@ public class OfflineTraderTable {
         instance = this;
     }
 
+    @StartupPass
     public void restoreOfflineTraders() {
         log.info("Loading offline traders...");
         int nTraders = 0;

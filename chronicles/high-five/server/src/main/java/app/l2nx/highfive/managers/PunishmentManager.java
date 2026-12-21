@@ -29,6 +29,7 @@ package app.l2nx.highfive.managers;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.PunishmentHolder;
@@ -97,6 +98,7 @@ public class PunishmentManager {
         instance = this;
     }
 
+    @StartupPass
     public void load() {
         int initiated = 0;
         int expired = 0;

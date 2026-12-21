@@ -27,6 +27,7 @@
 package app.l2nx.highfive.managers.games;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -454,6 +455,7 @@ public class MonsterRaceManager {
     }
 
     /** Also sets raceNumber from the latest loaded record. */
+    @StartupPass
     protected void loadHistory() {
         try {
             for (MonsterRaceResult row : monsterRaceRepository.findResults()) {
@@ -486,6 +488,7 @@ public class MonsterRaceManager {
     }
 
     /** Reads the bets once at startup; the rows read are the first saved-rows of the aggregate. */
+    @StartupPass
     protected void loadBets() {
         // Every lane needs a key for the odds, also one nobody has bet on yet.
         for (int lane = 1; lane <= LANES; lane++) {

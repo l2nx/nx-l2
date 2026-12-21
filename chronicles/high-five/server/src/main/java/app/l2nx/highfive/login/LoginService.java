@@ -27,6 +27,7 @@
 package app.l2nx.highfive.login;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.login.repository.LoginCommandRepository;
@@ -154,6 +155,7 @@ public class LoginService {
     }
 
     /** On the startup pass, before the link opens: the commands the login server has not confirmed go out first. */
+    @StartupPass
     public void loadCommands() {
         WorldPartition.assertOwner();
         for (LoginCommand command : commands.findAll()) {

@@ -197,7 +197,7 @@ class ReportWriterTest {
         void readSummary_shouldTakeASummaryWithoutAVersionForVersionOne() throws IOException {
             var directory = writer.write(root, summary(), Map.of(), Map.of(), Map.of());
             var file = directory.resolve(ReportWriter.SUMMARY_FILE);
-            Files.writeString(file, Files.readString(file).replaceFirst("\\s*\"reportVersion\" : 2,", ""));
+            Files.writeString(file, Files.readString(file).replaceFirst("\\s*\"reportVersion\" : 3,", ""));
 
             var actual = writer.readSummary(file);
 
@@ -224,10 +224,10 @@ class ReportWriterTest {
                     .containsPattern("MOVE_TO\\s+1000\\s+997\\s+2\\s+1\\s+4\\.00\\s+11\\.50\\s+20\\.00\\s+25\\.00")
                     .containsPattern("lifecycle step\\s+count")
                     .containsPattern("LOGIN_AUTH\\s+20\\s+1\\s+3\\.00\\s+40\\.00\\s+60\\.00\\s+61\\.00")
-                    .containsPattern("world-0\\s+6000\\s+5\\.000\\s+20\\.000\\s+-\\s+3\\s+0\\s+0\\s+2\\s+7"
-                            + "\\s+0\\.014\\s+2\\.500\\s+0\\s+12\\s+12\\.000\\s+55\\.000")
-                    .containsPattern(
-                            "l2nx-game-packets\\s+0\\s+-\\s+-\\s+-\\s+0\\s+4\\s+0\\s+0\\s+0\\s+-\\s+-\\s+-\\s+-\\s+-")
+                    .containsPattern("world-0\\s+6000\\s+5\\.000\\s+20\\.000\\s+-\\s+3\\s+0\\s+0\\s+2"
+                            + "\\s+12\\.000\\s+55\\.000")
+                    .containsPattern("l2nx-game-packets\\s+0\\s+-\\s+-\\s+-\\s+0\\s+4\\s+0\\s+0\\s+-\\s+-")
+                    .doesNotContain("jdbc")
                     .contains("server window 2026-10-21T08:16:30Z .. 2026-10-21T08:21:30Z (300000 ms)")
                     .contains("game: GC pause p99 3.000 ms mean 1.200 ms max - ms, CPU mean 0.350, live threads max"
                             + " 64.000")
@@ -235,7 +235,7 @@ class ReportWriterTest {
                     .contains("MoveBackwardToLocation mean 0.100 ms")
                     .containsPattern(
                             "app\\.l2nx\\.highfive\\.movement\\.command\\.MoveTo\\s+1000\\s+0\\.040\\s+1\\.200\\s+2\\.500")
-                    .contains("report version 2");
+                    .contains("report version 3");
         }
 
         @Test
@@ -484,11 +484,6 @@ class ReportWriterTest {
                                         .passP99Millis(20.0)
                                         .overBudget(3)
                                         .ownershipViolations(2)
-                                        .jdbcOnLoop(7)
-                                        .jdbcOnLoopSeconds(0.014)
-                                        .jdbcOnLoopShare(0.025)
-                                        .jdbcReads(0L)
-                                        .jdbcWrites(12L)
                                         .phaseMeanMillis(Map.of("input", 0.4, "tick", 2.5))
                                         .inboxDepthMax(12.0)
                                         .inboxDepthP99(4.0)

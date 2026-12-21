@@ -28,6 +28,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
@@ -277,6 +278,7 @@ public class ItemManager {
      *
      * @return unslotted first, then by slot
      */
+    @StartupPass
     public List<ItemEntity> findStored(int ownerId, List<ItemLocation> locations) {
         WorldPartition.assertOwner();
         return itemRepository.findOwned(registry.idOf(ownerId), locations);
@@ -285,6 +287,7 @@ public class ItemManager {
     /**
      * @return the owner of any stored item of the template; an item attached to a mail has none
      */
+    @StartupPass
     public Optional<Integer> findAnyOwner(int itemId) {
         WorldPartition.assertOwner();
         return itemRepository.findAnyOwner(itemId);

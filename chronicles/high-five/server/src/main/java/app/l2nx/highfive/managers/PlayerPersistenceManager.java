@@ -6,6 +6,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -86,6 +87,7 @@ public class PlayerPersistenceManager {
     /**
      * Must run before any character is loaded.
      */
+    @StartupPass
     public void cleanUpAtStart(Instant now) {
         WorldPartition.assertOwner();
         characterRepository.resetOnlineStatus();

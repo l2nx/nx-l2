@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.data.sql;
 
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -67,6 +68,7 @@ public class OfflinePlayTable {
         instance = this;
     }
 
+    @StartupPass
     public void restoreOfflinePlayers() {
         log.info("Loading offline auto players...");
 

@@ -31,6 +31,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.TaskScheduler;
 
@@ -81,7 +82,7 @@ class ItemAuctionManagerTest {
         static Stream<Arguments> failures() {
             return Stream.of(
                     Arguments.of(
-                            Named.of("a failed write", new IllegalStateException("database down")),
+                            Named.of("a failed write", new DataAccessResourceFailureException("database down")),
                             2,
                             List.of(AUCTION_ID)),
                     Arguments.of(

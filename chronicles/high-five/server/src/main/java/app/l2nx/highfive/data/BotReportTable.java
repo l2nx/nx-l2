@@ -27,6 +27,7 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.highfive.character.CharacterRowHolder;
@@ -138,6 +139,7 @@ public class BotReportTable implements CharacterRowHolder {
      *
      * @return the rows read
      */
+    @StartupPass
     private List<BotReport> loadReportedCharData() {
         long lastResetTime = 0;
         try {

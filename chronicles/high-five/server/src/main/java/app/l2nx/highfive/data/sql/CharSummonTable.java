@@ -24,6 +24,7 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -91,6 +92,7 @@ public class CharSummonTable {
         }
     }
 
+    @StartupPass
     public void init() {
         WorldPartition.assertOwner();
         if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT) {

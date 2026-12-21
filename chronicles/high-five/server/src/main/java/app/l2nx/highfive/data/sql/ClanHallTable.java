@@ -24,6 +24,7 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -110,6 +111,7 @@ public class ClanHallTable {
      * the siegable halls (they load their functions).
      */
     /** Reads the auctionable hall tables once; the rows read become the first saved-rows of each hall's aggregate. */
+    @StartupPass
     public void load() {
         WorldPartition.assertOwner();
         functionRepository.deleteOfUnownedHalls();

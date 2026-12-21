@@ -27,6 +27,7 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -55,6 +56,7 @@ public class CharInfoTable {
     }
 
     /** Must run before any lookup: a character missing from the table does not exist. */
+    @StartupPass
     public void load() {
         WorldPartition.assertOwner();
         for (CharacterAccess character : characterRepository.findAllAccess()) {

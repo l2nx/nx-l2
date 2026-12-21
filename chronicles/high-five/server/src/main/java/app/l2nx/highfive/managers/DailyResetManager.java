@@ -27,6 +27,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
@@ -60,6 +61,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 import org.springframework.stereotype.Component;
@@ -127,15 +129,29 @@ public class DailyResetManager {
         } else {
             log.info("Daily task will run now.");
             // Offline traders and players restored after the startup pass must read their rows reset.
-            onReset(true);
+            resetAtStartup();
         }
 
         final long startDelay = Math.max(0, nextResetTime - currentTime);
-        WorldPartition.loop().scheduleAtFixedRate(() -> onReset(false), startDelay, 86400000, TimeUnit.MILLISECONDS);
+        WorldPartition.loop().scheduleAtFixedRate(this::onReset, startDelay, 86400000, TimeUnit.MILLISECONDS);
     }
 
-    /** @param atStartup the offline rows are reset in the startup pass, on the loop */
-    private void onReset(boolean atStartup) {
+    /** The offline rows are reset in the startup pass, on the loop. */
+    @StartupPass
+    private void resetAtStartup() {
+        final DailyReset reset = begin();
+        resetOfflineRows(reset.spared(), reset.day());
+        recordReset(reset.resetAt());
+        finish(reset);
+    }
+
+    private void onReset() {
+        final DailyReset reset = begin();
+        resetOfflineRowsOffTheLoop(reset.spared(), reset.day(), reset.resetAt());
+        finish(reset);
+    }
+
+    private DailyReset begin() {
         log.info("Starting reset of daily tasks...");
         final long resetAt = ClockBridge.wallMillis();
         // Stored with the reset recommendations: the day's reset written again skips them.
@@ -150,15 +166,19 @@ public class DailyResetManager {
         final List<CharacterAggregate> held = heldCharacters(busy);
         final Set<UUID> spared = new HashSet<>(busy);
         held.forEach(character -> spared.add(character.id()));
-        if (atStartup) {
-            resetOfflineRows(spared, day);
-            recordReset(resetAt);
-        } else {
-            resetOfflineRowsOffTheLoop(spared, day, resetAt);
-        }
-        resetDailySkills(busy, held);
+        return DailyReset.builder()
+                .resetAt(resetAt)
+                .day(day)
+                .busy(busy)
+                .held(held)
+                .spared(spared)
+                .build();
+    }
+
+    private void finish(DailyReset reset) {
+        resetDailySkills(reset.busy(), reset.held());
         resetNevit();
-        resetRecommends(busy, held, day);
+        resetRecommends(reset.busy(), reset.held(), reset.day());
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_DAILY_RESET)) {
             EventDispatcher.getInstance().notifyEvent(new OnDailyReset());
@@ -166,6 +186,10 @@ public class DailyResetManager {
 
         log.info("Daily tasks reset completed.");
     }
+
+    @Builder(toBuilder = true)
+    private record DailyReset(
+            long resetAt, LocalDate day, Set<UUID> busy, List<CharacterAggregate> held, Set<UUID> spared) {}
 
     private void clanLeaderApply() {
         for (Clan clan : ClanTable.getInstance().getClans()) {

@@ -27,6 +27,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -58,6 +59,7 @@ public class GlobalVariablesManager extends Variables {
         instance = this;
     }
 
+    @StartupPass
     public void restoreMe() {
         WorldPartition.assertOwner();
         final List<GlobalVariable> stored = variableRepository.findAll();

@@ -27,6 +27,7 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
@@ -161,6 +162,7 @@ public class Hero implements CharacterRowHolder {
      * Reads the heroes once; the rows read are the first saved-rows of the aggregate. A played hero is one of the
      * current period, whose diary and fights the hero list shows.
      */
+    @StartupPass
     private void init() {
         heroes.clear();
         completeHeroes.clear();

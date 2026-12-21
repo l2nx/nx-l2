@@ -55,6 +55,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.scheduling.TaskScheduler;
@@ -395,7 +396,7 @@ class PlayerPersistenceManagerTest {
 
         @Test
         void applyToCharacter_shouldWriteAgainHoldingTheCharacter_untilTheWriteCommits() {
-            applyFailingOnce(new IllegalStateException("database down"));
+            applyFailingOnce(new DataAccessResourceFailureException("database down"));
             final boolean heldMeanwhile = inFlight();
 
             retries.removeFirst().run();

@@ -19,26 +19,25 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Fake {@code /actuator/prometheus}: each GET adds 100 loop passes (90 x 1 ms, 9 x 7 ms, 1 x 20 ms), so any window has
  * p50 in the first bucket and p99 on the 10 ms bound. The max gauge holds 30 ms, a pass before any window; the
- * JDBC-on-loop timer appears only after {@link #registerJdbcOnLoop()}. Each GET also adds 100 inputs of {@code a.MoveTo}
+ * failures of loop {@code late} appear only after {@link #registerLateSeries()}. Each GET also adds 100 inputs of {@code a.MoveTo}
  * (90 under 0.5 ms, 9 under 1 ms, 1 under 2.5 ms), so the input p99 is 1 ms.
  */
 final class MetricsStub implements AutoCloseable {
     static final String PATH = "/actuator/prometheus";
-    static final long JDBC_CALLS = 7;
+    static final long LATE_FAILURES = 7;
     static final long START_TIME_SECONDS = 1_790_000_000;
 
-    private static final String JDBC_ON_LOOP = """
-            # TYPE l2nx_engine_jdbc_on_loop_seconds summary
-            l2nx_engine_jdbc_on_loop_seconds_count{loop="world"} %d
-            l2nx_engine_jdbc_on_loop_seconds_sum{loop="world"} 0.014
-            """.formatted(JDBC_CALLS);
+    private static final String WORLD_FAILURES = "l2nx_engine_failures_total{loop=\"world\",phase=\"inbox\"} 0\n";
+    // A loop whose failure counter registers on its first failure, inside the window; a family's samples stay together.
+    private static final String LATE_FAILURES_SAMPLE =
+            "l2nx_engine_failures_total{loop=\"late\",phase=\"inbox\"} " + LATE_FAILURES + "\n";
 
     // Prometheus 3 refuses a scrape without a valid content type unless the job sets fallback_scrape_protocol.
     private static final String CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8";
 
     private final HttpServer server;
     private final AtomicLong steps = new AtomicLong();
-    private final AtomicBoolean jdbcOnLoop = new AtomicBoolean();
+    private final AtomicBoolean lateSeries = new AtomicBoolean();
     private final AtomicBoolean failing = new AtomicBoolean();
 
     private MetricsStub(HttpServer server) {
@@ -61,8 +60,8 @@ final class MetricsStub implements AutoCloseable {
         return server.getAddress().getPort();
     }
 
-    void registerJdbcOnLoop() {
-        jdbcOnLoop.set(true);
+    void registerLateSeries() {
+        lateSeries.set(true);
     }
 
     void failScrapes(boolean failing) {
@@ -84,7 +83,9 @@ final class MetricsStub implements AutoCloseable {
             exchange.close();
             return;
         }
-        final String exposition = exposition(steps.incrementAndGet()) + (jdbcOnLoop.get() ? JDBC_ON_LOOP : "");
+        final String exposition = lateSeries.get()
+                ? exposition(steps.incrementAndGet()).replace(WORLD_FAILURES, WORLD_FAILURES + LATE_FAILURES_SAMPLE)
+                : exposition(steps.incrementAndGet());
         final byte[] body = exposition.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", CONTENT_TYPE);
         exchange.sendResponseHeaders(200, body.length);

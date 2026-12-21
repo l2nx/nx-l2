@@ -27,6 +27,7 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -210,6 +211,7 @@ public class CursedWeaponsManager implements CharacterRowHolder {
     }
 
     /** Reads the weapons in play once at startup; the rows read are the first saved-rows of the aggregate. */
+    @StartupPass
     void restore(Int2ObjectMap<CursedWeapon> definitions) {
         cursedWeapons = Int2ObjectMaps.unmodifiable(definitions);
         final List<CursedWeaponRow> stored = cursedWeaponRepository.findAll();

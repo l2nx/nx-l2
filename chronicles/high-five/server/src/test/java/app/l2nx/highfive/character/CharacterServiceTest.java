@@ -62,9 +62,10 @@ class CharacterServiceTest {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final CharacterSlots slots = mock(CharacterSlots.class);
+    private final CharacterSummaries summaries = mock(CharacterSummaries.class);
     private final List<Runnable> executor = new ArrayList<>();
-    private final CharacterService service =
-            new CharacterService(slots, new BackgroundQueries(executor::add, mock(TaskScheduler.class)), registry);
+    private final CharacterService service = new CharacterService(
+            slots, summaries, new BackgroundQueries(executor::add, mock(TaskScheduler.class)), registry);
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);
     private final ClientPort clientPort = mock(ClientPort.class);
@@ -113,8 +114,8 @@ class CharacterServiceTest {
             final CharacterSummary first = summary(1, 5);
             final CharacterSummary second = summary(2, 9);
             when(slots.findByAccount(accountId)).thenReturn(List.of(older, newer));
-            when(slots.summarize(older)).thenReturn(first);
-            when(slots.summarize(newer)).thenReturn(second);
+            when(summaries.summarize(older)).thenReturn(first);
+            when(summaries.summarize(newer)).thenReturn(second);
 
             WorldLoopExtension.runInPass(() -> service.showCharacterList(client));
             runRead();
@@ -177,7 +178,7 @@ class CharacterServiceTest {
                 clients.verify(() -> GameClient.deleteCharByObjId(registry.handleOf(characterId)));
             }
 
-            verify(slots, never()).summarize(expired);
+            verify(summaries, never()).summarize(expired);
             verify(client).setCharSelection(List.of());
         }
 
@@ -190,7 +191,7 @@ class CharacterServiceTest {
                     .build());
             final CharacterSummary summary = summary(registry.handleOf(characterId), 0);
             when(slots.findByAccount(accountId)).thenReturn(List.of(expired));
-            when(slots.summarize(expired)).thenReturn(summary);
+            when(summaries.summarize(expired)).thenReturn(summary);
 
             try (MockedStatic<GameClient> clients = mockStatic(GameClient.class);
                     MockedStatic<OfflineRows> rows = mockStatic(OfflineRows.class)) {

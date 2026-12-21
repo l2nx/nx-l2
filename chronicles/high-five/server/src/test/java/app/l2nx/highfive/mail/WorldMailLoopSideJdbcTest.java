@@ -47,7 +47,6 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.util.StatSet;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,10 +68,7 @@ import org.mockito.MockedStatic;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/**
- * Mail flows on real item containers reach PostgreSQL through the production JDBC-on-loop proxy and leave
- * {@code l2nx.engine.jdbc.on.loop} at zero.
- */
+/** Mail flows on real item containers reach PostgreSQL with no JDBC call of a loop thread. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
@@ -83,7 +79,7 @@ class WorldMailLoopSideJdbcTest extends RepositoryTest {
     private static final int SWORD_ID = 20_000_060;
     private static final int ARROW_ID = 20_000_061;
 
-    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe(new SimpleMeterRegistry());
+    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
     private final WorldMailItems mailItems = new WorldMailItems(registry, new ItemReservations(registry));
     private final UUID characterId = insertCharacter();
     private final int handle = registry.handleOf(characterId);

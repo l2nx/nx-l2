@@ -295,18 +295,23 @@ flowchart TB
   `outcome`), `l2nx.persistence.rows` (counter, tag `op` = `upsert` | `delete`), `l2nx.persistence.diff` (timer of the
   diff on the loop) and `l2nx.persistence.unsaved.age` (gauge: age of the oldest change not yet committed, the
   signal that saves fail).
-- **No JDBC on a partition thread.** A synchronous query on a loop thread is a defect, reported by the meter
-  `l2nx.engine.jdbc.on.loop` and a warning. TODO: the legacy JDBC of managers and runtime reads still runs on the world
-  loop after the character moves to write-behind
-  ([#69](https://github.com/l2nx/nx-l2/issues/69), [execution.md §7.1](execution.md#71-work-routed-into-the-world-partition-e6)).
+- **No JDBC on a partition thread.** A synchronous query on a loop thread is a defect. The ArchUnit rule
+  `NO_JDBC_ON_LOOP_THREADS` (`LoopSideJdbcRules`, `chronicles/high-five/boot`) lets game code call the database only
+  inside a lambda, which an off-loop runner takes (`BackgroundQueries`, a part writer or reader, a value transaction,
+  `applyToCharacter`), in a method marked `@StartupPass` (it runs only in the startup pass, before the game port
+  opens, so its reads stall nobody), or in a type that runs off the loop by design (listed in the rule with its
+  reason). The rule cannot see which runner a lambda is handed to; the integration tests of the off-loop flows count
+  the statements of loop threads with a test probe and expect none. The E0 run of 2026-12-21 measured no JDBC on the
+  world loop after the startup pass in seeding, `load-crowd-pvp` and `load-login-storm`, after which the meter that
+  counted it in production went ([#69](https://github.com/l2nx/nx-l2/issues/69)).
 
 ### 4.5 Executor and pool
 
 - **Writes run on Boot's `applicationTaskExecutor`,** shared with value transactions and background queries; no
   executor of its own, since the in-flight registry already orders writes per aggregate.
 - **The executor and the Hikari pool are sized together and explicitly** (`spring.task.execution.pool.*`,
-  `spring.datasource.hikari.maximum-pool-size`): once no game thread holds a connection, the pool serves only the
-  executor. The numbers come from the diff benchmark and the E0 run and are recorded in
+  `spring.datasource.hikari.maximum-pool-size`): no game thread holds a connection, so the pool serves only the
+  executor, and both are 10, sized from the E0 run in
   [spec 006 §1](../006-database.md#1-one-database-a-schema-per-server) ([#104](https://github.com/l2nx/nx-l2/issues/104)).
 
 ### 4.6 Steps and decisions

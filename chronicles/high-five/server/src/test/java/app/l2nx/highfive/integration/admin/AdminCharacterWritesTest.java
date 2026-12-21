@@ -27,7 +27,6 @@ import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -58,7 +57,7 @@ class AdminCharacterWritesTest extends RepositoryTest {
 
     private static final int SHORTCUT_ACTION = 2;
 
-    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe(new SimpleMeterRegistry());
+    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
     private final DataSource dataSource = probe.wrap(DATA_SOURCE);
     private final JdbcClient jdbc = JdbcClient.create(dataSource);
     private final SpringDataJdbc data = SpringDataJdbc.over(dataSource);

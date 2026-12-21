@@ -7,7 +7,8 @@ spring:
   datasource:
     username: l2nx_game
     hikari:
-      maximum-pool-size: 20
+      # E0 peaked at 3 connections in use; 10 leaves three times that.
+      maximum-pool-size: 10
   grpc:
     client:
       channel:
@@ -26,6 +27,10 @@ spring:
       thread-name-prefix: l2nx-background-
     execution:
       thread-name-prefix: l2nx-background-exec-
+      pool:
+        # As many threads as connections: a started write never waits for one.
+        core-size: 10
+        max-size: 10
 
 server:
   port: 8777

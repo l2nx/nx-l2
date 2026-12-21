@@ -129,7 +129,7 @@ class PrometheusServerMetersTest {
             final Instant start = Instant.now();
             meters.start();
             Thread.sleep(WINDOW.dividedBy(2));
-            stub.registerJdbcOnLoop();
+            stub.registerLateSeries();
             Thread.sleep(WINDOW.dividedBy(2));
             final ServerWindow window = ServerWindow.of(start, Instant.now());
 
@@ -143,10 +143,10 @@ class PrometheusServerMetersTest {
             assertThat(world.passMaxMillis())
                     .as("the 30 ms gauge capped at the highest bucket the window filled")
                     .isCloseTo(25.0, within(1e-6));
-            assertThat(world.jdbcOnLoop())
-                    .as("a series registered inside the window counts from zero")
-                    .isEqualTo(MetricsStub.JDBC_CALLS);
             assertThat(world.inboxDepthMax()).isEqualTo(3.0);
+            assertThat(actual.loops().get("late").failures())
+                    .as("a series registered inside the window counts from zero")
+                    .isEqualTo(MetricsStub.LATE_FAILURES);
             assertThat(world.busyShare()).as("pass time over the window").isPositive();
             final InputStats move = actual.inputs().get("a.MoveTo");
             assertThat(move).isNotNull();

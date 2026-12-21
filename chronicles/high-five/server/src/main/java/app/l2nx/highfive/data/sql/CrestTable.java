@@ -24,6 +24,7 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.Crest;
@@ -68,6 +69,7 @@ public class CrestTable {
     }
 
     /** Startup pass: reads the crests on the loop. */
+    @StartupPass
     public void load() {
         WorldPartition.assertOwner();
         apply(crestRepository.findAll());

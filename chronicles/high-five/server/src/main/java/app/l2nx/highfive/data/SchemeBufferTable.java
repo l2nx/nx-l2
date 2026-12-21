@@ -27,6 +27,7 @@
 package app.l2nx.highfive.data;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.highfive.character.CharacterRowHolder;
@@ -452,6 +453,7 @@ public class SchemeBufferTable implements CharacterRowHolder {
         }
     }
 
+    @StartupPass
     private List<BufferScheme> loadPlayerSchemes() {
         final List<BufferScheme> schemes = bufferSchemeRepository.findAll();
         for (BufferScheme scheme : schemes) {

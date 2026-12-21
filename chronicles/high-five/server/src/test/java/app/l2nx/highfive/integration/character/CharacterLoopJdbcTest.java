@@ -27,6 +27,7 @@ import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterService;
+import app.l2nx.highfive.character.CharacterSummaries;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.CharacterSlots;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
@@ -204,7 +205,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
             ItemsOnGroundManager.class,
             ItemsAutoDestroyTaskManager.class);
 
-    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe(new SimpleMeterRegistry());
+    private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
     private final DataSource dataSource = probe.wrap(DATA_SOURCE);
     private final JdbcClient jdbc = JdbcClient.create(dataSource);
     private final JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
@@ -341,7 +342,8 @@ class CharacterLoopJdbcTest extends RepositoryTest {
         final UUID characterId = storedCharacter();
         final Player player = login(characterId);
         final GameClient client = client(characterId);
-        final CharacterService characters = new CharacterService(slots(), queries, registry);
+        final CharacterService characters =
+                new CharacterService(slots(), new CharacterSummaries(registry), queries, registry);
 
         WorldLoopExtension.runInPass(() -> {
             player.setPvpKills(7);
@@ -578,8 +580,7 @@ class CharacterLoopJdbcTest extends RepositoryTest {
     }
 
     private CharacterSlots slots() {
-        return new CharacterSlots(
-                characterRows, data.repository(CharacterSubclassRepository.class), itemRows, registry);
+        return new CharacterSlots(characterRows, data.repository(CharacterSubclassRepository.class), itemRows);
     }
 
     private GameClient client(UUID characterId) {

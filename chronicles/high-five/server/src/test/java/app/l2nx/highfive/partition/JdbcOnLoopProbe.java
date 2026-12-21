@@ -5,19 +5,18 @@
 package app.l2nx.highfive.partition;
 
 import app.l2nx.engine.core.loop.Loop;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 import javax.sql.DataSource;
 import net.ttddyy.dsproxy.ExecutionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
+import net.ttddyy.dsproxy.listener.MethodExecutionContext;
+import net.ttddyy.dsproxy.listener.MethodExecutionListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionListener;
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
-/** Puts a data source behind the production proxy that times JDBC calls of loop threads, for tests of other slices. */
+/** Puts a data source behind a proxy that records the JDBC calls and statements of loop threads. */
 public final class JdbcOnLoopProbe {
     private static final StackWalker CALLERS = StackWalker.getInstance();
     private static final List<String> PLUMBING = List.of(
@@ -30,31 +29,38 @@ public final class JdbcOnLoopProbe {
             "app.l2nx.highfive.repository.",
             JdbcOnLoopProbe.class.getName());
 
-    private final MeterRegistry registry;
+    private final AtomicLong calls = new AtomicLong();
     private final List<String> statements = new CopyOnWriteArrayList<>();
 
-    public JdbcOnLoopProbe(MeterRegistry registry) {
-        this.registry = registry;
-    }
-
     public DataSource wrap(DataSource dataSource) {
-        final JdbcOnLoopDataSourceProxy proxy = new JdbcOnLoopDataSourceProxy(
-                new StaticListableBeanFactory(Map.of("meterRegistry", registry)).getBeanProvider(MeterRegistry.class));
-        final DataSource timed = (DataSource) proxy.postProcessAfterInitialization(dataSource, "dataSource");
-        return ProxyDataSourceBuilder.create(timed).listener(new Recorder()).build();
+        return ProxyDataSourceBuilder.create(dataSource)
+                .methodListener(new Calls())
+                .listener(new Statements())
+                .build();
     }
 
+    /** Every method a loop thread called on the data source, its connections and statements. */
     public long callsOnLoop() {
-        return registry.find(JdbcOnLoopListener.METER).timers().stream()
-                .mapToLong(Timer::count)
-                .sum();
+        return calls.get();
     }
 
     public List<String> statementsOnLoop() {
         return List.copyOf(statements);
     }
 
-    private final class Recorder implements QueryExecutionListener {
+    private final class Calls implements MethodExecutionListener {
+        @Override
+        public void beforeMethod(MethodExecutionContext context) {
+            if (Loop.current() != null) {
+                calls.incrementAndGet();
+            }
+        }
+
+        @Override
+        public void afterMethod(MethodExecutionContext context) {}
+    }
+
+    private final class Statements implements QueryExecutionListener {
         @Override
         public void beforeQuery(ExecutionInfo execInfo, List<QueryInfo> queryInfoList) {}
 

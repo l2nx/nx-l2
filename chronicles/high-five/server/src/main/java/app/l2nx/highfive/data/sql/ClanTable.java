@@ -30,6 +30,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -164,6 +165,7 @@ public class ClanTable {
     }
 
     /** Reads every clan table once; the rows read become the first saved-rows of each clan's aggregate. */
+    @StartupPass
     public void load() {
         WorldPartition.assertOwner();
         // Forums load first: the last forum id used must include the memo.

@@ -30,19 +30,6 @@ class ServerMeterQueryTest {
         }
 
         @Test
-        void expression_shouldDivideTheJdbcTimeByThePassTime() {
-            final String actual = ServerMeterQuery.JDBC_ON_LOOP_SHARE.expression(1_000);
-
-            assertThat(actual)
-                    .isEqualTo("sum by (loop) (l2nx_engine_jdbc_on_loop_seconds_sum"
-                            + " - ((l2nx_engine_jdbc_on_loop_seconds_sum offset 1000ms)"
-                            + " or (l2nx_engine_jdbc_on_loop_seconds_sum * 0)))"
-                            + " / sum by (loop) (l2nx_engine_pass_seconds_sum"
-                            + " - ((l2nx_engine_pass_seconds_sum offset 1000ms)"
-                            + " or (l2nx_engine_pass_seconds_sum * 0)))");
-        }
-
-        @Test
         void expression_shouldTakeTheInputP99ByTypeOverEveryOutcome() {
             final String actual = ServerMeterQuery.INPUT_P99.expression(61_250);
 

@@ -371,8 +371,8 @@ built, the mark is cleared, and the character is marked offline again off the lo
 The character list after authentication is read off the loop the same way: `CharacterSlots` through
 `BackgroundQueries`, the session held until the list is sent (lobby, restart, delete, restore, create), and the wire
 handles allocated on the loop when the list is built, not by the row mappers. A failed read closes the connection with
-`ServerClosed`. The deletion of an expired character (`GameClient.deleteCharByObjId`) still writes on the loop until
-E4 makes it a `BackgroundQueries` operation of its own: it deletes an offline character, not an aggregate in memory.
+`ServerClosed`. The deletion of an expired character (`GameClient.deleteCharByObjId`) is a `BackgroundQueries`
+operation of its own: it deletes an offline character, not an aggregate in memory.
 
 **Background tasks** are the explicit exception: work that never reads or writes game state and never reads game
 time or the partition RNG runs on Spring Boot's
@@ -382,28 +382,19 @@ auto-configured `ThreadPoolTaskScheduler` for delayed and periodic work and `app
 background task hands any result back through the inbox, so a job that needs both is split: the mail expiry job
 finds due mails in the background and settles each through a value transaction, the precautionary restart reads CPU and memory in
 the background and decides on the loop, the captcha image set is drawn in the background with its own generator and
-swapped in on the loop. Saves are not background tasks until E4: each reads live state the loop mutates, so they
-stay on the loop (TODO below); write-behind diffs on the loop and writes the frozen row-changes on
-`applicationTaskExecutor` ([persistence.md §4](persistence.md#4-write-behind)). The auto-configuration applies while
+swapped in on the loop. Saves are not background tasks: each reads live state the loop mutates, so write-behind
+diffs on the loop and writes the frozen row-changes on `applicationTaskExecutor`
+([persistence.md §4](persistence.md#4-write-behind)). The auto-configuration applies while
 the context has no `TaskScheduler` or `ScheduledExecutorService` bean of its own and no other `Executor` bean. Platform threads, not `spring.threads.virtual.enabled`: with
 virtual threads Boot builds a `SimpleAsyncTaskScheduler`, whose fixed-rate runs start on a new thread each time and
 may overlap, while a periodic task on `ThreadPoolTaskScheduler` never overlaps itself; and the property would also
 switch Tomcat and every other executor of the process, a decision of its own.
 
-TODO: drop once E4 moves JDBC off the loop ([#69](https://github.com/l2nx/nx-l2/issues/69)). Until write-behind
-(E4), the legacy code's synchronous JDBC runs on the world loop with the rest of its work: saves (autosave, items,
-quests, mail, clan ranks) and the writes on the way into the world: the deletes of item reuse and skill save rows
-after the build, the recommendations upsert, the delete of an expired premium, the deletes of stale shortcuts,
-illegal skills and invalid quest data, the skill rewards of world entry (`storeSkill` skips a skill whose level did
-not change), the offline trader record and the save of the old session on a repeated login. Selection and world
-entry read nothing on the loop: the load harness reports the loop's JDBC statements by kind
-(`l2nx.engine.jdbc.on.loop.statements{loop, kind}`, report columns `jdbc r` and `jdbc w`), and the world loop's
-reads in the `load-login-storm` window must be 0. It is a temporary state with a gate, not a design: a meter (`l2nx.engine.jdbc.on.loop{loop}`, a datasource-proxy method listener, so pool waits and commits count with the
-statements) times every JDBC call on a loop thread and a warning names the caller, the E0 siege gate measures its
-cost, and if the world pass does not fit the budget with it, E4 comes before the cutover. E4 replaces each place
-with row-changes diffed on the loop and written on the task executor, or a load on the executor whose result
-returns through the inbox ([persistence.md §4](persistence.md#4-write-behind)); then the meter reads 0, its code is
-removed and the ArchUnit rule against JDBC on loop threads is switched on.
+No JDBC runs on a loop thread after the startup pass (E4,
+[persistence.md §4.4](persistence.md#44-failures-and-metrics)): every save is row-changes diffed on the loop and
+written on the task executor, every read during play a load on the executor whose result returns through the inbox,
+and the ArchUnit rule `NO_JDBC_ON_LOOP_THREADS` keeps it so. Until E4 a meter and a warning counted the JDBC the
+legacy code ran on the world loop; the E0 runs gated its cost, and the meter went once a run measured it at 0.
 
 Packet parsing (`read()`) runs on the Netty IO thread before the packet is queued; it decodes bytes only and never
 reads world state, which the cutover verifies for every legacy packet.

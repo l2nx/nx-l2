@@ -24,6 +24,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
@@ -112,6 +113,7 @@ public class CHSiegeManager {
     }
 
     /** Reads the siegable hall tables once; the rows read become the first saved-rows of each hall's aggregate. */
+    @StartupPass
     public void loadClanHalls() {
         WorldPartition.assertOwner();
         final Map<Integer, SiegableClanHallState> states = stateRepository.findAll().stream()

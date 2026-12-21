@@ -28,6 +28,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -119,6 +120,7 @@ public class PremiumManager {
     }
 
     /** Runs in the startup pass, which may read on the loop. */
+    @StartupPass
     public void load() {
         WorldPartition.assertOwner();
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {

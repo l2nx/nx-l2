@@ -27,6 +27,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.holders.CastleTemplate;
@@ -310,6 +311,7 @@ public class CastleManager {
     }
 
     /** Reads every castle table once; the rows read become the first saved-rows of each castle's aggregate. */
+    @StartupPass
     public void loadInstances() {
         WorldPartition.assertOwner();
         stateRepository.resetTaxOfUnownedCastles();
