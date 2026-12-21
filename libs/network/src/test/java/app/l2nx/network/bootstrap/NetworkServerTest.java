@@ -293,11 +293,11 @@ class NetworkServerTest {
     }
 
     private static void echoPipeline(Channel channel) {
-        L2Pipeline.installCodec(channel.pipeline(), FrameCipher.NONE, 16 * 1024, Connections.metrics(channel));
         channel.pipeline()
+                .addLast(PipelineNames.FRAME_DECODER, L2Pipeline.frameDecoder(16 * 1024))
                 .addLast(
                         PipelineNames.OUTBOUND,
-                        new OutboundQueue(NetworkProperties.defaults(), Connections.metrics(channel)))
+                        new OutboundQueue(FrameCipher.NONE, NetworkProperties.defaults(), Connections.metrics(channel)))
                 .addLast(PipelineNames.PACKET, new SimpleChannelInboundHandler<ByteBuf>() {
                     @Override
                     protected void channelRead0(ChannelHandlerContext ctx, ByteBuf frame) {

@@ -21,8 +21,7 @@ import java.nio.ByteOrder;
 
 /**
  * The rate limit sits right behind the frame decoder, so every frame pays before any handler can drop it. Idle
- * detection must precede the cipher decoder, which drops empty keep-alive frames, so keep-alives count as reads;
- * the outbound queue must sit above the frame encoder, so every queued packet is framed and encrypted.
+ * detection must precede the cipher decoder, which drops empty keep-alive frames, so keep-alives count as reads.
  */
 public final class L2Pipeline {
     private L2Pipeline() {}
@@ -33,8 +32,8 @@ public final class L2Pipeline {
                 properties.maxFrame().toBytes()));
         pipeline.addLast(PipelineNames.RATE_LIMIT, new RateLimit(properties.rateLimit()));
         IdlePolicy.install(pipeline, properties);
-        installCipher(pipeline, cipher, metrics);
-        final OutboundQueue outbound = new OutboundQueue(properties, metrics);
+        pipeline.addLast(PipelineNames.CIPHER_DECODER, new CipherDecoder(cipher));
+        final OutboundQueue outbound = new OutboundQueue(cipher, properties, metrics);
         pipeline.addLast(PipelineNames.OUTBOUND, outbound);
         pipeline.addLast(
                 PipelineNames.DEADLINES,
@@ -45,10 +44,6 @@ public final class L2Pipeline {
     public static void installCodec(
             ChannelPipeline pipeline, FrameCipher cipher, int maxFrame, NetworkMetrics metrics) {
         pipeline.addLast(PipelineNames.FRAME_DECODER, frameDecoder(maxFrame));
-        installCipher(pipeline, cipher, metrics);
-    }
-
-    private static void installCipher(ChannelPipeline pipeline, FrameCipher cipher, NetworkMetrics metrics) {
         pipeline.addLast(PipelineNames.CIPHER_DECODER, new CipherDecoder(cipher));
         pipeline.addLast(PipelineNames.FRAME_ENCODER, new FrameEncoder(cipher, metrics));
     }

@@ -4,7 +4,6 @@
  */
 package app.l2nx.network.channel;
 
-import app.l2nx.network.codec.FrameEncoder;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.protocol.codec.FrameCipher;
@@ -28,6 +27,7 @@ import io.netty.channel.socket.nio.NioSocketChannel;
 import io.netty.util.ReferenceCountUtil;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -80,6 +80,10 @@ public class OutboundHandoffBenchmark {
         serverLoops = new MultiThreadIoEventLoopGroup(eventLoops, NioIoHandler.newFactory());
         clientLoops = new MultiThreadIoEventLoopGroup(2, NioIoHandler.newFactory());
         final NetworkMetrics metrics = NetworkMetrics.noop();
+        // Each round is flushed: the benchmark compares wake-ups, not the flush rate.
+        final NetworkProperties properties = NetworkProperties.defaults().toBuilder()
+                .flushInterval(Duration.ofNanos(1))
+                .build();
         server = new ServerBootstrap()
                 .group(serverLoops)
                 .channel(NioServerSocketChannel.class)
@@ -87,9 +91,8 @@ public class OutboundHandoffBenchmark {
                 .childHandler(new ChannelInitializer<>() {
                     @Override
                     protected void initChannel(Channel ch) {
-                        final OutboundQueue queue = new OutboundQueue(NetworkProperties.defaults(), metrics);
-                        ch.pipeline()
-                                .addLast(new WriteCounter(written), new FrameEncoder(FrameCipher.NONE, metrics), queue);
+                        final OutboundQueue queue = new OutboundQueue(FrameCipher.NONE, properties, metrics);
+                        ch.pipeline().addLast(new WriteCounter(written), queue);
                         queues.add(queue);
                     }
                 })

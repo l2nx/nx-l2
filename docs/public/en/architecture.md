@@ -95,7 +95,7 @@ its inbox, the next timer deadline, the next due periodic system.
   [#44](https://github.com/l2nx/nx-l2/issues/44)).
 
 One pass runs in a fixed order: inbox, due deadlines, due periodic systems, deferred side effects, replication, and
-one network flush per connection.
+one wake-up of the network threads.
 
 The clock distinguishes game time (cooldowns, casts, effects, movement) from wall-clock time (siege start, olympiad
 periods, daily resets). Today both run at the same rate; the split keeps a future slowdown of an overloaded partition

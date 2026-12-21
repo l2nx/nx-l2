@@ -24,7 +24,7 @@ client protocol becomes an adapter in front of a game that knows no packets. Sta
 | Module / package                                                      | Holds                                                                                                                                          |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `l2-protocol-codec` (`app.l2nx.protocol.codec`)                       | artifact of `nx-gs-adapter` (§8): wire codec, frames, cipher primitives, `GameFrameCipher`                                                     |
-| `libs/network` (`app.l2nx.network`)                                   | bootstraps, transport selection, frame decoder, cipher handler, frame encoder, limits, metrics                                                 |
+| `libs/network` (`app.l2nx.network`)                                   | bootstraps, transport selection, frame decoder, cipher decoder, outbound buffer, limits, metrics                                                |
 | `libs/logging` (`app.l2nx.logging`)                                   | the rate-limited log every server, the network library and the load bots share                                                                 |
 | `l2-protocol-<login\|game>-<id>-packet`                               | artifact of `nx-gs-adapter` (§8): opcodes, wire records with their codecs, keys, the login frame cipher                                        |
 | `engine/core` `session`                                               | session queue, session states, command dispatch, `ClientPort` ([wiring-layout §4](003-engine-core/wiring-layout.md#4-layout))                  |
@@ -43,8 +43,8 @@ cipher of the login protocol, come with its artifact, which the server and the l
 ([spec 009](009-load-harness.md)).
 
 The transport (bootstraps, the frame decoder, pipeline handlers, limits, metrics, Spring
-configuration) is `libs/network` on top of it: `FrameEncoder` seals through `Frames.seal` after copying a shared
-frame, and the tail handler treats `PacketDecodeException` as malformed input like a Netty `DecoderException`.
+configuration) is `libs/network` on top of it: the outbound buffer seals through `Frames.seal`
+(§6), and the tail handler treats `PacketDecodeException` as malformed input like a Netty `DecoderException`.
 `PacketWriter` stays in `libs/network`: only the High Five legacy packets use it.
 
 ## 3. Configuration
@@ -73,7 +73,8 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
 | `rate-limit.throttles-before-close`    | 3              | throttles within one minute that close the connection as a flood                                                                                   |
 | `decode-error-limit.count` / `.window` | 10 / 60 s      | decode errors after authentication, and failed commands or packets, tolerated per session before the connection is closed                          |
 | `write-buffer-low` / `-high`           | 32 KB / 128 KB | Netty write watermarks                                                                                                                             |
-| `outbound-limit`                       | 1 MB           | pending outbound bytes per connection (queue plus channel buffer)                                                                                  |
+| `outbound-limit`                       | 1 MB           | pending outbound bytes per connection (queue, open buffer and channel buffer)                                                                      |
+| `flush-interval`                       | 25 ms          | average time between two flushes of one connection under load (§6)                                                                                 |
 | `slow-client-timeout`                  | 10 s           | longest time a connection may stay unwritable                                                                                                      |
 | `connections-per-ip`                   | 10             | concurrent connections from one source: an IPv4 address or an IPv6 /64 (one host holds a whole /64)                                                |
 | `accept-per-ip-per-second`             | 5              | new connections from one source (as above)                                                                                                        |
@@ -86,6 +87,9 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
   Boot BOM, the native transports (epoll for x86_64 and aarch64, io_uring) from the version catalog.
 - **Transport:** `auto` uses epoll when `Epoll.isAvailable()` and NIO otherwise, logging why it fell back. io_uring
   is opt-in because the default Docker seccomp profile blocks its system calls.
+- **io_uring as the default was considered and rejected:** it saves entries into the kernel, not the TCP work of each
+  send, and Docker's default profile [blocks it](https://docs.docker.com/engine/security/seccomp/) as a way out of a
+  container.
 - **Groups:** one boss thread and one worker group per process, shared by every bootstrap in it.
 - **Allocator:** Netty's default (adaptive, pooled). Buffers allocated on non-Netty threads (serialization, §6) use
   the same allocator; their thread caches are bounded by the allocator's defaults.
@@ -112,11 +116,10 @@ Game connection, in order:
      queue (burst 13, peak 80, 40 a second on average), Paper's packet limiter (about 70 a second).
 3. **Cipher decoder:** decrypts the frame in place; the frame is a retained slice of the decoder's cumulation and is
    writable.
-4. **Frame encoder, idle, outbound queue, deadlines:** the frame encoder frames and encrypts what leaves; the
-   outbound queue sits above it, so every queued packet is framed and encrypted. Steps 2 to 4 are one shared
-   assembly, `L2Pipeline` in the `libs/network` bootstrap, which the login and game servers both call
-   (`install`: codec, then the guards); `installCodec` (framing and cipher only) is also used by the load harness
-   client. Idle detection sits right behind the frame decoder, before the cipher decoder drops the client's empty
+4. **Idle, outbound queue, deadlines:** the outbound queue frames and encrypts what leaves (§6). Steps 2 to 4 are one
+   shared assembly, `L2Pipeline.install` in the `libs/network` bootstrap, which the login and game servers both call.
+   The load harness client takes `installCodec` instead: the frame decoder, the cipher decoder and `FrameEncoder`,
+   which seals each frame in place, since a bot sends few frames and shares none. Idle detection sits right behind the frame decoder, before the cipher decoder drops the client's empty
    keep-alive frames, so a keep-alive counts as a read; the other guards come after the cipher decoder:
    - **Idle:** `IdleStateHandler`: until `AUTHED` no read idle, since `auth-timeout` already bounds the connection
      (a read idle shorter than it would only close a silent client sooner); from `AUTHED` read idle for
@@ -162,9 +165,43 @@ included, since selecting, creating and entering load and create world objects
 - **The adapter serializes on the thread that emits the view event or legacy packet** (the owner of the game state
   it reads), into a pooled buffer with 2 bytes of headroom for the length and, for login, tailroom for padding and
   checksum. Nothing reads game state on an IO thread.
-- **One frame encoder** finishes the frame on the IO thread: encrypts in place and fills in the length when the
-  buffer is not shared (reference count 1); copies first and then does the same when it is shared. The game cipher
-  never covers the length bytes.
+- **One open buffer per connection** ([#341](https://github.com/l2nx/nx-l2/issues/341)): `OutboundBuffer`, confined to
+  the connection's event loop. `append(frame)` copies the frame to the end of the open buffer, encrypts it there and
+  fills in the length (`Frames.seal`); the game cipher never covers the length bytes. It only reads the frame, by
+  absolute index: the caller keeps its reference, so one frame serves any number of connections at once and no
+  connection needs a buffer of its own per frame. A flush hands the channel this one buffer: one outbound entry and
+  one `write` instead of a `writev` over a buffer per frame.
+  - **The key packet switches the cipher on in `append`**, at the same moment as before: the drain never runs inside a
+    send, so clear frames of the same read still pass in clear.
+  - **A silent connection holds no buffer:** it is allocated by the first frame after a flush, belongs to the channel
+    after the flush, and is released when the channel closes, an abort and the end of the event loop included. It opens
+    as large as the last flush needed (256 bytes to 32 KB): a fixed size would let a client that stopped reading keep
+    kilobytes for every small flush, which neither the watermarks nor `outbound-limit` count.
+  - **Memory at 10,000 connections,** all with a buffer open at once: 8,000 with up to 512 bytes and 2,000 in a siege
+    with 8 KB (5,000 packets/s of 47 bytes in 25 ms are 6 KB) take about 20 MB of direct memory. Every connection at the
+    32 KB limit at the same moment would be 320 MB, within the 1 GB of direct memory planned for the game server
+    ([#333](https://github.com/l2nx/nx-l2/issues/333)); the rest is for the frames in the queues and what the channels have not sent. The memory in use is the allocator's own meter,
+    `netty.allocator.memory.used`.
+  - **An unwritable channel still gets the buffer in its slot.** Writability, `slow-client-timeout` and the write
+    watermarks count the channel's bytes only, so frames held back here would hide a slow client from them.
+  - Rejected: Netty's `CoalescingBufferQueue`, which merges queued buffers into one but knows no frames, so each
+    frame would still be copied and encrypted in a buffer of its own first.
+- **A flush is a system call, so a connection has a flush rate.** Appended frames leave at once while the connection
+  is under its rate: one flush per `flush-interval` (25 ms, so 40 a second) on average, up to four back to back. Over
+  the rate the open buffer waits for the next free slot, on a timer of the event loop; a connection has at most one
+  such timer. The longest wait is one `flush-interval`. A connection that sends less than the rate never waits,
+  which covers a player hunting; only a crowd fills the buffer.
+  - **Worst wait in a crowd,** on top of the pass and of the network: 25 ms for what is emitted at once (movement, a
+    hit), 75 ms for state, which replication sends every 50 ms (HP, looks).
+  - No wait at all: the last frame before a close (`sendAndClose`), any other close of the channel except an abort,
+    and a buffer that reached 32 KB, where the bytes already pay for the call.
+  - The state is one timestamp (the generic cell rate algorithm), not a bucket object per connection.
+  - Rejected: Netty's `FlushConsolidationHandler`, which merges the flushes of one read or one task burst and knows no
+    time; here the flushes of a connection come from separate passes of the world loop. Rejected: Nagle's algorithm
+    (`TCP_NODELAY` off), which merges segments but not system calls. Rejected: a minimum distance between two flushes,
+    which delays the second of two passes that happen to be close even for an idle connection. Rejected: one flush tick
+    per event loop, which delays a lone frame and writes all its connections in one burst. Rejected: holding the drain
+    back instead of the flush, which keeps every shared frame alive for the wait.
 - **Serialized per session.** Each session's port serializes a view event for its own client; sharing one frame
   across an audience measured no gain for chat (`ChatBroadcastBenchmark`: one shout line to N p267 connections from
   `Audience.emit` through the production encoder, JDK 25 in `eclipse-temurin:25-jdk`, Ryzen 5 5600X, two runs of
@@ -176,19 +213,22 @@ included, since selecting, creating and entering load and create world objects
   whose bytes depend on the recipient (`NpcInfo`, `NpcSay`, `ExShowScreenMessage` and `SystemMessage` with multilang
   on) declares itself receiver-dependent and serializes per recipient ([#205](https://github.com/l2nx/nx-l2/issues/205)).
 - **Buffer ownership:** the emitter holds one reference and releases it after the fan-out; each queued duplicate is
-  released by the encoder after writing, or by the outbound drain or the close path when the channel closes, the write fails or
-  the event loop rejects the task during shutdown.
+  released by the drain right after `append`, or unsent when the channel has closed, the close path drops it or the event
+  loop rejects the task during shutdown.
 - **A frame never outgrows its length field:** a frame longer than 65535 bytes after padding and checksum fails its
   write and closes the connection with `error`; the length is never truncated.
 - **One ordered outbound queue per connection** (MPSC), drained on its event loop:
   - an atomic consumer role guards one outbound drain task; the drain hands the role back and re-checks the queue,
-    so no wake-up is lost; a drain writes at most 64 frames (`DRAIN_BATCH`) with `voidPromise()`, flushes once and
-    reschedules if frames remain, so one connection cannot hold its event loop from the others;
-  - the outbound drain is the only writer of the channel: the key packet, legacy packets and view events all go through it;
-    a direct `channel.write` from another thread is forbidden, since the rolling XOR depends on write order;
+    so no wake-up is lost; a drain appends at most 64 frames (`DRAIN_BATCH`) to the open buffer and reschedules if
+    frames remain, so one connection cannot hold its event loop from the others;
+  - the outbound drain is the only caller of `append`, and the open buffer the only writer of the channel: the key
+    packet, pings, legacy packets and view events all go through it; a direct `channel.write` is forbidden, since the
+    rolling XOR depends on write order;
+  - `outbound-limit` counts the queue, the open buffer and the channel's pending bytes;
   - the send path holds its references in final fields: `GameConnection` keeps the `OutboundQueue` that
-    `L2Pipeline.install` returns and the server's `NetworkMetrics`, `FrameEncoder` gets `NetworkMetrics` in its
-    constructor; no channel attribute is looked up per packet ([#194](https://github.com/l2nx/nx-l2/issues/194));
+    `L2Pipeline.install` returns and the server's `NetworkMetrics`, `OutboundBuffer` gets the cipher and
+    `NetworkMetrics` in its constructor; no channel attribute is looked up per packet
+    ([#194](https://github.com/l2nx/nx-l2/issues/194));
   - view events and legacy packets enter the queue when they are emitted; the spawn of an object is emitted before any
     event about it ([replication.md §1](003-engine-core/replication.md#1-client-view)).
 - **Network hand-off:** the world loop opens a hand-off before the phases of a pass and closes it in the flush phase
@@ -331,8 +371,8 @@ and is rejected the same way when it is missing; the legacy list shrinks as pack
   the single packet decoder (§5) delegates to, and then removes itself from the pipeline. The packet decoder stays in
   place, so frames already buffered after the version reach it in order and are decoded by the new adapter. After a
   refused version the handshake stays and discards the frames that follow while the connection closes.
-- **Key exchange:** the adapter's key packet is the first outbound packet and goes out in clear; the encoder
-  enables the rolling XOR in both directions right after encoding it. An unknown version is refused through the
+- **Key exchange:** the adapter's key packet is the first outbound packet and goes out in clear; appending it
+  to the outbound buffer (§6) enables the rolling XOR in both directions. An unknown version is refused through the
   handshake's own refusal packet and the connection closes after the write; a ping version (`-2`) closes without a
   log line.
 
@@ -424,7 +464,7 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
 - **Handshake handler:** sends `Init` with the RSA public key and the connection's own Blowfish key, drawn from
   `SecureRandom` when the connection opens, then removes itself; timeouts per §5.
 - **Cipher:**
-  - outbound: the encoder pads the payload to 8 bytes, appends the XOR checksum, encrypts with Blowfish and fills
+  - outbound: sealing (§6) pads the payload to 8 bytes, appends the XOR checksum, encrypts with Blowfish and fills
     in the length after padding; `Init` instead gets the XOR pass with a random key and the static Blowfish key;
   - inbound: Blowfish decrypt, then checksum verification; a bad checksum closes the connection as `malformed` and a
     rate-limited warning;
@@ -675,6 +715,11 @@ Micrometer, per server:
 | `l2nx.network.closed`            | counter | `reason` (`idle`, `timeout`, `flood`, `slow`, `outbound-limit`, `reset`, `refused`, `probe`, `malformed`, `error`)                                                                                 |
 | `l2nx.network.unwritable`        | counter |                                                                                                                                                                                                    |
 | `l2nx.network.outbound.handoffs` | counter | `group` (`io`), `name` (event-loop thread)                                                                                                                                                         |
+| `l2nx.network.outbound.flushes`  | counter | `trigger` (`paced`, `immediate`, `full`)                                                                                                                                                              |
+
+`l2nx.network.outbound.flushes` over `l2nx.network.connections` is the flush rate of an average connection. A connection
+is no tag, since its series would not scale. The trigger tells flushes within the rate (`paced`) from those that
+bypass it: before a close (`immediate`), or of a full buffer (`full`).
 
 `l2nx.network.outbound.handoffs` counts every outbound drain task handed to an event loop, deferred by the network
 hand-off (§6) or submitted at once, woken or not (Netty decides); its tags match `netty.eventexecutor.tasks.pending` ([#194](https://github.com/l2nx/nx-l2/issues/194)).

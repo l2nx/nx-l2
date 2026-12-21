@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * @param workerThreads 0 takes Netty's default (twice the available processors)
+ * @param flushInterval average time between two flushes of one connection under load
  */
 @Validated
 @Builder(toBuilder = true)
@@ -50,6 +51,9 @@ public record NetworkProperties(
         @NotNull @DefaultValue("32KB") DataSize writeBufferLow,
         @NotNull @DefaultValue("128KB") DataSize writeBufferHigh,
         @NotNull @DefaultValue("1MB") DataSize outboundLimit,
+
+        @NotNull @DurationMin(nanos = 0, inclusive = false) @DefaultValue("25ms")
+        Duration flushInterval,
 
         @NotNull @DurationMin(nanos = 0, inclusive = false) @DefaultValue("10s")
         Duration slowClientTimeout,

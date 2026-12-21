@@ -7,6 +7,7 @@ package app.l2nx.network.metrics;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.network.metrics.model.DropReason;
+import app.l2nx.network.metrics.model.FlushTrigger;
 import app.l2nx.network.metrics.model.RateLimitBucket;
 import app.l2nx.network.metrics.model.RateLimitOutcome;
 import app.l2nx.network.transport.NetworkEventLoops;
@@ -45,6 +46,7 @@ public final class NetworkMetrics {
     private final Map<Unsupported, Counter> unsupported = new ConcurrentHashMap<>();
     private final Map<EventExecutor, Counter> handoffs = new ConcurrentHashMap<>();
     private final Counter unwritable;
+    private final Map<FlushTrigger, Counter> flushes = new EnumMap<>(FlushTrigger.class);
 
     public NetworkMetrics(MeterRegistry registry) {
         this.registry = registry;
@@ -111,6 +113,15 @@ public final class NetworkMetrics {
         unwritable = Counter.builder("l2nx.network.unwritable")
                 .description("Times a connection became unwritable")
                 .register(registry);
+        for (FlushTrigger trigger : FlushTrigger.values()) {
+            flushes.put(
+                    trigger,
+                    Counter.builder("l2nx.network.outbound.flushes")
+                            .description(
+                                    "Buffers of frames handed to a channel, one system call each unless it is slow")
+                            .tag("trigger", trigger.tag())
+                            .register(registry));
+        }
     }
 
     public static NetworkMetrics noop() {
@@ -189,6 +200,10 @@ public final class NetworkMetrics {
 
     public void unwritable() {
         unwritable.increment();
+    }
+
+    public void flushed(FlushTrigger trigger) {
+        flushes.get(trigger).increment();
     }
 
     /**

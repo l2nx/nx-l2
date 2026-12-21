@@ -118,7 +118,6 @@ class LoginPipelineTest {
                             PipelineNames.IDLE,
                             PipelineNames.IDLE_POLICY,
                             PipelineNames.CIPHER_DECODER,
-                            PipelineNames.FRAME_ENCODER,
                             PipelineNames.OUTBOUND,
                             PipelineNames.DEADLINES,
                             PipelineNames.PACKET,

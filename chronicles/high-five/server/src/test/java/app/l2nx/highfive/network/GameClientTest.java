@@ -58,10 +58,11 @@ class GameClientTest {
 
     GameClientTest() {
         final NetworkMetrics metrics = Connections.metrics(channel);
-        final OutboundQueue outbound = new OutboundQueue(NetworkProperties.defaults(), metrics);
+        final GameFrameCipher cipher = GameFrameCipher.server();
+        final OutboundQueue outbound = new OutboundQueue(cipher, NetworkProperties.defaults(), metrics);
         channel.pipeline().addLast(PipelineNames.OUTBOUND, outbound);
         final GameConnection connection =
-                new GameConnection(channel, GameFrameCipher.server(), outbound, metrics, NetworkProperties.defaults());
+                new GameConnection(channel, cipher, outbound, metrics, NetworkProperties.defaults());
         client = new GameClient(connection);
         connection.bind(session, client);
     }

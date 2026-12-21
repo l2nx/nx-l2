@@ -88,6 +88,7 @@ server:
 | `l2nx.network.connections-per-ip`                         | `10`             | одновременных соединений с одного IPv4-адреса или одной IPv6 /64                                                                                                                       |
 | `l2nx.network.accept-per-ip-per-second`                   | `5`              | новых соединений в секунду с одного IPv4-адреса или одной IPv6 /64                                                                                                                     |
 | `l2nx.network.max-connections`                            | `10000`          | одновременных соединений на сервер                                                                                                                             |
+| `l2nx.network.flush-interval`                             | `25ms`           | среднее время между двумя отправками одному клиенту в толпе: больше экономит CPU, меньше быстрее показывает события; клиент с небольшим потоком пакетов не ждёт |
 | `l2nx.network.outbound-limit`                             | `1MB`            | неотправленных данных на соединение до его закрытия                                                                                                            |
 | `l2nx.network.worker-threads`                             | `0`              | потоки event loop; `0` берёт удвоенное число доступных процессоров                                                                                             |
 | `l2nx.network.write-buffer-low` / `write-buffer-high`     | `32KB` / `128KB` | объём неотправленных данных соединения, выше которого клиент считается медленным (`high`) и ниже которого восстанавливается (`low`); см. `slow-client-timeout` |
@@ -286,7 +287,7 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"configuredLevel":"DEBU
 ```
 
 Метрики — стандартные для Spring Boot (JVM, процесс, система, события лога, `hikaricp.*`, `tomcat.*`, `executor.*` для
-пулов потоков) с тегом `application`, плюс `l2nx.network.*` (соединения, байты, отброшенное, закрытия по причинам, `l2nx.network.outbound.handoffs` — исходящие drain, переданные event loop, по циклам),
+пулов потоков) с тегом `application`, плюс `l2nx.network.*` (соединения, байты, отброшенное, закрытия по причинам, `l2nx.network.outbound.handoffs` — исходящие drain, переданные event loop, по циклам; `l2nx.network.outbound.flushes` — отправки в socket),
 `grpc.server.*` / `grpc.client.*` для GS-link, `l2nx.players.online`, `l2nx.session.queue.depth` (число элементов во
 входной очереди клиента после каждого присланного им пакета, одна histogram по всем клиентам для p99 и максимума) и, на игровом сервере, метрики циклов `l2nx.engine.*` (время pass и фаз, pass сверх
 бюджета, `l2nx.engine.pass.running` (сколько секунд уже идёт текущий pass, 0 между pass, так что зависший pass виден до его конца), глубина inbox, таймеры, сбои, вызовы с потока, который не владеет циклом) и `l2nx.legacy.packet`

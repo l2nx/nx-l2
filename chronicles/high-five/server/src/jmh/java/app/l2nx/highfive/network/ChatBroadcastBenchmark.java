@@ -12,7 +12,6 @@ import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.mapper.ChatMessageMapper;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.network.channel.OutboundQueue;
-import app.l2nx.network.codec.FrameEncoder;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
@@ -22,6 +21,7 @@ import app.l2nx.protocol.game.p267.GameXorKeys;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -69,8 +69,13 @@ public class ChatBroadcastBenchmark {
             final GameFrameCipher cipher = GameFrameCipher.server();
             cipher.setKey(key);
             final NetworkMetrics metrics = NetworkMetrics.noop();
-            final OutboundQueue outbound = new OutboundQueue(NetworkProperties.defaults(), metrics);
-            final EmbeddedChannel channel = TestChannels.embedded(new FrameEncoder(cipher, metrics), outbound);
+            // Every broadcast is flushed, as for a client under its flush rate.
+            final NetworkProperties properties = NetworkProperties.defaults().toBuilder()
+                    .flushInterval(Duration.ofNanos(1))
+                    .build();
+            final OutboundQueue outbound = new OutboundQueue(cipher, properties, metrics);
+            final EmbeddedChannel channel = TestChannels.embedded(outbound);
+            channel.unfreezeTime();
             final GameConnection connection =
                     new GameConnection(channel, cipher, outbound, metrics, NetworkProperties.defaults());
             channel.attr(GameConnection.KEY).set(connection);
