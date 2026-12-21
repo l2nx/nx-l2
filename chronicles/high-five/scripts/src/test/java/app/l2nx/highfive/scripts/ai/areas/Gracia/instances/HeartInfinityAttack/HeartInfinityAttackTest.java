@@ -10,10 +10,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.SystemGameClock;
@@ -30,6 +33,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
@@ -59,6 +63,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 // The script runs on a mock with its real handlers: spawns answer with mock npcs and a real Ekimus, and queue
@@ -210,6 +215,41 @@ class HeartInfinityAttackTest {
                     .as("tumors of the delayed instance at 188 s")
                     .hasSize(7);
         }
+    }
+
+    @Nested
+    class Warp {
+        // The first warp happens at the only dead tumor; the second after it revived, with another one dead.
+        @Test
+        void onEvent_shouldWarpToADeadTumor_whenAnotherOneRevived() {
+            final Player leader = partyLeader(world);
+            beginConquest(world);
+            killTumors(world, 1);
+            WorldLoopExtension.runInPass(() -> script.onEvent("warp", null, leader));
+            WorldLoopExtension.passAfter(TUMOR_REVIVAL.minusSeconds(60));
+            WorldLoopExtension.runInPass(() -> script.onKill(tumors.get(world).get(1), mock(Player.class), false));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(60));
+
+            WorldLoopExtension.runInPass(() -> script.onEvent("warp", null, leader));
+
+            final ArgumentCaptor<ILocational> actual = ArgumentCaptor.forClass(ILocational.class);
+            verify(leader, times(2)).teleToLocation(actual.capture(), eq(true));
+            assertThat(actual.getValue()).isEqualTo(tumors.get(world).get(1).getLocation());
+        }
+    }
+
+    private Player partyLeader(InstanceWorld target) {
+        final Player leader = mock(Player.class);
+        final Party party = mock(Party.class);
+        when(leader.getParty()).thenReturn(party);
+        doAnswer(invocation -> invocation.<List<Player>>getArgument(0).add(leader))
+                .when(party)
+                .collectMembers(any());
+        when(leader.isInsideRadius3D(any(ILocational.class), anyInt())).thenReturn(true);
+        when(leader.destroyItemByItemId(any(), anyInt(), anyLong(), any(), anyBoolean()))
+                .thenReturn(true);
+        when(manager.getPlayerWorld(leader)).thenReturn(target);
+        return leader;
     }
 
     private void enterEkimusRoom(InstanceWorld target) {

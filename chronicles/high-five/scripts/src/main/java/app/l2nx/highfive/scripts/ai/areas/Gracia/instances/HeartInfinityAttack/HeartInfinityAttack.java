@@ -122,6 +122,11 @@ public class HeartInfinityAttack extends Script {
             deadTumors.add(element);
         }
 
+        public void removeDeadTumors(Npc element) {
+            WorldPartition.assertOwner();
+            deadTumors.remove(element);
+        }
+
         public Npc getDeadTumorsAt(int index) {
             WorldPartition.assertOwner();
             return deadTumors.get(index);
@@ -605,13 +610,9 @@ public class HeartInfinityAttack extends Script {
                     }
                 }
             } else if (event.startsWith("warp")) {
-                Npc victim = null;
-                victim = world.getDeadTumor();
-                if (victim != null) {
-                    world.addDeadTumors(victim);
-                }
-
-                if (!player.destroyItemByItemId(ItemProcessType.FEE, 13797, 1, player, true)) {
+                // The dialog of a dead tumor stays open after it revived, with no other tumor dead.
+                if ((world.getDeadTumorsCount() == 0)
+                        || !player.destroyItemByItemId(ItemProcessType.FEE, 13797, 1, player, true)) {
                     return null;
                 }
 
@@ -809,6 +810,7 @@ public class HeartInfinityAttack extends Script {
             alivetumor.setCurrentHp(alivetumor.getMaxHp() * .25);
             notifyTumorRevival(world);
             world.addNpcList(alivetumor);
+            world.removeDeadTumors(deadTumor);
             deadTumor.deleteMe();
             final int tag = world.getParameters().getInt("tag", -1);
             world.setParameter("tag", tag - 1);
