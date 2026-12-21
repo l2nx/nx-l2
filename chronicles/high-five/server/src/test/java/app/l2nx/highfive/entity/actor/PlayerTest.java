@@ -24,6 +24,9 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.mechanics.script.QuestTimer;
+import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
+import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
@@ -381,6 +384,24 @@ class PlayerTest {
             });
 
             assertThat(actual).containsExactly(expected, null);
+        }
+    }
+
+    @Nested
+    class StopAllTasks {
+        @Test
+        void stopAllTasks_shouldRemoveTheTimerFromItsScript_whenThePlayerLeaves() {
+            install("questTimers", new ArrayList<QuestTimer>());
+            install("timerHolders", new ArrayList<TimerHolder<?>>());
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final TimerExecutor<String> timers = new TimerExecutor<>(_ -> {}, _ -> {});
+                timers.addTimer("REWARD", 60_000, null, player);
+                player.stopAllTasks();
+                return timers.hasTimer("REWARD", null, player);
+            });
+
+            assertThat(actual).isFalse();
         }
     }
 

@@ -94,6 +94,7 @@ public class TimerHolder<T> implements Runnable {
      * Cancels this timer.
      */
     public void cancelTimer() {
+        postExecutor.removeTimer(this);
         if (npc != null) {
             npc.removeTimerHolder(this);
         }
@@ -108,15 +109,6 @@ public class TimerHolder<T> implements Runnable {
 
         task.cancel(false);
         cancelScript.onTimerCancel(this);
-    }
-
-    /**
-     * Cancels task related to this quest timer.
-     */
-    public void cancelTask() {
-        if ((task != null) && !task.isDone() && !task.isCancelled()) {
-            task.cancel(false);
-        }
     }
 
     /**

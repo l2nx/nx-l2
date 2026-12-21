@@ -15,6 +15,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
+import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
@@ -169,13 +170,26 @@ class NpcTest {
                                 return null;
                             })
                             .when(timer)
-                            .cancelTask();
+                            .cancelTimer();
                     npc.addTimerHolder(timer);
                 }
                 npc.stopTimerHolders();
             });
 
-            expected.forEach(timer -> verify(timer).cancelTask());
+            expected.forEach(timer -> verify(timer).cancelTimer());
+        }
+
+        @Test
+        void stopTimerHolders_shouldRemoveTheTimerFromItsScript_whenTheNpcIsDeleted() {
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final Npc npc = new Npc(TestAttackable.template());
+                final TimerExecutor<String> timers = new TimerExecutor<>(_ -> {}, _ -> {});
+                timers.addTimer("CHECK_HOME", 60_000, npc, null);
+                npc.stopTimerHolders();
+                return timers.hasTimer("CHECK_HOME", npc, null);
+            });
+
+            assertThat(actual).isFalse();
         }
     }
 

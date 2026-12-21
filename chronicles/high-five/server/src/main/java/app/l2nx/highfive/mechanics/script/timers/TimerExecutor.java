@@ -153,6 +153,16 @@ public class TimerExecutor<T> {
         }
     }
 
+    // Reached from TimerHolder#cancelTimer, so a holder its npc or player cancels leaves the map; the executor's own
+    // removals take the holder out first and find nothing here.
+    void removeTimer(TimerHolder<T> holder) {
+        WorldPartition.assertOwner();
+        final List<TimerHolder<T>> timers = this.timers.get(holder.getEvent());
+        if ((timers != null) && timers.remove(holder) && timers.isEmpty()) {
+            this.timers.remove(holder.getEvent());
+        }
+    }
+
     /**
      * Cancels and removes all timers from the timers map
      */

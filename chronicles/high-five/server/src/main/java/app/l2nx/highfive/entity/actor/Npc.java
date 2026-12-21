@@ -1708,7 +1708,7 @@ public class Npc extends Creature {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<TimerHolder<?>> timers = ScratchBuffers.snapshot(timerHolders)) {
             for (TimerHolder<?> timer : timers) {
-                timer.cancelTask();
+                timer.cancelTimer();
             }
         }
 
