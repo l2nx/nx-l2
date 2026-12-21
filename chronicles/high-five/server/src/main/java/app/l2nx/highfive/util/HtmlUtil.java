@@ -29,7 +29,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AbstractHtmlPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -38,6 +43,13 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class HtmlUtil {
+    // No bypass or link of the game is named Write, so the prefix tells the write forms apart in the shared cache.
+    private static final String BOARD_WRITE_PREFIX = "Write ";
+
+    private static final Pattern WRITE_ACTION =
+            Pattern.compile("action\\s*=\\s*\"write\\s+([^\"]*)\"", Pattern.CASE_INSENSITIVE);
+    private static final Pattern INPUT_NAME =
+            Pattern.compile("\\bvar\\s*=\\s*\"?([^\"\\s>]+)", Pattern.CASE_INSENSITIVE);
 
     /**
      * Generates an HTML representation of the CP (Combat Points) gauge. The gauge visually represents the current CP value relative to its maximum, displayed as either a percentage or a fraction.
@@ -372,6 +384,42 @@ public class HtmlUtil {
     }
 
     /**
+     * Caches the board write forms of the page. The client sends a form's tokens with every token that names an input
+     * of the page replaced by the player's text, so an input token is cached as
+     * {@link AbstractHtmlPacket#VAR_PARAM_START_CHAR} and every other token as it is.
+     */
+    private static void buildHtmlWriteCache(Player player, String html) {
+        final Set<String> inputs = new HashSet<>();
+        final Matcher input = INPUT_NAME.matcher(html);
+        while (input.find()) {
+            inputs.add(input.group(1));
+        }
+
+        final Matcher write = WRITE_ACTION.matcher(html);
+        while (write.find()) {
+            final String action = BOARD_WRITE_PREFIX
+                    + Arrays.stream(write.group(1).trim().split("\\s+"))
+                            .map(token -> inputs.contains(token)
+                                    ? String.valueOf(AbstractHtmlPacket.VAR_PARAM_START_CHAR)
+                                    : token)
+                            .collect(Collectors.joining(" "));
+
+            if (DevelopmentConfig.HTML_ACTION_CACHE_DEBUG) {
+                log.info("Cached html write: '{}'", action);
+            }
+
+            player.addHtmlAction(HtmlActionScope.COMM_BOARD_HTML, action);
+        }
+    }
+
+    /** The board write form tokens of a cached action, {@code null} when the action is a bypass or a link. */
+    public static String[] boardWriteTokens(String cachedAction) {
+        return cachedAction.startsWith(BOARD_WRITE_PREFIX)
+                ? cachedAction.substring(BOARD_WRITE_PREFIX.length()).split(" ")
+                : null;
+    }
+
+    /**
      * Builds the HTML action cache for the specified scope. An {@code npcObjId} of 0 indicates that the cached actions can be activated without proximity to an NPC spawned in the world.
      * @param player the player for whom the HTML action cache is being built
      * @param scope the scope within which the HTML action cache is valid
@@ -455,6 +503,7 @@ public class HtmlUtil {
 
         if (npcObjId > -1) {
             buildHtmlActionCache(player, HtmlActionScope.COMM_BOARD_HTML, npcObjId, html);
+            buildHtmlWriteCache(player, html);
         }
 
         if (fillMultiEdit != null) {

@@ -400,6 +400,7 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
+import app.l2nx.highfive.util.HtmlUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -10027,6 +10028,11 @@ public class Player extends Playable {
 
     private boolean validateHtmlAction(Iterable<String> actionIter, String action) {
         for (String cachedAction : actionIter) {
+            // A write form's input mark is no bypass wildcard: a bypass never matches a write form.
+            if (HtmlUtil.boardWriteTokens(cachedAction) != null) {
+                continue;
+            }
+
             if (cachedAction.charAt(cachedAction.length() - 1) == AbstractHtmlPacket.VAR_PARAM_START_CHAR) {
                 // The issued prefix keeps the space before the input, so "cmd 1 $" does not admit "cmd 1234"; the bare
                 // prefix is accepted only whole, as an empty input.
@@ -10053,6 +10059,39 @@ public class Player extends Playable {
         }
 
         return -1;
+    }
+
+    /**
+     * The url and the arguments of a {@code RequestBBSwrite}, against the write forms of the board page the player has
+     * open: every fixed token must match, an input token admits any text.
+     */
+    public boolean validateBoardWrite(String url, String... args) {
+        WorldPartition.assertOwner();
+        for (String cachedAction : htmlActionCaches[HtmlActionScope.COMM_BOARD_HTML.ordinal()]) {
+            final String[] tokens = HtmlUtil.boardWriteTokens(cachedAction);
+            if ((tokens != null)
+                    && (tokens.length == (args.length + 1))
+                    && writeTokenMatches(tokens[0], url)
+                    && writeArgumentsMatch(tokens, args)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean writeArgumentsMatch(String[] tokens, String[] args) {
+        for (int i = 0; i < args.length; i++) {
+            if (!writeTokenMatches(tokens[i + 1], args[i])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static boolean writeTokenMatches(String token, String value) {
+        return token.equals(String.valueOf(AbstractHtmlPacket.VAR_PARAM_START_CHAR)) || token.equals(value);
     }
 
     public boolean validateItemManipulation(int objectId, ItemProcessType itemProcessType) {

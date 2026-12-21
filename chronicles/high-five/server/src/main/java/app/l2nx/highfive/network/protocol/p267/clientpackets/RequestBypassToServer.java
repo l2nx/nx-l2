@@ -106,9 +106,8 @@ public class RequestBypassToServer extends ClientPacket {
                     log.warn(
                             "{} sent a community board bypass the server did not issue: [{}]",
                             player,
-                            command.length() > LOGGED_COMMAND_LENGTH
-                                    ? command.substring(0, LOGGED_COMMAND_LENGTH) + "..."
-                                    : command);
+                            // Control characters would forge log lines.
+                            StringUtils.abbreviate(command.replaceAll("\\p{Cntrl}", "?"), LOGGED_COMMAND_LENGTH));
                 }
                 return;
             }

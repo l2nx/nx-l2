@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -135,6 +136,19 @@ class RequestBypassToServerTest {
             });
 
             verify(boards, never()).handleParseCommand(anyString(), any());
+        }
+
+        @Test
+        void validateHtmlAction_shouldRefuseTheBypass_whenItExtendsAnIssuedWriteForm() {
+            final int[] actual = new int[1];
+            WorldLoopExtension.runInPass(() -> {
+                HtmlUtil.sendCBHtml(
+                        player,
+                        "<MultiEdit var =\"Content\"><button action=\"Write Notice Set _ Content Content Content\">");
+                actual[0] = player.validateHtmlAction("Write Notice Set _ $ $ planted");
+            });
+
+            assertThat(actual[0]).isEqualTo(-1);
         }
 
         @ParameterizedTest(name = "{0}")

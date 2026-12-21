@@ -21,12 +21,17 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * RequestBBSwrite client packet implementation.
  * @author -Wooden-
  */
+@Slf4j
 public class RequestBBSwrite extends ClientPacket {
+    private static final int LOGGED_WRITE_LENGTH = 100;
+
     private String url;
     private String arg1;
     private String arg2;
@@ -48,6 +53,22 @@ public class RequestBBSwrite extends ClientPacket {
     protected void runImpl() {
         final Player player = getPlayer();
         if (player == null) {
+            return;
+        }
+
+        // Before the form check, so a flood of forged writes is throttled before it is logged.
+        if (!getClient().getFloodProtectors().canUseServerBypass()) {
+            return;
+        }
+
+        // The board handlers trust the fixed arguments of their forms, so a write runs only as the server issued it.
+        if (!player.validateBoardWrite(url, arg1, arg2, arg3, arg4, arg5)) {
+            // Only the command: the arguments of a write that matches no form cannot be told from the player's text,
+            // and control characters would forge log lines.
+            log.warn(
+                    "{} sent a community board write the server did not issue: [{}]",
+                    player,
+                    StringUtils.abbreviate(url.replaceAll("\\p{Cntrl}", "?"), LOGGED_WRITE_LENGTH));
             return;
         }
 
