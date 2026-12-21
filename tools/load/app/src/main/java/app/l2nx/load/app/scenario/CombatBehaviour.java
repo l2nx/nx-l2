@@ -32,8 +32,6 @@ final class CombatBehaviour implements LoadBehaviour {
     /** Above the longest cast and its reuse: Prominence, 4 s and 1.2 s. A skill still cooling down is refused. */
     static final int SKILL_SLOTS = 8;
 
-    static final int ENGAGE_SLOTS = 2;
-
     static final int MIN_MP = 100;
 
     /** The approach counts in the latency of an {@code Attack}, so a target is walked up to first: 2.5 s of running. */
@@ -58,6 +56,7 @@ final class CombatBehaviour implements LoadBehaviour {
     private final Intent revival;
     private int target = NO_TARGET;
     private int refusedTarget = NO_TARGET;
+    private int approached = NO_TARGET;
     private long failedActions;
     private long failedRevivals;
     private long failedMoves;
@@ -126,6 +125,8 @@ final class CombatBehaviour implements LoadBehaviour {
         if (failed != failedMoves) {
             failedMoves = failed;
             turnAngle = walkAngle + Math.PI;
+            // An enemy behind a wall or on another ledge stays the nearest one: without this the bot tries it for good.
+            refusedTarget = approached;
         }
     }
 
@@ -143,7 +144,8 @@ final class CombatBehaviour implements LoadBehaviour {
             return null;
         }
         if (liveTarget(bot)) {
-            if (skillWait == 0 && bot.mp() >= MIN_MP) {
+            // A cast stops the walk up to the target, so a first hit still on its way would come after the timeout.
+            if (skillWait == 0 && bot.mp() >= MIN_MP && !bot.waiting(IntentKind.ATTACK)) {
                 skillWait = SKILL_SLOTS;
                 return new UseSkill(skillId);
             }
@@ -152,14 +154,15 @@ final class CombatBehaviour implements LoadBehaviour {
         final ObjectSeen nearest = nearestEnemy(bot);
         if (nearest == null) {
             target = NO_TARGET;
+            approached = NO_TARGET;
             return wanderWithoutEnemy ? wander(bot, random) : null;
         }
         if (distance(bot.position(), nearest.position()) > ENGAGE_RANGE) {
             target = NO_TARGET;
+            approached = nearest.objectId();
             return walkTo(bot, nearest.position());
         }
         target = nearest.objectId();
-        skillWait = Math.max(skillWait, ENGAGE_SLOTS);
         return new Attack(target);
     }
 
@@ -226,10 +229,12 @@ final class CombatBehaviour implements LoadBehaviour {
         return new MoveTo(to.toBuilder()
                 .x(from.x() + (int) Math.round((to.x() - from.x()) * share))
                 .y(from.y() + (int) Math.round((to.y() - from.y()) * share))
+                .z(from.z() + (int) Math.round((to.z() - from.z()) * share))
                 .build());
     }
 
+    /** With the height: the server counts it in the walk, so a target far below is not near. */
     private static double distance(Position from, Position to) {
-        return Math.hypot(to.x() - from.x(), to.y() - from.y());
+        return Math.hypot(Math.hypot(to.x() - from.x(), to.y() - from.y()), to.z() - from.z());
     }
 }

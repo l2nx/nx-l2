@@ -5,6 +5,7 @@
 package app.l2nx.load.app.scenario;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.Attack;
@@ -22,10 +23,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
@@ -66,7 +69,7 @@ class CombatBehaviourTest {
         }
 
         @Test
-        void next_shouldCastEverySkillSlots_afterTheFirstOnesOfTheFight() {
+        void next_shouldCastOncePerSkillSlots() {
             bot.see(monster(1, 100));
             final CombatBehaviour behaviour = behaviour();
             behaviour.next(bot, random);
@@ -133,6 +136,49 @@ class CombatBehaviourTest {
             final Intent actual = behaviour().next(bot, random);
 
             assertThat(actual).isInstanceOf(MoveTo.class);
+        }
+
+        @Test
+        void next_shouldWalkUpFirst_whenTheEnemyIsFarBelow() {
+            final ObjectSeen below = monster(1, 100);
+            bot.see(below.toBuilder()
+                    .position(below.position().toBuilder()
+                            .z(HOME.z() - CombatBehaviour.ENGAGE_RANGE)
+                            .build())
+                    .build());
+
+            assertThat(behaviour().next(bot, random)).isInstanceOf(MoveTo.class);
+        }
+
+        @Test
+        void next_shouldNotCast_whileTheFirstHitIsOnItsWay() {
+            bot.see(monster(1, 100));
+            final CombatBehaviour behaviour = behaviour();
+            behaviour.next(bot, random);
+            bot.waiting.add(IntentKind.ATTACK);
+
+            final List<Intent> before = slots(behaviour, CombatBehaviour.SKILL_SLOTS);
+            bot.waiting.clear();
+
+            assertThat(before).noneMatch(UseSkill.class::isInstance);
+            assertThat(behaviour.next(bot, random)).isEqualTo(new UseSkill(SKILL));
+        }
+
+        @Test
+        void next_shouldLeaveTheEnemy_whenTheWalkUpToItWasRefused() {
+            bot.see(monster(1, CombatBehaviour.ENGAGE_RANGE + 100));
+            bot.see(monster(2, -CombatBehaviour.ENGAGE_RANGE - 200));
+            final CombatBehaviour behaviour = behaviour();
+            behaviour.next(bot, random);
+
+            bot.failed.put(IntentKind.MOVE_TO, 1L);
+            final Intent actual = slots(behaviour, 10).stream()
+                    .filter(MoveTo.class::isInstance)
+                    .findFirst()
+                    .orElse(null);
+
+            assertThat(actual).isEqualTo(new MoveTo(monster(2, -CombatBehaviour.ENGAGE_RANGE - 200)
+                    .position()));
         }
 
         @ParameterizedTest(name = "run speed {0}")
@@ -323,13 +369,16 @@ class CombatBehaviourTest {
             final CombatBehaviour behaviour = behaviour();
             behaviour.next(bot, random);
             bot.dead = false;
-            bot.position = HOME.toBuilder().x(CombatBehaviour.MAX_WALK * 2).build();
+            bot.position =
+                    HOME.toBuilder().x(CombatBehaviour.MAX_WALK * 2).z(HOME.z() + 800).build();
 
             final Intent actual = behaviour.next(bot, random);
 
             assertThat(actual)
-                    .isEqualTo(new MoveTo(
-                            HOME.toBuilder().x(CombatBehaviour.MAX_WALK).build()));
+                    .isInstanceOfSatisfying(MoveTo.class, move -> {
+                        assertThat(move.destination().x()).isCloseTo(CombatBehaviour.MAX_WALK, within(20));
+                        assertThat(move.destination().z()).isCloseTo(HOME.z() + 400, within(5));
+                    });
         }
     }
 
@@ -384,6 +433,7 @@ class CombatBehaviourTest {
     private static final class FakeBot implements LoadBotView {
         private final Map<Integer, ObjectSeen> visible = new LinkedHashMap<>();
         private final Map<IntentKind, Long> failed = new EnumMap<>(IntentKind.class);
+        private final Set<IntentKind> waiting = EnumSet.noneOf(IntentKind.class);
         private Position position = HOME;
         private boolean dead;
         private boolean casting;
@@ -456,6 +506,11 @@ class CombatBehaviourTest {
         @Override
         public long failedIntents(IntentKind kind) {
             return failed.getOrDefault(kind, 0L);
+        }
+
+        @Override
+        public boolean waiting(IntentKind kind) {
+            return waiting.contains(kind);
         }
     }
 }

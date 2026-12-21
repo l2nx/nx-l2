@@ -155,6 +155,9 @@ gate settings, so one scenario runs at any size and against any baseline. Ids ca
 would be acknowledged by a hit already on its way and record a false latency. `UseSkill` is the steady combat intent.
 No combat intent is sent during a cast, which the load bot times by the hit time of its own `MagicSkillUse`: the server
 answers an attack then with `ActionFailed` alone, so it would end as a timeout.
+A load bot walks up to a target before it attacks, and measures the way with the height: a target far above or below looks
+near on the map, while the server counts the height into the walk until it is within 100 units. It casts only once its attack has landed, since a cast stops the
+walk up to the target.
 
 ## 6. Accounts and characters
 
@@ -288,7 +291,7 @@ image is a JRE without `jcmd`, so the server starts with `-XX:StartFlightRecordi
 samples every thread with the `world` thread as its own root, because JFR's execution samples miss a thread waiting on a socket, which is where JDBC on
 the loop spends its time. The recordings are kept with the run.
 
-**Report** in `build/load/<run>/`: `summary.json` (`reportVersion`, now 3, scenario, its measured phase and final state, the number of load bots that reached it, seed, N, windows, server commit, environment, client
+**Report** in `build/load/<run>/`: `summary.json` (`reportVersion`, now 4, scenario, its measured phase and final state, the number of load bots that reached it, seed, N, windows, server commit, environment, client
 p50, p99, p99.9 and max per intent and per lifecycle step, the server lists (`serverLists`: RequestServerList to
 ServerList p50, p99 and max, and how many lists lacked the character count of the load bot's server, counted only for a load bot whose account already has a character (the login server lists no count for none); the login server
 asks the game servers for the counts when the login succeeds and waits up to 500 ms from then, so the latency is shorter

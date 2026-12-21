@@ -319,6 +319,7 @@ final class GameWorld {
         }
         if (objectId == selectedTarget) {
             clearTarget();
+            stoppedOnTheWay();
         }
         listener.observed(new ObjectGone(objectId));
     }
@@ -432,8 +433,15 @@ final class GameWorld {
         if (objectId == selfObjectId) {
             clearTarget();
             moves.clear();
+        } else if (objectId == selectedTarget) {
+            stoppedOnTheWay();
         }
         listener.observed(new Died(objectId));
+    }
+
+    /** {@link #approaching} reported the place of the target as the load bot's own; it only got part of the way. */
+    private void stoppedOnTheWay() {
+        objectMoved(selfObjectId, own.current(clock.getAsLong()));
     }
 
     private void revived(int objectId) {

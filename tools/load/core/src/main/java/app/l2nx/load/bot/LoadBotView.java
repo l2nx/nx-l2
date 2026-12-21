@@ -41,4 +41,7 @@ public interface LoadBotView {
     ObjectSeen visibleObject(int objectId);
 
     long failedIntents(IntentKind kind);
+
+    /** Whether an intent of {@code kind} still waits for its answer; one past its timeout no longer does. */
+    boolean waiting(IntentKind kind);
 }
