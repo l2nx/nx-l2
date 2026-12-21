@@ -43,6 +43,7 @@ import app.l2nx.network.transport.NetworkEventLoops;
 import app.l2nx.network.transport.ShutdownDeadline;
 import app.l2nx.protocol.game.p267.GameXorKeys;
 import io.netty.channel.Channel;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import lombok.Getter;
@@ -117,7 +118,8 @@ public class GameServer implements SmartLifecycle {
     public void openPort() {
         final NetworkServer server = NetworkServer.bind(
                 "game",
-                new InetSocketAddress(ServerConfig.PORT_GAME),
+                // A literal only: a host name would need DNS at boot, and Mobius' "*" is no address at all.
+                new InetSocketAddress(InetAddress.ofLiteral(ServerConfig.GAMESERVER_HOSTNAME), ServerConfig.PORT_GAME),
                 eventLoops,
                 networkProperties,
                 networkMetrics,

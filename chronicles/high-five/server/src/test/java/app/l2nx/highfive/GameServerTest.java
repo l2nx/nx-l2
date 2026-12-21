@@ -5,6 +5,7 @@
 package app.l2nx.highfive;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -46,6 +47,7 @@ import org.mockito.InOrder;
 class GameServerTest {
     private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(3);
     private static final int CONNECT_TIMEOUT_MS = 2_000;
+    private static final String LOOPBACK = "127.0.0.1";
 
     private final LoginServerLink link = mock(LoginServerLink.class);
     private final LoginService loginService = mock(LoginService.class);
@@ -81,18 +83,41 @@ class GameServerTest {
     class Port {
         private NetworkEventLoops eventLoops;
         private int previousPort;
+        private String previousHostname;
 
         @BeforeEach
         void bindTheLoops() {
             eventLoops = new NetworkEventLoops(properties, TransportResolver.nativeAvailability());
             previousPort = ServerConfig.PORT_GAME;
+            previousHostname = ServerConfig.GAMESERVER_HOSTNAME;
             ServerConfig.PORT_GAME = 0;
+            ServerConfig.GAMESERVER_HOSTNAME = LOOPBACK;
         }
 
         @AfterEach
         void closeTheLoops() {
             ServerConfig.PORT_GAME = previousPort;
+            ServerConfig.GAMESERVER_HOSTNAME = previousHostname;
             eventLoops.close();
+        }
+
+        @Test
+        void openPort_shouldBindTheConfiguredHostname() {
+            final GameServer server = server(eventLoops);
+
+            server.openPort();
+
+            final InetAddress actual = server.clientPort().localAddress().getAddress();
+            server.stop();
+            assertThat(actual).isEqualTo(InetAddress.ofLiteral(LOOPBACK));
+        }
+
+        @Test
+        void openPort_shouldRefuseAHostnameThatIsNoAddress() {
+            ServerConfig.GAMESERVER_HOSTNAME = "*";
+            final GameServer server = server(eventLoops);
+
+            assertThatIllegalArgumentException().isThrownBy(server::openPort);
         }
 
         @Test

@@ -46,6 +46,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.world.PunishmentRepository;
 import app.l2nx.highfive.repository.world.model.Punishment;
+import app.l2nx.network.channel.guard.SourceAddress;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
@@ -61,7 +62,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Punishment keys are typed by affect: the account id ({@link UUID}) for {@link PunishmentAffect#ACCOUNT}, the
  * character object id ({@link Integer}) for {@link PunishmentAffect#CHARACTER}, the address or hardware id
- * ({@link String}) for {@link PunishmentAffect#IP} and {@link PunishmentAffect#HWID}.
+ * ({@link String}) for {@link PunishmentAffect#IP} and {@link PunishmentAffect#HWID}. An IP key is the
+ * {@link SourceAddress} form, so an IPv6 punishment covers its /64.
  * @author UnAfraid, Skache
  */
 @Slf4j
@@ -147,7 +149,8 @@ public class PunishmentManager {
         return switch (affect) {
             case ACCOUNT -> key instanceof UUID accountId ? accountId : UUID.fromString(String.valueOf(key));
             case CHARACTER -> key instanceof Integer objectId ? objectId : Integer.valueOf(String.valueOf(key));
-            case IP, HWID -> String.valueOf(key);
+            case IP -> SourceAddress.key(String.valueOf(key));
+            case HWID -> String.valueOf(key);
         };
     }
 

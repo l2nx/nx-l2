@@ -89,11 +89,8 @@ lists what is open.
 - [#122](https://github.com/l2nx/nx-l2/issues/122) E7: defer world membership changes to a sync point instead of snapshots
 - [#123](https://github.com/l2nx/nx-l2/issues/123) Loop wakes up to 15 ms late on Windows and counts on-time timers as overdue
 - [#126](https://github.com/l2nx/nx-l2/issues/126) Default-locale case conversion breaks identifiers under a Turkish locale
-- [#131](https://github.com/l2nx/nx-l2/issues/131) Aggregate per-IP connection limits and bans by IPv6 prefix
 - [#132](https://github.com/l2nx/nx-l2/issues/132) Wire the p267 mappers as Spring beans and move the legacy packet base into the adapter
 - [#133](https://github.com/l2nx/nx-l2/issues/133) Tidy the p267 adapter: dead opcode API, duplicate opcodes, chat type pins, null peer address
-- [#134](https://github.com/l2nx/nx-l2/issues/134) Keep address bans in Caffeine with a CIDR ban list instead of the Mobius ban file
-- [#135](https://github.com/l2nx/nx-l2/issues/135) Keep joined clients through purge, report database failures as system errors and look up game servers by hex id
 - [#136](https://github.com/l2nx/nx-l2/issues/136) Tidy the login server: duplicate account lookup, static SecureRandom, hand-written test polling
 - [#137](https://github.com/l2nx/nx-l2/issues/137) Report session drain failures and check server freshness in load runs
 - [#138](https://github.com/l2nx/nx-l2/issues/138) Remove tautologies and the closed-port race from the load harness tests
@@ -147,4 +144,3 @@ lists what is open.
 - [#273](https://github.com/l2nx/nx-l2/issues/273) Admin command rights default a missing description to an empty string
 - [#274](https://github.com/l2nx/nx-l2/issues/274) Gracia seed stop keeps the deleted npcs in the seed registry
 - [#276](https://github.com/l2nx/nx-l2/issues/276) Partner request timeout clears a newer request
-- [#297](https://github.com/l2nx/nx-l2/issues/297) Accepting a friend invite after the inviter left the world stores a one-sided friendship

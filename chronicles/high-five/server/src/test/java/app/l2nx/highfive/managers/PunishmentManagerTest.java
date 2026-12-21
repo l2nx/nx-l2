@@ -59,5 +59,15 @@ class PunishmentManagerTest {
 
             assertThat(actual).isEqualTo("10.0.0.1");
         }
+
+        @Test
+        void normalizeKey_shouldKeyAnIpv6AddressByItsSlash64_whenAffectIsIp() {
+            final Object banned = PunishmentManager.normalizeKey("2001:db8::1", PunishmentAffect.IP);
+
+            assertThat(PunishmentManager.normalizeKey("2001:DB8:0:0::2", PunishmentAffect.IP))
+                    .isEqualTo(banned);
+            assertThat(PunishmentManager.normalizeKey("2001:db8:0:1::1", PunishmentAffect.IP))
+                    .isNotEqualTo(banned);
+        }
     }
 }
