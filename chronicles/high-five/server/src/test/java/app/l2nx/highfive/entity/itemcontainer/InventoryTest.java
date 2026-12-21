@@ -7,11 +7,15 @@ package app.l2nx.highfive.entity.itemcontainer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -266,6 +270,24 @@ class InventoryTest {
 
     @Nested
     class Equip {
+        @Test
+        void setPaperdollItem_shouldRefreshThePlayer_whenTheEquipmentChanges() {
+            final Doll doll = new Doll();
+            final Player player = mock(Player.class);
+            when(doll.owner.isPlayer()).thenReturn(true);
+            when(doll.owner.asPlayer()).thenReturn(player);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Item item = item(shield);
+                doll.put(item);
+                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, item);
+                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, item);
+                doll.setPaperdollItem(Inventory.PAPERDOLL_LHAND, null);
+            });
+
+            verify(player, times(2)).broadcastUserInfo();
+        }
+
         @Test
         void equipItem_shouldEquipTheItem_whenItIsNotPending() {
             final Doll doll = new Doll();
