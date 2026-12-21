@@ -118,6 +118,12 @@ public class GameClient {
         return session.attachment(GameClient.class);
     }
 
+    /** @return {@code false} also for a client that reported no hardware */
+    public boolean hasMacAddress(String macAddress) {
+        final ClientHardwareInfoHolder reported = hardwareInfo;
+        return (reported != null) && reported.getMacAddress().equals(macAddress);
+    }
+
     public GameConnection connection() {
         return connection;
     }

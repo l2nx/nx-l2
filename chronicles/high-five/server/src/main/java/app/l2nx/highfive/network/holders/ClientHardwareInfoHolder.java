@@ -24,12 +24,15 @@ package app.l2nx.highfive.network.holders;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
+import java.util.regex.Pattern;
 import lombok.Getter;
 
 /**
  * @author Mobius
  */
 public class ClientHardwareInfoHolder {
+    private static final Pattern MAC_ADDRESS = Pattern.compile("[0-9A-Za-z:-]{1,32}");
+
     @Getter
     private final String macAddress;
 
@@ -128,8 +131,13 @@ public class ClientHardwareInfoHolder {
         this.vgaDriverVersion = vgaDriverVersion;
     }
 
+    /** @throws RuntimeException when the text is not one {@link #store} wrote */
     public ClientHardwareInfoHolder(String info) {
         final String[] split = info.split(AccountVariables.HWIDSLIT_VAR);
+        if (!isMacAddress(split[0])) {
+            throw new IllegalArgumentException("The stored MAC address is none");
+        }
+
         macAddress = split[0];
         windowsPlatformId = Integer.valueOf(split[1]);
         windowsMajorVersion = Integer.valueOf(split[2]);
@@ -149,6 +157,11 @@ public class ClientHardwareInfoHolder {
         vgaVersion = Integer.valueOf(split[16]);
         vgaName = split[17];
         vgaDriverVersion = split[18];
+    }
+
+    /** One word: punishments are kept under it, and the commands of game masters carry it as one argument. */
+    public static boolean isMacAddress(String text) {
+        return MAC_ADDRESS.matcher(text).matches();
     }
 
     /**

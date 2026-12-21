@@ -23,6 +23,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.OutboundQueue;
@@ -69,6 +70,24 @@ class GameClientTest {
     @AfterEach
     void tearDown() {
         channel.finishAndReleaseAll();
+    }
+
+    @Nested
+    class HasMacAddress {
+        @Test
+        void hasMacAddress_shouldRefuse_whenTheClientReportedNoHardware() {
+            assertThat(client.hasMacAddress("00-1A-2B-3C-4D-5E")).isFalse();
+        }
+
+        @Test
+        void hasMacAddress_shouldCompareWithTheReportedOne() {
+            final ClientHardwareInfoHolder reported = mock(ClientHardwareInfoHolder.class);
+            when(reported.getMacAddress()).thenReturn("00-1A-2B-3C-4D-5E");
+            client.setHardwareInfo(reported);
+
+            assertThat(client.hasMacAddress("00-1A-2B-3C-4D-5E")).isTrue();
+            assertThat(client.hasMacAddress("00-1A-2B-3C-4D-5F")).isFalse();
+        }
     }
 
     @Nested

@@ -23,7 +23,6 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
-import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -31,9 +30,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class RequestHardWareInfo extends ClientPacket {
-    // One word: punishments are kept under it, and the commands of game masters carry it as one argument.
-    private static final Pattern MAC_ADDRESS = Pattern.compile("[0-9A-Za-z:-]{1,32}");
-
     private String macAddress;
     private int windowsPlatformId;
     private int windowsMajorVersion;
@@ -83,8 +79,8 @@ public class RequestHardWareInfo extends ClientPacket {
 
     @Override
     protected void runImpl() {
-        if (!MAC_ADDRESS.matcher(macAddress).matches()) {
-            log.warn("{} reported a MAC address that is none, its hardware is unknown", getClient());
+        if (!ClientHardwareInfoHolder.isMacAddress(macAddress)) {
+            log.debug("{} reported a MAC address that is none, its hardware is unknown", getClient());
             return;
         }
 

@@ -80,8 +80,9 @@ The offered actions are read from the finished page, so whatever stands in it co
 text goes through `HtmlUtil.playerText`, after which no tag and no quoted attribute can start in it. As a second line,
 an action without a command (all input) is never offered: its empty prefix would match every command.
 
-The same holds for what the client itself reports: the hardware strings (MAC address, processor, graphics card) a game
-master sees are as free as any text.
+The same holds for what the client itself reports: the names of its processor and graphics card a game master sees are
+as free as any text. The MAC address is also a key of punishments and an argument of admin commands, so only one word
+of letters, digits, `:` and `-` is accepted; with anything else the client counts as one that reported no hardware.
 
 *Before:* a clan notice could add an action to the community board page of every member; a petition or a forged MAC
 address could add one to the page of the game master who opened it.

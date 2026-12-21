@@ -74,8 +74,7 @@ public class ChatBanHandler implements IPunishmentHandler {
                 final String hwid = String.valueOf(task.getKey());
                 for (Player player : World.getPlayers()) {
                     final GameClient client = player.getClient();
-                    if ((client != null)
-                            && client.getHardwareInfo().getMacAddress().equals(hwid)) {
+                    if ((client != null) && client.hasMacAddress(hwid)) {
                         applyToPlayer(task, player);
                     }
                 }
@@ -118,8 +117,7 @@ public class ChatBanHandler implements IPunishmentHandler {
                 final String hwid = String.valueOf(task.getKey());
                 for (Player player : World.getPlayers()) {
                     final GameClient client = player.getClient();
-                    if ((client != null)
-                            && client.getHardwareInfo().getMacAddress().equals(hwid)) {
+                    if ((client != null) && client.hasMacAddress(hwid)) {
                         removeFromPlayer(player);
                     }
                 }
