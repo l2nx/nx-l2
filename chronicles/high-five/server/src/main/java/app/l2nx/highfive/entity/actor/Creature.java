@@ -3763,7 +3763,8 @@ public abstract class Creature extends WorldObject {
             notifyAttackAvoid(target, false);
         }
 
-        int damage = damageValue;
+        // Nothing follows from a hit that takes no HP: no absorption, no reflection, no hate.
+        int damage = Hostility.takesDamage(target) ? damageValue : 0;
         sendDamageMessage(target, damage, false, crit, miss);
 
         // Check Raidboss attack Creature will be petrified if attacking a raid that's more than 8 levels lower
