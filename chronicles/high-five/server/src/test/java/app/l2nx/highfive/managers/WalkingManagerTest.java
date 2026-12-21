@@ -235,6 +235,31 @@ class WalkingManagerTest {
         }
     }
 
+    @Nested
+    class OnArrived {
+        @Test
+        void onArrived_shouldScheduleNoArrival_whenTheLastNodeEndedAWalkThatDoesNotRepeat() throws IOException {
+            final File[] current = {routes("once.xml", "once", FIRST_TARGET, 2, false)};
+            final Npc walker = walker(FIRST_TARGET);
+
+            final List<Object> actual = withWalking(current, manager -> {
+                WorldLoopExtension.runInPass(() -> {
+                    manager.startMoving(walker, "once");
+                    manager.onArrived(walker);
+                });
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                final boolean tasksLeft = WorldLoopExtension.callInPass(() -> {
+                    manager.onArrived(walker);
+                    return manager.hasScheduledTasks(walker);
+                });
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                return Arrays.asList(tasksLeft, WorldLoopExtension.callInPass(() -> manager.getRouteName(walker)));
+            });
+
+            assertThat(actual).containsExactly(false, null);
+        }
+    }
+
     private static WalkingManager manager(File[] current) {
         return new WalkingManager() {
             @Override
@@ -249,17 +274,21 @@ class WalkingManagerTest {
     }
 
     private File routes(String fileName, String routeName, int targetId, int nodes) throws IOException {
+        return routes(fileName, routeName, targetId, nodes, true);
+    }
+
+    private File routes(String fileName, String routeName, int targetId, int nodes, boolean repeat) throws IOException {
         final String schema = new File("data/xsd/Routes.xsd").toURI().toString();
         final Path file = dir.resolve(fileName);
         Files.writeString(file, """
             <?xml version="1.0" encoding="UTF-8"?>
             <routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="%s">
-                <route name="%s" repeat="true" repeatStyle="cycle">
+                <route name="%s" repeat="%b" repeatStyle="cycle">
                     <target id="%d" spawnX="0" spawnY="0" spawnZ="0" />
                     %s
                 </route>
             </routes>
-            """.formatted(schema, routeName, targetId, points(nodes)));
+            """.formatted(schema, routeName, repeat, targetId, points(nodes)));
         return file.toFile();
     }
 

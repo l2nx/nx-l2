@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.quests.Q00021_HiddenTruth;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -33,6 +32,8 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcSay;
 import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Hidden Truth (21)
@@ -61,10 +62,10 @@ public class Q00021_HiddenTruth extends Quest {
     // Misc
     private static final int MIN_LEVEL = 63;
     private static final String PAGE_ROUTE_NAME = "rune_ghost1b";
-    private static int PAGE_COUNT = 0;
+    private static final int MAX_PAGES = 5;
+    private static final String ROUTE_ENDED = "ROUTE_ENDED";
     private static boolean GHOST_SPAWNED = false;
-    private boolean PAGE_SPAWNED = false;
-    private boolean MOVE_ENDED = false;
+    private final List<Npc> pages = new ArrayList<>();
 
     public Q00021_HiddenTruth() {
         super(21);
@@ -86,6 +87,22 @@ public class Q00021_HiddenTruth extends Quest {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
+        // Before the quest state: the route end and the ghost despawn with no player, so a logout cancels neither.
+        switch (event) {
+            case "DESPAWN_GHOST": {
+                GHOST_SPAWNED = false;
+                npc.deleteMe();
+                return null;
+            }
+            case "DESPAWN": {
+                // The route end and the talk both start one; the page leaves at the first.
+                if (pages.remove(npc)) {
+                    npc.deleteMe();
+                }
+                return null;
+            }
+        }
+
         final QuestState qs = getQuestState(player, false);
         String htmltext = null;
         if (qs != null) {
@@ -137,7 +154,7 @@ public class Q00021_HiddenTruth extends Quest {
                         ghost.broadcastPacket(new NpcSay(
                                 ghost.getObjectId(), ChatType.GENERAL, ghost.getId(), NpcStringId.WHO_AWOKE_ME));
                         GHOST_SPAWNED = true;
-                        startQuestTimer("DESPAWN_GHOST", 1000 * 300, ghost, player);
+                        startQuestTimer("DESPAWN_GHOST", 1000 * 300, ghost, null);
                         qs.setCond(2);
                         playSound(player, QuestSound.SKILLSOUND_HORROR_2);
                         htmltext = event;
@@ -145,8 +162,9 @@ public class Q00021_HiddenTruth extends Quest {
                     break;
                 }
                 case "31524-06.html": {
-                    if (PAGE_COUNT < 5) {
+                    if (pages.size() < MAX_PAGES) {
                         final Npc page = addSpawn(GHOST_OF_VON_HELLMANS_PAGE, PAGE_LOC, false, 0);
+                        pages.add(page);
                         page.setScriptValue(player.getObjectId());
                         page.broadcastPacket(new NpcSay(
                                         page.getObjectId(),
@@ -155,7 +173,6 @@ public class Q00021_HiddenTruth extends Quest {
                                         NpcStringId.MY_MASTER_HAS_INSTRUCTED_ME_TO_BE_YOUR_GUIDE_S1)
                                 .addStringParameter(player.getName()));
                         WalkingManager.getInstance().startMoving(page, PAGE_ROUTE_NAME);
-                        PAGE_COUNT++;
                         qs.setCond(3);
                         htmltext = event;
                     } else {
@@ -187,16 +204,6 @@ public class Q00021_HiddenTruth extends Quest {
                     giveItems(player, CROSS_OF_EINHASAD, 1);
                     qs.setCond(6);
                     htmltext = event;
-                    break;
-                }
-                case "DESPAWN_GHOST": {
-                    GHOST_SPAWNED = false;
-                    npc.deleteMe();
-                    break;
-                }
-                case "DESPAWN": {
-                    PAGE_COUNT--;
-                    npc.deleteMe();
                     break;
                 }
             }
@@ -238,13 +245,12 @@ public class Q00021_HiddenTruth extends Quest {
                         break;
                     }
                     case 3: {
-                        if (PAGE_SPAWNED) {
+                        if (hasPage(player)) {
                             htmltext = "31524-07b.html";
                         } else {
-                            if (PAGE_COUNT < 5) {
+                            if (pages.size() < MAX_PAGES) {
                                 final Npc page = addSpawn(GHOST_OF_VON_HELLMANS_PAGE, PAGE_LOC, true, 0);
-                                PAGE_COUNT++;
-                                PAGE_SPAWNED = true;
+                                pages.add(page);
                                 page.setScriptValue(player.getObjectId());
                                 WalkingManager.getInstance().startMoving(page, PAGE_ROUTE_NAME);
                                 htmltext = "31524-07.html";
@@ -263,7 +269,7 @@ public class Q00021_HiddenTruth extends Quest {
             }
             case GHOST_OF_VON_HELLMANS_PAGE: {
                 if (qs.isCond(3)) {
-                    if (MOVE_ENDED) {
+                    if (npc.getVariables().getBoolean(ROUTE_ENDED, false)) {
                         htmltext = "31525-02.html";
                         startQuestTimer("DESPAWN", 3000, npc, player);
                     } else {
@@ -369,10 +375,17 @@ public class Q00021_HiddenTruth extends Quest {
 
     @Override
     public void onRouteFinished(Npc npc) {
-        final QuestState qs = World.getPlayer(npc.getScriptValue()).getQuestState(getName());
-        if (qs != null) {
-            startQuestTimer("DESPAWN", 15000, npc, null);
-            MOVE_ENDED = true;
+        npc.getVariables().set(ROUTE_ENDED, true);
+        startQuestTimer("DESPAWN", 15000, npc, null);
+    }
+
+    private boolean hasPage(Player player) {
+        for (Npc page : pages) {
+            if (page.getScriptValue() == player.getObjectId()) {
+                return true;
+            }
         }
+
+        return false;
     }
 }

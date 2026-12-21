@@ -434,6 +434,11 @@ public class WalkingManager implements IXmlReader {
         }
 
         final int objectId = npc.getObjectId();
+        // The last node of a route that does not repeat ended the walk: an arrival would start the route again.
+        if (activeRoutes.get(objectId) != walk) {
+            return;
+        }
+
         if (!arriveTasks.containsKey(objectId)) {
             final ArrivedTask arrival = new ArrivedTask(npc, walk);
             arriveTasks.put(
