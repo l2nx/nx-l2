@@ -281,7 +281,7 @@ class HostilityTest {
                 rule("the own team of an event", false, Fact.ONE_TEAM, Fact.KILLER),
                 rule("the other team, in a peace zone too", true, Fact.TWO_TEAMS, Fact.TARGET_IN_PEACE),
                 rule("a target in a peace zone", false, Fact.TARGET_IN_PEACE, Fact.KILLER),
-                rule("an attacker in a peace zone", true, Fact.ATTACKER_IN_PEACE, Fact.KILLER),
+                rule("an attacker in a peace zone", false, Fact.ATTACKER_IN_PEACE, Fact.KILLER),
                 rule("clans at war", true, Fact.TWO_CLANS, Fact.CLAN_WAR),
                 rule("a war of one side", false, Fact.TWO_CLANS, Fact.WAR_OF_ONE_SIDE),
                 rule("the own clan, a killer too", false, Fact.ONE_CLAN, Fact.KILLER),
