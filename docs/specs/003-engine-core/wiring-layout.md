@@ -75,7 +75,6 @@ onto it and the longer it is exercised. The order follows the stages: `clock` (E
 | `partition`   | partitions, entity transfer, global service base                                                  |
 | `identity`    | UUIDv7 generation, wire-handle allocator                                                          |
 | `session`     | session queues and their drain, session states, command dispatch, `ClientPort`                    |
-| `replication` | client view, visibility grid, event classes, budgets                                              |
 | `persistence` | write-behind, value transaction runner, outbox                                                    |
 
 Only `session` depends on `libs/network` (its transport, settings and meters); an ArchUnit rule in `engine/core` keeps
@@ -102,6 +101,8 @@ app.l2nx.highfive
   character   character list, selection, creation, deletion, restore, restart and enter world: commands and view events
   movement    the periodic systems `player-movement` and `npc-movement`, the root bridge `Movement` for legacy callers;
               move commands and position view events
+  replication what every client has been shown: the `Despawned` view event; `ClientView` itself lies in `entity`, where
+              `World` and `WorldObject` keep it without opening it to other packages
   message     system message keys and parameters, the `MessageShown` view event
   action      the `ActionCancelled` view event
   chat        chat commands, rules and delivery, the `ChatMessage` view event

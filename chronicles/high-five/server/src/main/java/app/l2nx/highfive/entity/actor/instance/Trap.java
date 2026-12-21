@@ -274,6 +274,7 @@ public class Trap extends Npc {
         super.onSpawn();
         inArena = isInsideZone(ZoneId.PVP) && !isInsideZone(ZoneId.SIEGE);
         playersWhoDetectedMe.clear();
+        World.updateVisibility(this);
     }
 
     @Override

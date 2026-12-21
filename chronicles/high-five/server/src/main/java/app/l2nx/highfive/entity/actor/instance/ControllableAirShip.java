@@ -268,7 +268,7 @@ public class ControllableAirShip extends AirShip {
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
         super.sendInfo(player);
-        if (captain != null) {
+        if ((captain != null) && player.clientView().contains(captain)) {
             captain.sendInfo(player);
         }
     }

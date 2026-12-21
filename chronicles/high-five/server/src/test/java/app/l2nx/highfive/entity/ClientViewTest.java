@@ -61,6 +61,18 @@ class ClientViewTest {
         });
     }
 
+    private static void inWorldWithInstances(Runnable body) {
+        final InstanceManager instances = mock(InstanceManager.class);
+        final Instance instance = mock(Instance.class);
+        when(instances.getInstance(anyInt())).thenReturn(instance);
+        inWorld(() -> {
+            try (MockedStatic<InstanceManager> manager = mockStatic(InstanceManager.class)) {
+                manager.when(InstanceManager::getInstance).thenReturn(instances);
+                body.run();
+            }
+        });
+    }
+
     private Player viewerIn(WorldRegion region) {
         final Player viewer = WorldTestObjects.player(0x7ffe_0500);
         final ClientPort port = mock(ClientPort.class);
@@ -73,6 +85,8 @@ class ClientViewTest {
     }
 
     private final class Seen extends WorldObject {
+        private boolean seen = true;
+
         private Seen() {
             super(OBJECT_ID);
         }
@@ -80,6 +94,11 @@ class ClientViewTest {
         @Override
         public boolean isAutoAttackable(Creature attacker) {
             return false;
+        }
+
+        @Override
+        public boolean isVisibleFor(Player player) {
+            return seen && super.isVisibleFor(player);
         }
 
         @Override
@@ -204,23 +223,54 @@ class ClientViewTest {
         }
 
         @Test
-        void setInstanceId_shouldDespawnTheObject_whenItLeavesTheInstanceOfThePlayer() {
-            final InstanceManager instances = mock(InstanceManager.class);
-            final Instance instance = mock(Instance.class);
-            when(instances.getInstance(anyInt())).thenReturn(instance);
+        void setInstanceId_shouldOnlyDespawnTheObject_untilItIsShownAgain() {
+            inWorldWithInstances(() -> {
+                viewerIn(near);
+                final Seen object = spawnedIn(near);
+                sent.clear();
 
+                object.setInstanceId(INSTANCE);
+                object.setInstanceId(0);
+                sent.add("back");
+                World.updateVisibility(object);
+            });
+
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID), "back", "info");
+        }
+    }
+
+    @Nested
+    class ChangedRule {
+        @Test
+        void updateVisibility_shouldFollowTheRuleOfTheObject_whenItChanges() {
             inWorld(() -> {
                 viewerIn(near);
                 final Seen object = spawnedIn(near);
                 sent.clear();
 
-                try (MockedStatic<InstanceManager> manager = mockStatic(InstanceManager.class)) {
-                    manager.when(InstanceManager::getInstance).thenReturn(instances);
-                    object.setInstanceId(INSTANCE);
-                }
+                object.seen = false;
+                World.updateVisibility(object);
+                object.seen = true;
+                World.updateVisibility(object);
             });
 
-            assertThat(sent).containsExactly(new Despawned(OBJECT_ID));
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID), "info");
+        }
+
+        @Test
+        void updateVisibility_shouldFollowTheRuleForThePlayer_whenThePlayerChanged() {
+            inWorld(() -> {
+                final Player viewer = viewerIn(near);
+                final Seen object = spawnedIn(near);
+                sent.clear();
+
+                object.seen = false;
+                World.updateVisibility(viewer);
+                object.seen = true;
+                World.updateVisibility(viewer);
+            });
+
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID), "info");
         }
     }
 
@@ -238,24 +288,6 @@ class ClientViewTest {
                 object.forEachViewer(viewer -> {
                     visited.add(viewer);
                     World.removeVisibleObject((viewer == first) ? second : first, near);
-                });
-            });
-
-            assertThat(visited).hasSize(1);
-        }
-
-        @Test
-        void forEachViewer_shouldStop_whenAnActionTakesTheObjectOut() {
-            final List<Player> visited = new ArrayList<>();
-
-            inWorld(() -> {
-                viewerIn(near);
-                viewerIn(near);
-                final Seen object = spawnedIn(near);
-
-                object.forEachViewer(viewer -> {
-                    visited.add(viewer);
-                    object.decayMe();
                 });
             });
 

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -99,6 +100,8 @@ public class AdminInstance implements IAdminCommandHandler {
                     final Player player = target.asPlayer();
                     player.sendMessage("Admin set your instance to:" + val);
                     player.teleToLocation(player.getLocation());
+                } else {
+                    World.updateVisibility(target);
                 }
 
                 activeChar.sendSysMessage("Moved " + target.getName() + " to instance " + target.getInstanceId() + ".");

@@ -9,6 +9,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import java.util.List;
 
 /**
  * The objects spawned on one player's client. Every object keeps the reverse side, its viewers, and both change only
@@ -28,7 +29,7 @@ public final class ClientView {
         return objects.contains(object);
     }
 
-    /** Returns false when the client already has the object or may not see it. */
+    /** Returns true only when this call put the object on the client. */
     boolean show(WorldObject object) {
         WorldPartition.assertOwner();
         // An earlier send of the same walk may have taken either of them out of the world.
@@ -41,7 +42,11 @@ public final class ClientView {
         return true;
     }
 
-    /** Sends the current state of every shown object again. */
+    public List<WorldObject> objects() {
+        WorldPartition.assertOwner();
+        return List.copyOf(objects);
+    }
+
     public void resend() {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {

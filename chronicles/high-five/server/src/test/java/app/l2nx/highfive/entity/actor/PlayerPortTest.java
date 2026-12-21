@@ -9,9 +9,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.instance.Trap;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
@@ -24,6 +28,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -71,10 +76,28 @@ class PlayerPortTest {
     }
 
     @Nested
-    class ObserverPorts {
+    class SetParty {
+        @Test
+        void setParty_shouldUpdateWhoSeesTheTrapsOfTheParty() {
+            final Trap trap = mock(Trap.class);
+
+            try (MockedStatic<World> world = mockStatic(World.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    player.setTrap(trap);
+                    player.setParty(mock(Party.class));
+                });
+
+                world.verify(() -> World.updateVisibility(player));
+                world.verify(() -> World.updateVisibility(trap));
+            }
+        }
+    }
+
+    @Nested
+    class ViewerPorts {
         @ParameterizedTest(name = "includeSelf {0}")
         @ValueSource(booleans = {true, false})
-        void observerPorts_shouldBeThePortsOfThePlayersWhoSeeIt(boolean includeSelf) {
+        void viewerPorts_shouldBeThePortsOfThePlayersWhoSeeIt(boolean includeSelf) {
             when(client.port()).thenReturn(port);
             final Player watching = observer();
             doAnswer(invocation -> {
@@ -86,7 +109,7 @@ class PlayerPortTest {
 
             final List<ClientPort> actual = WorldLoopExtension.callInPass(() -> {
                 player.setClient(client);
-                return player.observerPorts(includeSelf);
+                return player.viewerPorts(includeSelf);
             });
 
             assertThat(actual).isEqualTo(includeSelf ? List.of(port, watching.getPort()) : List.of(watching.getPort()));

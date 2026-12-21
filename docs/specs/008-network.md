@@ -197,9 +197,8 @@ included, since selecting, creating and entering load and create world objects
   - the send path holds its references in final fields: `GameConnection` keeps the `OutboundQueue` that
     `L2Pipeline.install` returns and the server's `NetworkMetrics`, `FrameEncoder` gets `NetworkMetrics` in its
     constructor; no channel attribute is looked up per packet ([#194](https://github.com/l2nx/nx-l2/issues/194));
-  - from E8, view events and legacy packets emitted in any phase of a pass are buffered per session in emission
-    order and released by the replication phase after its spawns
-    ([replication.md §6](003-engine-core/replication.md#6-network-hand-off)).
+  - view events and legacy packets enter the queue when they are emitted; the spawn of an object is emitted before any
+    event about it ([replication.md §1](003-engine-core/replication.md#1-client-view)).
 - **Network hand-off:** the world loop opens a hand-off before the phases of a pass and closes it in the flush phase
   ([#194](https://github.com/l2nx/nx-l2/issues/194)):
   - inside an open hand-off a send that takes the consumer role queues the drain with `EventExecutor.lazyExecute`
@@ -520,8 +519,7 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
 - **Inbound:** a legacy packet runs its own `run()` from the same session queue, in order with commands.
   Coalescing (execution.md §3) is a property of command types and never applies to a legacy packet.
 - **Outbound:** a legacy packet goes through `ClientPort.legacy(packet)` into the same ordered outbound queue (§6)
-  and serializes itself. From E8, a legacy packet that names an object is held until the replication phase has
-  spawned that object for the session, and dropped if the session does not see it.
+  and serializes itself. A broadcast about an object reaches only the sessions whose client view holds it.
 - **Send-time side effects of legacy packets** (a packet's `runImpl` on the receiving player: chat snooping, the
   quest item list after the item list) move into handlers or systems when their slice moves, at the latest.
 - **Scripts** send packets directly (`NpcSay`, `SystemMessage`, `NpcHtmlMessage` and others in about 460 files);
@@ -894,8 +892,8 @@ Stage 4 is done when:
   with the `p267` adapter and the legacy-route gate;
 - the first slice runs through ports: character selection (`AuthLogin`, `CharacterSelect`, `CharacterCreate`,
   `CharacterDelete`, `CharacterRestore`, `RequestRestart`), entering the world (`EnterWorld`), movement
-  (`MoveToLocation`, `ValidatePosition`, `CannotMoveAnymore`) and chat (`Say2`), inbound and outbound. Until the
-  replication phase exists (E8), their view events reach observers through the legacy visibility of `World`;
+  (`MoveToLocation`, `ValidatePosition`, `CannotMoveAnymore`) and chat (`Say2`), inbound and outbound; their
+  view events reach the viewers of the object ([replication.md §1](003-engine-core/replication.md#1-client-view));
 - every other packet is a legacy route;
 - a client logs in and plays.
 

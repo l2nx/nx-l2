@@ -298,6 +298,13 @@ public class World {
     /** Call after anything but a move changed who may see the object, or what a player may see. */
     public static void updateVisibility(WorldObject object) {
         WorldPartition.checkOwner();
+        hideUnseen(object);
+        if (object.isSpawned()) {
+            forEachVisibleObject(object, WorldObject.class, wo -> reveal(object, wo));
+        }
+    }
+
+    static void hideUnseen(WorldObject object) {
         object.forEachViewer(viewer -> {
             if (!viewer.clientView().mayShow(object)) {
                 viewer.clientView().hide(object);
@@ -305,10 +312,6 @@ public class World {
         });
         if (object.isPlayer()) {
             object.asPlayer().clientView().hideUnseen();
-        }
-
-        if (object.isSpawned()) {
-            forEachVisibleObject(object, WorldObject.class, wo -> reveal(object, wo));
         }
     }
 
@@ -1077,7 +1080,7 @@ public class World {
             }
 
             if (object.getWorldRegion() != null) {
-                object.getWorldRegion().removeVisibleObject(object);
+                removeVisibleObject(object, object.getWorldRegion());
             }
         }
     }

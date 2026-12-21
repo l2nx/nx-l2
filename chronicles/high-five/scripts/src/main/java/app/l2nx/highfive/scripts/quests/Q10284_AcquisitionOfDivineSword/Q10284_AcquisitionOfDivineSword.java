@@ -145,7 +145,6 @@ public class Q10284_AcquisitionOfDivineSword extends Quest {
                     qs.setMemoState(2);
                     final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
                     world.removeAllowed(player);
-                    player.setInstanceId(0);
                     htmltext = event;
                 }
                 break;

@@ -43,7 +43,7 @@ lists what is open.
 - [#31](https://github.com/l2nx/nx-l2/issues/31) Not every effect should freeze while its owner is offline
 - [#40](https://github.com/l2nx/nx-l2/issues/40) Dropped items lose augmentation and elemental attributes across a restart
 - [#41](https://github.com/l2nx/nx-l2/issues/41) E10: inject beans instead of the static getInstance() bridges
-- [#42](https://github.com/l2nx/nx-l2/issues/42) E8: cadence setting of the visibility periodic system (`ai-think`, `player-movement` and `npc-movement` have theirs in `l2nx.ai.*` and `l2nx.movement.*`)
+- [#42](https://github.com/l2nx/nx-l2/issues/42) E8: interval setting of the replication phase (`ai-think`, `player-movement` and `npc-movement` have theirs in `l2nx.ai.*` and `l2nx.movement.*`)
 - [#44](https://github.com/l2nx/nx-l2/issues/44) Record and replay production incidents of the world loop (recorder and replay built together)
 - [#45](https://github.com/l2nx/nx-l2/issues/45) Input runs against timers due up to one pass earlier (sub-tick order)
 - [#49](https://github.com/l2nx/nx-l2/issues/49) Move the stage 3 repositories into their feature slices
@@ -140,3 +140,4 @@ lists what is open.
 - [#303](https://github.com/l2nx/nx-l2/issues/303) Hot Springs Lure never catches the Hot Springs fish
 - [#304](https://github.com/l2nx/nx-l2/issues/304) Lures 8496–8504 catch the default fish group and are not night lures
 - [#305](https://github.com/l2nx/nx-l2/issues/305) Event bait and Special Bait catch ordinary fish instead of raising the treasure chest chance
+- [#319](https://github.com/l2nx/nx-l2/issues/319) A client can move onto any boat by id, an unknown id throws

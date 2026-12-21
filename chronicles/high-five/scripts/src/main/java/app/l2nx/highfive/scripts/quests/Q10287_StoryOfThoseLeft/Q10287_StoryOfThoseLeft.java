@@ -172,7 +172,6 @@ public class Q10287_StoryOfThoseLeft extends Quest {
                                 final InstanceWorld world =
                                         InstanceManager.getInstance().getPlayerWorld(player);
                                 world.removeAllowed(player);
-                                player.setInstanceId(0);
                                 htmltext = "32760-05.html";
                             }
                         }
