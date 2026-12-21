@@ -12,6 +12,8 @@ import app.l2nx.engine.core.loop.timer.RecordingTimerHandler;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
+import io.micrometer.core.instrument.MockClock;
+import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -20,9 +22,23 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class LoopDeadlinesTest {
+    private static final Duration DEADLINE_BUDGET =
+            EngineProperties.defaults().deadlineBudget();
+
     private final ManualGameClock clock = TestLoops.clock();
     private final Loop loop = TestLoops.loop(clock);
     private final RecordingTimerHandler handler = new RecordingTimerHandler();
+    private final MockClock monotonic = new MockClock();
+    private final Loop budgeted = TestLoops.loop("budgeted", clock, new SimpleMeterRegistry(SimpleConfig.DEFAULT, monotonic));
+
+    private TimerSpec slow(Duration cost, String name) {
+        return TimerSpec.builder()
+                .handler((l, entry) -> {
+                    monotonic.add(cost);
+                    handler.fired.add(name);
+                })
+                .build();
+    }
 
     @Nested
     class GameDeadline {
@@ -159,20 +175,29 @@ class LoopDeadlinesTest {
         }
 
         @Test
-        void overdueRemainder_shouldRunOneMillisecondLaterWithoutWaitingForPassMin() {
-            final EngineProperties settings =
-                    EngineProperties.defaults().toBuilder().overduePerPass(2).build();
-            final Loop capped = new Loop("capped", clock, TestLoops.SEED, settings, new SimpleMeterRegistry());
+        void timersOverTheDeadlineBudget_shouldRunOneMillisecondLater_afterTheInputThatWaited() {
             for (int i = 1; i <= 3; i++) {
-                capped.timers(TimeBase.GAME).schedule(T0 + i, handler.spec(i));
+                budgeted.timers(TimeBase.GAME).schedule(T0 + i, slow(DEADLINE_BUDGET.dividedBy(2), "slow" + i));
             }
 
-            capped.runPass(T0 + 100);
-            assertThat(handler.fired).containsExactly("1@" + (T0 + 1), "2@" + (T0 + 2));
-            assertThat(capped.nextPassAt(T0 + 100)).isEqualTo(T0 + 101);
+            budgeted.runPass(T0 + 100);
+            assertThat(handler.fired).containsExactly("slow1", "slow2");
+            assertThat(budgeted.nextPassAt(T0 + 100)).isEqualTo(T0 + 101);
 
-            capped.runPass(T0 + 101);
-            assertThat(handler.fired).endsWith("3@" + (T0 + 3));
+            budgeted.offer(l -> handler.fired.add("input"));
+            budgeted.runPass(T0 + 101);
+            assertThat(handler.fired).containsExactly("slow1", "slow2", "input", "slow3");
+        }
+
+        @Test
+        void wallTimer_shouldFire_whenGameTimersSpendTheWholeDeadlineBudget() {
+            budgeted.timers(TimeBase.GAME).schedule(T0 + 1, slow(DEADLINE_BUDGET, "game1"));
+            budgeted.timers(TimeBase.GAME).schedule(T0 + 2, slow(DEADLINE_BUDGET, "game2"));
+            budgeted.timers(TimeBase.WALL).schedule(clock.wallMillis(), slow(Duration.ZERO, "wall"));
+
+            budgeted.runPass(T0 + 100);
+
+            assertThat(handler.fired).containsExactly("game1", "wall");
         }
 
         @Test
@@ -204,17 +229,17 @@ class LoopDeadlinesTest {
 
         @Test
         void stuckOverdueBacklog_shouldRunAtMostOnePassPerMillisecond() {
-            final EngineProperties settings =
-                    EngineProperties.defaults().toBuilder().overduePerPass(1).build();
-            final Loop capped = new Loop("capped", clock, TestLoops.SEED, settings, new SimpleMeterRegistry());
             final TimerSpec stuck = TimerSpec.builder()
-                    .handler((l, entry) -> l.timers(TimeBase.GAME).schedule(entry.getDeadline(), entry.getSpec()))
+                    .handler((l, entry) -> {
+                        monotonic.add(DEADLINE_BUDGET);
+                        l.timers(TimeBase.GAME).schedule(entry.getDeadline(), entry.getSpec());
+                    })
                     .build();
-            capped.timers(TimeBase.GAME).schedule(T0, stuck);
-            capped.timers(TimeBase.GAME).schedule(T0 + 1, stuck);
+            budgeted.timers(TimeBase.GAME).schedule(T0, stuck);
+            budgeted.timers(TimeBase.GAME).schedule(T0 + 1, stuck);
             clock.advance(Duration.ofMillis(100));
 
-            final int actual = simulate(capped, 100, () -> {});
+            final int actual = simulate(budgeted, 100, () -> {});
 
             assertThat(actual).isEqualTo(100);
         }

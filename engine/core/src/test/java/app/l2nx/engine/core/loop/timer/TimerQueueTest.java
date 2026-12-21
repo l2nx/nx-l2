@@ -25,8 +25,10 @@ class TimerQueueTest {
         return run(now, Integer.MAX_VALUE, Long.MIN_VALUE);
     }
 
-    private int run(long now, int overdueCap, long lateBefore) {
-        return queue.runDue(null, now, overdueCap, lateBefore);
+    /** {@code cap} firings stand in for the time budget of a pass. */
+    private int run(long now, int cap, long lateBefore) {
+        final int[] fired = new int[1];
+        return queue.runDue(null, now, lateBefore, () -> ++fired[0] >= cap);
     }
 
     @Nested
@@ -57,7 +59,7 @@ class TimerQueueTest {
         }
 
         @Test
-        void runDue_shouldFireAtMostTheOverdueCapAndKeepTheRestInOrder_whenEntriesAreLate() {
+        void runDue_shouldStopAtTheBudgetAndKeepTheRestInOrder() {
             for (int i = 1; i <= 5; i++) {
                 queue.schedule(i, handler.spec(i));
             }
@@ -70,11 +72,12 @@ class TimerQueueTest {
 
             assertThat(run(101, 2, 96)).isEqualTo(2);
             assertThat(run(102, 2, 97)).isEqualTo(2);
+            assertThat(queue.getLastOverdue()).isEqualTo(1);
             assertThat(handler.fired).containsExactly("1@1", "2@2", "3@3", "4@4", "5@5", "6@100");
         }
 
         @Test
-        void runDue_shouldNotCountCancelledOrStaleEntriesAgainstTheOverdueCap() {
+        void runDue_shouldNotCountCancelledOrStaleEntriesAgainstTheBudget() {
             final TimerEntry cancelled = queue.schedule(1, handler.spec(1));
             handler.setGeneration(2, 1);
             queue.schedule(2, handler.spec(2));
@@ -113,7 +116,7 @@ class TimerQueueTest {
         }
 
         @Test
-        void runDue_shouldFireTheEntriesBehindARearmingHandler_whenTheOverdueCapIsReached() {
+        void runDue_shouldFireTheEntriesBehindARearmingHandler_whenTheBudgetIsSpent() {
             final TimerHandler stuck = (loop, entry) -> queue.schedule(entry.getDeadline(), entry.getSpec());
             queue.schedule(1, TimerSpec.builder().handler(stuck).build());
             queue.schedule(2, handler.spec(2));

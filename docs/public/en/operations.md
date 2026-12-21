@@ -213,7 +213,7 @@ defaults are starting points to be tuned under load; [load testing](/core/load-t
 | `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown                                                    |
 | `l2nx.engine.trigger-depth`        | `8`           | generations of same-pass follow-up work drained in one pass                                                     |
 | `l2nx.engine.packets-per-pass`     | `16`          | items one ready input source gives per pass                                                                     |
-| `l2nx.engine.overdue-per-pass`     | `4096`        | overdue timers one timer queue fires per pass; the rest waits for the next pass                                 |
+| `l2nx.engine.deadline-budget`      | `25ms`        | time the timers of one pass may take together; the rest waits for the next pass                                 |
 | `l2nx.engine.blocked-pass-warning` | `2s`          | a longer pass gets the loop thread's stack logged, once per multiple                                            |
 | `l2nx.engine.blocked-pass-exit`    | not set (off) | a pass running longer exits the server so its supervisor restarts it; set it longer than `blocked-pass-warning` |
 

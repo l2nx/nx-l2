@@ -171,11 +171,11 @@ registration order. The head is the earliest deadline, so an idle partition hold
 
 Cancelling a timer flags it; the flagged entry is skipped when it comes up, and when flagged entries are half the
 heap it is rebuilt without them. Entity timers also lapse by generation, so a cleanse or a death costs nothing per
-timer. Neither uses up the overdue cap below.
+timer. Neither uses up the time budget below.
 
 A repeating timer keeps its phase and never catches up: after a late pass it runs once and its next deadline is the
-next point of its period grid. Timers that are overdue (their deadline is older than `pass-min` before the pass) run up
-to `overdue-per-pass` per queue and pass; the rest keeps its place for the next pass. A timer armed while timers fire
+next point of its period grid. The timers of one pass share a time budget (`deadline-budget`, 25 ms); the rest keeps
+its place for the next pass, so a backlog of timers never holds back player input. A timer armed while timers fire
 never fires in the same pass: its deadline moves to at least 1 ms after the pass, behind everything already due, so a
 handler re-arming itself can neither spin one pass nor starve the timers behind it. If the wall clock is set back, no
 deadline fires early.

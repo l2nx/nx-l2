@@ -107,7 +107,7 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   wall queue. A timer armed while the deadlines phase fires never fires in the same pass: its deadline becomes
   `max(requested, now + 1)`, with `now` the time of the running queue, so it sorts after every entry already due, a
   handler re-arming at its own deadline cannot loop inside one pass, and a handler re-arming into the past cannot
-  starve the timers behind it under the overdue cap. The queue keeps no clock of its own: a wall clock set back only
+  starve the timers behind it under the time budget. The queue keeps no clock of its own: a wall clock set back only
   lowers `now`, and no deadline fires early.
 - **The earliest deadline is exact:** the head of the heap. An idle partition with timers minutes ahead runs no pass
   before the first of them.
@@ -132,13 +132,19 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
 - **Cancellation is lazy.** A cancelled entry is flagged and skipped when it reaches the head; when cancelled entries
   make up half the heap, the heap is rebuilt without them, so a timer re-armed on every event costs O(1) amortized
   and the heap stays bounded. An entry also carries the target handle and a generation; when it comes up, it is
-  dropped if the target is gone or its generation changed, and that check comes before the overdue cap, so stale
-  entries never use it up. A mass generation bump that must leave nothing behind in the queue's size and next
+  dropped if the target is gone or its generation changed, and nothing of it runs, so stale
+  entries take no part of the time budget. A mass generation bump that must leave nothing behind in the queue's size and next
   deadline (the shutdown countdown) calls `cancelStale`, which cancels the stale entries of one handler at once; it
   is O(n) and meant for rare bumps.
-- **Overdue timers** (deadline older than `pass-min` before the pass) execute in order, up to a cap of overdue timers
-  fired per pass and queue (`overdue-per-pass`, default 4096); the rest keeps its place for the following pass, which
-  is due 1 ms later rather than after `pass-min`. A timer scheduled outside the deadlines phase at a deadline in the
+- **Overdue timers** (deadline older than `pass-min` before the pass) execute in order and are counted.
+- **The timers of one pass share a time budget** (`deadline-budget`, default 25 ms, half of `pass-budget`), checked
+  after each firing; once it is spent, the rest keeps its place for the following pass, which is due 1 ms later rather
+  than after `pass-min`, and client input runs in between. A count cap (4096 per queue before) did not bound the pass:
+  at 20 to 50 µs per legacy task it allowed passes of 80 to 400 ms while all input waited
+  ([#99](https://github.com/l2nx/nx-l2/issues/99)). Each queue fires at least one due timer per pass, so neither queue
+  starves the other. How many timers a pass fires then depends on real time, so a recording (§9) has to hold that
+  number too.
+- A timer scheduled outside the deadlines phase at a deadline in the
   past keeps it, sorts by it and counts as overdue when it is older than `pass-min` before the pass.
 - **Legacy code schedules on the partition** from the E6 cutover; the Mobius `ThreadPool` and its pools are gone,
   and every call site is rewritten to the loop. The loop does not implement `ScheduledExecutorService` as a whole
@@ -234,7 +240,7 @@ per creature, not a scan.
     a recording of the pass needs only its two clock
     readings (§9). The startup pass (§7.1) is the exception: it loads the world for minutes, so it reads the clock live and a timer counts from the moment it is armed, not from
     the start of the load. Timers that fall due during the load are overdue when it ends and run in the following
-    passes in their order, `overdue-per-pass` at a time;
+    passes in their order, within `deadline-budget` per pass;
   - **on any other thread,** wall-clock time only; game time and the RNG fail with `IllegalStateException`, since
     a caller off the loop that needs them is a second writer. Wall-clock time is not deterministic anyway, and a
     background task (§7) may stamp what it saves with it.

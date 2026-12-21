@@ -16,7 +16,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param passBudget a pass longer than this is counted and logged with its phase breakdown
  * @param triggerDepth generations of same-pass work drained in the side-effect phase
  * @param packetsPerPass items one ready input source gives per pass
- * @param overduePerPass overdue timers one timer queue fires per pass; the rest waits for the next pass
+ * @param deadlineBudget timers fired in one pass may take this long together; the rest waits for the next pass, so a
+ *     backlog of timers cannot hold back client input
  * @param blockedPassWarning a pass running longer than this gets the loop thread's stack logged, once per multiple of this duration
  * @param blockedPassExit a pass running longer than this exits the process; {@code null} keeps a blocked loop running
  */
@@ -27,7 +28,7 @@ public record EngineProperties(
         @DefaultValue("50ms") Duration passBudget,
         @DefaultValue("8") int triggerDepth,
         @DefaultValue("16") int packetsPerPass,
-        @DefaultValue("4096") int overduePerPass,
+        @DefaultValue("25ms") Duration deadlineBudget,
         @DefaultValue("2s") Duration blockedPassWarning,
         Duration blockedPassExit) {
     public EngineProperties {
@@ -35,7 +36,7 @@ public record EngineProperties(
         Durations.requireWholeMillis("l2nx.engine.pass-budget", passBudget);
         requirePositive("trigger-depth", triggerDepth);
         requirePositive("packets-per-pass", packetsPerPass);
-        requirePositive("overdue-per-pass", overduePerPass);
+        Durations.requireWholeMillis("l2nx.engine.deadline-budget", deadlineBudget);
         Durations.requireWholeMillis("l2nx.engine.blocked-pass-warning", blockedPassWarning);
         if (blockedPassExit != null) {
             Durations.requireWholeMillis("l2nx.engine.blocked-pass-exit", blockedPassExit);

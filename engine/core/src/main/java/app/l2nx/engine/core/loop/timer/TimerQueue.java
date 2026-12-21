@@ -9,6 +9,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.PassPhase;
 import java.util.Objects;
 import java.util.PriorityQueue;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import lombok.Getter;
 
@@ -120,10 +121,11 @@ public final class TimerQueue {
     }
 
     /**
-     * Fires the entries due by {@code now} in {@code (deadline, sequence)} order. At most {@code overdueCap} entries with
-     * a deadline before {@code lateBefore} fire per run; the rest keeps its place for the next run.
+     * Fires the entries due by {@code now} in {@code (deadline, sequence)} order until {@code budgetSpent}, asked after
+     * each firing, so every run makes progress; the rest keeps its place for the next run. Entries with a deadline before
+     * {@code lateBefore} count as overdue.
      */
-    public int runDue(Loop loop, long now, int overdueCap, long lateBefore) {
+    public int runDue(Loop loop, long now, long lateBefore, BooleanSupplier budgetSpent) {
         running = true;
         runNow = now;
         int fired = 0;
@@ -136,19 +138,14 @@ public final class TimerQueue {
                     cancelledPending--;
                     continue;
                 }
-                // Before the cap check: entries made stale by a mass generation bump must not use the cap up.
                 if (!isCurrent(loop, entry)) {
                     heap.poll();
                     entry.queued = false;
                     continue;
                 }
-                final boolean late = entry.deadline < lateBefore;
-                if (late && overdue >= overdueCap) {
-                    break;
-                }
                 heap.poll();
                 entry.queued = false;
-                if (late) {
+                if (entry.deadline < lateBefore) {
                     overdue++;
                 }
                 fire(loop, entry);
@@ -158,6 +155,9 @@ public final class TimerQueue {
                             entry.deadline, entry.getSpec().period(), now);
                     entry.queued = true;
                     heap.add(entry);
+                }
+                if (budgetSpent.getAsBoolean()) {
+                    break;
                 }
             }
         } finally {

@@ -44,7 +44,7 @@ final class TimerQueueModel {
         return lastOverdue;
     }
 
-    List<Integer> runDue(long now, int overdueCap, long lateBefore) {
+    List<Integer> runDue(long now, int cap, long lateBefore) {
         final List<Integer> fired = new ArrayList<>();
         lastOverdue = 0;
         while (true) {
@@ -52,12 +52,11 @@ final class TimerQueueModel {
             if (first == null || first.deadline > now) {
                 break;
             }
-            final boolean late = first.deadline < lateBefore;
-            if (late && lastOverdue == overdueCap) {
+            if (fired.size() == cap) {
                 break;
             }
             pending.remove(first);
-            if (late) {
+            if (first.deadline < lateBefore) {
                 lastOverdue++;
             }
             fired.add(first.id);
