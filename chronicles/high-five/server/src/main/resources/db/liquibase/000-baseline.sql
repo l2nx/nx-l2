@@ -303,8 +303,10 @@ CREATE TABLE clan_hall_auction_bids (
     CONSTRAINT clan_hall_auction_bids_clan_id_key UNIQUE (clan_id) DEFERRABLE INITIALLY DEFERRED
 );
 
+-- The game server gives the id before the first insert attempt, so an attempt after a commit whose answer was lost
+-- inserts nothing.
 CREATE TABLE prime_shop_transactions (
-    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id uuid PRIMARY KEY,
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     product_id integer NOT NULL,
     quantity integer NOT NULL CHECK (quantity > 0),
@@ -724,7 +726,10 @@ CREATE TABLE character_recommendations (
     character_id       uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
     received           integer NOT NULL DEFAULT 0 CHECK (received >= 0),
     left_to_give       integer NOT NULL DEFAULT 0 CHECK (left_to_give >= 0),
-    bonus_time_left_ms bigint NOT NULL DEFAULT 0 CHECK (bonus_time_left_ms >= 0)
+    bonus_time_left_ms bigint NOT NULL DEFAULT 0 CHECK (bonus_time_left_ms >= 0),
+    -- The server-local day of the last daily reset, NULL before the first; memory carries it too. The reset skips a
+    -- row or a character already reset that day, so running it again lowers received once.
+    daily_reset_on     date
 );
 
 CREATE TABLE character_teleport_bookmarks (
@@ -878,7 +883,9 @@ CREATE TABLE account_premiums (
 -- Premium of a single character, for AccountWidePremium=false.
 CREATE TABLE character_premiums (
     character_id uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
-    ends_at      timestamptz NOT NULL
+    ends_at      timestamptz NOT NULL,
+    -- The last grant written outside the character's memory, NULL when none was: written again, it is skipped.
+    grant_id     uuid
 );
 
 CREATE TABLE character_rebirths (
@@ -1131,8 +1138,10 @@ CREATE TABLE login_commands (
     CHECK (kind = 'BANNED_UNTIL' OR (banned_until IS NULL AND ip IS NULL))
 );
 
+-- The game server gives the id before the first insert attempt, so an attempt after a commit whose answer was lost
+-- inserts nothing.
 CREATE TABLE petition_feedbacks (
-    id               bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id               uuid        PRIMARY KEY,
     character_id     uuid        NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     -- The rated GM; the feedback outlives a deleted GM character.
     gm_character_id  uuid        REFERENCES characters (id) ON DELETE SET NULL,

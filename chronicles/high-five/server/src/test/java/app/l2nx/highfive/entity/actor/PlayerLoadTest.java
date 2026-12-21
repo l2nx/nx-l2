@@ -125,6 +125,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -470,7 +471,9 @@ class PlayerLoadTest {
     class RecommendationRow {
         @Test
         void recommendationRow_shouldBeTheStoredRow_beforeTheWorldEntry() {
-            final CharacterRecommendation stored = recommendationRow(4, 9, 1_800_000);
+            final CharacterRecommendation stored = recommendationRow(4, 9, 1_800_000).toBuilder()
+                    .dailyResetOn(LocalDate.of(2026, 1, 5))
+                    .build();
 
             final CharacterRecommendation actual =
                     inWorld(() -> Player.load(withRecommendation(stored)).recommendationRow());
@@ -490,6 +493,19 @@ class PlayerLoadTest {
 
             assertThat(actual).isEqualTo(recommendationRow(4, 9, 1_800_000));
             assertThat(persistenceWrites()).isEmpty();
+        }
+
+        @Test
+        void recommendationRow_shouldCarryTheDayOfTheDailyReset_onceTheResetMarksIt() {
+            final LocalDate day = LocalDate.of(2026, 1, 6);
+
+            final CharacterRecommendation actual = inWorld(() -> {
+                final Player player = Player.load(withRecommendation(recommendationRow(4, 9, 1_800_000)));
+                player.setRecommendationResetOn(day);
+                return player.recommendationRow();
+            });
+
+            assertThat(actual.dailyResetOn()).isEqualTo(day);
         }
     }
 

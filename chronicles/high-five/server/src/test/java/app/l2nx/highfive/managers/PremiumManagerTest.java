@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -161,7 +162,21 @@ class PremiumManagerTest {
             WorldLoopExtension.runInPass(() -> manager.addPremiumTime(objectId, 1, TimeUnit.DAYS, endsAt -> {}));
             absentWrite().accept(characterId);
 
-            verify(characterPremiums).upsert(characterId, stored.plus(Duration.ofDays(1)));
+            verify(characterPremiums).upsert(eq(characterId), any(UUID.class), eq(stored.plus(Duration.ofDays(1))));
+        }
+
+        @Test
+        void addPremiumTime_shouldWriteTheSameGrant_whenTheAbsentWriteRunsAgain() {
+            when(characterPremiums.findById(characterId)).thenReturn(Optional.empty());
+
+            WorldLoopExtension.runInPass(() -> manager.addPremiumTime(objectId, 1, TimeUnit.DAYS, endsAt -> {}));
+            final Consumer<UUID> write = absentWrite();
+            write.accept(characterId);
+            write.accept(characterId);
+
+            final ArgumentCaptor<UUID> grants = ArgumentCaptor.captor();
+            verify(characterPremiums, times(2)).upsert(eq(characterId), grants.capture(), any(Instant.class));
+            assertThat(grants.getAllValues()).containsOnly(grants.getValue());
         }
 
         @Test
@@ -174,7 +189,7 @@ class PremiumManagerTest {
             WorldLoopExtension.runInPass(() -> manager.addPremiumTime(objectId, 1, TimeUnit.DAYS, endsAt -> {}));
             absentWrite().accept(characterId);
 
-            verify(characterPremiums).upsert(characterId, now.plus(Duration.ofDays(1)));
+            verify(characterPremiums).upsert(eq(characterId), any(UUID.class), eq(now.plus(Duration.ofDays(1))));
         }
 
         @Test

@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
@@ -11,14 +12,12 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.PrimeShopTransactionRepository;
-import java.time.Instant;
+import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 @SingleWriter
 public class PrimeShopManager {
@@ -28,36 +27,49 @@ public class PrimeShopManager {
 
     private final PrimeShopTransactionRepository transactionRepository;
     private final BackgroundQueries queries;
+    private final IdManager ids;
 
-    public PrimeShopManager(PrimeShopTransactionRepository transactionRepository, BackgroundQueries queries) {
+    public PrimeShopManager(
+            PrimeShopTransactionRepository transactionRepository, BackgroundQueries queries, IdManager ids) {
         this.transactionRepository = transactionRepository;
         this.queries = queries;
+        this.ids = ids;
         instance = this;
     }
 
+    /**
+     * The purchase is written until it commits, and the reads of the character's purchases wait for it. The row is
+     * fixed here, so a retry minutes later stores the character that bought, whatever its handle names by then.
+     */
     public void recordPurchase(int characterId, int productId, int count) {
         WorldPartition.assertOwner();
-        insert(characterId, productId, count, ClockBridge.wallClock().instant());
+        insert(
+                characterId,
+                PrimeShopTransaction.builder()
+                        .id(EntityIds.next())
+                        .characterId(ids.findId(characterId).orElseThrow())
+                        .productId(productId)
+                        .quantity(count)
+                        .purchasedAt(ClockBridge.wallClock().instant())
+                        .build());
     }
 
-    private void insert(int characterId, int productId, int count, Instant purchasedAt) {
+    private void insert(int characterId, PrimeShopTransaction purchase) {
         final UUID purchases = purchasesOf(characterId);
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
         if (!inFlight.tryBegin(purchases)) {
-            inFlight.whenIdle(purchases, () -> insert(characterId, productId, count, purchasedAt));
+            inFlight.whenIdle(purchases, () -> insert(characterId, purchase));
             return;
         }
-        queries.run(
+        queries.runUntilCommitted(
+                "Prime shop purchase " + purchase.id() + " of character " + purchase.characterId(),
                 () -> {
-                    transactionRepository.insert(characterId, productId, count, purchasedAt);
+                    transactionRepository.insert(purchase);
                     return purchases;
                 },
                 WorldPartition::offer,
                 inFlight::end,
-                failure -> {
-                    log.error("Prime shop purchase of character {} not recorded", characterId, failure);
-                    inFlight.end(purchases);
-                });
+                refused -> inFlight.end(purchases));
     }
 
     /**

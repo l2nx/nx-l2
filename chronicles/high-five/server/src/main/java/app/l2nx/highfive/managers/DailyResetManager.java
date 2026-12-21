@@ -49,6 +49,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRecommendationRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -61,7 +62,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -127,19 +127,19 @@ public class DailyResetManager {
         } else {
             log.info("Daily task will run now.");
             // Offline traders and players restored after the startup pass must read their rows reset.
-            onReset(this::resetOfflineRows);
+            onReset(true);
         }
 
         final long startDelay = Math.max(0, nextResetTime - currentTime);
-        WorldPartition.loop()
-                .scheduleAtFixedRate(
-                        () -> onReset(this::resetOfflineRowsOffTheLoop), startDelay, 86400000, TimeUnit.MILLISECONDS);
+        WorldPartition.loop().scheduleAtFixedRate(() -> onReset(false), startDelay, 86400000, TimeUnit.MILLISECONDS);
     }
 
-    private void onReset(Consumer<Set<UUID>> resetOfflineRows) {
+    /** @param atStartup the offline rows are reset in the startup pass, on the loop */
+    private void onReset(boolean atStartup) {
         log.info("Starting reset of daily tasks...");
-
-        GlobalVariablesManager.getInstance().set(GlobalVariablesManager.DAILY_TASK_RESET, ClockBridge.wallMillis());
+        final long resetAt = ClockBridge.wallMillis();
+        // Stored with the reset recommendations: the day's reset written again skips them.
+        final LocalDate day = LocalDate.now(ClockBridge.wallClock());
 
         final Calendar calendar = ClockBridge.calendar();
         if (calendar.get(Calendar.DAY_OF_WEEK) == Calendar.WEDNESDAY) {
@@ -150,10 +150,15 @@ public class DailyResetManager {
         final List<CharacterAggregate> held = heldCharacters(busy);
         final Set<UUID> spared = new HashSet<>(busy);
         held.forEach(character -> spared.add(character.id()));
-        resetOfflineRows.accept(spared);
+        if (atStartup) {
+            resetOfflineRows(spared, day);
+            recordReset(resetAt);
+        } else {
+            resetOfflineRowsOffTheLoop(spared, day, resetAt);
+        }
         resetDailySkills(busy, held);
         resetNevit();
-        resetRecommends(busy, held);
+        resetRecommends(busy, held, day);
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_DAILY_RESET)) {
             EventDispatcher.getInstance().notifyEvent(new OnDailyReset());
@@ -191,37 +196,41 @@ public class DailyResetManager {
         return held;
     }
 
-    private void resetOfflineRowsOffTheLoop(Set<UUID> spared) {
+    /**
+     * The day counts as reset only once the offline rows committed: a server that stops before runs the day again at
+     * its next start, which the rows already reset skip.
+     */
+    private static void recordReset(long resetAt) {
+        GlobalVariablesManager.getInstance().set(GlobalVariablesManager.DAILY_TASK_RESET, resetAt);
+    }
+
+    private void resetOfflineRowsOffTheLoop(Set<UUID> spared, LocalDate day, long resetAt) {
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        inFlight.tryBegin(OFFLINE_RESET_ID);
-        queries.run(
+        if (!inFlight.tryBegin(OFFLINE_RESET_ID)) {
+            inFlight.whenIdle(OFFLINE_RESET_ID, () -> resetOfflineRowsOffTheLoop(spared, day, resetAt));
+            return;
+        }
+        queries.runUntilCommitted(
+                "Daily reset of offline characters on " + day,
                 () -> {
-                    resetOfflineRows(spared);
+                    resetOfflineRows(spared, day);
                     return OFFLINE_RESET_ID;
                 },
                 WorldPartition::offer,
-                inFlight::end,
-                failure -> {
-                    log.error("Daily reset of offline characters not written", failure);
-                    inFlight.end(OFFLINE_RESET_ID);
-                });
+                committed -> {
+                    recordReset(resetAt);
+                    inFlight.end(committed);
+                },
+                refused -> inFlight.end(OFFLINE_RESET_ID));
     }
 
-    // Each reset commits on its own: a failed skill reset still resets the recommendations.
-    private void resetOfflineRows(Set<UUID> spared) {
-        try {
-            for (int skillId : RESET_SKILLS) {
-                skillSaveRepository.deleteSkillOfOfflineCharacters(skillId, spared);
-            }
-        } catch (DataAccessException e) {
-            log.error("Could not reset daily skill reuse", e);
+    // Written again after a lost commit answer: the deletes find nothing, the recommendations skip the day's rows.
+    private void resetOfflineRows(Set<UUID> spared, LocalDate day) {
+        for (int skillId : RESET_SKILLS) {
+            skillSaveRepository.deleteSkillOfOfflineCharacters(skillId, spared);
         }
-        try {
-            recommendationRepository.resetDaily(
-                    DAILY_RECOMMENDATIONS, RECOMMENDATION_BONUS_TIME_MS, DAILY_RECOMMENDATIONS, spared);
-        } catch (DataAccessException e) {
-            log.error("Could not reset Recommendations System", e);
-        }
+        recommendationRepository.resetDaily(
+                day, DAILY_RECOMMENDATIONS, RECOMMENDATION_BONUS_TIME_MS, DAILY_RECOMMENDATIONS, spared);
     }
 
     private void resetDailySkills(Set<UUID> busy, List<CharacterAggregate> held) {
@@ -262,16 +271,16 @@ public class DailyResetManager {
         }
     }
 
-    private void resetRecommends(Set<UUID> busy, List<CharacterAggregate> held) {
+    private void resetRecommends(Set<UUID> busy, List<CharacterAggregate> held, LocalDate day) {
         for (CharacterAggregate character : held) {
-            resetRecommendations(character.player());
+            resetRecommendations(character.player(), day);
         }
 
         whenSettled(
                 busy,
-                DailyResetManager::resetRecommendations,
+                player -> resetRecommendations(player, day),
                 characterId -> recommendationRepository.resetDaily(
-                        characterId, DAILY_RECOMMENDATIONS, RECOMMENDATION_BONUS_TIME_MS, DAILY_RECOMMENDATIONS));
+                        characterId, day, DAILY_RECOMMENDATIONS, RECOMMENDATION_BONUS_TIME_MS, DAILY_RECOMMENDATIONS));
 
         if (PlayerConfig.NEVIT_ENABLED) {
             for (Player player : World.getPlayers()) {
@@ -283,7 +292,12 @@ public class DailyResetManager {
         }
     }
 
-    private static void resetRecommendations(Player player) {
+    // The day goes into memory with the reset, so the save stores it and a second run of the day skips the character.
+    private static void resetRecommendations(Player player, LocalDate day) {
+        if (day.equals(player.getRecommendationResetOn())) {
+            return;
+        }
+        player.setRecommendationResetOn(day);
         player.setRecomLeft(DAILY_RECOMMENDATIONS);
         player.setRecomHave(player.getRecomHave() - DAILY_RECOMMENDATIONS);
         player.setRecoBonusTimeLeftMs(RECOMMENDATION_BONUS_TIME_MS);
@@ -299,16 +313,26 @@ public class DailyResetManager {
                     .findHandle(characterId)
                     .ifPresentOrElse(
                             handle -> persistence.applyToCharacter(handle, inWorld, absent),
-                            () -> queries.run(
-                                    () -> {
-                                        absent.accept(characterId);
-                                        return characterId;
-                                    },
-                                    WorldPartition::offer,
-                                    written -> {},
-                                    failure -> log.error(
-                                            "Daily reset of character {} not written", characterId, failure)));
+                            () -> resetAbsent(characterId, absent));
         }
+    }
+
+    // Held in flight until it commits, so a load of the character meanwhile waits and reads the reset rows.
+    private void resetAbsent(UUID characterId, Consumer<UUID> absent) {
+        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+        if (!inFlight.tryBegin(characterId)) {
+            inFlight.whenIdle(characterId, () -> resetAbsent(characterId, absent));
+            return;
+        }
+        queries.runUntilCommitted(
+                "Daily reset of character " + characterId,
+                () -> {
+                    absent.accept(characterId);
+                    return characterId;
+                },
+                WorldPartition::offer,
+                inFlight::end,
+                refused -> inFlight.end(characterId));
     }
 
     // TODO: callers receive the bean through their constructor (#41).

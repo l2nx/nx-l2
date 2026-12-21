@@ -393,7 +393,8 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     empty string. A dissolved clan's airship license leaves memory with the clan, whose handle a new clan may get.
   - **Account premiums** (account-wide mode) are one aggregate per account that has one, held in memory: a premium is
     granted or read while its account is not loaded, and a background write would race the account's load. In the
-    per-character mode a premium is a character's row (`applyToCharacter`).
+    per-character mode a premium is a character's row (`applyToCharacter`); the grant to an absent character takes an
+    id in memory, stored with it (`grant_id`), so the write run again after a lost commit answer extends it once.
   - **Punishments** stay rows written by `BackgroundQueries`, though memory holds the active ones: the insert returns
     the `bigint` key the later end-time update needs, so the update waits for it, and ended punishments stay in the
     table, which an aggregate's diff would delete. The holders are filled at once, so the IP ban check at connection
@@ -408,18 +409,41 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     removes their rows and a save of the stale memory would fail on the foreign key in every window.
   - **The daily reset** of offline characters' skill reuse and recommendations is one `BackgroundQueries` write under a
     named in-flight mark that a character load waits for, so a character that logs in meanwhile reads the reset rows;
-    loaded and settling characters are reset in memory or through `applyToCharacter`.
+    loaded and settling characters are reset in memory or through `applyToCharacter`, a busy character whose handle is
+    gone by the same retried write as the offline ones under its own in-flight mark. The write is retried until it
+    commits (route below); the deletes repeat harmlessly, and the recommendations row records the day of the reset that
+    lowered its received count (`daily_reset_on`, the server's local date), which the statement skips when it is
+    already that day. A character reset in memory carries the day in memory, and its save stores it with the counts,
+    so a reset of that day skips it in memory and in the row alike. The day counts as reset (`DAILY_TASK_RESET`) only
+    once the offline rows committed, so a server that stops before runs it again at the next start; a retry after a
+    lost commit answer and the day run again at a start both lower the count once.
   - **The secondary password** of the lobby is written off the loop while the session takes no input, so two writes
     of one account's variable never overlap, and the client gets its answer once the write is stored.
 - **Rows memory never holds are written by `BackgroundQueries`.** An append-only row (a hero diary entry, an olympiad
   fight, petition feedback, a prime shop purchase, a transmog unlock) is a new key that nothing updates, so the order of its write
-  against other writes does not matter; a failure is logged, as the synchronous write logged it. Holding them in an
-  aggregate would keep every row ever written in memory. Bulk set-based writes over rows no aggregate holds (the
-  hero items of absent owners at the olympiad period's end) go the same way.
-  An append-only write a later read must see holds an in-flight mark until it is stored, and that read waits for
-  the mark: the recent products of a character wait for its purchases (a mark per character's purchases, so they
-  never hold the character itself), and a character load waits for the transmog unlocks of its account (the
-  account's mark).
+  against other writes does not matter. Holding them in an aggregate would keep every row ever written in memory.
+  Bulk set-based writes over rows no aggregate holds (the hero items of absent owners at the olympiad period's end)
+  go the same way. An append-only write a later read must see holds an in-flight mark until it is stored, retries
+  included, and that read waits for the mark: the recent products of a character wait for its purchases (a mark per
+  character's purchases, so they never hold the character itself), and a character load waits for the transmog
+  unlocks of its account (the account's mark).
+  - **A write that keeps what a player paid for, earned or sent and whose failure no one is told of is retried until it
+    commits** (`BackgroundQueries.runUntilCommitted`, the pauses of `ScheduledRetry`): lost progress is worse than a
+    late write (§4.3). A retry may follow a commit whose answer was lost, so the write is idempotent: an append row
+    gets its UUIDv7 key in memory before the first attempt and is inserted `ON CONFLICT DO NOTHING` (a transmog unlock
+    is unique by owner and item template already), and a set-based write that is not idempotent by itself records what
+    it applied and skips it the second time (the daily reset above). The row is fixed in memory before the first
+    attempt, references included: a retry minutes later stores the characters the handles named then, never a
+    handle's later owner. Only a failure the next attempt may pass, or one that may hide a commit, is retried: a
+    timeout, a lost or refused connection, a database that is down (`TransientDataAccessException`,
+    `RecoverableDataAccessException`, `DataAccessResourceFailureException`) and a lost transaction begin or commit
+    (`CannotCreateTransactionException`, `TransactionSystemException`). Any other failure (a constraint refusal, bad
+    SQL, a bug) would fail the same way again: it is logged at `ERROR` and the write is given up, as is a write whose
+    retry is still pending at shutdown. A caller that holds an in-flight mark for the write ends it in `onRefused`,
+    so a refused write never holds its readers or the shutdown wait.
+  - **Interactive creates stay on `BackgroundQueries.run`** with their failure callback: a couple, an announcement, a
+    forum, topic or post, a bulletin board favourite, the secondary password with its acknowledgement. The player
+    waits for the answer and learns of a failure, so the player tries again, not the server.
 - **A loaded character's rows are changed in memory, an absent character's by `BackgroundQueries` inside the
   in-flight registry** (§3.1): `PlayerPersistenceManager.applyToCharacter` waits until the character is settled
   (§6), applies the change in memory when it is in the world, and otherwise begins the character's in-flight mark,

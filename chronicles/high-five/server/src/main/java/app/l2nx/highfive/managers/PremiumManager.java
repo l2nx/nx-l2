@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -236,6 +237,8 @@ public class PremiumManager {
         }
         // The write of an absent character runs off the loop, where the game clock is not read.
         final long now = ClockBridge.wallMillis();
+        // Run again after a lost commit answer, the write reads the extended end: the grant id makes it a no-op.
+        final UUID grantId = EntityIds.next();
         persistence.applyToCharacter(
                 objectId,
                 player -> {
@@ -250,7 +253,7 @@ public class PremiumManager {
                             .map(CharacterPremium::endsAt)
                             .orElse(null));
                     characterPremiumRepository.upsert(
-                            characterId, Instant.ofEpochMilli(Math.max(now, stored) + duration));
+                            characterId, grantId, Instant.ofEpochMilli(Math.max(now, stored) + duration));
                 });
         findPremiumExpiration(objectId, onAdded);
     }

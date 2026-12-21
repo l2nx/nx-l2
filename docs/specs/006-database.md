@@ -92,6 +92,9 @@ later, together with the module that owns them.
   - a row that is not an entity of its own gets a generated identity: `integer` when the client sees the id or a
     bypass carries it (crests, forums, topics, item auctions, lotteries, announcements, community board favourites),
     `bigint` otherwise. A crest id is never reused: the client caches crest images by id;
+  - a row written by a retried write ([persistence §4.7](003-engine-core/persistence.md#47-world-state-off-the-loop))
+    gets a UUIDv7 key in memory before the first attempt and is inserted `ON CONFLICT DO NOTHING`, so an attempt after
+    a commit whose answer was lost inserts nothing: punishments, prime shop purchases, petition feedback;
   - a seeded row with a UUID key gets a literal UUID in the changeset.
 - **Stored references to an object id** (shortcuts, pet ↔ control item, mail attachments, auction items) store the
   UUID and resolve the wire handle on load.

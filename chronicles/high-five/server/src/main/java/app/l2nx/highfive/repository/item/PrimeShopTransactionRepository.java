@@ -6,8 +6,7 @@ package app.l2nx.highfive.repository.item;
 
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.identity.IdentityRegistry;
-import app.l2nx.highfive.repository.References;
-import java.time.Instant;
+import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -17,8 +16,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class PrimeShopTransactionRepository {
     private static final String INSERT_TRANSACTION = """
-        INSERT INTO prime_shop_transactions (character_id, product_id, quantity, purchased_at)
-        VALUES (?, ?, ?, ?)\
+        INSERT INTO prime_shop_transactions (id, character_id, product_id, quantity, purchased_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO NOTHING\
         """;
     private static final String SELECT_PRODUCT_IDS = """
         SELECT product_id
@@ -30,13 +30,15 @@ public class PrimeShopTransactionRepository {
     private final JdbcClient jdbcClient;
     private final IdentityRegistry registry;
 
-    public void insert(int characterId, int productId, int quantity, Instant purchasedAt) {
+    /** A purchase already stored under its id is left as it is. */
+    public void insert(PrimeShopTransaction purchase) {
         jdbcClient
                 .sql(INSERT_TRANSACTION)
-                .param(References.required(registry, characterId))
-                .param(productId)
-                .param(quantity)
-                .param(JdbcTimes.utc(purchasedAt))
+                .param(purchase.id())
+                .param(purchase.characterId())
+                .param(purchase.productId())
+                .param(purchase.quantity())
+                .param(JdbcTimes.utc(purchase.purchasedAt()))
                 .update();
     }
 

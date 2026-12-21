@@ -12,10 +12,8 @@ import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 @SingleWriter
 public class TransmogManager {
@@ -31,8 +29,8 @@ public class TransmogManager {
     }
 
     /**
-     * Stores the unlocks off the loop; the ones already stored stay as they are. The write holds the account's
-     * in-flight mark, so a character load of the account waits and reads the unlocks.
+     * Stores the unlocks off the loop until it commits; the ones already stored stay as they are. The write holds the
+     * account's in-flight mark, so a character load of the account waits and reads the unlocks.
      */
     public void addForAccount(UUID accountId, Collection<Integer> itemTemplateIds) {
         WorldPartition.assertOwner();
@@ -45,17 +43,15 @@ public class TransmogManager {
             inFlight.whenIdle(accountId, () -> add(accountId, unlocks));
             return;
         }
-        queries.run(
+        queries.runUntilCommitted(
+                "Transmog unlocks " + unlocks + " of account " + accountId,
                 () -> {
                     transmogRepository.addForAccount(accountId, unlocks);
                     return accountId;
                 },
                 WorldPartition::offer,
                 inFlight::end,
-                failure -> {
-                    log.error("Transmog unlocks of account {} not stored", accountId, failure);
-                    inFlight.end(accountId);
-                });
+                refused -> inFlight.end(accountId));
     }
 
     // TODO: callers receive the bean through their constructor (#41).

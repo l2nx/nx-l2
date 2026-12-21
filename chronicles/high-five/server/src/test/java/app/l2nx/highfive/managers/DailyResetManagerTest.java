@@ -5,7 +5,15 @@
 package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,7 +38,11 @@ import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -44,6 +56,9 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.ArgumentCaptor;
+import org.mockito.stubbing.Answer;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -68,11 +83,17 @@ class DailyResetManagerTest extends RepositoryTest {
     private final DataSource dataSource = probe.wrap(DATA_SOURCE);
     private final SpringDataJdbc data = SpringDataJdbc.over(dataSource);
     private final Deque<Runnable> executor = new ArrayDeque<>();
-    private final BackgroundQueries queries = new BackgroundQueries(executor::add, mock(TaskScheduler.class));
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
+    private final BackgroundQueries queries = new BackgroundQueries(executor::add, scheduler);
     private final IdManager ids = new IdManager(registry);
+    private final CharacterRecommendationRepository recommendations =
+            data.repository(CharacterRecommendationRepository.class);
+    // Writes the stored rows; a test makes one write commit and then fail, as a commit whose answer was lost.
+    private final CharacterRecommendationRepository answerLostOnce =
+            mock(CharacterRecommendationRepository.class, delegatesTo(recommendations));
     private final DailyResetManager manager = new DailyResetManager(
             data.repository(CharacterSkillSaveRepository.class),
-            data.repository(CharacterRecommendationRepository.class),
+            answerLostOnce,
             queries,
             new PlayerPersistenceManager(
                     mock(CharacterRepository.class),
@@ -120,10 +141,36 @@ class DailyResetManagerTest extends RepositoryTest {
     }
 
     private int received() {
+        return received(characterId);
+    }
+
+    private static int received(UUID characterId) {
         return JDBC.sql("SELECT received FROM character_recommendations WHERE character_id = ?")
                 .param(characterId)
                 .query(Integer.class)
                 .single();
+    }
+
+    private static UUID storeRecommendations(int received) {
+        final UUID characterId = insertCharacter();
+        JDBC.sql("""
+            INSERT INTO character_recommendations (character_id, received, left_to_give, bonus_time_left_ms)
+            VALUES (?, ?, 0, 0)\
+            """).param(characterId).param(received).update();
+        return characterId;
+    }
+
+    private Answer<Void> commitAndLoseTheAnswer() {
+        return invocation -> {
+            delegatesTo(recommendations).answer(invocation);
+            throw new QueryTimeoutException("connection lost after the commit");
+        };
+    }
+
+    private Runnable scheduledRetry() {
+        final ArgumentCaptor<Runnable> retry = ArgumentCaptor.captor();
+        verify(scheduler).schedule(retry.capture(), any(Instant.class));
+        return retry.getValue();
     }
 
     private boolean resetInFlight() {
@@ -136,6 +183,32 @@ class DailyResetManagerTest extends RepositoryTest {
             GlobalVariablesManager.getInstance().set(GlobalVariablesManager.DAILY_TASK_RESET, ClockBridge.wallMillis());
             manager.load();
         });
+    }
+
+    private static LocalDate today() {
+        return WorldLoopExtension.callInPass(() -> LocalDate.now(ClockBridge.wallClock()));
+    }
+
+    private void hold(Player player) {
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                .register(CharacterAggregate.builder()
+                        .id(characterId)
+                        .player(player)
+                        .parts(List.of())
+                        .build()));
+    }
+
+    // The test's wall clock stands still, so the reset would record the value the load found: a marker tells them
+    // apart.
+    private static long forgetTheRecordedReset() {
+        WorldLoopExtension.runInPass(
+                () -> GlobalVariablesManager.getInstance().set(GlobalVariablesManager.DAILY_TASK_RESET, 0L));
+        return 0;
+    }
+
+    private static long recordedReset() {
+        return WorldLoopExtension.callInPass(
+                () -> GlobalVariablesManager.getInstance().getLong(GlobalVariablesManager.DAILY_TASK_RESET, 0));
     }
 
     private static void passToTheNextReset() {
@@ -152,6 +225,31 @@ class DailyResetManagerTest extends RepositoryTest {
             assertThat(received()).as("received once the startup pass ended").isEqualTo(5);
             assertThat(executor).isEmpty();
             assertThat(resetInFlight()).isFalse();
+        }
+
+        @Test
+        void load_shouldLeaveReceivedOfAnOfflineCharacter_whenItsRowWasResetThatDayBeforeTheRestart() {
+            JDBC.sql("UPDATE character_recommendations SET daily_reset_on = ? WHERE character_id = ?")
+                    .param(today())
+                    .param(characterId)
+                    .update();
+
+            WorldLoopExtension.runInPass(manager::load);
+
+            assertThat(received()).isEqualTo(25);
+        }
+
+        @Test
+        void load_shouldLeaveAHeldCharacter_whenItsMemoryWasResetThatDayBeforeTheRestart() {
+            final Player player = mock(Player.class);
+            when(player.getRecomHave()).thenReturn(25);
+            when(player.getRecommendationResetOn()).thenReturn(today());
+            hold(player);
+
+            WorldLoopExtension.runInPass(manager::load);
+
+            verify(player, never()).setRecomHave(anyInt());
+            verify(player, never()).setRecomLeft(anyInt());
         }
     }
 
@@ -204,25 +302,115 @@ class DailyResetManagerTest extends RepositoryTest {
         }
 
         @Test
-        void load_shouldResetACharacterMemoryHoldsInMemoryOnly_atTheNextReset() {
+        void load_shouldResetACharacterMemoryHoldsInMemoryOnly_andMarkItsMemoryWithTheDay_atTheNextReset() {
             final Player player = mock(Player.class);
             when(player.getRecomHave()).thenReturn(25);
-            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
-                    .register(CharacterAggregate.builder()
-                            .id(characterId)
-                            .player(player)
-                            .parts(List.of())
-                            .build()));
+            hold(player);
             loadAfterTodaysReset();
 
             passToTheNextReset();
             WorldLoopExtension.settle(executor);
+            verify(player).setRecommendationResetOn(today());
 
             assertThat(reuseStored()).as("reuse row of the held character").isTrue();
             assertThat(received()).as("received row of the held character").isEqualTo(25);
             verify(player).setRecomLeft(20);
             verify(player).setRecomHave(5);
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
+        }
+
+        @Test
+        void load_shouldWriteTheBulkResetAgain_andLowerReceivedOnce_whenTheAnswerOfItsCommitIsLost() {
+            when(scheduler.getClock()).thenReturn(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+            doAnswer(commitAndLoseTheAnswer())
+                    .doAnswer(delegatesTo(recommendations))
+                    .when(answerLostOnce)
+                    .resetDaily(any(LocalDate.class), anyInt(), anyLong(), anyInt(), anyCollection());
+            loadAfterTodaysReset();
+            final long notRecorded = forgetTheRecordedReset();
+
+            passToTheNextReset();
+            WorldLoopExtension.settle(executor);
+            final boolean heldAfterTheLostAnswer = resetInFlight();
+            final long recordedAfterTheLostAnswer = recordedReset();
+            scheduledRetry().run();
+            WorldLoopExtension.settle(executor);
+
+            assertThat(heldAfterTheLostAnswer)
+                    .as("mark while the reset is not confirmed")
+                    .isTrue();
+            assertThat(recordedAfterTheLostAnswer)
+                    .as("the day is recorded only once the offline rows committed")
+                    .isEqualTo(notRecorded);
+            assertThat(recordedReset()).isEqualTo(WorldLoopExtension.callInPass(ClockBridge::wallMillis));
+            assertThat(reuseStored()).isFalse();
+            assertThat(received()).isEqualTo(5);
+            assertThat(resetInFlight()).isFalse();
+            WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
+        }
+
+        @Test
+        void load_shouldWriteTheResetOfABusyCharacterWithoutAHandleAgain_andLowerReceivedOnce_whenItsAnswerIsLost() {
+            final UUID busy = storeRecommendations(45);
+            when(scheduler.getClock()).thenReturn(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+            doAnswer(commitAndLoseTheAnswer())
+                    .doAnswer(delegatesTo(recommendations))
+                    .when(answerLostOnce)
+                    .resetDaily(eq(busy), any(LocalDate.class), anyInt(), anyLong(), anyInt());
+            loadAfterTodaysReset();
+            WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().startLoading(busy));
+
+            passToTheNextReset();
+            WorldLoopExtension.settle(executor);
+            final boolean heldAfterTheLostAnswer = WorldLoopExtension.callInPass(
+                    () -> WorldPartition.inFlightAggregates().isInFlight(busy));
+            scheduledRetry().run();
+            WorldLoopExtension.settle(executor);
+
+            assertThat(heldAfterTheLostAnswer)
+                    .as("character held while its reset is not confirmed")
+                    .isTrue();
+            assertThat(received(busy)).isEqualTo(25);
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.inFlightAggregates().isInFlight(busy)))
+                    .isFalse();
+            WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
+        }
+
+        @Test
+        void load_shouldEndTheResetMarkAndLeaveTheDayUnrecorded_whenTheBulkResetIsRefused() {
+            doAnswer(invocation -> {
+                        throw new IllegalStateException("bug");
+                    })
+                    .when(answerLostOnce)
+                    .resetDaily(any(LocalDate.class), anyInt(), anyLong(), anyInt(), anyCollection());
+            loadAfterTodaysReset();
+            final long notRecorded = forgetTheRecordedReset();
+
+            passToTheNextReset();
+            WorldLoopExtension.settle(executor);
+
+            assertThat(resetInFlight()).isFalse();
+            assertThat(recordedReset()).as("the next start runs the day again").isEqualTo(notRecorded);
+        }
+
+        @Test
+        void load_shouldEndTheMarkOfABusyCharacterWithoutAHandle_whenItsResetIsRefused() {
+            final UUID busy = storeRecommendations(45);
+            doAnswer(invocation -> {
+                        throw new IllegalStateException("bug");
+                    })
+                    .when(answerLostOnce)
+                    .resetDaily(eq(busy), any(LocalDate.class), anyInt(), anyLong(), anyInt());
+            loadAfterTodaysReset();
+            WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().startLoading(busy));
+
+            passToTheNextReset();
+            WorldLoopExtension.settle(executor);
+
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> WorldPartition.inFlightAggregates().isInFlight(busy)))
+                    .isFalse();
         }
     }
 }

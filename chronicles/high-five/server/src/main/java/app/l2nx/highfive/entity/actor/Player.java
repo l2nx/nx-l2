@@ -415,6 +415,7 @@ import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -637,6 +638,8 @@ public class Player extends Playable {
     private int recomHave;
     private int recomLeft;
     private long recoBonusTimeLeftMs = DEFAULT_RECO_BONUS_TIME_MS;
+    // The day of the last daily reset of the recommendations, null before the first.
+    private LocalDate recommendationResetOn;
     private ScheduledFuture<?> nevitHourglassTask;
     private ScheduledFuture<?> recoGiveTask;
     protected boolean recoTwoHoursGiven = false;
@@ -12142,6 +12145,7 @@ public class Player extends Playable {
             setRecomHave(stored.received());
             setRecomLeft(stored.leftToGive());
             recoBonusTimeLeftMs = stored.bonusTimeLeftMs();
+            recommendationResetOn = stored.dailyResetOn();
         }
     }
 
@@ -12171,7 +12175,18 @@ public class Player extends Playable {
                 .received(recomHave)
                 .leftToGive(recomLeft)
                 .bonusTimeLeftMs(getStat().hasPausedNevitHourglass() ? recoBonusTimeLeftMs : nevitBonusTimeLeftMs())
+                .dailyResetOn(recommendationResetOn)
                 .build();
+    }
+
+    public LocalDate getRecommendationResetOn() {
+        WorldPartition.assertOwner();
+        return recommendationResetOn;
+    }
+
+    public void setRecommendationResetOn(LocalDate day) {
+        WorldPartition.assertOwner();
+        recommendationResetOn = day;
     }
 
     public void setRecoBonusTimeLeftMs(long recoBonusTimeLeftMs) {

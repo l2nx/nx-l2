@@ -4,16 +4,18 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.PetitionFeedbackRepository;
 import app.l2nx.highfive.repository.world.model.PetitionFeedback;
+import app.l2nx.highfive.repository.world.model.PetitionFeedbackRow;
 import org.springframework.stereotype.Component;
 
 /**
- * Stores the rating a player gives the GM who answered the player's last petition. Written off the loop; nothing reads
- * the row back, so a failure is only logged.
+ * Stores the rating a player gives the GM who answered the player's last petition. Written off the loop until it
+ * commits; nothing reads the row back.
  */
 @Component
 @SingleWriter
@@ -22,19 +24,33 @@ public class PetitionFeedbackManager {
 
     private final PetitionFeedbackRepository feedbackRepository;
     private final BackgroundQueries queries;
+    private final IdManager ids;
 
-    public PetitionFeedbackManager(PetitionFeedbackRepository feedbackRepository, BackgroundQueries queries) {
+    public PetitionFeedbackManager(
+            PetitionFeedbackRepository feedbackRepository, BackgroundQueries queries, IdManager ids) {
         this.feedbackRepository = feedbackRepository;
         this.queries = queries;
+        this.ids = ids;
         instance = this;
     }
 
+    /** The row is fixed here, so a retry stores the characters the handles name now, whatever they name by then. */
     public void save(PetitionFeedback feedback) {
         WorldPartition.assertOwner();
-        queries.run(
+        final PetitionFeedbackRow row = PetitionFeedbackRow.builder()
+                .id(EntityIds.next())
+                .characterId(ids.findId(feedback.objectId()).orElseThrow())
+                // A GM character without an id is gone; its feedback stays, as the foreign key keeps it.
+                .gmCharacterId(ids.findId(feedback.gmObjectId()).orElse(null))
+                .rating(feedback.rating())
+                .message(feedback.message())
+                .createdAt(feedback.createdAt())
+                .build();
+        queries.runUntilCommitted(
+                "Petition feedback " + row.id(),
                 () -> {
-                    feedbackRepository.insert(feedback);
-                    return feedback;
+                    feedbackRepository.insert(row);
+                    return row;
                 },
                 WorldPartition::offer,
                 saved -> {});

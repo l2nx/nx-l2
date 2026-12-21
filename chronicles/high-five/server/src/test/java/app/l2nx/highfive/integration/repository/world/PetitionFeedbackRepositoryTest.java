@@ -6,9 +6,10 @@ package app.l2nx.highfive.integration.repository.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.world.PetitionFeedbackRepository;
-import app.l2nx.highfive.repository.world.model.PetitionFeedback;
+import app.l2nx.highfive.repository.world.model.PetitionFeedbackRow;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PetitionFeedbackRepositoryTest extends RepositoryTest {
-    private final PetitionFeedbackRepository repository = new PetitionFeedbackRepository(JDBC, registry);
+    private final PetitionFeedbackRepository repository = new PetitionFeedbackRepository(JDBC);
 
     private static List<Object> stored(UUID characterId) {
         return JDBC.sql("SELECT gm_character_id, rating, message FROM petition_feedbacks WHERE character_id = ?")
@@ -26,6 +27,17 @@ class PetitionFeedbackRepositoryTest extends RepositoryTest {
                 .single();
     }
 
+    private static PetitionFeedbackRow feedback(UUID characterId, UUID gmCharacterId, int rating, String message) {
+        return PetitionFeedbackRow.builder()
+                .id(EntityIds.next())
+                .characterId(characterId)
+                .gmCharacterId(gmCharacterId)
+                .rating(rating)
+                .message(message)
+                .createdAt(NOW)
+                .build();
+    }
+
     @Nested
     class Insert {
         @Test
@@ -33,13 +45,7 @@ class PetitionFeedbackRepositoryTest extends RepositoryTest {
             final UUID character = insertCharacter();
             final UUID gm = insertCharacter();
 
-            repository.insert(PetitionFeedback.builder()
-                    .objectId(registry.handleOf(character))
-                    .gmObjectId(registry.handleOf(gm))
-                    .rating(4)
-                    .message("Thanks")
-                    .createdAt(NOW)
-                    .build());
+            repository.insert(feedback(character, gm, 4, "Thanks"));
 
             assertThat(stored(character)).containsExactly(gm, 4, "Thanks");
         }
@@ -49,15 +55,24 @@ class PetitionFeedbackRepositoryTest extends RepositoryTest {
             final UUID character = insertCharacter();
             final UUID gm = insertCharacter();
 
-            repository.insert(PetitionFeedback.builder()
-                    .objectId(registry.handleOf(character))
-                    .gmObjectId(registry.handleOf(gm))
-                    .rating(0)
-                    .message("")
-                    .createdAt(NOW)
-                    .build());
+            repository.insert(feedback(character, gm, 0, ""));
 
             assertThat(stored(character)).containsExactly(gm, 0, null);
+        }
+
+        @Test
+        void insert_shouldStoreTheFeedbackOnce_whenInsertedAgainUnderItsId() {
+            final UUID character = insertCharacter();
+            final PetitionFeedbackRow feedback = feedback(character, insertCharacter(), 3, null);
+
+            repository.insert(feedback);
+            repository.insert(feedback);
+
+            assertThat(JDBC.sql("SELECT id FROM petition_feedbacks WHERE character_id = ?")
+                            .param(character)
+                            .query(UUID.class)
+                            .list())
+                    .containsExactly(feedback.id());
         }
     }
 }
