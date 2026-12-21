@@ -292,6 +292,18 @@ public class ClanTable {
         return Optional.ofNullable(clans.get(clanId)).map(Clan::getPersistentId);
     }
 
+    /** Offline members count: a clan holds all its members. */
+    public Optional<Clan> findClanOfMember(int characterHandle) {
+        WorldPartition.assertOwner();
+        for (Clan clan : clans.values()) {
+            if (clan.isMember(characterHandle)) {
+                return Optional.of(clan);
+            }
+        }
+
+        return Optional.empty();
+    }
+
     public Clan getClanByName(String clanName) {
         WorldPartition.assertOwner();
         for (Clan clan : clans.values()) {

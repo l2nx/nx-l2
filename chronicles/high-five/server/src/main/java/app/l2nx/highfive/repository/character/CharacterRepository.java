@@ -14,7 +14,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.repository.character.model.BirthdayCharacter;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
-import app.l2nx.highfive.repository.character.model.CharacterClanAlly;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
@@ -110,12 +109,7 @@ public class CharacterRepository {
     private static final String UPDATE_POWER_GRADE = "UPDATE characters SET power_grade = ? WHERE id = ?";
     private static final String UPDATE_APPRENTICE_AND_SPONSOR =
             "UPDATE characters SET apprentice_id = ?, sponsor_id = ? WHERE id = ?";
-    private static final String SELECT_CLAN_AND_ALLY = """
-        SELECT c.clan_id, k.ally_clan_id
-        FROM characters c
-        LEFT JOIN clans k ON k.id = c.clan_id
-        WHERE c.id = ?\
-        """;
+
     // Ages and anniversaries count in UTC whatever the session time zone; a gift sent since the last anniversary is
     // that anniversary's, so a missed day is caught up and a repeated one sends nothing.
     private static final String SELECT_BIRTHDAYS = """
@@ -439,18 +433,6 @@ public class CharacterRepository {
                         .param(requiredOrNull(registry, sponsorId))
                         .param(id)
                         .update());
-    }
-
-    public Optional<CharacterClanAlly> findClanAndAlly(int objectId) {
-        return registry.findId(objectId)
-                .flatMap(id -> jdbcClient
-                        .sql(SELECT_CLAN_AND_ALLY)
-                        .param(id)
-                        .query((rs, rowNum) -> CharacterClanAlly.builder()
-                                .clanId(handleOrZero(registry, rs.getObject("clan_id", UUID.class)))
-                                .allyId(handleOrZero(registry, rs.getObject("ally_clan_id", UUID.class)))
-                                .build())
-                        .optional());
     }
 
     /**

@@ -27,8 +27,13 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Folk;
@@ -42,12 +47,13 @@ import app.l2nx.highfive.repository.world.model.FishingChampionshipEntry;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGenerator;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -57,7 +63,10 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class FishingChampionshipManager {
+public class FishingChampionshipManager implements CharacterRowHolder {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(FishingChampionshipAggregate.TYPE);
+    private static final String END_VARIABLE = "fishChampionshipEnd";
+
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static FishingChampionshipManager instance;
 
@@ -72,6 +81,7 @@ public class FishingChampionshipManager {
     }
 
     private final FishingChampionshipRepository championshipRepository;
+    private final JdbcAggregateOperations template;
 
     protected long enddate = 0;
     protected final List<String> playersName = new ArrayList<>();
@@ -83,8 +93,10 @@ public class FishingChampionshipManager {
     protected double minFishLength = 0;
     protected boolean needRefresh = true;
 
-    public FishingChampionshipManager(FishingChampionshipRepository championshipRepository) {
+    public FishingChampionshipManager(
+            FishingChampionshipRepository championshipRepository, JdbcAggregateOperations template) {
         this.championshipRepository = championshipRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -114,21 +126,61 @@ public class FishingChampionshipManager {
         enddate = finishtime.getTimeInMillis();
     }
 
+    /** The rows read are the first saved-rows of the aggregate. */
     private void restoreData() {
-        enddate = GlobalVariablesManager.getInstance().getLong("fishChampionshipEnd", 0);
+        enddate = GlobalVariablesManager.getInstance().getLong(END_VARIABLE, 0);
 
-        try {
-            for (FishingChampionshipEntry entry : championshipRepository.findAll()) {
-                final Fisher fisher =
-                        new Fisher(entry.objectId(), entry.characterName(), entry.fishLength(), entry.rewardType());
-                if (entry.rewardType() == 0) {
-                    tmpPlayers.add(fisher);
-                } else {
-                    winPlayers.add(fisher);
-                }
+        final List<FishingChampionshipEntry> stored = championshipRepository.findAll();
+        for (FishingChampionshipEntry entry : stored) {
+            final int objectId = IdManager.getInstance().handleOf(entry.id().characterId());
+            final String name = CharInfoTable.getInstance().getNameById(objectId);
+            if (!entry.id().winner()) {
+                tmpPlayers.add(new Fisher(objectId, name, entry.fishLength(), 0));
+            } else {
+                winPlayers.add(new Fisher(objectId, name, entry.fishLength(), entry.rewarded() ? 2 : 1));
             }
-        } catch (DataAccessException e) {
-            log.warn("can't restore fishing championship info: {}", e.getMessage(), e);
+        }
+        WorldPartition.writeBehind()
+                .register(new FishingChampionshipAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "fishing_championship_entries",
+                                stored,
+                                this::entryRows,
+                                FishingChampionshipEntry::id,
+                                new TemplatePartWriter<>(template),
+                                championshipRepository::findAll))));
+    }
+
+    public List<FishingChampionshipEntry> entryRows() {
+        WorldPartition.assertOwner();
+        final List<FishingChampionshipEntry> rows = new ArrayList<>();
+        addRows(rows, winPlayers, true);
+        addRows(rows, tmpPlayers, false);
+        return rows;
+    }
+
+    private static void addRows(List<FishingChampionshipEntry> rows, List<Fisher> fishers, boolean winner) {
+        for (Fisher fisher : fishers) {
+            IdManager.getInstance()
+                    .findId(fisher.getObjectId())
+                    .ifPresent(characterId -> rows.add(FishingChampionshipEntry.builder()
+                            .id(new FishingChampionshipEntry.Key(characterId, winner))
+                            .fishLength(fisher.getLength())
+                            .rewarded(fisher.getRewardType() == 2)
+                            .build()));
+        }
+    }
+
+    @Override
+    public void forgetCharacter(int handle) {
+        WorldPartition.assertOwner();
+        if (tmpPlayers.removeIf(fisher -> fisher.getObjectId() == handle)) {
+            recalculateMinLength();
+            needRefresh = true;
+        }
+        if (winPlayers.removeIf(fisher -> fisher.getObjectId() == handle)) {
+            refreshWinResult();
         }
     }
 
@@ -244,48 +296,49 @@ public class FishingChampionshipManager {
         WorldPartition.assertOwner();
         for (Fisher fisher : winPlayers) {
             if ((fisher.getObjectId() == pl.getObjectId()) && (fisher.getRewardType() != 2)) {
-                int rewardCnt = 0;
-                for (int x = 0; x < winPlayers.size(); x++) {
-                    if (winPlayers.get(x).getObjectId() == pl.getObjectId()) {
-                        switch (x) {
-                            case 0: {
-                                rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_1;
-                                break;
-                            }
-                            case 1: {
-                                rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_2;
-                                break;
-                            }
-                            case 2: {
-                                rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_3;
-                                break;
-                            }
-                            case 3: {
-                                rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_4;
-                                break;
-                            }
-                            case 4: {
-                                rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_5;
-                                break;
-                            }
-                        }
+                // The reward and the mark that it was taken commit together.
+                WorldPartition.writeBehind().move(() -> reward(pl, fisher));
+            }
+        }
+    }
+
+    private void reward(Player pl, Fisher fisher) {
+        int rewardCnt = 0;
+        for (int x = 0; x < winPlayers.size(); x++) {
+            if (winPlayers.get(x).getObjectId() == pl.getObjectId()) {
+                switch (x) {
+                    case 0: {
+                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_1;
+                        break;
+                    }
+                    case 1: {
+                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_2;
+                        break;
+                    }
+                    case 2: {
+                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_3;
+                        break;
+                    }
+                    case 3: {
+                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_4;
+                        break;
+                    }
+                    case 4: {
+                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_5;
+                        break;
                     }
                 }
-
-                fisher.setRewardType(2);
-                if (rewardCnt > 0) {
-                    pl.addItem(
-                            ItemProcessType.REWARD,
-                            GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_ITEM,
-                            rewardCnt,
-                            null,
-                            true);
-
-                    final NpcHtmlMessage html = new NpcHtmlMessage();
-                    html.setFile(pl, "data/html/fisherman/championship/fish_event_reward001.htm");
-                    pl.sendPacket(html);
-                }
             }
+        }
+
+        fisher.setRewardType(2);
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
+        if (rewardCnt > 0) {
+            pl.addItem(ItemProcessType.REWARD, GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_ITEM, rewardCnt, null, true);
+
+            final NpcHtmlMessage html = new NpcHtmlMessage();
+            html.setFile(pl, "data/html/fisherman/championship/fish_event_reward001.htm");
+            pl.sendPacket(html);
         }
     }
 
@@ -353,26 +406,6 @@ public class FishingChampionshipManager {
         pl.sendPacket(html);
     }
 
-    public void shutdown() {
-        WorldPartition.assertOwner();
-        GlobalVariablesManager.getInstance().set("fishChampionshipEnd", enddate);
-
-        final List<FishingChampionshipEntry> entries = new ArrayList<>();
-        for (Fisher fisher : winPlayers) {
-            entries.add(fisher.toEntry());
-        }
-
-        for (Fisher fisher : tmpPlayers) {
-            entries.add(fisher.toEntry().toBuilder().rewardType(0).build());
-        }
-
-        try {
-            championshipRepository.replaceAll(entries);
-        } catch (DataAccessException e) {
-            log.warn("can't update infos: {}", e.getMessage(), e);
-        }
-    }
-
     private void refreshResult() {
         needRefresh = false;
 
@@ -438,7 +471,7 @@ public class FishingChampionshipManager {
 
             refreshWinResult();
             setEndOfChamp();
-            shutdown();
+            GlobalVariablesManager.getInstance().set(END_VARIABLE, enddate);
 
             log.info("FishingChampionshipManager : new event period start.");
             WorldPartition.loop()
@@ -475,14 +508,6 @@ public class FishingChampionshipManager {
             this.name = name;
             this.length = length;
             this.rewardType = rewardType;
-        }
-
-        FishingChampionshipEntry toEntry() {
-            return FishingChampionshipEntry.builder()
-                    .objectId(objectId)
-                    .fishLength(length)
-                    .rewardType(rewardType)
-                    .build();
         }
     }
 }

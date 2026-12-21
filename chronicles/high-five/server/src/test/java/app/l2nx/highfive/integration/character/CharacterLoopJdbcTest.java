@@ -259,7 +259,8 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 registry,
                 new TransactionTemplate(transactions),
                 queries,
-                characterInfo);
+                characterInfo,
+                List.of());
         new CharacterRelationsManager(data.repository(CharacterRelationRepository.class), characterRows, queries);
         new RebirthManager();
         new PremiumManager(
@@ -270,8 +271,9 @@ class CharacterLoopJdbcTest extends RepositoryTest {
                 queries,
                 persistence);
         new SevenSigns(
-                new SevenSignsParticipantRepository(jdbc, jdbcTemplate, registry),
-                new SevenSignsStatusRepository(jdbc));
+                data.repository(SevenSignsParticipantRepository.class),
+                data.repository(SevenSignsStatusRepository.class),
+                data.template());
         new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class), queries);
         bindStaticData();
         inventoryMaximum = PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF;

@@ -27,6 +27,10 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.NpcConfig;
@@ -36,6 +40,7 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.spawns.AutoSpawnHandler;
 import app.l2nx.highfive.entity.spawns.AutoSpawnHandler.AutoSpawnInstance;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -44,7 +49,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsParticipantRepository;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsStatusRepository;
+import app.l2nx.highfive.repository.sevensigns.model.Cabal;
+import app.l2nx.highfive.repository.sevensigns.model.Seal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsParticipant;
+import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -53,10 +61,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DurationFormatUtils;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -66,7 +75,9 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class SevenSigns {
+public class SevenSigns implements CharacterRowHolder {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
+
     private static SevenSigns instance;
 
     // Basic Seven Signs Constants
@@ -145,23 +156,21 @@ public class SevenSigns {
 
     private final SevenSignsParticipantRepository participantRepository;
     private final SevenSignsStatusRepository statusRepository;
+    private final JdbcAggregateOperations template;
 
     public SevenSigns(
-            SevenSignsParticipantRepository participantRepository, SevenSignsStatusRepository statusRepository) {
+            SevenSignsParticipantRepository participantRepository,
+            SevenSignsStatusRepository statusRepository,
+            JdbcAggregateOperations template) {
         this.participantRepository = participantRepository;
         this.statusRepository = statusRepository;
+        this.template = template;
         instance = this;
     }
 
     public void load() {
         WorldPartition.assertOwner();
-        try {
-            restoreSevenSignsData();
-        } catch (Exception e) {
-            log.error("Failed to load configuration: {}", e.getMessage(), e);
-        }
-
-        SevenSignsFestival.getInstance().restoreFestivalData();
+        SevenSignsFestival.getInstance().restoreFestivalData(restoreSevenSignsData());
 
         log.info("Currently in the {} period!", getCurrentPeriodName());
         initializeSeals();
@@ -762,125 +771,144 @@ public class SevenSigns {
     }
 
     /**
-     * Restores all Seven Signs data and settings, usually called at server startup.
+     * Reads the Seven Signs once at startup; the rows read are the first saved-rows of the aggregate.
+     *
+     * @return the status row, whose festival fields the festival restores
      */
-    protected void restoreSevenSignsData() {
-        try {
-            for (SevenSignsParticipant participant : participantRepository.findAll()) {
-                final StatSet sevenDat = new StatSet();
-                sevenDat.set("charId", participant.objectId());
-                sevenDat.set("cabal", participant.cabal());
-                sevenDat.set("seal", participant.seal());
-                sevenDat.set("red_stones", participant.redStones());
-                sevenDat.set("green_stones", participant.greenStones());
-                sevenDat.set("blue_stones", participant.blueStones());
-                sevenDat.set("ancient_adena_amount", participant.ancientAdenaAmount());
-                sevenDat.set("contribution_score", participant.contributionScore());
-                signsPlayerData.put(participant.objectId(), sevenDat);
+    protected SevenSignsStatus restoreSevenSignsData() {
+        final List<SevenSignsParticipant> storedParticipants = participantRepository.findAll();
+        for (SevenSignsParticipant participant : storedParticipants) {
+            final int objectId = IdManager.getInstance().handleOf(participant.characterId());
+            final StatSet sevenDat = new StatSet();
+            sevenDat.set("charId", objectId);
+            if (participant.cabal() != null) {
+                sevenDat.set("cabal", getCabalShortName(cabalId(participant.cabal())));
             }
-
-            final SevenSignsStatus status = statusRepository.find();
-            currentCycle = status.currentCycle();
-            currentPeriod = status.activePeriod();
-            previousWinner = status.previousWinner();
-            dawnStoneScore = status.dawnStoneScore();
-            dawnFestivalScore = status.dawnFestivalScore();
-            duskStoneScore = status.duskStoneScore();
-            duskFestivalScore = status.duskFestivalScore();
-            signsSealOwners.put(SEAL_AVARICE, status.avariceOwner());
-            signsSealOwners.put(SEAL_GNOSIS, status.gnosisOwner());
-            signsSealOwners.put(SEAL_STRIFE, status.strifeOwner());
-
-            signsDawnSealTotals.put(SEAL_AVARICE, status.avariceDawnScore());
-            signsDawnSealTotals.put(SEAL_GNOSIS, status.gnosisDawnScore());
-            signsDawnSealTotals.put(SEAL_STRIFE, status.strifeDawnScore());
-            signsDuskSealTotals.put(SEAL_AVARICE, status.avariceDuskScore());
-            signsDuskSealTotals.put(SEAL_GNOSIS, status.gnosisDuskScore());
-            signsDuskSealTotals.put(SEAL_STRIFE, status.strifeDuskScore());
-
-            lastSave.setTimeInMillis(epochMillisOrZero(status.savedAt()));
-        } catch (DataAccessException e) {
-            log.error("Unable to load Seven Signs data from database: {}", e.getMessage(), e);
+            sevenDat.set(
+                    "seal",
+                    participant.seal() == null ? SEAL_NULL : participant.seal().ordinal() + 1);
+            sevenDat.set("red_stones", participant.redStones());
+            sevenDat.set("green_stones", participant.greenStones());
+            sevenDat.set("blue_stones", participant.blueStones());
+            sevenDat.set("ancient_adena_amount", participant.ancientAdenaAmount());
+            sevenDat.set("contribution_score", participant.contributionScore());
+            signsPlayerData.put(objectId, sevenDat);
         }
 
-        // Festival data is loaded now after the Seven Signs engine data.
+        final SevenSignsStatus status = statusRepository.findById(0).orElseThrow();
+        currentCycle = status.currentCycle();
+        currentPeriod = status.activePeriod().ordinal();
+        previousWinner = cabalId(status.previousWinner());
+        dawnStoneScore = status.dawnStoneScore();
+        dawnFestivalScore = status.dawnFestivalScore();
+        duskStoneScore = status.duskStoneScore();
+        duskFestivalScore = status.duskFestivalScore();
+        signsSealOwners.put(SEAL_AVARICE, cabalId(status.avariceOwner()));
+        signsSealOwners.put(SEAL_GNOSIS, cabalId(status.gnosisOwner()));
+        signsSealOwners.put(SEAL_STRIFE, cabalId(status.strifeOwner()));
+
+        signsDawnSealTotals.put(SEAL_AVARICE, status.avariceDawnScore());
+        signsDawnSealTotals.put(SEAL_GNOSIS, status.gnosisDawnScore());
+        signsDawnSealTotals.put(SEAL_STRIFE, status.strifeDawnScore());
+        signsDuskSealTotals.put(SEAL_AVARICE, status.avariceDuskScore());
+        signsDuskSealTotals.put(SEAL_GNOSIS, status.gnosisDuskScore());
+        signsDuskSealTotals.put(SEAL_STRIFE, status.strifeDuskScore());
+
+        lastSave.setTimeInMillis(epochMillisOrZero(status.savedAt()));
+        WorldPartition.writeBehind()
+                .register(new SevenSignsAggregate(
+                        AGGREGATE_ID,
+                        List.of(
+                                AggregatePart.keyed(
+                                        "seven_signs_status",
+                                        List.of(status),
+                                        this::statusRows,
+                                        SevenSignsStatus::id,
+                                        new TemplatePartWriter<>(template),
+                                        statusRepository::findAll),
+                                AggregatePart.keyed(
+                                        "seven_signs_participants",
+                                        storedParticipants,
+                                        this::participantRows,
+                                        SevenSignsParticipant::characterId,
+                                        new TemplatePartWriter<>(template),
+                                        participantRepository::findAll))));
+        return status;
     }
 
-    private static SevenSignsParticipant toParticipant(StatSet sevenDat) {
-        return SevenSignsParticipant.builder()
-                .objectId(sevenDat.getInt("charId"))
-                .cabal(sevenDat.getString("cabal", null))
-                .seal(sevenDat.getInt("seal"))
-                .redStones(sevenDat.getInt("red_stones"))
-                .greenStones(sevenDat.getInt("green_stones"))
-                .blueStones(sevenDat.getInt("blue_stones"))
-                .ancientAdenaAmount(sevenDat.getDouble("ancient_adena_amount"))
-                .contributionScore(sevenDat.getDouble("contribution_score"))
-                .build();
+    private static int cabalId(Cabal cabal) {
+        if (cabal == null) {
+            return CABAL_NULL;
+        }
+        return cabal == Cabal.DAWN ? CABAL_DAWN : CABAL_DUSK;
     }
 
-    /**
-     * Saves all Seven Signs player data.<br>
-     * Should be called on period change and shutdown only.
-     */
-    public void saveSevenSignsData() {
+    private static Cabal cabalOf(int cabalId) {
+        return switch (cabalId) {
+            case CABAL_DAWN -> Cabal.DAWN;
+            case CABAL_DUSK -> Cabal.DUSK;
+            default -> null;
+        };
+    }
+
+    public List<SevenSignsParticipant> participantRows() {
         WorldPartition.assertOwner();
-        try {
-            participantRepository.saveAll(signsPlayerData.values().stream()
-                    .map(SevenSigns::toParticipant)
-                    .toList());
-        } catch (DataAccessException e) {
-            log.error("Unable to save data to database: {}", e.getMessage(), e);
+        final List<SevenSignsParticipant> rows = new ArrayList<>(signsPlayerData.size());
+        for (Entry<Integer, StatSet> entry : signsPlayerData.entrySet()) {
+            final StatSet sevenDat = entry.getValue();
+            final int seal = sevenDat.getInt("seal");
+            IdManager.getInstance()
+                    .findId(entry.getKey())
+                    .ifPresent(characterId -> rows.add(SevenSignsParticipant.builder()
+                            .characterId(characterId)
+                            .cabal(cabalOf(getPlayerCabal(entry.getKey())))
+                            .seal(seal == SEAL_NULL ? null : Seal.values()[seal - 1])
+                            .redStones(sevenDat.getInt("red_stones"))
+                            .greenStones(sevenDat.getInt("green_stones"))
+                            .blueStones(sevenDat.getInt("blue_stones"))
+                            .ancientAdenaAmount(sevenDat.getLong("ancient_adena_amount"))
+                            .contributionScore(sevenDat.getLong("contribution_score"))
+                            .build()));
         }
+        return rows;
     }
 
-    public void saveSevenSignsData(int objectId) {
+    /** The festival cycle and the accumulated bonuses are the festival's, kept in this row. */
+    public List<SevenSignsStatus> statusRows() {
         WorldPartition.assertOwner();
-        final StatSet sevenDat = signsPlayerData.get(objectId);
-        if (sevenDat == null) {
-            return;
-        }
-
-        try {
-            participantRepository.save(toParticipant(sevenDat));
-        } catch (DataAccessException e) {
-            log.error("Unable to save data to database: {}", e.getMessage(), e);
-        }
+        final SevenSignsFestival festival = SevenSignsFestival.getInstance();
+        return List.of(SevenSignsStatus.builder()
+                .id(0)
+                .currentCycle(currentCycle)
+                .festivalCycle(festival.getCurrentFestivalCycle())
+                .activePeriod(SevenSignsPeriod.values()[currentPeriod])
+                .savedAt(instantOrNull(lastSave.getTimeInMillis()))
+                .previousWinner(cabalOf(previousWinner))
+                .dawnStoneScore(Math.round(dawnStoneScore))
+                .dawnFestivalScore(dawnFestivalScore)
+                .duskStoneScore(Math.round(duskStoneScore))
+                .duskFestivalScore(duskFestivalScore)
+                .avariceOwner(cabalOf(signsSealOwners.get(SEAL_AVARICE)))
+                .gnosisOwner(cabalOf(signsSealOwners.get(SEAL_GNOSIS)))
+                .strifeOwner(cabalOf(signsSealOwners.get(SEAL_STRIFE)))
+                .avariceDawnScore(signsDawnSealTotals.get(SEAL_AVARICE))
+                .gnosisDawnScore(signsDawnSealTotals.get(SEAL_GNOSIS))
+                .strifeDawnScore(signsDawnSealTotals.get(SEAL_STRIFE))
+                .avariceDuskScore(signsDuskSealTotals.get(SEAL_AVARICE))
+                .gnosisDuskScore(signsDuskSealTotals.get(SEAL_GNOSIS))
+                .strifeDuskScore(signsDuskSealTotals.get(SEAL_STRIFE))
+                .accumulatedBonus0(festival.getAccumulatedBonus(0))
+                .accumulatedBonus1(festival.getAccumulatedBonus(1))
+                .accumulatedBonus2(festival.getAccumulatedBonus(2))
+                .accumulatedBonus3(festival.getAccumulatedBonus(3))
+                .accumulatedBonus4(festival.getAccumulatedBonus(4))
+                .build());
     }
 
-    public void saveSevenSignsStatus() {
+    @Override
+    public void forgetCharacter(int handle) {
         WorldPartition.assertOwner();
-        final List<Integer> accumulatedBonuses = new ArrayList<>();
-        for (int i = 0; i < SevenSignsFestival.FESTIVAL_COUNT; i++) {
-            accumulatedBonuses.add(SevenSignsFestival.getInstance().getAccumulatedBonus(i));
-        }
-
-        lastSave = ClockBridge.calendar();
-        try {
-            statusRepository.update(SevenSignsStatus.builder()
-                    .currentCycle(currentCycle)
-                    .festivalCycle(SevenSignsFestival.getInstance().getCurrentFestivalCycle())
-                    .activePeriod(currentPeriod)
-                    .savedAt(instantOrNull(lastSave.getTimeInMillis()))
-                    .previousWinner(previousWinner)
-                    .dawnStoneScore(dawnStoneScore)
-                    .dawnFestivalScore(dawnFestivalScore)
-                    .duskStoneScore(duskStoneScore)
-                    .duskFestivalScore(duskFestivalScore)
-                    .avariceOwner(signsSealOwners.get(SEAL_AVARICE))
-                    .gnosisOwner(signsSealOwners.get(SEAL_GNOSIS))
-                    .strifeOwner(signsSealOwners.get(SEAL_STRIFE))
-                    .avariceDawnScore(signsDawnSealTotals.get(SEAL_AVARICE))
-                    .gnosisDawnScore(signsDawnSealTotals.get(SEAL_GNOSIS))
-                    .strifeDawnScore(signsDawnSealTotals.get(SEAL_STRIFE))
-                    .avariceDuskScore(signsDuskSealTotals.get(SEAL_AVARICE))
-                    .gnosisDuskScore(signsDuskSealTotals.get(SEAL_GNOSIS))
-                    .strifeDuskScore(signsDuskSealTotals.get(SEAL_STRIFE))
-                    .accumulatedBonuses(accumulatedBonuses)
-                    .build());
-        } catch (DataAccessException e) {
-            log.error("Unable to save data to database: {}", e.getMessage(), e);
-        }
+        signsPlayerData.remove(handle);
     }
 
     /**
@@ -914,7 +942,6 @@ public class SevenSigns {
             currPlayerData.set("cabal", getCabalShortName(chosenCabal));
             currPlayerData.set("seal", chosenSeal);
             signsPlayerData.put(objectId, currPlayerData);
-            saveSevenSignsData(objectId);
         } else {
             currPlayerData = new StatSet();
             currPlayerData.set("charId", objectId);
@@ -926,9 +953,6 @@ public class SevenSigns {
             currPlayerData.set("ancient_adena_amount", 0);
             currPlayerData.set("contribution_score", 0);
             signsPlayerData.put(objectId, currPlayerData);
-
-            // Update data in database, as we have a new player signing up.
-            saveSevenSignsData(objectId);
         }
 
         // Increasing Seal total score for the player chosen Seal.
@@ -938,10 +962,7 @@ public class SevenSigns {
             signsDuskSealTotals.put(chosenSeal, signsDuskSealTotals.get(chosenSeal) + 1);
         }
 
-        if (!FeatureConfig.ALT_SEVENSIGNS_LAZY_UPDATE) {
-            saveSevenSignsStatus();
-        }
-
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
         return chosenCabal;
     }
 
@@ -962,10 +983,7 @@ public class SevenSigns {
         currPlayer.set("ancient_adena_amount", 0);
         if (removeReward) {
             signsPlayerData.put(objectId, currPlayer);
-            saveSevenSignsData(objectId);
-            if (!FeatureConfig.ALT_SEVENSIGNS_LAZY_UPDATE) {
-                saveSevenSignsStatus();
-            }
+            WorldPartition.writeBehind().join(AGGREGATE_ID);
         }
 
         return rewardAmount;
@@ -1011,11 +1029,7 @@ public class SevenSigns {
             }
         }
 
-        saveSevenSignsData(objectId);
-        if (!FeatureConfig.ALT_SEVENSIGNS_LAZY_UPDATE) {
-            saveSevenSignsStatus();
-        }
-
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
         return contribScore;
     }
 
@@ -1391,7 +1405,7 @@ public class SevenSigns {
 
                     // Reset all Festival-related data and remove any unused blood offerings.
                     // NOTE: A full update of Festival data in the database is also performed.
-                    SevenSignsFestival.getInstance().resetFestivalData(false);
+                    SevenSignsFestival.getInstance().resetFestivalData();
                     dawnStoneScore = 0;
                     duskStoneScore = 0;
                     dawnFestivalScore = 0;
@@ -1400,9 +1414,8 @@ public class SevenSigns {
                 }
             }
 
-            // Make sure all Seven Signs data is saved for future use.
-            saveSevenSignsData();
-            saveSevenSignsStatus();
+            // A restart after the next scheduled change reads it as missed.
+            lastSave = ClockBridge.calendar();
 
             teleLosingCabalFromDungeons(getCabalShortName(getCabalHighestScore()));
 

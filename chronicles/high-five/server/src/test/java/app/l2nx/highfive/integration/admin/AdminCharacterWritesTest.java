@@ -85,7 +85,8 @@ class AdminCharacterWritesTest extends RepositoryTest {
                 registry,
                 transactions,
                 queries,
-                characterInfo);
+                characterInfo,
+                List.of());
         admin = new AdminCharacterManager(
                 characterRows,
                 data.repository(CharacterShortcutRepository.class),

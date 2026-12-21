@@ -5,37 +5,43 @@
 package app.l2nx.highfive.repository.sevensigns.model;
 
 import java.time.Instant;
-import java.util.List;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Cabals are the {@code SevenSigns.CABAL_*} constants and the period a {@code SevenSigns.PERIOD_*} constant.
+ * The one status row of the Seven Signs.
  *
- * @param savedAt {@code null} before the first save
- * @param accumulatedBonuses one value per festival, in festival order
+ * @param id always {@code 0}; boxed, since Spring Data JDBC takes a primitive {@code 0} for a key the database
+ *     generates and leaves it out of the insert
+ * @param savedAt when the running server last changed the period, {@code null} before the first change
+ * @param previousWinner {@code null} for a tie, as the seal owners for an unclaimed seal
  */
+@Table("seven_signs_status")
 @Builder(toBuilder = true)
 public record SevenSignsStatus(
+        @Id Integer id,
         int currentCycle,
         int festivalCycle,
-        int activePeriod,
+        SevenSignsPeriod activePeriod,
         Instant savedAt,
-        int previousWinner,
-        double dawnStoneScore,
+        Cabal previousWinner,
+        long dawnStoneScore,
         int dawnFestivalScore,
-        double duskStoneScore,
+        long duskStoneScore,
         int duskFestivalScore,
-        int avariceOwner,
-        int gnosisOwner,
-        int strifeOwner,
+        Cabal avariceOwner,
+        Cabal gnosisOwner,
+        Cabal strifeOwner,
         int avariceDawnScore,
         int gnosisDawnScore,
         int strifeDawnScore,
         int avariceDuskScore,
         int gnosisDuskScore,
         int strifeDuskScore,
-        List<Integer> accumulatedBonuses) {
-    public SevenSignsStatus {
-        accumulatedBonuses = List.copyOf(accumulatedBonuses);
-    }
-}
+        @Column("accumulated_bonus_0") int accumulatedBonus0,
+        @Column("accumulated_bonus_1") int accumulatedBonus1,
+        @Column("accumulated_bonus_2") int accumulatedBonus2,
+        @Column("accumulated_bonus_3") int accumulatedBonus3,
+        @Column("accumulated_bonus_4") int accumulatedBonus4) {}

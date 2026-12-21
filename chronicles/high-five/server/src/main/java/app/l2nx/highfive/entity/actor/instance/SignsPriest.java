@@ -34,6 +34,7 @@ import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.OptionalLong;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -226,31 +227,21 @@ public class SignsPriest extends Npc {
                             showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "signs_33_dusk_no.htm");
                             return;
                         }
-
-                        // The fee applies only after the second class transfer; the Dusk castle restriction applies
-                        // after the first (retail).
-                        if (FeatureConfig.ALT_GAME_CASTLE_DAWN
-                                && (cabal == SevenSigns.CABAL_DAWN)
-                                && (player.getPlayerClass().level() >= 2)) {
-                            boolean allowJoinDawn = false;
-                            if ((clan != null) && (clan.getCastleId() > 0)) {
-                                allowJoinDawn = true;
-                            } else if (player.destroyItemByItemId(
-                                    ItemProcessType.FEE, FeatureConfig.SSQ_MANORS_AGREEMENT_ID, 1, this, true)) {
-                                allowJoinDawn = true;
-                            } else if (player.reduceAdena(
-                                    ItemProcessType.FEE, FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE, this, true)) {
-                                allowJoinDawn = true;
-                            }
-
-                            if (!allowJoinDawn) {
-                                showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "signs_33_dawn_fee.htm");
-                                return;
-                            }
-                        }
                     }
 
-                    SevenSigns.getInstance().setPlayerInfo(player.getObjectId(), cabal, newSeal);
+                    // The fee and the membership it buys commit together.
+                    final int chosenCabal = cabal;
+                    final boolean joined = WorldPartition.writeBehind().move(() -> {
+                        if (!payJoinFee(player, chosenCabal)) {
+                            return false;
+                        }
+                        SevenSigns.getInstance().setPlayerInfo(player.getObjectId(), chosenCabal, newSeal);
+                        return true;
+                    });
+                    if (!joined) {
+                        showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "signs_33_dawn_fee.htm");
+                        return;
+                    }
                     if (cabal == SevenSigns.CABAL_DAWN) {
                         player.sendPacket(
                                 SystemMessageId
@@ -305,7 +296,6 @@ public class SignsPriest extends Npc {
                     final int contribStoneId = Integer.parseInt(command.substring(14, 18));
                     long score = SevenSigns.getInstance().getPlayerContribScore(player.getObjectId());
                     long contributionCount = 0;
-                    boolean contribStonesFound = false;
                     long redContrib = 0;
                     long greenContrib = 0;
                     long blueContrib = 0;
@@ -344,48 +334,18 @@ public class SignsPriest extends Npc {
                         }
                     }
 
-                    if ((redContrib > 0)
-                            && player.destroyItemByItemId(
-                                    ItemProcessType.FEE, SevenSigns.SEAL_STONE_RED_ID, redContrib, this, false)) {
-                        contribStonesFound = true;
-                        final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                        msg.addItemName(SevenSigns.SEAL_STONE_RED_ID);
-                        msg.addLong(redContrib);
-                        player.sendPacket(msg);
-                    }
-
-                    if ((greenContrib > 0)
-                            && player.destroyItemByItemId(
-                                    ItemProcessType.FEE, SevenSigns.SEAL_STONE_GREEN_ID, greenContrib, this, false)) {
-                        contribStonesFound = true;
-                        final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                        msg.addItemName(SevenSigns.SEAL_STONE_GREEN_ID);
-                        msg.addLong(greenContrib);
-                        player.sendPacket(msg);
-                    }
-
-                    if ((blueContrib > 0)
-                            && player.destroyItemByItemId(
-                                    ItemProcessType.FEE, SevenSigns.SEAL_STONE_BLUE_ID, blueContrib, this, false)) {
-                        contribStonesFound = true;
-                        final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                        msg.addItemName(SevenSigns.SEAL_STONE_BLUE_ID);
-                        msg.addLong(blueContrib);
-                        player.sendPacket(msg);
-                    }
-
+                    final OptionalLong added = contributeStones(player, redContrib, greenContrib, blueContrib);
                     if ((contributionCount > 0) && ((redContrib + greenContrib + blueContrib) <= 0)) {
                         player.sendPacket(
                                 SystemMessageId.CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
-                    } else if (!contribStonesFound) {
+                    } else if (added.isEmpty()) {
                         if (this instanceof DawnPriest) {
                             showChatWindow(player, 6, "dawn_low_stones", false);
                         } else {
                             showChatWindow(player, 6, "dusk_low_stones", false);
                         }
                     } else {
-                        score = SevenSigns.getInstance()
-                                .addPlayerStoneContrib(player.getObjectId(), blueContrib, greenContrib, redContrib);
+                        score = added.getAsLong();
                         sm = new SystemMessage(SystemMessageId.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
                         sm.addLong(score);
                         player.sendPacket(sm);
@@ -409,7 +369,6 @@ public class SignsPriest extends Npc {
                     final long greenStoneCount = greenStones == null ? 0 : greenStones.getCount();
                     final long redStoneCount = redStones == null ? 0 : redStones.getCount();
                     long contribScore = SevenSigns.getInstance().getPlayerContribScore(player.getObjectId());
-                    boolean stonesFound = false;
                     if (contribScore >= FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB) {
                         player.sendPacket(
                                 SystemMessageId.CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
@@ -466,65 +425,20 @@ public class SignsPriest extends Npc {
                                     blueContribCount = blueStoneCount;
                                 }
 
-                                if ((redContribCount > 0)
-                                        && player.destroyItemByItemId(
-                                                ItemProcessType.FEE,
-                                                SevenSigns.SEAL_STONE_RED_ID,
-                                                redContribCount,
-                                                this,
-                                                false)) {
-                                    stonesFound = true;
-                                    final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                                    msg.addItemName(SevenSigns.SEAL_STONE_RED_ID);
-                                    msg.addLong(redContribCount);
-                                    player.sendPacket(msg);
-                                }
-
-                                if ((greenContribCount > 0)
-                                        && player.destroyItemByItemId(
-                                                ItemProcessType.FEE,
-                                                SevenSigns.SEAL_STONE_GREEN_ID,
-                                                greenContribCount,
-                                                this,
-                                                false)) {
-                                    stonesFound = true;
-                                    final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                                    msg.addItemName(SevenSigns.SEAL_STONE_GREEN_ID);
-                                    msg.addLong(greenContribCount);
-                                    player.sendPacket(msg);
-                                }
-
-                                if ((blueContribCount > 0)
-                                        && player.destroyItemByItemId(
-                                                ItemProcessType.FEE,
-                                                SevenSigns.SEAL_STONE_BLUE_ID,
-                                                blueContribCount,
-                                                this,
-                                                false)) {
-                                    stonesFound = true;
-                                    final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
-                                    msg.addItemName(SevenSigns.SEAL_STONE_BLUE_ID);
-                                    msg.addLong(blueContribCount);
-                                    player.sendPacket(msg);
-                                }
-
-                                if (!stonesFound && ((redStoneCount + greenStoneCount + blueStoneCount) > 0)) {
+                                final OptionalLong added =
+                                        contributeStones(player, redContribCount, greenContribCount, blueContribCount);
+                                if (added.isEmpty() && ((redStoneCount + greenStoneCount + blueStoneCount) > 0)) {
                                     player.sendPacket(
                                             SystemMessageId
                                                     .CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
-                                } else if (!stonesFound) {
+                                } else if (added.isEmpty()) {
                                     if (this instanceof DawnPriest) {
                                         showChatWindow(player, val, "dawn_no_stones", false);
                                     } else {
                                         showChatWindow(player, val, "dusk_no_stones", false);
                                     }
                                 } else {
-                                    contribScore = SevenSigns.getInstance()
-                                            .addPlayerStoneContrib(
-                                                    player.getObjectId(),
-                                                    blueContribCount,
-                                                    greenContribCount,
-                                                    redContribCount);
+                                    contribScore = added.getAsLong();
                                     sm = new SystemMessage(SystemMessageId.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
                                     sm.addLong(contribScore);
                                     player.sendPacket(sm);
@@ -601,8 +515,16 @@ public class SignsPriest extends Npc {
                     final int playerCabal = SevenSigns.getInstance().getPlayerCabal(player.getObjectId());
                     final int winningCabal = SevenSigns.getInstance().getCabalHighestScore();
                     if (SevenSigns.getInstance().isSealValidationPeriod() && (playerCabal == winningCabal)) {
-                        final int ancientAdenaReward =
-                                SevenSigns.getInstance().getAncientAdenaReward(player.getObjectId(), true);
+                        // The reward taken and the ancient adena it pays commit together.
+                        final int ancientAdenaReward = WorldPartition.writeBehind()
+                                .move(() -> {
+                                    final int reward =
+                                            SevenSigns.getInstance().getAncientAdenaReward(player.getObjectId(), true);
+                                    if (reward >= 3) {
+                                        player.addAncientAdena(ItemProcessType.REWARD, reward, this, true);
+                                    }
+                                    return reward;
+                                });
                         if (ancientAdenaReward < 3) {
                             if (this instanceof DawnPriest) {
                                 showChatWindow(player, 9, "dawn_b", false);
@@ -612,7 +534,6 @@ public class SignsPriest extends Npc {
                             break;
                         }
 
-                        player.addAncientAdena(ItemProcessType.REWARD, ancientAdenaReward, this, true);
                         if (this instanceof DawnPriest) {
                             showChatWindow(player, 9, "dawn_a", false);
                         } else {
@@ -848,6 +769,49 @@ public class SignsPriest extends Npc {
 
     private long takeStones(Player player, int stoneId, long count) {
         return (count > 0) && player.destroyItemByItemId(ItemProcessType.FEE, stoneId, count, this, true) ? count : 0;
+    }
+
+    /** The fee applies only after the second class transfer, and not to a castle owner (retail). */
+    private boolean payJoinFee(Player player, int cabal) {
+        if (!FeatureConfig.ALT_GAME_CASTLE_DAWN
+                || (cabal != SevenSigns.CABAL_DAWN)
+                || (player.getPlayerClass().level() < 2)) {
+            return true;
+        }
+
+        final Clan clan = player.getClan();
+        return ((clan != null) && (clan.getCastleId() > 0))
+                || player.destroyItemByItemId(ItemProcessType.FEE, FeatureConfig.SSQ_MANORS_AGREEMENT_ID, 1, this, true)
+                || player.reduceAdena(ItemProcessType.FEE, FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE, this, true);
+    }
+
+    /**
+     * The stones and the contribution they buy commit together.
+     *
+     * @return the contribution score the stones added, empty when none was taken
+     */
+    private OptionalLong contributeStones(Player player, long red, long green, long blue) {
+        return WorldPartition.writeBehind().move(() -> {
+            final boolean taken = destroyStone(player, SevenSigns.SEAL_STONE_RED_ID, red)
+                    | destroyStone(player, SevenSigns.SEAL_STONE_GREEN_ID, green)
+                    | destroyStone(player, SevenSigns.SEAL_STONE_BLUE_ID, blue);
+            return taken
+                    ? OptionalLong.of(
+                            SevenSigns.getInstance().addPlayerStoneContrib(player.getObjectId(), blue, green, red))
+                    : OptionalLong.empty();
+        });
+    }
+
+    private boolean destroyStone(Player player, int stoneId, long count) {
+        if ((count <= 0) || !player.destroyItemByItemId(ItemProcessType.FEE, stoneId, count, this, false)) {
+            return false;
+        }
+
+        final SystemMessage msg = new SystemMessage(SystemMessageId.S2_S1_HAS_DISAPPEARED);
+        msg.addItemName(stoneId);
+        msg.addLong(count);
+        player.sendPacket(msg);
+        return true;
     }
 
     private void showChatWindow(Player player, int value, String suffix, boolean isDescription) {

@@ -76,7 +76,8 @@ class FriendshipTest {
                 registry,
                 mock(TransactionTemplate.class),
                 queries,
-                mock(CharInfoTable.class));
+                mock(CharInfoTable.class),
+                List.of());
         when(player.getObjectId()).thenReturn(registry.handleOf(playerId));
         when(player.getCharacterId()).thenReturn(playerId);
         when(friend.getObjectId()).thenReturn(registry.handleOf(friendId));

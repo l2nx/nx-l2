@@ -26,7 +26,12 @@ package app.l2nx.highfive.mechanics.olympiad;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
@@ -45,6 +50,7 @@ import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
@@ -52,8 +58,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.character.CharacterRepository;
-import app.l2nx.highfive.repository.character.model.CharacterClanAlly;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.olympiad.HeroDiaryRepository;
 import app.l2nx.highfive.repository.olympiad.HeroRepository;
@@ -76,7 +80,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -86,8 +90,10 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class Hero {
+public class Hero implements CharacterRowHolder {
     private static Hero instance;
+
+    private static final UUID AGGREGATE_ID = AggregateIds.named(HeroesAggregate.TYPE);
 
     private static final DateTimeFormatter DIARY_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH");
     private static final DateTimeFormatter FIGHT_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -117,23 +123,26 @@ public class Hero {
     private final HeroRepository heroRepository;
     private final HeroDiaryRepository diaryRepository;
     private final OlympiadFightRepository fightRepository;
-    private final CharacterRepository characterRepository;
     private final ItemRepository itemRepository;
+    private final BackgroundQueries queries;
     private final WorldMail worldMail;
+    private final JdbcAggregateOperations template;
 
     public Hero(
             HeroRepository heroRepository,
             HeroDiaryRepository diaryRepository,
             OlympiadFightRepository fightRepository,
-            CharacterRepository characterRepository,
             ItemRepository itemRepository,
-            WorldMail worldMail) {
+            BackgroundQueries queries,
+            WorldMail worldMail,
+            JdbcAggregateOperations template) {
         this.heroRepository = heroRepository;
         this.diaryRepository = diaryRepository;
         this.fightRepository = fightRepository;
-        this.characterRepository = characterRepository;
         this.itemRepository = itemRepository;
+        this.queries = queries;
         this.worldMail = worldMail;
+        this.template = template;
         instance = this;
     }
 
@@ -144,6 +153,10 @@ public class Hero {
         }
     }
 
+    /**
+     * Reads the heroes once; the rows read are the first saved-rows of the aggregate. A played hero is one of the
+     * current period, whose diary and fights the hero list shows.
+     */
     private void init() {
         heroes.clear();
         completeHeroes.clear();
@@ -152,60 +165,84 @@ public class Hero {
         heroDiary.clear();
         heroMessages.clear();
 
-        try {
-            for (HeroRow row : heroRepository.findPlayed()) {
-                final int charId = row.objectId();
-                final StatSet hero = toStatSet(row);
-                loadFights(charId);
-                loadDiary(charId);
-                loadMessage(charId);
-                processHeros(charId, hero);
+        final List<HeroRow> stored = heroRepository.findAll();
+        for (HeroRow row : stored) {
+            final int charId = IdManager.getInstance().handleOf(row.characterId());
+            final StatSet hero = toStatSet(charId, row);
+            processHeros(charId, hero);
+            completeHeroes.put(charId, hero);
+            if (row.message() != null) {
+                heroMessages.put(charId, row.message());
+            }
+            if (row.played()) {
+                keepFights(
+                        charId,
+                        fightRepository.findByCharacterStartedBefore(charId, Instant.ofEpochMilli(monthStart())));
+                keepDiary(charId, diaryRepository.findByCharacter(charId));
                 heroes.put(charId, hero);
             }
-
-            for (HeroRow row : heroRepository.findAll()) {
-                final StatSet hero = toStatSet(row);
-                processHeros(row.objectId(), hero);
-                completeHeroes.put(row.objectId(), hero);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Hero System: Could not load Heroes: {}", e.getMessage());
         }
+        WorldPartition.writeBehind()
+                .register(new HeroesAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "heroes",
+                                stored,
+                                this::heroRows,
+                                HeroRow::characterId,
+                                new TemplatePartWriter<>(template),
+                                heroRepository::findAll))));
 
         log.info("Hero System: Loaded {} Heroes.", heroes.size());
         log.info("Hero System: Loaded {} all time Heroes.", completeHeroes.size());
     }
 
-    private static StatSet toStatSet(HeroRow row) {
+    private static StatSet toStatSet(int charId, HeroRow row) {
         final StatSet hero = new StatSet();
-        hero.set(Olympiad.CHAR_NAME, row.characterName());
+        hero.set(Olympiad.CHAR_NAME, CharInfoTable.getInstance().getNameById(charId));
         hero.set(Olympiad.CLASS_ID, row.classId());
-        hero.set(COUNT, row.count());
+        hero.set(COUNT, row.heroCount());
         hero.set(PLAYED, row.played() ? 1 : 0);
         hero.set(CLAIMED, row.claimed());
         return hero;
     }
 
-    private static HeroRow toRow(int objectId, StatSet hero) {
-        return HeroRow.builder()
-                .objectId(objectId)
-                .classId(hero.getInt(Olympiad.CLASS_ID))
-                .count(hero.getInt(COUNT, 0))
-                .played(hero.getInt(PLAYED, 0) == 1)
-                .claimed(hero.getBoolean(CLAIMED, false))
-                .build();
+    /** A hero of the current period is played; one of an earlier period only counts. */
+    public List<HeroRow> heroRows() {
+        WorldPartition.assertOwner();
+        final Map<Integer, StatSet> all = new LinkedHashMap<>(completeHeroes);
+        all.putAll(heroes);
+        final List<HeroRow> rows = new ArrayList<>(all.size());
+        for (Entry<Integer, StatSet> entry : all.entrySet()) {
+            final StatSet hero = entry.getValue();
+            IdManager.getInstance()
+                    .findId(entry.getKey())
+                    .ifPresent(characterId -> rows.add(HeroRow.builder()
+                            .characterId(characterId)
+                            .classId(hero.getInt(Olympiad.CLASS_ID))
+                            .heroCount(hero.getInt(COUNT, 0))
+                            .played(heroes.containsKey(entry.getKey()))
+                            .claimed(hero.getBoolean(CLAIMED, false))
+                            .message(heroMessages.get(entry.getKey()))
+                            .build()));
+        }
+        return rows;
+    }
+
+    @Override
+    public void forgetCharacter(int handle) {
+        WorldPartition.assertOwner();
+        heroes.remove(handle);
+        completeHeroes.remove(handle);
+        heroCounts.remove(handle);
+        fightHistory.remove(handle);
+        heroDiary.remove(handle);
+        heroMessages.remove(handle);
     }
 
     void processHeros(int charId, StatSet hero) {
-        final CharacterClanAlly clanAlly =
-                characterRepository.findClanAndAlly(charId).orElse(null);
-        if (clanAlly == null) {
-            return;
-        }
-
-        final int clanId = clanAlly.clanId();
-        final Clan clan = clanId > 0 ? ClanTable.getInstance().getClan(clanId) : null;
-        final boolean inAlly = (clan != null) && (clanAlly.allyId() > 0);
+        final Clan clan = ClanTable.getInstance().findClanOfMember(charId).orElse(null);
+        final boolean inAlly = (clan != null) && (clan.getAllyId() > 0);
         hero.set(CLAN_CREST, clan == null ? 0 : clan.getCrestId());
         hero.set(ALLY_CREST, inAlly ? clan.getAllyCrestId() : 0);
         // Without a clan or ally the name stays absent; ExHeroList writes the empty string the protocol expects.
@@ -226,153 +263,137 @@ public class Hero {
         return String.format(format, (fightTime % 3600) / 60) + ":" + String.format(format, fightTime % 60);
     }
 
-    public void loadMessage(int charId) {
-        WorldPartition.assertOwner();
-        try {
-            heroRepository.findMessage(charId).ifPresent(message -> heroMessages.put(charId, message));
-        } catch (DataAccessException e) {
-            log.warn("Hero System: Could not load Hero Message for CharId: {}: {}", charId, e.getMessage());
-        }
-    }
-
-    public void loadDiary(int charId) {
-        WorldPartition.assertOwner();
+    private void keepDiary(int charId, List<HeroDiaryEntry> entries) {
         final List<StatSet> diary = new ArrayList<>();
         int diaryentries = 0;
-        try {
-            for (HeroDiaryEntry entry : diaryRepository.findByCharacter(charId)) {
-                final StatSet diaryEntry = new StatSet();
-                final long time = epochMillisOrZero(entry.recordedAt());
-                final int action = entry.action();
-                final int param = entry.param();
-                final String date = DIARY_DATE_FORMAT.format(Instant.ofEpochMilli(time)
-                        .atZone(ClockBridge.wallClock().getZone()));
-                diaryEntry.set("date", date);
-                if (action == ACTION_RAID_KILLED) {
-                    final NpcTemplate template = NpcData.getInstance().getTemplate(param);
-                    if (template != null) {
-                        diaryEntry.set("action", template.getName() + " was defeated");
-                    }
-                } else if (action == ACTION_HERO_GAINED) {
-                    diaryEntry.set("action", "Gained Hero status");
-                } else if (action == ACTION_CASTLE_TAKEN) {
-                    final Castle castle = CastleManager.getInstance().getCastleById(param);
-                    if (castle != null) {
-                        diaryEntry.set("action", castle.getName() + " Castle was successfuly taken");
-                    }
+        for (HeroDiaryEntry entry : entries) {
+            final StatSet diaryEntry = new StatSet();
+            final long time = epochMillisOrZero(entry.recordedAt());
+            final int action = entry.action();
+            final int param = entry.param();
+            final String date = DIARY_DATE_FORMAT.format(
+                    Instant.ofEpochMilli(time).atZone(ClockBridge.wallClock().getZone()));
+            diaryEntry.set("date", date);
+            if (action == ACTION_RAID_KILLED) {
+                final NpcTemplate template = NpcData.getInstance().getTemplate(param);
+                if (template != null) {
+                    diaryEntry.set("action", template.getName() + " was defeated");
                 }
-
-                diary.add(diaryEntry);
-                diaryentries++;
+            } else if (action == ACTION_HERO_GAINED) {
+                diaryEntry.set("action", "Gained Hero status");
+            } else if (action == ACTION_CASTLE_TAKEN) {
+                final Castle castle = CastleManager.getInstance().getCastleById(param);
+                if (castle != null) {
+                    diaryEntry.set("action", castle.getName() + " Castle was successfuly taken");
+                }
             }
 
-            heroDiary.put(charId, diary);
-
-            log.info(
-                    "Hero System: Loaded {} diary entries for Hero: {}",
-                    diaryentries,
-                    CharInfoTable.getInstance().getNameById(charId));
-        } catch (DataAccessException e) {
-            log.warn("Hero System: Could not load Hero Diary for CharId: {}: {}", charId, e.getMessage());
+            diary.add(diaryEntry);
+            diaryentries++;
         }
+
+        heroDiary.put(charId, diary);
+
+        log.info(
+                "Hero System: Loaded {} diary entries for Hero: {}",
+                diaryentries,
+                CharInfoTable.getInstance().getNameById(charId));
     }
 
-    public void loadFights(int charId) {
-        WorldPartition.assertOwner();
-        final List<StatSet> fights = new ArrayList<>();
-        final StatSet heroCountData = new StatSet();
+    /** The fights the hero list shows are those of the period before this month. */
+    private static long monthStart() {
         final Calendar data = ClockBridge.calendar();
         data.set(Calendar.DAY_OF_MONTH, 1);
         data.set(Calendar.HOUR_OF_DAY, 0);
         data.set(Calendar.MINUTE, 0);
         data.set(Calendar.MILLISECOND, 0);
+        return data.getTimeInMillis();
+    }
 
-        final long from = data.getTimeInMillis();
+    private void keepFights(int charId, List<OlympiadFight> rows) {
+        final List<StatSet> fights = new ArrayList<>();
+        final StatSet heroCountData = new StatSet();
         int numberOfFights = 0;
         int victories = 0;
         int losses = 0;
         int draws = 0;
 
-        try {
-            for (OlympiadFight row : fightRepository.findByCharacterStartedBefore(charId, Instant.ofEpochMilli(from))) {
-                final int charOneId = row.firstObjectId();
-                final int charOneClass = row.firstClassId();
-                final int charTwoId = row.secondObjectId();
-                final int charTwoClass = row.secondClassId();
-                final int winner = row.winner();
-                final long start = epochMillisOrZero(row.startedAt());
-                final long time = row.durationMs();
-                final int classed = row.classed() ? 1 : 0;
-                if (charId == charOneId) {
-                    final String name = CharInfoTable.getInstance().getNameById(charTwoId);
-                    final String cls =
-                            ClassListData.getInstance().getClass(charTwoClass).className();
-                    if ((name != null) && (cls != null)) {
-                        final StatSet fight = new StatSet();
-                        fight.set("oponent", name);
-                        fight.set("oponentclass", cls);
-                        fight.set("time", calcFightTime(time));
-                        final String date = FIGHT_DATE_FORMAT.format(Instant.ofEpochMilli(start)
-                                .atZone(ClockBridge.wallClock().getZone()));
-                        fight.set("start", date);
-                        fight.set("classed", classed);
-                        if (winner == 1) {
-                            fight.set("result", "<font color=\"00ff00\">victory</font>");
-                            victories++;
-                        } else if (winner == 2) {
-                            fight.set("result", "<font color=\"ff0000\">loss</font>");
-                            losses++;
-                        } else if (winner == 0) {
-                            fight.set("result", "<font color=\"ffff00\">draw</font>");
-                            draws++;
-                        }
-
-                        fights.add(fight);
-                        numberOfFights++;
+        for (OlympiadFight row : rows) {
+            final int charOneId = row.firstObjectId();
+            final int charOneClass = row.firstClassId();
+            final int charTwoId = row.secondObjectId();
+            final int charTwoClass = row.secondClassId();
+            final int winner = row.winner();
+            final long start = epochMillisOrZero(row.startedAt());
+            final long time = row.durationMs();
+            final int classed = row.classed() ? 1 : 0;
+            if (charId == charOneId) {
+                final String name = CharInfoTable.getInstance().getNameById(charTwoId);
+                final String cls =
+                        ClassListData.getInstance().getClass(charTwoClass).className();
+                if ((name != null) && (cls != null)) {
+                    final StatSet fight = new StatSet();
+                    fight.set("oponent", name);
+                    fight.set("oponentclass", cls);
+                    fight.set("time", calcFightTime(time));
+                    final String date = FIGHT_DATE_FORMAT.format(Instant.ofEpochMilli(start)
+                            .atZone(ClockBridge.wallClock().getZone()));
+                    fight.set("start", date);
+                    fight.set("classed", classed);
+                    if (winner == 1) {
+                        fight.set("result", "<font color=\"00ff00\">victory</font>");
+                        victories++;
+                    } else if (winner == 2) {
+                        fight.set("result", "<font color=\"ff0000\">loss</font>");
+                        losses++;
+                    } else if (winner == 0) {
+                        fight.set("result", "<font color=\"ffff00\">draw</font>");
+                        draws++;
                     }
-                } else if (charId == charTwoId) {
-                    final String name = CharInfoTable.getInstance().getNameById(charOneId);
-                    final String cls =
-                            ClassListData.getInstance().getClass(charOneClass).className();
-                    if ((name != null) && (cls != null)) {
-                        final StatSet fight = new StatSet();
-                        fight.set("oponent", name);
-                        fight.set("oponentclass", cls);
-                        fight.set("time", calcFightTime(time));
-                        final String date = FIGHT_DATE_FORMAT.format(Instant.ofEpochMilli(start)
-                                .atZone(ClockBridge.wallClock().getZone()));
-                        fight.set("start", date);
-                        fight.set("classed", classed);
-                        if (winner == 1) {
-                            fight.set("result", "<font color=\"ff0000\">loss</font>");
-                            losses++;
-                        } else if (winner == 2) {
-                            fight.set("result", "<font color=\"00ff00\">victory</font>");
-                            victories++;
-                        } else if (winner == 0) {
-                            fight.set("result", "<font color=\"ffff00\">draw</font>");
-                            draws++;
-                        }
 
-                        fights.add(fight);
-                        numberOfFights++;
+                    fights.add(fight);
+                    numberOfFights++;
+                }
+            } else if (charId == charTwoId) {
+                final String name = CharInfoTable.getInstance().getNameById(charOneId);
+                final String cls =
+                        ClassListData.getInstance().getClass(charOneClass).className();
+                if ((name != null) && (cls != null)) {
+                    final StatSet fight = new StatSet();
+                    fight.set("oponent", name);
+                    fight.set("oponentclass", cls);
+                    fight.set("time", calcFightTime(time));
+                    final String date = FIGHT_DATE_FORMAT.format(Instant.ofEpochMilli(start)
+                            .atZone(ClockBridge.wallClock().getZone()));
+                    fight.set("start", date);
+                    fight.set("classed", classed);
+                    if (winner == 1) {
+                        fight.set("result", "<font color=\"ff0000\">loss</font>");
+                        losses++;
+                    } else if (winner == 2) {
+                        fight.set("result", "<font color=\"00ff00\">victory</font>");
+                        victories++;
+                    } else if (winner == 0) {
+                        fight.set("result", "<font color=\"ffff00\">draw</font>");
+                        draws++;
                     }
+
+                    fights.add(fight);
+                    numberOfFights++;
                 }
             }
-
-            heroCountData.set("victory", victories);
-            heroCountData.set("draw", draws);
-            heroCountData.set("loss", losses);
-            heroCounts.put(charId, heroCountData);
-            fightHistory.put(charId, fights);
-
-            log.info(
-                    "Hero System: Loaded {} fights for Hero: {}",
-                    numberOfFights,
-                    CharInfoTable.getInstance().getNameById(charId));
-        } catch (DataAccessException e) {
-            log.warn("Hero System: Could not load Hero fights history for CharId: {}", charId, e);
         }
+
+        heroCountData.set("victory", victories);
+        heroCountData.set("draw", draws);
+        heroCountData.set("loss", losses);
+        heroCounts.put(charId, heroCountData);
+        fightHistory.put(charId, fights);
+
+        log.info(
+                "Hero System: Loaded {} fights for Hero: {}",
+                numberOfFights,
+                CharInfoTable.getInstance().getNameById(charId));
     }
 
     public Map<Integer, StatSet> getHeroes() {
@@ -568,7 +589,6 @@ public class Hero {
 
     public void computeNewHeroes(List<StatSet> newHeroes) {
         WorldPartition.assertOwner();
-        updateHeroes(true);
 
         try (ScratchBuffers.Snapshot<Integer> formerHeroes = ScratchBuffers.snapshot(heroes.keySet())) {
             for (Integer objectId : formerHeroes) {
@@ -610,39 +630,19 @@ public class Hero {
             }
         }
 
-        updateHeroes(false);
+        updateHeroes();
     }
 
-    public void updateHeroes(boolean setDefault) {
-        WorldPartition.assertOwner();
-        try {
-            if (setDefault) {
-                heroRepository.resetPlayed();
-                return;
+    /** A new hero of the period joins the heroes of all time. */
+    private void updateHeroes() {
+        for (Entry<Integer, StatSet> entry : heroes.entrySet()) {
+            final int heroId = entry.getKey();
+            if (!completeHeroes.containsKey(heroId)) {
+                final StatSet hero = entry.getValue();
+                processHeros(heroId, hero);
+                completeHeroes.put(heroId, hero);
             }
-
-            final List<HeroRow> rows = new ArrayList<>();
-            for (Entry<Integer, StatSet> entry : heroes.entrySet()) {
-                rows.add(toRow(entry.getKey(), entry.getValue()));
-            }
-
-            heroRepository.saveAll(rows);
-            for (Entry<Integer, StatSet> entry : heroes.entrySet()) {
-                final int heroId = entry.getKey();
-                if (!completeHeroes.containsKey(heroId)) {
-                    final StatSet hero = entry.getValue();
-                    processHeros(heroId, hero);
-                    completeHeroes.put(heroId, hero);
-                }
-            }
-        } catch (DataAccessException e) {
-            log.warn("Hero System: Could not update Heroes: {}", e.getMessage());
         }
-    }
-
-    public void setHeroGained(int charId) {
-        WorldPartition.assertOwner();
-        setDiaryData(charId, ACTION_HERO_GAINED, 0);
     }
 
     public void setRBkilled(int charId, int npcId) {
@@ -683,74 +683,58 @@ public class Hero {
         list.add(diaryEntry);
     }
 
+    /** Diary entries are only added: the write runs off the loop and a failure is logged. */
     public void setDiaryData(int charId, int action, int param) {
         WorldPartition.assertOwner();
-        try {
-            diaryRepository.insert(charId, ClockBridge.wallClock().instant(), action, param);
-        } catch (DataAccessException e) {
-            log.error("SQL exception while saving DiaryData: {}", e.getMessage());
-        }
+        final Instant recordedAt = ClockBridge.wallClock().instant();
+        queries.run(
+                () -> {
+                    diaryRepository.insert(charId, recordedAt, action, param);
+                    return charId;
+                },
+                WorldPartition::offer,
+                _ -> {});
     }
 
     public void setHeroMessage(Player player, String message) {
         WorldPartition.assertOwner();
         if (StringUtils.isBlank(message)) {
-            clearHeroMessage(player.getObjectId());
+            heroMessages.remove(player.getObjectId());
         } else {
             heroMessages.put(player.getObjectId(), message);
         }
     }
 
-    private void clearHeroMessage(int charId) {
-        heroMessages.remove(charId);
-        try {
-            heroRepository.updateMessage(charId, null);
-        } catch (DataAccessException e) {
-            log.error("SQL exception while clearing HeroMessage:{}", e.getMessage());
-        }
-    }
-
-    public void saveHeroMessage(int charId) {
-        WorldPartition.assertOwner();
-        if (!heroMessages.containsKey(charId)) {
-            return;
-        }
-
-        try {
-            heroRepository.updateMessage(charId, heroMessages.get(charId));
-        } catch (DataAccessException e) {
-            log.error("SQL exception while saving HeroMessage:{}", e.getMessage());
-        }
-    }
-
+    /**
+     * The items of absent owners go in one statement off the loop; a busy owner's rows stay, since its load may hold
+     * them already, and are removed once it settles, in memory when it entered the world.
+     */
     private void deleteItemsInDb() {
         final Set<UUID> busy = WorldPartition.loadedCharacters().busy();
-        try {
-            itemRepository.deleteExceptStaff(HERO_ITEM_IDS, busy);
-            for (UUID holder : itemRepository.findOwnersOfTemplates(HERO_ITEM_IDS, busy)) {
-                WorldPartition.loadedCharacters().whenSettled(holder, () -> removeHeroItems(holder));
-            }
-        } catch (DataAccessException e) {
-            log.warn("Heroes: {}", e.getMessage());
-        }
+        queries.run(
+                () -> {
+                    itemRepository.deleteExceptStaff(HERO_ITEM_IDS, busy);
+                    return itemRepository.findOwnersOfTemplates(HERO_ITEM_IDS, busy);
+                },
+                WorldPartition::offer,
+                holders -> holders.forEach(this::removeHeroItems));
         worldMail.purgeItemTemplates(HERO_ITEM_IDS);
     }
 
     private void removeHeroItems(UUID holder) {
         final OptionalInt handle = IdManager.getInstance().findHandle(holder);
-        final Player player = handle.isPresent() ? World.getPlayer(handle.getAsInt()) : null;
-        if (player == null) {
-            try {
-                itemRepository.deleteOfOwnerExceptStaff(HERO_ITEM_IDS, holder);
-            } catch (DataAccessException e) {
-                log.warn("Heroes: {}", e.getMessage());
-            }
+        if (handle.isEmpty()) {
             return;
         }
-
-        if (player.getAccessLevel().getLevel() <= 0) {
-            destroyHeroItems(player);
-        }
+        PlayerPersistenceManager.getInstance()
+                .applyToCharacter(
+                        handle.getAsInt(),
+                        player -> {
+                            if (player.getAccessLevel().getLevel() <= 0) {
+                                destroyHeroItems(player);
+                            }
+                        },
+                        characterId -> itemRepository.deleteOfOwnerExceptStaff(HERO_ITEM_IDS, characterId));
     }
 
     private static void destroyHeroItems(Player player) {
@@ -776,11 +760,6 @@ public class Hero {
         player.broadcastUserInfo();
     }
 
-    public void shutdown() {
-        WorldPartition.assertOwner();
-        heroMessages.keySet().forEach(this::saveHeroMessage);
-    }
-
     public boolean isHero(int objectId) {
         WorldPartition.assertOwner();
         return heroes.containsKey(objectId) && heroes.get(objectId).getBoolean(CLAIMED);
@@ -793,6 +772,12 @@ public class Hero {
 
     public void claimHero(Player player) {
         WorldPartition.assertOwner();
+        // The hero and the reputation it brings its clan commit together.
+        WorldPartition.writeBehind().move(() -> claim(player));
+        readRecords(player.getObjectId());
+    }
+
+    private void claim(Player player) {
         StatSet hero = heroes.get(player.getObjectId());
         if (hero == null) {
             hero = new StatSet();
@@ -816,11 +801,26 @@ public class Hero {
         player.broadcastPacket(new SocialAction(player.getObjectId(), 20016));
         player.broadcastUserInfo();
 
-        setHeroGained(player.getObjectId());
-        loadFights(player.getObjectId());
-        loadDiary(player.getObjectId());
-        updateHeroes(false);
-        clearHeroMessage(player.getObjectId());
+        updateHeroes();
+        heroMessages.remove(player.getObjectId());
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
+    }
+
+    /** The entry of the gained hero status is written before the diary is read, so the diary shows it. */
+    private void readRecords(int charId) {
+        final Instant gainedAt = ClockBridge.wallClock().instant();
+        queries.run(
+                () -> {
+                    diaryRepository.insert(charId, gainedAt, ACTION_HERO_GAINED, 0);
+                    return diaryRepository.findByCharacter(charId);
+                },
+                WorldPartition::offer,
+                entries -> keepDiary(charId, entries));
+        final Instant monthStart = Instant.ofEpochMilli(monthStart());
+        queries.run(
+                () -> fightRepository.findByCharacterStartedBefore(charId, monthStart),
+                WorldPartition::offer,
+                fights -> keepFights(charId, fights));
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).

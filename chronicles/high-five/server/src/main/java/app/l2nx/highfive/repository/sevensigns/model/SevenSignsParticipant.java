@@ -4,19 +4,22 @@
  */
 package app.l2nx.highfive.repository.sevensigns.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * @param cabal {@code "dawn"}, {@code "dusk"}, or {@code null} after the cycle reset
- * @param seal one of the {@code SevenSigns.SEAL_*} constants, {@code SEAL_NULL} after the cycle reset
+ * @param cabal {@code null} after the cycle reset until the character signs up again, as {@code seal}
  */
+@Table("seven_signs_participants")
 @Builder(toBuilder = true)
 public record SevenSignsParticipant(
-        int objectId,
-        String cabal,
-        int seal,
+        @Id UUID characterId,
+        Cabal cabal,
+        Seal seal,
         int redStones,
         int greenStones,
         int blueStones,
-        double ancientAdenaAmount,
-        double contributionScore) {}
+        long ancientAdenaAmount,
+        long contributionScore) {}

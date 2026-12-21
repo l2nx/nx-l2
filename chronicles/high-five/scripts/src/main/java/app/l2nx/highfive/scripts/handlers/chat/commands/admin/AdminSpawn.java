@@ -258,7 +258,7 @@ public class AdminSpawn implements IAdminCommandHandler {
 
             // Reload.
             SpawnData.getInstance().load();
-            RaidBossSpawnManager.getInstance().load();
+            RaidBossSpawnManager.getInstance().respawn();
             AutoSpawnHandler.getInstance().reload();
             SevenSigns.getInstance().spawnSevenSignsNPC();
             ScriptManager.getInstance().reloadAllScripts();

@@ -1008,7 +1008,8 @@ CREATE INDEX hero_diary_entries_character_idx ON hero_diary_entries (character_i
 CREATE TABLE seven_signs_status (
     id                  smallint    PRIMARY KEY CHECK (id = 0),
     current_cycle       integer     NOT NULL CHECK (current_cycle >= 1),
-    festival_cycle      integer     NOT NULL CHECK (festival_cycle >= 1),
+    -- 0 between the cycle reset and the first festival of the new cycle.
+    festival_cycle      integer     NOT NULL CHECK (festival_cycle >= 0),
     active_period       text        NOT NULL
         CHECK (active_period IN ('COMP_RECRUITING', 'COMPETITION', 'COMP_RESULTS', 'SEAL_VALIDATION')),
     saved_at            timestamptz,

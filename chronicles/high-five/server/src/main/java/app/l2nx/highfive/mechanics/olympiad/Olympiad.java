@@ -27,41 +27,51 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
-import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleRepository;
+import app.l2nx.highfive.repository.olympiad.OlympiadNobleSnapshotRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadStatusRepository;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadNoble;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadNobleSnapshot;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadPeriod;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadStatus;
-import app.l2nx.highfive.repository.olympiad.model.RankedNoble;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.HashMap;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -70,7 +80,9 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class Olympiad extends ListenersContainer {
+public class Olympiad extends ListenersContainer implements CharacterRowHolder {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(OlympiadAggregate.TYPE);
+
     private static Olympiad instance;
 
     private static final Logger OLYMPIAD_LOG = LoggerFactory.getLogger("olympiad");
@@ -78,6 +90,8 @@ public class Olympiad extends ListenersContainer {
     private final Map<Integer, StatSet> nobleStats = new LinkedHashMap<>();
     private final List<StatSet> heroesToBe = new ArrayList<>();
     private final Map<Integer, Integer> nobleRanks = new LinkedHashMap<>();
+    // The nobles as the last period ended, keyed like nobleStats.
+    private final Map<Integer, StatSet> snapshot = new LinkedHashMap<>();
 
     public static final String OLYMPIAD_HTML_PATH = "data/html/olympiad/";
     public static final String UNCLAIMED_OLYMPIAD_PASSES_VAR = "UNCLAIMED_OLYMPIAD_POINTS";
@@ -102,6 +116,12 @@ public class Olympiad extends ListenersContainer {
     public static final String COMP_DONE_WEEK_NON_CLASSED = "competitions_done_week_non_classed";
     public static final String COMP_DONE_WEEK_TEAM = "competitions_done_week_team";
 
+    // Points, then matches, then wins: the order of the rankings, the leaderboard and the hero of a class.
+    private static final Comparator<StatSet> RANKING = Comparator.<StatSet>comparingInt(noble -> noble.getInt(POINTS))
+            .thenComparingInt(noble -> noble.getInt(COMP_DONE))
+            .thenComparingInt(noble -> noble.getInt(COMP_WON))
+            .reversed();
+
     protected long olympiadEnd;
     protected long validationEnd;
 
@@ -125,18 +145,27 @@ public class Olympiad extends ListenersContainer {
 
     private final OlympiadStatusRepository statusRepository;
     private final OlympiadNobleRepository nobleRepository;
+    private final OlympiadNobleSnapshotRepository snapshotRepository;
     private final OlympiadFightRepository fightRepository;
     private final CharacterVariableRepository characterVariableRepository;
+    private final BackgroundQueries queries;
+    private final JdbcAggregateOperations template;
 
     public Olympiad(
             OlympiadStatusRepository statusRepository,
             OlympiadNobleRepository nobleRepository,
+            OlympiadNobleSnapshotRepository snapshotRepository,
             OlympiadFightRepository fightRepository,
-            CharacterVariableRepository characterVariableRepository) {
+            CharacterVariableRepository characterVariableRepository,
+            BackgroundQueries queries,
+            JdbcAggregateOperations template) {
         this.statusRepository = statusRepository;
         this.nobleRepository = nobleRepository;
+        this.snapshotRepository = snapshotRepository;
         this.fightRepository = fightRepository;
         this.characterVariableRepository = characterVariableRepository;
+        this.queries = queries;
+        this.template = template;
         instance = this;
     }
 
@@ -154,30 +183,88 @@ public class Olympiad extends ListenersContainer {
         }
     }
 
+    /** Reads the olympiad once; the rows read are the first saved-rows of the aggregate. */
     private void loadData() {
         nobleStats.clear();
-        boolean loaded = false;
-        try {
-            final OlympiadStatus status = statusRepository.find().orElse(null);
-            if (status != null) {
-                currentCycle = status.currentCycle();
-                period = status.period();
-                olympiadEnd = epochMillisOrZero(status.olympiadEnd());
-                validationEnd = epochMillisOrZero(status.validationEnd());
-                nextWeeklyChange = epochMillisOrZero(status.nextWeeklyChange());
-                loaded = true;
-            }
-        } catch (DataAccessException e) {
-            log.warn("Olympiad System: Error loading olympiad data from database: ", e);
-        }
-
-        if (!loaded) {
+        snapshot.clear();
+        final List<OlympiadStatus> storedStatus = statusRepository.findAll();
+        final List<OlympiadNoble> storedNobles = nobleRepository.findAll();
+        final List<OlympiadNobleSnapshot> storedSnapshot = snapshotRepository.findAll();
+        if (storedStatus.isEmpty()) {
             currentCycle = 1;
             period = 0;
             olympiadEnd = 0;
             validationEnd = 0;
             nextWeeklyChange = 0;
+        } else {
+            final OlympiadStatus status = storedStatus.getFirst();
+            currentCycle = status.currentCycle();
+            period = status.period().ordinal();
+            olympiadEnd = epochMillisOrZero(status.olympiadEndsAt());
+            validationEnd = epochMillisOrZero(status.validationEndsAt());
+            nextWeeklyChange = epochMillisOrZero(status.nextWeeklyChangeAt());
         }
+
+        for (OlympiadNoble noble : storedNobles) {
+            final StatSet statData = new StatSet();
+            final int objectId = IdManager.getInstance().handleOf(noble.characterId());
+            statData.set(CLASS_ID, noble.classId());
+            statData.set(CHAR_NAME, CharInfoTable.getInstance().getNameById(objectId));
+            final int compDone = noble.competitionsDone();
+            statData.set(
+                    POINTS,
+                    Math.clamp(
+                            noble.olympiadPoints(),
+                            0,
+                            (OlympiadConfig.OLYMPIAD_MAX_POINTS * compDone)
+                                    + (OlympiadConfig.OLYMPIAD_WEEKLY_POINTS * 4)));
+            statData.set(COMP_DONE, compDone);
+            statData.set(COMP_WON, noble.competitionsWon());
+            statData.set(COMP_LOST, noble.competitionsLost());
+            statData.set(COMP_DRAWN, noble.competitionsDrawn());
+            statData.set(COMP_DONE_WEEK, noble.competitionsDoneWeek());
+            statData.set(COMP_DONE_WEEK_CLASSED, noble.competitionsDoneWeekClassed());
+            statData.set(COMP_DONE_WEEK_NON_CLASSED, noble.competitionsDoneWeekNonClassed());
+            statData.set(COMP_DONE_WEEK_TEAM, noble.competitionsDoneWeekTeam());
+            addNobleStats(objectId, statData);
+        }
+
+        for (OlympiadNobleSnapshot noble : storedSnapshot) {
+            final StatSet statData = new StatSet();
+            statData.set(CLASS_ID, noble.classId());
+            statData.set(POINTS, noble.olympiadPoints());
+            statData.set(COMP_DONE, noble.competitionsDone());
+            statData.set(COMP_WON, noble.competitionsWon());
+            statData.set(COMP_LOST, noble.competitionsLost());
+            statData.set(COMP_DRAWN, noble.competitionsDrawn());
+            snapshot.put(IdManager.getInstance().handleOf(noble.characterId()), statData);
+        }
+
+        WorldPartition.writeBehind()
+                .register(new OlympiadAggregate(
+                        AGGREGATE_ID,
+                        List.of(
+                                AggregatePart.keyed(
+                                        "olympiad_status",
+                                        storedStatus,
+                                        this::statusRows,
+                                        OlympiadStatus::id,
+                                        new TemplatePartWriter<>(template),
+                                        statusRepository::findAll),
+                                AggregatePart.keyed(
+                                        "olympiad_nobles",
+                                        storedNobles,
+                                        this::nobleRows,
+                                        OlympiadNoble::characterId,
+                                        new TemplatePartWriter<>(template),
+                                        nobleRepository::findAll),
+                                AggregatePart.keyed(
+                                        "olympiad_nobles_eom",
+                                        storedSnapshot,
+                                        this::snapshotRows,
+                                        OlympiadNobleSnapshot::characterId,
+                                        new TemplatePartWriter<>(template),
+                                        snapshotRepository::findAll))));
 
         final long currentTime = ClockBridge.wallMillis();
         switch (period) {
@@ -191,7 +278,7 @@ public class Olympiad extends ListenersContainer {
             }
             case 1: {
                 if (validationEnd > currentTime) {
-                    loadNoblesRank();
+                    rankNobles();
                     scheduledValdationTask = WorldPartition.loop()
                             .schedule(new ValidationEndTask(), getMillisToValidationEnd(), TimeUnit.MILLISECONDS);
                 } else {
@@ -206,34 +293,6 @@ public class Olympiad extends ListenersContainer {
                 log.warn("Olympiad System: Omg something went wrong in loading!! Period = {}", period);
                 return;
             }
-        }
-
-        try {
-            for (OlympiadNoble noble : nobleRepository.findAll()) {
-                final StatSet statData = new StatSet();
-                statData.set(CLASS_ID, noble.classId());
-                statData.set(CHAR_NAME, noble.characterName());
-                final int compDone = noble.competitionsDone();
-                statData.set(
-                        POINTS,
-                        Math.clamp(
-                                noble.olympiadPoints(),
-                                0,
-                                (OlympiadConfig.OLYMPIAD_MAX_POINTS * compDone)
-                                        + (OlympiadConfig.OLYMPIAD_WEEKLY_POINTS * 4)));
-                statData.set(COMP_DONE, compDone);
-                statData.set(COMP_WON, noble.competitionsWon());
-                statData.set(COMP_LOST, noble.competitionsLost());
-                statData.set(COMP_DRAWN, noble.competitionsDrawn());
-                statData.set(COMP_DONE_WEEK, noble.competitionsDoneWeek());
-                statData.set(COMP_DONE_WEEK_CLASSED, noble.competitionsDoneWeekClassed());
-                statData.set(COMP_DONE_WEEK_NON_CLASSED, noble.competitionsDoneWeekNonClassed());
-                statData.set(COMP_DONE_WEEK_TEAM, noble.competitionsDoneWeekTeam());
-
-                addNobleStats(noble.objectId(), statData);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Olympiad System: Error loading noblesse data from database: ", e);
         }
 
         log.info("Olympiad System: Loading....");
@@ -278,17 +337,18 @@ public class Olympiad extends ListenersContainer {
         log.info("Olympiad System: Loaded {} Nobles", nobleStats.size());
     }
 
-    public void loadNoblesRank() {
-        WorldPartition.assertOwner();
+    /** Ranks the nobles of the period that ended: the passes they get for it go by the rank. */
+    private void rankNobles() {
         nobleRanks.clear();
-        final Map<Integer, Integer> tmpPlace = new HashMap<>();
-        try {
-            int place = 1;
-            for (int objectId : nobleRepository.findSnapshotRanking(OlympiadConfig.OLYMPIAD_MIN_MATCHES)) {
-                tmpPlace.put(objectId, place++);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Olympiad System: Error loading noblesse data from database for Ranking: ", e);
+        final List<Integer> ranked = snapshot.entrySet().stream()
+                .filter(noble -> noble.getValue().getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES)
+                .sorted(Entry.comparingByValue(RANKING))
+                .map(Entry::getKey)
+                .toList();
+        final Map<Integer, Integer> tmpPlace = new LinkedHashMap<>();
+        int place = 1;
+        for (int objectId : ranked) {
+            tmpPlace.put(objectId, place++);
         }
 
         int rank1 = (int) Math.round(tmpPlace.size() * 0.01);
@@ -315,30 +375,25 @@ public class Olympiad extends ListenersContainer {
                 nobleRanks.put(chr.getKey(), 5);
             }
         }
+    }
 
+    /** Once per period end: the passes are a one time conversion of the points, which it zeroes. */
+    private void grantPasses() {
         for (int noblesId : nobleStats.keySet()) {
             final int points = getNoblessePasses(noblesId);
             if (points > 0) {
-                OfflineRows.whenSettled(noblesId, () -> storePasses(noblesId, points));
+                storePasses(noblesId, points);
             }
         }
     }
 
     private void storePasses(int noblesId, int points) {
-        final Player player = World.getPlayer(noblesId);
-        if (player != null) {
-            player.getVariables().set(UNCLAIMED_OLYMPIAD_PASSES_VAR, points);
-            return;
-        }
-
-        try {
-            IdManager.getInstance()
-                    .findId(noblesId)
-                    .ifPresent(characterId -> characterVariableRepository.upsert(
-                            characterId, UNCLAIMED_OLYMPIAD_PASSES_VAR, String.valueOf(points)));
-        } catch (DataAccessException e) {
-            log.warn("Olympiad System: Couldn't store unclaimed olympiad points to DB!");
-        }
+        PlayerPersistenceManager.getInstance()
+                .applyToCharacter(
+                        noblesId,
+                        player -> player.getVariables().set(UNCLAIMED_OLYMPIAD_PASSES_VAR, points),
+                        characterId -> characterVariableRepository.upsert(
+                                characterId, UNCLAIMED_OLYMPIAD_PASSES_VAR, String.valueOf(points)));
     }
 
     protected void init() {
@@ -408,20 +463,18 @@ public class Olympiad extends ListenersContainer {
                 scheduledWeeklyTask.cancel(true);
             }
 
-            saveNobleData();
-
             period = 1;
             sortHerosToBe();
             Hero.getInstance().resetData();
             Hero.getInstance().computeNewHeroes(herosToBe);
 
-            saveOlympiadStatus();
             updateMonthlyData();
 
             final Calendar validationEnd = ClockBridge.calendar();
             Olympiad.this.validationEnd = validationEnd.getTimeInMillis() + OlympiadConfig.OLYMPIAD_VPERIOD;
 
-            loadNoblesRank();
+            rankNobles();
+            grantPasses();
             scheduledValdationTask = WorldPartition.loop()
                     .schedule(new ValidationEndTask(), getMillisToValidationEnd(), TimeUnit.MILLISECONDS);
         }
@@ -533,8 +586,6 @@ public class Olympiad extends ListenersContainer {
             gameAnnouncer.cancel(false);
             gameAnnouncer = null;
         }
-
-        saveOlympiadStatus();
 
         init();
     }
@@ -776,72 +827,106 @@ public class Olympiad extends ListenersContainer {
         return ZoneManager.getInstance().getOlympiadStadium(player) != null;
     }
 
-    protected void saveNobleData() {
-        if (nobleStats.isEmpty()) {
-            return;
-        }
+    public List<OlympiadStatus> statusRows() {
+        WorldPartition.assertOwner();
+        return List.of(OlympiadStatus.builder()
+                .id(0)
+                .currentCycle(currentCycle)
+                .period(OlympiadPeriod.values()[period])
+                .olympiadEndsAt(instantOrNull(olympiadEnd))
+                .validationEndsAt(instantOrNull(validationEnd))
+                .nextWeeklyChangeAt(instantOrNull(nextWeeklyChange))
+                .build());
+    }
 
-        final List<OlympiadNoble> nobles = new ArrayList<>();
+    public List<OlympiadNoble> nobleRows() {
+        WorldPartition.assertOwner();
+        final List<OlympiadNoble> rows = new ArrayList<>(nobleStats.size());
         for (Entry<Integer, StatSet> entry : nobleStats.entrySet()) {
             final StatSet nobleInfo = entry.getValue();
-            if (nobleInfo == null) {
-                continue;
-            }
-
-            nobles.add(OlympiadNoble.builder()
-                    .objectId(entry.getKey())
-                    .classId(nobleInfo.getInt(CLASS_ID))
-                    .olympiadPoints(nobleInfo.getInt(POINTS))
-                    .competitionsDone(nobleInfo.getInt(COMP_DONE))
-                    .competitionsWon(nobleInfo.getInt(COMP_WON))
-                    .competitionsLost(nobleInfo.getInt(COMP_LOST))
-                    .competitionsDrawn(nobleInfo.getInt(COMP_DRAWN))
-                    .competitionsDoneWeek(nobleInfo.getInt(COMP_DONE_WEEK))
-                    .competitionsDoneWeekClassed(nobleInfo.getInt(COMP_DONE_WEEK_CLASSED))
-                    .competitionsDoneWeekNonClassed(nobleInfo.getInt(COMP_DONE_WEEK_NON_CLASSED))
-                    .competitionsDoneWeekTeam(nobleInfo.getInt(COMP_DONE_WEEK_TEAM))
-                    .build());
+            IdManager.getInstance()
+                    .findId(entry.getKey())
+                    .ifPresent(characterId -> rows.add(OlympiadNoble.builder()
+                            .characterId(characterId)
+                            .classId(nobleInfo.getInt(CLASS_ID))
+                            .olympiadPoints(nobleInfo.getInt(POINTS))
+                            .competitionsDone(nobleInfo.getInt(COMP_DONE))
+                            .competitionsWon(nobleInfo.getInt(COMP_WON))
+                            .competitionsLost(nobleInfo.getInt(COMP_LOST))
+                            .competitionsDrawn(nobleInfo.getInt(COMP_DRAWN))
+                            .competitionsDoneWeek(nobleInfo.getInt(COMP_DONE_WEEK))
+                            .competitionsDoneWeekClassed(nobleInfo.getInt(COMP_DONE_WEEK_CLASSED))
+                            .competitionsDoneWeekNonClassed(nobleInfo.getInt(COMP_DONE_WEEK_NON_CLASSED))
+                            .competitionsDoneWeekTeam(nobleInfo.getInt(COMP_DONE_WEEK_TEAM))
+                            .build()));
         }
-
-        try {
-            nobleRepository.saveAll(nobles);
-        } catch (DataAccessException e) {
-            log.error("Olympiad System: Failed to save noblesse data to database: ", e);
-        }
+        return rows;
     }
 
-    public void saveOlympiadStatus() {
+    public List<OlympiadNobleSnapshot> snapshotRows() {
         WorldPartition.assertOwner();
-        saveNobleData();
-
-        try {
-            statusRepository.save(OlympiadStatus.builder()
-                    .currentCycle(currentCycle)
-                    .period(period)
-                    .olympiadEnd(instantOrNull(olympiadEnd))
-                    .validationEnd(instantOrNull(validationEnd))
-                    .nextWeeklyChange(instantOrNull(nextWeeklyChange))
-                    .build());
-        } catch (DataAccessException e) {
-            log.error("Olympiad System: Failed to save olympiad data to database: ", e);
+        final List<OlympiadNobleSnapshot> rows = new ArrayList<>(snapshot.size());
+        for (Entry<Integer, StatSet> entry : snapshot.entrySet()) {
+            final StatSet noble = entry.getValue();
+            IdManager.getInstance()
+                    .findId(entry.getKey())
+                    .ifPresent(characterId -> rows.add(OlympiadNobleSnapshot.builder()
+                            .characterId(characterId)
+                            .classId(noble.getInt(CLASS_ID))
+                            .olympiadPoints(noble.getInt(POINTS))
+                            .competitionsDone(noble.getInt(COMP_DONE))
+                            .competitionsWon(noble.getInt(COMP_WON))
+                            .competitionsLost(noble.getInt(COMP_LOST))
+                            .competitionsDrawn(noble.getInt(COMP_DRAWN))
+                            .build()));
         }
+        return rows;
     }
 
+    @Override
+    public void forgetCharacter(int handle) {
+        WorldPartition.assertOwner();
+        nobleStats.remove(handle);
+        snapshot.remove(handle);
+        nobleRanks.remove(handle);
+    }
+
+    /** Fights are only added: the write runs off the loop and a failure is logged. */
     public void saveFight(OlympiadFight fight) {
         WorldPartition.assertOwner();
-        try {
-            fightRepository.insert(fight);
-        } catch (DataAccessException e) {
-            log.error("SQL exception while saving olympiad fight.", e);
+        queries.run(
+                () -> {
+                    fightRepository.insert(fight);
+                    return fight;
+                },
+                WorldPartition::offer,
+                _ -> {});
+    }
+
+    /** The period that ends becomes the snapshot its rankings and the monthly leaderboard read. */
+    protected void updateMonthlyData() {
+        snapshot.clear();
+        for (Entry<Integer, StatSet> entry : nobleStats.entrySet()) {
+            final StatSet noble = entry.getValue();
+            final StatSet copy = new StatSet();
+            copy.set(CLASS_ID, noble.getInt(CLASS_ID));
+            copy.set(POINTS, noble.getInt(POINTS));
+            copy.set(COMP_DONE, noble.getInt(COMP_DONE));
+            copy.set(COMP_WON, noble.getInt(COMP_WON));
+            copy.set(COMP_LOST, noble.getInt(COMP_LOST));
+            copy.set(COMP_DRAWN, noble.getInt(COMP_DRAWN));
+            snapshot.put(entry.getKey(), copy);
         }
     }
 
-    protected void updateMonthlyData() {
-        try {
-            nobleRepository.replaceSnapshot();
-        } catch (DataAccessException e) {
-            log.error("Olympiad System: Failed to update monthly noblese data: ", e);
-        }
+    /** The best noble of the class with the matches it takes and a win. */
+    Optional<Integer> findHeroCandidate(int classId) {
+        return nobleStats.entrySet().stream()
+                .filter(noble -> noble.getValue().getInt(CLASS_ID) == classId)
+                .filter(noble -> noble.getValue().getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES)
+                .filter(noble -> noble.getValue().getInt(COMP_WON) > 0)
+                .min(Entry.comparingByValue(RANKING))
+                .map(Entry::getKey);
     }
 
     protected void sortHerosToBe() {
@@ -866,98 +951,93 @@ public class Olympiad extends ListenersContainer {
             OLYMPIAD_LOG.info("{},{},{},{},{}", charName, charId, classId, compDone, points);
         }
 
-        try {
-            StatSet hero;
-            final List<StatSet> soulHounds = new ArrayList<>();
-            for (int element : HERO_IDS) {
-                final RankedNoble candidate = nobleRepository
-                        .findHeroCandidate(element, OlympiadConfig.OLYMPIAD_MIN_MATCHES)
-                        .orElse(null);
-                if (candidate != null) {
-                    hero = new StatSet();
-                    hero.set(CLASS_ID, element);
-                    hero.set(CHAR_ID, candidate.objectId());
-                    hero.set(CHAR_NAME, candidate.characterName());
+        StatSet hero;
+        final List<StatSet> soulHounds = new ArrayList<>();
+        for (int element : HERO_IDS) {
+            final Integer candidate = findHeroCandidate(element).orElse(null);
+            if (candidate != null) {
+                hero = new StatSet();
+                hero.set(CLASS_ID, element);
+                hero.set(CHAR_ID, candidate);
+                hero.set(CHAR_NAME, CharInfoTable.getInstance().getNameById(candidate));
 
-                    OLYMPIAD_LOG.info(
-                            "Hero {},{},{}", hero.getString(CHAR_NAME), hero.getInt(CHAR_ID), hero.getInt(CLASS_ID));
-                    if ((element == 132) || (element == 133)) // Male & Female Soulhounds rank as one hero class
-                    {
-                        hero = nobleStats.get(hero.getInt(CHAR_ID));
-                        hero.set(CHAR_ID, candidate.objectId());
-                        soulHounds.add(hero);
-                    } else {
-                        heroesToBe.add(hero);
-                    }
+                OLYMPIAD_LOG.info(
+                        "Hero {},{},{}", hero.getString(CHAR_NAME), hero.getInt(CHAR_ID), hero.getInt(CLASS_ID));
+                if ((element == 132) || (element == 133)) // Male & Female Soulhounds rank as one hero class
+                {
+                    hero = nobleStats.get(hero.getInt(CHAR_ID));
+                    hero.set(CHAR_ID, candidate);
+                    soulHounds.add(hero);
+                } else {
+                    heroesToBe.add(hero);
                 }
             }
+        }
 
-            switch (soulHounds.size()) {
-                case 0: {
-                    break;
-                }
-                case 1: {
-                    hero = new StatSet();
-                    final StatSet winner = soulHounds.get(0);
-                    hero.set(CLASS_ID, winner.getInt(CLASS_ID));
-                    hero.set(CHAR_ID, winner.getInt(CHAR_ID));
-                    hero.set(CHAR_NAME, winner.getString(CHAR_NAME));
-
-                    heroesToBe.add(hero);
-                    break;
-                }
-                case 2: {
-                    hero = new StatSet();
-                    StatSet winner;
-                    final StatSet hero1 = soulHounds.get(0);
-                    final StatSet hero2 = soulHounds.get(1);
-                    final int hero1Points = hero1.getInt(POINTS);
-                    final int hero2Points = hero2.getInt(POINTS);
-                    final int hero1Comps = hero1.getInt(COMP_DONE);
-                    final int hero2Comps = hero2.getInt(COMP_DONE);
-                    final int hero1Wins = hero1.getInt(COMP_WON);
-                    final int hero2Wins = hero2.getInt(COMP_WON);
-
-                    if (hero1Points > hero2Points) {
-                        winner = hero1;
-                    } else if (hero2Points > hero1Points) {
-                        winner = hero2;
-                    } else if (hero1Comps > hero2Comps) {
-                        winner = hero1;
-                    } else if (hero2Comps > hero1Comps) {
-                        winner = hero2;
-                    } else if (hero1Wins > hero2Wins) {
-                        winner = hero1;
-                    } else {
-                        winner = hero2;
-                    }
-
-                    hero.set(CLASS_ID, winner.getInt(CLASS_ID));
-                    hero.set(CHAR_ID, winner.getInt(CHAR_ID));
-                    hero.set(CHAR_NAME, winner.getString(CHAR_NAME));
-
-                    heroesToBe.add(hero);
-                    break;
-                }
+        switch (soulHounds.size()) {
+            case 0: {
+                break;
             }
-        } catch (DataAccessException e) {
-            log.warn("Olympiad System: Could not load heros from DB");
+            case 1: {
+                hero = new StatSet();
+                final StatSet winner = soulHounds.get(0);
+                hero.set(CLASS_ID, winner.getInt(CLASS_ID));
+                hero.set(CHAR_ID, winner.getInt(CHAR_ID));
+                hero.set(CHAR_NAME, winner.getString(CHAR_NAME));
+
+                heroesToBe.add(hero);
+                break;
+            }
+            case 2: {
+                hero = new StatSet();
+                StatSet winner;
+                final StatSet hero1 = soulHounds.get(0);
+                final StatSet hero2 = soulHounds.get(1);
+                final int hero1Points = hero1.getInt(POINTS);
+                final int hero2Points = hero2.getInt(POINTS);
+                final int hero1Comps = hero1.getInt(COMP_DONE);
+                final int hero2Comps = hero2.getInt(COMP_DONE);
+                final int hero1Wins = hero1.getInt(COMP_WON);
+                final int hero2Wins = hero2.getInt(COMP_WON);
+
+                if (hero1Points > hero2Points) {
+                    winner = hero1;
+                } else if (hero2Points > hero1Points) {
+                    winner = hero2;
+                } else if (hero1Comps > hero2Comps) {
+                    winner = hero1;
+                } else if (hero2Comps > hero1Comps) {
+                    winner = hero2;
+                } else if (hero1Wins > hero2Wins) {
+                    winner = hero1;
+                } else {
+                    winner = hero2;
+                }
+
+                hero.set(CLASS_ID, winner.getInt(CLASS_ID));
+                hero.set(CHAR_ID, winner.getInt(CHAR_ID));
+                hero.set(CHAR_NAME, winner.getString(CHAR_NAME));
+
+                heroesToBe.add(hero);
+                break;
+            }
         }
     }
 
+    /** The ten best nobles of the class with the matches it takes, of the last period when it is shown. */
     public List<String> getClassLeaderBoard(int classId) {
         WorldPartition.assertOwner();
         final List<Integer> classIds = classId == PlayerClass.MALE_SOUL_HOUND.getId()
                 ? List.of(classId, PlayerClass.FEMALE_SOUL_HOUND.getId())
                 : List.of(classId);
-        try {
-            return OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS
-                    ? nobleRepository.findSnapshotLeaderNames(classIds, OlympiadConfig.OLYMPIAD_MIN_MATCHES, 10)
-                    : nobleRepository.findLeaderNames(classIds, OlympiadConfig.OLYMPIAD_MIN_MATCHES, 10);
-        } catch (DataAccessException e) {
-            log.warn("Olympiad System: Couldn't load olympiad leaders from DB!");
-            return new ArrayList<>();
-        }
+        final Map<Integer, StatSet> nobles = OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS ? snapshot : nobleStats;
+        return nobles.entrySet().stream()
+                .filter(noble -> classIds.contains(noble.getValue().getInt(CLASS_ID)))
+                .filter(noble -> noble.getValue().getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES)
+                .sorted(Entry.comparingByValue(RANKING))
+                .limit(10)
+                .map(noble -> CharInfoTable.getInstance().getNameById(noble.getKey()))
+                .toList();
     }
 
     private int getNoblessePasses(int objectId) {
@@ -1015,12 +1095,8 @@ public class Olympiad extends ListenersContainer {
 
     public int getLastNobleOlympiadPoints(int objId) {
         WorldPartition.assertOwner();
-        try {
-            return nobleRepository.findSnapshotPoints(objId).orElse(0);
-        } catch (DataAccessException e) {
-            log.warn("Could not load last olympiad points:", e);
-            return 0;
-        }
+        final StatSet noble = snapshot.get(objId);
+        return noble == null ? 0 : noble.getInt(POINTS);
     }
 
     public int getCompetitionDone(int objId) {
@@ -1080,12 +1156,6 @@ public class Olympiad extends ListenersContainer {
     }
 
     protected void deleteNobles() {
-        try {
-            nobleRepository.deleteAll();
-        } catch (DataAccessException e) {
-            log.warn("Olympiad System: Couldn't delete nobles from DB!");
-        }
-
         nobleStats.clear();
     }
 

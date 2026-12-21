@@ -4,7 +4,8 @@
  */
 package app.l2nx.highfive.repository.olympiad.model;
 
-import lombok.Builder;
-
-@Builder(toBuilder = true)
-public record RankedNoble(int objectId, String characterName) {}
+/** In the order of the period numbers of {@code Olympiad}. */
+public enum OlympiadPeriod {
+    COMPETITION,
+    VALIDATION
+}

@@ -6,38 +6,52 @@ package app.l2nx.highfive.mechanics.sevensigns;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.SpawnTable;
+import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository;
-import app.l2nx.highfive.repository.sevensigns.SevenSignsStatusRepository;
+import app.l2nx.highfive.repository.sevensigns.model.Cabal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsFestivalScore;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.util.Streamable;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -57,10 +71,12 @@ class SevenSignsFestivalTest {
     private static final long STEP = 1000;
     private static final int RESTORED_CYCLE = 7;
     private static final int PARTICIPANT = 0x10000001;
+    private static final UUID PARTICIPANT_ID = UUID.randomUUID();
+    private static final UUID SEVEN_SIGNS_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
+    private static final UUID FESTIVAL_ID = AggregateIds.named(SevenSignsFestivalAggregate.TYPE);
 
     private final long[] savedConfig = new long[8];
     private final SevenSignsFestivalScoreRepository scores = mock(SevenSignsFestivalScoreRepository.class);
-    private final SevenSignsStatusRepository statuses = mock(SevenSignsStatusRepository.class);
     private final SevenSigns signs = mock(SevenSigns.class);
     private MockedStatic<SevenSigns> sevenSigns;
     private MockedStatic<SpawnTable> spawnTables;
@@ -82,7 +98,15 @@ class SevenSignsFestivalTest {
         spawns = mockConstruction(
                 Spawn.class, (spawn, context) -> when(spawn.doSpawn()).thenReturn(monster));
         signupDelay = signupDelay();
-        festival = new SevenSignsFestival(scores, statuses);
+        // A linked save writes through it, so nothing stays linked for the next test.
+        final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
+        when(template.insertAll(any()))
+                .thenAnswer(
+                        call -> Streamable.of(call.<Iterable<?>>getArgument(0)).toList());
+        when(template.updateAll(any()))
+                .thenAnswer(
+                        call -> Streamable.of(call.<Iterable<?>>getArgument(0)).toList());
+        festival = new SevenSignsFestival(scores, template);
     }
 
     @AfterEach
@@ -106,19 +130,99 @@ class SevenSignsFestivalTest {
         void getHighestScore_shouldReadTheRestoredCycle_whenTheCycleLoadedAfterConstruction() {
             when(signs.getCurrentCycle()).thenReturn(RESTORED_CYCLE);
             when(scores.findAll())
-                    .thenReturn(List.of(
-                            new SevenSignsFestivalScore(RESTORED_CYCLE, 0, "dusk", Instant.EPOCH, 42, List.of())));
-            when(statuses.find())
-                    .thenReturn(SevenSignsStatus.builder()
-                            .accumulatedBonuses(List.of())
-                            .build());
+                    .thenReturn(List.of(SevenSignsFestivalScore.builder()
+                            .id(new SevenSignsFestivalScore.Key(RESTORED_CYCLE, 0, Cabal.DUSK))
+                            .scoredAt(Instant.EPOCH)
+                            .score(42)
+                            .memberIds(List.of())
+                            .build()));
 
             final int score = WorldLoopExtension.callInPass(() -> {
-                festival.restoreFestivalData();
+                festival.restoreFestivalData(SevenSignsStatus.builder().build());
                 return festival.getHighestScore(SevenSigns.CABAL_DUSK, 0);
             });
 
             assertThat(score).isEqualTo(42);
+        }
+    }
+
+    @Nested
+    class ValueChange {
+        /** The change a move pays for, and the aggregate that holds its state. */
+        record Change(Consumer<SevenSignsFestival> change, UUID holder) {}
+
+        private final List<MockedStatic<?>> bridges = new ArrayList<>();
+
+        @BeforeEach
+        void bindNames() {
+            final IdManager ids = mock(IdManager.class);
+            when(ids.findId(PARTICIPANT)).thenReturn(Optional.of(PARTICIPANT_ID));
+            when(ids.handleOf(PARTICIPANT_ID)).thenReturn(PARTICIPANT);
+            final MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
+            idBridge.when(IdManager::getInstance).thenReturn(ids);
+            bridges.add(idBridge);
+            final MockedStatic<CharInfoTable> names = mockStatic(CharInfoTable.class);
+            names.when(CharInfoTable::getInstance).thenReturn(mock(CharInfoTable.class));
+            bridges.add(names);
+        }
+
+        @AfterEach
+        void releaseNames() {
+            bridges.forEach(MockedStatic::close);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("changes")
+        void valueChange_shouldLinkItsAggregateToTheMove_whenMadeInsideOne(Change change) {
+            when(signs.getCurrentCycle()).thenReturn(RESTORED_CYCLE);
+            when(signs.getPlayerCabal(PARTICIPANT)).thenReturn(SevenSigns.CABAL_DUSK);
+            when(signs.getCabalHighestScore()).thenReturn(SevenSigns.CABAL_DUSK);
+            when(scores.findAll()).thenReturn(List.of(score(Cabal.DUSK), score(Cabal.DAWN)));
+
+            final boolean actual = WorldLoopExtension.callInPass(() -> {
+                WorldPartition.writeBehind().register(new SevenSignsAggregate(SEVEN_SIGNS_ID, List.of()));
+                festival.restoreFestivalData(
+                        SevenSignsStatus.builder().accumulatedBonus0(40).build());
+                festival.duskPreviousParticipants.put(0, List.of(PARTICIPANT));
+                WorldPartition.writeBehind().move(() -> {
+                    WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
+                    change.change().accept(festival);
+                });
+                return WorldPartition.writeBehind().isLinked(change.holder());
+            });
+
+            assertThat(actual).isTrue();
+        }
+
+        static Stream<Named<Change>> changes() {
+            return Stream.of(
+                    Named.of(
+                            "stones offered into the bonus",
+                            new Change(
+                                    festival -> festival.addAccumulatedBonus(0, SevenSigns.SEAL_STONE_RED_ID, 3),
+                                    SEVEN_SIGNS_ID)),
+                    Named.of(
+                            "bonus paid to a winner",
+                            new Change(festival -> festival.distribAccumulatedBonus(leader()), SEVEN_SIGNS_ID)),
+                    Named.of(
+                            "offerings registered as a score",
+                            new Change(
+                                    festival -> festival.setFinalScore(leader(), SevenSigns.CABAL_DUSK, 0, 500),
+                                    FESTIVAL_ID)));
+        }
+
+        private static SevenSignsFestivalScore score(Cabal cabal) {
+            return SevenSignsFestivalScore.builder()
+                    .id(new SevenSignsFestivalScore.Key(RESTORED_CYCLE, 0, cabal))
+                    .score(0)
+                    .memberIds(cabal == Cabal.DUSK ? List.of(PARTICIPANT_ID) : List.of())
+                    .build();
+        }
+
+        private static Player leader() {
+            final Player leader = mock(Player.class);
+            when(leader.getObjectId()).thenReturn(PARTICIPANT);
+            return leader;
         }
     }
 

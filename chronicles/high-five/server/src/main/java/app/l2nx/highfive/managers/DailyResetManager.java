@@ -38,9 +38,6 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
-import app.l2nx.highfive.mechanics.olympiad.Olympiad;
-import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
-import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNevitAdventTimeChange;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
@@ -115,8 +112,6 @@ public class DailyResetManager {
 
         final long startDelay = Math.max(0, nextResetTime - currentTime);
         WorldPartition.loop().scheduleAtFixedRate(this::onReset, startDelay, 86400000, TimeUnit.MILLISECONDS);
-
-        WorldPartition.loop().scheduleAtFixedRate(this::onSave, 1800000, 1800000, TimeUnit.MILLISECONDS);
     }
 
     private void onReset() {
@@ -138,19 +133,6 @@ public class DailyResetManager {
         }
 
         log.info("Daily tasks reset completed.");
-    }
-
-    private void onSave() {
-        if (Olympiad.getInstance().inCompPeriod()) {
-            Olympiad.getInstance().saveOlympiadStatus();
-            log.info("Olympiad System: Data updated.");
-        }
-
-        SevenSigns.getInstance().saveSevenSignsStatus();
-        if (!SevenSigns.getInstance().isSealValidationPeriod()) {
-            SevenSignsFestival.getInstance().saveFestivalData(false);
-        }
-        log.info("SevenSigns: Data updated.");
     }
 
     private void clanLeaderApply() {

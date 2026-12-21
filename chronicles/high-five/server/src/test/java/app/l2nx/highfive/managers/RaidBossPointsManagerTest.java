@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -59,9 +60,8 @@ class RaidBossPointsManagerTest {
     }
 
     private static RaidBossPointsManager manager() {
-        final CharacterRaidPointRepository repository = mock(CharacterRaidPointRepository.class);
-        when(repository.findAll()).thenReturn(Map.of());
-        final RaidBossPointsManager manager = new RaidBossPointsManager(repository);
+        final RaidBossPointsManager manager = new RaidBossPointsManager(
+                mock(CharacterRaidPointRepository.class), mock(JdbcAggregateOperations.class));
         manager.load();
         return manager;
     }

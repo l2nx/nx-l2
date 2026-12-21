@@ -1,0 +1,218 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.mechanics.olympiad;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.CharacterVariableRepository;
+import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
+import app.l2nx.highfive.repository.olympiad.OlympiadNobleRepository;
+import app.l2nx.highfive.repository.olympiad.OlympiadNobleSnapshotRepository;
+import app.l2nx.highfive.repository.olympiad.OlympiadStatusRepository;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadNoble;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadNobleSnapshot;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadPeriod;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadStatus;
+import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.scheduling.TaskScheduler;
+
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("OlympiadConfig")
+class OlympiadTest {
+    private static final int DUELIST = 88;
+    private static final int OTHER_CLASS = 92;
+    private static final int MIN_MATCHES = 5;
+
+    private final OlympiadStatusRepository statuses = mock(OlympiadStatusRepository.class);
+    private final OlympiadNobleRepository nobles = mock(OlympiadNobleRepository.class);
+    private final OlympiadNobleSnapshotRepository snapshots = mock(OlympiadNobleSnapshotRepository.class);
+    private final IdManager ids = mock(IdManager.class);
+    private final List<MockedStatic<?>> bridges = new ArrayList<>();
+    private final Olympiad olympiad = new Olympiad(
+            statuses,
+            nobles,
+            snapshots,
+            mock(OlympiadFightRepository.class),
+            mock(CharacterVariableRepository.class),
+            new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)),
+            mock(JdbcAggregateOperations.class));
+
+    private boolean olympiadEnabled;
+    private boolean monthlyWinners;
+    private int minMatches;
+    private int maxPoints;
+
+    @BeforeEach
+    void bindStatics() {
+        olympiadEnabled = OlympiadConfig.OLYMPIAD_ENABLED;
+        monthlyWinners = OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS;
+        minMatches = OlympiadConfig.OLYMPIAD_MIN_MATCHES;
+        maxPoints = OlympiadConfig.OLYMPIAD_MAX_POINTS;
+        OlympiadConfig.OLYMPIAD_ENABLED = true;
+        OlympiadConfig.OLYMPIAD_MIN_MATCHES = MIN_MATCHES;
+        bind(IdManager.class, IdManager::getInstance, ids);
+        when(ids.findId(anyInt())).thenAnswer(call -> Optional.of(new UUID(0, call.<Integer>getArgument(0))));
+        when(ids.handleOf(any()))
+                .thenAnswer(call -> (int) call.<UUID>getArgument(0).getLeastSignificantBits());
+        final CharInfoTable names = mock(CharInfoTable.class);
+        when(names.getNameById(anyInt())).thenAnswer(call -> "noble" + call.getArgument(0));
+        bind(CharInfoTable.class, CharInfoTable::getInstance, names);
+        bind(AntiFeedManager.class, AntiFeedManager::getInstance, mock(AntiFeedManager.class));
+    }
+
+    @AfterEach
+    void restore() {
+        bridges.forEach(MockedStatic::close);
+        OlympiadConfig.OLYMPIAD_ENABLED = olympiadEnabled;
+        OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS = monthlyWinners;
+        OlympiadConfig.OLYMPIAD_MIN_MATCHES = minMatches;
+        OlympiadConfig.OLYMPIAD_MAX_POINTS = maxPoints;
+    }
+
+    private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
+        final MockedStatic<T> bridge = mockStatic(type);
+        bridge.when(getInstance).thenReturn(instance);
+        bridges.add(bridge);
+    }
+
+    private void addNoble(int objectId, int classId, int points, int done, int won) {
+        final StatSet stats = new StatSet();
+        stats.set(Olympiad.CLASS_ID, classId);
+        stats.set(Olympiad.CHAR_NAME, "noble" + objectId);
+        stats.set(Olympiad.POINTS, points);
+        stats.set(Olympiad.COMP_DONE, done);
+        stats.set(Olympiad.COMP_WON, won);
+        stats.set(Olympiad.COMP_LOST, 0);
+        stats.set(Olympiad.COMP_DRAWN, 0);
+        olympiad.addNobleStats(objectId, stats);
+    }
+
+    /** Ranked 3, 2, 1 by points, then matches, then wins; 4 has too few matches, 5 another class. */
+    private void addRankedNobles() {
+        addNoble(1, DUELIST, 50, 10, 5);
+        addNoble(2, DUELIST, 50, 12, 3);
+        addNoble(3, DUELIST, 60, 10, 1);
+        addNoble(4, DUELIST, 100, MIN_MATCHES - 1, 4);
+        addNoble(5, OTHER_CLASS, 90, 20, 9);
+    }
+
+    @Nested
+    class GetClassLeaderBoard {
+        @ParameterizedTest(name = "monthly winners shown: {0}")
+        @ValueSource(booleans = {false, true})
+        void getClassLeaderBoard_shouldRankTheNoblesOfTheClass_byPointsThenMatchesThenWins(boolean monthly) {
+            OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS = monthly;
+
+            final List<String> actual = WorldLoopExtension.callInPass(() -> {
+                addRankedNobles();
+                olympiad.updateMonthlyData();
+                if (monthly) {
+                    olympiad.deleteNobles();
+                }
+                return olympiad.getClassLeaderBoard(DUELIST);
+            });
+
+            assertThat(actual).containsExactly("noble3", "noble2", "noble1");
+        }
+    }
+
+    @Nested
+    class FindHeroCandidate {
+        @Test
+        void findHeroCandidate_shouldTakeTheBestNobleOfTheClassWithAWin() {
+            final Optional<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                addRankedNobles();
+                addNoble(6, DUELIST, 70, 10, 0);
+                return olympiad.findHeroCandidate(DUELIST);
+            });
+
+            assertThat(actual).contains(3);
+        }
+    }
+
+    @Nested
+    class GetLastNobleOlympiadPoints {
+        @Test
+        void getLastNobleOlympiadPoints_shouldAnswerThePointsOfTheLastPeriod_whenThePointsChangedSince() {
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                addNoble(1, DUELIST, 50, 10, 5);
+                olympiad.updateMonthlyData();
+                olympiad.getNobleStats(1).set(Olympiad.POINTS, 3);
+                return olympiad.getLastNobleOlympiadPoints(1);
+            });
+
+            assertThat(actual).isEqualTo(50);
+        }
+    }
+
+    @Nested
+    class Load {
+        @Test
+        void load_shouldKeepTheNoblePoints_whenRestartedInTheValidationPeriod() {
+            when(statuses.findAll())
+                    .thenReturn(List.of(OlympiadStatus.builder()
+                            .currentCycle(3)
+                            .period(OlympiadPeriod.VALIDATION)
+                            .validationEndsAt(WorldLoopExtension.WALL_START.plus(Duration.ofDays(1)))
+                            .build()));
+            when(nobles.findAll())
+                    .thenReturn(List.of(OlympiadNoble.builder()
+                            .characterId(new UUID(0, 1))
+                            .classId(DUELIST)
+                            .olympiadPoints(40)
+                            .competitionsDone(10)
+                            .competitionsWon(5)
+                            .build()));
+            when(snapshots.findAll())
+                    .thenReturn(List.of(OlympiadNobleSnapshot.builder()
+                            .characterId(new UUID(0, 1))
+                            .classId(DUELIST)
+                            .olympiadPoints(40)
+                            .competitionsDone(10)
+                            .competitionsWon(5)
+                            .build()));
+            OlympiadConfig.OLYMPIAD_MAX_POINTS = 10;
+
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                olympiad.load();
+                return olympiad.getNoblePoints(1);
+            });
+
+            assertThat(actual).isEqualTo(40);
+        }
+    }
+}

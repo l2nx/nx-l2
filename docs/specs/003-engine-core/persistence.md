@@ -362,7 +362,14 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
     clan hall (state, functions); a siegable hall with its siege (state, functions, attackers, flag war attackers and
     members, the Rainbow Springs attackers); the territory war. A mercenary gets a UUIDv7 key in memory, since it is a
     row of its castle's mercenaries before it is stored.
-  - **A unique owner across aggregates is deferred:** a clan that takes a second castle or fort frees the first in
+  - **Olympiad, heroes, Seven Signs, bosses, raid points and the fishing championship** (E4 group G3) are one aggregate
+  per manager. The olympiad holds the last period's ranking (`olympiad_nobles_eom`) in memory as a part, so the
+  leaderboards, hero candidates and last-period points answer from memory. A spawned boss is saved with its live HP,
+  MP and position, so the last state survives a stop without a save of its own; a runtime respawn rebuilds from memory,
+  since the database lags it.
+- **A deleted character leaves every manager's memory:** the lobby's deletion calls each manager that holds rows of
+  characters (`CharacterRowHolder`), or its rows would be saved again on every window and fail on their foreign key.
+- **A unique owner across aggregates is deferred:** a clan that takes a second castle or fort frees the first in
     the same linked save, whose order of the two rows is not fixed, so `castle_states_owner_clan_id_key` and
     `fort_states_owner_clan_id_key` are checked at commit.
   - **Memory now carries what the old SQL did beside it:** the old immediate writes changed rows memory never saw (the
@@ -387,7 +394,7 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   fight, petition feedback, a prime shop purchase, a transmog unlock) is a new key that nothing updates, so the order of its write
   against other writes does not matter; a failure is logged, as the synchronous write logged it. Holding them in an
   aggregate would keep every row ever written in memory. Bulk set-based writes over rows no aggregate holds (the
-  weekly raid point reset, the olympiad period's hero item purge) go the same way.
+  hero items of absent owners at the olympiad period's end) go the same way.
   An append-only write a later read must see holds an in-flight mark until it is stored, and that read waits for
   the mark: the recent products of a character wait for its purchases (a mark per character's purchases, so they
   never hold the character itself), and a character load waits for the transmog unlocks of its account (the

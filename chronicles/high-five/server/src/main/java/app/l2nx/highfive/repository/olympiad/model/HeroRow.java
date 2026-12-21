@@ -4,10 +4,18 @@
  */
 package app.l2nx.highfive.repository.olympiad.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * @param characterName read from the character; not written
+ * A character that was ever hero.
+ *
+ * @param played hero of the current period
+ * @param message {@code null} when the hero wrote none
  */
+@Table("heroes")
 @Builder(toBuilder = true)
-public record HeroRow(int objectId, String characterName, int classId, int count, boolean played, boolean claimed) {}
+public record HeroRow(
+        @Id UUID characterId, int classId, int heroCount, boolean played, boolean claimed, String message) {}

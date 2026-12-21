@@ -21,6 +21,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -71,6 +72,7 @@ class PlayerPersistenceManagerTest {
     private final TransactionTemplate transactions = mock(TransactionTemplate.class);
     private final BackgroundQueries queries = mock(BackgroundQueries.class);
     private final IdentityRegistry registry = mock(IdentityRegistry.class);
+    private final CharacterRowHolder rowHolder = mock(CharacterRowHolder.class);
     // Replaces the static instance; WorldLoopExtension.LOCK keeps CharacterLoopJdbcTest, which reads it, apart.
     private final CharInfoTable names = new CharInfoTable(characters);
 
@@ -92,7 +94,17 @@ class PlayerPersistenceManagerTest {
         when(ids.findId(OBJECT_ID)).thenReturn(Optional.of(CHARACTER_ID));
         answerQueriesAtOnce();
         manager = new PlayerPersistenceManager(
-                characters, skillSaves, instanceTimes, items, mail, ids, registry, transactions, queries, names);
+                characters,
+                skillSaves,
+                instanceTimes,
+                items,
+                mail,
+                ids,
+                registry,
+                transactions,
+                queries,
+                names,
+                List.of(rowHolder));
     }
 
     private void answerQueriesAtOnce() {
@@ -150,6 +162,15 @@ class PlayerPersistenceManagerTest {
             });
 
             verify(friend).forgetCharacter(OBJECT_ID, CHARACTER_ID);
+        }
+
+        @Test
+        void deleteCharacter_shouldMakeEveryWorldRowHolderForgetTheDeletedOne() {
+            settleMail(true);
+
+            WorldLoopExtension.runInPass(() -> manager.deleteCharacter(OBJECT_ID, answers::add));
+
+            verify(rowHolder).forgetCharacter(OBJECT_ID);
         }
 
         @Test

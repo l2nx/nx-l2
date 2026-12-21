@@ -282,7 +282,6 @@ public class WorldLoader {
         SchemeBufferTable.getInstance().load();
         ZoneManager.getInstance();
         GrandBossManager.getInstance().load();
-        GrandBossManager.getInstance().initZones();
         EventDropManager.getInstance();
 
         printSection("Olympiad");

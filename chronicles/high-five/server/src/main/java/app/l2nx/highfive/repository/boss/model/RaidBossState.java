@@ -6,9 +6,12 @@ package app.l2nx.highfive.repository.boss.model;
 
 import java.time.Instant;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * @param respawnTime the next spawn, {@code null} while the boss is alive
+ * @param respawnAt the next spawn, {@code null} while the boss is alive
  */
+@Table("raid_boss_states")
 @Builder(toBuilder = true)
-public record RaidBossState(int npcId, Instant respawnTime, double currentHp, double currentMp) {}
+public record RaidBossState(@Id int npcId, Instant respawnAt, double currentHp, double currentMp) {}

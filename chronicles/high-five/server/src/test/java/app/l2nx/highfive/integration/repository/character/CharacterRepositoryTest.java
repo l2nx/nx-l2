@@ -15,7 +15,6 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.BirthdayCharacter;
 import app.l2nx.highfive.repository.character.model.CharacterAccess;
-import app.l2nx.highfive.repository.character.model.CharacterClanAlly;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
@@ -497,30 +496,6 @@ class CharacterRepositoryTest extends RepositoryTest {
     }
 
     @Nested
-    class FindClanAndAlly {
-        @Test
-        void findClanAndAlly_shouldReturnClanAndAllianceHandles() {
-            final UUID clanId = insertClan();
-            JDBC.sql("UPDATE clans SET ally_clan_id = id, ally_name = 'Alliance' WHERE id = ?")
-                    .param(clanId)
-                    .update();
-            final UUID id = insertCharacter();
-            setColumn(id, "clan_id", clanId);
-
-            final var actual = repository.findClanAndAlly(registry.handleOf(id));
-
-            assertThat(actual).get().isEqualTo(clanAlly(registry.handleOf(clanId), registry.handleOf(clanId)));
-        }
-
-        @Test
-        void findClanAndAlly_shouldReturnZeros_whenNoClan() {
-            final UUID id = insertCharacter();
-
-            assertThat(repository.findClanAndAlly(registry.handleOf(id))).get().isEqualTo(clanAlly(0, 0));
-        }
-    }
-
-    @Nested
     class FindBirthdays {
         @Test
         void findBirthdays_shouldCountTheAnniversaryYearInUtc_whenCreatedOnNewYearsEve() {
@@ -674,10 +649,6 @@ class CharacterRepositoryTest extends RepositoryTest {
                 .classId(classId)
                 .level(level)
                 .build();
-    }
-
-    private static CharacterClanAlly clanAlly(int clanId, int allyId) {
-        return CharacterClanAlly.builder().clanId(clanId).allyId(allyId).build();
     }
 
     private static BirthdayCharacter birthday(UUID id, String name, int age, int year) {

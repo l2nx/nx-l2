@@ -4,11 +4,22 @@
  */
 package app.l2nx.highfive.repository.world.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Embedded;
+import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * @param characterName read from the character; not written
- * @param rewardType {@code 0} entry of the running period, {@code 1} unclaimed winner, {@code 2} rewarded winner
+ * @param rewarded the winner took the reward; always {@code false} for an entry of the running period
  */
+@Table("fishing_championship_entries")
 @Builder(toBuilder = true)
-public record FishingChampionshipEntry(int objectId, String characterName, double fishLength, int rewardType) {}
+public record FishingChampionshipEntry(
+        @Id @Embedded.Nullable Key id, double fishLength, boolean rewarded) {
+    /**
+     * @param winner {@code false} for an entry of the running period, {@code true} for a winner of the previous one
+     */
+    @Builder(toBuilder = true)
+    public record Key(UUID characterId, boolean winner) {}
+}

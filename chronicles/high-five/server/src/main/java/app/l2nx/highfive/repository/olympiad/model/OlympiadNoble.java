@@ -4,15 +4,16 @@
  */
 package app.l2nx.highfive.repository.olympiad.model;
 
+import java.util.UUID;
 import lombok.Builder;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
-/**
- * @param characterName read from the character; not written
- */
+/** A noble of the running olympiad period. */
+@Table("olympiad_nobles")
 @Builder(toBuilder = true)
 public record OlympiadNoble(
-        int objectId,
-        String characterName,
+        @Id UUID characterId,
         int classId,
         int olympiadPoints,
         int competitionsDone,

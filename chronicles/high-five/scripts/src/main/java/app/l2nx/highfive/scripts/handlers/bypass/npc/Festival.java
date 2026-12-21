@@ -37,9 +37,11 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -123,13 +125,21 @@ public class Festival implements IBypassHandler {
                         return false;
                     }
 
-                    if (!player.destroyItemByItemId(ItemProcessType.FEE, stoneType, stoneCount, npc, true)) {
+                    // The stones and the bonus they add commit together.
+                    final boolean offered = WorldPartition.writeBehind().move(() -> {
+                        if (!player.destroyItemByItemId(ItemProcessType.FEE, stoneType, stoneCount, npc, true)) {
+                            return false;
+                        }
+                        SevenSignsFestival.getInstance()
+                                .setParticipants(npc.getFestivalOracle(), npc.getFestivalType(), player.getParty());
+                        SevenSignsFestival.getInstance()
+                                .addAccumulatedBonus(npc.getFestivalType(), stoneType, stoneCount);
+                        return true;
+                    });
+                    if (!offered) {
                         return false;
                     }
 
-                    SevenSignsFestival.getInstance()
-                            .setParticipants(npc.getFestivalOracle(), npc.getFestivalType(), player.getParty());
-                    SevenSignsFestival.getInstance().addAccumulatedBonus(npc.getFestivalType(), stoneType, stoneCount);
                     npc.showChatWindow(player, 2, "e", false);
                     break;
                 }
@@ -180,17 +190,25 @@ public class Festival implements IBypassHandler {
                     }
 
                     final long offeringScore = bloodOfferings.getCount() * SevenSignsFestival.FESTIVAL_OFFERING_VALUE;
-                    if (!player.destroyItem(ItemProcessType.FEE, bloodOfferings, npc, false)) {
+                    // The offerings and the score they register commit together.
+                    final Optional<Boolean> highestScore = WorldPartition.writeBehind()
+                            .move(() -> {
+                                if (!player.destroyItem(ItemProcessType.FEE, bloodOfferings, npc, false)) {
+                                    return Optional.<Boolean>empty();
+                                }
+                                return Optional.of(SevenSignsFestival.getInstance()
+                                        .setFinalScore(
+                                                player, npc.getFestivalOracle(), npc.getFestivalType(), offeringScore));
+                            });
+                    if (highestScore.isEmpty()) {
                         return true;
                     }
 
-                    final boolean isHighestScore = SevenSignsFestival.getInstance()
-                            .setFinalScore(player, npc.getFestivalOracle(), npc.getFestivalType(), offeringScore);
                     final SystemMessage sm =
                             new SystemMessage(SystemMessageId.YOUR_CONTRIBUTION_SCORE_HAS_INCREASED_BY_S1);
                     sm.addLong(offeringScore);
                     player.sendPacket(sm);
-                    if (isHighestScore) {
+                    if (highestScore.get()) {
                         npc.showChatWindow(player, 3, "c", false);
                     } else {
                         npc.showChatWindow(player, 3, "d", false);

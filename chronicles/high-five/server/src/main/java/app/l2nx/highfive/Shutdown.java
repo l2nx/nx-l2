@@ -39,17 +39,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.FishingChampionshipManager;
-import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.PrecautionaryRestartManager;
-import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.mechanics.olympiad.Olympiad;
-import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
-import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
@@ -276,37 +269,14 @@ public class Shutdown {
             }
         }
 
-        if (!SevenSigns.getInstance().isSealValidationPeriod()) {
-            SevenSignsFestival.getInstance().saveFestivalData(false);
-            log.info("SevenSignsFestival: Festival data saved.");
-        }
-
-        SevenSigns.getInstance().saveSevenSignsData();
-        log.info("SevenSigns: Seven Signs data saved.");
-        SevenSigns.getInstance().saveSevenSignsStatus();
-        log.info("SevenSigns: Seven Signs status saved.");
-
-        RaidBossSpawnManager.getInstance().cleanUp();
-        log.info("RaidBossSpawnManager: All raidboss info saved.");
-        GrandBossManager.getInstance().cleanUp();
-        log.info("GrandBossManager: All Grand Boss info saved.");
         ItemAuctionManager.getInstance().shutdown();
         log.info("Item Auction Manager: All tasks stopped.");
-        Olympiad.getInstance().saveOlympiadStatus();
-        log.info("Olympiad System: Data saved.");
-        Hero.getInstance().shutdown();
-        log.info("Hero System: Data saved.");
 
         CursedWeaponsManager.getInstance().saveData();
         log.info("Cursed Weapons Manager: Data saved.");
 
         ScriptManager.getInstance().save();
         log.info("Script Manager: Data saved.");
-
-        if (GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
-            FishingChampionshipManager.getInstance().shutdown();
-            log.info("Fishing Championship Manager: Data saved.");
-        }
 
         SchemeBufferTable.getInstance().saveSchemes();
         log.info("SchemeBufferTable: Data saved.");

@@ -27,6 +27,10 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.holders.SpawnPoint;
 import app.l2nx.highfive.data.xml.GrandBossData;
@@ -42,6 +46,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.boss.GrandBossStateRepository;
 import app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository;
 import app.l2nx.highfive.repository.boss.model.GrandBossState;
+import app.l2nx.highfive.repository.boss.model.GrandBossZoneCharacter;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -52,11 +57,10 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -65,7 +69,9 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class GrandBossManager {
+public class GrandBossManager implements CharacterRowHolder {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(GrandBossesAggregate.TYPE);
+
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static GrandBossManager instance;
 
@@ -73,43 +79,140 @@ public class GrandBossManager {
     private final Int2ObjectLinkedOpenHashMap<StatSet> storedInfo = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2IntLinkedOpenHashMap bossStatus = new Int2IntLinkedOpenHashMap();
     private final Int2ObjectLinkedOpenHashMap<BossZone> zones = new Int2ObjectLinkedOpenHashMap<>();
+    // The row of each boss that has one; a spawned boss is written with its live state instead.
+    private final Int2ObjectLinkedOpenHashMap<GrandBossState> states = new Int2ObjectLinkedOpenHashMap<>();
 
     private final GrandBossStateRepository stateRepository;
     private final GrandBossZoneCharacterRepository zoneCharacterRepository;
+    private final JdbcAggregateOperations template;
 
     public GrandBossManager(
-            GrandBossStateRepository stateRepository, GrandBossZoneCharacterRepository zoneCharacterRepository) {
+            GrandBossStateRepository stateRepository,
+            GrandBossZoneCharacterRepository zoneCharacterRepository,
+            JdbcAggregateOperations template) {
         this.stateRepository = stateRepository;
         this.zoneCharacterRepository = zoneCharacterRepository;
+        this.template = template;
         instance = this;
     }
 
+    /**
+     * Runs after the zones are loaded: it lets the stored entrants into them. The rows read are the first saved-rows
+     * of the aggregate.
+     */
     public void load() {
         WorldPartition.assertOwner();
-        try {
-            final Map<Integer, GrandBossState> states = stateRepository.findAll().stream()
-                    .collect(Collectors.toMap(GrandBossState::npcId, Function.identity()));
-            for (GrandBossSpawn boss : GrandBossData.getInstance().getBosses()) {
-                final int bossId = boss.npcId();
-                final NpcTemplate template = NpcData.getInstance().getTemplate(bossId);
-                final GrandBossState state = states.get(bossId);
-                final int status = state == null ? 0 : state.status();
-                final StatSet info = toStatSet(boss, template, state);
-                bossStatus.put(bossId, status);
-                storedInfo.put(bossId, info);
-                log.info("{}({}) status is {}.", template.getName(), bossId, status);
-                if (status > 0) {
-                    log.info(
-                            "Next spawn date of {} is {}.", template.getName(), new Date(info.getLong("respawn_time")));
-                }
+        final List<GrandBossState> storedStates = stateRepository.findAll();
+        storedStates.forEach(state -> states.put(state.npcId(), state));
+        for (GrandBossSpawn boss : GrandBossData.getInstance().getBosses()) {
+            final int bossId = boss.npcId();
+            final NpcTemplate template = NpcData.getInstance().getTemplate(bossId);
+            final GrandBossState state = states.get(bossId);
+            final int status = state == null ? 0 : state.status();
+            final StatSet info = toStatSet(boss, template, state);
+            bossStatus.put(bossId, status);
+            storedInfo.put(bossId, info);
+            log.info("{}({}) status is {}.", template.getName(), bossId, status);
+            if (status > 0) {
+                log.info("Next spawn date of {} is {}.", template.getName(), new Date(info.getLong("respawn_time")));
             }
-
-            log.info("Loaded {} Instances", storedInfo.size());
-        } catch (DataAccessException e) {
-            log.warn("Could not load grand boss states: {}", e.getMessage(), e);
         }
 
-        WorldPartition.loop().scheduleAtFixedRate(this::storeMe, 5 * 60 * 1000, 5 * 60 * 1000, TimeUnit.MILLISECONDS);
+        log.info("Loaded {} Instances", storedInfo.size());
+        final List<GrandBossZoneCharacter> storedEntrants = zoneCharacterRepository.findAll();
+        admit(storedEntrants);
+        WorldPartition.writeBehind()
+                .register(new GrandBossesAggregate(
+                        AGGREGATE_ID,
+                        List.of(
+                                AggregatePart.keyed(
+                                        "grand_boss_states",
+                                        storedStates,
+                                        this::stateRows,
+                                        GrandBossState::npcId,
+                                        new TemplatePartWriter<>(template),
+                                        stateRepository::findAll),
+                                AggregatePart.keyed(
+                                        "grand_boss_zone_characters",
+                                        storedEntrants,
+                                        this::zoneCharacterRows,
+                                        GrandBossZoneCharacter::id,
+                                        new TemplatePartWriter<>(template),
+                                        zoneCharacterRepository::findAll))));
+
+        WorldPartition.loop()
+                .scheduleAtFixedRate(this::captureStates, 5 * 60 * 1000, 5 * 60 * 1000, TimeUnit.MILLISECONDS);
+    }
+
+    private void admit(List<GrandBossZoneCharacter> entrants) {
+        final Map<Integer, List<Integer>> allowedByZone = new LinkedHashMap<>();
+        for (GrandBossZoneCharacter entrant : entrants) {
+            allowedByZone
+                    .computeIfAbsent(entrant.id().zoneId(), _ -> new ArrayList<>())
+                    .add(IdManager.getInstance().handleOf(entrant.id().characterId()));
+        }
+
+        allowedByZone.keySet().stream()
+                .filter(zoneId -> !zones.containsKey(zoneId))
+                .forEach(zoneId ->
+                        log.warn("Grand boss zone {} is not in the datapack, its entrants are dropped.", zoneId));
+        for (Int2ObjectMap.Entry<BossZone> e : zones.int2ObjectEntrySet()) {
+            e.getValue().setAllowedPlayers(allowedByZone.getOrDefault(e.getIntKey(), new ArrayList<>()));
+        }
+
+        log.info("Initialized {} Grand Boss Zones", zones.size());
+    }
+
+    public List<GrandBossState> stateRows() {
+        WorldPartition.assertOwner();
+        final List<GrandBossState> rows = new ArrayList<>(states.size());
+        for (Int2ObjectMap.Entry<GrandBossState> entry : states.int2ObjectEntrySet()) {
+            final GrandBoss boss = bosses.get(entry.getIntKey());
+            final StatSet info = storedInfo.get(entry.getIntKey());
+            rows.add((boss == null) || (info == null) ? entry.getValue() : liveState(entry.getIntKey(), boss, info));
+        }
+        return rows;
+    }
+
+    /** A dead boss is written at full HP/MP: it spawns again so. */
+    private GrandBossState liveState(int bossId, GrandBoss boss, StatSet info) {
+        return GrandBossState.builder()
+                .npcId(bossId)
+                .status(bossStatus.get(bossId))
+                .respawnAt(instantOrNull(info.getLong("respawn_time")))
+                .currentHp(boss.isDead() ? boss.getMaxHp() : boss.getCurrentHp())
+                .currentMp(boss.isDead() ? boss.getMaxMp() : boss.getCurrentMp())
+                .x(boss.getX())
+                .y(boss.getY())
+                .z(boss.getZ())
+                .heading(boss.getHeading())
+                .build();
+    }
+
+    public List<GrandBossZoneCharacter> zoneCharacterRows() {
+        WorldPartition.assertOwner();
+        final List<GrandBossZoneCharacter> rows = new ArrayList<>();
+        for (Int2ObjectMap.Entry<BossZone> zone : zones.int2ObjectEntrySet()) {
+            for (int handle : zone.getValue().getAllowedPlayers()) {
+                IdManager.getInstance()
+                        .findId(handle)
+                        .ifPresent(characterId -> rows.add(new GrandBossZoneCharacter(
+                                new GrandBossZoneCharacter.Key(characterId, zone.getIntKey()))));
+            }
+        }
+        return rows;
+    }
+
+    @Override
+    public void forgetCharacter(int handle) {
+        WorldPartition.assertOwner();
+        for (BossZone zone : zones.values()) {
+            final List<Integer> allowed = zone.getAllowedPlayers();
+            if (allowed.contains(handle)) {
+                zone.setAllowedPlayers(
+                        allowed.stream().filter(entrant -> entrant != handle).toList());
+            }
+        }
     }
 
     /**
@@ -125,32 +228,11 @@ public class GrandBossManager {
         info.set("loc_y", positionStored ? state.y() : datapackPoint.y());
         info.set("loc_z", positionStored ? state.z() : datapackPoint.z());
         info.set("heading", positionStored ? state.heading() : datapackPoint.heading());
-        info.set("respawn_time", state == null ? 0 : epochMillisOrZero(state.respawnTime()));
+        info.set("respawn_time", state == null ? 0 : epochMillisOrZero(state.respawnAt()));
         final boolean hpMpStored = (state != null) && (state.currentHp() != null);
         info.set("currentHP", hpMpStored ? state.currentHp() : template.getBaseHpMax());
         info.set("currentMP", hpMpStored ? state.currentMp() : template.getBaseMpMax());
         return info;
-    }
-
-    public void initZones() {
-        WorldPartition.assertOwner();
-        final Map<Integer, List<Integer>> allowedByZone;
-        try {
-            allowedByZone = zoneCharacterRepository.findAll();
-        } catch (DataAccessException e) {
-            log.warn("Could not load grand boss zone entrants: {}", e.getMessage(), e);
-            return;
-        }
-
-        allowedByZone.keySet().stream()
-                .filter(zoneId -> !zones.containsKey(zoneId))
-                .forEach(zoneId ->
-                        log.warn("Grand boss zone {} is not in the datapack, its entrants are dropped.", zoneId));
-        for (Int2ObjectMap.Entry<BossZone> e : zones.int2ObjectEntrySet()) {
-            e.getValue().setAllowedPlayers(allowedByZone.getOrDefault(e.getIntKey(), new ArrayList<>()));
-        }
-
-        log.info("Initialized {} Grand Boss Zones", zones.size());
     }
 
     public void addZone(BossZone zone) {
@@ -228,7 +310,7 @@ public class GrandBossManager {
                 NpcData.getInstance().getTemplate(bossId).getName(),
                 bossId,
                 status);
-        updateDb(bossId, true);
+        keepStatus(bossId);
     }
 
     public void addBoss(GrandBoss boss) {
@@ -254,81 +336,42 @@ public class GrandBossManager {
         updateDb(bossId, false);
     }
 
-    public boolean storeMe() {
-        WorldPartition.assertOwner();
-        try {
-            final Map<Integer, List<Integer>> allowedByZone = new LinkedHashMap<>();
-            for (Int2ObjectMap.Entry<BossZone> e : zones.int2ObjectEntrySet()) {
-                final List<Integer> list = e.getValue().getAllowedPlayers();
-                if (!list.isEmpty()) {
-                    allowedByZone.put(e.getIntKey(), list);
-                }
-            }
-
-            zoneCharacterRepository.replaceAll(allowedByZone);
-            for (IntIterator bossIds = storedInfo.keySet().iterator(); bossIds.hasNext(); ) {
-                saveState(bossIds.nextInt(), false);
-            }
-        } catch (DataAccessException e) {
-            log.warn("Couldn't store grandbosses to database:{}", e.getMessage(), e);
-            return false;
+    private void captureStates() {
+        for (IntIterator bossIds = storedInfo.keySet().iterator(); bossIds.hasNext(); ) {
+            updateDb(bossIds.nextInt(), false);
         }
-
-        return true;
     }
 
+    /**
+     * Keeps the status in the boss's row, which the save writes; the full state also takes the live HP/MP and
+     * position into the stat set.
+     */
     public void updateDb(int bossId, boolean statusOnly) {
         WorldPartition.assertOwner();
-        try {
-            saveState(bossId, statusOnly);
-        } catch (DataAccessException e) {
-            log.warn("Couldn't update grandbosses to database:{}", e.getMessage(), e);
-        }
-    }
-
-    private void saveState(int bossId, boolean statusOnly) {
+        keepStatus(bossId);
         final GrandBoss boss = bosses.get(bossId);
         final StatSet info = storedInfo.get(bossId);
         if (statusOnly || (boss == null) || (info == null)) {
-            stateRepository.saveStatus(bossId, bossStatus.get(bossId));
             return;
         }
 
-        double hp = boss.getCurrentHp();
-        double mp = boss.getCurrentMp();
-        if (boss.isDead()) {
-            hp = boss.getMaxHp();
-            mp = boss.getMaxMp();
-        }
-
         // The next spawn of the boss, a reloaded script's included, reads the stat set, not the row.
-        info.set("currentHP", hp);
-        info.set("currentMP", mp);
+        info.set("currentHP", boss.isDead() ? boss.getMaxHp() : boss.getCurrentHp());
+        info.set("currentMP", boss.isDead() ? boss.getMaxMp() : boss.getCurrentMp());
         info.set("loc_x", boss.getX());
         info.set("loc_y", boss.getY());
         info.set("loc_z", boss.getZ());
         info.set("heading", boss.getHeading());
-        stateRepository.save(GrandBossState.builder()
-                .npcId(bossId)
-                .status(bossStatus.get(bossId))
-                .respawnTime(instantOrNull(info.getLong("respawn_time")))
-                .currentHp(hp)
-                .currentMp(mp)
-                .x(boss.getX())
-                .y(boss.getY())
-                .z(boss.getZ())
-                .heading(boss.getHeading())
-                .build());
     }
 
-    public void cleanUp() {
-        WorldPartition.assertOwner();
-        storeMe();
-
-        bosses.clear();
-        storedInfo.clear();
-        bossStatus.clear();
-        zones.clear();
+    private void keepStatus(int bossId) {
+        final int status = bossStatus.get(bossId);
+        final GrandBossState row = states.get(bossId);
+        states.put(
+                bossId,
+                row == null
+                        ? GrandBossState.builder().npcId(bossId).status(status).build()
+                        : row.toBuilder().status(status).build());
     }
 
     // TODO: callers receive the bean through their constructor (#41).

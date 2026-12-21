@@ -24,6 +24,10 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -31,7 +35,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRaidPointRepository;
+import app.l2nx.highfive.repository.character.model.CharacterRaidPoint;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -44,9 +50,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -55,16 +63,20 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @SingleWriter
-public class RaidBossPointsManager {
+public class RaidBossPointsManager implements CharacterRowHolder {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(RaidPointsAggregate.TYPE);
+
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static RaidBossPointsManager instance;
 
     private final Int2ObjectLinkedOpenHashMap<Int2IntLinkedOpenHashMap> list = new Int2ObjectLinkedOpenHashMap<>();
 
     private final CharacterRaidPointRepository raidPointRepository;
+    private final JdbcAggregateOperations template;
 
-    public RaidBossPointsManager(CharacterRaidPointRepository raidPointRepository) {
+    public RaidBossPointsManager(CharacterRaidPointRepository raidPointRepository, JdbcAggregateOperations template) {
         this.raidPointRepository = raidPointRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -83,15 +95,48 @@ public class RaidBossPointsManager {
                         TimeUnit.MILLISECONDS);
     }
 
+    /** Reads the points once; the rows read are the first saved-rows of the aggregate. */
     private void init() {
-        try {
-            raidPointRepository
-                    .findAll()
-                    .forEach((ownerId, points) -> list.put((int) ownerId, new Int2IntLinkedOpenHashMap(points)));
-            log.info("Loaded {} Characters Raid Points.", list.size());
-        } catch (DataAccessException e) {
-            log.warn("Could not load raid points ", e);
+        final List<CharacterRaidPoint> stored = raidPointRepository.findAll();
+        for (CharacterRaidPoint row : stored) {
+            list.computeIfAbsent(
+                            IdManager.getInstance().handleOf(row.id().characterId()),
+                            _ -> new Int2IntLinkedOpenHashMap())
+                    .put(row.id().npcId(), row.points());
         }
+        WorldPartition.writeBehind()
+                .register(new RaidPointsAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "character_raid_points",
+                                stored,
+                                this::pointRows,
+                                CharacterRaidPoint::id,
+                                new TemplatePartWriter<>(template),
+                                raidPointRepository::findAll))));
+        log.info("Loaded {} Characters Raid Points.", list.size());
+    }
+
+    public List<CharacterRaidPoint> pointRows() {
+        WorldPartition.assertOwner();
+        final List<CharacterRaidPoint> rows = new ArrayList<>();
+        for (Int2ObjectMap.Entry<Int2IntLinkedOpenHashMap> owner : list.int2ObjectEntrySet()) {
+            final Optional<UUID> characterId = IdManager.getInstance().findId(owner.getIntKey());
+            if (characterId.isEmpty()) {
+                continue;
+            }
+            for (Int2IntMap.Entry boss : owner.getValue().int2IntEntrySet()) {
+                rows.add(new CharacterRaidPoint(
+                        new CharacterRaidPoint.Key(characterId.get(), boss.getIntKey()), boss.getIntValue()));
+            }
+        }
+        return rows;
+    }
+
+    @Override
+    public void forgetCharacter(int handle) {
+        WorldPartition.assertOwner();
+        list.remove(handle);
     }
 
     private void resetRaidPoints() {
@@ -100,6 +145,12 @@ public class RaidBossPointsManager {
             return;
         }
 
+        // The reputation the ranks give and the points they are taken from commit together.
+        WorldPartition.writeBehind().move(this::rewardRanksAndReset);
+        log.info("Reset task launched.");
+    }
+
+    private void rewardRanksAndReset() {
         final Map<Integer, Integer> rankList =
                 RaidBossPointsManager.getInstance().getRankList();
         for (Clan clan : ClanTable.getInstance().getClans()) {
@@ -163,23 +214,13 @@ public class RaidBossPointsManager {
         }
 
         cleanUp();
-        log.info("Reset task launched.");
-    }
-
-    public void updatePointsInDB(Player player, int raidId, int points) {
-        WorldPartition.assertOwner();
-        try {
-            raidPointRepository.save(player.getObjectId(), raidId, points);
-        } catch (DataAccessException e) {
-            log.warn("Couldn't update char raid points for player: {}", player, e);
-        }
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
     public void addPoints(Player player, int bossId, int points) {
         WorldPartition.assertOwner();
-        final Int2IntLinkedOpenHashMap tmpPoint =
-                list.computeIfAbsent(player.getObjectId(), _ -> new Int2IntLinkedOpenHashMap());
-        updatePointsInDB(player, bossId, tmpPoint.addTo(bossId, points) + points);
+        list.computeIfAbsent(player.getObjectId(), _ -> new Int2IntLinkedOpenHashMap())
+                .addTo(bossId, points);
     }
 
     public int getPointsByOwnerId(int ownerId) {
@@ -209,12 +250,7 @@ public class RaidBossPointsManager {
 
     public void cleanUp() {
         WorldPartition.assertOwner();
-        try {
-            raidPointRepository.deleteAll();
-            list.clear();
-        } catch (DataAccessException e) {
-            log.warn("Couldn't clean raid points", e);
-        }
+        list.clear();
     }
 
     public int calculateRanking(int playerObjId) {

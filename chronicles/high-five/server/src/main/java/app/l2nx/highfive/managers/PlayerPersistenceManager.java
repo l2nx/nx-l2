@@ -10,6 +10,7 @@ import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
@@ -52,6 +53,7 @@ public class PlayerPersistenceManager {
     private final TransactionTemplate transactionTemplate;
     private final BackgroundQueries queries;
     private final CharInfoTable characterInfo;
+    private final List<CharacterRowHolder> rowHolders;
     // World loop only.
     private final IntSet deleting = new IntOpenHashSet();
 
@@ -65,7 +67,8 @@ public class PlayerPersistenceManager {
             IdentityRegistry registry,
             TransactionTemplate transactionTemplate,
             BackgroundQueries queries,
-            CharInfoTable characterInfo) {
+            CharInfoTable characterInfo,
+            List<CharacterRowHolder> rowHolders) {
         this.characterRepository = characterRepository;
         this.skillSaveRepository = skillSaveRepository;
         this.instanceTimeRepository = instanceTimeRepository;
@@ -76,6 +79,7 @@ public class PlayerPersistenceManager {
         this.transactionTemplate = transactionTemplate;
         this.queries = queries;
         this.characterInfo = characterInfo;
+        this.rowHolders = List.copyOf(rowHolders);
         instance = this;
     }
 
@@ -248,7 +252,7 @@ public class PlayerPersistenceManager {
                     WorldPartition::offer,
                     itemHandles -> {
                         deleting.remove(objectId);
-                        forgetInLoadedCharacters(objectId, characterId.get());
+                        forgetEverywhere(objectId, characterId.get());
                         itemHandles.forEach(idManager::releaseId);
                         idManager.releaseId(objectId);
                         deleted.accept(true);
@@ -262,12 +266,13 @@ public class PlayerPersistenceManager {
     }
 
     // Their saves would write rows naming a character that is gone, and a released handle may name another later.
-    private static void forgetInLoadedCharacters(int handle, UUID deletedId) {
+    private void forgetEverywhere(int handle, UUID deletedId) {
         for (Aggregate aggregate : WorldPartition.writeBehind().aggregates()) {
             if (aggregate instanceof CharacterAggregate character) {
                 character.player().forgetCharacter(handle, deletedId);
             }
         }
+        rowHolders.forEach(holder -> holder.forgetCharacter(handle));
     }
 
     private List<Integer> deleteRows(int objectId) {

@@ -39,7 +39,7 @@ import org.apache.commons.lang3.time.DurationFormatUtils;
 
 /**
  * This class handles following admin commands: - admin|admin1/admin2/admin3/admin4/admin5 = slots for the 5 starting admin menus - gmliston/gmlistoff = includes/excludes active character from /gmlist results - silence = toggles private messages acceptance mode - diet = toggles weight penalty mode -
- * tradeoff = toggles trade acceptance mode - reload = reloads specified component from multisell|skill|npc|htm|item - set/set_menu/set_mod = alters specified server setting - saveolymp = saves olympiad state manually - manualhero = cycles olympiad and calculate new heroes.
+ * tradeoff = toggles trade acceptance mode - reload = reloads specified component from multisell|skill|npc|htm|item - set/set_menu/set_mod = alters specified server setting - manualhero = cycles olympiad and calculate new heroes.
  * @version $Revision: 1.3.2.1.2.4 $ $Date: 2007/07/28 10:06:06 $
  */
 @Slf4j
@@ -62,7 +62,6 @@ public class AdminAdmin implements IAdminCommandHandler {
         "admin_set",
         "admin_set_mod",
         "admin_checkolympiad",
-        "admin_saveolymp",
         "admin_sethero",
         "admin_givehero",
         "admin_endolympiad",
@@ -152,9 +151,6 @@ public class AdminAdmin implements IAdminCommandHandler {
 
             html.setHtml(sb.toString());
             activeChar.sendPacket(html);
-        } else if (command.startsWith("admin_saveolymp")) {
-            Olympiad.getInstance().saveOlympiadStatus();
-            activeChar.sendSysMessage("olympiad system saved.");
         } else if (command.startsWith("admin_endolympiad")) {
             try {
                 Olympiad.getInstance().manualSelectHeroes();

@@ -88,7 +88,8 @@ class PunishmentWritesTest extends RepositoryTest {
                 registry,
                 new TransactionTemplate(new DataSourceTransactionManager(dataSource)),
                 queries,
-                characterInfo);
+                characterInfo,
+                List.of());
         punishments = new PunishmentManager(
                 new PunishmentRepository(jdbc, registry),
                 characterRows,

@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.boss.GrandBossStateRepository;
 import app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository;
+import app.l2nx.highfive.repository.boss.model.GrandBossState;
 import app.l2nx.highfive.util.StatSet;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -57,7 +59,9 @@ class GrandBossManagerTest {
         npcData.when(NpcData::getInstance).thenReturn(npcs);
 
         manager = new GrandBossManager(
-                mock(GrandBossStateRepository.class), mock(GrandBossZoneCharacterRepository.class));
+                mock(GrandBossStateRepository.class),
+                mock(GrandBossZoneCharacterRepository.class),
+                mock(JdbcAggregateOperations.class));
         WorldLoopExtension.runInPass(manager::load);
     }
 
@@ -106,17 +110,48 @@ class GrandBossManagerTest {
     }
 
     @Nested
+    class StateRows {
+        @Test
+        void stateRows_shouldTakeTheLiveStateOfASpawnedBoss_whenItsStatusWasSet() {
+            final GrandBoss boss = liveBoss();
+
+            final List<GrandBossState> actual = WorldLoopExtension.callInPass(() -> {
+                manager.setStatus(LISTED_BOSS_ID, 2);
+                manager.addBoss(boss);
+                return manager.stateRows();
+            });
+
+            assertThat(actual)
+                    .containsExactly(GrandBossState.builder()
+                            .npcId(LISTED_BOSS_ID)
+                            .status(2)
+                            .currentHp(100.0)
+                            .currentMp(50.0)
+                            .x(1)
+                            .y(2)
+                            .z(3)
+                            .heading(4)
+                            .build());
+        }
+
+        @Test
+        void stateRows_shouldHoldNoRow_whenTheBossWasNeverStoredNorSet() {
+            final GrandBoss boss = liveBoss();
+
+            final List<GrandBossState> actual = WorldLoopExtension.callInPass(() -> {
+                manager.addBoss(boss);
+                return manager.stateRows();
+            });
+
+            assertThat(actual).isEmpty();
+        }
+    }
+
+    @Nested
     class UpdateDb {
         @Test
         void updateDb_shouldKeepTheLiveStateInTheStatSet() {
-            final GrandBoss boss = mock(GrandBoss.class);
-            when(boss.getId()).thenReturn(LISTED_BOSS_ID);
-            when(boss.getCurrentHp()).thenReturn(100.0);
-            when(boss.getCurrentMp()).thenReturn(50.0);
-            when(boss.getX()).thenReturn(1);
-            when(boss.getY()).thenReturn(2);
-            when(boss.getZ()).thenReturn(3);
-            when(boss.getHeading()).thenReturn(4);
+            final GrandBoss boss = liveBoss();
 
             final StatSet actual = WorldLoopExtension.callInPass(() -> {
                 manager.addBoss(boss);
@@ -133,6 +168,18 @@ class GrandBossManagerTest {
                             actual.getInt("heading")))
                     .containsExactly(100.0, 50.0, 1, 2, 3, 4);
         }
+    }
+
+    private static GrandBoss liveBoss() {
+        final GrandBoss boss = mock(GrandBoss.class);
+        when(boss.getId()).thenReturn(LISTED_BOSS_ID);
+        when(boss.getCurrentHp()).thenReturn(100.0);
+        when(boss.getCurrentMp()).thenReturn(50.0);
+        when(boss.getX()).thenReturn(1);
+        when(boss.getY()).thenReturn(2);
+        when(boss.getZ()).thenReturn(3);
+        when(boss.getHeading()).thenReturn(4);
+        return boss;
     }
 
     private static BossZone zone(int id) {

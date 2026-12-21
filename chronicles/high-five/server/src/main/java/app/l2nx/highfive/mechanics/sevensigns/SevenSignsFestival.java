@@ -27,6 +27,9 @@ import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -48,6 +51,7 @@ import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.NpcStringId;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
@@ -55,7 +59,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository;
-import app.l2nx.highfive.repository.sevensigns.SevenSignsStatusRepository;
+import app.l2nx.highfive.repository.sevensigns.model.Cabal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsFestivalScore;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import app.l2nx.highfive.util.StatSet;
@@ -65,10 +69,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 
 /**
@@ -84,6 +89,9 @@ import org.springframework.stereotype.Component;
 @Component
 @SingleWriter
 public class SevenSignsFestival {
+    private static final UUID AGGREGATE_ID = AggregateIds.named(SevenSignsFestivalAggregate.TYPE);
+    private static final UUID SEVEN_SIGNS_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
+
     private static SevenSignsFestival instance;
 
     /**
@@ -710,12 +718,11 @@ public class SevenSignsFestival {
     private final Map<Integer, Map<Integer, StatSet>> festivalData = new HashMap<>();
 
     private final SevenSignsFestivalScoreRepository scoreRepository;
-    private final SevenSignsStatusRepository statusRepository;
+    private final JdbcAggregateOperations template;
 
-    public SevenSignsFestival(
-            SevenSignsFestivalScoreRepository scoreRepository, SevenSignsStatusRepository statusRepository) {
+    public SevenSignsFestival(SevenSignsFestivalScoreRepository scoreRepository, JdbcAggregateOperations template) {
         this.scoreRepository = scoreRepository;
-        this.statusRepository = statusRepository;
+        this.template = template;
         instance = this;
     }
 
@@ -881,37 +888,76 @@ public class SevenSignsFestival {
     }
 
     /**
-     * Restores saved festival data, basic settings from the properties file and past high score data from the database.
+     * Restores the past high scores, read once at startup: the rows read are the first saved-rows of the aggregate.
+     *
+     * @param status the Seven Signs status row, which keeps the festival cycle and the accumulated bonuses
      */
-    protected void restoreFestivalData() {
+    protected void restoreFestivalData(SevenSignsStatus status) {
         signsCycle = SevenSigns.getInstance().getCurrentCycle();
         festivalData.clear();
         accumulatedBonuses.clear();
-        try {
-            for (SevenSignsFestivalScore score : scoreRepository.findAll()) {
-                int festivalId = score.festivalId();
-                final StatSet festivalDat = new StatSet();
-                festivalDat.set("festivalId", festivalId);
-                festivalDat.set("cabal", score.cabal());
-                festivalDat.set("cycle", score.cycle());
-                festivalDat.set("date", String.valueOf(epochMillisOrZero(score.scoredAt())));
-                festivalDat.set("score", score.score());
-                setMembers(festivalDat, score.memberIds());
-                if (score.cabal().equals("dawn")) {
-                    festivalId += FESTIVAL_COUNT;
-                }
-
-                final Map<Integer, StatSet> tempData =
-                        festivalData.computeIfAbsent(score.cycle(), _ -> new HashMap<>());
-                tempData.put(festivalId, festivalDat);
+        final List<SevenSignsFestivalScore> stored = scoreRepository.findAll();
+        for (SevenSignsFestivalScore score : stored) {
+            int festivalId = score.id().festivalId();
+            final StatSet festivalDat = new StatSet();
+            festivalDat.set("festivalId", festivalId);
+            festivalDat.set("cabal", score.id().cabal() == Cabal.DAWN ? "dawn" : "dusk");
+            festivalDat.set("cycle", score.id().cycle());
+            festivalDat.set("date", String.valueOf(epochMillisOrZero(score.scoredAt())));
+            festivalDat.set("score", score.score());
+            setMembers(
+                    festivalDat,
+                    score.memberIds().stream()
+                            .map(memberId -> IdManager.getInstance().handleOf(memberId))
+                            .toList());
+            if (score.id().cabal() == Cabal.DAWN) {
+                festivalId += FESTIVAL_COUNT;
             }
 
-            final SevenSignsStatus status = statusRepository.find();
-            currentFestivalCycle = status.festivalCycle();
-            accumulatedBonuses.addAll(status.accumulatedBonuses());
-        } catch (DataAccessException e) {
-            log.error("Failed to load configuration: {}", e.getMessage(), e);
+            festivalData
+                    .computeIfAbsent(score.id().cycle(), _ -> new HashMap<>())
+                    .put(festivalId, festivalDat);
         }
+
+        currentFestivalCycle = status.festivalCycle();
+        accumulatedBonuses.addAll(List.of(
+                status.accumulatedBonus0(),
+                status.accumulatedBonus1(),
+                status.accumulatedBonus2(),
+                status.accumulatedBonus3(),
+                status.accumulatedBonus4()));
+        WorldPartition.writeBehind()
+                .register(new SevenSignsFestivalAggregate(
+                        AGGREGATE_ID,
+                        List.of(AggregatePart.keyed(
+                                "seven_signs_festival_scores",
+                                stored,
+                                this::scoreRows,
+                                SevenSignsFestivalScore::id,
+                                new TemplatePartWriter<>(template),
+                                scoreRepository::findAll))));
+    }
+
+    /** A member deleted since is left out: the score keeps the party as it remains. */
+    public List<SevenSignsFestivalScore> scoreRows() {
+        WorldPartition.assertOwner();
+        final List<SevenSignsFestivalScore> rows = new ArrayList<>();
+        for (Map<Integer, StatSet> cycleData : festivalData.values()) {
+            for (StatSet festivalDat : cycleData.values()) {
+                rows.add(SevenSignsFestivalScore.builder()
+                        .id(new SevenSignsFestivalScore.Key(
+                                festivalDat.getInt("cycle"),
+                                festivalDat.getInt("festivalId"),
+                                "dawn".equals(festivalDat.getString("cabal")) ? Cabal.DAWN : Cabal.DUSK))
+                        .scoredAt(instantOrNull(Long.parseLong(festivalDat.getString("date"))))
+                        .score(festivalDat.getInt("score"))
+                        .memberIds(getMemberIds(festivalDat).stream()
+                                .flatMap(memberId -> IdManager.getInstance().findId(memberId).stream())
+                                .toList())
+                        .build());
+            }
+        }
+        return rows;
     }
 
     /**
@@ -932,38 +978,6 @@ public class SevenSignsFestival {
 
     private static List<Integer> getMemberIds(StatSet festivalDat) {
         return festivalDat.getList("memberIds", Integer.class, List.of());
-    }
-
-    /**
-     * Stores current festival data, basic settings to the properties file and past high score data to the database. If updateSettings = true, then all Seven Signs data is updated in the database.
-     * @param updateSettings
-     */
-    public void saveFestivalData(boolean updateSettings) {
-        WorldPartition.assertOwner();
-        final List<SevenSignsFestivalScore> scores = new ArrayList<>();
-        for (Map<Integer, StatSet> currCycleData : festivalData.values()) {
-            for (StatSet festivalDat : currCycleData.values()) {
-                scores.add(SevenSignsFestivalScore.builder()
-                        .cycle(festivalDat.getInt("cycle"))
-                        .festivalId(festivalDat.getInt("festivalId"))
-                        .cabal(festivalDat.getString("cabal"))
-                        .scoredAt(instantOrNull(Long.parseLong(festivalDat.getString("date"))))
-                        .score(festivalDat.getInt("score"))
-                        .memberIds(getMemberIds(festivalDat))
-                        .build());
-            }
-        }
-
-        try {
-            scoreRepository.saveAll(scores);
-        } catch (DataAccessException e) {
-            log.error("Failed to save configuration: {}", e.getMessage(), e);
-        }
-
-        // Updates Seven Signs DB data also, so call only if really necessary.
-        if (updateSettings) {
-            SevenSigns.getInstance().saveSevenSignsStatus();
-        }
     }
 
     /**
@@ -1015,9 +1029,8 @@ public class SevenSignsFestival {
 
     /**
      * Used to reset all festival data at the beginning of a new quest event period.
-     * @param updateSettings
      */
-    protected void resetFestivalData(boolean updateSettings) {
+    protected void resetFestivalData() {
         currentFestivalCycle = 0;
         signsCycle = SevenSigns.getInstance().getCurrentCycle();
 
@@ -1061,8 +1074,6 @@ public class SevenSignsFestival {
         // Add the newly created cycle data to the existing festival data, and
         // subsequently save it to the database.
         festivalData.put(signsCycle, newData);
-
-        saveFestivalData(updateSettings);
 
         // Remove any unused blood offerings from online players.
         for (Player player : World.getPlayers()) {
@@ -1366,7 +1377,8 @@ public class SevenSignsFestival {
                 SevenSigns.getInstance().addFestivalScore(oracle, contribPoints);
             }
 
-            saveFestivalData(true);
+            WorldPartition.writeBehind().join(AGGREGATE_ID);
+            WorldPartition.writeBehind().join(SEVEN_SIGNS_ID);
 
             return true;
         }
@@ -1410,6 +1422,7 @@ public class SevenSignsFestival {
 
         final int newTotalBonus = accumulatedBonuses.get(festivalId) + (stoneAmount * eachStoneBonus);
         accumulatedBonuses.set(festivalId, newTotalBonus);
+        WorldPartition.writeBehind().join(SEVEN_SIGNS_ID);
     }
 
     /**
@@ -1436,6 +1449,7 @@ public class SevenSignsFestival {
                     final int totalAccumBonus = accumulatedBonuses.get(festivalId);
                     playerBonus = totalAccumBonus / numPartyMembers;
                     accumulatedBonuses.set(festivalId, totalAccumBonus - playerBonus);
+                    WorldPartition.writeBehind().join(SEVEN_SIGNS_ID);
                     break;
                 }
             }
