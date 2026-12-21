@@ -5,7 +5,7 @@
 package app.l2nx.highfive.ai.system;
 
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,11 +42,13 @@ class AiWorldSystemTest {
                 AttackableThinkSystem.getInstance().add(attackable);
             });
 
-            WorldLoopExtension.passAfter(THINK_CADENCE.minusMillis(1));
-            verify(ai, never()).notifyActionThink();
-
-            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+            for (int i = 0; i < THINK_CADENCE.dividedBy(AttackableThinkSystem.SLICE); i++) {
+                WorldLoopExtension.passAfter(AttackableThinkSystem.SLICE);
+            }
             verify(ai).notifyActionThink();
+
+            WorldLoopExtension.passAfter(AttackableThinkSystem.SLICE);
+            verify(ai, times(2)).notifyActionThink();
         }
     }
 }

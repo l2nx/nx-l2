@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -38,9 +42,11 @@ import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
+import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
 import app.l2nx.highfive.entity.actor.instance.FriendlyMob;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
@@ -87,6 +93,9 @@ import lombok.Setter;
  * This class manages AI of Attackable.
  */
 public class AttackableAI extends CreatureAI {
+    private static final List<Class<? extends Creature>> EVERYONE = List.of(Creature.class);
+    private static final List<Class<? extends Creature>> PLAYERS = List.of(Playable.class, Decoy.class);
+
     protected static final int FEAR_TICKS = 5;
     private static final int RANDOM_WALK_RATE = 30; // confirmed
     private static final int MAX_ATTACK_TIMEOUT = 1200; // int ticks, i.e. 2min
@@ -121,6 +130,117 @@ public class AttackableAI extends CreatureAI {
         super(attackable);
         attackTimeout = Integer.MAX_VALUE;
         rollGlobalAggro();
+    }
+
+    /**
+     * Guards and faction guards search everyone: what a player owns (traps, effect points) is an npc, not a
+     * {@link Playable}.
+     */
+    static List<Class<? extends Creature>> soughtTargets(Attackable npc) {
+        if (npc.isFakePlayer() || npc.isChaos() || (npc instanceof Guard) || isFactionGuard(npc)) {
+            return EVERYONE;
+        }
+
+        return npc.isAggressive() ? PLAYERS : List.of();
+    }
+
+    private static boolean isFactionGuard(Attackable npc) {
+        return FactionSystemConfig.FACTION_SYSTEM_ENABLED
+                && FactionSystemConfig.FACTION_GUARDS_ENABLED
+                && npc.getTemplate()
+                        .isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME, FactionSystemConfig.FACTION_EVIL_TEAM_NAME);
+    }
+
+    private void considerTarget(Attackable npc, Creature target) {
+        if (target instanceof StaticObject) {
+            return;
+        }
+
+        if (npc.isFakePlayer() && npc.isAggressive()) {
+            final Item droppedItem = npc.getLastFakePlayerDrop();
+            if (droppedItem == null) {
+                final Creature nearestTarget = World.getNearestVisibleObjectInRange(
+                        npc,
+                        Creature.class,
+                        npc.getAggroRange(),
+                        t -> (t != actor)
+                                && !t.isDead()
+                                && ((FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC && t.isFakePlayer())
+                                        || (FakePlayersConfig.FAKE_PLAYER_AGGRO_MONSTERS
+                                                && t.isMonster()
+                                                && !t.isFakePlayer())
+                                        || (FakePlayersConfig.FAKE_PLAYER_AGGRO_PLAYERS && t.isPlayer()))
+                                && (npc.getHating(t) == 0));
+                if (nearestTarget != null) {
+                    npc.addDamageHate(nearestTarget, 0, 1);
+                }
+            } else if (!npc.isInCombat()) {
+                if (droppedItem.isSpawned()) {
+                    if (npc.calculateDistance2D(droppedItem) > 50) {
+                        moveTo(droppedItem);
+                    } else {
+                        npc.removeLastFakePlayerDrop();
+                        droppedItem.pickupMe(npc);
+                        if (GeneralConfig.SAVE_DROPPED_ITEM) {
+                            ItemsOnGroundManager.getInstance().removeObject(droppedItem);
+                        }
+
+                        if (droppedItem.getTemplate().hasExImmediateEffect()) {
+                            for (SkillHolder skillHolder :
+                                    droppedItem.getTemplate().getSkills()) {
+                                npc.doSimultaneousCast(skillHolder.getSkill());
+                            }
+
+                            npc.broadcastInfo();
+                        }
+                    }
+                } else {
+                    npc.removeLastFakePlayerDrop();
+                }
+
+                npc.setRunning();
+            }
+            return;
+        }
+
+        if ((npc instanceof FestivalMonster) && target.isPlayer()) {
+            final Player targetPlayer = target.asPlayer();
+            if (!(targetPlayer.isFestivalParticipant())) {
+                return;
+            }
+        }
+
+        if (isAggressiveTowards(target)) {
+            if (target.isFakePlayer()) {
+                if (!npc.isFakePlayer() || (npc.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC)) {
+                    final long hating = npc.getHating(target);
+                    if (hating == 0) {
+                        npc.addDamageHate(target, 0, 0);
+                    }
+                }
+                return;
+            }
+
+            if (target.isPlayable()
+                    && EventDispatcher.getInstance().hasListener(EventType.ON_NPC_HATE, getActiveChar())) {
+                final TerminateReturn term = EventDispatcher.getInstance()
+                        .notifyEvent(
+                                OnAttackableHate.builder()
+                                        .npc(getActiveChar())
+                                        .player(target.asPlayer())
+                                        .summon(target.isSummon())
+                                        .build(),
+                                getActiveChar(),
+                                TerminateReturn.class);
+                if ((term != null) && term.terminate()) {
+                    return;
+                }
+            }
+
+            if (npc.getHating(target) == 0) {
+                npc.addDamageHate(target, 0, 0);
+            }
+        }
     }
 
     /**
@@ -472,103 +592,9 @@ public class AttackableAI extends CreatureAI {
         // Add all autoAttackable Creature in Attackable Aggro Range to its _aggroList with 0 damage and 1 hate.
         // An Attackable isn't aggressive during 10s after its spawn because globalAggro is set to -10.
         if (globalAggro >= 0) {
-            World.forEachVisibleObject(npc, Creature.class, target -> {
-                if (target instanceof StaticObject) {
-                    return;
-                }
-
-                if (npc.isFakePlayer() && npc.isAggressive()) {
-                    final Item droppedItem = npc.getLastFakePlayerDrop();
-                    if (droppedItem == null) {
-                        final Creature nearestTarget = World.getNearestVisibleObjectInRange(
-                                npc,
-                                Creature.class,
-                                npc.getAggroRange(),
-                                t -> (t != actor)
-                                        && !t.isDead()
-                                        && ((FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC && t.isFakePlayer())
-                                                || (FakePlayersConfig.FAKE_PLAYER_AGGRO_MONSTERS
-                                                        && t.isMonster()
-                                                        && !t.isFakePlayer())
-                                                || (FakePlayersConfig.FAKE_PLAYER_AGGRO_PLAYERS && t.isPlayer()))
-                                        && (npc.getHating(t) == 0));
-                        if (nearestTarget != null) {
-                            npc.addDamageHate(nearestTarget, 0, 1);
-                        }
-                    } else if (!npc.isInCombat()) // Must pickup items.
-                    {
-                        if (droppedItem.isSpawned()) {
-                            if (npc.calculateDistance2D(droppedItem) > 50) {
-                                moveTo(droppedItem);
-                            } else {
-                                npc.removeLastFakePlayerDrop();
-                                droppedItem.pickupMe(npc);
-                                if (GeneralConfig.SAVE_DROPPED_ITEM) {
-                                    ItemsOnGroundManager.getInstance().removeObject(droppedItem);
-                                }
-
-                                if (droppedItem.getTemplate().hasExImmediateEffect()) {
-                                    for (SkillHolder skillHolder :
-                                            droppedItem.getTemplate().getSkills()) {
-                                        npc.doSimultaneousCast(skillHolder.getSkill());
-                                    }
-
-                                    npc.broadcastInfo(); // TODO: Check if this is necessary.
-                                }
-                            }
-                        } else {
-                            npc.removeLastFakePlayerDrop();
-                        }
-
-                        npc.setRunning();
-                    }
-                    return;
-                }
-
-                /*
-                 * Check to see if this is a festival mob spawn. If it is, then check to see if the aggro trigger is a festival participant...if so, move to attack it.
-                 */
-                if ((npc instanceof FestivalMonster) && target.isPlayer()) {
-                    final Player targetPlayer = target.asPlayer();
-                    if (!(targetPlayer.isFestivalParticipant())) {
-                        return;
-                    }
-                }
-
-                // For each Creature check if the target is autoattackable.
-                if (isAggressiveTowards(target)) // check aggression
-                {
-                    if (target.isFakePlayer()) {
-                        if (!npc.isFakePlayer() || (npc.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_AGGRO_FPC)) {
-                            final long hating = npc.getHating(target);
-                            if (hating == 0) {
-                                npc.addDamageHate(target, 0, 0);
-                            }
-                        }
-                        return;
-                    }
-
-                    if (target.isPlayable()
-                            && EventDispatcher.getInstance().hasListener(EventType.ON_NPC_HATE, getActiveChar())) {
-                        final TerminateReturn term = EventDispatcher.getInstance()
-                                .notifyEvent(
-                                        OnAttackableHate.builder()
-                                                .npc(getActiveChar())
-                                                .player(target.asPlayer())
-                                                .summon(target.isSummon())
-                                                .build(),
-                                        getActiveChar(),
-                                        TerminateReturn.class);
-                        if ((term != null) && term.terminate()) {
-                            return;
-                        }
-                    }
-
-                    if (npc.getHating(target) == 0) {
-                        npc.addDamageHate(target, 0, 0);
-                    }
-                }
-            });
+            for (Class<? extends Creature> sought : soughtTargets(npc)) {
+                World.forEachVisibleObject(npc, sought, target -> considerTarget(npc, target));
+            }
 
             // Chose a target from its aggroList.
             final Creature hated = npc.isConfused() ? getAttackTarget() : npc.getMostHated();

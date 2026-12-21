@@ -17,7 +17,7 @@ class AiSystemPropertiesTest {
     class Constructor {
         @ParameterizedTest(name = "{index}: {0}")
         @MethodSource("app.l2nx.highfive.ai.system.AiSystemPropertiesTest#invalidCadences")
-        void constructor_shouldReject_whenTheThinkCadenceIsNotWholeMillisecondsOfAtLeastOne(Duration cadence) {
+        void constructor_shouldReject_whenTheThinkCadenceIsNotAMultipleOfTheSlice(Duration cadence) {
             assertThatIllegalArgumentException()
                     .isThrownBy(() -> new AiSystemProperties(cadence))
                     .withMessageContaining("l2nx.ai.think-cadence");
@@ -25,6 +25,7 @@ class AiSystemPropertiesTest {
     }
 
     static Stream<Duration> invalidCadences() {
-        return Stream.of(null, Duration.ZERO, Duration.ofNanos(500_000), Duration.ofNanos(1_500_000));
+        return Stream.of(
+                null, Duration.ZERO, Duration.ofNanos(500_000), Duration.ofNanos(1_500_000), Duration.ofMillis(75));
     }
 }

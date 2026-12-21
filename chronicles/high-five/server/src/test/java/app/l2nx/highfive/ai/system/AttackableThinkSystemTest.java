@@ -23,6 +23,8 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,8 @@ import org.mockito.InOrder;
 @ResourceLock(WorldLoopExtension.LOCK)
 class AttackableThinkSystemTest {
     private static final Duration CADENCE = Duration.ofSeconds(1);
+    private static final int SLICES = 20;
+    private static final int FIRST_ID = 0x1000_0007;
 
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
@@ -50,12 +54,12 @@ class AttackableThinkSystemTest {
     @Nested
     class Run {
         @Test
-        void run_shouldThinkEveryAttackableOnceInInsertionOrder() {
+        void run_shouldThinkEveryAttackableOncePerCadence() {
             final CreatureAI first = mock(CreatureAI.class);
             final CreatureAI second = mock(CreatureAI.class);
             add(attackable(first), attackable(second));
 
-            WorldLoopExtension.passAfter(CADENCE);
+            cadence();
 
             final InOrder order = inOrder(first, second);
             order.verify(first).notifyActionThink();
@@ -63,15 +67,41 @@ class AttackableThinkSystemTest {
         }
 
         @Test
-        void run_shouldWaitForTheCadence() {
-            final CreatureAI ai = mock(CreatureAI.class);
-            add(attackable(ai));
+        void run_shouldSpreadTheThinksEvenlyOverTheCadence() {
+            final int[] thinks = new int[1];
+            for (int i = 0; i < 100; i++) {
+                final CreatureAI ai = mock(CreatureAI.class);
+                doAnswer(invocation -> thinks[0]++).when(ai).notifyActionThink();
+                final Attackable attackable = attackable(ai);
+                when(attackable.getObjectId()).thenReturn(FIRST_ID + i);
+                add(attackable);
+            }
 
-            WorldLoopExtension.passAfter(CADENCE.minusMillis(1));
-            verify(ai, never()).notifyActionThink();
+            final List<Integer> perRun = new ArrayList<>();
+            for (int i = 0; i < SLICES; i++) {
+                final int before = thinks[0];
+                WorldLoopExtension.passAfter(AttackableThinkSystem.SLICE);
+                perRun.add(thinks[0] - before);
+            }
 
-            WorldLoopExtension.passAfter(Duration.ofMillis(1));
-            verify(ai).notifyActionThink();
+            assertThat(perRun).hasSize(SLICES).containsOnly(100 / SLICES);
+        }
+
+        @Test
+        void run_shouldLetEveryoneThink_whenTheLoopSkipsRuns() {
+            final CreatureAI first = mock(CreatureAI.class);
+            final CreatureAI second = mock(CreatureAI.class);
+            final Attackable late = attackable(second);
+            when(late.getObjectId()).thenReturn(1);
+            add(attackable(first), late);
+
+            // Late by two runs each time, so the clock alone would keep missing the same slices.
+            for (int i = 0; i < SLICES; i++) {
+                WorldLoopExtension.passAfter(AttackableThinkSystem.SLICE.multipliedBy(2));
+            }
+
+            verify(first).notifyActionThink();
+            verify(second).notifyActionThink();
         }
 
         @Test
@@ -87,7 +117,7 @@ class AttackableThinkSystemTest {
                     .notifyActionThink();
             add(attackable(killer), victim);
 
-            WorldLoopExtension.passAfter(CADENCE);
+            cadence();
 
             verify(removed, never()).notifyActionThink();
         }
@@ -99,8 +129,8 @@ class AttackableThinkSystemTest {
             final CreatureAI next = mock(CreatureAI.class);
             add(attackable(failing), attackable(next));
 
-            WorldLoopExtension.passAfter(CADENCE);
-            WorldLoopExtension.passAfter(CADENCE);
+            cadence();
+            cadence();
 
             verify(failing, times(2)).notifyActionThink();
             verify(next, times(2)).notifyActionThink();
@@ -112,10 +142,10 @@ class AttackableThinkSystemTest {
             final Attackable attackable = attackable(ai);
             add(attackable);
             when(attackable.hasAI()).thenReturn(false);
-            WorldLoopExtension.passAfter(CADENCE);
+            cadence();
 
             when(attackable.hasAI()).thenReturn(true);
-            WorldLoopExtension.passAfter(CADENCE);
+            cadence();
 
             verify(ai, never()).notifyActionThink();
         }
@@ -129,7 +159,7 @@ class AttackableThinkSystemTest {
             final Attackable attackable = attackable(ai);
             add(attackable, attackable);
 
-            WorldLoopExtension.passAfter(CADENCE);
+            cadence();
 
             verify(ai).notifyActionThink();
         }
@@ -152,7 +182,7 @@ class AttackableThinkSystemTest {
 
             WorldLoopExtension.runInPass(() -> system.install(restarted, CADENCE));
             add(attackable(fresh));
-            WorldLoopExtension.passAfter(CADENCE);
+            cadence();
 
             assertThat(registry.find("l2nx.engine.system")
                             .tags("system", AttackableThinkSystem.SYSTEM)
@@ -160,6 +190,12 @@ class AttackableThinkSystemTest {
                     .isNotNull();
             verify(stale, never()).notifyActionThink();
             verify(fresh).notifyActionThink();
+        }
+    }
+
+    private static void cadence() {
+        for (int i = 0; i < SLICES; i++) {
+            WorldLoopExtension.passAfter(AttackableThinkSystem.SLICE);
         }
     }
 

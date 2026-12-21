@@ -519,7 +519,7 @@ public class World {
         try (ScratchBuffers.Snapshot<WorldObject> candidates = ScratchBuffers.empty()) {
             final WorldRegion[] surroundingRegions = worldRegion.surroundingRegionsArray();
             for (int i = 0; i < surroundingRegions.length; i++) {
-                candidates.addAll(surroundingRegions[i].visibleObjectsView());
+                candidates.addAll(surroundingRegions[i].visibleObjectsView(clazz));
             }
 
             for (int i = 0; i < candidates.size(); i++) {
@@ -599,7 +599,7 @@ public class World {
             int range,
             S state,
             MatchVisitor<T, S> visitor) {
-        final Collection<WorldObject> visibleObjects = region.visibleObjectsView();
+        final Collection<? extends WorldObject> visibleObjects = region.visibleObjectsView(clazz);
         if (visibleObjects.isEmpty()) {
             return null;
         }

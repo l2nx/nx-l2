@@ -224,7 +224,7 @@ The periodic systems of the world loop take their cadences from their own keys:
 
 | Key                            | Default | Meaning                                                  |
 | ------------------------------ | ------- | -------------------------------------------------------- |
-| `l2nx.ai.think-cadence`        | `1s`    | think step of every monster and other attackable with AI |
+| `l2nx.ai.think-cadence`        | `1s`    | how often each monster thinks; a multiple of `50ms`       |
 | `l2nx.movement.player-cadence` | `50ms`  | position updates of moving players                       |
 | `l2nx.movement.npc-cadence`    | `100ms` | position updates of every other moving creature          |
 
