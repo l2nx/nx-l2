@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+# The portal refuses a sync checked against an older portal commit, so two pushes in a row must not overlap.
+concurrency:
+  group: publish-docs
+
 jobs:
   docs:
     uses: l2nx/nx-dev-web/.github/workflows/sync-docs.yml@main
