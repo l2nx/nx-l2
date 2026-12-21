@@ -8,6 +8,7 @@ import app.l2nx.engine.core.loop.FailureHandler;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.Message;
 import app.l2nx.engine.core.loop.PassPhase;
+import app.l2nx.engine.core.loop.inbox.InputItem;
 import app.l2nx.engine.core.loop.inbox.InputSource;
 import app.l2nx.engine.core.session.command.CoalescableCommand;
 import app.l2nx.engine.core.session.command.Command;
@@ -57,6 +58,8 @@ public final class Session implements InputSource {
     private final AtomicBoolean closeHandled = new AtomicBoolean();
     // Drain thread only, like the reads of poll and hasInput.
     private boolean held;
+    // Off the queue but not yet run, so the item that is ordered by its arrival is the item that runs.
+    private Input pulled;
     private volatile int sizeLimit;
     // Transitions are rare; holding the lock across the notification keeps the transport's view in transition order.
     private final ReentrantLock transitions = new ReentrantLock();
@@ -149,7 +152,8 @@ public final class Session implements InputSource {
         if (queue.size() >= sizeLimit) {
             return false;
         }
-        input.enqueuedAt = metrics.now();
+        input.arrivedAt = metrics.now();
+        input.enqueuedAt = input.arrivedAt;
         queue.offer(input);
         metrics.queued(queue.size());
         signal();
@@ -266,36 +270,48 @@ public final class Session implements InputSource {
      * replaced.
      */
     @Override
-    public Message poll() {
+    public InputItem poll() {
         if ((held || inputStopped.getAsBoolean()) && !closed.get()) {
             return null;
         }
         if ((sizeLimit != queueLimit) && (queue.size() < queueLimit)) {
             sizeLimit = queueLimit;
         }
-        Input oldestReplaced = null;
-        while (!closed.get()) {
-            final Input input = queue.poll();
-            if (input == null) {
-                return null;
-            }
-            if (!(input.item() instanceof CoalescableCommand) || !sameTypeIsNext(input)) {
-                if (oldestReplaced != null) {
-                    input.enqueuedAt = oldestReplaced.enqueuedAt;
-                }
-                return input;
-            }
-            if (oldestReplaced == null) {
-                oldestReplaced = input;
-            }
+        if (closed.get()) {
+            finishClose();
+            return null;
         }
-        finishClose();
-        return null;
+        final Input input = pull();
+        pulled = null;
+        return input;
+    }
+
+    private Input pull() {
+        if (pulled != null) {
+            return pulled;
+        }
+        Input input = queue.poll();
+        while ((input != null) && (input.item() instanceof CoalescableCommand) && sameTypeIsNext(input)) {
+            final Input latest = queue.poll();
+            latest.enqueuedAt = input.enqueuedAt;
+            input = latest;
+        }
+        pulled = input;
+        return input;
+    }
+
+    /** A pending close has no arrival of its own and takes the present. */
+    @Override
+    public long nextArrival() {
+        final Input next = closed.get() ? null : pull();
+        return next == null ? metrics.now() : next.arrivedAt;
     }
 
     @Override
     public boolean hasInput() {
-        return closed.get() ? !closeHandled.get() : !held && !inputStopped.getAsBoolean() && !queue.isEmpty();
+        return closed.get()
+                ? !closeHandled.get()
+                : !held && !inputStopped.getAsBoolean() && ((pulled != null) || !queue.isEmpty());
     }
 
     @Override
@@ -404,6 +420,7 @@ public final class Session implements InputSource {
             return;
         }
         queue.clear();
+        pulled = null;
         try {
             onClosed.run();
         } finally {
@@ -430,10 +447,12 @@ public final class Session implements InputSource {
         }
     }
 
-    public static final class Input implements Message {
+    public static final class Input implements InputItem {
         private final Session session;
         private final Object item;
-        // Written by the producer before the queue's release store, read by the consumer after its poll.
+        // Written by the producer before the queue's release store, read by the consumer after its poll or peek.
+        private long arrivedAt;
+        // For the latency meter: a coalesced command counts from the oldest it replaced.
         private long enqueuedAt;
 
         private Input(Session session, Object item) {
@@ -443,6 +462,11 @@ public final class Session implements InputSource {
 
         public Object item() {
             return item;
+        }
+
+        @Override
+        public long arrivedAt() {
+            return arrivedAt;
         }
 
         @Override

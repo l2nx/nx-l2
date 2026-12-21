@@ -36,9 +36,18 @@ One pass runs, in this order:
 6. **Flush:** the network hand-off wakes once each event loop that got outbound drains during the pass
    ([replication.md §6](replication.md#6-network-hand-off)).
 
-TODO: the inbox runs before the deadlines, so input is evaluated against timers that fell due up to one pass
-earlier; ordering input against due timers by arrival time removes this window ([#45](https://github.com/l2nx/nx-l2/issues/45)),
-after the E6 cutover and before E7 moves effects and control onto deadlines, where the window shows in play.
+**Input is ordered against game timers by arrival time.** The session queue stamps an item on the IO thread with
+monotonic time; before the item runs, the inbox phase fires the game timers whose deadline is not later than its
+arrival. An attack that arrived at 1002 ms sees a stun that ended at 1000 ms as ended, one that arrived at 998 ms
+still sees it, whenever the pass starts ([#45](https://github.com/l2nx/nx-l2/issues/45)). Decided with it:
+
+- The stamp is monotonic time, not game time: game time is the loop's to read (§6). The loop converts it by its
+  distance from the pass start, never later than the pass time.
+- Wall-clock timers, inbox messages and periodic systems keep the pass time: none of them races a client's action
+  within milliseconds.
+- Timers fired ahead of input spend the same `deadline-budget` (§4). Once it is spent, input stops waiting for them:
+  under overload responsiveness wins over sub-pass order.
+- Their time counts as the deadlines phase in the meters.
 
 Phases 1–4 may enqueue further work for the same pass (a triggered skill, a death caused by a damage tick); the
 loop drains it before phase 5, with a depth limit per pass (`trigger-depth`, default 8 generations) so a trigger
@@ -72,9 +81,11 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
 - **Packets of one client are processed strictly in arrival order.** Mobius ran them on a shared executor where two
   packets of one client could execute concurrently or reorder (trade confirm against an item move, target change
   against attack); that class of race and duplication disappears.
-- **Fairness and flood control:** the partition walks ready sessions round-robin and takes at most
-  `packets-per-pass` (configurable, default 16) from each; the rest waits for the next pass. A flooding client delays only
-  itself, and order is kept.
+- **Order across clients is arrival order.** The pass runs the queued input of all ready sessions merged by arrival
+  stamp, so when two players pick up the same item, the first to ask gets it; equal stamps keep the order in which the
+  sessions became ready.
+- **Flood control:** one session gives at most `packets-per-pass` (configurable, default 16) items per pass; the rest
+  waits for the next pass. A flooding client delays only itself, and its order is kept.
 - **One failure costs one item.** A session queue only hands out its next item; the partition takes the item off the
   queue and then runs it, so a handler that throws is reported with that item and the rest of the batch
   runs in the same pass. A taken item is gone whether it ran or failed, so it is never retried and a failing packet
@@ -96,8 +107,6 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
 - **Coalescing is opt-in.** Only command types explicitly marked as intent, where only the latest matters (movement
   requests), may be collapsed; `nx-physics` already keeps the last intent. Every other command executes, and a
   legacy packet is never collapsed.
-- **Order across clients** is the order of processing within a pass. It is deterministic, which is what a recording would capture (§9): when
-  two players pick up the same item, the one processed first wins.
 
 ## 4. Timers
 
@@ -144,8 +153,8 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   ([#99](https://github.com/l2nx/nx-l2/issues/99)). Each queue fires at least one due timer per pass, so neither queue
   starves the other. How many timers a pass fires then depends on real time, so a recording (§9) has to hold that
   number too.
-- A timer scheduled outside the deadlines phase at a deadline in the
-  past keeps it, sorts by it and counts as overdue when it is older than `pass-min` before the pass.
+- **A timer scheduled at a past deadline** while no timer fires keeps that deadline, sorts by it and counts as overdue
+  when it is older than `pass-min` before the pass.
 - **Legacy code schedules on the partition** from the E6 cutover; the Mobius `ThreadPool` and its pools are gone,
   and every call site is rewritten to the loop. The loop does not implement `ScheduledExecutorService` as a whole
   (shutdown, `invokeAll` and `submit(Callable)` have no meaning for a partition, and Spring's `TaskScheduler` works

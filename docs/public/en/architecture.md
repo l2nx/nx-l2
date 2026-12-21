@@ -80,8 +80,8 @@ its inbox, the next timer deadline, the next due periodic system.
 - **Heavy work still runs on cadences.** Movement, visibility and AI do work for every entity regardless of input,
   so they run as periodic systems with their own intervals, expressed in time, never in ticks. No game logic counts
   ticks.
-- **Packets of one client run strictly in arrival order.** Each session has its own queue; the partition takes
-  sessions round-robin, with a per-pass limit, so a flooding client delays only itself. In Mobius two packets of one
+- **Packets run strictly in arrival order.** Each session has its own queue; the partition merges them by arrival time,
+  with a per-pass limit per session, so a flooding client delays only itself. In Mobius two packets of one
   client could run concurrently or out of order, for example a trade confirmation against an item move. That class
   of race and duplication disappears.
 - **Exact deadlines.** Timers live in a timer queue per partition and time base and carry absolute deadlines. A

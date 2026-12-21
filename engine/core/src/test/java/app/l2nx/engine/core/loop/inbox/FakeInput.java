@@ -5,7 +5,6 @@
 package app.l2nx.engine.core.loop.inbox;
 
 import app.l2nx.engine.core.loop.Loop;
-import app.l2nx.engine.core.loop.Message;
 import java.util.ArrayDeque;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -24,6 +23,8 @@ public final class FakeInput implements InputSource {
     private final Set<String> failing = new HashSet<>();
     private final Map<String, Integer> runs = new HashMap<>();
     private int next;
+    /** Arrival of the items enqueued from now on, in monotonic nanoseconds. */
+    public long arrival;
     // Runs inside clearSignal, as if a producer offered right then and found the source still signalled.
     public Runnable onClear = () -> {};
     public final Set<Operation> broken = EnumSet.noneOf(Operation.class);
@@ -43,7 +44,11 @@ public final class FakeInput implements InputSource {
     /** Enqueues without signalling, as a producer does that finds the source still signalled. */
     public void enqueue(int count) {
         for (int i = 0; i < count; i++) {
-            items.add(Item.builder().name(label + next++).source(this).build());
+            items.add(Item.builder()
+                    .name(label + next++)
+                    .source(this)
+                    .arrivedAt(arrival)
+                    .build());
         }
     }
 
@@ -60,9 +65,14 @@ public final class FakeInput implements InputSource {
     }
 
     @Override
-    public Message poll() {
+    public InputItem poll() {
         check(Operation.POLL);
         return items.poll();
+    }
+
+    @Override
+    public long nextArrival() {
+        return items.element().arrivedAt();
     }
 
     @Override
@@ -106,7 +116,7 @@ public final class FakeInput implements InputSource {
     }
 
     @Builder(toBuilder = true)
-    public record Item(String name, FakeInput source) implements Message {
+    public record Item(String name, FakeInput source, long arrivedAt) implements InputItem {
         @Override
         public void execute(Loop loop) {
             source.run(name);
