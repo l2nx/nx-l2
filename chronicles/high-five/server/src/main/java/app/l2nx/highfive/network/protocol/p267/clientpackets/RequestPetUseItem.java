@@ -111,7 +111,7 @@ public class RequestPetUseItem extends ClientPacket {
             }
 
             player.sendPacket(new PetItemList(pet.getInventory().getItems()));
-            pet.updateAndBroadcastStatus(1);
+            pet.updateAndBroadcastStatus();
         } else {
             final IItemHandler handler = ItemHandler.getInstance().getHandler(item.getEtcItem());
             if (handler != null) {
@@ -121,7 +121,7 @@ public class RequestPetUseItem extends ClientPacket {
                         player.addTimeStampItem(item, reuseDelay);
                     }
 
-                    pet.updateAndBroadcastStatus(1);
+                    pet.updateAndBroadcastStatus();
                 }
             } else {
                 player.sendPacket(SystemMessageId.THIS_PET_CANNOT_USE_THIS_ITEM);

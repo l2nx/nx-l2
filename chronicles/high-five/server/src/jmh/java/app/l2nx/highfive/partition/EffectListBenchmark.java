@@ -22,6 +22,10 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.system.ReplicationMetrics;
+import app.l2nx.highfive.replication.system.ReplicationProperties;
+import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -58,6 +62,7 @@ public class EffectListBenchmark {
     private static final int MAX_BUFFS = 40;
 
     private Loop previous;
+    private StateReplication previousReplication;
     private FixedClockBinding clockBinding;
     private Attackable mob;
     private EffectList effects;
@@ -73,6 +78,14 @@ public class EffectListBenchmark {
                 new Loop(PartitionRuntime.WORLD, clock, 1L, EngineProperties.defaults(), new SimpleMeterRegistry());
         LoopBinding.bindToCurrentThread(loop);
         previous = WorldPartition.swap(loop);
+        previousReplication = Replication.swap(new StateReplication(
+                ReplicationProperties.builder()
+                        .interval(Duration.ofMillis(50))
+                        .appearanceInterval(Duration.ofMillis(100))
+                        .passBudget(Duration.ofMillis(10))
+                        .build(),
+                new ReplicationMetrics(new SimpleMeterRegistry()),
+                System::nanoTime));
         final SplittableRandom random = new SplittableRandom(42L);
         clockBinding = FixedClockBinding.bind(clock, () -> random);
 
@@ -107,6 +120,7 @@ public class EffectListBenchmark {
     public void tearDown() {
         clockBinding.close();
         WorldPartition.swap(previous);
+        Replication.swap(previousReplication);
     }
 
     @Benchmark

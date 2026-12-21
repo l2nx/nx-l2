@@ -20,6 +20,11 @@ knows, plus the routing of events to the clients that know the object.
 - **A character that teleports leaves every view and empties its own,** with a despawn per object; the view fills again
   when the client reports `Appearing`. Whether the client forgets the objects by itself is not confirmed
   ([#307](https://github.com/l2nx/nx-l2/issues/307)).
+- **Memory** (computed): the pair of sets grows with the square of a crowd. A linked identity set of n entries takes 16
+  bytes per slot under ZGC, which has no compressed references: 1,000 players who all see each other take 62 MB, 2,000 take
+  250 MB, of a 4 GB heap. An unlinked set would halve it and lose the deterministic order
+  ([execution.md §7.2](execution.md#72-locks-removed-from-game-state-e6)); taken only if a run at 2,000 shows the heap or
+  the garbage collector as the limit.
 - **Whatever changes who may see an object says so** (`World.updateVisibility`): the view does not ask again on each
   packet.
 
@@ -40,6 +45,11 @@ knows, plus the routing of events to the clients that know the object.
   packets ([spec 008 §8](../008-network.md#8-ports-and-protocol-adapters)). Legacy packets go to the same viewers in
   the same order until their family moves.
 
+- **One packet for many is serialized once.** `ServerPacket.sendTo` is the only way to share a frame, so no sender can
+  forget it; a packet whose content depends on the receiver says so itself (`receiverDependent`). View events still
+  serialize per receiver (`Audience.emit`), until they share a frame per protocol adapter; attacks and movement move to
+  events only after that.
+
 **Not routed by viewers,** because the receivers are chosen by something else than sight:
 
 | Traffic                                                           | Receivers                                                                                                        |
@@ -56,47 +66,67 @@ knows, plus the routing of events to the clients that know the object.
 
 ### 3.1 Changed state
 
-Design of the second piece of E8 ([#307](https://github.com/l2nx/nx-l2/issues/307)), not built yet. Until then a player's
-status and appearance wait on timers of their own (50 and 100 ms), a summon's on one of 50 ms, and the rest goes at once.
-
 - **One entry point:** `Replication.markChanged(creature, change)`, world loop only. It sets a flag on the creature and
   sends nothing; marking again before the send costs nothing and sends once. The code that changes the state marks it,
   and E7's recalculation of stats in the side-effect phase does so too.
 
-| Change       | Sent                                                | To                                                              |
-| ------------ | --------------------------------------------------- | --------------------------------------------------------------- |
-| `STATUS`     | HP, MP, CP                                          | itself, who targets it, party, duel and olympiad windows        |
-| `SPEED`      | attack and cast speed                               | the viewers; covered by `APPEARANCE` when both are marked       |
-| `APPEARANCE` | what others see of it, relation where it changed    | the viewers                                                     |
-| `OWN_STATE`  | a player's own full state                           | the player                                                      |
-| `EFFECTS`    | effect icons                                        | the player, party and olympiad windows                          |
+| Change          | Sent                                             | To                                                                                                                                  |
+| --------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `STATUS`        | HP, MP, CP of a player; HP of anyone else        | a player itself, its party, duel and olympiad windows; who targets an NPC or a summon; the owner of a summon; the viewers of a door |
+| `SPEED`         | attack and cast speed                            | the viewers; `APPEARANCE` covers it                                                                                                 |
+| `APPEARANCE`    | what others see of it, relation where it changed | the viewers                                                                                                                         |
+| `OWN_STATE`     | a player's own full state                        | the player                                                                                                                          |
+| `EFFECTS`       | effect icons                                     | the player, its party, the observers of an olympiad match; for a summon its owner and the party                                     |
+| `PARTY_EFFECTS` | effect icons                                     | the same without the player; `EFFECTS` covers it                                                                                    |
 
-- **When:** a throttle with a leading edge, one rule for every kind. If the interval (`l2nx.replication.interval`, 50 ms
-  by default, [#42](https://github.com/l2nx/nx-l2/issues/42)) has passed since the creature's last send, the change leaves
-  in the replication phase of the same pass; otherwise it waits until the interval has passed. So a first hit or a single
-  buff has no delay, and a creature under fire still sends at most once per interval. The send waits for the
-  replication phase, since stats are final only after the side effects. While a creature waits, one loop timer at the
-  earliest due time wakes the loop. Rejected: a fixed 50 ms grid (up to 50 ms of delay on a single change, and the
-  client takes the speed of its cast animation from its own state); every pass (more packets than the timers of today,
-  §3); a timer per creature and kind, as today.
+- **When:** a throttle with a leading edge. If the interval (`l2nx.replication.interval`, 50 ms by default,
+  [#42](https://github.com/l2nx/nx-l2/issues/42)) has passed since the creature's last send, the change leaves in the
+  replication phase of the same pass; otherwise it waits until the interval has passed. So a first hit or a single buff
+  has no delay, and a creature under fire still sends at most once per interval. The appearance has an interval of its own
+  (`appearance-interval`, 100 ms): it is the largest packet, and every viewer gets it. The send waits for the replication
+  phase, since stats are final only after the side effects. While a creature waits, one loop timer at the earliest due
+  time wakes the loop. Rejected: a fixed 50 ms grid (up to 50 ms of delay on a single change, and the client takes the
+  speed of its cast animation from its own state); every pass (under load passes follow each other within milliseconds,
+  [execution.md §1](execution.md#1-partition-loop)); a timer per creature and kind.
+- **A pass has a budget** (`pass-budget`, 10 ms): a siege that starts changes thousands of appearances at once, each for
+  thousands of viewers. What does not fit waits for a pass one millisecond later, after the input that came meanwhile.
+  The longest waiting goes first, and a creature with something left after its send goes behind the others, so none is
+  starved. Meters: `l2nx.replication.waiting` (creatures) and `l2nx.replication.wait` (the longest wait of a pass, its
+  interval included).
 - **Order:** creatures in the order they were first marked, over a copy; a mark set while sending waits for its
   interval. A creature that fails is logged and costs only its own send.
-- **State before the event that depends on it:** `Die` and `Revive` first send what the creature has pending, so no
-  client shows a corpse with HP left or a revived character with none. No other event does: an attack that flushed the
-  HP would undo the coalescing in the fight, where it matters most. A spawn carries the state of its moment, and a
-  mark still pending repeats it at most once.
+- **HP before the event that depends on it:** `Die` and `Revive` first send a pending `STATUS`, so no client shows a
+  corpse with HP left or a revived character with none. Only the HP: the appearance already shows the death, and in
+  front of `Die` it would take the fall away. No other event does: an attack that flushed the HP would undo the
+  coalescing in the fight, where it matters most. A faked death and the death shown on entering the world change no
+  HP. A spawn carries the state of its moment, and a mark still pending repeats it at most once.
+- **A summon** sends its arrival at once, since the packet carries the animation; its icons follow its status, whose
+  packet wipes them on the client.
 - **Leaving the world** needs no clean-up: a creature without viewers sends to no one, and a player's own state still
   has to reach it during a teleport.
-- **At once, not marked:** the first full state while entering the world, which the client needs before anything else;
-  the item, load and money lines of `StatusUpdate`, which answer an action.
+- **At once, not marked:**
+  - the first full state while entering the world, which the client needs before anything else; a character still being
+    selected marks none;
+  - a whole object shown again (`broadcastInfo`), as a spawn;
+  - the lines of `StatusUpdate` that answer an action: items, load, money, the MP and HP a cast costs, the new maxima
+    of a level, the HP of a target just selected.
 - **Not moved:** the overload and expertise refresh behind `updateAndBroadcastStatus` recalculates and does not
   send; it keeps its timer until E7 takes the recalculation.
 
-What it costs: the time of the last send per creature and a check of the waiting creatures in each pass. What proves it:
-the timers of `Player` and `Summon` that only send are gone; tests cover the first hit in its own pass, ten hits within
-an interval as two sends with the latest value, `Die` and `Revive` after the pending HP, marks set while sending, a
-failing creature, and the whole teleport (an empty view until `Appearing`, then every object once); `load-crowd-pvp`
-before and after shows no more frames and no higher pass p99.
+**What libraries and engines already do, and what stays ours:**
+
+- The rule itself is standard: it is [`throttleLatest`](https://reactivex.io/documentation/operators/throttlelatest.html) of
+  ReactiveX (the first item at once, then the latest one per timeout). The operator is not used: it is one subscription
+  with a timer of a scheduler per stream, by default on the computation threads, so thousands of creatures would each
+  hold several, and it knows neither the pass phases nor "send now, before `Die`". What stays ours is a flag set per
+  creature and one loop timer.
+- Unreal Engine replicates by the same pair: a poll frequency per object and
+  [`ForceNetUpdate`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/IrisCore/UReplicationSystem/ForceNetUpdate)
+  for a change that must not wait. It is no library for a JVM server and serves its own client.
+- Netty merges flushes, not state: `FlushConsolidationHandler` would still write every HP packet. The hand-off of
+  [§6](#6-network-hand-off) already wakes each event loop once per pass.
+
+What it costs: the time of the last send per creature and a check of the waiting creatures in each pass.
 
 ## 4. Event classes
 

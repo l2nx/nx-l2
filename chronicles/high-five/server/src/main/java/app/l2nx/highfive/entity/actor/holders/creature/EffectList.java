@@ -46,6 +46,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledIn
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySpelled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortBuffStatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.StateChange;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Collections;
@@ -53,8 +55,6 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
@@ -87,15 +87,12 @@ public class EffectList {
     private boolean hasBuffsRemovedOnDamage = false;
     private boolean hasDebuffsRemovedOnDamage = false;
     private int effectFlags;
-    private boolean partyOnly = false;
-
     private boolean timersStopped;
     private final Creature owner;
     private int hiddenBuffs;
 
     // Counts buffs added to any list, so a stop pass can tell an exit added one behind its copy.
     private int adds;
-    private ScheduledFuture<?> updateEffectIconTask;
 
     public EffectList(Creature owner) {
         this.owner = owner;
@@ -613,11 +610,9 @@ public class EffectList {
 
     public void updateEffectIcons(boolean partyOnly) {
         WorldPartition.assertOwner();
-        if (partyOnly) {
-            this.partyOnly = true;
-        }
-
-        updateEffectList(true);
+        updateEffectFlags();
+        computeEffectFlags();
+        markIcons(partyOnly ? StateChange.PARTY_EFFECTS : StateChange.EFFECTS);
     }
 
     public boolean isEmpty() {
@@ -830,101 +825,85 @@ public class EffectList {
         updateEffectList(true);
     }
 
-    private void updateEffectIcons() {
-        if (owner == null) {
-            return;
+    private void markIcons(StateChange change) {
+        if (owner.isPlayable()) {
+            Replication.markChanged(owner, change);
+        }
+    }
+
+    public void sendIcons(boolean partyOnly) {
+        WorldPartition.assertOwner();
+        AbnormalStatusUpdate asu = null;
+        PartySpelled ps = null;
+        PartySpelled psSummon = null;
+        ExOlympiadSpelledInfo os = null;
+        boolean isSummon = false;
+
+        if (owner.isPlayer()) {
+            if (!partyOnly) {
+                asu = new AbnormalStatusUpdate();
+            }
+
+            if (owner.isInParty()) {
+                ps = new PartySpelled(owner);
+            }
+
+            final Player player = owner.asPlayer();
+            if (player.isInOlympiadMode() && player.isOlympiadStart()) {
+                os = new ExOlympiadSpelledInfo(player);
+            }
+        } else if (owner.isSummon()) {
+            isSummon = true;
+            ps = new PartySpelled(owner);
+            psSummon = new PartySpelled(owner);
         }
 
-        updateEffectFlags();
-
-        if (!owner.isPlayable()) {
-            return;
+        // The short buff update sends a packet, so it runs after the walk over the live list.
+        BuffInfo healingPotion = null;
+        for (int i = 0, size = buffs.size(); i < size; i++) {
+            final BuffInfo info = buffs.get(i);
+            if (info.getSkill().isHealingPotionSkill()) {
+                healingPotion = info;
+            } else {
+                addIcon(info, asu, ps, psSummon, os, isSummon);
+            }
         }
 
-        if (updateEffectIconTask == null) {
-            updateEffectIconTask = WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                AbnormalStatusUpdate asu = null;
-                                PartySpelled ps = null;
-                                PartySpelled psSummon = null;
-                                ExOlympiadSpelledInfo os = null;
-                                boolean isSummon = false;
+        if (healingPotion != null) {
+            shortBuffStatusUpdate(healingPotion);
+        }
 
-                                if (owner.isPlayer()) {
-                                    if (partyOnly) {
-                                        partyOnly = false;
-                                    } else {
-                                        asu = new AbnormalStatusUpdate();
-                                    }
+        addIcons(triggered, asu, ps, psSummon, os, isSummon);
+        addIcons(dances, asu, ps, psSummon, os, isSummon);
+        addIcons(toggles, asu, ps, psSummon, os, isSummon);
+        addIcons(debuffs, asu, ps, psSummon, os, isSummon);
 
-                                    if (owner.isInParty()) {
-                                        ps = new PartySpelled(owner);
-                                    }
+        if (asu != null) {
+            owner.sendPacket(asu);
+        }
 
-                                    final Player player = owner.asPlayer();
-                                    if (player.isInOlympiadMode() && player.isOlympiadStart()) {
-                                        os = new ExOlympiadSpelledInfo(player);
-                                    }
-                                } else if (owner.isSummon()) {
-                                    isSummon = true;
-                                    ps = new PartySpelled(owner);
-                                    psSummon = new PartySpelled(owner);
-                                }
+        if (ps != null) {
+            if (owner.isSummon()) {
+                final Player summonOwner = owner.asSummon().getOwner();
+                if (summonOwner != null) {
+                    if (summonOwner.isInParty()) {
+                        summonOwner.getParty().broadcastToPartyMembers(summonOwner, psSummon);
+                        summonOwner.sendPacket(ps);
+                    } else {
+                        summonOwner.sendPacket(ps);
+                    }
+                }
+            } else if (owner.isPlayer() && owner.isInParty()) {
+                owner.getParty().broadcastPacket(ps);
+            }
+        }
 
-                                // The short buff update sends a packet, so it runs after the walk over the live list.
-                                BuffInfo healingPotion = null;
-                                for (int i = 0, size = buffs.size(); i < size; i++) {
-                                    final BuffInfo info = buffs.get(i);
-                                    if (info.getSkill().isHealingPotionSkill()) {
-                                        healingPotion = info;
-                                    } else {
-                                        addIcon(info, asu, ps, psSummon, os, isSummon);
-                                    }
-                                }
-
-                                if (healingPotion != null) {
-                                    shortBuffStatusUpdate(healingPotion);
-                                }
-
-                                addIcons(triggered, asu, ps, psSummon, os, isSummon);
-                                addIcons(dances, asu, ps, psSummon, os, isSummon);
-                                addIcons(toggles, asu, ps, psSummon, os, isSummon);
-                                addIcons(debuffs, asu, ps, psSummon, os, isSummon);
-
-                                if (asu != null) {
-                                    owner.sendPacket(asu);
-                                }
-
-                                if (ps != null) {
-                                    if (owner.isSummon()) {
-                                        final Player summonOwner =
-                                                owner.asSummon().getOwner();
-                                        if (summonOwner != null) {
-                                            if (summonOwner.isInParty()) {
-                                                summonOwner.getParty().broadcastToPartyMembers(summonOwner, psSummon);
-                                                summonOwner.sendPacket(ps);
-                                            } else {
-                                                summonOwner.sendPacket(ps);
-                                            }
-                                        }
-                                    } else if (owner.isPlayer() && owner.isInParty()) {
-                                        owner.getParty().broadcastPacket(ps);
-                                    }
-                                }
-
-                                if (os != null) {
-                                    final OlympiadGameTask game = OlympiadGameManager.getInstance()
-                                            .getOlympiadTask(owner.asPlayer().getOlympiadGameId());
-                                    if ((game != null) && game.isBattleStarted()) {
-                                        game.getZone().broadcastPacketToObservers(os);
-                                    }
-                                }
-
-                                updateEffectIconTask = null;
-                            },
-                            300,
-                            TimeUnit.MILLISECONDS);
+        if (os != null) {
+            final OlympiadGameTask game = OlympiadGameManager.getInstance()
+                    .getOlympiadTask(owner.asPlayer().getOlympiadGameId());
+            if ((game != null) && game.isBattleStarted()) {
+                game.getZone().broadcastPacketToObservers(os);
+            }
         }
     }
 
@@ -971,8 +950,7 @@ public class EffectList {
 
     private void updateEffectList(boolean update) {
         if (update) {
-            updateEffectIcons();
-            computeEffectFlags();
+            updateEffectIcons(false);
         }
     }
 

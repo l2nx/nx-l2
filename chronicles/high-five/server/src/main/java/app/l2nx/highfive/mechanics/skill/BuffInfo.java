@@ -245,7 +245,7 @@ public class BuffInfo {
 
         if (update) {
             if (effected.isSummon()) {
-                effected.asSummon().updateAndBroadcastStatus(1);
+                effected.asSummon().updateAndBroadcastStatus();
             }
 
             addAbnormalVisualEffects();

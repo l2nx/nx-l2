@@ -194,6 +194,29 @@ class ClientViewTest {
     }
 
     @Nested
+    class Teleport {
+        @Test
+        void clientView_shouldStayEmptyUntilThePlayerAppears_thenHoldEveryObjectOnce() {
+            inWorld(() -> {
+                final Player viewer = viewerIn(near);
+                final Seen object = spawnedIn(near);
+                sent.clear();
+
+                when(viewer.isSpawned()).thenReturn(false);
+                World.removeVisibleObject(viewer, near);
+                World.updateVisibility(object);
+                object.forEachViewer(ignored -> sent.add("event"));
+                sent.add("appearing");
+                when(viewer.isSpawned()).thenReturn(true);
+                near.addVisibleObject(viewer);
+                World.addVisibleObject(viewer, near);
+            });
+
+            assertThat(sent).containsExactly(new Despawned(OBJECT_ID), "appearing", "info");
+        }
+    }
+
+    @Nested
     class Visibility {
         @Test
         void setInvisible_shouldDespawnTheObject_whenThePlayerIsNoGm() {

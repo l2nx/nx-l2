@@ -1025,13 +1025,13 @@ public class Pet extends Summon {
     }
 
     @Override
-    public void updateAndBroadcastStatus(int value) {
+    public void updateAndBroadcastStatus() {
         WorldPartition.assertOwner();
         if ((getInventory() != null) && (getOwner() != null)) {
             refreshOverloaded();
         }
 
-        super.updateAndBroadcastStatus(value);
+        super.updateAndBroadcastStatus();
     }
 
     @Override

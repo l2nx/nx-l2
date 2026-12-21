@@ -51,10 +51,7 @@ public class PetStat extends SummonStat {
             return false;
         }
 
-        pet.updateAndBroadcastStatus(1);
-
-        // The PetInfo packet wipes the PartySpelled (list of active spells' icons). Re-add them.
-        pet.updateEffectIcons(true);
+        pet.updateAndBroadcastStatus();
 
         return true;
     }
@@ -69,7 +66,7 @@ public class PetStat extends SummonStat {
 
         final SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_PET_GAINED_S1_EXPERIENCE_POINTS);
         sm.addLong(finalExp);
-        pet.updateAndBroadcastStatus(1);
+        pet.updateAndBroadcastStatus();
         pet.sendPacket(sm);
         return true;
     }
@@ -93,7 +90,7 @@ public class PetStat extends SummonStat {
             pet.broadcastPacket(new SocialAction(pet.getObjectId(), SocialAction.LEVEL_UP));
         }
 
-        pet.updateAndBroadcastStatus(1);
+        pet.updateAndBroadcastStatus();
 
         if (pet.getControlItem() != null) {
             pet.getControlItem().setEnchantLevel(getLevel());
