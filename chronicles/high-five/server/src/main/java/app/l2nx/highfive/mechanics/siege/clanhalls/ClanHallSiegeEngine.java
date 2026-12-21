@@ -100,11 +100,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         loadAttackers();
         hall.setSiege(this);
 
-        siegeTask = WorldPartition.loop()
-                .schedule(
-                        new PrepareOwner(),
-                        hall.getNextSiegeTime() - ClockBridge.wallMillis() - 3600000,
-                        TimeUnit.MILLISECONDS);
+        scheduleNextSiege();
         log.info(
                 "{} siege scheduled for {}.",
                 hall.getName(),
@@ -326,8 +322,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
             onSiegeEnds();
             attackers.clear();
             hall.updateNextSiege();
-            siegeTask = WorldPartition.loop()
-                    .schedule(new PrepareOwner(), hall.getSiegeDate().getTimeInMillis(), TimeUnit.MILLISECONDS);
+            scheduleNextSiege();
             hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
             final SystemMessage sm =
                     new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
@@ -415,11 +410,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
         onSiegeEnds();
 
-        siegeTask = WorldPartition.loop()
-                .schedule(
-                        new PrepareOwner(),
-                        hall.getNextSiegeTime() - ClockBridge.wallMillis() - 3600000,
-                        TimeUnit.MILLISECONDS);
+        scheduleNextSiege();
         log.info(
                 "Siege of {} scheduled for {}.",
                 hall.getName(),
@@ -432,12 +423,20 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     public void updateSiege() {
         WorldPartition.assertOwner();
         cancelSiegeTask();
-        siegeTask = WorldPartition.loop()
-                .schedule(new PrepareOwner(), hall.getNextSiegeTime() - 3600000, TimeUnit.MILLISECONDS);
+        scheduleNextSiege();
         log.info(
                 "{} siege scheduled for {}.",
                 hall.getName(),
                 hall.getSiegeDate().getTime());
+    }
+
+    /** The owner is prepared an hour before the hall's next siege date. */
+    protected void scheduleNextSiege() {
+        siegeTask = WorldPartition.loop()
+                .schedule(
+                        new PrepareOwner(),
+                        hall.getNextSiegeTime() - ClockBridge.wallMillis() - 3600000,
+                        TimeUnit.MILLISECONDS);
     }
 
     protected void scheduleSiegeStart(long delay) {

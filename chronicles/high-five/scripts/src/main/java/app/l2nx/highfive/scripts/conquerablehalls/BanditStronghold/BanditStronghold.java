@@ -415,6 +415,7 @@ public class BanditStronghold extends ClanHallSiegeEngine {
             onSiegeEnds();
             clearAttackers();
             hall.updateNextSiege();
+            scheduleNextSiege();
             final SystemMessage sm =
                     new SystemMessage(SystemMessageId.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
             sm.addString(
