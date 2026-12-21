@@ -78,7 +78,7 @@ flowchart LR
 | Concern      | Decision                                                                                                                    | Where                                                                                                |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Execution    | event loop per partition: inbox + deadline timers + periodic systems on their own cadences; no fixed global tick            | [execution.md](execution.md)                                                                         |
-| Packet order | strict FIFO per client session, fair round-robin across sessions                                                            | [execution.md §3](execution.md#3-inbox-and-session-queues)                                           |
+| Packet order | strict FIFO per client session, arrival order across sessions, a quota per session and pass                                 | [execution.md §3](execution.md#3-inbox-and-session-queues)                                           |
 | Time         | injected `GameClock` per partition, game time vs wall-clock classified per mechanic; exact deadlines with carried remainder | [execution.md §6](execution.md#6-clock-and-randomness)                                               |
 | Entity model | objects as facades for scripts, composed of components; data-oriented storage only for profiled hot paths; no ECS rewrite   | [entities.md](entities.md)                                                                           |
 | References   | entities refer to each other by handle through the partition registry, never by Java reference                              | [entities.md §2](entities.md#2-handles-and-registries)                                               |
@@ -111,7 +111,7 @@ flowchart LR
   and uses JCTools parts, but neither runner fits as is. A partition keeps two time bases (game and wall
   clock) with deadlines on each; Netty 4.2 lets a loop replace its `Ticker`, but one per loop. A pass has phases
   (input, deadlines, systems, deferred side effects, replication, flush) with a `pass-min` batching gate,
-  round-robin input sources with a per-pass quota, and a deterministic order a replay can rely on ([execution.md §9](execution.md#9-replay)); Netty runs tasks and its
+  input sources merged by arrival with a per-pass quota, and a deterministic order a replay can rely on ([execution.md §9](execution.md#9-replay)); Netty runs tasks and its
   scheduled tasks from a priority queue with no such structure. Agrona's `AgentRunner` calls `doWork` under an idle
   strategy of fixed backoff, which cannot sleep exactly until the next deadline and wake on an offer, so it costs
   either latency or a spinning core per loop.
