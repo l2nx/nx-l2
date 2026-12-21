@@ -35,34 +35,39 @@ repository that [#259](https://github.com/l2nx/nx-l2/issues/259) adds.
 | `platform-url` | required when enabled                                                                     |
 | `gs-key`       | required when enabled; a secret, normally `L2NX_ADAPTER_GSKEY` in the environment         |
 | `pool-size`    | connections of the adapter's pool, 4 by default                                           |
-| `options`      | map of any other adapter key without its `l2nx.` prefix, e.g. `[events.queue-capacity]`   |
 
 - The adapter reads a properties file and JVM system properties only. Before its start the host sets the system
-  property `l2nx.<key>` for each value. Rejected: a second configuration file for the operator, `l2nx.properties`.
-- A missing required key fails the start of the server: a configuration error, unlike an unreachable platform.
+  properties of the values above and `l2nx.shutdown-hook=false`. Every other key of the adapter stays where the adapter
+  documents it. Rejected: `l2nx.properties` as the operator's file, a second place for settings and for a secret.
+- **A configuration error fails the start of the server,** unlike an unreachable platform: `start()` only logs it, so the
+  host first resolves the configuration itself (`ConfigResolver.resolve()`), which rejects a malformed key or a URL that
+  is not HTTPS. It also fails when a file the adapter reads sets one of the host's keys, since the file wins.
 - `l2nx-app.properties` stays a file of the adapter: it reloads while the server runs.
 
 ### Connections
 
-The adapter gets a Hikari pool of its own with the URL, role and schema of `spring.datasource`. The game's pool equals
-its executor, so that a started write never waits for a connection
-([spec 006 §1](006-database.md#1-one-database-a-schema-per-server)); a database sync reading a window of 500,000 rows
-would break that. The pool is not a `DataSource` bean, so Boot's own `DataSource` and the readiness group do not change.
-Its `l2nx_*` tables live in the server's schema under the adapter's own Liquibase history tables.
+The adapter gets a Hikari pool of its own, against the advice of `JdbcConnectionSource` to share the host's, with the
+URL, role and schema of `spring.datasource`. The game's pool equals its executor, so that a started write never waits
+for a connection ([spec 006 §1](006-database.md#1-one-database-a-schema-per-server)); a database sync reading a window
+of 500,000 rows would break that, and it holds its connection until Kafka has acknowledged the changes. The pool is not
+a `DataSource` bean, so Boot's own `DataSource` and the readiness group do not change. Its `l2nx_*` tables live in the
+server's schema under the adapter's own Liquibase history tables.
 
 ## 3. Lifecycle
 
 | Moment                                                | What happens                                                                           |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| start, after the world phase, before the game port    | providers and the world loop as `hostExecutor` registered, `NxAdapter.start()`         |
-| `ApplicationReadyEvent`                               | server started                                                                         |
+| start, after the world phase, before the game port    | providers and the world loop as `hostExecutor` registered, `migrateSchema()`, `start()` |
+| `ApplicationReadyEvent`                               | server started, `runtimeSync().hostStarted()`                                          |
 | `ContextClosedEvent`, before any phase stops          | server stopping                                                                        |
 | stop, after the game port, before the world phase     | the host executor refuses new work: a command after the world save would be lost       |
 | stop, after the world phase, before the loops stop    | `NxAdapter.shutdown()`: events of the final logouts and saves are still delivered       |
 
-- `start()` returns at once; migration and handshake run on the adapter's threads. A failure there leaves the adapter
-  `FAILED` with an error in the log, and the server plays on.
-- The two stop steps need two `SmartLifecycle` beans, since one bean has one phase.
+- The host migrates the adapter's tables itself, before `start()`: on the adapter's own thread a stop in the middle
+  would leave the Liquibase lock taken, and every later start would fail. A failed migration is logged and leaves the
+  adapter `FAILED`; the server plays on. The handshake runs on the adapter's threads.
+- The two stop steps need two `SmartLifecycle` beans, since one bean has one phase. Rejected: one stop before the world
+  phase. The logouts of the final save would not be sent, and the platform would estimate the end of those sessions.
 - **Server started waits for the connection.** The adapter drops an event published before its handshake, so the module
   publishes it once both the server is ready and the module is connected, once per process, with an id that carries the
   time of readiness.
@@ -71,23 +76,25 @@ Its `l2nx_*` tables live in the server's schema under the adapter's own Liquibas
 
 ### What the adapter has to change first (release A1)
 
-Additive; without them the host needs workarounds that would be thrown away:
+Additive: a host that does not use them notices nothing. Without them this host needs workarounds that would be thrown
+away. Modules `kafka`, `commons`, `core`:
 
-1. **`l2nx.shutdown-hook`** (`true` by default). `start()` always registers a JVM shutdown hook. On SIGTERM hooks start
-   in an unspecified order and run in parallel, so the adapter closes while Spring still saves the world, and the
-   stopping event and the final events are lost. The host sets `false` and calls `shutdown()` itself.
+1. **`l2nx.shutdown-hook`** (`true` by default). `start()` and the adapter's Kafka client each register a JVM shutdown
+   hook. On SIGTERM hooks start in an unspecified order and run in parallel, so the producer closes while Spring still
+   saves the world, and the stopping event and the final events are lost. With `false` neither registers one, and the
+   host calls `shutdown()`.
 2. **`ServiceProviders.register(spi, instance)`** next to `ServiceLoader`. Every provider is built by `ServiceLoader`
    through a constructor without arguments, so a Spring bean cannot be one. Every module looks providers up through this
    one class. Rejected: a static holder and a delegating class per provider, 25 of them with the catalogs.
-3. **A host executor that refuses a task** answers `UNAVAILABLE` with `error.cause = "host-shutdown"`, not
-   `INTERNAL_ERROR`. The cause matters: the platform reads `UNAVAILABLE` without one as "nothing was done" and lets the
-   player repeat the command under a new id, while a handler may have changed the game in an earlier hop.
 
 ## 4. Threads
 
 - **Into the game:** `hostExecutor` is the world loop's `Loop.execute`. A handler runs on the adapter's single command
-  thread, translates ids (§5) there and hops to the loop. A handler that waits for a commit takes a `DeferredReply`, so
-  one slow save does not hold the commands behind it. `host().sync` is never called on the loop.
+  thread, translates ids (§5) on the adapter's IO pool and hops to the loop, which checks whether the entity is in the
+  world. A handler that waits for a commit takes a `DeferredReply`, so one slow save does not hold the commands behind
+  it. `host().sync` is never called on the loop.
+- **A refused hop:** a handler answers `UNAVAILABLE` only when nothing of its command has run. In every other case the
+  adapter's own answer stays, `INTERNAL_ERROR`, which the platform reads as an unknown outcome.
 - **Out of the game:** `NxEvents.publish` only puts the event into a bounded queue, so the loop calls it directly.
 - **Shared state** crosses only as an immutable snapshot the loop publishes (§7).
 - **Commands are at most once:** the adapter commits the offset before it dispatches. The platform repeats an unanswered
@@ -101,20 +108,19 @@ second identity, `platform_id bigint NOT NULL UNIQUE`.
 
 - **One id space for all kinds,** as object ids are in the game: `ItemDbDto.ownerId` is a character or a clan without
   saying which.
-- **Allocated in process** by `PlatformIds` (`engine/core`, `identity`, any thread) from one PostgreSQL sequence, by
-  blocks of 100,000 (the sequence's `INCREMENT`). The first block is read at start; the next one in the background when
-  half is used, so the loop never waits for the database. The rest of a block is lost at a restart; an id is never
-  reused.
-- **An empty reserve is a failure, not a wait.** Half a block is 50,000 new rows: 5 minutes at the heavy load below. It
-  runs out only while the database does not answer, and then an aggregate has at most one save in flight and takes no
-  further ids. If it still happens, `PlatformIds` throws, and the write-behind takes that aggregate's changes again with
-  its next save, as after any failed diff.
-- **Given when the entity's row is first built,** not when the object is created: most drops are merged into a stack or
-  vanish and never need one. Then it is kept in `IdentityRegistry` next to the UUID and the wire handle, and stored.
-- **Stable for the life of the entity.** A dropped item leaves `items` for `ground_items` and comes back as a new row,
-  so `ground_items` carries the column too.
-- **Translation stays at the edge.** Game code keeps working with handles. A handler resolves a platform id of an
-  entity in memory through the registry, any other by the unique index, off the loop.
+- **Assigned by the database:** the column default is `nextval` of one sequence. No insert names the column and no update
+  writes it. One changeset after the engine modules' changelogs adds the sequence and the four columns, so existing
+  databases migrate and nothing is recreated.
+- **Lives as long as the row,** and a whole item keeps its row wherever it goes: inventory, warehouse, mail, another
+  owner, the ground. A start deletes the rows of items on the ground, except those `ground_items` brings back: such an
+  item is restored from its row, with everything it carries. A split is a new item. So is one sold to a merchant and
+  bought back: the sale destroyed it.
+- **Read where it is needed.** The database sync and the outbox read it by SQL. A character and a clan carry it in
+  memory, loaded with their row, for runtime state and events. A handler resolves the id of a command by the unique
+  index.
+- **An entity without a row has no platform id,** and the platform does not know it. An event or an answer that names an
+  item created since the last save leaves after the commit of its row, with the id. A command naming an id no row has is
+  refused with `NOT_FOUND`.
 - **Unique within one server only.** The platform names an entity by the server's id and `platform_id`. A merge of two
   servers keeps the UUIDs and gives the rows of the absorbed server new platform ids, so the platform sees them as new
   entities of the target server. Across servers only the UUID identifies an entity.
@@ -133,15 +139,15 @@ second identity, `platform_id bigint NOT NULL UNIQUE`.
 
 Rejected:
 
-- `GENERATED AS IDENTITY` on each table: a dropped and picked up item would come back with another id, a created item
-  would have none until its save, and each table would count on its own.
+- ids allocated in the server by blocks, as the first version of this section had it. An id would exist before the row,
+  but every insert, load and split has to carry it, a registry entry may exist for an entity whose row was never read,
+  so a save could replace a stored id, and an allocator that fails after a reservation leaves items marked and the stop
+  waiting for them;
+- a sequence per table: `ItemDbDto.ownerId` would name a character and a clan with one number;
 - the wire handle: reused, and restarts with the process;
 - a number derived from the UUID: 64 bits do not fit JavaScript numbers, and the database sync reads by ranges of the
   key, which needs dense keys;
 - UUIDs in the platform's contract: it would change every service and the live servers.
-
-The baseline changes in place, so existing development databases are recreated
-([spec 006 §2](006-database.md#2-migrations)).
 
 ## 6. Events
 
@@ -149,34 +155,43 @@ The baseline changes in place, so existing development databases are recreated
   in one pass over the players and published from it. Buckets: `TOTAL`, `UNIQUE` (distinct pairs of hardware id and
   address among connected players, unknown ones skipped), `OFFLINE_TRADE`, `FISHING`.
 - **Events that follow from a value operation go through an outbox** ([persistence
-  §5](003-engine-core/persistence.md#5-outbox)): the table `platform_events` (UUIDv7 id, message type, JSON payload),
-  one insert in the transaction of the operation. Rows are written only while the adapter is enabled.
-- **The relay** is one background task: read up to 500 rows in id order, publish them, wait for the broker's
-  acknowledgements, delete them, repeat; after a failure it pauses and sends the same rows again. Delivery is at least
-  once, and the platform drops duplicates by the event id. Events of one aggregate stay in order, since an aggregate has
-  one write in flight and ids grow within the process. Deleting is the only cleanup.
+  §5](003-engine-core/persistence.md#5-outbox)): a row in the transaction of the operation, sent after the commit and
+  deleted after the broker's acknowledgement, at least once; the platform drops duplicates by the event id. Rows are
+  written only while the adapter is enabled.
+- **Library first:** [Namastack Outbox](https://github.com/namastack/namastack-outbox) (Apache 2.0, Spring Boot, JDBC,
+  order per key, retries). Delivery 7 checks it against the points below and the load, and records the result here; an
+  own table with one relay task is the fallback.
+- **What the outbox has to hold,** whichever it is:
+  - a value transaction and a linked move both write it. A linked move writes such a row as an `UnheldRow`; its id is made
+    on the loop and the insert is `ON CONFLICT (id) DO NOTHING`, since a move whose commit answer was lost writes its
+    rows again;
+  - order per key (a character, a clan), with one unacknowledged send per key. The adapter sends private trades without a
+    key, so those have no order;
+  - an event the adapter can never deliver (`UndeliverableEventException`: no topic, no binding) is logged, counted and
+    deleted, or it would block everything behind it;
+  - an outage does not fill the disk: rows older than 3 days are deleted, counted and logged; a gauge shows the age of
+    the oldest one.
 - **Load,** estimated at 10,000 online with 20 such operations per player and hour: 56 rows a second, 280 at a fivefold
-  peak. An outage of a day leaves about 5 million rows, a few gigabytes, and nothing is dropped; a gauge shows the age of
-  the oldest row.
-- **It needs release A2 of the adapter:** `NxEvents.publish` returns nothing and drops on overflow, so a relay cannot
-  know that an event arrived. A2 adds a publish that completes on the broker's acknowledgement.
-- **Rejected: the event publication registry of Spring Modulith** (2.2.0, checked in its sources). It would join the value
-  transaction, but it is a registry of listener calls, not a queue:
-  - three statements in three commits per event instead of an insert and a share of a batched delete;
-  - the listener starts in the commit callback on a persistence thread that still holds its connection and takes a second
-    one to mark the event, while the pool has as many connections as threads;
-  - a resubmitted event is not ordered against newer ones, and a crash leaves rows that need the staleness monitor or a
-    resubmission of everything at restart;
-  - rows carry Java class names, and a row whose class was renamed is skipped.
+  peak, about 15 million rows after an outage of 3 days.
+- **Acknowledged publish** exists in the adapter's core since 0.71.0 (`EventsPublisher.AcknowledgedEvents`).
+- **Rejected: the event publication registry of Spring Modulith** (2.2.0, checked in its sources), a registry of listener
+  calls and not a queue. It takes three commits per event; the listener starts on a persistence thread that still holds
+  its connection and takes a second one, while the pool has as many connections as threads; a resubmitted event is not
+  ordered against newer ones.
+- **Facts come from the slices as domain events,** each added with the delivery that publishes it
+  ([layout §4](003-engine-core/wiring-layout.md#4-layout)), raised after the change and carrying values, not live objects.
+  Clan: created, disbanded, member joined and left (why, by whom), leader changed, level changed, war declared and ended
+  (who, why). A chat line that was delivered, after the filter. The other facts of the contract (login, logout, death of
+  a character or a boss, siege end, olympiad result, profession, trades, mail) follow the same rule.
 - Every other event (chat, login, deaths) may be lost on overflow; the queue is sized by a load run.
 
 ## 7. Sync
 
 - **Game data and settings:** providers map the loaded templates. They return `null` until the world is loaded: an empty
   collection would delete the catalog on the platform.
-- **Runtime state:** the adapter reads all live entities every 10 s on its own thread. A periodic system refreshes the
-  immutable record of each player in slices spread over that period, 1,000 players a second at 10,000 online, instead of
-  one long pass. `snapshot()` reads the published array. The cost of a slice is measured in a load run before it ships.
+- **Runtime state:** the adapter reads all live entities every 10 s on its own thread. A periodic system of the world
+  loop builds the immutable records of all players once in that period and publishes the array `snapshot()` reads. The
+  pass is measured at 10,000 players before it ships; if it does not fit the budget, it is spread over the period.
 - **Database sync** reads PostgreSQL after release A2 ([#13](https://github.com/l2nx/nx-l2/issues/13)): the same hash
   comparison, with `bit_xor` over a row hash, inside a `REPEATABLE READ, READ ONLY` transaction. Rejected: logical
   replication. It needs `wal_level=logical` and a role with `REPLICATION`, and its slot keeps the write-ahead log of a
@@ -217,7 +232,7 @@ with administrator rights over the game, as with any hosted control panel.
 | 4   | runtime sync                                                                          | 1, 2                        |
 | 5   | server commands: chat, kick, ban, then the rest                                       | 1, 2                        |
 | 6   | database sync and its entity mappings                                                 | 1, 2, A2                    |
-| 7   | outbox, mail first                                                                    | 1, 2, A2                    |
+| 7   | outbox, mail first                                                                    | 1, 2                        |
 | 8   | player actions through scenarios                                                      | 1, 2, `long` ids, #28       |
 
 **Tests.** Unit tests of the module against the adapter's public contracts. One end-to-end test in a JVM of its own (the
