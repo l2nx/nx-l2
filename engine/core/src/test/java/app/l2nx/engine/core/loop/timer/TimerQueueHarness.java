@@ -17,7 +17,8 @@ import java.util.Map;
  * fired the same ids in the same order and agree on the next deadline, the size and the overdue count.
  */
 final class TimerQueueHarness {
-    static final int OVERDUE_CAP = 3;
+    // Stands in for the time budget of a pass.
+    static final int CAP = 3;
     static final long PASS_MIN = 5;
 
     private final Map<TimeBase, Side> sides = new EnumMap<>(TimeBase.class);
@@ -88,8 +89,8 @@ final class TimerQueueHarness {
 
         void runDue(long now) {
             fired.clear();
-            queue.runDue(null, now, OVERDUE_CAP, now - PASS_MIN);
-            final List<Integer> expected = model.runDue(now, OVERDUE_CAP, now - PASS_MIN);
+            queue.runDue(null, now, now - PASS_MIN, () -> fired.size() == CAP);
+            final List<Integer> expected = model.runDue(now, CAP, now - PASS_MIN);
             assertThat(fired).as("fired at %d", now).isEqualTo(expected);
             assertThat(queue.nextDeadline()).as("next deadline after %d", now).isEqualTo(model.nextDeadline());
             assertThat(queue.size()).as("size after %d", now).isEqualTo(model.size());

@@ -33,6 +33,7 @@ class EnginePropertiesTest {
                     rejected("l2nx.engine.pass-min", "500ns", builder -> builder.passMin(Duration.ofNanos(500))),
                     rejected("l2nx.engine.pass-min", "1500us", builder -> builder.passMin(Duration.ofNanos(1_500_000))),
                     rejected("l2nx.engine.pass-budget", "0", builder -> builder.passBudget(Duration.ZERO)),
+                    rejected("l2nx.engine.deadline-budget", "0", builder -> builder.deadlineBudget(Duration.ZERO)),
                     rejected(
                             "l2nx.engine.blocked-pass-warning",
                             "0",

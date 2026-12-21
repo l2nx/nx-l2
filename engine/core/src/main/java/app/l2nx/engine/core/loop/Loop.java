@@ -27,6 +27,7 @@ import java.util.StringJoiner;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 import lombok.Getter;
@@ -68,6 +69,7 @@ public class Loop {
     private final EngineProperties settings;
     private final long passMinMillis;
     private final long passBudgetNanos;
+    private final long deadlineBudgetNanos;
     private final Inbox<Message> inbox = new Inbox<>();
     private final EnumMap<PassPhase, List<PassHook>> hooks = new EnumMap<>(PassPhase.class);
     private final long[] phaseNanos = new long[PassPhase.values().length];
@@ -116,6 +118,7 @@ public class Loop {
         this.random = RandomGeneratorFactory.of(RANDOM_ALGORITHM).create(seed);
         this.passMinMillis = settings.passMin().toMillis();
         this.passBudgetNanos = settings.passBudget().toNanos();
+        this.deadlineBudgetNanos = settings.deadlineBudget().toNanos();
         this.metrics = new LoopMetrics(registry, name, inbox, this::runningPassStartNanos);
         this.violationLog = new RateLimitedLog(VIOLATION_LOG_INTERVAL, metrics::monotonicTime);
         final long gameStart = clock.gameMillis();
@@ -466,7 +469,7 @@ public class Loop {
         runInbox();
         mark = endPhase(PassPhase.INBOX, mark);
         if (simulate) {
-            passTimers = runDeadlines(now, wallNow);
+            passTimers = runDeadlines(now, wallNow, mark);
             mark = endPhase(PassPhase.DEADLINES, mark);
             systems.runDue(this, now, metrics, this::onFailure);
             mark = endPhase(PassPhase.SYSTEMS, mark);
@@ -551,10 +554,11 @@ public class Loop {
         }
     }
 
-    private int runDeadlines(long now, long wallNow) {
-        final int cap = settings.overduePerPass();
-        final int fired = gameTimers.runDue(this, now, cap, now - passMinMillis)
-                + wallTimers.runDue(this, wallNow, cap, wallNow - passMinMillis);
+    // Both queues run whatever the budget: each fires at least one due timer per pass, so neither starves the other.
+    private int runDeadlines(long now, long wallNow, long start) {
+        final BooleanSupplier budgetSpent = () -> metrics.monotonicTime() - start >= deadlineBudgetNanos;
+        final int fired = gameTimers.runDue(this, now, now - passMinMillis, budgetSpent)
+                + wallTimers.runDue(this, wallNow, wallNow - passMinMillis, budgetSpent);
         metrics.overdue(gameTimers.getLastOverdue() + wallTimers.getLastOverdue());
         return fired;
     }
