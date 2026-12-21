@@ -60,8 +60,8 @@ Persistent identity therefore never goes on the wire.
 
 ## 3. Value transactions
 
-Trade, mail with attachments, warehouses, shops, auction, crafting that consumes materials, and any other transfer
-of items or currency:
+A transfer of items or currency that writes rows no memory holds, or that delivers after a committed change (which
+transfers these are, and why the others need none: §3.2):
 
 1. the partition marks the involved items `pending`: they cannot be used, dropped, sold or transferred;
 2. one PostgreSQL transaction on the persistence executor applies the transfer: conditional `UPDATE` of ownership
@@ -137,8 +137,43 @@ one save point.
   before moving it.
 - **Apply after commit** changes memory without writing the database again, then releases the marks.
 
-The first consumer is mail ([spec 010 §3.5](../010-mail/spec.md#35-value-transaction-runner-enginecore-persistence)); trade, warehouses, stores and
-the other transfers move onto the same runner one by one.
+### 3.2 Which transfers are value transactions
+
+A transfer is a value transaction when one of its sides is rows no memory holds, which a login may read meanwhile (an
+offline character), or when it delivers after a change that already committed, so a crash between the two keeps one
+of them. Every other transfer runs between holders in memory and is a linked move (§4.2): all its sides commit in one
+transaction, retried together until it commits; a crash before the commit keeps neither side, after it both. Nothing
+retries it from outside and nothing is delivered after its commit, so it needs no `idempotency_key` and no ledger.
+
+| Transfer                                 | Mechanism                                                       | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| exchange of two characters               | linked move                                                     | both inventories in memory                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| private store sell, buy, package sell    | linked move                                                     | the seller is in memory, in offline trade too                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| private warehouse, freight withdraw      | one aggregate                                                   | the inventory, the warehouse and the freight are parts of one character                                                                                                                                                                                                                                                                                                                                                                                        |
+| clan warehouse deposit and withdraw      | linked move                                                     | the clan warehouse is in memory; its rows join the move as unheld rows, and a whole row that moves to the character is one row whose owner the character's save changes                                                                                                                                                                                                                                                                                        |
+| item auction bid and cancel              | linked move                                                     | the adena and the bid row commit together                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| multisell, crafting, manufacture shop    | one aggregate, linked move for the shop price and a clan record | ingredients, products, fame and PC points are the customer's; the price moves between two characters in memory                                                                                                                                                                                                                                                                                                                                                 |
+| mail                                     | value transaction                                               | [spec 010](../010-mail/spec.md)                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| freight send (`FREIGHT_SEND`)            | value transaction                                               | the receiver is another character of the account, offline: its rows were read on the loop when the packet came, and its selection waits only for its own in-flight mark, not for the sender's move. Selected while that move waits for its retry, it loads the old stack, and its next save reconciles with memory winning (§4.4), overwriting the merged freight; the value transaction's in-flight mark on the receiver holds the selection until the commit |
+| item auction end (`ITEM_AUCTION_FINISH`) | value transaction                                               | the state `FINISHED` committed first and the item reached the winner's warehouse only with the winner's next save; a crash between them lost the item the winner had paid for, and nothing delivered it again                                                                                                                                                                                                                                                  |
+
+- **Freight send** writes the receiver's `FREIGHT` rows by delta, merging a stackable item into its stack and
+  checking the freight capacity in SQL; an online receiver's freight is taken from memory like any online side
+  (§3.1). One path for both receivers: a linked move for an online receiver would be a second implementation of the
+  same packet.
+- **Item auction end** moves the state from `STARTED` to `FINISHED` under that condition and creates the item in
+  the winner's warehouse in the same transaction, so a retry or a second finish is refused by the state and the item
+  exists exactly when the auction is finished. An auction found `STARTED` past its end at load is finished by the
+  same transaction; a winner that is loading is tried again after a pause (`BackgroundQueries.runAfter`).
+- **Each linked-move transfer is pinned by a test of its own flow:** a failed write leaves every side at its
+  committed state and the retry commits all of them, so the move neither loses nor duplicates an item.
+- **Rejected:** every transfer on value transactions (the first E3 plan). Where a linked move already commits all
+  sides at once, the key and the ledger would be the only gain, at the cost of a reservation, an apply after commit
+  and a refusal path per flow (mail alone is 86 files).
+
+Consumers of the runner: mail ([spec 010 §3.5](../010-mail/spec.md#35-value-transaction-runner-enginecore-persistence)),
+freight send and the item auction end. They share the chronicle's item reservation (loop) and item row moves
+(transaction) taken out of mail's implementation.
 
 ## 4. Write-behind
 
@@ -211,6 +246,10 @@ flowchart TB
   its version. Two saves of the moved item in flight at once cannot both win: the stale one fails with
   `OptimisticLockingFailureException`, rolls back, and the next window diffs memory again, where the item is no
   longer the giver's. The cost is one window of delay for that aggregate, never a lost or duplicated item.
+- **A linked move** (`WriteBehind.move`) links the aggregates and the unheld rows a move between holders touched (a
+  clan warehouse row, a bid row) into one group, saved in one synchronous-commit transaction before their windows and
+  retried together; no member is saved alone meanwhile, so a crash keeps both ends of the move or neither. A move
+  that touched one holder and no unheld row links nothing and waits for that aggregate's window.
 
 ### 4.3 Schedule and ordering
 
