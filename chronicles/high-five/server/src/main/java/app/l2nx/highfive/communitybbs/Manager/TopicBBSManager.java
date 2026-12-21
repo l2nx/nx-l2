@@ -48,7 +48,7 @@ public class TopicBBSManager extends BaseBBSManager {
     @Override
     public void parsewrite(String ar1, String ar2, String ar3, String ar4, String ar5, Player player) {
         if (ar1.equals("crea")) {
-            final Forum f = ForumsBBSManager.getInstance().getForumByID(Integer.parseInt(ar2));
+            final Forum f = ownMemoForum(Integer.parseInt(ar2), player);
             if (f == null) {
                 CommunityBoardHandler.separateAndSend(
                         "<html><body><br><br><center>the forum: " + ar2
@@ -68,7 +68,7 @@ public class TopicBBSManager extends BaseBBSManager {
                                 () -> parsecmd("_bbsmemo", player));
             }
         } else if (ar1.equals("del")) {
-            final Forum f = ForumsBBSManager.getInstance().getForumByID(Integer.parseInt(ar2));
+            final Forum f = ownMemoForum(Integer.parseInt(ar2), player);
             if (f == null) {
                 CommunityBoardHandler.separateAndSend(
                         "<html><body><br><br><center>the forum: " + ar2
@@ -106,20 +106,20 @@ public class TopicBBSManager extends BaseBBSManager {
             final int idf = Integer.parseInt(st.nextToken());
             final String index = st.hasMoreTokens() ? st.nextToken() : null;
             final int ind = index == null ? 1 : Integer.parseInt(index);
-            showTopics(ForumsBBSManager.getInstance().getForumByID(idf), player, ind, idf);
+            showTopics(ownMemoForum(idf, player), player, ind, idf);
         } else if (command.startsWith("_bbstopics;crea")) {
             final StringTokenizer st = new StringTokenizer(command, ";");
             st.nextToken();
             st.nextToken();
             final int idf = Integer.parseInt(st.nextToken());
-            showNewTopic(ForumsBBSManager.getInstance().getForumByID(idf), player, idf);
+            showNewTopic(ownMemoForum(idf, player), player, idf);
         } else if (command.startsWith("_bbstopics;del")) {
             final StringTokenizer st = new StringTokenizer(command, ";");
             st.nextToken();
             st.nextToken();
             final int idf = Integer.parseInt(st.nextToken());
             final int idt = Integer.parseInt(st.nextToken());
-            final Forum f = ForumsBBSManager.getInstance().getForumByID(idf);
+            final Forum f = ownMemoForum(idf, player);
             if (f == null) {
                 CommunityBoardHandler.separateAndSend(
                         "<html><body><br><br><center>the forum: " + idf

@@ -44,7 +44,7 @@ public class PostBBSManager extends BaseBBSManager {
             final int idp = Integer.parseInt(st.nextToken());
             final String index = st.hasMoreTokens() ? st.nextToken() : null;
             final int ind = index == null ? 1 : Integer.parseInt(index);
-            final Forum forum = ForumsBBSManager.getInstance().getForumByID(idf);
+            final Forum forum = ownMemoForum(idf, player);
             showPost(forum == null ? null : forum.getTopic(idp), forum, player, ind);
         } else if (command.startsWith("_bbsposts;edit;")) {
             final StringTokenizer st = new StringTokenizer(command, ";");
@@ -53,7 +53,7 @@ public class PostBBSManager extends BaseBBSManager {
             final int idf = Integer.parseInt(st.nextToken());
             final int idt = Integer.parseInt(st.nextToken());
             final int idp = Integer.parseInt(st.nextToken());
-            final Forum forum = ForumsBBSManager.getInstance().getForumByID(idf);
+            final Forum forum = ownMemoForum(idf, player);
             showEditPost(forum == null ? null : forum.getTopic(idt), forum, player);
         } else {
             CommunityBoardHandler.separateAndSend(
@@ -137,7 +137,7 @@ public class PostBBSManager extends BaseBBSManager {
         final int idf = Integer.parseInt(st.nextToken());
         final int idt = Integer.parseInt(st.nextToken());
         final int idp = Integer.parseInt(st.nextToken());
-        final Forum f = ForumsBBSManager.getInstance().getForumByID(idf);
+        final Forum f = ownMemoForum(idf, player);
         if (f == null) {
             CommunityBoardHandler.separateAndSend(
                     "<html><body><br><br><center>the forum: " + idf

@@ -22,15 +22,33 @@
  */
 package app.l2nx.highfive.communitybbs.Manager;
 
+import app.l2nx.highfive.communitybbs.BB.Forum;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public abstract class BaseBBSManager {
     public abstract void parsecmd(String command, Player player);
 
     public abstract void parsewrite(String ar1, String ar2, String ar3, String ar4, String ar5, Player player);
+
+    /**
+     * The forum id comes from the client, and the board serves memo forums only, each to its own account.
+     *
+     * @return the forum, {@code null} when it does not exist or is not the player's memo forum
+     */
+    protected Forum ownMemoForum(int forumId, Player player) {
+        final Forum forum = ForumsBBSManager.getInstance().getForumByID(forumId);
+        if ((forum != null) && !forum.isMemoOf(player.getAccountId())) {
+            log.warn("{} asked for forum {}, which is not their memo forum", player, forumId);
+            return null;
+        }
+
+        return forum;
+    }
 
     /**
      * @param html

@@ -55,16 +55,20 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Home board.
  * @author Zoey76, Mobius
  */
+@Slf4j
 public class HomeBoard implements IParseBoardHandler {
     private static final DateTimeFormatter PREMIUM_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
@@ -220,16 +224,48 @@ public class HomeBoard implements IParseBoardHandler {
             final String[] buypassOptions = fullBypass.split(";");
             final int buffCount = buypassOptions.length - 1;
             final String page = buypassOptions[buffCount];
-            if (player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1)
-                    < (CommunityBoardConfig.COMMUNITYBOARD_BUFF_PRICE * buffCount)) {
+            final List<Skill> buffs = new ArrayList<>(buffCount);
+            final Set<Integer> buffIds = new HashSet<>();
+            for (int i = 0; i < buffCount; i++) {
+                final String[] buff = buypassOptions[i].split(",");
+                final int skillId;
+                final int skillLevel;
+                try {
+                    skillId = Integer.parseInt(buff[0]);
+                    skillLevel = Integer.parseInt(buff[1]);
+                } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+                    log.warn("{} sent the board a malformed buff {}", player, buypassOptions[i]);
+                    return false;
+                }
+
+                // The level comes from the client too, and a repeated buff would only multiply the price.
+                if (!CommunityBoardConfig.COMMUNITY_AVAILABLE_BUFFS.contains(skillId)
+                        || (skillLevel < 1)
+                        || (skillLevel > SkillData.getInstance().getMaxLevel(skillId))
+                        || !buffIds.add(skillId)) {
+                    log.warn(
+                            "{} asked the board for buff {} level {}, which it does not give",
+                            player,
+                            skillId,
+                            skillLevel);
+                    return false;
+                }
+
+                buffs.add(SkillData.getInstance().getSkill(skillId, skillLevel));
+            }
+
+            final long price = (long) CommunityBoardConfig.COMMUNITYBOARD_BUFF_PRICE * buffs.size();
+            // Free buffs (the default price) destroy nothing: a zero count fails for every currency but adena.
+            if ((player.getInventory().getInventoryItemCount(CommunityBoardConfig.COMMUNITYBOARD_CURRENCY, -1) < price)
+                    || ((price > 0)
+                            && !player.destroyItemByItemId(
+                                    ItemProcessType.FEE,
+                                    CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
+                                    price,
+                                    player,
+                                    true))) {
                 player.sendMessage("Not enough currency!");
             } else {
-                player.destroyItemByItemId(
-                        ItemProcessType.FEE,
-                        CommunityBoardConfig.COMMUNITYBOARD_CURRENCY,
-                        CommunityBoardConfig.COMMUNITYBOARD_BUFF_PRICE * buffCount,
-                        player,
-                        true);
                 final Summon pet = player.getSummon();
                 final List<Creature> targets = new ArrayList<>(4);
                 targets.add(player);
@@ -237,15 +273,7 @@ public class HomeBoard implements IParseBoardHandler {
                     targets.add(pet);
                 }
 
-                for (int i = 0; i < buffCount; i++) {
-                    final Skill skill = SkillData.getInstance()
-                            .getSkill(
-                                    Integer.parseInt(buypassOptions[i].split(",")[0]),
-                                    Integer.parseInt(buypassOptions[i].split(",")[1]));
-                    if (!CommunityBoardConfig.COMMUNITY_AVAILABLE_BUFFS.contains(skill.getId())) {
-                        continue;
-                    }
-
+                for (Skill skill : buffs) {
                     for (Creature target : targets) {
                         skill.applyEffects(player, target);
                         if (CommunityBoardConfig.COMMUNITYBOARD_CAST_ANIMATIONS) {

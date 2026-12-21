@@ -83,19 +83,11 @@ public class ClanBoard implements IWriteBoardHandler {
             clanNotice(player, player.getClanId());
         } else if (command.startsWith("_bbsclan_clannotice_enable")) {
             CommunityBoardHandler.getInstance().addBypass(player, "Clan Notice Enable", command);
-            final Clan clan = player.getClan();
-            if (clan != null) {
-                clan.setNoticeEnabled(true);
-            }
-
+            switchNotice(player, true);
             clanNotice(player, player.getClanId());
         } else if (command.startsWith("_bbsclan_clannotice_disable")) {
             CommunityBoardHandler.getInstance().addBypass(player, "Clan Notice Disable", command);
-            final Clan clan = player.getClan();
-            if (clan != null) {
-                clan.setNoticeEnabled(false);
-            }
-
+            switchNotice(player, false);
             clanNotice(player, player.getClanId());
         } else {
             CommunityBoardHandler.separateAndSend(
@@ -105,6 +97,17 @@ public class ClanBoard implements IWriteBoardHandler {
         }
 
         return true;
+    }
+
+    // The board shows the switch to the leader only, but the bypass comes from the client.
+    private static void switchNotice(Player player, boolean enabled) {
+        final Clan clan = player.getClan();
+        if ((clan == null) || !player.isClanLeader()) {
+            log.warn("{} tried to switch a clan notice without leading the clan", player);
+            return;
+        }
+
+        clan.setNoticeEnabled(enabled);
     }
 
     private void clanNotice(Player player, int clanId) {

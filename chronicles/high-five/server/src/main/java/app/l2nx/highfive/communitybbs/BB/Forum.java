@@ -34,7 +34,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.UUID;
 
-/** A forum of the board, held in memory with its topics from start; its row never changes. */
+/** In-memory forum with its topics; its row never changes. */
 public class Forum {
     private final ForumRow row;
     private final Collection<Forum> children = new LinkedHashSet<>();
@@ -102,12 +102,16 @@ public class Forum {
 
     public Forum getChildByAccount(UUID accountId) {
         for (Forum forum : children) {
-            if ((forum.getType() == ForumType.MEMO) && accountId.equals(forum.row.accountId())) {
+            if (forum.isMemoOf(accountId)) {
                 return forum;
             }
         }
 
         return null;
+    }
+
+    public boolean isMemoOf(UUID accountId) {
+        return (getType() == ForumType.MEMO) && accountId.equals(row.accountId());
     }
 
     /**
