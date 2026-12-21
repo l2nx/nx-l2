@@ -79,7 +79,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.FakePlayerChatManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -228,12 +227,6 @@ public class AdminReload implements IAdminCommandHandler {
                     ExperienceLossData.getInstance().load();
                     GmListTable.getInstance()
                             .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Experience Loss data.");
-                    break;
-                }
-                case "fakeplayerchat": {
-                    FakePlayerChatManager.getInstance().load();
-                    GmListTable.getInstance()
-                            .broadcastMessageToGMs(activeChar.getName() + ": Reloaded Fake Player Chat data.");
                     break;
                 }
                 case "fence": {
@@ -522,7 +515,6 @@ public class AdminReload implements IAdminCommandHandler {
             new String[] {"Enchant", "admin_reload enchant"},
             new String[] {"Experience", "admin_reload experience"},
             new String[] {"Experience Loss", "admin_reload experienceloss"},
-            new String[] {"Fake Player Chat", "admin_reload fakeplayerchat"},
             new String[] {"Fence", "admin_reload fence"},
             new String[] {"Fish", "admin_reload fish"},
             new String[] {"Fishing Monsters", "admin_reload fishingmonsters"},

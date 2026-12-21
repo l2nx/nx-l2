@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.handler.IChatHandler;
-import app.l2nx.highfive.managers.FakePlayerChatManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 
@@ -61,20 +60,12 @@ public class ChatWhisper implements IChatHandler {
 
         if (FakePlayersConfig.FAKE_PLAYERS_ENABLED
                 && (FakePlayerData.getInstance().getProperName(target) != null)) {
-            if (FakePlayerData.getInstance().isTalkable(target)) {
-                if (FakePlayersConfig.FAKE_PLAYER_CHAT) {
-                    final String name = FakePlayerData.getInstance().getProperName(target);
-                    ChatService.getInstance()
-                            .deliver(
-                                    activeChar,
-                                    ChatService.message(activeChar, type, text).echoTo(name));
-                    FakePlayerChatManager.getInstance().manageChat(activeChar, name, text);
-                } else {
-                    activeChar.getPort().emit(MessageShown.of(MessageKey.MESSAGE_REFUSAL_MODE));
-                }
-            } else {
-                activeChar.getPort().emit(MessageShown.of(MessageKey.PLAYER_NOT_ONLINE));
-            }
+            activeChar
+                    .getPort()
+                    .emit(MessageShown.of(
+                            FakePlayerData.getInstance().isTalkable(target)
+                                    ? MessageKey.MESSAGE_REFUSAL_MODE
+                                    : MessageKey.PLAYER_NOT_ONLINE));
             return;
         }
 

@@ -132,7 +132,6 @@ import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminElement;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEnchant;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEvents;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminExpSp;
-import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminFakePlayers;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminFence;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminFightCalculator;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminFortSiege;
@@ -360,7 +359,6 @@ public class MasterHandler {
             AdminEnchant.class,
             AdminEvents.class,
             AdminExpSp.class,
-            AdminFakePlayers.class,
             AdminFence.class,
             AdminFightCalculator.class,
             AdminFortSiege.class,

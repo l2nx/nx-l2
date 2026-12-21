@@ -34,6 +34,7 @@ import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
@@ -68,6 +69,7 @@ import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ExperienceLossData;
+import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.data.xml.FishData;
 import app.l2nx.highfive.data.xml.FishingMonstersData;
@@ -121,7 +123,6 @@ import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.EventDropManager;
-import app.l2nx.highfive.managers.FakePlayerChatManager;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -280,7 +281,9 @@ public class WorldLoader {
         SkillLearnData.getInstance();
         NpcData.getInstance().load();
         LevelUpCrystalData.getInstance();
-        FakePlayerChatManager.getInstance();
+        if (FakePlayersConfig.FAKE_PLAYERS_ENABLED) {
+            FakePlayerData.getInstance().report();
+        }
         WalkingManager.getInstance();
         StaticObjectData.getInstance();
         ItemAuctionManager.getInstance().load();
