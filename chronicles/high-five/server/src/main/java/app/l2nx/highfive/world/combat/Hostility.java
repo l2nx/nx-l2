@@ -128,7 +128,7 @@ public final class Hostility {
             return target.isOnSoloEvent() || (target.getTeam() != attacker.getTeam());
         }
         if (attacker.isPlayable()) {
-            if (target.isInsideZone(ZoneId.PEACE) || target.isInsideZone(ZoneId.NO_PVP)) {
+            if (isInPeace(target) || isInPeace(attacker)) {
                 return false;
             }
             final Boolean decided = attacksByClanAndZone(attacker, controller, target);
@@ -340,6 +340,10 @@ public final class Hostility {
                 && (controller.getSiegeSide() != 0)
                 && !TerritoryWarManager.getInstance()
                         .isAllyField(controller, ward.getCastle().getResidenceId());
+    }
+
+    private static boolean isInPeace(Creature creature) {
+        return creature.isInsideZone(ZoneId.PEACE) || creature.isInsideZone(ZoneId.NO_PVP);
     }
 
     private static boolean isKiller(Creature target) {
