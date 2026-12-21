@@ -27,6 +27,20 @@ import app.l2nx.network.codec.PacketWriter;
 import java.util.List;
 
 public class ShowBoard extends ServerPacket {
+    /**
+     * The bypasses of the board's own buttons, in the client's slot order. The client sends them with no board html,
+     * so they are the only board bypasses the html action cache cannot hold.
+     */
+    public static final List<String> TABS = List.of(
+            "_bbshome", // top
+            "_bbsgetfav", // favorite
+            "_bbsloc", // region
+            "_bbsclan", // clan
+            "_bbsmemo", // memo
+            "_bbsmail", // mail
+            "_bbsfriends", // friends
+            "bbs_add_fav"); // add favorite
+
     private final String content;
     private int showBoard = 1; // 1 show, 0 hide
 
@@ -55,14 +69,9 @@ public class ShowBoard extends ServerPacket {
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SHOW_BOARD.writeId(this, buffer);
         buffer.writeByte(showBoard); // c4 1 to show community 00 to hide
-        buffer.writeString("bypass _bbshome"); // top
-        buffer.writeString("bypass _bbsgetfav"); // favorite
-        buffer.writeString("bypass _bbsloc"); // region
-        buffer.writeString("bypass _bbsclan"); // clan
-        buffer.writeString("bypass _bbsmemo"); // memo
-        buffer.writeString("bypass _bbsmail"); // mail
-        buffer.writeString("bypass _bbsfriends"); // friends
-        buffer.writeString("bypass bbs_add_fav"); // add fav.
+        for (String tab : TABS) {
+            buffer.writeString("bypass " + tab);
+        }
         buffer.writeString(content);
     }
 }

@@ -10027,8 +10027,10 @@ public class Player extends Playable {
     private boolean validateHtmlAction(Iterable<String> actionIter, String action) {
         for (String cachedAction : actionIter) {
             if (cachedAction.charAt(cachedAction.length() - 1) == AbstractHtmlPacket.VAR_PARAM_START_CHAR) {
-                if (action.startsWith(
-                        cachedAction.substring(0, cachedAction.length() - 1).trim())) {
+                // The issued prefix keeps the space before the input, so "cmd 1 $" does not admit "cmd 1234"; the bare
+                // prefix is accepted only whole, as an empty input.
+                final String prefix = cachedAction.substring(0, cachedAction.length() - 1);
+                if (action.startsWith(prefix) || action.equals(prefix.trim())) {
                     return true;
                 }
             } else if (cachedAction.equals(action)) {

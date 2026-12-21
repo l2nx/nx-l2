@@ -42,6 +42,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -53,17 +54,10 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
  */
 @Slf4j
 public class RequestBypassToServer extends ClientPacket {
+    private static final int LOGGED_COMMAND_LENGTH = 100;
+
     private static final String[] possibleNonHtmlCommands = {
-        "item_",
-        "_bbs",
-        "bbs",
-        "_mail",
-        "_friend",
-        "_match",
-        "_diary",
-        "_olympiad?command",
-        "manor_menu_select",
-        "report"
+        "item_", "_match", "_diary", "_olympiad?command", "manor_menu_select", "report"
     };
 
     // S
@@ -87,11 +81,20 @@ public class RequestBypassToServer extends ClientPacket {
             return;
         }
 
-        boolean requiresBypassValidation = true;
-        for (String possibleNonHtmlCommand : possibleNonHtmlCommands) {
-            if (command.startsWith(possibleNonHtmlCommand)) {
-                requiresBypassValidation = false;
-                break;
+        // Before the cache check, so a flood of forged bypasses is throttled before it is logged.
+        if (!getClient().getFloodProtectors().canUseServerBypass()) {
+            return;
+        }
+
+        // The board handlers trust their arguments, so a board command runs only as the server issued it.
+        final boolean boardCommand = CommunityBoardHandler.getInstance().isCommunityBoardCommand(command);
+        boolean requiresBypassValidation = !ShowBoard.TABS.contains(command);
+        if (requiresBypassValidation && !boardCommand) {
+            for (String possibleNonHtmlCommand : possibleNonHtmlCommands) {
+                if (command.startsWith(possibleNonHtmlCommand)) {
+                    requiresBypassValidation = false;
+                    break;
+                }
             }
         }
 
@@ -99,6 +102,14 @@ public class RequestBypassToServer extends ClientPacket {
         if (requiresBypassValidation) {
             bypassOriginId = player.validateHtmlAction(command);
             if (bypassOriginId == -1) {
+                if (boardCommand) {
+                    log.warn(
+                            "{} sent a community board bypass the server did not issue: [{}]",
+                            player,
+                            command.length() > LOGGED_COMMAND_LENGTH
+                                    ? command.substring(0, LOGGED_COMMAND_LENGTH) + "..."
+                                    : command);
+                }
                 return;
             }
 
@@ -110,14 +121,10 @@ public class RequestBypassToServer extends ClientPacket {
             }
         }
 
-        if (!getClient().getFloodProtectors().canUseServerBypass()) {
-            return;
-        }
-
         try {
             if (command.startsWith("admin_")) {
                 AdminCommandHandler.getInstance().onCommand(player, command, true);
-            } else if (CommunityBoardHandler.getInstance().isCommunityBoardCommand(command)) {
+            } else if (boardCommand) {
                 CommunityBoardHandler.getInstance().handleParseCommand(command, player);
             } else if (command.equals("come_here") && player.isGM()) {
                 comeHere(player);

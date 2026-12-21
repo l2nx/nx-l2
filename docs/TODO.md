@@ -149,5 +149,5 @@ lists what is open.
 - [#273](https://github.com/l2nx/nx-l2/issues/273) Admin command rights default a missing description to an empty string
 - [#274](https://github.com/l2nx/nx-l2/issues/274) Gracia seed stop keeps the deleted npcs in the seed registry
 - [#276](https://github.com/l2nx/nx-l2/issues/276) Partner request timeout clears a newer request
-- [#282](https://github.com/l2nx/nx-l2/issues/282) Clan board home fails for a player without a clan
-- [#283](https://github.com/l2nx/nx-l2/issues/283) Drop search board fails on an unknown item or a page out of range
+- [#287](https://github.com/l2nx/nx-l2/issues/287) Community board Mail and Friends buttons do nothing
+- [#288](https://github.com/l2nx/nx-l2/issues/288) Friend board links are malformed or have no handler
