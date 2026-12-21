@@ -113,7 +113,7 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
 - **Two timer queues per partition,** one for game-time and one for wall-clock deadlines (§6): a JDK
   `PriorityQueue` of entries ordered by `(deadline, sequence)`, polled by the loop; no timer threads. The sequence is a
   per-queue counter, so equal deadlines keep registration order. The deadlines phase runs the game queue, then the
-  wall queue. A timer armed while the deadlines phase fires never fires in the same pass: its deadline becomes
+  wall queue. A timer armed on the queue that is firing never fires in the same run: its deadline becomes
   `max(requested, now + 1)`, with `now` the time of the running queue, so it sorts after every entry already due, a
   handler re-arming at its own deadline cannot loop inside one pass, and a handler re-arming into the past cannot
   starve the timers behind it under the time budget. The queue keeps no clock of its own: a wall clock set back only
@@ -215,7 +215,8 @@ with bot load tests. The same holds for every other default in this spec. No gam
 
 A system is registered on its loop with a name and a cadence (`Loop.addSystem`); the name tags its meters
 (`l2nx.engine.system{system}`, `l2nx.engine.system.skipped{system}`) and its failures, and its first run is one
-cadence after the pass time. Each slice that owns a system installs it through a `WorldSystem` bean
+cadence after the pass time; systems installed in the startup pass count from the end of the load, so a start reports no
+skipped runs. Each slice that owns a system installs it through a `WorldSystem` bean
 (`partition.WorldSystem`); `WorldLifecycle` collects them and calls them in the startup pass, before the world loads,
 so the slice stays free of the lifecycle. Today `ai-think` is installed by the `ai` slice
 (`ai/system/AttackableThinkSystem`) and `player-movement` and `npc-movement` by the `movement` slice

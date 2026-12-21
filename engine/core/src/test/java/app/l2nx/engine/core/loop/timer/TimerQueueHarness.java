@@ -108,7 +108,7 @@ final class TimerQueueHarness {
                             ids.add(child);
                         }
                     })
-                    .target(id)
+                    .key(id)
                     .period(period)
                     .build();
         }

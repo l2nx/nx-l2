@@ -8,12 +8,11 @@ import java.util.Objects;
 import lombok.Builder;
 
 /**
- * @param target wire handle of the entity the entry acts on, 0 for none
- * @param key what of the target the entry belongs to, such as an effect id
+ * @param key which of the handler's entries this is, for its {@code isCurrent}; 0 when it does not tell them apart
  * @param period 0 for a one-shot entry; otherwise a fixed-rate entry, armed again on its period grid after each run
  */
 @Builder(toBuilder = true)
-public record TimerSpec(TimerHandler handler, int target, int key, int generation, long period) {
+public record TimerSpec(TimerHandler handler, int key, int generation, long period) {
     public TimerSpec {
         Objects.requireNonNull(handler, "handler");
         if (period < 0) {
