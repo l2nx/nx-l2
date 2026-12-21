@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.recipe.ManufactureItem;
 import app.l2nx.highfive.entity.item.recipe.RecipeItemInfo;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -85,7 +86,7 @@ public class RecipeManager {
         activeMakers.remove(player.getObjectId());
     }
 
-    public void requestManufactureItem(Player manufacturer, int recipeListId, Player player) {
+    public void requestManufactureItem(Player manufacturer, int recipeListId, Player player, long shownPrice) {
         WorldPartition.assertOwner();
         final RecipeList recipeList = RecipeData.getInstance().getValidRecipeList(player, recipeListId);
         if (recipeList == null) {
@@ -93,8 +94,8 @@ public class RecipeManager {
         }
 
         // No punishment: the owner may have changed the store or destroyed the recipe since the customer opened it.
-        if ((manufacturer.getManufactureItem(recipeList.getId()) == null)
-                || !manufacturer.hasRecipeList(recipeList.getId())) {
+        final ManufactureItem listed = manufacturer.getManufactureItem(recipeList.getId());
+        if ((listed == null) || (listed.getCost() != shownPrice) || !manufacturer.hasRecipeList(recipeList.getId())) {
             player.sendPacket(ActionFailed.STATIC_PACKET);
             return;
         }

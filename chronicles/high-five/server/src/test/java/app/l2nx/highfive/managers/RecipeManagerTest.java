@@ -172,11 +172,27 @@ class RecipeManagerTest {
             final Item[] material = new Item[1];
             final List<Item> actual = WorldLoopExtension.callInPass(() -> {
                 material[0] = held(customerInventory, sword, 1);
-                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer);
+                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
                 return customerInventory.getItems();
             });
 
             assertThat(actual).containsExactly(material);
+        }
+
+        @Test
+        void requestManufactureItem_shouldCreateNothing_whenThePriceWasRaisedAfterTheCustomerSawIt() {
+            needs(1);
+            final ManufactureItem offer = mock(ManufactureItem.class);
+            when(offer.getCost()).thenReturn(10 * PRICE);
+            when(crafter.getManufactureItem(RECIPE_ID)).thenReturn(offer);
+            final long[] actual = WorldLoopExtension.callInPass(() -> {
+                held(customerInventory, sword, 1);
+                held(customerInventory, adena, 20 * PRICE);
+                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
+                return new long[] {customerInventory.getAdena(), customerInventory.getInventoryItemCount(SWORD_ID, -1)};
+            });
+
+            assertThat(actual).containsExactly(20 * PRICE, 1);
         }
 
         @Test
@@ -190,7 +206,7 @@ class RecipeManagerTest {
             WorldLoopExtension.runInPass(() -> {
                 material[0] = held(customerInventory, sword, 1);
                 held(customerInventory, adena, PRICE);
-                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer);
+                RecipeManager.getInstance().requestManufactureItem(crafter, RECIPE_ID, customer, PRICE);
                 customerInventory.destroyItemByItemId(ItemProcessType.NONE, Inventory.ADENA_ID, PRICE / 2, null, null);
             });
 

@@ -32,14 +32,14 @@ public class RequestRecipeShopMakeItem extends ClientPacket {
     private int id;
     private int recipeId;
 
-    @SuppressWarnings("unused")
-    private long unknown;
+    /** What the customer saw. */
+    private long price;
 
     @Override
     protected void readImpl() {
         id = readInt();
         recipeId = readInt();
-        unknown = readLong();
+        price = readLong();
     }
 
     @Override
@@ -78,7 +78,7 @@ public class RequestRecipeShopMakeItem extends ClientPacket {
         }
 
         if (LocationUtil.checkIfInRange(150, player, manufacturer, true)) {
-            RecipeManager.getInstance().requestManufactureItem(manufacturer, recipeId, player);
+            RecipeManager.getInstance().requestManufactureItem(manufacturer, recipeId, player, price);
         }
     }
 }
