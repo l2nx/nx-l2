@@ -47,6 +47,7 @@ class AnswerTradeRequestTest {
         final AccessLevel access = mock(AccessLevel.class);
         when(access.allowTransaction()).thenReturn(true);
         doReturn(access).when(player).getAccessLevel();
+        doReturn(true).when(player).startTrade(any());
         doNothing().when(player).sendPacket(any(ServerPacket.class));
         doNothing().when(player).sendPacket(any(SystemMessageId.class));
         doReturn(REQUESTER).when(requester).getObjectId();
