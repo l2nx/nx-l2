@@ -117,7 +117,7 @@ public final class Hostility {
             return true;
         }
         // Before the olympiad: team mates of a match cannot attack each other.
-        if (target.isInParty() && attacker.isPlayable() && target.getParty().containsPlayer(controller)) {
+        if (attacker.isPlayable() && isInOneGroup(controller, target)) {
             return false;
         }
         if (attacker.isPlayable() && controller.isInOlympiadMode()) {
@@ -341,6 +341,11 @@ public final class Hostility {
                 && (controller.getSiegeSide() != 0)
                 && !TerritoryWarManager.getInstance()
                         .isAllyField(controller, ward.getCastle().getResidenceId());
+    }
+
+    /** One party or one command channel. */
+    private static boolean isInOneGroup(Player player, Player other) {
+        return other.isInParty() && (other.getParty().containsPlayer(player) || other.isInCommandChannelWith(player));
     }
 
     private static boolean isInPeace(Creature creature) {

@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.actor.instance.Teleporter;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
@@ -57,6 +58,7 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -180,6 +182,16 @@ class HostilityTest {
             when(party.containsPlayer(t.attacker)).thenReturn(true);
             t.both("party", party, party);
         }),
+        ONE_CHANNEL(t -> {
+            final CommandChannel channel = mock(CommandChannel.class);
+            final Party attackers = mock(Party.class);
+            final Party targets = mock(Party.class);
+            for (Party party : List.of(attackers, targets)) {
+                when(party.isInCommandChannel()).thenReturn(true);
+                when(party.getCommandChannel()).thenReturn(channel);
+            }
+            t.both("party", attackers, targets);
+        }),
         MATCH_NOT_STARTED(t -> t.match(1, false)),
         ONE_MATCH(t -> t.match(1, true)),
         TWO_MATCHES(t -> t.match(2, true)),
@@ -273,6 +285,8 @@ class HostilityTest {
                 rule("a duel comes before the party", true, Fact.ONE_DUEL, Fact.ONE_PARTY),
                 rule("a duel comes before a peace zone", true, Fact.ONE_DUEL, Fact.TARGET_IN_PEACE),
                 rule("the party comes before karma", false, Fact.ONE_PARTY, Fact.KILLER),
+                rule("the command channel comes before karma", false, Fact.ONE_CHANNEL, Fact.KILLER),
+                rule("a duel comes before the command channel", true, Fact.ONE_DUEL, Fact.ONE_CHANNEL),
                 rule("the party comes before the olympiad", false, Fact.ONE_PARTY, Fact.ONE_MATCH),
                 rule("opponents of a running match", true, Fact.ONE_MATCH),
                 rule("no attack before the match starts", false, Fact.MATCH_NOT_STARTED, Fact.FLAGGED),
@@ -305,6 +319,7 @@ class HostilityTest {
                 rule("in the duel of its master", true, Fact.ONE_DUEL),
                 rule("before the match of its master starts", false, Fact.MATCH_NOT_STARTED, Fact.FLAGGED),
                 rule("of a party member at a killer", false, Fact.ONE_PARTY, Fact.KILLER),
+                rule("of a channel member at a killer", false, Fact.ONE_CHANNEL, Fact.KILLER),
                 rule("of a clan member at a killer", false, Fact.ONE_CLAN, Fact.KILLER),
                 rule("of an ally at a killer", false, Fact.TWO_CLANS, Fact.ONE_ALLIANCE, Fact.KILLER));
     }
