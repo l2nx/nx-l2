@@ -20,6 +20,8 @@ knows, plus the routing of events to the clients that know the object.
 - **A character that teleports leaves every view and empties its own,** with a despawn per object; the view fills again
   when the client reports `Appearing`. Whether the client forgets the objects by itself is not confirmed
   ([#307](https://github.com/l2nx/nx-l2/issues/307)).
+- **A character without a client has an empty view** and is nobody's viewer: an offline shop or a character playing
+  offline would only cost the broadcasts of a town. It still wakes the monsters around it.
 - **Memory** (computed): the pair of sets grows with the square of a crowd. A linked identity set of n entries takes 16
   bytes per slot under ZGC, which has no compressed references: 1,000 players who all see each other take 62 MB, 2,000 take
   250 MB, of a 4 GB heap. An unlinked set would halve it and lose the deterministic order

@@ -250,6 +250,7 @@ public class Disconnection {
         if (player.canLogout()) {
             storeAndDelete();
         } else {
+            player.clientView().clear();
             try {
                 WorldPartition.loop()
                         .schedule(

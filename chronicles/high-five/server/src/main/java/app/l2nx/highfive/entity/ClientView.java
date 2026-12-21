@@ -29,11 +29,15 @@ public final class ClientView {
         return objects.contains(object);
     }
 
-    /** Returns true only when this call put the object on the client. */
+    /** Returns true only when this call put the object on the client; a player without a client sees nothing. */
     boolean show(WorldObject object) {
         WorldPartition.assertOwner();
         // An earlier send of the same walk may have taken either of them out of the world.
-        if (!viewer.isSpawned() || !object.isSpawned() || !object.isVisibleFor(viewer) || !objects.add(object)) {
+        if (viewer.isInOfflineMode()
+                || !viewer.isSpawned()
+                || !object.isSpawned()
+                || !object.isVisibleFor(viewer)
+                || !objects.add(object)) {
             return false;
         }
 
@@ -99,7 +103,7 @@ public final class ClientView {
         return (object.getInstanceId() == viewer.getInstanceId()) && object.isVisibleFor(viewer);
     }
 
-    void clear() {
+    public void clear() {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
             for (int i = 0; i < shown.size(); i++) {
