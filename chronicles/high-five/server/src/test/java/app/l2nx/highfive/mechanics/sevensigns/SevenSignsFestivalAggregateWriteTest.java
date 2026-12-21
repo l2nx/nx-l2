@@ -17,6 +17,7 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.IdManager;
@@ -122,6 +123,18 @@ class SevenSignsFestivalAggregateWriteTest extends RepositoryTest {
         festival.setFinalScore(leader, SevenSigns.CABAL_DUSK, LEVEL_MAX_31, score);
     }
 
+    private void claimTheBonus() {
+        final SevenSigns validation = mock(SevenSigns.class);
+        when(validation.getPlayerCabal(member)).thenReturn(SevenSigns.CABAL_DUSK);
+        when(validation.getCabalHighestScore()).thenReturn(SevenSigns.CABAL_DUSK);
+        bind(SevenSigns.class, SevenSigns::getInstance, validation);
+        festival.accumulatedBonuses.set(LEVEL_MAX_31, 40);
+        final Player claimant = mock(Player.class);
+        when(claimant.getObjectId()).thenReturn(member);
+        when(claimant.getCharacterId()).thenReturn(registry.idOf(member));
+        festival.distribAccumulatedBonus(claimant, mock(Npc.class));
+    }
+
     private void save() {
         WorldLoopExtension.runInPass(
                 () -> WorldPartition.writeBehind().save(FESTIVAL_ID, CommitMode.SYNCHRONOUS, outcomes::add));
@@ -149,6 +162,7 @@ class SevenSignsFestivalAggregateWriteTest extends RepositoryTest {
                         t.festival.resetFestivalData();
                     }),
                     Named.of("update: a higher score", t -> t.scoreAsTheLastParty(50)),
+                    Named.of("update: a member claims the bonus", SevenSignsFestivalAggregateWriteTest::claimTheBonus),
                     Named.of(
                             "update: a deleted member leaves the party",
                             t -> t.festival.forgetCharacter(t.member, t.registry.idOf(t.member))));

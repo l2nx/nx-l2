@@ -1063,12 +1063,13 @@ CREATE TABLE seven_signs_participants (
 );
 
 CREATE TABLE seven_signs_festival_scores (
-    cycle        integer     NOT NULL CHECK (cycle >= 1),
-    festival_id  smallint    NOT NULL CHECK (festival_id BETWEEN 0 AND 4),
-    cabal        text        NOT NULL CHECK (cabal IN ('DAWN', 'DUSK')),
-    scored_at    timestamptz,
-    score        integer     NOT NULL CHECK (score >= 0),
-    member_ids   uuid[]      NOT NULL,
+    cycle           integer     NOT NULL CHECK (cycle >= 1),
+    festival_id     smallint    NOT NULL CHECK (festival_id BETWEEN 0 AND 4),
+    cabal           text        NOT NULL CHECK (cabal IN ('DAWN', 'DUSK')),
+    scored_at       timestamptz,
+    score           integer     NOT NULL CHECK (score >= 0),
+    member_ids      uuid[]      NOT NULL,
+    paid_member_ids uuid[]      NOT NULL DEFAULT '{}',
     PRIMARY KEY (cycle, festival_id, cabal)
 );
 

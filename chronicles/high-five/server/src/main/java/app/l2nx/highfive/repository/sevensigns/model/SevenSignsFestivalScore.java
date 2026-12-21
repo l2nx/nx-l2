@@ -17,13 +17,15 @@ import org.springframework.data.relational.core.mapping.Table;
  *
  * @param scoredAt {@code null} while nobody scored
  * @param memberIds the scoring party
+ * @param paidMemberIds the members who have claimed their share of the bonus
  */
 @Table("seven_signs_festival_scores")
 @Builder(toBuilder = true)
 public record SevenSignsFestivalScore(
-        @Id @Embedded.Nullable Key id, Instant scoredAt, int score, List<UUID> memberIds) {
+        @Id @Embedded.Nullable Key id, Instant scoredAt, int score, List<UUID> memberIds, List<UUID> paidMemberIds) {
     public SevenSignsFestivalScore {
         memberIds = List.copyOf(memberIds);
+        paidMemberIds = List.copyOf(paidMemberIds);
     }
 
     @Builder(toBuilder = true)

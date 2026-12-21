@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -320,7 +324,7 @@ public class Festival implements IBypassHandler {
                         return true;
                     }
 
-                    if (SevenSignsFestival.getInstance().distribAccumulatedBonus(player) > 0) {
+                    if (SevenSignsFestival.getInstance().distribAccumulatedBonus(player, npc) > 0) {
                         npc.showChatWindow(player, 0, "a", false);
                     } else {
                         npc.showChatWindow(player, 0, "b", false);

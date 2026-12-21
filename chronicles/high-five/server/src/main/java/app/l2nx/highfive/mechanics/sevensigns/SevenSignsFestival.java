@@ -74,6 +74,7 @@ import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
@@ -909,6 +910,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
             festivalDat.set("date", String.valueOf(epochMillisOrZero(score.scoredAt())));
             festivalDat.set("score", score.score());
             setMembers(festivalDat, score.memberIds());
+            festivalDat.set("paidMemberIds", score.paidMemberIds());
             if (score.id().cabal() == Cabal.DAWN) {
                 festivalId += FESTIVAL_COUNT;
             }
@@ -950,6 +952,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
                         .scoredAt(instantOrNull(Long.parseLong(festivalDat.getString("date"))))
                         .score(festivalDat.getInt("score"))
                         .memberIds(getMemberIds(festivalDat))
+                        .paidMemberIds(getPaidMemberIds(festivalDat))
                         .build());
             }
         }
@@ -976,6 +979,10 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
     private static List<UUID> getMemberIds(StatSet festivalDat) {
         return festivalDat.getList("memberIds", UUID.class, List.of());
+    }
+
+    private static List<UUID> getPaidMemberIds(StatSet festivalDat) {
+        return festivalDat.getList("paidMemberIds", UUID.class, List.of());
     }
 
     @Override
@@ -1437,36 +1444,58 @@ public class SevenSignsFestival implements CharacterRowHolder {
     }
 
     /**
-     * Calculate and return the proportion of the accumulated bonus for the festival where the player was in the winning party, if the winning party's cabal won the event. The accumulated bonus is then updated, with the player's share deducted.
-     * @param player
-     * @return playerBonus (the share of the bonus for the party)
+     * Pays the player its share of the bonus of every festival its party won for the winning cabal, each once. The pools,
+     * the claims and the ancient adena commit together.
+     *
+     * @return the ancient adena paid
      */
-    public int distribAccumulatedBonus(Player player) {
+    public int distribAccumulatedBonus(Player player, Npc guide) {
         WorldPartition.assertOwner();
         final int playerCabal = SevenSigns.getInstance().getPlayerCabal(player.getObjectId());
-        if (playerCabal != SevenSigns.getInstance().getCabalHighestScore()) {
+        if ((playerCabal == SevenSigns.CABAL_NULL)
+                || (playerCabal != SevenSigns.getInstance().getCabalHighestScore())) {
             return 0;
         }
 
-        int playerBonus = 0;
-
-        final Map<Integer, StatSet> festivalDataMap = this.festivalData.get(signsCycle);
-        if (festivalDataMap != null) {
-            for (StatSet festivalData : festivalDataMap.values()) {
-                final List<UUID> memberIds = getMemberIds(festivalData);
-                if (memberIds.contains(player.getCharacterId())) {
-                    final int festivalId = festivalData.getInt("festivalId");
-                    final int numPartyMembers = memberIds.size();
-                    final int totalAccumBonus = accumulatedBonuses.get(festivalId);
-                    playerBonus = totalAccumBonus / numPartyMembers;
-                    accumulatedBonuses.set(festivalId, totalAccumBonus - playerBonus);
-                    WorldPartition.writeBehind().join(SEVEN_SIGNS_ID);
-                    break;
+        final String winner = playerCabal == SevenSigns.CABAL_DAWN ? "dawn" : "dusk";
+        return WorldPartition.writeBehind().move(() -> {
+            int bonus = 0;
+            for (StatSet festivalDat :
+                    festivalData.getOrDefault(signsCycle, Map.of()).values()) {
+                if (winner.equals(festivalDat.getString("cabal"))) {
+                    bonus += claimShare(festivalDat, player.getCharacterId());
                 }
             }
+            if (bonus > 0) {
+                player.addAncientAdena(ItemProcessType.REWARD, bonus, guide, true);
+            }
+            return bonus;
+        });
+    }
+
+    /**
+     * A share of zero, from a pool smaller than the party, is a claim too: otherwise the rest would never come down to
+     * the last claimer.
+     */
+    private int claimShare(StatSet festivalDat, UUID characterId) {
+        final List<UUID> paidMemberIds = getPaidMemberIds(festivalDat);
+        final List<UUID> unpaid = getMemberIds(festivalDat).stream()
+                .filter(memberId -> !paidMemberIds.contains(memberId))
+                .toList();
+        final int festivalId = festivalDat.getInt("festivalId");
+        final int pool = accumulatedBonuses.get(festivalId);
+        if ((pool == 0) || !unpaid.contains(characterId)) {
+            return 0;
         }
 
-        return playerBonus;
+        final int share = pool / unpaid.size();
+        accumulatedBonuses.set(festivalId, pool - share);
+        festivalDat.set(
+                "paidMemberIds",
+                Stream.concat(paidMemberIds.stream(), Stream.of(characterId)).toList());
+        WorldPartition.writeBehind().join(AGGREGATE_ID);
+        WorldPartition.writeBehind().join(SEVEN_SIGNS_ID);
+        return share;
     }
 
     /**

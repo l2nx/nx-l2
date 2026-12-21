@@ -7,7 +7,10 @@ package app.l2nx.highfive.mechanics.sevensigns;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
@@ -18,10 +21,12 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.FestivalMonster;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.partition.TransactionRecorder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository;
@@ -31,7 +36,9 @@ import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -78,6 +85,7 @@ class SevenSignsFestivalTest {
 
     private final long[] savedConfig = new long[8];
     private final SevenSignsFestivalScoreRepository scores = mock(SevenSignsFestivalScoreRepository.class);
+    private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
     private final SevenSigns signs = mock(SevenSigns.class);
     private MockedStatic<SevenSigns> sevenSigns;
     private MockedStatic<SpawnTable> spawnTables;
@@ -100,7 +108,6 @@ class SevenSignsFestivalTest {
                 Spawn.class, (spawn, context) -> when(spawn.doSpawn()).thenReturn(monster));
         signupDelay = signupDelay();
         // A linked save writes through it, so nothing stays linked for the next test.
-        final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
         when(template.insertAll(any()))
                 .thenAnswer(
                         call -> Streamable.of(call.<Iterable<?>>getArgument(0)).toList());
@@ -136,6 +143,7 @@ class SevenSignsFestivalTest {
                             .scoredAt(Instant.EPOCH)
                             .score(42)
                             .memberIds(List.of())
+                            .paidMemberIds(List.of())
                             .build()));
 
             final int score = WorldLoopExtension.callInPass(() -> {
@@ -204,7 +212,9 @@ class SevenSignsFestivalTest {
                                     SEVEN_SIGNS_ID)),
                     Named.of(
                             "bonus paid to a winner",
-                            new Change(festival -> festival.distribAccumulatedBonus(leader()), SEVEN_SIGNS_ID)),
+                            new Change(
+                                    festival -> festival.distribAccumulatedBonus(leader(), mock(Npc.class)),
+                                    SEVEN_SIGNS_ID)),
                     Named.of(
                             "offerings registered as a score",
                             new Change(
@@ -217,6 +227,7 @@ class SevenSignsFestivalTest {
                     .id(new SevenSignsFestivalScore.Key(RESTORED_CYCLE, 0, cabal))
                     .score(0)
                     .memberIds(cabal == Cabal.DUSK ? List.of(PARTICIPANT_ID) : List.of())
+                    .paidMemberIds(List.of())
                     .build();
         }
 
@@ -230,23 +241,20 @@ class SevenSignsFestivalTest {
 
     @Nested
     class DistribAccumulatedBonus {
+        private static final UUID SECOND_ID = UUID.randomUUID();
+        private static final UUID THIRD_ID = UUID.randomUUID();
+        private static final UUID LOSER_ID = UUID.randomUUID();
+
+        private final Map<UUID, Long> ancientAdena = new HashMap<>();
         private MockedStatic<IdManager> idBridge;
 
         @BeforeEach
-        void bindIds() {
-            final IdManager ids = mock(IdManager.class);
-            when(ids.handleOf(PARTICIPANT_ID)).thenReturn(PARTICIPANT);
+        void duskWonTheCompetition() {
             idBridge = mockStatic(IdManager.class);
-            idBridge.when(IdManager::getInstance).thenReturn(ids);
+            idBridge.when(IdManager::getInstance).thenReturn(mock(IdManager.class));
             when(signs.getCurrentCycle()).thenReturn(RESTORED_CYCLE);
             when(signs.getCabalHighestScore()).thenReturn(SevenSigns.CABAL_DUSK);
             when(signs.getPlayerCabal(PARTICIPANT)).thenReturn(SevenSigns.CABAL_DUSK);
-            when(scores.findAll())
-                    .thenReturn(List.of(SevenSignsFestivalScore.builder()
-                            .id(new SevenSignsFestivalScore.Key(RESTORED_CYCLE, 0, Cabal.DUSK))
-                            .score(10)
-                            .memberIds(List.of(PARTICIPANT_ID))
-                            .build()));
         }
 
         @AfterEach
@@ -256,24 +264,174 @@ class SevenSignsFestivalTest {
 
         @ParameterizedTest
         @MethodSource("claimants")
-        void distribAccumulatedBonus_shouldPayOnlyAMemberOfTheParty(UUID characterId, int expected) {
-            final Player claimant = mock(Player.class);
-            when(claimant.getObjectId()).thenReturn(PARTICIPANT);
-            when(claimant.getCharacterId()).thenReturn(characterId);
+        void distribAccumulatedBonus_shouldPayOnlyAMemberOfTheWinningParty(UUID characterId, long expected) {
+            restore(40, 0, party(0, Cabal.DUSK, PARTICIPANT_ID), party(0, Cabal.DAWN, LOSER_ID));
 
-            final int actual = WorldLoopExtension.callInPass(() -> {
-                festival.restoreFestivalData(
-                        SevenSignsStatus.builder().accumulatedBonus0(40).build());
-                return festival.distribAccumulatedBonus(claimant);
-            });
+            claim(characterId);
 
-            assertThat(actual).isEqualTo(expected);
+            assertThat(ancientAdena.getOrDefault(characterId, 0L)).isEqualTo(expected);
         }
 
         static Stream<Arguments> claimants() {
             return Stream.of(
                     Arguments.argumentSet("the member", PARTICIPANT_ID, 40),
-                    Arguments.argumentSet("another character on the handle of a deleted member", UUID.randomUUID(), 0));
+                    Arguments.argumentSet("another character on the handle of a deleted member", UUID.randomUUID(), 0),
+                    Arguments.argumentSet("a member of the losing party", LOSER_ID, 0));
+        }
+
+        @Test
+        void distribAccumulatedBonus_shouldPayNothing_whenTheCompetitionEndedInATie() {
+            when(signs.getCabalHighestScore()).thenReturn(SevenSigns.CABAL_NULL);
+            when(signs.getPlayerCabal(PARTICIPANT)).thenReturn(SevenSigns.CABAL_NULL);
+            restore(40, 0, party(0, Cabal.DUSK, PARTICIPANT_ID));
+
+            assertThat(claim(PARTICIPANT_ID)).isZero();
+        }
+
+        @ParameterizedTest
+        @MethodSource("pools")
+        void distribAccumulatedBonus_shouldPayTheWholePool_withTheRemainderToTheLastClaimer(
+                int pool, List<Integer> expected) {
+            restore(pool, 0, party(0, Cabal.DUSK, PARTICIPANT_ID, SECOND_ID, THIRD_ID));
+
+            final List<Integer> actual = List.of(claim(PARTICIPANT_ID), claim(SECOND_ID), claim(THIRD_ID));
+
+            assertThat(actual).isEqualTo(expected);
+            assertThat(WorldLoopExtension.callInPass(() -> festival.getAccumulatedBonus(0)))
+                    .as("rest of the pool")
+                    .isZero();
+        }
+
+        static Stream<Arguments> pools() {
+            return Stream.of(
+                    Arguments.argumentSet("divides evenly", 9, List.of(3, 3, 3)),
+                    Arguments.argumentSet("leaves a remainder", 11, List.of(3, 4, 4)),
+                    Arguments.argumentSet("smaller than the party", 2, List.of(0, 1, 1)));
+        }
+
+        @Test
+        void distribAccumulatedBonus_shouldPayNothing_whenTheMemberClaimedBeforeARestart() {
+            restore(40, 0, party(0, Cabal.DUSK, PARTICIPANT_ID, SECOND_ID));
+            claim(PARTICIPANT_ID);
+            final List<SevenSignsFestivalScore> stored = WorldLoopExtension.callInPass(festival::scoreRows);
+
+            restore(20, 0, stored.toArray(SevenSignsFestivalScore[]::new));
+
+            assertThat(claim(PARTICIPANT_ID)).isZero();
+            assertThat(claim(SECOND_ID)).isEqualTo(20);
+        }
+
+        @Test
+        void distribAccumulatedBonus_shouldPayEachPartyOnce_whenTheMemberIsInSeveralWinningParties() {
+            restore(40, 30, party(0, Cabal.DUSK, PARTICIPANT_ID), party(1, Cabal.DUSK, PARTICIPANT_ID, SECOND_ID));
+
+            claim(PARTICIPANT_ID);
+            claim(PARTICIPANT_ID);
+
+            assertThat(ancientAdena).isEqualTo(Map.of(PARTICIPANT_ID, 55L));
+        }
+
+        @Test
+        void distribAccumulatedBonus_shouldRecordNoClaim_whenThePoolIsEmpty() {
+            restore(0, 0, party(0, Cabal.DUSK, PARTICIPANT_ID));
+
+            claim(PARTICIPANT_ID);
+
+            assertThat(WorldLoopExtension.callInPass(festival::scoreRows))
+                    .extracting(SevenSignsFestivalScore::paidMemberIds)
+                    .containsExactly(List.of());
+        }
+
+        @Test
+        void distribAccumulatedBonus_shouldCommitTheClaimThePoolAndTheAncientAdena_inOneTransaction() {
+            final TransactionRecorder recorder = recordTransactions();
+
+            claim(PARTICIPANT_ID);
+
+            assertThat(recorder.events())
+                    .containsExactly("begin", "paid [" + PARTICIPANT_ID + "]", "pool 20", "ancient adena 20", "commit");
+        }
+
+        @Test
+        void distribAccumulatedBonus_shouldCommitTheClaimThePoolAndTheAncientAdenaAgain_whenTheCommitFailed() {
+            final TransactionRecorder recorder = recordTransactions();
+            recorder.failTheNextCommit();
+
+            claim(PARTICIPANT_ID);
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            assertThat(unsaved(FESTIVAL_ID, SEVEN_SIGNS_ID, PARTICIPANT_ID))
+                    .as("unsaved after the failure")
+                    .containsOnly(true);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertThat(recorder.events())
+                    .containsExactly(
+                            "begin",
+                            "paid [" + PARTICIPANT_ID + "]",
+                            "pool 20",
+                            "ancient adena 20",
+                            "begin",
+                            "paid [" + PARTICIPANT_ID + "]",
+                            "pool 20",
+                            "ancient adena 20",
+                            "commit");
+            assertThat(unsaved(FESTIVAL_ID, SEVEN_SIGNS_ID, PARTICIPANT_ID))
+                    .as("unsaved after the retry")
+                    .containsOnly(false);
+        }
+
+        private TransactionRecorder recordTransactions() {
+            final TransactionRecorder recorder = TransactionRecorder.install();
+            doAnswer(call -> {
+                        final List<SevenSignsFestivalScore> rows = call.getArgument(0);
+                        recorder.record("paid " + rows.getFirst().paidMemberIds());
+                        return rows;
+                    })
+                    .when(template)
+                    .updateAll(any());
+            restore(40, 0, party(0, Cabal.DUSK, PARTICIPANT_ID, SECOND_ID));
+            recorder.register(SEVEN_SIGNS_ID, "pool", () -> (long) festival.getAccumulatedBonus(0));
+            recorder.register(PARTICIPANT_ID, "ancient adena", () -> ancientAdena.getOrDefault(PARTICIPANT_ID, 0L));
+            return recorder;
+        }
+
+        private static List<Boolean> unsaved(UUID... ids) {
+            return WorldLoopExtension.callInPass(() -> Stream.of(ids)
+                    .map(WorldPartition.writeBehind()::hasUnsavedChanges)
+                    .toList());
+        }
+
+        private void restore(int pool, int secondPool, SevenSignsFestivalScore... stored) {
+            when(scores.findAll()).thenReturn(List.of(stored));
+            WorldLoopExtension.runInPass(() -> festival.restoreFestivalData(SevenSignsStatus.builder()
+                    .accumulatedBonus0(pool)
+                    .accumulatedBonus1(secondPool)
+                    .build()));
+        }
+
+        private static SevenSignsFestivalScore party(int festivalId, Cabal cabal, UUID... memberIds) {
+            return SevenSignsFestivalScore.builder()
+                    .id(new SevenSignsFestivalScore.Key(RESTORED_CYCLE, festivalId, cabal))
+                    .score(10)
+                    .memberIds(List.of(memberIds))
+                    .paidMemberIds(List.of())
+                    .build();
+        }
+
+        // Every claimant is on the same handle: the party is known by character ids only.
+        private int claim(UUID characterId) {
+            final Player claimant = mock(Player.class);
+            when(claimant.getObjectId()).thenReturn(PARTICIPANT);
+            when(claimant.getCharacterId()).thenReturn(characterId);
+            doAnswer(call -> {
+                        // The inventory joins the running move with its holder.
+                        WorldPartition.writeBehind().join(characterId);
+                        return ancientAdena.merge(characterId, call.getArgument(1), Long::sum);
+                    })
+                    .when(claimant)
+                    .addAncientAdena(any(), anyLong(), any(), anyBoolean());
+            return WorldLoopExtension.callInPass(() -> festival.distribAccumulatedBonus(claimant, mock(Npc.class)));
         }
     }
 
