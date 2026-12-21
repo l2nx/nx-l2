@@ -642,11 +642,6 @@ public abstract class Creature extends WorldObject {
         return bowAttackEndTime;
     }
 
-    public int getCastInterruptTime() {
-        WorldPartition.assertOwner();
-        return castInterruptTime;
-    }
-
     public void setSkillCast(ScheduledFuture<?> skillCast) {
         WorldPartition.assertOwner();
         this.skillCast = skillCast;
@@ -3762,22 +3757,6 @@ public abstract class Creature extends WorldObject {
         return true;
     }
 
-    public boolean validateMovementHeading(int heading) {
-        WorldPartition.assertOwner();
-        final MoveData move = this.move;
-        if (move == null) {
-            return true;
-        }
-
-        boolean result = true;
-        if (move.heading != heading) {
-            result = (move.heading == 0);
-            move.heading = heading;
-        }
-
-        return result;
-    }
-
     public boolean isInsideRadius2D(ILocational loc, int radius) {
         WorldPartition.assertOwner();
         return isInsideRadius2D(loc.getX(), loc.getY(), loc.getZ(), radius);
@@ -5121,11 +5100,6 @@ public abstract class Creature extends WorldObject {
         return status.getCurrentCp();
     }
 
-    public int getCurrentCpPercent() {
-        WorldPartition.assertOwner();
-        return (int) ((status.getCurrentCp() * 100) / stat.getMaxCp());
-    }
-
     public void setCurrentCp(double newCp) {
         WorldPartition.assertOwner();
         status.setCurrentCp(newCp);
@@ -5154,11 +5128,6 @@ public abstract class Creature extends WorldObject {
     public double getCurrentMp() {
         WorldPartition.assertOwner();
         return status.getCurrentMp();
-    }
-
-    public int getCurrentMpPercent() {
-        WorldPartition.assertOwner();
-        return (int) ((status.getCurrentMp() * 100) / stat.getMaxMp());
     }
 
     public void setCurrentMp(double newMp) {
