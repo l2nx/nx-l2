@@ -521,7 +521,7 @@ public class Loop {
         watchFromNow();
         try {
             hook.onShutdown(this);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Shutdown hook {} of loop {} failed", hook, name, e);
         } finally {
             runningPassStartNanos = IDLE;
@@ -601,7 +601,7 @@ public class Loop {
             passMessages++;
             try {
                 message.execute(this);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 onFailure(PassPhase.INBOX, message, e);
             }
         }
@@ -611,7 +611,7 @@ public class Loop {
             turn.order = i;
             try {
                 nextTurn(turn);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 drop(turn, e);
             }
         }
@@ -620,7 +620,7 @@ public class Loop {
             try {
                 runInput(turn, now, start, simulate);
                 nextTurn(turn);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 drop(turn, e);
             }
         }
@@ -655,7 +655,7 @@ public class Loop {
     }
 
     /** A broken source leaves the ready ring until its producer signals again; the pass goes on. */
-    private void drop(ReadySource turn, RuntimeException failure) {
+    private void drop(ReadySource turn, Throwable failure) {
         onFailure(PassPhase.INBOX, turn.source, failure);
         clearSignal(turn.source);
     }
@@ -663,7 +663,7 @@ public class Loop {
     private void clearSignal(InputSource source) {
         try {
             source.clearSignal();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             onFailure(PassPhase.INBOX, source, e);
         }
     }
@@ -688,7 +688,7 @@ public class Loop {
         }
         try {
             item.execute(this);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             onFailure(PassPhase.INBOX, item, e);
         }
     }
@@ -706,7 +706,7 @@ public class Loop {
                 while ((work = generation.poll()) != null) {
                     try {
                         work.run();
-                    } catch (RuntimeException e) {
+                    } catch (RuntimeException | StackOverflowError | LinkageError e) {
                         onFailure(PassPhase.SIDE_EFFECTS, work, e);
                     }
                 }
@@ -739,7 +739,7 @@ public class Loop {
             final PassHook hook = phaseHooks.get(i);
             try {
                 hook.run(this, now);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 onFailure(phase, hook, e);
             }
         }
@@ -781,7 +781,7 @@ public class Loop {
         }
     }
 
-    private void onFailure(PassPhase phase, Object source, RuntimeException failure) {
+    private void onFailure(PassPhase phase, Object source, Throwable failure) {
         metrics.failure(phase);
         log.error("{} failed in the {} phase of loop {} pass {}", source, phase.tag(), name, pass, failure);
     }

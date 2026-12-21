@@ -53,7 +53,7 @@ public final class PeriodicSchedule {
             final long start = metrics.monotonicTime();
             try {
                 slot.system.run(loop, now);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 failures.onFailure(PassPhase.SYSTEMS, slot.name, e);
             }
             slot.meters.recordRun(metrics.monotonicTime() - start);

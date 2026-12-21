@@ -240,7 +240,7 @@ public class OlympiadGameTask implements Runnable {
             }
 
             WorldPartition.loop().schedule(this, delay * 1000, TimeUnit.MILLISECONDS);
-        } catch (Exception e) {
+        } catch (Exception | StackOverflowError | LinkageError e) {
             switch (state) {
                 case GAME_STOPPED:
                 case TELEPORT_TO_TOWN:

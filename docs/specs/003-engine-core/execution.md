@@ -281,7 +281,15 @@ per creature, not a scan.
 - **Every partition and global service has a loop thread of its own,** so a heavy partition delays only itself.
   When E9 brings more partitions than cores, sharing threads comes back as a change of its own, with measurements.
 
-A loop thread that dies (an `Error`, a defect in the loop) stops its partition, draining it and running its
+**Which failures end the loop** ([#98](https://github.com/l2nx/nx-l2/issues/98)). A `RuntimeException`, a
+`StackOverflowError` and a `LinkageError` cost one task: they are counted, logged with their stack and the pass goes on.
+A recursive script or a script class that cannot load must not drop every player, and after either the JVM is whole:
+the stack is unwound to the loop, and only the class that failed is unusable. Code that
+releases a mark, drains a queue or arms itself again after a failure therefore catches these two as well. Every other `Error` stops the loop:
+after an `OutOfMemoryError` the state of the JVM is unknown, and an `AssertionError` means a broken invariant of the
+engine (assertions are off in production, so only tests and the test server see it).
+
+A loop thread that dies (a fatal `Error`, a defect in the loop) stops its partition, draining it and running its
 shutdown hooks, and the server exits with code 1 so that its supervisor restarts it
 ([spec 002](../002-spring-boot-runtime.md)).
 

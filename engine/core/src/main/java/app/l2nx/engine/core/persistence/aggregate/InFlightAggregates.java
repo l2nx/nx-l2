@@ -60,7 +60,7 @@ public final class InFlightAggregates {
     private static void runIsolated(UUID aggregateId, Runnable task) {
         try {
             task.run();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Work waiting for the write of {} failed", aggregateId, e);
         }
     }

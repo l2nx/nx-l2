@@ -87,7 +87,7 @@ public class AttackableThinkSystem {
         }
         try {
             ai.notifyActionThink();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("Think of {} failed", attackable, e);
         }
     }

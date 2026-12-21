@@ -1758,7 +1758,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
         private void stage(Runnable stage) {
             try {
                 stage.run();
-            } catch (Exception e) {
+            } catch (Exception | StackOverflowError | LinkageError e) {
                 log.warn(e.getMessage());
                 endCycle();
             }

@@ -97,7 +97,7 @@ public class TimerComparisonBenchmark {
         @Setup(Level.Trial)
         public void setUp() {
             queue = new TimerQueue((phase, source, failure) -> {
-                throw failure;
+                throw new IllegalStateException(failure);
             });
             now = 0;
             for (int i = 0; i < live; i++) {

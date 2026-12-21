@@ -108,7 +108,12 @@ the database pool, logging, the HTTP management surface, packaging and tests. In
 
 The process never restarts itself: the Mobius singletons hold static state, so a fresh context in the same JVM
 is not possible. Both servers run with `-XX:+ExitOnOutOfMemoryError` (code 3): after an `OutOfMemoryError` the JVM
-state is unknown, and a login server that survived one kept its port open while refusing clients. Restarting is the supervisor's job: `restart: on-failure` in Compose, `Restart=on-failure` with
+state is unknown, and a login server that survived one kept its port open while refusing clients. The flag covers only
+the errors the JVM throws itself (heap, metaspace, native threads). Direct memory runs out in Java code (Netty's
+`OutOfDirectMemoryError`, `ByteBuffer.allocateDirect`), and there the server does not exit on purpose: the failing
+connection closes and frees its buffers, while an exit would let a flood of connections restart the server for everyone
+([#143](https://github.com/l2nx/nx-l2/issues/143)). On a loop thread such an error is fatal like any other
+`OutOfMemoryError` ([spec 003](003-engine-core/execution.md#7-threads)). Restarting is the supervisor's job: `restart: on-failure` in Compose, `Restart=on-failure` with
 `RestartForceExitStatus=2` and `SuccessExitStatus=143` in systemd. A JVM stopped by SIGTERM exits with 143; `docker stop`
 and `systemctl stop` are not restarted.
 

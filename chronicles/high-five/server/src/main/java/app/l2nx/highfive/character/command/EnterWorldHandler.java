@@ -24,7 +24,7 @@ class EnterWorldHandler implements ContextCommandHandler<Player, EnterWorld> {
         final GameClient client = player.getClient();
         try {
             PlayerWorldEntry.enter(player, command.route());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             client.closeNow();
             throw e;
         }

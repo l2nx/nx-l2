@@ -6,6 +6,7 @@ package app.l2nx.engine.core.loop;
 
 import static app.l2nx.engine.core.loop.TestLoops.T0;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.loop.inbox.FakeInput;
 import app.l2nx.engine.core.loop.inbox.FakeInput.Operation;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class LoopInputTest {
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
@@ -181,6 +183,40 @@ class LoopInputTest {
 
             assertThat(source.runs("A1")).isEqualTo(1);
             assertThat(inboxFailures()).isEqualTo(1.0);
+        }
+
+        @ParameterizedTest
+        @ValueSource(classes = {StackOverflowError.class, NoClassDefFoundError.class})
+        void runPass_shouldCostOnlyTheTask_whenAnErrorLeavesTheJvmWhole(Class<? extends Error> type) throws Exception {
+            final Error error = type.getConstructor().newInstance();
+            loop.execute(() -> {
+                throw error;
+            });
+            loop.schedule(
+                    () -> {
+                        throw error;
+                    },
+                    0,
+                    TimeUnit.MILLISECONDS);
+            loop.execute(() -> log.add("next"));
+
+            loop.runPass(T0);
+            loop.runPass(T0 + 5);
+
+            assertThat(log).containsExactly("next");
+            assertThat(inboxFailures()).isEqualTo(1.0);
+        }
+
+        @ParameterizedTest
+        @ValueSource(classes = {OutOfMemoryError.class, AssertionError.class})
+        void runPass_shouldThrow_whenAnErrorLeavesTheJvmOrTheStateInDoubt(Class<? extends Error> type)
+                throws Exception {
+            final Error error = type.getConstructor().newInstance();
+            loop.execute(() -> {
+                throw error;
+            });
+
+            assertThatThrownBy(() -> loop.runPass(T0)).isSameAs(error);
         }
 
         @Test

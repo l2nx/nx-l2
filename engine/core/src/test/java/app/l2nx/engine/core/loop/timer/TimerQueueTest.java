@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 // Handlers ignore the loop argument, so the tests pass null.
 class TimerQueueTest {
-    private final List<RuntimeException> failures = new ArrayList<>();
+    private final List<Throwable> failures = new ArrayList<>();
     private final TimerQueue queue = new TimerQueue((phase, source, failure) -> failures.add(failure));
     private final RecordingTimerHandler handler = new RecordingTimerHandler();
 

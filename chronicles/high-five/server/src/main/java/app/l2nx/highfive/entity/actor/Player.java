@@ -6598,7 +6598,7 @@ public class Player extends Playable {
                 new Player(IdManager.getInstance().handleOf(character.id()), template, character.accountId(), app);
         try {
             restore(player, stored);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
             player.getInventory().discard();
             player.getWarehouse().discard();
             player.getFreight().discard();
