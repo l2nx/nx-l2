@@ -24,7 +24,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
-import app.l2nx.highfive.handler.IParseBoardHandler;
+import app.l2nx.highfive.handler.IWriteBoardHandler;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestFriendDel;
 import java.util.Arrays;
 import java.util.Collection;
@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
  * html action cache admits only the selections the server rendered.
  * @author Zoey76
  */
-public class FriendsBoard implements IParseBoardHandler {
+public class FriendsBoard implements IWriteBoardHandler {
     private static final String FRIEND_LIST = "_friendlist";
     private static final String SELECTION = FRIEND_LIST + "_";
     private static final String DELETE = "_frienddelete_";
@@ -95,6 +95,15 @@ public class FriendsBoard implements IParseBoardHandler {
             showBlocked(player, null);
         }
 
+        return true;
+    }
+
+    /** The block form of the ignore list: {@code arg1} is the name the player typed. */
+    @Override
+    public boolean writeCommunityBoardCommand(
+            Player player, String arg1, String arg2, String arg3, String arg4, String arg5) {
+        BlockList.addToBlockList(player, arg1);
+        showBlocked(player, null);
         return true;
     }
 

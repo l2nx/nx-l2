@@ -11,9 +11,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -79,6 +81,7 @@ class FriendsBoardTest {
     private MockedStatic<CharInfoTable> namesInstance;
     private MockedStatic<PlayerPersistenceManager> persistenceInstance;
     private File datapackRoot;
+    private boolean boardEnabled;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -117,21 +120,14 @@ class FriendsBoardTest {
 
     @Nested
     class FriendsTab {
-        private boolean boardEnabled;
-
         @BeforeEach
         void registerTheBoard() {
-            boardEnabled = GeneralConfig.ENABLE_COMMUNITY_BOARD;
-            GeneralConfig.ENABLE_COMMUNITY_BOARD = true;
-            WorldLoopExtension.runInPass(
-                    () -> CommunityBoardHandler.getInstance().registerHandler(board));
+            registerBoard();
         }
 
         @AfterEach
         void removeTheBoard() {
-            WorldLoopExtension.runInPass(
-                    () -> CommunityBoardHandler.getInstance().removeHandler(board));
-            GeneralConfig.ENABLE_COMMUNITY_BOARD = boardEnabled;
+            removeBoard();
         }
 
         @Test
@@ -316,6 +312,109 @@ class FriendsBoardTest {
                             SystemMessageId.S1_HAS_BEEN_REMOVED_FROM_YOUR_IGNORE_LIST);
             assertThat(actual).doesNotContain("Player" + BOB, "Player" + CAROL);
         }
+    }
+
+    @Nested
+    class BlockForm {
+        @BeforeEach
+        void registerTheBoard() {
+            registerBoard();
+        }
+
+        @AfterEach
+        void removeTheBoard() {
+            removeBoard();
+        }
+
+        @Test
+        void onCommand_shouldIssueTheBlockForm_whenTheIgnoreListIsShown() {
+            command("_friendblocklist");
+
+            final boolean actual = WorldLoopExtension.callInPass(
+                    () -> player.validateBoardWrite("Block", "Player" + BOB, "_", "_", "_", "_"));
+
+            assertThat(actual).isTrue();
+        }
+
+        @Test
+        void handleWriteCommand_shouldBlockTheNamedCharacter() {
+            named(BOB, 0);
+
+            final String actual = write("Player" + BOB);
+
+            assertThat(blocked()).containsExactly(BOB);
+            assertThat(systemMessages()).containsExactly(SystemMessageId.S1_HAS_BEEN_ADDED_TO_YOUR_IGNORE_LIST);
+            assertThat(actual).contains("Player" + BOB + "&nbsp;&nbsp;");
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({
+            "an unknown name, Nobody, 0, 0, YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST",
+            "a GM, Player" + BOB + ", " + BOB + ", 1, YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM",
+            "the owner, Player" + OWNER + ", " + OWNER + ", 0,"
+        })
+        void handleWriteCommand_shouldRefuseTheTarget(
+                String target, String name, int targetId, int accessLevel, SystemMessageId expected) {
+            named(targetId, accessLevel);
+
+            write(name);
+
+            assertThat(blocked()).isEmpty();
+            assertThat(systemMessages()).containsExactlyElementsOf(expected == null ? List.of() : List.of(expected));
+        }
+
+        @Test
+        void handleWriteCommand_shouldRefuseAFriend() {
+            named(ALICE, 0);
+            addFriends(ALICE);
+
+            write("Player" + ALICE);
+
+            assertThat(blocked()).isEmpty();
+            assertThat(systemMessages())
+                    .containsExactly(SystemMessageId.THIS_PLAYER_IS_ALREADY_REGISTERED_ON_YOUR_FRIENDS_LIST);
+        }
+
+        @Test
+        void handleWriteCommand_shouldRefuseACharacterAlreadyIgnored() {
+            named(BOB, 0);
+            block(BOB);
+            doNothing().when(player).sendMessage(anyString());
+
+            write("Player" + BOB);
+
+            assertThat(blocked()).containsExactly(BOB);
+            verify(player).sendMessage("Already in ignore list.");
+        }
+
+        private String write(String name) {
+            WorldLoopExtension.runInPass(() ->
+                    CommunityBoardHandler.getInstance().handleWriteCommand(player, "Block", name, "_", "_", "_", "_"));
+            return page(player);
+        }
+
+        private void named(int characterId, int accessLevel) {
+            when(names.getIdByName("Player" + characterId)).thenReturn(characterId);
+            when(names.getAccessLevelById(characterId)).thenReturn(accessLevel);
+        }
+
+        private List<Object> systemMessages() {
+            return sent(player).stream()
+                    .filter(SystemMessage.class::isInstance)
+                    .map(packet -> read(packet, "systemMessageId"))
+                    .toList();
+        }
+    }
+
+    private void registerBoard() {
+        boardEnabled = GeneralConfig.ENABLE_COMMUNITY_BOARD;
+        GeneralConfig.ENABLE_COMMUNITY_BOARD = true;
+        WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().registerHandler(board));
+    }
+
+    private void removeBoard() {
+        WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().removeHandler(board));
+        GeneralConfig.ENABLE_COMMUNITY_BOARD = boardEnabled;
     }
 
     private String command(String command) {

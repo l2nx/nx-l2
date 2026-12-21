@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.BlockList;
 import app.l2nx.highfive.network.SystemMessageId;
@@ -54,34 +53,13 @@ public class RequestBlock extends ClientPacket {
             return;
         }
 
-        final int targetId = CharInfoTable.getInstance().getIdByName(name);
-        final int targetAL = CharInfoTable.getInstance().getAccessLevelById(targetId);
-
         switch (type) {
-            case BLOCK:
+            case BLOCK: {
+                BlockList.addToBlockList(player, name);
+                break;
+            }
             case UNBLOCK: {
-                // can't use block/unblock for locating invisible characters
-                if (targetId <= 0) {
-                    // Incorrect player name.
-                    player.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST);
-                    return;
-                }
-
-                if (targetAL > 0) {
-                    // Cannot block a GM character.
-                    player.sendPacket(SystemMessageId.YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
-                    return;
-                }
-
-                if (player.getObjectId() == targetId) {
-                    return;
-                }
-
-                if (type == BLOCK) {
-                    BlockList.addToBlockList(player, targetId);
-                } else {
-                    BlockList.removeFromBlockList(player, targetId);
-                }
+                BlockList.removeFromBlockList(player, name);
                 break;
             }
             case BLOCKLIST: {

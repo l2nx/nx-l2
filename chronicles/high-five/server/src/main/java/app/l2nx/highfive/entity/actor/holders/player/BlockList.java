@@ -112,6 +112,42 @@ public class BlockList {
         owner.setMessageRefusal(value);
     }
 
+    /** Blocks the character by name, refusing an unknown name, a GM and the owner. */
+    public static void addToBlockList(Player listOwner, String targetName) {
+        WorldPartition.assertOwner();
+        final int targetId = targetOf(listOwner, targetName);
+        if (targetId > 0) {
+            addToBlockList(listOwner, targetId);
+        }
+    }
+
+    /** Unblocks the character by name, refusing an unknown name, a GM and the owner. */
+    public static void removeFromBlockList(Player listOwner, String targetName) {
+        WorldPartition.assertOwner();
+        final int targetId = targetOf(listOwner, targetName);
+        if (targetId > 0) {
+            removeFromBlockList(listOwner, targetId);
+        }
+    }
+
+    /** The id of the named character, or 0 when the name cannot be blocked or unblocked. */
+    private static int targetOf(Player listOwner, String targetName) {
+        final CharInfoTable names = CharInfoTable.getInstance();
+        final int targetId = names.getIdByName(targetName);
+        // can't use block/unblock for locating invisible characters
+        if (targetId <= 0) {
+            listOwner.sendPacket(SystemMessageId.YOU_HAVE_FAILED_TO_REGISTER_THE_USER_TO_YOUR_IGNORE_LIST);
+            return 0;
+        }
+
+        if (names.getAccessLevelById(targetId) > 0) {
+            listOwner.sendPacket(SystemMessageId.YOU_MAY_NOT_IMPOSE_A_BLOCK_ON_A_GM);
+            return 0;
+        }
+
+        return listOwner.getObjectId() == targetId ? 0 : targetId;
+    }
+
     public static void addToBlockList(Player listOwner, int targetId) {
         WorldPartition.assertOwner();
         if (listOwner == null) {

@@ -158,6 +158,10 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
                 cmd = "_bbsclan";
                 break;
             }
+            case "Block": {
+                cmd = "_friendblocklist";
+                break;
+            }
             default: {
                 separateAndSend(
                         "<html><body><br><br><center>The command: " + url

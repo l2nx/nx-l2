@@ -147,5 +147,4 @@ lists what is open.
 - [#273](https://github.com/l2nx/nx-l2/issues/273) Admin command rights default a missing description to an empty string
 - [#274](https://github.com/l2nx/nx-l2/issues/274) Gracia seed stop keeps the deleted npcs in the seed registry
 - [#276](https://github.com/l2nx/nx-l2/issues/276) Partner request timeout clears a newer request
-- [#291](https://github.com/l2nx/nx-l2/issues/291) Community board cannot add a player to the ignore list
 - [#293](https://github.com/l2nx/nx-l2/issues/293) Friend list has no server-side limit of 128 names

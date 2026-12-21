@@ -52,7 +52,7 @@ Sub-features: block/unblock · list · block-all mode · memo and detail (Essenc
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/BlockList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestBlock.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/BlockList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/RequestBlock.java`
 - Mobius IL / Essence: same under `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`; Essence: `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/friend/{RequestBlockMemo,RequestBlockDetailInfo}.java`
 
 Packets
