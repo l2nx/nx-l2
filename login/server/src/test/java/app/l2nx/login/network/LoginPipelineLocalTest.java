@@ -93,7 +93,8 @@ class LoginPipelineLocalTest {
     private static final int SESSION_ID = 0x0BADF00D;
 
     private final EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, LocalIoHandler.newFactory());
-    private final BlockingTaskExecutor tasks = new BlockingTaskExecutor("login-test", 2, new SimpleMeterRegistry());
+    private final BlockingTaskExecutor tasks = new BlockingTaskExecutor(
+            "login-test", 2, NetworkProperties.defaults().shutdownTimeout(), new SimpleMeterRegistry());
     private final BlockingQueue<byte[]> received = new LinkedBlockingQueue<>();
     private final CountDownLatch released = new CountDownLatch(1);
     private final LocalAddress address = new LocalAddress(UUID.randomUUID().toString());

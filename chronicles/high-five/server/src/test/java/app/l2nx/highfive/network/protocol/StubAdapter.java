@@ -23,6 +23,8 @@ public class StubAdapter implements GameProtocolAdapter {
     public static final int BAD_AUTHED = 0x08;
     /** A server bug: its decoder returns neither a command nor a legacy packet. */
     public static final int NEITHER = 0x09;
+    /** A server bug: its decoder throws something other than a decode error. */
+    public static final int DECODER_BUG = 0x0A;
 
     public record Probe(int value) implements Command {}
 
@@ -39,6 +41,9 @@ public class StubAdapter implements GameProtocolAdapter {
             .route(0x05, RouteKind.CONNECTION, (frame, c) -> OpcodeTable.CONSUMED)
             .route(BAD_AUTHED, RouteKind.LEGACY, StubAdapter::fail)
             .preAuthRoute(NEITHER, RouteKind.LEGACY, (frame, c) -> "neither")
+            .preAuthRoute(DECODER_BUG, RouteKind.LEGACY, (frame, c) -> {
+                throw new NullPointerException("bug");
+            })
             .exCommand(0x10, Probe.class, (frame, c) -> new Probe(frame.readIntLE()))
             .build();
 

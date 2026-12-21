@@ -41,9 +41,13 @@ import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class GamePipelineTest {
     private static final byte[] KEY = {
@@ -206,7 +210,32 @@ class GamePipelineTest {
 
             assertThat((Object) channel.readOutbound()).isNull();
             assertThat(channel.isOpen()).isFalse();
-            assertThat(Connections.closeReason(channel)).isNull();
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.PROBE);
+            assertThat(count("l2nx.network.closed", "reason", "probe")).isEqualTo(1.0);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("refusedFirstFrames")
+        void firstFrame_shouldCloseAsRefused_whenTheProtocolTurnsItAway(String name, ByteBuf frame) {
+            channel = channel(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
+
+            channel.writeInbound(frame);
+            channel.runPendingTasks();
+
+            assertThat(channel.isOpen()).isFalse();
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.REFUSED);
+            assertThat(count("l2nx.network.closed", "reason", "refused")).isEqualTo(1.0);
+        }
+
+        static Stream<Arguments> refusedFirstFrames() {
+            return Stream.of(
+                    Arguments.of(
+                            "wrong first byte",
+                            Unpooled.buffer().writeShortLE(7).writeByte(0x0F).writeIntLE(VERSION)),
+                    Arguments.of(
+                            "short version",
+                            Unpooled.buffer().writeShortLE(5).writeByte(0x0E).writeShortLE(1)),
+                    Arguments.of("unknown version", version(140)));
         }
 
         @Test
@@ -274,7 +303,7 @@ class GamePipelineTest {
 
             send(command(StubAdapter.BAD_PRE_AUTH, 0));
 
-            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.ERROR);
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.MALFORMED);
             assertThat(count("l2nx.network.decode.errors", "state", "CONNECTED"))
                     .isEqualTo(1.0);
         }
@@ -291,13 +320,24 @@ class GamePipelineTest {
         }
 
         @Test
+        void decoderBug_shouldCloseThroughTheTailHandler_notCountAsADecodeError() {
+            channel = handshaken(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
+
+            send(command(StubAdapter.DECODER_BUG, 0));
+
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.ERROR);
+            assertThat(count("l2nx.network.decode.errors", "state", "CONNECTED"))
+                    .isZero();
+        }
+
+        @Test
         void framesOfTheSameRead_shouldNotBeDecoded_afterTheConnectionClosed() {
             channel = handshaken(Session.Limits.of(NetworkProperties.defaults()), Runnable::run);
 
             channel.writeInbound(Unpooled.wrappedBuffer(
                     encrypted(command(StubAdapter.BAD_PRE_AUTH, 0)), encrypted(command(0x01, 9))));
 
-            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.ERROR);
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.MALFORMED);
             assertThat(count("l2nx.network.commands", "type", PROBE)).isZero();
             assertThat(probes).isEmpty();
         }
@@ -314,7 +354,7 @@ class GamePipelineTest {
             assertThat(count("l2nx.network.decode.errors", "state", "AUTHED")).isEqualTo(10.0);
             send(command(StubAdapter.BAD_AUTHED, 0));
 
-            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.ERROR);
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.MALFORMED);
         }
 
         @Test

@@ -18,7 +18,10 @@ import io.netty.handler.timeout.IdleStateHandler;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
-/** Netty idle times are fixed, so every switch of mode replaces the {@code idle} handler. */
+/**
+ * Netty idle times are fixed, so every switch of mode replaces the {@code idle} handler. Until the first switch there
+ * is no read idle: the auth timeout already bounds a connection that is not authenticated.
+ */
 public final class IdlePolicy extends ChannelInboundHandlerAdapter {
     private final Duration pingInterval;
     private final int pingMisses;
@@ -33,7 +36,7 @@ public final class IdlePolicy extends ChannelInboundHandlerAdapter {
     }
 
     public static void install(ChannelPipeline pipeline, NetworkProperties properties) {
-        pipeline.addLast(PipelineNames.IDLE, readIdle(properties.readTimeout()));
+        pipeline.addLast(PipelineNames.IDLE, readIdle(Duration.ZERO));
         pipeline.addLast(PipelineNames.IDLE_POLICY, new IdlePolicy(properties));
     }
 

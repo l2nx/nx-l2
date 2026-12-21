@@ -6,14 +6,22 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.codec.Frames;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.network.metrics.NetworkMetrics;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 class ServerPacketTest {
     private final GameClient client = mock(GameClient.class);
@@ -55,6 +63,55 @@ class ServerPacketTest {
                 second.release();
                 packet.releaseBroadcast();
             }
+        }
+    }
+
+    @Nested
+    class Write {
+        @Test
+        void write_shouldCountEachDropAndLogOncePerPacketType_whenSerializationThrows() {
+            final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+            final GameConnection connection = mock(GameConnection.class);
+            when(connection.metrics()).thenReturn(new NetworkMetrics(registry));
+            when(client.connection()).thenReturn(connection);
+            final Logger logger = (Logger) LoggerFactory.getLogger(ServerPacket.class);
+            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+            logs.start();
+            logger.addAppender(logs);
+            try {
+                assertThat(new Broken().serialize(client, UnpooledByteBufAllocator.DEFAULT))
+                        .isNull();
+                assertThat(new Broken().serialize(client, UnpooledByteBufAllocator.DEFAULT))
+                        .isNull();
+                assertThat(new AlsoBroken().serialize(client, UnpooledByteBufAllocator.DEFAULT))
+                        .isNull();
+            } finally {
+                logger.detachAppender(logs);
+                logs.stop();
+            }
+
+            assertThat(registry.get("l2nx.network.dropped")
+                            .tag("reason", "serialize-error")
+                            .counter()
+                            .count())
+                    .isEqualTo(3.0);
+            assertThat(logs.list)
+                    .extracting(event -> (Object) event.getArgumentArray()[0].getClass())
+                    .containsExactlyInAnyOrder(Broken.class, AlsoBroken.class);
+        }
+    }
+
+    private static final class Broken extends ServerPacket {
+        @Override
+        protected void writeImpl(GameClient client, PacketWriter buffer) {
+            throw new IllegalStateException("broken");
+        }
+    }
+
+    private static final class AlsoBroken extends ServerPacket {
+        @Override
+        protected void writeImpl(GameClient client, PacketWriter buffer) {
+            throw new IllegalStateException("also broken");
         }
     }
 

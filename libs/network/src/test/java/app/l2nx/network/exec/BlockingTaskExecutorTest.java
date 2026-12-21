@@ -6,6 +6,7 @@ package app.l2nx.network.exec;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class BlockingTaskExecutorTest {
+    private static final Duration CLOSE_WAIT = Duration.ofSeconds(5);
     private static final Runnable NOT_ABANDONED = () -> {
         throw new AssertionError("task abandoned");
     };
@@ -32,7 +34,7 @@ class BlockingTaskExecutorTest {
     class Metrics {
         @Test
         void gauges_shouldReportPermitsInUseAndWaitingLanes() throws Exception {
-            try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, registry)) {
+            try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry)) {
                 final CountDownLatch started = new CountDownLatch(1);
                 final CountDownLatch gate = new CountDownLatch(1);
                 executor.newLane(1, BlockingTaskExecutorTest::unexpected).execute(() -> {
@@ -54,7 +56,7 @@ class BlockingTaskExecutorTest {
         void timers_shouldRecordEachLaneRun_underTheExecutorName() throws Exception {
             final Timer execution;
             final Timer idle;
-            try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 2, registry)) {
+            try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 2, CLOSE_WAIT, registry)) {
                 execution =
                         registry.get("executor.execution").tag("name", "test").timer();
                 idle = registry.get("executor.idle").tag("name", "test").timer();
@@ -73,7 +75,7 @@ class BlockingTaskExecutorTest {
         void timers_shouldCountThePermitWaitAsIdle_whenEveryPermitIsHeld() throws Exception {
             final Duration permitWait = Duration.ofMillis(200);
             final Timer idle;
-            try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, registry)) {
+            try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry)) {
                 idle = registry.get("executor.idle").tag("name", "test").timer();
                 final CountDownLatch gate = holdThePermit(executor);
                 final CountDownLatch done = new CountDownLatch(1);
@@ -90,7 +92,7 @@ class BlockingTaskExecutorTest {
 
         @Test
         void close_shouldRemoveTheGaugesAndTheTimers() {
-            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, registry);
+            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry);
 
             executor.close();
 
@@ -103,7 +105,7 @@ class BlockingTaskExecutorTest {
 
         @Test
         void close_shouldKeepTheMeters_untilTheRunningTasksFinish() throws Exception {
-            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, registry);
+            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry);
             final CountDownLatch started = new CountDownLatch(1);
             final CountDownLatch gate = new CountDownLatch(1);
             executor.newLane(1, BlockingTaskExecutorTest::unexpected).execute(() -> {
@@ -129,7 +131,7 @@ class BlockingTaskExecutorTest {
         void close_shouldKeepTheMetersOfAnotherExecutorWithTheSameName() {
             final Timer other = registry.timer("executor.execution", "name", "test", "pool", "other");
 
-            new BlockingTaskExecutor("test", 1, registry).close();
+            new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry).close();
 
             assertThat(registry.find("executor.execution").tag("name", "test").timers())
                     .containsExactly(other);
@@ -137,16 +139,16 @@ class BlockingTaskExecutorTest {
 
         @Test
         void constructor_shouldRefuseANameAlreadyRegistered() {
-            try (BlockingTaskExecutor first = new BlockingTaskExecutor("test", 1, registry)) {
-                assertThatThrownBy(() -> new BlockingTaskExecutor("test", 1, registry))
+            try (BlockingTaskExecutor first = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry)) {
+                assertThatThrownBy(() -> new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry))
                         .isInstanceOf(IllegalStateException.class);
             }
         }
 
         @Test
         void close_shouldKeepTheTimersOfAnotherExecutor() {
-            try (BlockingTaskExecutor other = new BlockingTaskExecutor("other", 1, registry)) {
-                new BlockingTaskExecutor("test", 1, registry).close();
+            try (BlockingTaskExecutor other = new BlockingTaskExecutor("other", 1, CLOSE_WAIT, registry)) {
+                new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry).close();
 
                 assertThat(registry.find("executor.execution")
                                 .tag("name", "other")
@@ -162,7 +164,7 @@ class BlockingTaskExecutorTest {
     class Execute {
         @Test
         void execute_shouldRunATask_onlyWithAPermit() throws Exception {
-            try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, registry)) {
+            try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry)) {
                 final CountDownLatch started = new CountDownLatch(1);
                 final CountDownLatch gate = new CountDownLatch(1);
                 final CountDownLatch second = new CountDownLatch(1);
@@ -185,7 +187,7 @@ class BlockingTaskExecutorTest {
 
         @Test
         void execute_shouldRefuse_afterClose() {
-            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, registry);
+            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry);
             executor.close();
 
             assertThatThrownBy(() -> executor.execute(() -> {}, NOT_ABANDONED))
@@ -198,7 +200,7 @@ class BlockingTaskExecutorTest {
         @Test
         void close_shouldRunTheAbandonCallbackInsteadOfATaskWaitingForAPermit_whenItInterruptsTheWait()
                 throws Exception {
-            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, registry);
+            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry);
             final CountDownLatch gate = holdThePermit(executor);
             final AtomicInteger ran = new AtomicInteger();
             final CountDownLatch abandoned = new CountDownLatch(1);
@@ -223,7 +225,7 @@ class BlockingTaskExecutorTest {
 
         @Test
         void close_shouldHandALaneWaitingForAPermitToItsRejectionHandler_whenItInterruptsTheWait() throws Exception {
-            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, registry);
+            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, CLOSE_WAIT, registry);
             final CountDownLatch gate = holdThePermit(executor);
             final AtomicInteger ran = new AtomicInteger();
             final List<Runnable> rejected = new CopyOnWriteArrayList<>();
@@ -249,6 +251,28 @@ class BlockingTaskExecutorTest {
                     .as("the interrupt flag is restored")
                     .isTrue();
             assertThat(ran.get()).isZero();
+        }
+
+        @Test
+        void close_shouldInterruptTheRunningTasks_whenTheCloseWaitIsSpent() throws Exception {
+            final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, Duration.ofMillis(100), registry);
+            final CountDownLatch started = new CountDownLatch(1);
+            final CountDownLatch interrupted = new CountDownLatch(1);
+            executor.execute(
+                    () -> {
+                        started.countDown();
+                        try {
+                            new CountDownLatch(1).await();
+                        } catch (InterruptedException e) {
+                            interrupted.countDown();
+                        }
+                    },
+                    NOT_ABANDONED);
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+
+            assertTimeoutPreemptively(Duration.ofSeconds(5), executor::close);
+
+            assertThat(interrupted.await(5, TimeUnit.SECONDS)).isTrue();
         }
 
         // The holder ignores the interrupt, so the permit stays taken while the close interrupts the waiting task.

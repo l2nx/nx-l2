@@ -12,6 +12,8 @@ import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.OutboundQueue;
 import app.l2nx.network.channel.PipelineNames;
 import app.l2nx.network.channel.TailExceptionHandler;
+import app.l2nx.network.channel.guard.ConnectionDeadlines;
+import app.l2nx.network.channel.guard.IdlePolicy;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.test.TestChannels;
@@ -19,6 +21,8 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -35,14 +39,37 @@ class L2PipelineTest {
             assertThat(channel.pipeline().toMap().keySet())
                     .containsExactly(
                             PipelineNames.FRAME_DECODER,
-                            PipelineNames.CIPHER_DECODER,
-                            PipelineNames.FRAME_ENCODER,
                             PipelineNames.IDLE,
                             PipelineNames.IDLE_POLICY,
+                            PipelineNames.CIPHER_DECODER,
+                            PipelineNames.FRAME_ENCODER,
                             PipelineNames.OUTBOUND,
                             PipelineNames.DEADLINES);
             assertThat(actual).isSameAs(channel.pipeline().get(PipelineNames.OUTBOUND));
             channel.finishAndReleaseAll();
+        }
+
+        @Test
+        void install_shouldCountAKeepAliveFrameAsARead_whenPinging() {
+            final EmbeddedChannel channel = TestChannels.embedded();
+            L2Pipeline.install(
+                    channel.pipeline(), FrameCipher.NONE, NetworkProperties.defaults(), Connections.metrics(channel));
+            ConnectionDeadlines.authReached(channel);
+            final AtomicInteger pings = new AtomicInteger();
+            IdlePolicy.startPinging(channel, pings::incrementAndGet);
+            channel.runPendingTasks();
+
+            idle(channel, 29);
+            channel.writeInbound(TestChannels.frame());
+            idle(channel, 29);
+
+            assertThat(pings.get()).isZero();
+            channel.finishAndReleaseAll();
+        }
+
+        private static void idle(EmbeddedChannel channel, long seconds) {
+            channel.advanceTimeBy(seconds, TimeUnit.SECONDS);
+            channel.runScheduledPendingTasks();
         }
     }
 
@@ -82,19 +109,20 @@ class L2PipelineTest {
         }
 
         @Test
-        void decode_shouldCloseWithError_whenFrameIsOversize() {
+        void decode_shouldCloseAsMalformed_whenFrameIsOversize() {
             closing.writeInbound(Unpooled.buffer(2).writeShortLE(16 * 1024 + 1));
 
             assertThat(closing.isOpen()).isFalse();
-            assertThat(Connections.closeReason(closing)).isEqualTo(CloseReason.ERROR);
+            assertThat(Connections.closeReason(closing)).isEqualTo(CloseReason.MALFORMED);
             closing.finishAndReleaseAll();
         }
 
         @Test
-        void decode_shouldCloseWithError_whenLengthIsBelowHeader() {
+        void decode_shouldCloseAsMalformed_whenLengthIsBelowHeader() {
             closing.writeInbound(Unpooled.buffer(2).writeShortLE(1));
 
             assertThat(closing.isOpen()).isFalse();
+            assertThat(Connections.closeReason(closing)).isEqualTo(CloseReason.MALFORMED);
             closing.finishAndReleaseAll();
         }
 

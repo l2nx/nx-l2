@@ -6,6 +6,7 @@ package app.l2nx.highfive;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -24,6 +25,7 @@ import app.l2nx.network.bootstrap.NetworkServer;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
+import app.l2nx.network.transport.ShutdownDeadline;
 import app.l2nx.network.transport.TransportResolver;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
@@ -74,8 +76,7 @@ class GameServerTest {
         }
     }
 
-    // A freed port number belongs to the whole machine: another process may listen on it at once, so the stopped and
-    // released checks read the server's own listening state instead of probing the number.
+    // Another process may take a freed port at once, so the checks read the server's listening state, not the number.
     @Nested
     class Port {
         private NetworkEventLoops eventLoops;
@@ -144,15 +145,15 @@ class GameServerTest {
 
         @Test
         void stop_shouldLeaveTheLoginServer_whenThePortNeverOpened() {
-            when(sessionFactory.awaitClosed(SHUTDOWN_TIMEOUT)).thenReturn(true);
+            when(sessionFactory.awaitClosed(any())).thenReturn(true);
             server.start();
 
             server.stop();
 
             final InOrder order = inOrder(sessionFactory, loginService, link);
-            order.verify(sessionFactory).awaitClosed(SHUTDOWN_TIMEOUT);
+            order.verify(sessionFactory).awaitClosed(any());
             order.verify(loginService).logoutAll();
-            order.verify(link).shutdown();
+            order.verify(link).shutdown(any());
             assertThat(server.isRunning()).isFalse();
         }
     }
@@ -163,38 +164,49 @@ class GameServerTest {
 
         @Test
         void leaveLoginServer_shouldLogOutAndShutTheLinkDown_afterEverySessionClosed() {
-            when(sessionFactory.awaitClosed(SHUTDOWN_TIMEOUT)).thenReturn(true);
+            when(sessionFactory.awaitClosed(any())).thenReturn(true);
 
-            server.leaveLoginServer();
+            server.leaveLoginServer(ShutdownDeadline.after(SHUTDOWN_TIMEOUT));
 
             final InOrder order = inOrder(sessionFactory, loginService, link);
-            order.verify(sessionFactory).awaitClosed(SHUTDOWN_TIMEOUT);
+            order.verify(sessionFactory).awaitClosed(any());
             order.verify(loginService).logoutAll();
-            order.verify(link).shutdown();
+            order.verify(link).shutdown(any());
         }
 
         @Test
         void leaveLoginServer_shouldStillLogOutAndShutTheLinkDown_whenSessionsRemainAfterTheTimeout() {
-            when(sessionFactory.awaitClosed(SHUTDOWN_TIMEOUT)).thenReturn(false);
+            when(sessionFactory.awaitClosed(any())).thenReturn(false);
             when(sessionFactory.openSessions()).thenReturn(2);
 
-            server.leaveLoginServer();
+            server.leaveLoginServer(ShutdownDeadline.after(SHUTDOWN_TIMEOUT));
 
             final InOrder order = inOrder(loginService, link);
             order.verify(loginService).logoutAll();
-            order.verify(link).shutdown();
+            order.verify(link).shutdown(any());
+        }
+
+        @Test
+        void leaveLoginServer_shouldLogOutAndGiveTheGsLinkItsOwnTimeout_whenAStuckClientUsedUpTheClientDeadline() {
+            when(sessionFactory.awaitClosed(any())).thenReturn(false);
+
+            server.leaveLoginServer(ShutdownDeadline.after(Duration.ZERO));
+
+            final InOrder order = inOrder(loginService, link);
+            order.verify(loginService).logoutAll();
+            order.verify(link).shutdown(SHUTDOWN_TIMEOUT);
         }
 
         @Test
         void leaveLoginServer_shouldShutTheLinkDown_whenTheLogoutFails() {
-            when(sessionFactory.awaitClosed(SHUTDOWN_TIMEOUT)).thenReturn(true);
+            when(sessionFactory.awaitClosed(any())).thenReturn(true);
             doThrow(new IllegalStateException("thrown by the test"))
                     .when(loginService)
                     .logoutAll();
 
-            server.leaveLoginServer();
+            server.leaveLoginServer(ShutdownDeadline.after(SHUTDOWN_TIMEOUT));
 
-            verify(link).shutdown();
+            verify(link).shutdown(any());
         }
     }
 

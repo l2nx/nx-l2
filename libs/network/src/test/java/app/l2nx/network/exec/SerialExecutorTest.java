@@ -7,6 +7,7 @@ package app.l2nx.network.exec;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -16,9 +17,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class SerialExecutorTest {
+    private static final Duration CLOSE_WAIT = Duration.ofSeconds(5);
+
     @Test
     void execute_shouldRunTasksOfOneLaneInOrder() throws Exception {
-        try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 4, new SimpleMeterRegistry())) {
+        try (BlockingTaskExecutor executor =
+                new BlockingTaskExecutor("test", 4, CLOSE_WAIT, new SimpleMeterRegistry())) {
             final SerialExecutor lane = executor.newLane(1_000, SerialExecutorTest::unexpected);
             final List<Integer> order = new CopyOnWriteArrayList<>();
             final CountDownLatch done = new CountDownLatch(500);
@@ -39,7 +43,8 @@ class SerialExecutorTest {
 
     @Test
     void execute_shouldBoundConcurrencyAcrossLanes() throws Exception {
-        try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 2, new SimpleMeterRegistry())) {
+        try (BlockingTaskExecutor executor =
+                new BlockingTaskExecutor("test", 2, CLOSE_WAIT, new SimpleMeterRegistry())) {
             final AtomicInteger running = new AtomicInteger();
             final AtomicInteger peak = new AtomicInteger();
             final CountDownLatch done = new CountDownLatch(8);
@@ -59,7 +64,8 @@ class SerialExecutorTest {
 
     @Test
     void execute_shouldRefuse_whenLaneIsFull() throws Exception {
-        try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, new SimpleMeterRegistry())) {
+        try (BlockingTaskExecutor executor =
+                new BlockingTaskExecutor("test", 1, CLOSE_WAIT, new SimpleMeterRegistry())) {
             final CountDownLatch started = new CountDownLatch(1);
             final CountDownLatch release = new CountDownLatch(1);
             final SerialExecutor lane = executor.newLane(2, SerialExecutorTest::unexpected);
@@ -80,7 +86,8 @@ class SerialExecutorTest {
 
     @Test
     void execute_shouldKeepLaneAlive_whenTaskThrows() throws Exception {
-        try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, new SimpleMeterRegistry())) {
+        try (BlockingTaskExecutor executor =
+                new BlockingTaskExecutor("test", 1, CLOSE_WAIT, new SimpleMeterRegistry())) {
             final SerialExecutor lane = executor.newLane(10, SerialExecutorTest::unexpected);
             final CountDownLatch done = new CountDownLatch(1);
 
@@ -95,7 +102,8 @@ class SerialExecutorTest {
 
     @Test
     void execute_shouldRunLaterTasks_whenATaskThrowsAnError() throws Exception {
-        try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, new SimpleMeterRegistry())) {
+        try (BlockingTaskExecutor executor =
+                new BlockingTaskExecutor("test", 1, CLOSE_WAIT, new SimpleMeterRegistry())) {
             final SerialExecutor lane = executor.newLane(10, SerialExecutorTest::unexpected);
             final CountDownLatch done = new CountDownLatch(1);
 
@@ -110,7 +118,8 @@ class SerialExecutorTest {
 
     @Test
     void execute_shouldRefuse_whenExecutorIsClosed() {
-        final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, new SimpleMeterRegistry());
+        final BlockingTaskExecutor executor =
+                new BlockingTaskExecutor("test", 1, CLOSE_WAIT, new SimpleMeterRegistry());
         final SerialExecutor lane = executor.newLane(10, SerialExecutorTest::unexpected);
         executor.close();
 
@@ -157,7 +166,8 @@ class SerialExecutorTest {
 
     @Test
     void execute_shouldLetAWaitingLaneRun_afterOneBatchOfABusyLane() throws Exception {
-        try (BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, new SimpleMeterRegistry())) {
+        try (BlockingTaskExecutor executor =
+                new BlockingTaskExecutor("test", 1, CLOSE_WAIT, new SimpleMeterRegistry())) {
             final SerialExecutor busy = executor.newLane(1_000, SerialExecutorTest::unexpected);
             final SerialExecutor waiting = executor.newLane(1, SerialExecutorTest::unexpected);
             final List<String> order = new CopyOnWriteArrayList<>();
@@ -192,7 +202,8 @@ class SerialExecutorTest {
 
     @Test
     void close_shouldRejectTheTasksOfALaneWaitingForAPermit() throws Exception {
-        final BlockingTaskExecutor executor = new BlockingTaskExecutor("test", 1, new SimpleMeterRegistry());
+        final BlockingTaskExecutor executor =
+                new BlockingTaskExecutor("test", 1, CLOSE_WAIT, new SimpleMeterRegistry());
         final List<Runnable> rejected = new CopyOnWriteArrayList<>();
         final CountDownLatch started = new CountDownLatch(1);
         final CountDownLatch gate = new CountDownLatch(1);

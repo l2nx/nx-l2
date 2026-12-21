@@ -124,9 +124,10 @@ public class LoginServer implements SmartLifecycle {
     }
 
     private void shutdownServices() {
-        clientServers.forEach(NetworkServer::stopAccepting);
+        final Duration timeout = networkProperties.shutdownTimeout();
+        clientServers.forEach(server -> server.stopAccepting(timeout));
         clientServers.forEach(NetworkServer::stopReading);
-        clientServers.forEach(server -> server.close(LoginServer::closeForShutdown));
+        NetworkServer.close(clientServers, LoginServer::closeForShutdown, timeout);
         clientServers.clear();
         if (blockingTasks != null) {
             blockingTasks.close();
@@ -173,7 +174,8 @@ public class LoginServer implements SmartLifecycle {
 
     private void startLoginClientListener() {
         final LoginProperties.Client client = properties.client();
-        blockingTasks = new BlockingTaskExecutor("l2nx-login-tasks", client.maxConcurrentTasks(), meterRegistry);
+        blockingTasks = new BlockingTaskExecutor(
+                "l2nx-login-tasks", client.maxConcurrentTasks(), networkProperties.shutdownTimeout(), meterRegistry);
         final ConnectionLimiter limiter = new ConnectionLimiter(networkProperties, addressBans::isBanned);
         client.ports().stream()
                 .map(LoginProperties.ClientListener::variant)

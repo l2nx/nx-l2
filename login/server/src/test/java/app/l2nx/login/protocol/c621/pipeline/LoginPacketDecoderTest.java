@@ -20,14 +20,18 @@ import app.l2nx.login.protocol.c621.handler.RequestAuthLoginHandler;
 import app.l2nx.login.protocol.c621.handler.RequestServerListHandler;
 import app.l2nx.login.protocol.c621.handler.RequestServerLoginHandler;
 import app.l2nx.login.protocol.c621.model.ConnectionState;
+import app.l2nx.login.protocol.c621.model.LoginRoute;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
+import app.l2nx.network.channel.TailExceptionHandler;
 import app.l2nx.network.metrics.model.DropReason;
 import app.l2nx.network.test.TestChannels;
+import app.l2nx.protocol.login.c621.clientpackets.LoginClientOpcode;
 import io.micrometer.core.instrument.Counter;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -78,7 +82,8 @@ class LoginPacketDecoderTest {
         }
 
         @Test
-        void channelRead_shouldCountAndCloseWithError_whenTheHandOffToTheLaneThrows() {
+        void channelRead_shouldCloseWithErrorThroughTheTail_notCountAsADecodeError_whenTheHandOffToTheLaneThrows() {
+            channel.pipeline().addLast(TailExceptionHandler.INSTANCE);
             final ByteBuf frame = payload(AUTH_GAME_GUARD, 20);
             doThrow(new IllegalStateException("lane")).when(client).execute(any(Runnable.class));
 
@@ -88,11 +93,38 @@ class LoginPacketDecoderTest {
             assertThat(channel.isOpen()).isFalse();
             assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.ERROR);
             assertThat(TestChannels.registry(channel)
-                            .get("l2nx.network.decode.errors")
-                            .tag("state", "CONNECTED")
-                            .counter()
-                            .count())
-                    .isEqualTo(1.0);
+                            .find("l2nx.network.decode.errors")
+                            .counter())
+                    .isNull();
+        }
+
+        @Test
+        void channelRead_shouldCloseWithErrorThroughTheTail_notCountAsADecodeError_whenTheDecoderHasABug() {
+            final LoginRoutes buggy = mock(LoginRoutes.class);
+            when(buggy.route(LoginClientOpcode.AUTH_GAME_GUARD))
+                    .thenReturn(LoginRoute.builder()
+                            .opcode(LoginClientOpcode.AUTH_GAME_GUARD)
+                            .decoder(body -> {
+                                throw new NullPointerException("bug");
+                            })
+                            .accepted(Set.of(ConnectionState.CONNECTED))
+                            .build());
+            final EmbeddedChannel buggyChannel =
+                    TestChannels.embedded(new LoginPacketDecoder(buggy), TailExceptionHandler.INSTANCE);
+            buggyChannel.attr(LoginClient.KEY).set(client);
+            final ByteBuf frame = payload(AUTH_GAME_GUARD, 20);
+            try {
+                buggyChannel.writeInbound(frame);
+
+                assertThat(frame.refCnt()).isZero();
+                assertThat(Connections.closeReason(buggyChannel)).isEqualTo(CloseReason.ERROR);
+                assertThat(TestChannels.registry(buggyChannel)
+                                .find("l2nx.network.decode.errors")
+                                .counter())
+                        .isNull();
+            } finally {
+                buggyChannel.finishAndReleaseAll();
+            }
         }
 
         @Test

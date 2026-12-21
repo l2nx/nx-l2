@@ -45,6 +45,7 @@ public class SessionAutoConfiguration {
         return new BlockingTaskExecutor(
                 SessionMetrics.DRAIN,
                 properties.maxConcurrentDrains(),
+                properties.shutdownTimeout(),
                 registry.getIfAvailable(() -> Metrics.globalRegistry));
     }
 

@@ -55,7 +55,8 @@ class LoginPipelineTest {
     private static final int SESSION_ID = 0x0BADF00D;
     private static final UUID ACCOUNT_ID = UUID.fromString("0190a6b2-0000-7000-8000-000000000001");
 
-    private final BlockingTaskExecutor tasks = new BlockingTaskExecutor("login-test", 2, new SimpleMeterRegistry());
+    private final BlockingTaskExecutor tasks = new BlockingTaskExecutor(
+            "login-test", 2, NetworkProperties.defaults().shutdownTimeout(), new SimpleMeterRegistry());
     private final List<LoginClient> released = new CopyOnWriteArrayList<>();
     private final LoginRoutes routes = new LoginRoutes(
             new AuthGameGuardHandler(),
@@ -113,10 +114,10 @@ class LoginPipelineTest {
             assertThat(channel.pipeline().names())
                     .containsSubsequence(
                             PipelineNames.FRAME_DECODER,
-                            PipelineNames.CIPHER_DECODER,
-                            PipelineNames.FRAME_ENCODER,
                             PipelineNames.IDLE,
                             PipelineNames.IDLE_POLICY,
+                            PipelineNames.CIPHER_DECODER,
+                            PipelineNames.FRAME_ENCODER,
                             PipelineNames.OUTBOUND,
                             PipelineNames.DEADLINES,
                             PipelineNames.PACKET,
@@ -160,7 +161,7 @@ class LoginPipelineTest {
     @Nested
     class Inbound {
         @Test
-        void frame_shouldCloseWithError_whenChecksumIsBad() {
+        void frame_shouldCloseAsMalformed_whenChecksumIsBad() {
             drop(channel.readOutbound());
             final ByteBuf bad = clientFrame(new byte[] {0x07, 1, 2, 3});
             bad.setByte(3, bad.getByte(3) ^ 0x40);
@@ -168,7 +169,7 @@ class LoginPipelineTest {
             channel.writeInbound(bad);
 
             assertThat(channel.isOpen()).isFalse();
-            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.ERROR);
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.MALFORMED);
         }
 
         @Test
@@ -182,13 +183,13 @@ class LoginPipelineTest {
         }
 
         @Test
-        void decodeError_shouldClose_whenTheFrameIsTooShortForItsPacket() {
+        void decodeError_shouldCloseAsMalformed_whenTheFrameIsTooShortForItsPacket() {
             drop(channel.readOutbound());
 
             channel.writeInbound(clientFrame(new byte[] {0x07, 1}));
 
             assertThat(channel.isOpen()).isFalse();
-            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.ERROR);
+            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.MALFORMED);
             assertThat(TestChannels.registry(channel)
                             .get("l2nx.network.decode.errors")
                             .tag("state", "CONNECTED")
@@ -229,10 +230,10 @@ class LoginPipelineTest {
     @Nested
     class AuthDone {
         @Test
-        void readIdle_shouldBeTheReadTimeout_beforeAuth() {
+        void readIdle_shouldBeOff_beforeAuth() {
             drop(channel.readOutbound());
 
-            assertThat(readerIdle()).isEqualTo(NetworkProperties.defaults().readTimeout());
+            assertThat(readerIdle()).isZero();
         }
 
         @Test

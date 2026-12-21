@@ -48,11 +48,11 @@ class CipherDecoderTest {
     }
 
     @Test
-    void channelRead_shouldCloseWithError_whenCipherRejectsFrame() {
+    void channelRead_shouldCloseAsMalformed_whenCipherRejectsFrame() {
         channel.writeInbound(TestChannels.frame(0xFF ^ 0x5A, 0));
 
         assertThat(channel.isOpen()).isFalse();
-        assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.ERROR);
+        assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.MALFORMED);
         channel.finishAndReleaseAll();
     }
 

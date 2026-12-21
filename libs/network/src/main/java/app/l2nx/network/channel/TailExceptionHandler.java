@@ -29,9 +29,10 @@ public final class TailExceptionHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+        final CloseReason reason = reason(cause);
         final String type = cause.getClass().getSimpleName();
         if (RATE.tryAcquire(type)) {
-            if (cause instanceof IOException) {
+            if (reason == CloseReason.RESET) {
                 // A peer resetting the connection is routine (a client closed the game).
                 log.debug("Connection {} failed: {}", ctx.channel().remoteAddress(), cause.toString());
             } else if (isExpected(cause)) {
@@ -40,14 +41,23 @@ public final class TailExceptionHandler extends ChannelInboundHandlerAdapter {
                 log.warn("Connection {} closed on {}", ctx.channel().remoteAddress(), type, cause);
             }
         }
-        Connections.close(ctx.channel(), CloseReason.ERROR);
+        Connections.close(ctx.channel(), reason);
+    }
+
+    private static CloseReason reason(Throwable cause) {
+        for (Throwable current = cause; current != null; current = current.getCause()) {
+            if (current instanceof IOException) {
+                return CloseReason.RESET;
+            }
+        }
+        return cause instanceof DecoderException ? CloseReason.MALFORMED : CloseReason.ERROR;
     }
 
     /**
      * A peer's I/O failure or malformed input says nothing about our code, so its message is enough; anything else
      * is a bug whose stack trace is needed.
      */
-    public static boolean isExpected(Throwable cause) {
+    static boolean isExpected(Throwable cause) {
         return (cause instanceof IOException)
                 || (cause instanceof PacketDecodeException)
                 || (cause instanceof DecoderException);

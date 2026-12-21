@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.network.pipeline;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.command.Command;
@@ -68,7 +69,7 @@ public final class GamePacketDecoder extends ChannelInboundHandlerAdapter {
                 return;
             }
             input = entry.decoder().decode(frame, connection);
-        } catch (RuntimeException e) {
+        } catch (PacketDecodeException e) {
             decodeError(ctx, connection, metrics, opcode, state, entry, e);
             return;
         } finally {
@@ -86,8 +87,8 @@ public final class GamePacketDecoder extends ChannelInboundHandlerAdapter {
         if (input == OpcodeTable.CONSUMED) {
             return;
         }
-        // Outside the decode's try: a decoder returning neither a command nor a legacy packet is a server bug, which
-        // the tail handler logs with its stack, not a client's decode error.
+        // Outside the try: a decoder returning neither a command nor a legacy packet is a server bug for the tail
+        // handler.
         final Session.Input item = connection.session().input(input);
         if (input instanceof Command command) {
             metrics.command(command.getClass());
@@ -119,7 +120,7 @@ public final class GamePacketDecoder extends ChannelInboundHandlerAdapter {
             int opcode,
             SessionState state,
             OpcodeTable.Entry entry,
-            RuntimeException e) {
+            PacketDecodeException e) {
         metrics.decodeError(state.name());
         if (RATE.tryAcquire("decode-" + opcode)) {
             log.info(
@@ -131,7 +132,7 @@ public final class GamePacketDecoder extends ChannelInboundHandlerAdapter {
         }
         final boolean authenticated = (entry != null) && !entry.preAuth() && (state == SessionState.AUTHED);
         if (!authenticated || !connection.allowDecodeError()) {
-            Connections.close(ctx.channel(), CloseReason.ERROR);
+            Connections.close(ctx.channel(), CloseReason.MALFORMED);
         }
     }
 }

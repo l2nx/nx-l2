@@ -38,6 +38,10 @@ public final class RateLimitedLog {
         return new RateLimitedLog(Duration.ofSeconds(10), System::nanoTime);
     }
 
+    public static RateLimitedLog everyMinute() {
+        return new RateLimitedLog(Duration.ofMinutes(1), System::nanoTime);
+    }
+
     public boolean tryAcquire(String key) {
         return buckets.computeIfAbsent(key, k -> newBucket()).tryConsume(1);
     }

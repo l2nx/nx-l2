@@ -28,7 +28,6 @@ class NetworkPropertiesTest {
             assertThat(actual).isEqualTo(NetworkProperties.defaults());
             assertThat(actual.transport()).isEqualTo(Transport.AUTO);
             assertThat(actual.maxFrame()).isEqualTo(DataSize.ofKilobytes(16));
-            assertThat(actual.readTimeout()).isEqualTo(Duration.ofSeconds(120));
             assertThat(actual.pingInterval()).isEqualTo(Duration.ofSeconds(30));
             assertThat(actual.pingMisses()).isEqualTo(3);
             assertThat(actual.handshakeTimeout()).isEqualTo(Duration.ofSeconds(10));
@@ -67,7 +66,6 @@ class NetworkPropertiesTest {
                 "l2nx.network.connections-per-ip=0",
                 "l2nx.network.max-connections=0",
                 "l2nx.network.worker-threads=-1",
-                "l2nx.network.read-timeout=0s",
                 "l2nx.network.shutdown-timeout=0s",
                 "l2nx.network.shutdown-quiet-period=-1s"
             })

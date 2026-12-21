@@ -17,7 +17,8 @@ public enum DropReason {
     /** A frame sent to a connection that is closing. */
     CLOSED("closed"),
     UNHANDLED("unhandled"),
-    NO_SESSION("no-session");
+    NO_SESSION("no-session"),
+    SERIALIZE_ERROR("serialize-error");
 
     private final String tag;
 

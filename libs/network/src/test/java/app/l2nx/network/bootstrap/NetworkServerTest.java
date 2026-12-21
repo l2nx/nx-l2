@@ -22,7 +22,10 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
 import io.netty.channel.SimpleChannelInboundHandler;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -30,6 +33,8 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -49,11 +54,15 @@ class NetworkServerTest {
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final NetworkMetrics metrics = new NetworkMetrics(registry);
     private NetworkServer server;
+    private NetworkServer second;
 
     @AfterEach
     void tearDown() {
         if (server != null) {
             server.close();
+        }
+        if (second != null) {
+            second.close();
         }
         loops.close();
     }
@@ -100,9 +109,36 @@ class NetworkServerTest {
             server = bind();
             assertThat(server.isListening()).isTrue();
 
-            server.stopAccepting();
+            server.stopAccepting(properties.shutdownTimeout());
 
             assertThat(server.isListening()).isFalse();
+        }
+    }
+
+    @Nested
+    class StopReading {
+        @Test
+        void stopReading_shouldStopReadingOnAConnection_whoseInitializationFinishesAfterIt() throws Exception {
+            final CountDownLatch initializing = new CountDownLatch(1);
+            final CountDownLatch release = new CountDownLatch(1);
+            server = bind(channel -> {
+                initializing.countDown();
+                await(release);
+                echoPipeline(channel);
+            });
+
+            try (Socket socket = connect()) {
+                assertThat(initializing.await(5, TimeUnit.SECONDS)).isTrue();
+
+                server.stopReading();
+                release.countDown();
+
+                awaitClients(1);
+                final Channel channel = server.clients().iterator().next();
+                // Seen in the group while its initializer may still run; a task behind it on the loop runs after.
+                channel.eventLoop().submit(() -> {}).sync();
+                assertThat(channel.config().isAutoRead()).isFalse();
+            }
         }
     }
 
@@ -115,8 +151,11 @@ class NetworkServerTest {
             try (Socket socket = connect()) {
                 awaitClients(1);
 
-                server.close(channel -> OutboundQueue.of(channel)
-                        .sendAndClose(Frames.allocate(channel.alloc(), 1).writeByte(0x20)));
+                server.close(
+                        channel -> OutboundQueue.of(channel)
+                                .sendAndClose(
+                                        Frames.allocate(channel.alloc(), 1).writeByte(0x20)),
+                        properties.shutdownTimeout());
 
                 final DataInputStream in = new DataInputStream(socket.getInputStream());
                 final byte[] actual = new byte[3];
@@ -133,11 +172,56 @@ class NetworkServerTest {
             try (Socket socket = connect()) {
                 awaitClients(1);
 
-                server.close(channel -> {});
+                server.close(channel -> {}, properties.shutdownTimeout());
 
                 assertThat(socket.getInputStream().read()).isEqualTo(-1);
             }
             assertThat(server.clients().size()).isZero();
+        }
+
+        @Test
+        void close_shouldGiveTheFarewellsAndTheForcedCloseOneWait() {
+            server = bind();
+            final EmbeddedChannel stuck = stuck();
+            server.clients().add(stuck);
+            final Duration wait = Duration.ofSeconds(1);
+            final long start = System.nanoTime();
+            try {
+                server.close(channel -> {}, wait);
+
+                assertThat(Duration.ofNanos(System.nanoTime() - start))
+                        .isLessThan(wait.multipliedBy(3).dividedBy(2));
+            } finally {
+                server.clients().remove(stuck);
+            }
+        }
+
+        @Test
+        void close_shouldSendTheFarewellsOfEveryServerFirst_andWaitForThemTogether() {
+            server = bind();
+            second = bind();
+            final EmbeddedChannel first = stuck();
+            final EmbeddedChannel other = stuck();
+            server.clients().add(first);
+            second.clients().add(other);
+            final Duration wait = Duration.ofSeconds(1);
+            final List<Duration> farewells = new CopyOnWriteArrayList<>();
+            final long start = System.nanoTime();
+            try {
+                NetworkServer.close(
+                        List.of(server, second),
+                        channel -> farewells.add(Duration.ofNanos(System.nanoTime() - start)),
+                        wait);
+
+                assertThat(Duration.ofNanos(System.nanoTime() - start))
+                        .isLessThan(wait.multipliedBy(3).dividedBy(2));
+                assertThat(farewells)
+                        .hasSize(2)
+                        .allSatisfy(sent -> assertThat(sent).isLessThan(wait.dividedBy(2)));
+            } finally {
+                server.clients().remove(first);
+                second.clients().remove(other);
+            }
         }
 
         @Test
@@ -153,34 +237,42 @@ class NetworkServerTest {
             try (Socket socket = connect()) {
                 assertThat(initializing.await(5, TimeUnit.SECONDS)).isTrue();
 
-                server.close(channel -> {});
+                server.close(channel -> {}, properties.shutdownTimeout());
                 release.countDown();
 
                 assertThat(socket.getInputStream().read()).isEqualTo(-1);
             }
         }
+    }
 
-        private void awaitClients(int count) throws InterruptedException {
-            for (int i = 0; (i < 250) && (server.clients().size() < count); i++) {
-                Thread.sleep(20);
-            }
-            assertThat(server.clients().size()).as("registered clients").isEqualTo(count);
+    // Never closes, so both the farewell wait and the forced close wait run out.
+    private static EmbeddedChannel stuck() {
+        return new EmbeddedChannel(new ChannelOutboundHandlerAdapter() {
+            @Override
+            public void close(ChannelHandlerContext ctx, ChannelPromise promise) {}
+        });
+    }
+
+    private void awaitClients(int count) throws InterruptedException {
+        for (int i = 0; (i < 250) && (server.clients().size() < count); i++) {
+            Thread.sleep(20);
         }
+        assertThat(server.clients().size()).as("registered clients").isEqualTo(count);
+    }
 
-        private Socket connect() throws IOException {
-            final Socket socket = new Socket(
-                    InetAddress.getLoopbackAddress(), server.localAddress().getPort());
-            // A missing farewell or close fails the test instead of hanging the build.
-            socket.setSoTimeout(5_000);
-            return socket;
-        }
+    private Socket connect() throws IOException {
+        final Socket socket = new Socket(
+                InetAddress.getLoopbackAddress(), server.localAddress().getPort());
+        // A missing farewell or close fails the test instead of hanging the build.
+        socket.setSoTimeout(5_000);
+        return socket;
+    }
 
-        private static void await(CountDownLatch latch) {
-            try {
-                latch.await(5, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

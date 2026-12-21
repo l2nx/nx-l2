@@ -53,7 +53,7 @@ public final class VersionHandshakeDecoder extends ChannelInboundHandlerAdapter 
             if (!frame.isReadable() || (frame.readUnsignedByte() != PROTOCOL_VERSION)) {
                 refused = true;
                 Connections.metrics(ctx.channel()).decodeError(SessionState.CONNECTED.name());
-                Connections.close(ctx.channel(), CloseReason.ERROR);
+                Connections.close(ctx.channel(), CloseReason.REFUSED);
                 return;
             }
             if (frame.readableBytes() < 4) {
@@ -73,7 +73,7 @@ public final class VersionHandshakeDecoder extends ChannelInboundHandlerAdapter 
 
         if (version == PING_VERSION) {
             refused = true;
-            ctx.close();
+            Connections.close(ctx.channel(), CloseReason.PROBE);
             return;
         }
 
@@ -98,6 +98,7 @@ public final class VersionHandshakeDecoder extends ChannelInboundHandlerAdapter 
 
     private void refuse(ChannelHandlerContext ctx, GameConnection connection) {
         refused = true;
+        Connections.closing(ctx.channel(), CloseReason.REFUSED);
         connection.outbound().sendAndClose(P267HandshakeRefusal.frame(ctx.alloc()));
     }
 }

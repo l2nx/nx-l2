@@ -87,7 +87,17 @@ class NetworkMetricsTest {
         @Test
         void closeReasonTags_shouldMatchSpec() {
             assertThat(Arrays.stream(CloseReason.values()).map(CloseReason::tag))
-                    .containsExactly("idle", "timeout", "flood", "slow", "outbound-limit", "error");
+                    .containsExactly(
+                            "idle",
+                            "timeout",
+                            "flood",
+                            "slow",
+                            "outbound-limit",
+                            "reset",
+                            "refused",
+                            "probe",
+                            "malformed",
+                            "error");
         }
     }
 

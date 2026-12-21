@@ -8,6 +8,7 @@ import app.l2nx.network.channel.guard.ConnectionLimiter;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
+import app.l2nx.network.transport.ShutdownDeadline;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
@@ -19,6 +20,7 @@ import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.util.concurrent.GlobalEventExecutor;
 import java.net.InetSocketAddress;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -34,6 +36,7 @@ public final class NetworkServer implements AutoCloseable {
     private final ChannelGroup clients;
     private final ScheduledFuture<?> sweep;
     private final Duration shutdownTimeout;
+    private final AtomicBoolean readingStopped;
     private final AtomicBoolean closing;
 
     private NetworkServer(
@@ -42,12 +45,14 @@ public final class NetworkServer implements AutoCloseable {
             ChannelGroup clients,
             ScheduledFuture<?> sweep,
             Duration timeout,
+            AtomicBoolean readingStopped,
             AtomicBoolean closing) {
         this.name = name;
         this.serverChannel = serverChannel;
         this.clients = clients;
         this.sweep = sweep;
         shutdownTimeout = timeout;
+        this.readingStopped = readingStopped;
         this.closing = closing;
     }
 
@@ -60,6 +65,7 @@ public final class NetworkServer implements AutoCloseable {
             ConnectionLimiter limiter,
             Consumer<Channel> initializer) {
         final ChannelGroup clients = new DefaultChannelGroup(name, GlobalEventExecutor.INSTANCE);
+        final AtomicBoolean readingStopped = new AtomicBoolean();
         final AtomicBoolean closing = new AtomicBoolean();
         final ServerBootstrap bootstrap = new ServerBootstrap()
                 .group(loops.boss(), loops.workers())
@@ -80,7 +86,10 @@ public final class NetworkServer implements AutoCloseable {
                         initializer.accept(channel);
                         // After the pipeline is built: a shutdown farewell relies on it.
                         clients.add(channel);
-                        // Accepted before the close but initialized after it: the close no longer sees this channel.
+                        // Accepted before the stop but initialized after it: the stop no longer sees this channel.
+                        if (readingStopped.get()) {
+                            channel.config().setAutoRead(false);
+                        }
                         if (closing.get()) {
                             channel.close();
                         }
@@ -96,7 +105,8 @@ public final class NetworkServer implements AutoCloseable {
                 ? null
                 : loops.boss().scheduleAtFixedRate(limiter::sweep, SWEEP_MINUTES, SWEEP_MINUTES, TimeUnit.MINUTES);
         log.info("{} listening on {}", name, bound.channel().localAddress());
-        return new NetworkServer(name, bound.channel(), clients, sweep, properties.shutdownTimeout(), closing);
+        return new NetworkServer(
+                name, bound.channel(), clients, sweep, properties.shutdownTimeout(), readingStopped, closing);
     }
 
     static WriteBufferWaterMark watermark(NetworkProperties properties) {
@@ -116,34 +126,47 @@ public final class NetworkServer implements AutoCloseable {
         return clients;
     }
 
-    public void stopAccepting() {
+    public void stopAccepting(Duration wait) {
         if (sweep != null) {
             sweep.cancel(false);
         }
-        serverChannel.close().awaitUninterruptibly(shutdownTimeout.toMillis());
+        serverChannel.close().awaitUninterruptibly(wait.toMillis());
     }
 
     public void stopReading() {
+        readingStopped.set(true);
         clients.forEach(channel -> channel.config().setAutoRead(false));
     }
 
     @Override
     public void close() {
-        close(Channel::close);
+        close(Channel::close, shutdownTimeout);
     }
 
     /**
      * {@code farewell} sends the last frame with a close-on-write promise, or closes the channel itself; clients still
-     * open after {@code shutdown-timeout} are closed.
+     * open when {@code wait} has passed are closed then, without a further wait.
      */
-    public void close(Consumer<Channel> farewell) {
-        stopAccepting();
-        closing.set(true);
-        clients.forEach(farewell);
-        if (clients.newCloseFuture().awaitUninterruptibly(shutdownTimeout.toMillis())) {
+    public void close(Consumer<Channel> farewell, Duration wait) {
+        close(List.of(this), farewell, wait);
+    }
+
+    /** As {@link #close(Consumer, Duration)}, with the farewells of every server sent before any wait. */
+    public static void close(List<NetworkServer> servers, Consumer<Channel> farewell, Duration wait) {
+        final ShutdownDeadline deadline = ShutdownDeadline.after(wait);
+        servers.forEach(server -> server.stopAccepting(deadline.remaining()));
+        for (NetworkServer server : servers) {
+            server.closing.set(true);
+            server.clients.forEach(farewell);
+        }
+        servers.forEach(server -> server.awaitClosed(deadline, wait));
+    }
+
+    private void awaitClosed(ShutdownDeadline deadline, Duration wait) {
+        if (clients.newCloseFuture().awaitUninterruptibly(deadline.remaining().toMillis())) {
             return;
         }
-        log.warn("{}: clients did not take their last frame within {}", name, shutdownTimeout);
-        clients.close().awaitUninterruptibly(shutdownTimeout.toMillis());
+        log.warn("{}: clients did not take their last frame within {}", name, wait);
+        clients.close().awaitUninterruptibly(deadline.remaining().toMillis());
     }
 }

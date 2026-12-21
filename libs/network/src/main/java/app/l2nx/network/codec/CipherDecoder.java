@@ -62,7 +62,7 @@ public final class CipherDecoder extends ChannelInboundHandlerAdapter {
                         cipher.getClass().getSimpleName());
             }
             writable.release();
-            Connections.close(ctx.channel(), CloseReason.ERROR);
+            Connections.close(ctx.channel(), CloseReason.MALFORMED);
             return;
         }
 

@@ -32,9 +32,6 @@ public record NetworkProperties(
         @PositiveOrZero @DefaultValue("0") int workerThreads,
         @NotNull @DefaultValue("16KB") DataSize maxFrame,
 
-        @NotNull @DurationMin(nanos = 0, inclusive = false) @DefaultValue("120s")
-        Duration readTimeout,
-
         @NotNull @DurationMin(nanos = 0, inclusive = false) @DefaultValue("30s")
         Duration pingInterval,
 

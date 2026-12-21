@@ -28,14 +28,10 @@ class IdlePolicyTest {
     @Nested
     class Install {
         @Test
-        void readIdle_shouldCloseWithIdle_afterReadTimeoutBeforeGame() {
-            idle(119);
+        void install_shouldLeaveASilentConnectionOpen_untilTheModeSwitches() {
+            idle(TimeUnit.HOURS.toSeconds(1));
+
             assertThat(channel.isOpen()).isTrue();
-
-            idle(1);
-
-            assertThat(channel.isOpen()).isFalse();
-            assertThat(Connections.closeReason(channel)).isEqualTo(CloseReason.IDLE);
         }
     }
 

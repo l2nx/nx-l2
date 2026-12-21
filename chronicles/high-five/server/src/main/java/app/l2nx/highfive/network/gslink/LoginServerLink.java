@@ -130,10 +130,9 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     }
 
     /**
-     * Sends the final down status, ends the stream, waits for the login server to end its side, then shuts the channel
-     * down; the whole sequence shares one {@code l2nx.network.shutdown-timeout}.
+     * Sends the down status, ends the stream and shuts the channel down, all within {@code timeout}.
      */
-    public void shutdown() {
+    public void shutdown(Duration timeout) {
         final Stream stream;
         synchronized (this) {
             // Shutdown ends the link first; the context close calls this again.
@@ -147,20 +146,20 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                 pendingOpen.cancel(false);
             }
         }
-        final Instant deadline = scheduler.getClock().instant().plus(shutdownTimeout);
+        final Instant deadline = scheduler.getClock().instant().plus(timeout);
         final boolean ended = (stream == null) || endStream(stream, deadline);
         if (ended) {
             channel.shutdown();
             awaitTermination(deadline);
         } else {
-            log.warn("The login server did not end the GS-link within {}.", shutdownTimeout);
+            log.warn("The login server did not end the GS-link within {}.", timeout);
             channel.shutdownNow();
         }
     }
 
     @Override
     public void destroy() {
-        shutdown();
+        shutdown(shutdownTimeout);
     }
 
     @Override

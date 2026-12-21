@@ -95,7 +95,9 @@ services:
     depends_on:
       load-db:
         condition: service_healthy
-    stop_grace_period: 30s
+    # The gRPC grace period (15s), the client farewells (shutdown-timeout, 15s), the blocking tasks (shutdown-timeout,
+    # 15s) and the event loops (quiet period 2s + shutdown-timeout 15s + 1s), plus a margin.
+    stop_grace_period: 70s
     cpuset: ${L2NX_LOAD_SHARED_CPUSET:-10-11}
     cpus: 1.5
     mem_limit: 768m
@@ -134,6 +136,9 @@ services:
         condition: service_healthy
       login-server:
         condition: service_healthy
+    # The world save, which has no bound, then the client farewells and session close (shutdown-timeout, 15s), the
+    # GS-link (shutdown-timeout, 15s), the session drain executor (shutdown-timeout, 15s) and the event loops (quiet
+    # period 2s + shutdown-timeout 15s + 1s): about 55s are left for the save.
     stop_grace_period: 120s
     cpuset: ${L2NX_LOAD_GAME_CPUSET:-0-3}
     cpus: ${L2NX_LOAD_GAME_CPUS:-4}

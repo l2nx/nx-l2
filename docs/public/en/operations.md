@@ -62,7 +62,6 @@ game server only. The defaults suit a public server:
 | --------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `l2nx.network.transport`                                  | `auto`           | `auto` (epoll on Linux, NIO elsewhere), `epoll`, `nio`, `io-uring`                                                                                  |
 | `l2nx.network.max-frame`                                  | `16KB`           | largest packet a client may send                                                                                                                    |
-| `l2nx.network.read-timeout`                               | `120s`           | silence that closes a connection before it is authenticated (game server: until the account is accepted)                                            |
 | `l2nx.network.handshake-timeout`                          | `10s`            | time from the connection to the protocol version (game server) or `AuthGameGuard` (login server)                                                    |
 | `l2nx.network.auth-timeout`                               | `60s`            | time from the connection to a completed login or game server authentication                                                                         |
 | `l2nx.network.ping-interval`                              | `30s`            | game server, once the account is accepted: silence that sends the client a ping                                                                     |
@@ -79,9 +78,9 @@ game server only. The defaults suit a public server:
 | `l2nx.network.worker-threads`                             | `0`              | event loop threads; `0` takes twice the available processors                                                                                        |
 | `l2nx.network.write-buffer-low` / `write-buffer-high`     | `32KB` / `128KB` | unsent data per connection above which the client counts as slow (`high`) and below which it recovers (`low`); see `slow-client-timeout`            |
 | `l2nx.network.slow-client-timeout`                        | `10s`            | how long a connection may stay over `write-buffer-high` before it is closed                                                                         |
-| `l2nx.network.shutdown-quiet-period` / `shutdown-timeout` | `2s` / `15s`     | on shutdown: quiet time before the event loops stop, and the most time clients get to receive the farewell                                          |
+| `l2nx.network.shutdown-quiet-period` / `shutdown-timeout` | `2s` / `15s`     | on shutdown: quiet time before the event loops stop, and the bound of each network stop step (see [Docker](#docker))                                |
 
-After authentication a login session is no longer bound by `read-timeout`: it stays open for at most 5 minutes in
+After authentication a login session is no longer bound by `auth-timeout`: it stays open for at most 5 minutes in
 total, then the server tells the client the session has expired and closes it, so the client returns to the login
 screen.
 
@@ -257,7 +256,8 @@ accepts clients. On shutdown it turns to refusing traffic first.
 Then every connected client is told before its connection closes: the game server sends the server-close message (also
 to players still on character selection), and the High Five client shows "You have been disconnected"; the login server
 sends a login failure with the maintenance reason, shown as "We are currently undergoing game server maintenance" on
-the login screen and on the server list. Clients get up to `l2nx.network.shutdown-timeout` (15 seconds) to receive it.
+the login screen and on the server list. Clients get up to `l2nx.network.shutdown-timeout` (15 seconds) to receive it,
+one wait for all the ports of a server; the game server's wait for the sessions to close shares that time.
 
 ```sh
 curl -s http://127.0.0.1:8777/actuator/health/readiness
@@ -306,9 +306,13 @@ docker build -t l2nx/login-server login/boot
 - `HEALTHCHECK` polls `/actuator/health/readiness`. The game server needs a start period of minutes while the datapack
   loads.
 - Geodata is a volume: mount your files at `/opt/game-server/data/geodata`.
-- Stopping saves every online player and may take a while. Give the container a stop timeout well above that time
-  (`docker stop --time 120`, Compose `stop_grace_period`); the Docker default of 10 seconds is not enough. The login
-  server waits up to 15 seconds for the GS-link streams to end, so it needs a longer stop timeout too.
+- Stopping saves every online player and may take a while. Then each network step is bounded by
+  `l2nx.network.shutdown-timeout` (15 seconds): the game server gives its clients one (farewells and session close),
+  the GS-link one more, and the event loops up to `shutdown-quiet-period` plus `shutdown-timeout`. Give the container a
+  stop timeout well above the save plus about 65 seconds (`docker stop --time 120`, Compose `stop_grace_period`); the
+  Docker default of 10 seconds is not enough. The login server waits up to 15 seconds for the GS-link streams to end,
+  then one `shutdown-timeout` for its clients, one for its blocking tasks and the event loops as above, so give it at
+  least 70 seconds.
 
 A container has no loopback that another container can reach, so the login server's gRPC server listens on the
 container's interface (`0.0.0.0`) and, as for any address other than loopback, requires TLS: without the SSL bundle

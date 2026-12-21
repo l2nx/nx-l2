@@ -15,6 +15,7 @@ import io.netty.channel.MultiThreadIoEventLoopGroup;
 import io.netty.channel.nio.NioIoHandler;
 import io.netty.util.concurrent.EventExecutor;
 import io.netty.util.concurrent.Future;
+import io.netty.util.concurrent.GlobalEventExecutor;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +65,29 @@ class NetworkEventLoopsTest {
                 boss.shutDownForReal();
             }
         }
+
+        @Test
+        void close_shouldWaitForBothGroupsWithinOneWait() {
+            final ResolvedTransport nio = TransportResolver.nativeAvailability().resolve(Transport.NIO);
+            final NeverTerminatingGroup boss = new NeverTerminatingGroup(nio.ioHandlerFactory());
+            final NeverTerminatingGroup workers = new NeverTerminatingGroup(nio.ioHandlerFactory());
+            final NetworkProperties properties = withWorkers(1).toBuilder()
+                    .shutdownTimeout(Duration.ofMillis(500))
+                    .build();
+            final NetworkEventLoops loops = new NetworkEventLoops(nio, boss, workers, properties);
+            // The quiet period, the timeout and the margin of a second for the last tasks.
+            final Duration wait = Duration.ofMillis(1_500);
+            final long start = System.nanoTime();
+            try {
+                loops.close();
+
+                assertThat(Duration.ofNanos(System.nanoTime() - start))
+                        .isLessThan(wait.multipliedBy(3).dividedBy(2));
+            } finally {
+                boss.shutDownForReal();
+                workers.shutDownForReal();
+            }
+        }
     }
 
     @Nested
@@ -95,6 +119,21 @@ class NetworkEventLoopsTest {
                 .shutdownQuietPeriod(Duration.ZERO)
                 .shutdownTimeout(Duration.ofSeconds(5))
                 .build();
+    }
+
+    private static final class NeverTerminatingGroup extends MultiThreadIoEventLoopGroup {
+        NeverTerminatingGroup(IoHandlerFactory factory) {
+            super(1, factory);
+        }
+
+        @Override
+        public Future<?> shutdownGracefully(long quietPeriod, long timeout, TimeUnit unit) {
+            return GlobalEventExecutor.INSTANCE.newPromise();
+        }
+
+        void shutDownForReal() {
+            super.shutdownGracefully(0, 1, TimeUnit.SECONDS).syncUninterruptibly();
+        }
     }
 
     private static final class FailingShutdownGroup extends MultiThreadIoEventLoopGroup {

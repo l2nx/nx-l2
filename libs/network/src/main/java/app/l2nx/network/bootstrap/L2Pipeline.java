@@ -19,16 +19,18 @@ import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import java.nio.ByteOrder;
 
 /**
- * Order is the invariant: idle detection sees only frames that decrypted, and the outbound queue sits above the frame
- * encoder, so every queued packet is framed and encrypted.
+ * Idle detection must precede the cipher decoder, which drops empty keep-alive frames, so keep-alives count as reads;
+ * the outbound queue must sit above the frame encoder, so every queued packet is framed and encrypted.
  */
 public final class L2Pipeline {
     private L2Pipeline() {}
 
     public static OutboundQueue install(
             ChannelPipeline pipeline, FrameCipher cipher, NetworkProperties properties, NetworkMetrics metrics) {
-        installCodec(pipeline, cipher, (int) properties.maxFrame().toBytes(), metrics);
+        pipeline.addLast(PipelineNames.FRAME_DECODER, frameDecoder((int)
+                properties.maxFrame().toBytes()));
         IdlePolicy.install(pipeline, properties);
+        installCipher(pipeline, cipher, metrics);
         final OutboundQueue outbound = new OutboundQueue(properties, metrics);
         pipeline.addLast(PipelineNames.OUTBOUND, outbound);
         pipeline.addLast(
@@ -40,6 +42,10 @@ public final class L2Pipeline {
     public static void installCodec(
             ChannelPipeline pipeline, FrameCipher cipher, int maxFrame, NetworkMetrics metrics) {
         pipeline.addLast(PipelineNames.FRAME_DECODER, frameDecoder(maxFrame));
+        installCipher(pipeline, cipher, metrics);
+    }
+
+    private static void installCipher(ChannelPipeline pipeline, FrameCipher cipher, NetworkMetrics metrics) {
         pipeline.addLast(PipelineNames.CIPHER_DECODER, new CipherDecoder(cipher));
         pipeline.addLast(PipelineNames.FRAME_ENCODER, new FrameEncoder(cipher, metrics));
     }

@@ -4,13 +4,13 @@
  */
 package app.l2nx.login.protocol.c621.pipeline;
 
+import app.l2nx.codec.PacketDecodeException;
 import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.login.network.LoginClient;
 import app.l2nx.login.protocol.c621.LoginRoutes;
 import app.l2nx.login.protocol.c621.model.LoginRoute;
 import app.l2nx.network.channel.CloseReason;
 import app.l2nx.network.channel.Connections;
-import app.l2nx.network.channel.TailExceptionHandler;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.metrics.model.DropReason;
 import app.l2nx.protocol.login.c621.clientpackets.LoginClientOpcode;
@@ -40,27 +40,23 @@ public final class LoginPacketDecoder extends ChannelInboundHandlerAdapter {
 
         final LoginClient client = LoginClient.of(ctx.channel());
         final NetworkMetrics metrics = Connections.metrics(ctx.channel());
+        final LanePacket packet;
         try {
-            final LanePacket packet;
-            try {
-                // The frame decoder may still emit frames of the same read after a close.
-                packet = ctx.channel().isActive() ? decode(client, metrics, frame) : null;
-            } finally {
-                frame.release();
-            }
-            if (packet != null) {
-                client.execute(packet);
-            }
-        } catch (RuntimeException e) {
+            // The frame decoder may still emit frames of the same read after a close.
+            packet = ctx.channel().isActive() ? decode(client, metrics, frame) : null;
+        } catch (PacketDecodeException e) {
             metrics.decodeError(client.getConnectionState().name());
             if (RATE.tryAcquire("login-decode")) {
-                if (TailExceptionHandler.isExpected(e)) {
-                    log.warn("Login decode error from {}: {}", client, e.toString());
-                } else {
-                    log.warn("Login decode error from {}", client, e);
-                }
+                log.warn("Login decode error from {}: {}", client, e.toString());
             }
-            Connections.close(ctx.channel(), CloseReason.ERROR);
+            Connections.close(ctx.channel(), CloseReason.MALFORMED);
+            return;
+        } finally {
+            frame.release();
+        }
+        // Outside the decode's try: a failing hand-off is a server fault, which the tail handler closes as an error.
+        if (packet != null) {
+            client.execute(packet);
         }
     }
 

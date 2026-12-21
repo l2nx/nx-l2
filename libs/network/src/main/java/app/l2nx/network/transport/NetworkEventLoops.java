@@ -100,13 +100,15 @@ public final class NetworkEventLoops implements AutoCloseable {
                 failure.addSuppressed(e);
             }
         }
-        // The quiet period may run up to the timeout, so the wait allows both plus a margin for the last tasks.
-        final long waitMillis = quietPeriod.toMillis() + timeout.toMillis() + 1_000;
+        // The groups shut down at once, so one wait covers both: the quiet period may run up to the timeout, plus a
+        // margin for the last tasks.
+        final ShutdownDeadline deadline =
+                ShutdownDeadline.after(quietPeriod.plus(timeout).plusSeconds(1));
         if (bossDone != null) {
-            bossDone.awaitUninterruptibly(waitMillis);
+            bossDone.awaitUninterruptibly(deadline.remaining().toMillis());
         }
         if (workersDone != null) {
-            workersDone.awaitUninterruptibly(waitMillis);
+            workersDone.awaitUninterruptibly(deadline.remaining().toMillis());
         }
         if (failure != null) {
             throw failure;

@@ -175,7 +175,7 @@ class LoginServerLinkTest {
 
     @AfterEach
     void stop() throws Exception {
-        link.shutdown();
+        link.destroy();
         linkLog.detachAppender(logs);
         logs.stop();
         scheduler.shutdown();
@@ -499,7 +499,7 @@ class LoginServerLinkTest {
             link.accountLeft(FIRST);
             link.accountLeft(SECOND);
 
-            link.shutdown();
+            link.shutdown(SHUTDOWN_TIMEOUT);
 
             assertThat(connection.received().next().getAccountLeft().getAccountId())
                     .isEqualTo(FIRST.toString());
@@ -516,14 +516,16 @@ class LoginServerLinkTest {
         }
 
         @Test
-        void shutdown_shouldStopWaiting_whenTheShutdownTimeoutIsSpent() throws Exception {
+        void shutdown_shouldStopWaiting_whenTheGivenTimeIsSpent() throws Exception {
             loginServer.setEndsItsSide(false);
             link.start(GAME_PORT);
             final FakeLoginServer.Connection connection = loginServer.nextConnection();
             connection.received().next();
-            scheduler.setClock(spentAfterFirstRead(SHUTDOWN_TIMEOUT));
+            // Shorter than the configured shutdown timeout, so only the given time can be spent.
+            final Duration timeout = SHUTDOWN_TIMEOUT.dividedBy(5);
+            scheduler.setClock(spentAfterFirstRead(timeout));
 
-            assertTimeoutPreemptively(SHUTDOWN_TIMEOUT.dividedBy(2), link::shutdown);
+            assertTimeoutPreemptively(SHUTDOWN_TIMEOUT.dividedBy(2), () -> link.shutdown(timeout));
 
             // shutdownNow races the half-close: the login server sees either the DOWN publish and the completion,
             // or a cancellation, and marks the game server down on both.

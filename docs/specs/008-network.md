@@ -64,28 +64,27 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
 `spring.grpc.client.channel.login.*` on the game server: address, TLS through an SSL bundle, keepalive) plus
 `l2nx.gslink` (§10).
 
-| Property                               | Default        | Meaning                                                                                                                   |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `transport`                            | `auto`         | `auto`, `epoll`, `nio`, `io-uring` (§4)                                                                                   |
-| `worker-threads`                       | Netty default  | IO threads per process                                                                                                    |
-| `max-frame`                            | 16 KB          | largest inbound frame; larger closes the connection                                                                       |
-| `read-timeout`                         | 120 s          | a connection silent before `AUTHED` (login: before auth, §9) is closed                                                    |
-| `ping-interval`                        | 30 s           | from `AUTHED`, read idle this long sends `NetPing`                                                                        |
-| `ping-misses`                          | 3              | unanswered pings in a row that close an authenticated connection                                                          |
-| `handshake-timeout`                    | 10 s           | time from accept to the protocol version (game) or `AuthGameGuard` (login)                                                |
-| `auth-timeout`                         | 60 s           | time from accept to a completed login or game authentication                                                              |
-| `inbound-queue-limit`                  | 256            | session queue capacity (§5)                                                                                               |
-| `packets-per-drain`                    | 16             | items one session drain run executes before the session is `AUTHED` (§5)                                                  |
-| `max-concurrent-drains`                | 32             | session drains of sessions not yet `AUTHED` running at once (§5)                                                          |
-| `packets-per-second`                   | 200            | sustained inbound packets per session, at most 10^9 (Bucket4j's fastest refill); burst = `inbound-queue-limit`            |
-| `decode-error-limit.count` / `.window` | 10 / 60 s      | decode errors after authentication, and failed commands or packets, tolerated per session before the connection is closed |
-| `write-buffer-low` / `-high`           | 32 KB / 128 KB | Netty write watermarks                                                                                                    |
-| `outbound-limit`                       | 1 MB           | pending outbound bytes per connection (queue plus channel buffer)                                                         |
-| `slow-client-timeout`                  | 10 s           | longest time a connection may stay unwritable                                                                             |
-| `connections-per-ip`                   | 10             | concurrent connections from one address                                                                                   |
-| `accept-per-ip-per-second`             | 5              | new connections from one address                                                                                          |
-| `max-connections`                      | 10000          | concurrent connections per server                                                                                         |
-| `shutdown-quiet-period` / `-timeout`   | 2 s / 15 s     | `shutdownGracefully` of the event loop groups                                                                             |
+| Property                               | Default        | Meaning                                                                                                                                            |
+| -------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transport`                            | `auto`         | `auto`, `epoll`, `nio`, `io-uring` (§4)                                                                                                            |
+| `worker-threads`                       | Netty default  | IO threads per process                                                                                                                             |
+| `max-frame`                            | 16 KB          | largest inbound frame; larger closes the connection                                                                                                |
+| `ping-interval`                        | 30 s           | from `AUTHED`, read idle this long sends `NetPing`                                                                                                 |
+| `ping-misses`                          | 3              | unanswered pings in a row that close an authenticated connection                                                                                   |
+| `handshake-timeout`                    | 10 s           | time from accept to the protocol version (game) or `AuthGameGuard` (login)                                                                         |
+| `auth-timeout`                         | 60 s           | time from accept to a completed login or game authentication                                                                                       |
+| `inbound-queue-limit`                  | 256            | session queue capacity (§5)                                                                                                                        |
+| `packets-per-drain`                    | 16             | items one session drain run executes before the session is `AUTHED` (§5)                                                                           |
+| `max-concurrent-drains`                | 32             | session drains of sessions not yet `AUTHED` running at once (§5)                                                                                   |
+| `packets-per-second`                   | 200            | sustained inbound packets per session, at most 10^9 (Bucket4j's fastest refill); burst = `inbound-queue-limit`                                     |
+| `decode-error-limit.count` / `.window` | 10 / 60 s      | decode errors after authentication, and failed commands or packets, tolerated per session before the connection is closed                          |
+| `write-buffer-low` / `-high`           | 32 KB / 128 KB | Netty write watermarks                                                                                                                             |
+| `outbound-limit`                       | 1 MB           | pending outbound bytes per connection (queue plus channel buffer)                                                                                  |
+| `slow-client-timeout`                  | 10 s           | longest time a connection may stay unwritable                                                                                                      |
+| `connections-per-ip`                   | 10             | concurrent connections from one address                                                                                                            |
+| `accept-per-ip-per-second`             | 5              | new connections from one address                                                                                                                   |
+| `max-connections`                      | 10000          | concurrent connections per server                                                                                                                  |
+| `shutdown-quiet-period` / `-timeout`   | 2 s / 15 s     | the quiet period of the event loop groups / the bound of each shutdown wait: the client waits share one, every later step has one of its own (§12) |
 
 ## 4. Event loops and transports
 
@@ -111,10 +110,12 @@ Game connection, in order:
    outbound queue sits above it, so every queued packet is framed and encrypted. Steps 2 to 4 are one shared
    assembly, `L2Pipeline` in the `libs/network` bootstrap, which the login and game servers both call
    (`install`: codec, then the guards); `installCodec` (framing and cipher only) is also used by the load harness
-   client. The guards come after the cipher decoder, so idle detection sees only frames that decrypted:
-   - **Idle:** `IdleStateHandler`: until `AUTHED` read idle for `read-timeout` closes the connection; from
-     `AUTHED` read idle for `ping-interval` sends `NetPing`, and `ping-misses` unanswered pings close it. The client
-     sends nothing on the character selection screen, so the ping starts there, not in game.
+   client. Idle detection sits right behind the frame decoder, before the cipher decoder drops the client's empty
+   keep-alive frames, so a keep-alive counts as a read; the other guards come after the cipher decoder:
+   - **Idle:** `IdleStateHandler`: until `AUTHED` no read idle, since `auth-timeout` already bounds the connection
+     (a read idle shorter than it would only close a silent client sooner); from `AUTHED` read idle for
+     `ping-interval` sends `NetPing`, and `ping-misses` unanswered pings close it. The client sends nothing on the
+     character selection screen, so the ping starts there, not in game.
    - **Deadlines:** `handshake-timeout` and `auth-timeout` are timers on the event loop, cancelled when the session
      reaches the state.
 5. **Packet decoder:** one decoder per channel that delegates to the channel's current adapter (§8). It reads the
@@ -572,8 +573,8 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   one leaves. A packet that reaches the lane after the connection started closing (a pipelined second
   `RequestAuthLogin` behind a failed one) is discarded uncounted. Unknown and ignored opcodes are dropped on the IO
   thread in any state.
-- **Idle:** `read-timeout` applies until the account is authenticated. The client sends nothing on the licence and
-  server list screens, so authentication re-arms the read-idle close with the login session lifetime (5 minutes):
+- **Idle:** until the account is authenticated `auth-timeout` bounds the connection. The client sends nothing on the
+  licence and server list screens, so authentication arms the read-idle close with the login session lifetime (5 minutes):
   every login connection stays bounded on its own channel, including sessions the login server no longer tracks.
   That close sends `LoginFail` `REASON_ACCESS_FAILED` first and counts as `idle`, because the High Five client
   ignores a bare close on the server list screen and Confirm then does nothing. On top of that the purge closes an authenticated session that has not moved on to a game server within 5 minutes,
@@ -680,17 +681,17 @@ service GsLink {
 
 Micrometer, per server:
 
-| Meter                            | Type    | Tags                                                                                                                                                                            |
-| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `l2nx.network.connections`       | gauge   |                                                                                                                                                                                 |
-| `l2nx.network.bytes`             | counter | `direction` (`in`, `out`)                                                                                                                                                       |
-| `l2nx.network.commands`          | counter | `type`                                                                                                                                                                          |
-| `l2nx.network.legacy.packets`    | counter | `type`, `direction`                                                                                                                                                             |
-| `l2nx.network.decode.errors`     | counter | `state`                                                                                                                                                                         |
-| `l2nx.network.dropped`           | counter | `reason` (`banned`, `connections-per-ip`, `accept-rate`, `max-connections`, `unknown-opcode`, `unauthenticated`, `wrong-state`, `ignored`, `closed`, `unhandled`, `no-session`) |
-| `l2nx.network.closed`            | counter | `reason` (`idle`, `timeout`, `flood`, `slow`, `outbound-limit`, `error`)                                                                                                        |
-| `l2nx.network.unwritable`        | counter |                                                                                                                                                                                 |
-| `l2nx.network.outbound.handoffs` | counter | `group` (`io`), `name` (event-loop thread)                                                                                                                                      |
+| Meter                            | Type    | Tags                                                                                                                                                                                               |
+| -------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `l2nx.network.connections`       | gauge   |                                                                                                                                                                                                    |
+| `l2nx.network.bytes`             | counter | `direction` (`in`, `out`)                                                                                                                                                                          |
+| `l2nx.network.commands`          | counter | `type`                                                                                                                                                                                             |
+| `l2nx.network.legacy.packets`    | counter | `type`, `direction`                                                                                                                                                                                |
+| `l2nx.network.decode.errors`     | counter | `state`                                                                                                                                                                                            |
+| `l2nx.network.dropped`           | counter | `reason` (`banned`, `connections-per-ip`, `accept-rate`, `max-connections`, `unknown-opcode`, `unauthenticated`, `wrong-state`, `ignored`, `closed`, `unhandled`, `no-session`, `serialize-error`) |
+| `l2nx.network.closed`            | counter | `reason` (`idle`, `timeout`, `flood`, `slow`, `outbound-limit`, `reset`, `refused`, `probe`, `malformed`, `error`)                                                                                 |
+| `l2nx.network.unwritable`        | counter |                                                                                                                                                                                                    |
+| `l2nx.network.outbound.handoffs` | counter | `group` (`io`), `name` (event-loop thread)                                                                                                                                                         |
 
 `l2nx.network.outbound.handoffs` counts every outbound drain task handed to an event loop, deferred by the network
 hand-off (§6) or submitted at once, woken or not (Netty decides); its tags match `netty.eventexecutor.tasks.pending` ([#194](https://github.com/l2nx/nx-l2/issues/194)).
@@ -721,22 +722,42 @@ Items rejected for a missing game context are `l2nx.session.rejected` (tags `typ
 queue after each enqueue is `l2nx.session.queue.depth`, a distribution summary without tags (one series per connection
 would not scale) with a percentile histogram bounded by the queue limit, so p99 and max come from Prometheus. `unauthenticated` is
 a game connection's packet read before authentication; `wrong-state` is the login protocol's packet out of its
-handshake step (§9).
+handshake step (§9); `serialize-error` is a server packet whose serialization threw, counted per recipient and
+logged once per packet type a minute. An ownership violation inside a serialization is one of them: the loop check has
+already counted and logged it, and rethrowing it on the IO thread would only close the player's connection.
+
+Close reasons split the peer from the server so `error` can drive an alert: `reset` is an `IOException` of the
+socket, also when a decoder wraps it (a client quitting by a connection reset, routine on Windows), `refused` a
+connection the protocol turned away (a wrong first byte, an unknown or short protocol version), `probe` the launcher's
+server ping, `malformed` input the client got wrong (a frame over `max-frame` or with a corrupt length, a frame the
+cipher rejects (decryption or checksum), a packet that fails to decode, the decode error limit), `error` any other
+exception, a server fault.
 
 ## 12. Shutdown
 
-The network steps of the stop order of [spec 002](002-spring-boot-runtime.md#stop):
+The network steps of the stop order of [spec 002](002-spring-boot-runtime.md#stop) are bounded so that the stop
+fits the grace period of a container (Docker kills after 10 s unless `stop_grace_period` says otherwise): before the
+change, sequential waits each bounded by `shutdown-timeout` added up to about two minutes and lost the farewells and
+logouts the order exists for. The waits that depend on clients (the farewell writes on every port of a server and the
+close of the sessions) share one deadline, `shutdown-timeout` from the first of them after the world save (the save
+itself has no bound); the steps after them (the last GS-link status and stream completion, the blocking executor)
+each get `shutdown-timeout` of their own, because a client that stopped reading must not take the time the logouts
+and the down status need. The farewells of a server's ports are sent first and awaited together. The event loop
+groups shut down together, so the quiet period runs once. The Compose grace periods cover these bounds: the game
+server's world save plus the client deadline, the GS-link and the event loops; the login server's gRPC grace plus
+the client deadline, the executor and the event loops.
 
-1. Close the server channels and stop reading on client channels (`autoRead = false`).
+1. Close the server channels and stop reading on client channels (`autoRead = false`); a connection accepted
+   just before and initialized after it starts with `autoRead = false` too.
 2. After the engine has saved the players, send the server close packet to every client connection in every
    session state (character selection included, not only connections with a player) with a close-on-write promise
-   and wait for the writes up to `shutdown-timeout`. The login server does the same with a login failure packet
+   and wait for the writes within the client deadline. The login server does the same with a login failure packet
    whose reason the client shows, so a client on the login or server list screen learns the server went down
    instead of seeing nothing.
-3. The game server waits until every client session has closed and logged out (`SessionFactory.awaitClosed`, bounded
-   by `shutdown-timeout`; an offline trader's session closed with its connection and freed its account then), logs
+3. The game server waits until every client session has closed and logged out (`SessionFactory.awaitClosed`, within what
+   the client deadline left; an offline trader's session closed with its connection and freed its account then), logs
    out the accounts of the sessions that did not close in time, and only then sends its last status
-   (down) and completes the GS-link stream, then shuts the channel down, bounded by `shutdown-timeout`; a failed step
+   (down) and completes the GS-link stream, then shuts the channel down, bounded by a `shutdown-timeout` of its own; a failed step
    does not skip the next. The login server stops its gRPC server gracefully.
 4. `shutdownGracefully` with `shutdown-quiet-period` and `shutdown-timeout`.
 

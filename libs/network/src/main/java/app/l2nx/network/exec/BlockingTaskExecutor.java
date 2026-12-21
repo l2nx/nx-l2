@@ -27,9 +27,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public final class BlockingTaskExecutor implements AutoCloseable {
-    private static final Duration CLOSE_WAIT = Duration.ofSeconds(10);
-
     private final ExecutorService threads;
+    private final Duration closeWait;
     private final Semaphore permits;
     private final int maxConcurrency;
     private final MeterRegistry registry;
@@ -38,11 +37,12 @@ public final class BlockingTaskExecutor implements AutoCloseable {
     private final List<Meter> meters;
 
     /**
-     * The active/queued gauges report the semaphore: Micrometer cannot read a thread-per-task executor's thread count.
-     * The timers are recorded here, not by {@code ExecutorServiceMetrics.monitor}: {@code idle} must cover the permit
-     * wait, and the monitor's wrapper would hide a task that a closing interrupt must route to its rejection path.
+     * Gauges read the semaphore, since Micrometer cannot count a thread-per-task executor's threads. Timers are recorded
+     * here, not by {@code ExecutorServiceMetrics.monitor}: {@code idle} must cover the permit wait.
+     *
+     * @param closeWait how long {@link #close()} waits for running tasks before it interrupts them
      */
-    public BlockingTaskExecutor(String name, int maxConcurrency, MeterRegistry registry) {
+    public BlockingTaskExecutor(String name, int maxConcurrency, Duration closeWait, MeterRegistry registry) {
         final Tags tags = Tags.of("name", name);
         if (registry.find("executor.pool.max").tags(tags).meter() != null) {
             throw new IllegalStateException("A blocking task executor named " + name + " is already registered");
@@ -51,6 +51,7 @@ public final class BlockingTaskExecutor implements AutoCloseable {
                 Thread.ofVirtual().name(name + "-", 0).factory());
         // Fair, so a lane that hands itself on after a batch queues behind the lanes already waiting.
         permits = new Semaphore(maxConcurrency, true);
+        this.closeWait = closeWait;
         this.maxConcurrency = maxConcurrency;
         this.registry = registry;
         execution = registry.timer("executor.execution", tags);
@@ -135,8 +136,8 @@ public final class BlockingTaskExecutor implements AutoCloseable {
     public void close() {
         threads.shutdown();
         try {
-            if (!threads.awaitTermination(CLOSE_WAIT.toMillis(), TimeUnit.MILLISECONDS)) {
-                log.warn("Blocking tasks still running after {}", CLOSE_WAIT);
+            if (!threads.awaitTermination(closeWait.toNanos(), TimeUnit.NANOSECONDS)) {
+                log.warn("Blocking tasks still running after {}", closeWait);
                 threads.shutdownNow();
             }
         } catch (InterruptedException e) {

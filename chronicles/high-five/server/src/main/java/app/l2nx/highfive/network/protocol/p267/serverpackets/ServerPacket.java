@@ -28,8 +28,10 @@ import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.logging.RateLimitedLog;
 import app.l2nx.network.codec.OutgoingPacket;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.network.metrics.model.DropReason;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +41,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public abstract class ServerPacket extends OutgoingPacket<GameClient> implements LegacyPacket {
+    // A broken packet fails for every recipient of a broadcast; one line a minute per type is enough to find it.
+    private static final RateLimitedLog WRITE_ERRORS = RateLimitedLog.everyMinute();
     private static final int[] PAPERDOLL_ORDER = {
         Inventory.PAPERDOLL_UNDER,
         Inventory.PAPERDOLL_REAR,
@@ -128,7 +132,10 @@ public abstract class ServerPacket extends OutgoingPacket<GameClient> implements
             writeImpl(client, writer);
             return true;
         } catch (Exception e) {
-            log.warn("Error writing packet {} to client {}: {}", this, client, e.getMessage(), e);
+            client.connection().metrics().dropped(DropReason.SERIALIZE_ERROR);
+            if (WRITE_ERRORS.tryAcquire(getClass().getName())) {
+                log.warn("Error writing packet {} to client {}: {}", this, client, e.getMessage(), e);
+            }
             return false;
         }
     }

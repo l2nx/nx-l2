@@ -40,6 +40,7 @@ import app.l2nx.network.channel.guard.ConnectionLimiter;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
 import app.l2nx.network.transport.NetworkEventLoops;
+import app.l2nx.network.transport.ShutdownDeadline;
 import app.l2nx.protocol.game.p267.GameXorKeys;
 import io.netty.channel.Channel;
 import java.net.InetSocketAddress;
@@ -95,11 +96,14 @@ public class GameServer implements SmartLifecycle {
     @Override
     public void stop() {
         try {
+            final ShutdownDeadline deadline = ShutdownDeadline.after(networkProperties.shutdownTimeout());
             final NetworkServer server = gameServer;
             if (server != null) {
-                runStep("close the client connections", () -> server.close(GameServer::closeForShutdown));
+                runStep(
+                        "close the client connections",
+                        () -> server.close(GameServer::closeForShutdown, deadline.remaining()));
             }
-            leaveLoginServer();
+            leaveLoginServer(deadline);
         } finally {
             running = false;
         }
@@ -143,23 +147,23 @@ public class GameServer implements SmartLifecycle {
     public void stopPort() {
         final NetworkServer server = gameServer;
         if (server != null) {
-            server.stopAccepting();
+            server.stopAccepting(networkProperties.shutdownTimeout());
             server.stopReading();
         }
     }
 
     /**
-     * Sessions log out from their drain after the channel closes, so the link stays open until all have: each
-     * AccountLeft precedes the last status. {@code logoutAll} frees the rest; every step runs even if one failed.
+     * Sessions log out after their channel closes, so each AccountLeft must precede the last status. {@code
+     * logoutAll} frees the rest; every step runs even if one failed.
      */
-    void leaveLoginServer() {
-        runStep("wait for the sessions to close", this::awaitSessionsClosed);
+    void leaveLoginServer(ShutdownDeadline deadline) {
+        runStep("wait for the sessions to close", () -> awaitSessionsClosed(deadline.remaining()));
         runStep("log out the remaining accounts", loginService::logoutAll);
-        runStep("shut the GS-link down", loginServerLink::shutdown);
+        // Its own budget: a client that stopped reading must not take the time the down status needs.
+        runStep("shut the GS-link down", () -> loginServerLink.shutdown(networkProperties.shutdownTimeout()));
     }
 
-    private void awaitSessionsClosed() {
-        final Duration timeout = networkProperties.shutdownTimeout();
+    private void awaitSessionsClosed(Duration timeout) {
         if (!sessionFactory.awaitClosed(timeout)) {
             log.warn(
                     "{} sessions had not closed within {}; their accounts are logged out without them.",
