@@ -152,7 +152,7 @@ public class Decoy extends Creature {
 
     @Override
     protected void sendAppearance() {
-        forEachViewer(player -> player.sendPacket(new CharInfo(this, false)));
+        new CharInfo(this, false).sendTo(this::forEachViewer);
     }
 
     public void stopDecay() {

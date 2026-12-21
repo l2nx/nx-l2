@@ -487,9 +487,7 @@ public abstract class ZoneType extends ListenersContainer {
 
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayers(players);
-            for (Player player : players) {
-                player.sendPacket(packet);
-            }
+            packet.sendToAll(players);
         }
     }
 

@@ -131,12 +131,9 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         final ExOlympiadUserInfo packet = new ExOlympiadUserInfo(player);
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player target : players) {
-                if ((target.inObserverMode() || (target.getOlympiadSide() != player.getOlympiadSide()))
-                        && (target.getInstanceId() == player.getInstanceId())) {
-                    target.sendPacket(packet);
-                }
-            }
+            players.removeIf(target -> (target.getInstanceId() != player.getInstanceId())
+                    || (!target.inObserverMode() && (target.getOlympiadSide() == player.getOlympiadSide())));
+            packet.sendToAll(players);
         }
     }
 
@@ -145,11 +142,8 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         final int instanceId = getInstanceId();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player creature : players) {
-                if (creature.inObserverMode() && (creature.getInstanceId() == instanceId)) {
-                    creature.sendPacket(packet);
-                }
-            }
+            players.removeIf(player -> !player.inObserverMode() || (player.getInstanceId() != instanceId));
+            packet.sendToAll(players);
         }
     }
 
@@ -159,11 +153,8 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         final int instanceId = getInstanceId();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            for (Player creature : players) {
-                if (creature.getInstanceId() == instanceId) {
-                    creature.sendPacket(packet);
-                }
-            }
+            players.removeIf(player -> player.getInstanceId() != instanceId);
+            packet.sendToAll(players);
         }
     }
 

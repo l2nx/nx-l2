@@ -948,18 +948,7 @@ public class World {
     private static void sendToVisiblePlayers(WorldObject object, boolean includeSelf, int range, ServerPacket packet) {
         try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
             walkVisible(object, Player.class, includeSelf, range, players, World::addMatch);
-            if (players.isEmpty()) {
-                return;
-            }
-
-            packet.sendInBroadcast();
-            try {
-                for (int i = 0; i < players.size(); i++) {
-                    players.get(i).sendPacket(packet);
-                }
-            } finally {
-                packet.releaseBroadcast();
-            }
+            packet.sendToAll(players);
         }
     }
 
@@ -967,17 +956,14 @@ public class World {
         WorldPartition.checkOwner();
         // A failed send can close the session, which takes the player out of the world.
         try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.snapshot(allPlayers.values())) {
-            packet.sendInBroadcast();
-            try {
+            packet.<Player>sendTo(send -> {
                 for (int i = 0; i < players.size(); i++) {
                     final Player player = players.get(i);
                     if (player.isOnline()) {
-                        player.sendPacket(packet);
+                        send.accept(player);
                     }
                 }
-            } finally {
-                packet.releaseBroadcast();
-            }
+            });
         }
     }
 

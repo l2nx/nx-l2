@@ -301,7 +301,7 @@ public abstract class Creature extends WorldObject {
 
     protected ScheduledFuture<?> skillCast2;
 
-    // Null until the first change: most creatures stand still for good.
+    // Null until the first change.
     private ChangedState changedState;
 
     private final Int2ObjectOpenHashMap<RelationCache> knownRelations = new Int2ObjectOpenHashMap<>();
@@ -841,12 +841,7 @@ public abstract class Creature extends WorldObject {
 
     public void broadcastPacket(ServerPacket packet) {
         WorldPartition.assertOwner();
-        packet.sendInBroadcast();
-        try {
-            forEachViewer(player -> player.sendPacket(packet));
-        } finally {
-            packet.releaseBroadcast();
-        }
+        packet.sendTo(this::forEachViewer);
     }
 
     public void broadcastSkillPacket(ServerPacket packet, WorldObject target) {
@@ -945,7 +940,6 @@ public abstract class Creature extends WorldObject {
         return changedState;
     }
 
-    /** Called by the replication phase; the values are read now, so they are the latest. */
     public void sendState(Set<StateChange> changes) {
         WorldPartition.assertOwner();
         if (changes.contains(StateChange.APPEARANCE)) {
@@ -964,7 +958,7 @@ public abstract class Creature extends WorldObject {
         final StatusUpdate su = new StatusUpdate(this);
         su.addAttribute(StatusUpdate.ATK_SPD, (int) stat.getPAtkSpd());
         su.addAttribute(StatusUpdate.CAST_SPD, stat.getMAtkSpd());
-        forEachViewer(player -> player.sendPacket(su));
+        su.sendTo(this::forEachViewer);
     }
 
     public void broadcastStatusUpdate() {
@@ -972,7 +966,7 @@ public abstract class Creature extends WorldObject {
         Replication.markChanged(this, StateChange.STATUS);
     }
 
-    /** HP and MP only; CP is not sent. */
+    /** HP only; neither MP nor CP is sent. */
     protected void sendStatus() {
         if (!status.hasStatusListeners() || !needHpUpdate()) {
             return;
@@ -981,7 +975,7 @@ public abstract class Creature extends WorldObject {
         final StatusUpdate su = new StatusUpdate(this);
         su.addAttribute(StatusUpdate.MAX_HP, stat.getMaxHp());
         su.addAttribute(StatusUpdate.CUR_HP, (int) status.getCurrentHp());
-        status.forEachStatusListener(listener -> listener.sendPacket(su));
+        su.sendTo(status::forEachStatusListener);
     }
 
     public void sendMessage(String text) {
@@ -2618,7 +2612,7 @@ public abstract class Creature extends WorldObject {
         if (isPlayer()) {
             asPlayer().broadcastUserInfo();
         } else if (isSummon()) {
-            broadcastStatusUpdate();
+            asSummon().updateAndBroadcastStatus();
         } else if (isNpc()) {
             Replication.markChanged(this, StateChange.APPEARANCE);
         }

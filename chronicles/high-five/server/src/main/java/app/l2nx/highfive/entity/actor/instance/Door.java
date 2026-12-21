@@ -400,25 +400,26 @@ public class Door extends Creature {
 
     @Override
     protected void sendStatus() {
-        final StaticObjectInfo su = new StaticObjectInfo(this, false);
-        final StaticObjectInfo targetableSu = new StaticObjectInfo(this, true);
-        final DoorStatusUpdate dsu = new DoorStatusUpdate(this);
-        final OnEventTrigger oe = (getEmitter() > 0) ? new OnEventTrigger(this, !open) : null;
-        final boolean useTargetable = ((getCastle() != null) && (getCastle().getResidenceId() > 0))
+        final boolean targetableByAll = ((getCastle() != null) && (getCastle().getResidenceId() > 0))
                 || ((getFort() != null) && (getFort().getResidenceId() > 0));
-
-        forEachViewer(player -> {
-            if (player.isGM() || useTargetable) {
-                player.sendPacket(targetableSu);
-            } else {
-                player.sendPacket(su);
-            }
-
-            player.sendPacket(dsu);
-            if (oe != null) {
-                player.sendPacket(oe);
-            }
-        });
+        new StaticObjectInfo(this, true)
+                .<Player>sendTo(send -> forEachViewer(player -> {
+                    if (targetableByAll || player.isGM()) {
+                        send.accept(player);
+                    }
+                }));
+        if (!targetableByAll) {
+            new StaticObjectInfo(this, false)
+                    .<Player>sendTo(send -> forEachViewer(player -> {
+                        if (!player.isGM()) {
+                            send.accept(player);
+                        }
+                    }));
+        }
+        new DoorStatusUpdate(this).sendTo(this::forEachViewer);
+        if (getEmitter() > 0) {
+            new OnEventTrigger(this, !open).sendTo(this::forEachViewer);
+        }
     }
 
     public void openMe() {

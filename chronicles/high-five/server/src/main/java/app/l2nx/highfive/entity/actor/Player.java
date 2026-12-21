@@ -4427,26 +4427,10 @@ public class Player extends Playable {
 
     @Override
     protected void sendAppearance() {
-        final CharInfo charInfo = new CharInfo(this, false);
-        final ExBrExtraUserInfo extraInfo = new ExBrExtraUserInfo(this);
-        charInfo.sendInBroadcast();
-        extraInfo.sendInBroadcast();
-        try {
-            forEachViewer(player -> {
-                if (isInvisible() && isGM()) {
-                    player.sendPacket(new CharInfo(this, true));
-                } else {
-                    player.sendPacket(charInfo);
-                }
-
-                player.sendPacket(extraInfo);
-
-                sendRelationIfChanged(player);
-            });
-        } finally {
-            charInfo.releaseBroadcast();
-            extraInfo.releaseBroadcast();
-        }
+        // An invisible character is in the view of GMs only.
+        new CharInfo(this, isInvisible()).sendTo(this::forEachViewer);
+        new ExBrExtraUserInfo(this).sendTo(this::forEachViewer);
+        forEachViewer(this::sendRelationIfChanged);
     }
 
     public void broadcastTitleInfo() {
@@ -4459,13 +4443,10 @@ public class Player extends Playable {
     @Override
     public void broadcastPacket(ServerPacket packet) {
         WorldPartition.assertOwner();
-        packet.sendInBroadcast();
-        try {
-            sendPacket(packet);
-            forEachViewer(player -> player.sendPacket(packet));
-        } finally {
-            packet.releaseBroadcast();
-        }
+        packet.<Player>sendTo(send -> {
+            send.accept(this);
+            forEachViewer(send);
+        });
     }
 
     private void sendRelationIfChanged(Player player) {
@@ -4942,9 +4923,8 @@ public class Player extends Playable {
             su.addAttribute(StatusUpdate.CUR_HP, (int) target.getCurrentHp());
             sendPacket(su);
 
-            final TargetSelected selected =
-                    new TargetSelected(getObjectId(), newTarget.getObjectId(), getX(), getY(), getZ());
-            forEachViewer(player -> player.sendPacket(selected));
+            new TargetSelected(getObjectId(), newTarget.getObjectId(), getX(), getY(), getZ())
+                    .sendTo(this::forEachViewer);
         }
 
         if ((newTarget == null) && (getTarget() != null)) {

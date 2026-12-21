@@ -366,9 +366,7 @@ public class FortSiege implements Siegable {
         try (ScratchBuffers.Snapshot<SiegeClan> registered = ScratchBuffers.snapshot(attackerClans)) {
             for (SiegeClan siegeclan : registered) {
                 clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-                for (Player member : clan.getOnlineMembers(0)) {
-                    member.sendPacket(sm);
-                }
+                clan.broadcastToOnlineMembers(sm);
             }
         }
 
@@ -377,11 +375,7 @@ public class FortSiege implements Siegable {
         }
 
         clan = ClanTable.getInstance().getClan(getFort().getOwnerClan().getId());
-        for (Player member : clan.getOnlineMembers(0)) {
-            if (member != null) {
-                member.sendPacket(sm);
-            }
-        }
+        clan.broadcastToOnlineMembers(sm);
     }
 
     public void announceToPlayer(SystemMessage sm, String s) {

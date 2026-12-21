@@ -91,11 +91,7 @@ public abstract class AbstractPlayerGroup {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             collectMembers(members);
-            for (Player member : members) {
-                if (member != null) {
-                    member.sendPacket(packet);
-                }
-            }
+            packet.sendToAll(members);
         }
     }
 

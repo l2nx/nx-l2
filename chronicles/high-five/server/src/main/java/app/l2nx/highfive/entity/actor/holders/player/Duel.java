@@ -598,9 +598,7 @@ public class Duel {
         if (partyDuel && (playerA.getParty() != null)) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerA.getParty().collectMembers(members);
-                for (Player temp : members) {
-                    temp.sendPacket(packet);
-                }
+                packet.sendToAll(members);
             }
         } else {
             playerA.sendPacket(packet);
@@ -616,9 +614,7 @@ public class Duel {
         if (partyDuel && (playerB.getParty() != null)) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerB.getParty().collectMembers(members);
-                for (Player temp : members) {
-                    temp.sendPacket(packet);
-                }
+                packet.sendToAll(members);
             }
         } else {
             playerB.sendPacket(packet);

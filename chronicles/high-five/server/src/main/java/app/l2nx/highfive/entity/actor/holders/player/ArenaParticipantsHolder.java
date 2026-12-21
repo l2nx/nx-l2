@@ -150,9 +150,7 @@ public class ArenaParticipantsHolder {
         try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
             players.addAll(redPlayers);
             players.addAll(bluePlayers);
-            for (Player p : players) {
-                p.sendPacket(packet);
-            }
+            packet.sendToAll(players);
         }
     }
 }

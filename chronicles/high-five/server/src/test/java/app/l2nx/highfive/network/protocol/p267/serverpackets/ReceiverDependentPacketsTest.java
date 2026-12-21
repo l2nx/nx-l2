@@ -7,12 +7,14 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.xml.NpcNameLocalisationData;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -25,7 +27,9 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -88,16 +92,21 @@ class ReceiverDependentPacketsTest {
             try (MockedStatic<NpcNameLocalisationData> instance = mockStatic(NpcNameLocalisationData.class)) {
                 instance.when(NpcNameLocalisationData::getInstance).thenReturn(data);
                 final NpcInfo packet = new NpcInfo(npc(), mock(Player.class));
-                packet.sendInBroadcast();
+                final List<String> actual = new ArrayList<>();
+                packet.sendToAll(List.of(receiver("ru", actual), receiver("en", actual)));
 
-                final String russian = hex(packet, client("ru"));
-                final String english = hex(packet, client("en"));
-                packet.releaseBroadcast();
-
-                assertThat(russian).contains(utf16(LOCALISED));
-                assertThat(english).doesNotContain(utf16(LOCALISED));
+                assertThat(actual.getFirst()).contains(utf16(LOCALISED));
+                assertThat(actual.getLast()).doesNotContain(utf16(LOCALISED));
             }
         }
+    }
+
+    private static WorldObject receiver(String language, List<String> into) {
+        final WorldObject receiver = mock(WorldObject.class);
+        doAnswer(call -> into.add(hex(call.getArgument(0), client(language))))
+                .when(receiver)
+                .sendPacket(any(ServerPacket.class));
+        return receiver;
     }
 
     private static Npc npc() {
