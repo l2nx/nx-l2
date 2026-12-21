@@ -109,7 +109,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVoteSystemInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.FriendList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.HennaInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeShowMemberListAll;
@@ -372,7 +371,7 @@ public final class PlayerWorldEntry {
 
         player.getMacros().sendUpdate();
 
-        player.sendPacket(new ItemList(player, false));
+        player.sendItemListNow(false);
 
         player.sendPacket(new ExGetBookMarkInfoPacket(player));
 

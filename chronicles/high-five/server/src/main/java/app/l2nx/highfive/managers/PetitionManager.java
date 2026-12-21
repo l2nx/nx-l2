@@ -24,7 +24,9 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
@@ -123,8 +125,8 @@ public class PetitionManager {
 
         final Petition petition = findPending(p -> isPetitioner(p, petitioner));
         if (petition != null) {
-            for (CreatureSay logMessage : petition.getLogMessages()) {
-                petitioner.sendPacket(logMessage);
+            for (ChatMessage message : petition.getLogMessages()) {
+                ChatService.getInstance().deliver(petitioner, message);
             }
         }
     }
@@ -236,10 +238,7 @@ public class PetitionManager {
         }
 
         final ChatType chatType = isPetitioner(petition, player) ? ChatType.PETITION_PLAYER : ChatType.PETITION_GM;
-        final CreatureSay cs = new CreatureSay(player, chatType, player.getName(), messageText);
-        petition.addLogMessage(cs);
-        petition.sendResponderPacket(cs);
-        petition.sendPetitionerPacket(cs);
+        petition.say(ChatService.message(player, chatType, messageText));
         return true;
     }
 

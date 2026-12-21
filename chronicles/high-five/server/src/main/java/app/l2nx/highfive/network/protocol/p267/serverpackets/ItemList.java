@@ -51,11 +51,4 @@ public class ItemList extends AbstractItemPacket {
 
         writeInventoryBlock(player.getInventory(), buffer);
     }
-
-    @Override
-    public void runImpl(Player player) {
-        if (player != null) {
-            player.sendPacket(new ExQuestItemList(this.player));
-        }
-    }
 }

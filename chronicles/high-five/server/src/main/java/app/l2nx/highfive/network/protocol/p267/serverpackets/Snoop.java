@@ -37,15 +37,11 @@ public class Snoop extends ServerPacket {
     private final String msg;
 
     public Snoop(int id, String name, ChatMessage message) {
-        this(id, name, message.type(), ChatMessageMapper.speaker(message), message.text());
-    }
-
-    public Snoop(int id, String name, ChatType type, String speaker, String msg) {
         convoId = id;
         this.name = name;
-        this.type = type;
-        this.speaker = speaker;
-        this.msg = msg;
+        type = message.type();
+        speaker = ChatMessageMapper.speaker(message);
+        msg = message.text();
     }
 
     @Override

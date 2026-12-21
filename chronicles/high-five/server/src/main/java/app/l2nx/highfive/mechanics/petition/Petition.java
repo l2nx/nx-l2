@@ -20,12 +20,13 @@
 package app.l2nx.highfive.mechanics.petition;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.ChatService;
+import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
@@ -44,7 +45,7 @@ public class Petition {
     private final PetitionType type;
     private PetitionState state = PetitionState.PENDING;
     private final String content;
-    private final List<CreatureSay> logMessages = new ArrayList<>();
+    private final List<ChatMessage> logMessages = new ArrayList<>();
     private final Player petitioner;
     private Player responder;
 
@@ -80,7 +81,7 @@ public class Petition {
         return content;
     }
 
-    public List<CreatureSay> getLogMessages() {
+    public List<ChatMessage> getLogMessages() {
         WorldPartition.assertOwner();
         return List.copyOf(logMessages);
     }
@@ -95,9 +96,16 @@ public class Petition {
         return responder;
     }
 
-    public void addLogMessage(CreatureSay cs) {
+    public void say(ChatMessage message) {
         WorldPartition.assertOwner();
-        logMessages.add(cs);
+        logMessages.add(message);
+        if (responderOnline()) {
+            ChatService.getInstance().deliver(responder, message);
+        }
+
+        if (petitionerOnline()) {
+            ChatService.getInstance().deliver(petitioner, message);
+        }
     }
 
     public boolean endPetitionConsultation(PetitionState endState) {
@@ -137,21 +145,30 @@ public class Petition {
 
     public void sendPetitionerPacket(ServerPacket responsePacket) {
         WorldPartition.assertOwner();
-        if ((petitioner == null) || !petitioner.isOnline()) {
-            return;
+        if (petitionerOnline()) {
+            petitioner.sendPacket(responsePacket);
         }
-
-        petitioner.sendPacket(responsePacket);
     }
 
     public void sendResponderPacket(ServerPacket responsePacket) {
         WorldPartition.assertOwner();
-        if ((responder == null) || !responder.isOnline()) {
-            endPetitionConsultation(PetitionState.RESPONDER_MISSING);
-            return;
+        if (responderOnline()) {
+            responder.sendPacket(responsePacket);
+        }
+    }
+
+    private boolean petitionerOnline() {
+        return (petitioner != null) && petitioner.isOnline();
+    }
+
+    /** Ends the consultation when the responder is gone. */
+    private boolean responderOnline() {
+        if ((responder != null) && responder.isOnline()) {
+            return true;
         }
 
-        responder.sendPacket(responsePacket);
+        endPetitionConsultation(PetitionState.RESPONDER_MISSING);
+        return false;
     }
 
     public void setResponder(Player respondingAdmin) {

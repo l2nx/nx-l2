@@ -45,7 +45,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ActionFailed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillUse;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeBookItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RecipeItemMakeInfo;
@@ -368,7 +367,7 @@ public class RecipeManager {
             // The craft window counts come from the client inventory, so the list is sent directly; the pending
             // item update goes first, otherwise it arrives after the list and duplicates the item.
             target.flushInventoryUpdate();
-            target.sendPacket(new ItemList(target, false));
+            target.sendItemListNow(false);
             updateMakeInfo(success);
 
             updateCurMp();

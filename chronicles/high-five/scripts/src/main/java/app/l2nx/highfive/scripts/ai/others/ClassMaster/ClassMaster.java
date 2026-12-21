@@ -45,7 +45,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTuto
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialCloseHtml;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialShowQuestionMark;
 import java.io.File;
 import java.util.ArrayList;
@@ -778,7 +777,7 @@ public class ClassMaster extends Script implements IXmlReader {
     public void onPlayerBypass(OnPlayerBypass event) {
         if (event.command().startsWith("Script ClassMaster ")) {
             final String html = onEvent(event.command().substring(18), null, event.player());
-            event.player().sendPacket(TutorialCloseHtml.STATIC_PACKET);
+            event.player().closeTutorialHtml();
             showResult(event.player(), html);
         }
     }
