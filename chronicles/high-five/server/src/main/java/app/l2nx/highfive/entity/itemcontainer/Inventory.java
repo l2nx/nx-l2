@@ -806,6 +806,11 @@ public abstract class Inventory extends ItemContainer {
 
                 item.saveUnheld();
             }
+
+            final Creature wearer = getOwner();
+            if ((wearer != null) && wearer.isPlayer()) {
+                wearer.asPlayer().broadcastUserInfo();
+            }
         }
 
         if (old != null) {

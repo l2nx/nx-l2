@@ -70,7 +70,8 @@ knows, plus the routing of events to the clients that know the object.
 
 - **One entry point:** `Replication.markChanged(creature, change)`, world loop only. It sets a flag on the creature and
   sends nothing; marking again before the send costs nothing and sends once. The code that changes the state marks it,
-  and E7's recalculation of stats in the side-effect phase does so too.
+  and E7's recalculation of stats in the side-effect phase does so too. The inventory marks every change of
+  equipment itself, so code that takes an item off a player needs no refresh of its own.
 
 | Change          | Sent                                             | To                                                                                                                                  |
 | --------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
