@@ -503,6 +503,13 @@ public class HallOfErosionDefence extends Script {
         if (tmpworld instanceof HEDWorld) {
             final HEDWorld world = (HEDWorld) tmpworld;
             if (event.startsWith("warp")) {
+                final Party party = player.getParty();
+                if ((party == null)
+                        || (party.getLeader() != player)
+                        || (world.getParameters().getInt("tag", 0) <= 0)) {
+                    return null;
+                }
+
                 Npc victim = null;
                 victim = world.getDeadTumor();
                 if (victim != null) {
@@ -524,7 +531,7 @@ public class HallOfErosionDefence extends Script {
                                     2,
                                     8000));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        player.getParty().collectMembers(members);
+                        party.collectMembers(members);
                         for (Player partyMember : members) {
                             if (partyMember.isInsideRadius3D(player, 500)) {
                                 partyMember.teleToLocation(loc, true);

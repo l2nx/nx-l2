@@ -487,6 +487,14 @@ public class NornilsGarden extends InstanceScript {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
+        // Before the quest state: only the member who talked to the guard outside has one.
+        if ((npc.getId() == 32258) && event.equalsIgnoreCase("exit")) {
+            if (player.isInInstance()) {
+                super.teleportPlayer(player, EXIT_PPL, 0);
+            }
+            return null;
+        }
+
         String htmltext = event;
         final QuestState st = getQuestState(player, false);
         if (st == null) {
@@ -498,10 +506,6 @@ public class NornilsGarden extends InstanceScript {
                 htmltext = enterInstance(npc, player);
             } catch (Exception e) {
                 // Not Important.
-            }
-        } else if ((npc.getId() == 32258) && event.equalsIgnoreCase("exit")) {
-            if (player.isInInstance()) {
-                super.teleportPlayer(player, EXIT_PPL, 0);
             }
         } else if (ArrayUtil.contains(FINAL_GATES, npc.getId())) {
             if (event.equalsIgnoreCase("32260-02.html")
