@@ -9,6 +9,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -23,6 +24,7 @@ public final class AllowedSingleWriter {
         private final Map<Integer, Object> map = new HashMap<>();
         private final TimeUnit unit = TimeUnit.SECONDS;
         private ScheduledFuture<?> timer;
+        private final Executor loop = Runnable::run;
 
         public Checked() {}
 
@@ -64,6 +66,9 @@ public final class AllowedSingleWriter {
 
     public static final class Plain {
         public volatile int value;
+
+        synchronized void touch() {}
+
         private final Map<Integer, Object> map = new ConcurrentHashMap<>();
 
         public void set(int next) {

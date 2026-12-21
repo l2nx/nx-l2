@@ -23,6 +23,7 @@ class SingleWriterRulesTest {
     private static final List<ArchRule> RULES = List.of(
             SingleWriterRules.NO_CONCURRENT_STATE,
             SingleWriterRules.NO_LOCK_CALLS,
+            SingleWriterRules.NO_SYNCHRONIZED,
             SingleWriterRules.NO_PUBLIC_MUTABLE_FIELDS,
             SingleWriterRules.PUBLIC_METHODS_CHECK_OWNER,
             SingleWriterRules.SUBCLASSES_ARE_SINGLE_WRITERS);
@@ -37,6 +38,8 @@ class SingleWriterRulesTest {
             Map.entry("CompletableFutureField", SingleWriterRules.NO_CONCURRENT_STATE),
             Map.entry("LockCall", SingleWriterRules.NO_LOCK_CALLS),
             Map.entry("SynchronizedWrapper", SingleWriterRules.NO_LOCK_CALLS),
+            Map.entry("SynchronizedMethod", SingleWriterRules.NO_SYNCHRONIZED),
+            Map.entry("SynchronizedBlock", SingleWriterRules.NO_SYNCHRONIZED),
             Map.entry("PublicMutableField", SingleWriterRules.NO_PUBLIC_MUTABLE_FIELDS),
             Map.entry("UncheckedPublicMethod", SingleWriterRules.PUBLIC_METHODS_CHECK_OWNER),
             Map.entry("CheckedAfterCall", SingleWriterRules.PUBLIC_METHODS_CHECK_OWNER),

@@ -9,6 +9,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.GameServer;
+import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
@@ -56,6 +58,7 @@ import java.lang.reflect.AccessFlag;
 import java.net.URI;
 import java.util.Collections;
 import java.util.Set;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledFuture;
 import java.util.stream.Stream;
 
@@ -85,13 +88,16 @@ final class SingleWriterRules {
 
     /**
      * Types that threads other than the world loop touch by design, the only game code that may keep concurrent
-     * state; nested classes and lambdas count with them. Named as strings, since some are package-private; may only
-     * shrink, size pinned by {@code SingleWriterArchitectureTest}.
+     * state; nested classes and lambdas count with them. Named as strings, since some are package-private. A type joins
+     * only by a decision in spec 003 §7.3 naming the thread that touches it; size pinned by
+     * {@code SingleWriterArchitectureTest}.
      */
     static final Set<String> OFF_LOOP_TYPES = Set.of(
             WorldPartition.class.getName(),
             PARTITION_PACKAGE + "WorldLifecycle",
             PARTITION_PACKAGE + "GamePortLifecycle",
+            GameServer.class.getName(),
+            Shutdown.class.getName(),
             BackgroundTasks.class.getName(),
             ClockBridge.class.getName(),
             PARTITION_PACKAGE + "OnlinePlayersGauge",
@@ -115,12 +121,14 @@ final class SingleWriterRules {
             type -> Stream.concat(type.getAllRawSuperclasses().stream(), type.getAllRawInterfaces().stream())
                     .anyMatch(supertype -> supertype.isAnnotatedWith(SingleWriter.class)));
 
-    // A ScheduledFuture field is a loop timer handle (allowed by the spec) and TimeUnit is a plain enum; neither is
-    // shared state. Other futures complete on another thread, so they stay forbidden.
+    // A ScheduledFuture field is a loop timer handle (allowed by the spec), TimeUnit is a plain enum and a bare
+    // Executor is where a callback is handed back to the loop; none is shared state. Other futures complete on another
+    // thread and an ExecutorService owns threads, so they stay forbidden.
     private static final DescribedPredicate<JavaClass> CONCURRENT_STATE_TYPE = DescribedPredicate.describe(
             "a concurrent collection, atomic, lock, synchronizer or executor type",
             type -> type.getPackageName().startsWith(CONCURRENT_PACKAGE)
                     && !type.isAssignableTo(ScheduledFuture.class)
+                    && !type.isEquivalentTo(Executor.class)
                     && !type.isEnum());
 
     private static final DescribedPredicate<JavaMethodCall> LOCK_CALL = DescribedPredicate.describe(
@@ -164,6 +172,13 @@ final class SingleWriterRules {
             .callMethodWhere(LOCK_CALL)
             .allowEmptyShould(true)
             .because("a @SingleWriter class takes no locks");
+
+    static final ArchRule NO_SYNCHRONIZED = classes()
+            .that()
+            .areAnnotatedWith(SingleWriter.class)
+            .should(notSynchronize())
+            .allowEmptyShould(true)
+            .because("a @SingleWriter class takes no monitor either, allowlisted or not");
 
     static final ArchRule NO_PUBLIC_MUTABLE_FIELDS = noFields()
             .that()

@@ -517,14 +517,11 @@ return: an ArchUnit rule over annotated classes (fields of any `java.util.concur
 synchronizers included, enums such as `TimeUnit` aside; `volatile` fields; creating or obtaining a concurrent
 object; `Collections.synchronized*` wrappers; lock calls; public non-final fields, whose writes cannot carry a
 check; and the ownership check of §7 as the first instruction of every public method; a `ScheduledFuture` field
-holding a timer handle of §4 is allowed) and PMD 7 (7.29.0, on the main sources of every module with annotated types,
-`:chronicles:high-five:server` and `:chronicles:high-five:scripts`, through the `build-logic` convention plugin
-`nx-l2.single-writer-conventions`) with
-`AvoidSynchronizedStatement` and `AvoidSynchronizedAtMethodLevel`, limited to annotated types by the standard
-`violationSuppressXPath` property on both rule references (suppress unless an enclosing class, interface, enum or
-record has the annotation; `hasAnnotation` needs the auxiliary classpath, which the PMD Gradle plugin passes). ArchUnit sees a `synchronized` modifier but not a
-`synchronized` block, which compiles to monitor instructions it does not import; PMD reads the source and covers
-both, so `synchronized` has one tool. The annotation is not `@Inherited` and every check reads it on the class
+holding a timer handle of §4 and a bare `Executor`, where a callback is handed back to the loop, are allowed; and
+`synchronized` methods and blocks). ArchUnit sees a `synchronized` modifier but does not import a block, so the rule
+reads both from the bytecode with the JDK ClassFile API (`ACC_SYNCHRONIZED`, `monitorenter`), as the ownership check
+reads first instructions; until #161 D9 PMD 7 read them from the source, and `synchronized` has kept one tool. The
+annotation is not `@Inherited` and every check reads it on the class
 itself, so one more ArchUnit rule requires it on every class that extends or implements an annotated type; otherwise
 the overrides of an unannotated subclass (a script `extends Monster`) would write the state of their parent
 unchecked. The subclasses that stay unannotated by design are an explicit list in the rules, pinned by size, that
@@ -540,17 +537,17 @@ silently, fails the build, and a change that annotates or deletes a class update
 synchronizer, `volatile` field or `synchronized` method or block, outside an explicit allowlist of code that runs off
 the world loop by design. On `origin/main` at the start (`6a6cc48c5`) 254 files outside `entity/` held one: managers
 51, data tables 50, scripts 55, task managers 16, mechanics 26, handlers 12, AI 5 and the rest in network, login and
-partition code. Status: D1 to D8 delivered (the punishment manager and its holder are left for
-[#241](https://github.com/l2nx/nx-l2/issues/241)), D9 open: it settles the game port lifecycle and the shutdown,
-which other threads touch by design, and the loop executor the mail participants hand out.
+partition code. Status: done, D1 to D9 delivered; the punishment manager and its holder, the last frozen violations,
+are left for [#241](https://github.com/l2nx/nx-l2/issues/241).
 
 **The allowlist** is the code §7 gives other threads: the loop itself and its bridges (`partition`: the world and
 game port lifecycles, `BackgroundTasks`; `ClockBridge`, which answers any thread), the published meter values
 (`OnlinePlayersGauge`, the unsaved age of `WriteBehindSystem`), the Netty and GS-link side of a connection
 (`GameConnection`, `GameClient`, `LoginServerLink`, the login side under `login`) with the packets it encodes or
 decodes on IO threads (`ServerPacket` broadcast serialization, `P267MailNumbers`), and the static data parse pool of
-`IXmlReader`: sixteen types at D1.
-It is a list of types in the rules, pinned by size, that only shrinks; a type earns its place by a thread other
+`IXmlReader`: sixteen types at D1, eighteen since D9 with the game port (`GameServer`, which the Spring lifecycle
+starts and stops) and the shutdown (`Shutdown`, whose final steps run on the stopping thread), both missed at D1.
+It is a list of types in the rules, pinned by size, that changes only by a decision recorded here; a type earns its place by a thread other
 than the loop touching it, not by its package, so a game-state holder under `network` (a trade list, a partner
 request) is migrated like any other.
 
@@ -576,8 +573,9 @@ forbids concurrent field types and `volatile` fields, creating concurrent object
 from the bytecode with the JDK ClassFile API (`ACC_SYNCHRONIZED`, `monitorenter`), as the ownership rule already reads
 first instructions. Its existing violations are frozen with `FreezingArchRule` in `src/test/archunit-store`, whose
 store may only shrink (`allowStoreUpdate`, no store creation); every delivery takes its classes out of it. #161 is
-done when the store holds no violation of this rule. PMD then has nothing left that ArchUnit does not see, and the
-`nx-l2.single-writer-conventions` plugin and its ruleset go, so `synchronized` keeps one tool.
+done when the store holds no violation of this rule but those of the punishment manager and its holder, which
+[#241](https://github.com/l2nx/nx-l2/issues/241) unfreezes. PMD then has nothing left that ArchUnit does not see, and
+the `nx-l2.single-writer-conventions` plugin and its ruleset go, so `synchronized` keeps one tool.
 
 **Zone identity over a reload (D1).** `ZoneManager.reload` builds new zone objects, so nothing keeps one: residences,
 castles, forts, clan halls, olympiad tasks and scripts keep a zone id (or a residence id, resolved through an index
@@ -765,6 +763,13 @@ into teams randomly, and a Deathmatch tie goes to the first registered player. N
 lookup per command, packet or effect, a trade list change per trade action), one owner compare each, so D8 has no JMH
 A/B.
 
+**Gate pinned (D9).** The package-wide rule is the only single-writer tool: PMD and its convention plugin are gone,
+since the rule reads `synchronized` methods and blocks from the bytecode, and a rule over `@SingleWriter` types reads
+them too, so an allowlisted type that is annotated takes no monitor either. A bare `Executor` is no concurrent state:
+it is where a callback is handed back to the loop (the mail participants give the mail engine `WorldPartition::offer`),
+while an `ExecutorService` owns threads and stays forbidden. The frozen store holds only the punishment manager and its
+holder, which [#241](https://github.com/l2nx/nx-l2/issues/241) takes out and then unfreezes the rule.
+
 **Deliveries,** each one commit with its tests, the JMH A/B of the hot paths it touches and the frozen store shrunk;
 a real-client run follows when the relay is free:
 
@@ -778,7 +783,7 @@ a real-client run follows when the relay is free:
 | D6  | live tables                                                                                                      | [#227](https://github.com/l2nx/nx-l2/issues/227)                                                   |
 | D7  | static data tables, immutable after load                                                                         | [#270](https://github.com/l2nx/nx-l2/issues/270)                                                   |
 | D8  | handlers, AI, community board, utilities, scripts                                                                | -                                                                                                  |
-| D9  | allowlist pinned, store empty, PMD removed, this section and the roadmap rewritten as done                       | -                                                                                                  |
+| D9  | allowlist pinned, store left to #241, PMD removed, this section and the roadmap rewritten as done                | -                                                                                                  |
 
 Rejected: a check per class added only at the end (a lock could come back in a class not migrated yet, and progress
 would be a count nobody keeps); the single-writer check on static tables (a read-only table needs no writer test,

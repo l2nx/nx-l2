@@ -203,13 +203,15 @@ counts a meter and logs the call site once a minute. Where another thread can re
 registry, the check is always on; inside every other method it is an assertion, on in tests, load runs and the test
 server and off in production, as Netty asserts inside its event loop. Build rules keep it that way: ArchUnit requires the check first
 in every public method of a marked type and forbids concurrent collections, locks, atomics, `volatile` and public
-mutable fields there; PMD forbids `synchronized`, in the engine and in the scripts. A subclass of a marked type (a
+mutable fields there, and it reads `synchronized` methods and blocks from the compiled bytecode (the JDK ClassFile
+API), so no separate static-analysis tool is involved. A subclass of a marked type (a
 script extending a monster) carries the mark too, and a test pins the short list of exceptions (static data such as
-templates), which only shrinks. A second ArchUnit gate covers the whole game package, marked or not: no concurrent
-collection, lock, atomic, `volatile` or `synchronized` outside a short allowlist of types that run off the loop by
-design (the loop bridges, the network and login side of a connection, the static data parse pool). The allowlist only
-shrinks, and the few violations still left are frozen, so the build
-fails on any new one.
+templates), which only shrinks. A second ArchUnit gate covers every game class, marked or not: no concurrent
+collection, lock, atomic, `volatile` or `synchronized` outside an allowlist of 18 types that run off the loop by
+design (the loop bridges, the network and login side of a connection, the game port lifecycle and the shutdown, the
+static data parse pool). The allowlist size is pinned, and a type joins only by a recorded decision. A bare `java.util.concurrent.Executor`, a
+hand-off back to the loop, is not concurrent state. Only the punishment manager and its holder
+([#241](https://github.com/l2nx/nx-l2/issues/241)) are still frozen, so the build fails on any new violation.
 
 - **What is covered.** The open world and its regions, every world object and creature down to monsters, pets,
   doors and service NPCs, effects and reuse, items and their containers, the player with its holders, stats and
@@ -377,7 +379,7 @@ replays a session.
   makes thousands of them and little else paid for it: a region switch over 500 objects per region ran about twice
   as long. So inside methods the check is an assertion: a second writer is caught in tests, load runs and on the test
   server, not in production ([#261](https://github.com/l2nx/nx-l2/issues/261)).
-- **Every world entity and every manager are single writers, with two exceptions; the rest is not yet.** All managers
+- **Every world entity and every manager are single writers, with two exceptions.** All managers
   run on the world loop except the punishment manager, whose IP ban check runs off the loop when a connection is
   accepted ([#241](https://github.com/l2nx/nx-l2/issues/241)), and the account variables facade, which holds no state.
   The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas

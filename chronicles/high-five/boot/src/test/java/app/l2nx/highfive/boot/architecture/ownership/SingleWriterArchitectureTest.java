@@ -23,13 +23,16 @@ import java.util.List;
 class SingleWriterArchitectureTest {
     private static final int SINGLE_WRITER_TYPES = 421;
     private static final int UNANNOTATED_SUBCLASSES = 9;
-    private static final int OFF_LOOP_TYPES = 16;
+    private static final int OFF_LOOP_TYPES = 18;
 
     @ArchTest
     static final ArchRule noConcurrentState = SingleWriterRules.NO_CONCURRENT_STATE.allowEmptyShould(false);
 
     @ArchTest
     static final ArchRule noLockCalls = SingleWriterRules.NO_LOCK_CALLS.allowEmptyShould(false);
+
+    @ArchTest
+    static final ArchRule noSynchronized = SingleWriterRules.NO_SYNCHRONIZED.allowEmptyShould(false);
 
     @ArchTest
     static final ArchRule noPublicMutableFields = SingleWriterRules.NO_PUBLIC_MUTABLE_FIELDS;
@@ -42,14 +45,15 @@ class SingleWriterArchitectureTest {
     static final ArchRule subclassesAreSingleWriters =
             SingleWriterRules.SUBCLASSES_ARE_SINGLE_WRITERS.allowEmptyShould(false);
 
-    // TODO: unfreeze when every manager, data table, mechanic and script is migrated; the store only shrinks.
+    // TODO: unfreeze with #241, whose punishment manager and holder are the last frozen violations; the store only
+    // shrinks.
     @ArchTest
     static final ArchRule noConcurrencyInGameCode = freeze(SingleWriterRules.NO_CONCURRENCY_IN_GAME_CODE);
 
     @ArchTest
     static void offLoopTypes_shouldMatchThePin(JavaClasses classes) {
         assertThat(SingleWriterRules.OFF_LOOP_TYPES)
-                .as("SingleWriterRules.OFF_LOOP_TYPES may only shrink; after removing an entry, set"
+                .as("SingleWriterRules.OFF_LOOP_TYPES changes only by a decision in spec 003 §7.3; after it, set"
                         + " SingleWriterArchitectureTest.OFF_LOOP_TYPES to the new size")
                 .hasSize(OFF_LOOP_TYPES);
     }

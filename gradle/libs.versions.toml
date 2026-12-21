@@ -17,7 +17,6 @@ lib-recur = "0.17.1"
 liquibase = "5.0.4"
 lombok = "1.18.48"
 palantir = "2.103.0"
-pmd = "7.30.0"
 postgresql = "42.7.15"
 protobuf-plugin = "0.10.1"
 spotless = "8.12.0"
@@ -61,7 +60,6 @@ netty-transport-classes-io-uring = { module = "io.netty:netty-transport-classes-
 netty-transport-native-epoll = { module = "io.netty:netty-transport-native-epoll" }
 netty-pkitesting = { module = "io.netty:netty-pkitesting" }
 netty-transport-native-io-uring = { module = "io.netty:netty-transport-native-io_uring" }
-pmd-java = { module = "net.sourceforge.pmd:pmd-java", version.ref = "pmd" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 protobuf-java = { module = "com.google.protobuf:protobuf-java" }
 protoc = { module = "com.google.protobuf:protoc" }

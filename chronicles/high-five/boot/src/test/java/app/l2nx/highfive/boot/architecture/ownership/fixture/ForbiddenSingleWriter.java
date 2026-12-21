@@ -53,6 +53,26 @@ public final class ForbiddenSingleWriter {
     }
 
     @SingleWriter
+    public static final class SynchronizedMethod {
+        private int value;
+
+        synchronized void set(int next) {
+            value = next;
+        }
+    }
+
+    @SingleWriter
+    public static final class SynchronizedBlock {
+        private int value;
+
+        void set(int next) {
+            synchronized (this) {
+                value = next;
+            }
+        }
+    }
+
+    @SingleWriter
     public static final class CompletableFutureField {
         private CompletableFuture<Object> result;
     }
