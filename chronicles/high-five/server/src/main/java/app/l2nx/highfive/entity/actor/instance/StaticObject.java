@@ -89,19 +89,19 @@ public class StaticObject extends Creature {
     @Override
     public StaticObjectStat getStat() {
         WorldPartition.assertOwner();
-        return (StaticObjectStat) uncheckedStat();
+        return (StaticObjectStat) super.getStat();
     }
 
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new StaticObjectStat(this, statAccess()));
+        setStat(new StaticObjectStat(this));
     }
 
     @Override
     public StaticObjectStatus getStatus() {
         WorldPartition.assertOwner();
-        return (StaticObjectStatus) uncheckedStatus();
+        return (StaticObjectStatus) super.getStatus();
     }
 
     @Override

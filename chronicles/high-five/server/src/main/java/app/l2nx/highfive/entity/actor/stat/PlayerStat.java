@@ -74,14 +74,14 @@ public class PlayerStat extends PlayableStat {
     public static final int MAX_VITALITY_POINTS = VITALITY_LEVELS[4];
     public static final int MIN_VITALITY_POINTS = 1;
 
-    public PlayerStat(Player player, CreatureAccess access) {
-        super(player, access);
+    public PlayerStat(Player player) {
+        super(player);
     }
 
     @Override
     public boolean addExp(long value) {
         WorldPartition.assertOwner();
-        final Player player = player();
+        final Player player = getActiveChar();
 
         if (!player.getAccessLevel().canGainExp()) {
             return false;
@@ -107,7 +107,7 @@ public class PlayerStat extends PlayableStat {
 
     public boolean addExpAndSp(double addToExpValue, double addToSpValue, boolean useBonuses) {
         WorldPartition.assertOwner();
-        final Player player = player();
+        final Player player = getActiveChar();
 
         if (!player.getAccessLevel().canGainExp()) {
             return false;
@@ -207,7 +207,7 @@ public class PlayerStat extends PlayableStat {
         if (sendMessage) {
             SystemMessage sm = new SystemMessage(SystemMessageId.YOUR_EXPERIENCE_HAS_DECREASED_BY_S1);
             sm.addLong(addToExp);
-            final Player player = player();
+            final Player player = getActiveChar();
             player.sendPacket(sm);
             sm = new SystemMessage(SystemMessageId.YOUR_SP_HAS_DECREASED_BY_S1);
             sm.addLong(addToSp);
@@ -227,7 +227,7 @@ public class PlayerStat extends PlayableStat {
             return false;
         }
 
-        final Player player = player();
+        final Player player = getActiveChar();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LEVEL_CHANGED, player)) {
             EventDispatcher.getInstance()
                     .notifyEventAsync(
@@ -310,7 +310,7 @@ public class PlayerStat extends PlayableStat {
             return false;
         }
 
-        final Player player = player();
+        final Player player = getActiveChar();
         final StatusUpdate su = new StatusUpdate(player);
         su.addAttribute(StatusUpdate.SP, (int) getSp());
         player.sendPacket(su);
@@ -327,28 +327,29 @@ public class PlayerStat extends PlayableStat {
     @Override
     public Player getActiveChar() {
         WorldPartition.assertOwner();
-        return player();
+        return (Player) super.getActiveChar();
     }
 
     @Override
-    protected long exp() {
-        final Player player = player();
+    public long getExp() {
+        WorldPartition.assertOwner();
+        final Player player = getActiveChar();
         if (player.isSubClassActive()) {
             return player.getSubClass(player.getClassIndex()).getExp();
         }
 
-        return super.exp();
+        return super.getExp();
     }
 
     public long getBaseExp() {
         WorldPartition.assertOwner();
-        return super.exp();
+        return super.getExp();
     }
 
     @Override
     public void setExp(long value) {
         WorldPartition.assertOwner();
-        final Player player = player();
+        final Player player = getActiveChar();
         if (player.isSubClassActive()) {
             player.getSubClass(player.getClassIndex()).setExp(value);
         } else {
@@ -390,7 +391,7 @@ public class PlayerStat extends PlayableStat {
 
     public boolean canEquipCloak() {
         WorldPartition.assertOwner();
-        if (!player().hasEnteredWorld()) {
+        if (!getActiveChar().hasEnteredWorld()) {
             return true;
         }
 
@@ -410,13 +411,14 @@ public class PlayerStat extends PlayableStat {
     public void setPausedNevitHourglassStatus(boolean value) {
         WorldPartition.assertOwner();
         pausedNevitHourglass = value;
-        final Player player = player();
+        final Player player = getActiveChar();
         player.sendPacket(new ExVoteSystemInfo(player));
     }
 
     @Override
-    protected byte level() {
-        final Player player = player();
+    public byte getLevel() {
+        WorldPartition.assertOwner();
+        final Player player = getActiveChar();
         if (player.isSubClassActive()) {
             final SubClassHolder holder = player.getSubClass(player.getClassIndex());
             if (holder != null) {
@@ -424,12 +426,12 @@ public class PlayerStat extends PlayableStat {
             }
         }
 
-        return super.level();
+        return super.getLevel();
     }
 
     public byte getBaseLevel() {
         WorldPartition.assertOwner();
-        return super.level();
+        return super.getLevel();
     }
 
     @Override
@@ -440,7 +442,7 @@ public class PlayerStat extends PlayableStat {
             level = (byte) (ExperienceData.getInstance().getMaxLevel() - 1);
         }
 
-        final Player player = player();
+        final Player player = getActiveChar();
         if (player.isSubClassActive()) {
             player.getSubClass(player.getClassIndex()).setLevel(value);
         } else {
@@ -449,12 +451,13 @@ public class PlayerStat extends PlayableStat {
     }
 
     @Override
-    protected int maxCp() {
+    public int getMaxCp() {
+        WorldPartition.assertOwner();
         // Get the Max CP (base+modifier) of the Player.
-        final Player player = player();
+        final Player player = getActiveChar();
         final int val = (player == null)
                 ? 1
-                : (int) calc(Stat.MAX_CP, ((PlayerTemplate) template()).getBaseCpMax(level()), null, null);
+                : (int) calc(Stat.MAX_CP, ((PlayerTemplate) template()).getBaseCpMax(getLevel()), null, null);
         if (val != oldMaxCp) {
             oldMaxCp = val;
 
@@ -471,12 +474,13 @@ public class PlayerStat extends PlayableStat {
     }
 
     @Override
-    protected int maxHp() {
+    public int getMaxHp() {
+        WorldPartition.assertOwner();
         // Get the Max HP (base+modifier) of the Player.
-        final Player player = player();
+        final Player player = getActiveChar();
         final int val = (player == null)
                 ? 1
-                : (int) calc(Stat.MAX_HP, ((PlayerTemplate) template()).getBaseHpMax(level()), null, null);
+                : (int) calc(Stat.MAX_HP, ((PlayerTemplate) template()).getBaseHpMax(getLevel()), null, null);
         if (val != oldMaxHp) {
             oldMaxHp = val;
 
@@ -493,12 +497,13 @@ public class PlayerStat extends PlayableStat {
     }
 
     @Override
-    protected int maxMp() {
+    public int getMaxMp() {
+        WorldPartition.assertOwner();
         // Get the Max MP (base+modifier) of the Player.
-        final Player player = player();
+        final Player player = getActiveChar();
         final int val = (player == null)
                 ? 1
-                : (int) calc(Stat.MAX_MP, ((PlayerTemplate) template()).getBaseMpMax(level()), null, null);
+                : (int) calc(Stat.MAX_MP, ((PlayerTemplate) template()).getBaseMpMax(getLevel()), null, null);
         if (val != oldMaxMp) {
             oldMaxMp = val;
 
@@ -515,24 +520,25 @@ public class PlayerStat extends PlayableStat {
     }
 
     @Override
-    protected long sp() {
-        final Player player = player();
+    public long getSp() {
+        WorldPartition.assertOwner();
+        final Player player = getActiveChar();
         if (player.isSubClassActive()) {
             return player.getSubClass(player.getClassIndex()).getSp();
         }
 
-        return super.sp();
+        return super.getSp();
     }
 
     public long getBaseSp() {
         WorldPartition.assertOwner();
-        return super.sp();
+        return super.getSp();
     }
 
     @Override
     public void setSp(long value) {
         WorldPartition.assertOwner();
-        final Player player = player();
+        final Player player = getActiveChar();
         if (player.isSubClassActive()) {
             player.getSubClass(player.getClassIndex()).setSp(value);
         } else {
@@ -545,8 +551,9 @@ public class PlayerStat extends PlayableStat {
      * @return the base move speed of given movement type.
      */
     @Override
-    protected double baseMoveSpeed(MoveType type) {
-        final Player player = player();
+    public double getBaseMoveSpeed(MoveType type) {
+        WorldPartition.assertOwner();
+        final Player player = getActiveChar();
         if (player.isTransformed()) {
             final TransformTemplate template = player.getTransformation().getTemplate(player);
             if (template != null) {
@@ -560,15 +567,16 @@ public class PlayerStat extends PlayableStat {
             }
         }
 
-        return super.baseMoveSpeed(type);
+        return super.getBaseMoveSpeed(type);
     }
 
     @Override
-    protected double runSpeed() {
-        double val = super.runSpeed() + PlayerConfig.RUN_SPD_BOOST;
+    public double getRunSpeed() {
+        WorldPartition.assertOwner();
+        double val = super.getRunSpeed() + PlayerConfig.RUN_SPD_BOOST;
 
         // Apply max run speed cap.
-        final Player player = player();
+        final Player player = getActiveChar();
         if ((val > PlayerConfig.MAX_RUN_SPEED) && !player.isGM()) {
             return PlayerConfig.MAX_RUN_SPEED;
         }
@@ -590,11 +598,12 @@ public class PlayerStat extends PlayableStat {
     }
 
     @Override
-    protected double walkSpeed() {
-        double val = super.walkSpeed() + PlayerConfig.RUN_SPD_BOOST;
+    public double getWalkSpeed() {
+        WorldPartition.assertOwner();
+        double val = super.getWalkSpeed() + PlayerConfig.RUN_SPD_BOOST;
 
         // Apply max run speed cap.
-        final Player player = player();
+        final Player player = getActiveChar();
         if ((val > PlayerConfig.MAX_RUN_SPEED) && !player.isGM()) {
             return PlayerConfig.MAX_RUN_SPEED;
         }
@@ -615,9 +624,10 @@ public class PlayerStat extends PlayableStat {
     }
 
     @Override
-    protected double pAtkSpd() {
-        final double val = super.pAtkSpd();
-        if ((val > PlayerConfig.MAX_PATK_SPEED) && !player().isGM()) {
+    public double getPAtkSpd() {
+        WorldPartition.assertOwner();
+        final double val = super.getPAtkSpd();
+        if ((val > PlayerConfig.MAX_PATK_SPEED) && !getActiveChar().isGM()) {
             return PlayerConfig.MAX_PATK_SPEED;
         }
 
@@ -639,7 +649,7 @@ public class PlayerStat extends PlayableStat {
         }
 
         if (!quiet && (level != vitalityLevel)) {
-            final Player player = player();
+            final Player player = getActiveChar();
             if (level < vitalityLevel) {
                 player.sendPacket(SystemMessageId.YOUR_VITALITY_HAS_DECREASED);
             } else {
@@ -676,7 +686,7 @@ public class PlayerStat extends PlayableStat {
 
         vitalityPoints = points;
         updateVitalityLevel(quiet);
-        player().sendPacket(new ExVitalityPointInfo((int) vitalityPoints));
+        getActiveChar().sendPacket(new ExVitalityPointInfo((int) vitalityPoints));
     }
 
     public void updateVitalityPoints(float value, boolean useRates, boolean quiet) {
@@ -687,7 +697,7 @@ public class PlayerStat extends PlayableStat {
 
         float points = value;
         if (useRates) {
-            final Player player = player();
+            final Player player = getActiveChar();
             if (player.isLucky()) {
                 return;
             }
@@ -733,13 +743,9 @@ public class PlayerStat extends PlayableStat {
 
     public double getVitalityMultiplier() {
         WorldPartition.assertOwner();
-        return vitalityMultiplier();
-    }
-
-    private double vitalityMultiplier() {
         double vitality = 1.0;
         if (PlayerConfig.ENABLE_VITALITY) {
-            switch (effectiveVitalityLevel()) {
+            switch (getVitalityLevel()) {
                 case 1: {
                     vitality = RatesConfig.RATE_VITALITY_LEVEL_1;
                     break;
@@ -767,11 +773,7 @@ public class PlayerStat extends PlayableStat {
      */
     public byte getVitalityLevel() {
         WorldPartition.assertOwner();
-        return effectiveVitalityLevel();
-    }
-
-    private byte effectiveVitalityLevel() {
-        if (player().getNevitSystem().isAdventBlessingActive()) {
+        if (getActiveChar().getNevitSystem().isAdventBlessingActive()) {
             return 4;
         }
 
@@ -787,10 +789,10 @@ public class PlayerStat extends PlayableStat {
         double bonusExp = 1.0;
 
         // Bonus from Vitality System.
-        vitality = vitalityMultiplier();
+        vitality = getVitalityMultiplier();
 
         // Bonus from Nevit's Blessing
-        nevits = player().getNevitHourglassMultiplier();
+        nevits = getActiveChar().getNevitHourglassMultiplier();
 
         // Bonus from Nevit's Hunting
         // TODO: Nevit's hunting bonus
@@ -831,10 +833,10 @@ public class PlayerStat extends PlayableStat {
         double bonusSp = 1.0;
 
         // Bonus from Vitality System.
-        vitality = vitalityMultiplier();
+        vitality = getVitalityMultiplier();
 
         // Bonus from Nevit's Blessing
-        nevits = player().getNevitHourglassMultiplier();
+        nevits = getActiveChar().getNevitHourglassMultiplier();
 
         // Bonus from Nevit's Hunting
         // TODO: Nevit's hunting bonus
@@ -884,9 +886,5 @@ public class PlayerStat extends PlayableStat {
     public double getBonusSpoilRateMultiplier() {
         WorldPartition.assertOwner();
         return 1 + (calc(Stat.BONUS_SPOIL_RATE, 0, null, null) / 100);
-    }
-
-    private Player player() {
-        return (Player) creature();
     }
 }

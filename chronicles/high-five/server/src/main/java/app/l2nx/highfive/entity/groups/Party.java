@@ -115,22 +115,26 @@ public class Party extends AbstractPlayerGroup {
     }
 
     @Override
-    protected void addMembersTo(List<? super Player> target) {
+    public void collectMembers(List<? super Player> target) {
+        WorldPartition.assertOwner();
         target.addAll(members);
     }
 
     @Override
-    protected boolean hasMember(Player player) {
+    public boolean containsPlayer(Player player) {
+        WorldPartition.assertOwner();
         return members.contains(player);
     }
 
     @Override
-    protected int memberCount() {
+    public int getMemberCount() {
+        WorldPartition.assertOwner();
         return members.size();
     }
 
     @Override
-    protected Player leader() {
+    public Player getLeader() {
+        WorldPartition.assertOwner();
         return members.isEmpty() ? null : members.get(0);
     }
 
@@ -293,7 +297,7 @@ public class Party extends AbstractPlayerGroup {
         }
 
         SystemMessage msg = new SystemMessage(SystemMessageId.YOU_HAVE_JOINED_S1_S_PARTY);
-        msg.addString(leader().getName());
+        msg.addString(getLeader().getName());
         player.sendPacket(msg);
 
         msg = new SystemMessage(SystemMessageId.C1_HAS_JOINED_THE_PARTY);
@@ -435,7 +439,7 @@ public class Party extends AbstractPlayerGroup {
             } else if (members.size() == 1) {
                 if (commandChannel != null) {
                     final boolean ledChannel =
-                            disbanding ? ledChannelWhenDisbanding : commandChannel.isLeader(leader());
+                            disbanding ? ledChannelWhenDisbanding : commandChannel.isLeader(getLeader());
                     if (ledChannel) {
                         commandChannel.disbandChannel();
                     } else {
@@ -525,7 +529,7 @@ public class Party extends AbstractPlayerGroup {
             return;
         }
 
-        final Player newLeader = leader();
+        final Player newLeader = getLeader();
         commandChannel.setLeader(newLeader);
         final SystemMessage msg =
                 new SystemMessage(SystemMessageId.COMMAND_CHANNEL_AUTHORITY_HAS_BEEN_TRANSFERRED_TO_C1);
@@ -874,7 +878,7 @@ public class Party extends AbstractPlayerGroup {
                         () -> finishLootRequest(false),
                         PARTY_DISTRIBUTION_TYPE_REQUEST_TIMEOUT.toMillis(),
                         TimeUnit.MILLISECONDS);
-        final Player leader = leader();
+        final Player leader = getLeader();
         broadcastToPartyMembers(leader, new ExAskModifyPartyLooting(leader.getName(), partyDistributionType));
 
         final SystemMessage sm = new SystemMessage(SystemMessageId.REQUESTING_APPROVAL_FOR_CHANGING_PARTY_LOOT_TO_S1);

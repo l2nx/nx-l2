@@ -310,7 +310,7 @@ public class Attackable extends Npc {
     @Override
     public AttackableStatus getStatus() {
         WorldPartition.assertOwner();
-        return (AttackableStatus) uncheckedStatus();
+        return (AttackableStatus) super.getStatus();
     }
 
     @Override
@@ -974,9 +974,10 @@ public class Attackable extends Npc {
                 continue;
             }
 
-            if (ai.checkHate(this) > maxHate) {
+            final long hate = ai.checkHate(this);
+            if (hate > maxHate) {
                 mostHated = ai.getAttacker();
-                maxHate = ai.getHate();
+                maxHate = hate;
             }
         }
 
@@ -999,10 +1000,11 @@ public class Attackable extends Npc {
                 continue;
             }
 
-            if (ai.checkHate(this) > maxHate) {
+            final long hate = ai.checkHate(this);
+            if (hate > maxHate) {
                 secondMostHated = mostHated;
                 mostHated = ai.getAttacker();
-                maxHate = ai.getHate();
+                maxHate = hate;
             }
         }
 
@@ -1045,8 +1047,9 @@ public class Attackable extends Npc {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<AggroInfo> entries = ScratchBuffers.snapshot(aggroList.values())) {
             for (AggroInfo info : entries) {
-                if (filter.test(info.getAttacker())) {
-                    into.add(info.getAttacker());
+                final Creature attacker = info.getAttacker();
+                if (filter.test(attacker)) {
+                    into.add(attacker);
                 }
             }
         }
@@ -1062,9 +1065,15 @@ public class Attackable extends Npc {
             long maxHate = Long.MIN_VALUE;
             Creature mostHated = null;
             for (AggroInfo info : entries) {
-                if (filter.test(info.getAttacker()) && (info.getHate() > maxHate)) {
-                    maxHate = info.getHate();
-                    mostHated = info.getAttacker();
+                final Creature attacker = info.getAttacker();
+                if (!filter.test(attacker)) {
+                    continue;
+                }
+
+                final long hate = info.getHate();
+                if (hate > maxHate) {
+                    maxHate = hate;
+                    mostHated = attacker;
                 }
             }
 

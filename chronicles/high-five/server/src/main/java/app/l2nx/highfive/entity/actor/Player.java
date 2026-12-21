@@ -1348,7 +1348,8 @@ public class Player extends Playable {
     }
 
     @Override
-    protected Transform transformation() {
+    public Transform getTransformation() {
+        WorldPartition.assertOwner();
         return transformation;
     }
 
@@ -2504,19 +2505,19 @@ public class Player extends Playable {
     @Override
     public PlayerStat getStat() {
         WorldPartition.assertOwner();
-        return (PlayerStat) uncheckedStat();
+        return (PlayerStat) super.getStat();
     }
 
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new PlayerStat(this, statAccess()));
+        setStat(new PlayerStat(this));
     }
 
     @Override
     public PlayerStatus getStatus() {
         WorldPartition.assertOwner();
-        return (PlayerStatus) uncheckedStatus();
+        return (PlayerStatus) super.getStatus();
     }
 
     @Override
@@ -2533,7 +2534,7 @@ public class Player extends Playable {
     @Override
     public PlayerTemplate getTemplate() {
         WorldPartition.assertOwner();
-        return (PlayerTemplate) uncheckedTemplate();
+        return (PlayerTemplate) super.getTemplate();
     }
 
     public void setTemplate(PlayerClass newclass) {
@@ -2549,7 +2550,7 @@ public class Player extends Playable {
     @Override
     public int getLevel() {
         WorldPartition.assertOwner();
-        return uncheckedStat().getLevel();
+        return getStat().getLevel();
     }
 
     @Override
@@ -3334,7 +3335,7 @@ public class Player extends Playable {
 
     public long getExp() {
         WorldPartition.assertOwner();
-        return uncheckedStat().getExp();
+        return getStat().getExp();
     }
 
     public void setActiveEnchantItemId(int objectId) {
@@ -3524,12 +3525,12 @@ public class Player extends Playable {
 
     public long getSp() {
         WorldPartition.assertOwner();
-        return uncheckedStat().getSp();
+        return getStat().getSp();
     }
 
     public void setSp(long sp) {
         WorldPartition.assertOwner();
-        uncheckedStat().setSp(Math.max(0, sp));
+        getStat().setSp(Math.max(0, sp));
     }
 
     public boolean isCastleLord(int castleId) {
@@ -8681,8 +8682,8 @@ public class Player extends Playable {
         chargeAutoShots(physical ? ActionType.SOULSHOT : null, magic ? ActionType.SPIRITSHOT : null);
     }
 
-    /** Unchecked: the player's and its summon's recharge call it after their own check. */
     void chargeAutoShots(ActionType soulshot, ActionType spiritshot) {
+        WorldPartition.assertOwner();
         if (autoSoulShot.isEmpty()) {
             return;
         }
@@ -8717,8 +8718,8 @@ public class Player extends Playable {
                 ItemData.getInstance().getTemplate(itemId).getCrystalType().getLevel() == crystalType);
     }
 
-    /** Unchecked: its callers have checked the owner. */
     void disableAutoShots(IntPredicate filter) {
+        WorldPartition.assertOwner();
         // Disabling a shot drops it from the set, so the walk runs over a copy.
         try (IntSnapshot shots = ScratchBuffers.intSnapshot(autoSoulShot)) {
             for (int i = 0; i < shots.size(); i++) {
@@ -11155,12 +11156,12 @@ public class Player extends Playable {
 
     public int getVitalityPoints() {
         WorldPartition.assertOwner();
-        return ((PlayerStat) uncheckedStat()).getVitalityPoints();
+        return getStat().getVitalityPoints();
     }
 
     public int getVitalityLevel() {
         WorldPartition.assertOwner();
-        return ((PlayerStat) uncheckedStat()).getVitalityLevel();
+        return getStat().getVitalityLevel();
     }
 
     public void setVitalityPoints(int points, boolean quiet) {

@@ -42,13 +42,13 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class PlayableStat extends CreatureStat {
 
-    public PlayableStat(Playable activeChar, CreatureAccess access) {
-        super(activeChar, access);
+    public PlayableStat(Playable activeChar) {
+        super(activeChar);
     }
 
     public boolean addExp(long amount) {
         WorldPartition.assertOwner();
-        final Playable playable = playable();
+        final Playable playable = getActiveChar();
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYABLE_EXP_CHANGED, playable)) {
             final TerminateReturn term = EventDispatcher.getInstance()
                     .notifyEvent(
@@ -106,7 +106,7 @@ public class PlayableStat extends CreatureStat {
 
         setExp(getExp() - value);
         byte minimumLevel = 1;
-        final Playable playable = playable();
+        final Playable playable = getActiveChar();
         if (playable.isPet()) {
             minimumLevel = (byte) PetDataTable.getInstance()
                     .getPetMinLevel(playable.asPet().getTemplate().getId());
@@ -163,7 +163,7 @@ public class PlayableStat extends CreatureStat {
             setExp(getExpForLevel(getLevel()));
         }
 
-        final Playable playable = playable();
+        final Playable playable = getActiveChar();
         if (!levelIncreased && playable.isPlayer() && !playable.isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
             playable.asPlayer().checkPlayerSkills();
         }
@@ -217,35 +217,37 @@ public class PlayableStat extends CreatureStat {
     }
 
     @Override
-    protected double runSpeed() {
-        final Playable playable = playable();
+    public double getRunSpeed() {
+        WorldPartition.assertOwner();
+        final Playable playable = getActiveChar();
         if (playable.isInsideZone(ZoneId.SWAMP)) {
             final SwampZone zone = ZoneManager.getInstance().getZone(playable, SwampZone.class);
             if (zone != null) {
-                return super.runSpeed() * zone.getMoveBonus();
+                return super.getRunSpeed() * zone.getMoveBonus();
             }
         }
 
-        return super.runSpeed();
+        return super.getRunSpeed();
     }
 
     @Override
-    protected double walkSpeed() {
-        final Playable playable = playable();
+    public double getWalkSpeed() {
+        WorldPartition.assertOwner();
+        final Playable playable = getActiveChar();
         if (playable.isInsideZone(ZoneId.SWAMP)) {
             final SwampZone zone = ZoneManager.getInstance().getZone(playable, SwampZone.class);
             if (zone != null) {
-                return super.walkSpeed() * zone.getMoveBonus();
+                return super.getWalkSpeed() * zone.getMoveBonus();
             }
         }
 
-        return super.walkSpeed();
+        return super.getWalkSpeed();
     }
 
     @Override
     public Playable getActiveChar() {
         WorldPartition.assertOwner();
-        return playable();
+        return (Playable) super.getActiveChar();
     }
 
     public int getMaxLevel() {
@@ -254,12 +256,9 @@ public class PlayableStat extends CreatureStat {
     }
 
     @Override
-    protected int physicalAttackAngle() {
-        final Weapon weapon = playable().getActiveWeaponItem();
-        return weapon != null ? weapon.getBaseAttackAngle() : super.physicalAttackAngle();
-    }
-
-    private Playable playable() {
-        return (Playable) creature();
+    public int getPhysicalAttackAngle() {
+        WorldPartition.assertOwner();
+        final Weapon weapon = getActiveChar().getActiveWeaponItem();
+        return weapon != null ? weapon.getBaseAttackAngle() : super.getPhysicalAttackAngle();
     }
 }

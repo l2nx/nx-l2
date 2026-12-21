@@ -169,7 +169,7 @@ public class SiegeFlag extends Npc {
     @Override
     public SiegeFlagStatus getStatus() {
         WorldPartition.assertOwner();
-        return (SiegeFlagStatus) uncheckedStatus();
+        return (SiegeFlagStatus) super.getStatus();
     }
 
     @Override

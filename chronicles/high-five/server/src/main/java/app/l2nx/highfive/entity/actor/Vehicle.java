@@ -242,13 +242,13 @@ public abstract class Vehicle extends Creature {
     @Override
     public VehicleStat getStat() {
         WorldPartition.assertOwner();
-        return (VehicleStat) uncheckedStat();
+        return (VehicleStat) super.getStat();
     }
 
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new VehicleStat(this, statAccess()));
+        setStat(new VehicleStat(this));
     }
 
     public boolean isInDock() {

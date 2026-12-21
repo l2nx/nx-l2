@@ -28,13 +28,13 @@ import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
 public class SummonStat extends PlayableStat {
-    public SummonStat(Summon activeChar, CreatureAccess access) {
-        super(activeChar, access);
+    public SummonStat(Summon activeChar) {
+        super(activeChar);
     }
 
     @Override
     public Summon getActiveChar() {
         WorldPartition.assertOwner();
-        return (Summon) creature();
+        return (Summon) super.getActiveChar();
     }
 }

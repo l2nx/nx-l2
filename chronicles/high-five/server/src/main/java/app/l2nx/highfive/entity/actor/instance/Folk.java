@@ -54,7 +54,7 @@ public class Folk extends Npc {
     @Override
     public FolkStatus getStatus() {
         WorldPartition.assertOwner();
-        return (FolkStatus) uncheckedStatus();
+        return (FolkStatus) super.getStatus();
     }
 
     @Override

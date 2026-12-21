@@ -160,13 +160,13 @@ public class Door extends Creature {
     @Override
     public DoorTemplate getTemplate() {
         WorldPartition.assertOwner();
-        return (DoorTemplate) uncheckedTemplate();
+        return (DoorTemplate) super.getTemplate();
     }
 
     @Override
     public DoorStatus getStatus() {
         WorldPartition.assertOwner();
-        return (DoorStatus) uncheckedStatus();
+        return (DoorStatus) super.getStatus();
     }
 
     @Override
@@ -178,13 +178,13 @@ public class Door extends Creature {
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new DoorStat(this, statAccess()));
+        setStat(new DoorStat(this));
     }
 
     @Override
     public DoorStat getStat() {
         WorldPartition.assertOwner();
-        return (DoorStat) uncheckedStat();
+        return (DoorStat) super.getStat();
     }
 
     public boolean isOpenableBySkill() {
@@ -215,7 +215,7 @@ public class Door extends Creature {
     @Override
     public int getLevel() {
         WorldPartition.assertOwner();
-        return ((DoorTemplate) uncheckedTemplate()).getLevel();
+        return getTemplate().getLevel();
     }
 
     @Override

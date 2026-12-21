@@ -78,16 +78,12 @@ public class OlympiadStadiumZone extends ZoneRespawn {
     @Override
     public Settings getSettings() {
         WorldPartition.assertOwner();
-        return settings();
-    }
-
-    private Settings settings() {
-        return (Settings) currentSettings();
+        return (Settings) super.getSettings();
     }
 
     public void registerTask(OlympiadGameTask task) {
         WorldPartition.assertOwner();
-        settings().olympiadTask = task;
+        getSettings().olympiadTask = task;
     }
 
     public void openDoors() {
@@ -189,10 +185,10 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         creature.setInsideZone(ZoneId.PVP, true);
 
         if (creature.isPlayer()
-                && (settings().olympiadTask != null)
-                && settings().olympiadTask.isBattleStarted()) {
+                && (getSettings().olympiadTask != null)
+                && getSettings().olympiadTask.isBattleStarted()) {
             creature.sendPacket(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
-            settings().olympiadTask.getGame().sendOlympiadInfo(creature);
+            getSettings().olympiadTask.getGame().sendOlympiadInfo(creature);
         }
 
         if (!creature.isPlayable()) {
@@ -216,8 +212,8 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         creature.setInsideZone(ZoneId.PVP, false);
 
         if (creature.isPlayer()
-                && (settings().olympiadTask != null)
-                && settings().olympiadTask.isBattleStarted()) {
+                && (getSettings().olympiadTask != null)
+                && getSettings().olympiadTask.isBattleStarted()) {
             creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             creature.sendPacket(ExOlympiadMatchEnd.STATIC_PACKET);
         }
@@ -225,11 +221,11 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
     public void updateZoneStatusForCharactersInside() {
         WorldPartition.assertOwner();
-        if (settings().olympiadTask == null) {
+        if (getSettings().olympiadTask == null) {
             return;
         }
 
-        final boolean battleStarted = settings().olympiadTask.isBattleStarted();
+        final boolean battleStarted = getSettings().olympiadTask.isBattleStarted();
         final SystemMessage sm = battleStarted
                 ? new SystemMessage(SystemMessageId.YOU_HAVE_ENTERED_A_COMBAT_ZONE)
                 : new SystemMessage(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);

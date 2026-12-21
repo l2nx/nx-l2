@@ -79,11 +79,7 @@ public class BossZone extends ZoneType {
     @Override
     public Settings getSettings() {
         WorldPartition.assertOwner();
-        return settings();
-    }
-
-    private Settings settings() {
-        return (Settings) currentSettings();
+        return (Settings) super.getSettings();
     }
 
     @Override
@@ -108,7 +104,7 @@ public class BossZone extends ZoneType {
      */
     @Override
     protected void onEnter(Creature creature) {
-        final Settings settings = settings();
+        final Settings settings = getSettings();
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
             if (player.isGM()) {
@@ -148,7 +144,7 @@ public class BossZone extends ZoneType {
 
     @Override
     protected void onExit(Creature creature) {
-        final Settings settings = settings();
+        final Settings settings = getSettings();
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
             if (player.isGM()) {
@@ -214,7 +210,7 @@ public class BossZone extends ZoneType {
     public void setAllowedPlayers(List<Integer> players) {
         WorldPartition.assertOwner();
         if (players != null) {
-            final Settings settings = settings();
+            final Settings settings = getSettings();
             settings.playersAllowed.clear();
             settings.playersAllowed.addAll(players);
         }
@@ -223,12 +219,12 @@ public class BossZone extends ZoneType {
     /** Read-only snapshot in admission order. */
     public List<Integer> getAllowedPlayers() {
         WorldPartition.assertOwner();
-        return IntLists.unmodifiable(new IntArrayList(settings().playersAllowed));
+        return IntLists.unmodifiable(new IntArrayList(getSettings().playersAllowed));
     }
 
     public boolean isPlayerAllowed(Player player) {
         WorldPartition.assertOwner();
-        if (player.isGM() || settings().playersAllowed.contains(player.getObjectId())) {
+        if (player.isGM() || getSettings().playersAllowed.contains(player.getObjectId())) {
             return true;
         }
 
@@ -275,7 +271,7 @@ public class BossZone extends ZoneType {
             }
         }
 
-        final Settings settings = settings();
+        final Settings settings = getSettings();
         settings.playerAllowedReEntryTimes.clear();
         settings.playersAllowed.clear();
     }
@@ -287,7 +283,7 @@ public class BossZone extends ZoneType {
             return;
         }
 
-        final Settings settings = settings();
+        final Settings settings = getSettings();
         settings.playersAllowed.add(player.getObjectId());
         settings.playerAllowedReEntryTimes.put(player.getObjectId(), ClockBridge.gameMillis() + (durationInSec * 1000));
     }
@@ -298,7 +294,7 @@ public class BossZone extends ZoneType {
             return;
         }
 
-        final Settings settings = settings();
+        final Settings settings = getSettings();
         settings.playersAllowed.remove(player.getObjectId());
         settings.playerAllowedReEntryTimes.remove(player.getObjectId());
     }

@@ -286,7 +286,9 @@ A thread that is not the owner of a partition never reads or writes its mutable 
   - `WorldPartition.assertOwner()` in every other method, on only with `-ea`: tests, load runs and the test server
     run with it, production does not. Always on, the per-method check cost 35-54% on the stat and skill paths
     ([#146](https://github.com/l2nx/nx-l2/issues/146)) and 7-21% on the hate list
-    ([#164](https://github.com/l2nx/nx-l2/issues/164)), and it bred checked and unchecked API pairs to win it back;
+    ([#164](https://github.com/l2nx/nx-l2/issues/164)), and it bred checked and unchecked API pairs to win it back,
+    which are gone with it: every public method asserts, an override asserts and calls its parent, and the only
+    unchecked reads left are the template and object id `toString` uses, since logging calls it from any thread;
     production is guarded by the entry checks and the build gates below, as Netty asserts inside its event loop and
     Unreal compiles `check(IsInGameThread())` out of shipping builds ([#261](https://github.com/l2nx/nx-l2/issues/261)).
 
@@ -463,11 +465,12 @@ groups: `collectMembers` and `collectParties` into a scratch buffer, `containsPl
 so the
 snapshot rule below costs no copy on those paths. The `StampedLock` around `Creature.doAttack` was also a re-entry
 guard (`tryWriteLock` fails on the thread that holds it), so an attack ordered from inside an attack is still
-dropped, by a plain flag. The stat getters check once each: a `public final` getter checks and calls protected unchecked internals that
-the subclasses override, and the calculation is reached through an unchecked route the creature hands its stat
-(`CreatureStat.CreatureAccess`), so the stat calculation measures faster than before the checks (19 ns to 15 ns);
-the getters of `Creature` that delegate to its stat and a player's level lookup still pay a second check
-([#156](https://github.com/l2nx/nx-l2/issues/156)). Every variables method checks too, about 2 ns per read
+dropped, by a plain flag. A stat getter, a status change and a zone, group or listener walk are plain public methods
+that assert first; an override asserts and calls its parent, and a stat reaches its creature's calculation through
+the creature's public method ([#156](https://github.com/l2nx/nx-l2/issues/156)). JMH A/B of the split removal (3
+interleaved rounds, medians, ns/op): without `-ea` `statCalc` 9.4 to 8.5 and the aggro, zone and skill paths unchanged
+inside their error bars; with `-ea` the zone paths unchanged and `statCalc` 12.5 to 15.4, more assertions per
+calculation, paid only where assertions run ([#261](https://github.com/l2nx/nx-l2/issues/261)). Every variables method checks too, about 2 ns per read
 (tracked in [#146](https://github.com/l2nx/nx-l2/issues/146)), and the clan war check pays about 1 ns. The group
 migration also closed holes the old code left open: only a party room's owner edits or dismisses it, a deleted room
 resets only the members still in it, command channel leadership follows the party leader who takes over when the

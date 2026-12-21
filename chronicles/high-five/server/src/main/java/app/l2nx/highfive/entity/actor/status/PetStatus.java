@@ -48,13 +48,14 @@ public class PetStatus extends SummonStatus {
     }
 
     @Override
-    protected void doReduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
-        final Pet pet = (Pet) creature();
+    public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
+        WorldPartition.assertOwner();
+        final Pet pet = getActiveChar();
         if (pet.isDead()) {
             return;
         }
 
-        super.doReduceHp(value, attacker, awake, isDOT, isHpConsumption);
+        super.reduceHp(value, attacker, awake, isDOT, isHpConsumption);
 
         if (attacker == null) {
             return;
@@ -73,6 +74,6 @@ public class PetStatus extends SummonStatus {
     @Override
     public Pet getActiveChar() {
         WorldPartition.assertOwner();
-        return (Pet) creature();
+        return (Pet) super.getActiveChar();
     }
 }

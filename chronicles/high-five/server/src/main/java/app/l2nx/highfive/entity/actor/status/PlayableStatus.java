@@ -35,6 +35,6 @@ public class PlayableStatus extends CreatureStatus {
     @Override
     public Playable getActiveChar() {
         WorldPartition.assertOwner();
-        return (Playable) creature();
+        return (Playable) super.getActiveChar();
     }
 }

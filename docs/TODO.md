@@ -16,9 +16,7 @@ lists what is open.
 - [#200](https://github.com/l2nx/nx-l2/issues/200) Keep auto-use settings of a pending item through one inventory helper with tests
 - [#201](https://github.com/l2nx/nx-l2/issues/201) Reserve static addresses in the load network and compile the JMH sources in check
 - [#152](https://github.com/l2nx/nx-l2/issues/152) ItemContainer.getItems copies the container on every call
-- [#156](https://github.com/l2nx/nx-l2/issues/156) Second ownership check on Creature and Player stat delegation
 - [#157](https://github.com/l2nx/nx-l2/issues/157) Remaining group and clan member copies on cold paths
-- [#164](https://github.com/l2nx/nx-l2/issues/164) Ownership checks on the aggro holders cost the hate list 7-21%
 - [#162](https://github.com/l2nx/nx-l2/issues/162) Clan hall sale returns a deposit that was never taken
 - [#163](https://github.com/l2nx/nx-l2/issues/163) Ekimus ignores the tumor count: stat scaling hook is empty
 - [#1](https://github.com/l2nx/nx-l2/issues/1) Push GPLv3 out of the build
@@ -111,7 +109,6 @@ lists what is open.
 - [#143](https://github.com/l2nx/nx-l2/issues/143) Exit on direct memory exhaustion too, or narrow the OutOfMemoryError promise in the spec
 - [#144](https://github.com/l2nx/nx-l2/issues/144) Share the over-enchant check between entering the world and UseItem
 - [#145](https://github.com/l2nx/nx-l2/issues/145) Keep module moves buildable and drop the Spring test starter from Spring-free libs
-- [#146](https://github.com/l2nx/nx-l2/issues/146) Cut the ownership check cost on the Creature stat path
 - [#148](https://github.com/l2nx/nx-l2/issues/148) refreshId leaves the object under its old hash in aggro lists and attacker sets
 - [#172](https://github.com/l2nx/nx-l2/issues/172) Write legacy item packets through the p267 ItemBlock codec
 - [#174](https://github.com/l2nx/nx-l2/issues/174) Record and test the behaviour changes the single-writer commits made

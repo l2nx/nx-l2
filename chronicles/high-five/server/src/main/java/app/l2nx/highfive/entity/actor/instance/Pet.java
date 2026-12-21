@@ -286,13 +286,13 @@ public class Pet extends Summon {
     @Override
     public PetStat getStat() {
         WorldPartition.assertOwner();
-        return (PetStat) uncheckedStat();
+        return (PetStat) super.getStat();
     }
 
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new PetStat(this, statAccess()));
+        setStat(new PetStat(this));
     }
 
     @Override
@@ -951,7 +951,7 @@ public class Pet extends Summon {
     @Override
     public int getLevel() {
         WorldPartition.assertOwner();
-        return uncheckedStat().getLevel();
+        return getStat().getLevel();
     }
 
     public int getMaxFed() {

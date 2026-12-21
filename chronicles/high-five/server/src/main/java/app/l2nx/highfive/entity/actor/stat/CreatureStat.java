@@ -46,8 +46,6 @@ public class CreatureStat {
 
     private final Creature activeChar;
 
-    private final CreatureAccess access;
-
     private long exp = 0;
 
     private long sp = 0;
@@ -66,9 +64,8 @@ public class CreatureStat {
     private int maxBuffCount = PlayerConfig.BUFFS_MAX_AMOUNT;
     private double gmSpeedMultiplier = 1;
 
-    public CreatureStat(Creature creature, CreatureAccess access) {
+    public CreatureStat(Creature creature) {
         activeChar = creature;
-        this.access = access;
         Arrays.fill(attackTraits, 1.0f);
         Arrays.fill(defenceTraits, 1.0f);
     }
@@ -78,23 +75,12 @@ public class CreatureStat {
         return activeChar;
     }
 
-    /** Unchecked, for a subclass method that has already checked the owner. */
-    protected final Creature creature() {
-        return activeChar;
-    }
-
-    /** The creature's template, unchecked, for a method that has already checked the owner. */
     protected final CreatureTemplate template() {
-        return access.template();
+        return activeChar.getTemplate();
     }
 
-    public final long getExp() {
+    public long getExp() {
         WorldPartition.assertOwner();
-        return exp();
-    }
-
-    /** Unchecked {@link #getExp()}, the one subclasses override. */
-    protected long exp() {
         return exp;
     }
 
@@ -103,13 +89,8 @@ public class CreatureStat {
         exp = value;
     }
 
-    public final long getSp() {
+    public long getSp() {
         WorldPartition.assertOwner();
-        return sp();
-    }
-
-    /** Unchecked {@link #getSp()}, the one subclasses override. */
-    protected long sp() {
         return sp;
     }
 
@@ -118,13 +99,8 @@ public class CreatureStat {
         sp = value;
     }
 
-    public final byte getLevel() {
+    public byte getLevel() {
         WorldPartition.assertOwner();
-        return level();
-    }
-
-    /** Unchecked {@link #getLevel()}, the one subclasses override. */
-    protected byte level() {
         return level;
     }
 
@@ -149,12 +125,8 @@ public class CreatureStat {
         gmSpeedMultiplier = value;
     }
 
-    /**
-     * The creature's calculation, reached through the access it handed this stat, without the check: for the getters
-     * and the subclasses after their own.
-     */
     protected final double calc(Stat stat, double initVal, Creature target, Skill skill) {
-        return access.calculate(stat, initVal, target, skill);
+        return activeChar.calcStat(stat, initVal, target, skill);
     }
 
     public int getAccuracy() {
@@ -164,7 +136,7 @@ public class CreatureStat {
 
     public float getAttackSpeedMultiplier() {
         WorldPartition.assertOwner();
-        return (float) ((1.1 * pAtkSpd()) / template().getBasePAtkSpd());
+        return (float) ((1.1 * getPAtkSpd()) / template().getBasePAtkSpd());
     }
 
     public double getCriticalDmg(Creature target, double init) {
@@ -204,49 +176,34 @@ public class CreatureStat {
         return template().getBaseAttackRange();
     }
 
-    public final int getMaxCp() {
+    public int getMaxCp() {
         WorldPartition.assertOwner();
-        return maxCp();
-    }
-
-    /** Unchecked {@link #getMaxCp()}, the one subclasses override. */
-    protected int maxCp() {
         return (int) calc(Stat.MAX_CP, template().getBaseCpMax(), null, null);
     }
 
     public int getMaxRecoverableCp() {
         WorldPartition.assertOwner();
-        return (int) calc(Stat.MAX_RECOVERABLE_CP, maxCp(), null, null);
+        return (int) calc(Stat.MAX_RECOVERABLE_CP, getMaxCp(), null, null);
     }
 
-    public final int getMaxHp() {
+    public int getMaxHp() {
         WorldPartition.assertOwner();
-        return maxHp();
-    }
-
-    /** Unchecked {@link #getMaxHp()}, the one subclasses override. */
-    protected int maxHp() {
         return (int) calc(Stat.MAX_HP, template().getBaseHpMax(), null, null);
     }
 
     public int getMaxRecoverableHp() {
         WorldPartition.assertOwner();
-        return (int) calc(Stat.MAX_RECOVERABLE_HP, maxHp(), null, null);
+        return (int) calc(Stat.MAX_RECOVERABLE_HP, getMaxHp(), null, null);
     }
 
-    public final int getMaxMp() {
+    public int getMaxMp() {
         WorldPartition.assertOwner();
-        return maxMp();
-    }
-
-    /** Unchecked {@link #getMaxMp()}, the one subclasses override. */
-    protected int maxMp() {
         return (int) calc(Stat.MAX_MP, template().getBaseMpMax(), null, null);
     }
 
     public int getMaxRecoverableMp() {
         WorldPartition.assertOwner();
-        return (int) calc(Stat.MAX_RECOVERABLE_MP, maxMp(), null, null);
+        return (int) calc(Stat.MAX_RECOVERABLE_MP, getMaxMp(), null, null);
     }
 
     public double getMAtk(Creature target, Skill skill) {
@@ -264,13 +221,8 @@ public class CreatureStat {
                 calc(Stat.MAGIC_ATTACK, template().getBaseMAtk() * bonusAtk, target, skill), PlayerConfig.MAX_MATK);
     }
 
-    public final int getMAtkSpd() {
+    public int getMAtkSpd() {
         WorldPartition.assertOwner();
-        return mAtkSpd();
-    }
-
-    /** Unchecked {@link #getMAtkSpd()}, the one subclasses override. */
-    protected int mAtkSpd() {
         float bonusSpdAtk = 1;
         if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
             bonusSpdAtk = ChampionMonstersConfig.CHAMPION_SPD_ATK;
@@ -357,22 +309,18 @@ public class CreatureStat {
         WorldPartition.assertOwner();
         double baseSpeed;
         if (activeChar.isInsideZone(ZoneId.WATER)) {
-            baseSpeed = baseMoveSpeed(activeChar.isRunning() ? MoveType.FAST_SWIM : MoveType.SLOW_SWIM);
+            baseSpeed = getBaseMoveSpeed(activeChar.isRunning() ? MoveType.FAST_SWIM : MoveType.SLOW_SWIM);
         } else {
-            baseSpeed = baseMoveSpeed(activeChar.isRunning() ? MoveType.RUN : MoveType.WALK);
+            baseSpeed = getBaseMoveSpeed(activeChar.isRunning() ? MoveType.RUN : MoveType.WALK);
         }
 
-        return moveSpeed() * (1. / baseSpeed);
+        return getMoveSpeed() * (1. / baseSpeed);
     }
 
-    public final double getRunSpeed() {
+    public double getRunSpeed() {
         WorldPartition.assertOwner();
-        return runSpeed();
-    }
-
-    /** Unchecked {@link #getRunSpeed()}, the one subclasses override. */
-    protected double runSpeed() {
-        final double baseRunSpd = activeChar.isInsideZone(ZoneId.WATER) ? swimRunSpeed() : baseMoveSpeed(MoveType.RUN);
+        final double baseRunSpd =
+                activeChar.isInsideZone(ZoneId.WATER) ? getSwimRunSpeed() : getBaseMoveSpeed(MoveType.RUN);
         if (baseRunSpd <= 0) {
             return 0;
         }
@@ -380,15 +328,10 @@ public class CreatureStat {
         return calc(Stat.MOVE_SPEED, baseRunSpd * gmSpeedMultiplier, null, null);
     }
 
-    public final double getWalkSpeed() {
+    public double getWalkSpeed() {
         WorldPartition.assertOwner();
-        return walkSpeed();
-    }
-
-    /** Unchecked {@link #getWalkSpeed()}, the one subclasses override. */
-    protected double walkSpeed() {
         final double baseWalkSpd =
-                activeChar.isInsideZone(ZoneId.WATER) ? swimWalkSpeed() : baseMoveSpeed(MoveType.WALK);
+                activeChar.isInsideZone(ZoneId.WATER) ? getSwimWalkSpeed() : getBaseMoveSpeed(MoveType.WALK);
         if (baseWalkSpd <= 0) {
             return 0;
         }
@@ -398,11 +341,7 @@ public class CreatureStat {
 
     public double getSwimRunSpeed() {
         WorldPartition.assertOwner();
-        return swimRunSpeed();
-    }
-
-    private double swimRunSpeed() {
-        final double baseRunSpd = baseMoveSpeed(MoveType.FAST_SWIM);
+        final double baseRunSpd = getBaseMoveSpeed(MoveType.FAST_SWIM);
         if (baseRunSpd <= 0) {
             return 0;
         }
@@ -412,11 +351,7 @@ public class CreatureStat {
 
     public double getSwimWalkSpeed() {
         WorldPartition.assertOwner();
-        return swimWalkSpeed();
-    }
-
-    private double swimWalkSpeed() {
-        final double baseWalkSpd = baseMoveSpeed(MoveType.SLOW_SWIM);
+        final double baseWalkSpd = getBaseMoveSpeed(MoveType.SLOW_SWIM);
         if (baseWalkSpd <= 0) {
             return 0;
         }
@@ -424,28 +359,18 @@ public class CreatureStat {
         return calc(Stat.MOVE_SPEED, baseWalkSpd * gmSpeedMultiplier, null, null);
     }
 
-    public final double getBaseMoveSpeed(MoveType type) {
+    public double getBaseMoveSpeed(MoveType type) {
         WorldPartition.assertOwner();
-        return baseMoveSpeed(type);
-    }
-
-    /** Unchecked {@link #getBaseMoveSpeed(MoveType)}, the one subclasses override. */
-    protected double baseMoveSpeed(MoveType type) {
         return template().getBaseMoveSpeed(type);
     }
 
-    public final double getMoveSpeed() {
+    public double getMoveSpeed() {
         WorldPartition.assertOwner();
-        return moveSpeed();
-    }
-
-    /** Unchecked {@link #getMoveSpeed()}, the one subclasses override. */
-    protected double moveSpeed() {
         if (activeChar.isInsideZone(ZoneId.WATER)) {
-            return activeChar.isRunning() ? swimRunSpeed() : swimWalkSpeed();
+            return activeChar.isRunning() ? getSwimRunSpeed() : getSwimWalkSpeed();
         }
 
-        return activeChar.isRunning() ? runSpeed() : walkSpeed();
+        return activeChar.isRunning() ? getRunSpeed() : getWalkSpeed();
     }
 
     public double getMReuseRate(Skill skill) {
@@ -468,13 +393,8 @@ public class CreatureStat {
                 calc(Stat.POWER_ATTACK, template().getBasePAtk() * bonusAtk, target, null), PlayerConfig.MAX_PATK);
     }
 
-    public final double getPAtkSpd() {
+    public double getPAtkSpd() {
         WorldPartition.assertOwner();
-        return pAtkSpd();
-    }
-
-    /** Unchecked {@link #getPAtkSpd()}, the one subclasses override. */
-    protected double pAtkSpd() {
         float bonusAtk = 1;
         if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
             bonusAtk = ChampionMonstersConfig.CHAMPION_SPD_ATK;
@@ -533,13 +453,8 @@ public class CreatureStat {
         return (int) calc(Stat.POWER_ATTACK_RANGE, baseAttackRange, null, null);
     }
 
-    public final int getPhysicalAttackAngle() {
+    public int getPhysicalAttackAngle() {
         WorldPartition.assertOwner();
-        return physicalAttackAngle();
-    }
-
-    /** Unchecked {@link #getPhysicalAttackAngle()}, the one subclasses override. */
-    protected int physicalAttackAngle() {
         return 0;
     }
 
@@ -741,15 +656,5 @@ public class CreatureStat {
     public int getMaxBuffCount() {
         WorldPartition.assertOwner();
         return maxBuffCount + activeChar.getSkillLevel(DIVINE_INSPIRATION);
-    }
-
-    /**
-     * What a stat reads of its creature without the ownership check. A creature hands it to its own stat only, whose
-     * getters check once before reading through it.
-     */
-    public interface CreatureAccess {
-        double calculate(Stat stat, double initVal, Creature target, Skill skill);
-
-        CreatureTemplate template();
     }
 }

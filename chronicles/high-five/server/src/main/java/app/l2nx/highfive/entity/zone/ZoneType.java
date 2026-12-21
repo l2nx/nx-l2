@@ -143,11 +143,6 @@ public abstract class ZoneType extends ListenersContainer {
         return settings;
     }
 
-    /** Unchecked: subclasses read their typed settings from their own checked methods. */
-    protected final AbstractZoneSettings currentSettings() {
-        return settings;
-    }
-
     public int getInstanceTemplateId() {
         WorldPartition.assertOwner();
         return instanceTemplateId;
@@ -310,7 +305,7 @@ public abstract class ZoneType extends ListenersContainer {
 
     public boolean isInsideZone(int x, int y) {
         WorldPartition.assertOwner();
-        return covers(x, y);
+        return zone.isInsideZone(x, y, zone.getHighZ());
     }
 
     public boolean isInsideZone(ILocational loc) {
@@ -320,16 +315,6 @@ public abstract class ZoneType extends ListenersContainer {
 
     public boolean isInsideZone(int x, int y, int z) {
         WorldPartition.assertOwner();
-        return zone.isInsideZone(x, y, z);
-    }
-
-    /** Unchecked: the checked lookups of the region call it for every zone of the region. */
-    final boolean covers(int x, int y) {
-        return zone.isInsideZone(x, y, zone.getHighZ());
-    }
-
-    /** Unchecked: the checked lookups of the region call it for every zone of the region. */
-    final boolean covers(int x, int y, int z) {
         return zone.isInsideZone(x, y, z);
     }
 
@@ -345,11 +330,6 @@ public abstract class ZoneType extends ListenersContainer {
 
     public void revalidateInZone(Creature creature) {
         WorldPartition.assertOwner();
-        revalidate(creature);
-    }
-
-    /** Unchecked: the region revalidates every zone of the region on each move, after its own check. */
-    final void revalidate(Creature creature) {
         if (zone.isInsideZone(creature.getX(), creature.getY(), creature.getZ())) {
             if (checkAffected && !isAffected(creature)) {
                 return;
@@ -363,17 +343,12 @@ public abstract class ZoneType extends ListenersContainer {
                 onEnter(creature);
             }
         } else {
-            remove(creature);
+            removeCharacter(creature);
         }
     }
 
     public void removeCharacter(Creature creature) {
         WorldPartition.assertOwner();
-        remove(creature);
-    }
-
-    /** Unchecked: the region removes a creature from every zone of the region, after its own check. */
-    final void remove(Creature creature) {
         if (characters.containsKey(creature.getObjectId())) {
             if (EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_ZONE_EXIT, this)) {
                 EventDispatcher.getInstance().notifyEventAsync(new OnCreatureZoneExit(creature, this), this);

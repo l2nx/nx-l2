@@ -76,19 +76,19 @@ public abstract class Playable extends Creature {
     @Override
     public PlayableStat getStat() {
         WorldPartition.assertOwner();
-        return (PlayableStat) uncheckedStat();
+        return (PlayableStat) super.getStat();
     }
 
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new PlayableStat(this, statAccess()));
+        setStat(new PlayableStat(this));
     }
 
     @Override
     public PlayableStatus getStatus() {
         WorldPartition.assertOwner();
-        return (PlayableStatus) uncheckedStatus();
+        return (PlayableStatus) super.getStatus();
     }
 
     @Override

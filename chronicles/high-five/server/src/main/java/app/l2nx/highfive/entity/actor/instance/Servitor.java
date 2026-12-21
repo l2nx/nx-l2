@@ -137,7 +137,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public int getLevel() {
         WorldPartition.assertOwner();
-        final NpcTemplate template = (NpcTemplate) uncheckedTemplate();
+        final NpcTemplate template = getTemplate();
         return (template != null) ? template.getLevel() : 0;
     }
 

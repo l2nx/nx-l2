@@ -93,13 +93,13 @@ public class ControllableAirShip extends AirShip {
     @Override
     public ControllableAirShipStat getStat() {
         WorldPartition.assertOwner();
-        return (ControllableAirShipStat) uncheckedStat();
+        return (ControllableAirShipStat) super.getStat();
     }
 
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new ControllableAirShipStat(this, statAccess()));
+        setStat(new ControllableAirShipStat(this));
     }
 
     @Override

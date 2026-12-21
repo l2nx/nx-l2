@@ -32,12 +32,13 @@ public class VehicleStat extends CreatureStat {
 
     private int rotationSpeed = 0;
 
-    public VehicleStat(Vehicle activeChar, CreatureAccess access) {
-        super(activeChar, access);
+    public VehicleStat(Vehicle activeChar) {
+        super(activeChar);
     }
 
     @Override
-    protected double moveSpeed() {
+    public double getMoveSpeed() {
+        WorldPartition.assertOwner();
         return moveSpeed;
     }
 

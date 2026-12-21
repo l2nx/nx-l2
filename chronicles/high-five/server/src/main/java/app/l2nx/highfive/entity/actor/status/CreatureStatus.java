@@ -64,11 +64,6 @@ public class CreatureStatus {
         return activeChar;
     }
 
-    /** Unchecked, for a subclass method that has already checked the owner. */
-    protected final Creature creature() {
-        return activeChar;
-    }
-
     public double getCurrentHp() {
         WorldPartition.assertOwner();
         return currentHp;
@@ -126,21 +121,16 @@ public class CreatureStatus {
 
     public final void reduceHp(double value, Creature attacker) {
         WorldPartition.assertOwner();
-        doReduceHp(value, attacker, true, false, false);
+        reduceHp(value, attacker, true, false, false);
     }
 
     public final void reduceHp(double value, Creature attacker, boolean isHpConsumption) {
         WorldPartition.assertOwner();
-        doReduceHp(value, attacker, true, false, isHpConsumption);
+        reduceHp(value, attacker, true, false, isHpConsumption);
     }
 
-    public final void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
+    public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
         WorldPartition.assertOwner();
-        doReduceHp(value, attacker, awake, isDOT, isHPConsumption);
-    }
-
-    /** Unchecked {@link #reduceHp(double, Creature, boolean, boolean, boolean)}, the one subclasses override. */
-    protected void doReduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
         if (activeChar.isDead()) {
             return;
         }
@@ -166,7 +156,7 @@ public class CreatureStatus {
         }
 
         if (value > 0) {
-            doSetCurrentHp(Math.max(currentHp - value, 0), true);
+            setCurrentHp(Math.max(currentHp - value, 0), true);
         }
 
         if ((activeChar.getCurrentHp() < 0.5) && activeChar.isMortal()) {
@@ -177,23 +167,13 @@ public class CreatureStatus {
         }
     }
 
-    public final void reduceMp(double value) {
+    public void reduceMp(double value) {
         WorldPartition.assertOwner();
-        doReduceMp(value);
-    }
-
-    /** Unchecked {@link #reduceMp(double)}, the one subclasses override. */
-    protected void doReduceMp(double value) {
-        doSetCurrentMp(Math.max(currentMp - value, 0), true);
+        setCurrentMp(Math.max(currentMp - value, 0), true);
     }
 
     public void startHpMpRegeneration() {
         WorldPartition.assertOwner();
-        startRegeneration();
-    }
-
-    /** Unchecked {@link #startHpMpRegeneration()}, for methods that have already checked the owner. */
-    protected final void startRegeneration() {
         if ((regTask == null) && !activeChar.isDead()) {
             final int period = Formulas.getRegeneratePeriod(activeChar);
 
@@ -204,11 +184,6 @@ public class CreatureStatus {
 
     public void stopHpMpRegeneration() {
         WorldPartition.assertOwner();
-        stopRegeneration();
-    }
-
-    /** Unchecked {@link #stopHpMpRegeneration()}, for methods that have already checked the owner. */
-    protected final void stopRegeneration() {
         if (regTask != null) {
             regTask.cancel(false);
             regTask = null;
@@ -229,16 +204,11 @@ public class CreatureStatus {
 
     public final void setCurrentHp(double newHp) {
         WorldPartition.assertOwner();
-        doSetCurrentHp(newHp, true);
+        setCurrentHp(newHp, true);
     }
 
-    public final boolean setCurrentHp(double newHp, boolean broadcastPacket) {
+    public boolean setCurrentHp(double newHp, boolean broadcastPacket) {
         WorldPartition.assertOwner();
-        return doSetCurrentHp(newHp, broadcastPacket);
-    }
-
-    /** Unchecked {@link #setCurrentHp(double, boolean)}, the one subclasses override. */
-    protected boolean doSetCurrentHp(double newHp, boolean broadcastPacket) {
         final int currentHp = (int) this.currentHp;
         final double maxHp = activeChar.getMaxHp();
 
@@ -257,13 +227,13 @@ public class CreatureStatus {
             flagsRegenActive &= ~REGEN_FLAG_HP;
 
             if (flagsRegenActive == 0) {
-                stopRegeneration();
+                stopHpMpRegeneration();
             }
         } else {
             this.currentHp = newHp;
             flagsRegenActive |= REGEN_FLAG_HP;
 
-            startRegeneration();
+            startHpMpRegeneration();
         }
 
         final boolean hpWasChanged = currentHp != this.currentHp;
@@ -281,8 +251,8 @@ public class CreatureStatus {
 
     public void setCurrentHpMp(double newHp, double newMp) {
         WorldPartition.assertOwner();
-        final boolean hpChanged = doSetCurrentHp(newHp, false);
-        final boolean mpChanged = doSetCurrentMp(newMp, false);
+        final boolean hpChanged = setCurrentHp(newHp, false);
+        final boolean mpChanged = setCurrentMp(newMp, false);
         if (hpChanged || mpChanged) {
             activeChar.broadcastStatusUpdate();
         }
@@ -290,15 +260,11 @@ public class CreatureStatus {
 
     public final void setCurrentMp(double newMp) {
         WorldPartition.assertOwner();
-        doSetCurrentMp(newMp, true);
+        setCurrentMp(newMp, true);
     }
 
     public final boolean setCurrentMp(double newMp, boolean broadcastPacket) {
         WorldPartition.assertOwner();
-        return doSetCurrentMp(newMp, broadcastPacket);
-    }
-
-    private boolean doSetCurrentMp(double newMp, boolean broadcastPacket) {
         final int currentMp = (int) this.currentMp;
         final int maxMp = activeChar.getMaxMp();
 
@@ -311,13 +277,13 @@ public class CreatureStatus {
             flagsRegenActive &= ~REGEN_FLAG_MP;
 
             if (flagsRegenActive == 0) {
-                stopRegeneration();
+                stopHpMpRegeneration();
             }
         } else {
             this.currentMp = newMp;
             flagsRegenActive |= REGEN_FLAG_MP;
 
-            startRegeneration();
+            startHpMpRegeneration();
         }
 
         final boolean mpWasChanged = currentMp != this.currentMp;
@@ -336,7 +302,7 @@ public class CreatureStatus {
             final double newMp = currentMp + Formulas.calcMpRegen(activeChar);
             setCurrentHpMp(newHp, newMp);
         } else {
-            stopRegeneration();
+            stopHpMpRegeneration();
         }
     }
 }

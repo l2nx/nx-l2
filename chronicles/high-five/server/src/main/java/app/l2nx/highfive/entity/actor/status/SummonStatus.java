@@ -39,8 +39,9 @@ public class SummonStatus extends PlayableStatus {
     }
 
     @Override
-    protected void doReduceHp(double amount, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
-        final Summon summon = (Summon) creature();
+    public void reduceHp(double amount, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
+        WorldPartition.assertOwner();
+        final Summon summon = getActiveChar();
         if ((attacker == null) || summon.isDead()) {
             return;
         }
@@ -109,12 +110,12 @@ public class SummonStatus extends PlayableStatus {
             }
         }
 
-        super.doReduceHp(value, attacker, awake, isDOT, isHPConsumption);
+        super.reduceHp(value, attacker, awake, isDOT, isHPConsumption);
     }
 
     @Override
     public Summon getActiveChar() {
         WorldPartition.assertOwner();
-        return (Summon) creature();
+        return (Summon) super.getActiveChar();
     }
 }

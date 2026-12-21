@@ -89,7 +89,7 @@ public class ZoneRegion {
         WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
-            if (zone.covers(x, y)) {
+            if (zone.isInsideZone(x, y)) {
                 into.add(zone);
             }
         }
@@ -99,7 +99,7 @@ public class ZoneRegion {
         WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
-            if (zone.covers(x, y, z)) {
+            if (zone.isInsideZone(x, y, z)) {
                 into.add(zone);
             }
         }
@@ -109,7 +109,7 @@ public class ZoneRegion {
         WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
-            if (type.isInstance(zone) && zone.covers(x, y, z)) {
+            if (type.isInstance(zone) && zone.isInsideZone(x, y, z)) {
                 return type.cast(zone);
             }
         }
@@ -125,14 +125,14 @@ public class ZoneRegion {
         }
 
         for (int i = 0; i < zones.size(); i++) {
-            zones.get(i).revalidate(creature);
+            zones.get(i).revalidateInZone(creature);
         }
     }
 
     public void removeFromZones(Creature creature) {
         WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
-            zones.get(i).remove(creature);
+            zones.get(i).removeCharacter(creature);
         }
     }
 
@@ -146,23 +146,23 @@ public class ZoneRegion {
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType e = zones.get(i);
             if (e instanceof PeaceZone) {
-                if (e.covers(x, up, z)) {
+                if (e.isInsideZone(x, up, z)) {
                     return false;
                 }
 
-                if (e.covers(x, down, z)) {
+                if (e.isInsideZone(x, down, z)) {
                     return false;
                 }
 
-                if (e.covers(left, y, z)) {
+                if (e.isInsideZone(left, y, z)) {
                     return false;
                 }
 
-                if (e.covers(right, y, z)) {
+                if (e.isInsideZone(right, y, z)) {
                     return false;
                 }
 
-                if (e.covers(x, y, z)) {
+                if (e.isInsideZone(x, y, z)) {
                     return false;
                 }
             }
@@ -175,7 +175,7 @@ public class ZoneRegion {
         WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
-            if (zone.covers(creature.getX(), creature.getY(), creature.getZ())) {
+            if (zone.isInsideZone(creature.getX(), creature.getY(), creature.getZ())) {
                 zone.onDieInside(creature);
             }
         }
@@ -185,7 +185,7 @@ public class ZoneRegion {
         WorldPartition.assertOwner();
         for (int i = 0; i < zones.size(); i++) {
             final ZoneType zone = zones.get(i);
-            if (zone.covers(creature.getX(), creature.getY(), creature.getZ())) {
+            if (zone.isInsideZone(creature.getX(), creature.getY(), creature.getZ())) {
                 zone.onReviveInside(creature);
             }
         }

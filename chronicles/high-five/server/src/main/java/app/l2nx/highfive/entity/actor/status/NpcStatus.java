@@ -36,8 +36,9 @@ public class NpcStatus extends CreatureStatus {
     }
 
     @Override
-    protected void doReduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
-        final Npc npc = (Npc) creature();
+    public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
+        WorldPartition.assertOwner();
+        final Npc npc = getActiveChar();
         if (npc.isDead()) {
             return;
         }
@@ -51,12 +52,12 @@ public class NpcStatus extends CreatureStatus {
             npc.addAttackerToAttackByList(attacker);
         }
 
-        super.doReduceHp(value, attacker, awake, isDOT, isHpConsumption);
+        super.reduceHp(value, attacker, awake, isDOT, isHpConsumption);
     }
 
     @Override
     public Npc getActiveChar() {
         WorldPartition.assertOwner();
-        return (Npc) creature();
+        return (Npc) super.getActiveChar();
     }
 }

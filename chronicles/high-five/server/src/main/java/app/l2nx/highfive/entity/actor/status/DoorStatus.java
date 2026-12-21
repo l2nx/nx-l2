@@ -35,6 +35,6 @@ public class DoorStatus extends CreatureStatus {
     @Override
     public Door getActiveChar() {
         WorldPartition.assertOwner();
-        return (Door) creature();
+        return (Door) super.getActiveChar();
     }
 }

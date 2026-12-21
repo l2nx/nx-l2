@@ -158,8 +158,7 @@ public class ListenersContainer {
         collectOwn(type, into);
     }
 
-    // Unchecked: callers have checked the owner already.
-    protected final void collectOwn(EventType type, List<? super AbstractEventListener> into) {
+    private void collectOwn(EventType type, List<? super AbstractEventListener> into) {
         if (listeners != null) {
             final ObjectArrayList<AbstractEventListener> registered = listeners.get(type);
             if (registered != null) {

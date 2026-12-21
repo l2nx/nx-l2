@@ -28,23 +28,24 @@ import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
 public class ControllableAirShipStat extends VehicleStat {
-    public ControllableAirShipStat(ControllableAirShip activeChar, CreatureAccess access) {
-        super(activeChar, access);
+    public ControllableAirShipStat(ControllableAirShip activeChar) {
+        super(activeChar);
     }
 
     @Override
     public ControllableAirShip getActiveChar() {
         WorldPartition.assertOwner();
-        return (ControllableAirShip) creature();
+        return (ControllableAirShip) super.getActiveChar();
     }
 
     @Override
-    protected double moveSpeed() {
-        final ControllableAirShip ship = (ControllableAirShip) creature();
+    public double getMoveSpeed() {
+        WorldPartition.assertOwner();
+        final ControllableAirShip ship = getActiveChar();
         if (ship.isInDock() || (ship.getFuel() > 0)) {
-            return super.moveSpeed();
+            return super.getMoveSpeed();
         }
 
-        return super.moveSpeed() * 0.05f;
+        return super.getMoveSpeed() * 0.05f;
     }
 }

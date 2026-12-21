@@ -42,8 +42,8 @@ public abstract class ResidenceZone extends ZoneRespawn {
         return residenceId;
     }
 
-    /** Unchecked: the zone loader sets it from the checked {@code setParameter}. */
     protected final void setResidenceId(int residenceId) {
+        WorldPartition.assertOwner();
         this.residenceId = residenceId;
     }
 

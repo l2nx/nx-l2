@@ -67,19 +67,15 @@ public class PlayerStatus extends PlayableStatus {
     }
 
     @Override
-    protected void doReduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
-        doReduceHp(value, attacker, awake, isDOT, isHPConsumption, false);
+    public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
+        WorldPartition.assertOwner();
+        reduceHp(value, attacker, awake, isDOT, isHPConsumption, false);
     }
 
     public void reduceHp(
             double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption, boolean ignoreCP) {
         WorldPartition.assertOwner();
-        doReduceHp(value, attacker, awake, isDOT, isHPConsumption, ignoreCP);
-    }
-
-    private void doReduceHp(
-            double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption, boolean ignoreCP) {
-        final Player player = player();
+        final Player player = getActiveChar();
         if (player.isDead()) {
             return;
         }
@@ -252,7 +248,7 @@ public class PlayerStatus extends PlayableStatus {
             if (amount <= 0) {
                 if (player.isInDuel()) {
                     player.disableAllSkills();
-                    stopRegeneration();
+                    stopHpMpRegeneration();
                     if (attacker != null) {
                         attacker.getAI().setIntentionActive();
                         attacker.sendPacket(ActionFailed.STATIC_PACKET);
@@ -267,7 +263,7 @@ public class PlayerStatus extends PlayableStatus {
                 }
             }
 
-            doSetCurrentHp(amount, true);
+            setCurrentHp(amount, true);
         }
 
         if ((player.getCurrentHp() < 0.5) && !isHPConsumption) {
@@ -275,7 +271,7 @@ public class PlayerStatus extends PlayableStatus {
             player.abortCast();
 
             if (player.isInOlympiadMode()) {
-                stopRegeneration();
+                stopHpMpRegeneration();
                 player.setDead(true);
                 player.setIsPendingRevive(true);
                 if (player.hasSummon()) {
@@ -295,9 +291,10 @@ public class PlayerStatus extends PlayableStatus {
     }
 
     @Override
-    protected boolean doSetCurrentHp(double newHp, boolean broadcastPacket) {
-        final boolean result = super.doSetCurrentHp(newHp, broadcastPacket);
-        final Player player = player();
+    public boolean setCurrentHp(double newHp, boolean broadcastPacket) {
+        WorldPartition.assertOwner();
+        final boolean result = super.setCurrentHp(newHp, broadcastPacket);
+        final Player player = getActiveChar();
         if (!PlayerConfig.DISABLE_TUTORIAL
                 && (getCurrentHp() <= (player.getStat().getMaxHp() * .3))) {
             final QuestState qs = player.getQuestState("Q00255_Tutorial");
@@ -318,7 +315,7 @@ public class PlayerStatus extends PlayableStatus {
     public void setCurrentCp(double value, boolean broadcastPacket) {
         WorldPartition.assertOwner();
         final int currentCp = (int) this.currentCp;
-        final Player player = player();
+        final Player player = getActiveChar();
         final int maxCp = player.getStat().getMaxCp();
 
         if (player.isDead()) {
@@ -331,13 +328,13 @@ public class PlayerStatus extends PlayableStatus {
             flagsRegenActive &= ~REGEN_FLAG_CP;
 
             if (flagsRegenActive == 0) {
-                stopRegeneration();
+                stopHpMpRegeneration();
             }
         } else {
             this.currentCp = newCp;
             flagsRegenActive |= REGEN_FLAG_CP;
 
-            startRegeneration();
+            startHpMpRegeneration();
         }
 
         if ((currentCp != this.currentCp) && broadcastPacket) {
@@ -347,7 +344,7 @@ public class PlayerStatus extends PlayableStatus {
 
     @Override
     protected void doRegeneration() {
-        final Player player = player();
+        final Player player = getActiveChar();
         final PlayerStat stat = player.getStat();
 
         if (currentCp < stat.getMaxRecoverableCp()) {
@@ -368,10 +365,6 @@ public class PlayerStatus extends PlayableStatus {
     @Override
     public Player getActiveChar() {
         WorldPartition.assertOwner();
-        return player();
-    }
-
-    private Player player() {
-        return (Player) creature();
+        return (Player) super.getActiveChar();
     }
 }

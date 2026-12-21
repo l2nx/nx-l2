@@ -29,27 +29,25 @@ import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
 public class NpcStat extends CreatureStat {
-    public NpcStat(Npc activeChar, CreatureAccess access) {
-        super(activeChar, access);
+    public NpcStat(Npc activeChar) {
+        super(activeChar);
     }
 
     @Override
-    protected byte level() {
+    public byte getLevel() {
+        WorldPartition.assertOwner();
         return ((NpcTemplate) template()).getLevel();
     }
 
     @Override
     public Npc getActiveChar() {
         WorldPartition.assertOwner();
-        return npc();
+        return (Npc) super.getActiveChar();
     }
 
     @Override
-    protected int physicalAttackAngle() {
-        return npc().getTemplate().getBaseAttackAngle();
-    }
-
-    private Npc npc() {
-        return (Npc) creature();
+    public int getPhysicalAttackAngle() {
+        WorldPartition.assertOwner();
+        return getActiveChar().getTemplate().getBaseAttackAngle();
     }
 }

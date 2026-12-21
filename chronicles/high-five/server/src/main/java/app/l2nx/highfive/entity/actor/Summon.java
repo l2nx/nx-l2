@@ -184,19 +184,19 @@ public abstract class Summon extends Playable {
     @Override
     public SummonStat getStat() {
         WorldPartition.assertOwner();
-        return (SummonStat) uncheckedStat();
+        return (SummonStat) super.getStat();
     }
 
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new SummonStat(this, statAccess()));
+        setStat(new SummonStat(this));
     }
 
     @Override
     public SummonStatus getStatus() {
         WorldPartition.assertOwner();
-        return (SummonStatus) uncheckedStatus();
+        return (SummonStatus) super.getStatus();
     }
 
     @Override
@@ -213,7 +213,7 @@ public abstract class Summon extends Playable {
     @Override
     public NpcTemplate getTemplate() {
         WorldPartition.assertOwner();
-        return (NpcTemplate) uncheckedTemplate();
+        return (NpcTemplate) super.getTemplate();
     }
 
     // This defines the action buttons, 1 for Summon, 2 for Pets.

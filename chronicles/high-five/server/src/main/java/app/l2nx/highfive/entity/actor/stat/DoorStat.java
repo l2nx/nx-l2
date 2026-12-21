@@ -30,8 +30,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 public class DoorStat extends CreatureStat {
     private int upgradeHpRatio = 1;
 
-    public DoorStat(Door activeChar, CreatureAccess access) {
-        super(activeChar, access);
+    public DoorStat(Door activeChar) {
+        super(activeChar);
     }
 
     public int getUpgradeHpRatio() {
@@ -47,11 +47,12 @@ public class DoorStat extends CreatureStat {
     @Override
     public Door getActiveChar() {
         WorldPartition.assertOwner();
-        return (Door) creature();
+        return (Door) super.getActiveChar();
     }
 
     @Override
-    protected int maxHp() {
-        return super.maxHp() * upgradeHpRatio;
+    public int getMaxHp() {
+        WorldPartition.assertOwner();
+        return super.getMaxHp() * upgradeHpRatio;
     }
 }

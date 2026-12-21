@@ -203,7 +203,7 @@ public class Decoy extends Creature {
     @Override
     public int getLevel() {
         WorldPartition.assertOwner();
-        return ((NpcTemplate) uncheckedTemplate()).getLevel();
+        return getTemplate().getLevel();
     }
 
     public void deleteMe(Player owner) {
@@ -221,7 +221,7 @@ public class Decoy extends Creature {
     @Override
     public NpcTemplate getTemplate() {
         WorldPartition.assertOwner();
-        return (NpcTemplate) uncheckedTemplate();
+        return (NpcTemplate) super.getTemplate();
     }
 
     @Override

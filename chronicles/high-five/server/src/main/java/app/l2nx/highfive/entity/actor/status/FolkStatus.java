@@ -37,20 +37,23 @@ public class FolkStatus extends NpcStatus {
     }
 
     @Override
-    protected void doReduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {}
+    public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
+        WorldPartition.assertOwner();
+    }
 
     @Override
-    protected void doReduceMp(double value) {
-        if (FeatureConfig.CH_BUFF_FREE && (creature() instanceof ClanHallManager)) {
+    public void reduceMp(double value) {
+        WorldPartition.assertOwner();
+        if (FeatureConfig.CH_BUFF_FREE && (getActiveChar() instanceof ClanHallManager)) {
             return;
         }
 
-        super.doReduceMp(value);
+        super.reduceMp(value);
     }
 
     @Override
     public Folk getActiveChar() {
         WorldPartition.assertOwner();
-        return (Folk) creature();
+        return (Folk) super.getActiveChar();
     }
 }

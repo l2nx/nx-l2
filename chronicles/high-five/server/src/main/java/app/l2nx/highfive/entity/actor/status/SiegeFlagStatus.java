@@ -34,17 +34,18 @@ public class SiegeFlagStatus extends NpcStatus {
     }
 
     @Override
-    protected void doReduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
-        if (((SiegeFlag) creature()).isAdvancedHeadquarter()) {
-            super.doReduceHp(value / 2, attacker, awake, isDOT, isHpConsumption);
+    public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHpConsumption) {
+        WorldPartition.assertOwner();
+        if (getActiveChar().isAdvancedHeadquarter()) {
+            super.reduceHp(value / 2, attacker, awake, isDOT, isHpConsumption);
         }
 
-        super.doReduceHp(value, attacker, awake, isDOT, isHpConsumption);
+        super.reduceHp(value, attacker, awake, isDOT, isHpConsumption);
     }
 
     @Override
     public SiegeFlag getActiveChar() {
         WorldPartition.assertOwner();
-        return (SiegeFlag) creature();
+        return (SiegeFlag) super.getActiveChar();
     }
 }

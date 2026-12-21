@@ -28,18 +28,19 @@ import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
 public class StaticObjectStat extends CreatureStat {
-    public StaticObjectStat(StaticObject activeChar, CreatureAccess access) {
-        super(activeChar, access);
+    public StaticObjectStat(StaticObject activeChar) {
+        super(activeChar);
     }
 
     @Override
     public StaticObject getActiveChar() {
         WorldPartition.assertOwner();
-        return (StaticObject) creature();
+        return (StaticObject) super.getActiveChar();
     }
 
     @Override
-    protected byte level() {
-        return (byte) ((StaticObject) creature()).getLevel();
+    public byte getLevel() {
+        WorldPartition.assertOwner();
+        return (byte) getActiveChar().getLevel();
     }
 }

@@ -57,16 +57,18 @@ public class CommandChannel extends AbstractPlayerGroup {
     }
 
     @Override
-    protected void addMembersTo(List<? super Player> target) {
+    public void collectMembers(List<? super Player> target) {
+        WorldPartition.assertOwner();
         for (Party party : parties) {
-            party.addMembersTo(target);
+            party.collectMembers(target);
         }
     }
 
     @Override
-    protected boolean hasMember(Player player) {
+    public boolean containsPlayer(Player player) {
+        WorldPartition.assertOwner();
         for (Party party : parties) {
-            if (party.hasMember(player)) {
+            if (party.containsPlayer(player)) {
                 return true;
             }
         }
@@ -75,17 +77,19 @@ public class CommandChannel extends AbstractPlayerGroup {
     }
 
     @Override
-    protected int memberCount() {
+    public int getMemberCount() {
+        WorldPartition.assertOwner();
         int count = 0;
         for (Party party : parties) {
-            count += party.memberCount();
+            count += party.getMemberCount();
         }
 
         return count;
     }
 
     @Override
-    protected Player leader() {
+    public Player getLeader() {
+        WorldPartition.assertOwner();
         return leader;
     }
 
@@ -182,6 +186,6 @@ public class CommandChannel extends AbstractPlayerGroup {
             return false;
         }
 
-        return (memberCount() >= PlayerConfig.LOOT_RAIDS_PRIVILEGE_CC_SIZE);
+        return (getMemberCount() >= PlayerConfig.LOOT_RAIDS_PRIVILEGE_CC_SIZE);
     }
 }

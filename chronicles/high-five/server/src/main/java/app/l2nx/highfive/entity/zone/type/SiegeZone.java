@@ -86,11 +86,7 @@ public class SiegeZone extends ZoneType {
     @Override
     public Settings getSettings() {
         WorldPartition.assertOwner();
-        return settings();
-    }
-
-    private Settings settings() {
-        return (Settings) currentSettings();
+        return (Settings) super.getSettings();
     }
 
     @Override
@@ -124,7 +120,7 @@ public class SiegeZone extends ZoneType {
 
     @Override
     protected void onEnter(Creature creature) {
-        if (!settings().activeSiege) {
+        if (!getSettings().activeSiege) {
             return;
         }
 
@@ -139,10 +135,10 @@ public class SiegeZone extends ZoneType {
         final Player player = creature.asPlayer();
         if (player.isRegisteredOnThisSiegeField(siegeableId)) {
             player.setInSiege(true);
-            if (settings().siege.giveFame() && (settings().siege.getFameFrequency() > 0)) {
+            if (getSettings().siege.giveFame() && (getSettings().siege.getFameFrequency() > 0)) {
                 player.startFameTask(
-                        settings().siege.getFameFrequency() * 1000,
-                        settings().siege.getFameAmount());
+                        getSettings().siege.getFameFrequency() * 1000,
+                        getSettings().siege.getFameAmount());
             }
         }
 
@@ -186,7 +182,7 @@ public class SiegeZone extends ZoneType {
         creature.setInsideZone(ZoneId.PVP, false);
         creature.setInsideZone(ZoneId.SIEGE, false);
         creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
-        if (settings().activeSiege && creature.isPlayer()) {
+        if (getSettings().activeSiege && creature.isPlayer()) {
             final Player player = creature.asPlayer();
             creature.sendPacket(SystemMessageId.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             if (player.getMountType() == MountType.WYVERN) {
@@ -206,7 +202,8 @@ public class SiegeZone extends ZoneType {
         player.stopFameTask();
         player.setInSiege(false);
 
-        if (!(settings().siege instanceof FortSiege) || (player.getInventory().getItemByItemId(9819) == null)) {
+        if (!(getSettings().siege instanceof FortSiege)
+                || (player.getInventory().getItemByItemId(9819) == null)) {
             return;
         }
 
@@ -231,7 +228,7 @@ public class SiegeZone extends ZoneType {
     @Override
     public void onDieInside(Creature creature) {
         WorldPartition.assertOwner();
-        if (!settings().activeSiege
+        if (!getSettings().activeSiege
                 || !creature.isPlayer()
                 || !creature.asPlayer().isRegisteredOnThisSiegeField(siegeableId)) {
             return;
@@ -262,7 +259,7 @@ public class SiegeZone extends ZoneType {
         // Entering may dismount or teleport, so the walk runs over a copy.
         try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
             collectCharactersInside(inside);
-            if (settings().activeSiege) {
+            if (getSettings().activeSiege) {
                 for (Creature creature : inside) {
                     onEnter(creature);
                 }
@@ -309,17 +306,17 @@ public class SiegeZone extends ZoneType {
 
     public boolean isActive() {
         WorldPartition.assertOwner();
-        return settings().activeSiege;
+        return getSettings().activeSiege;
     }
 
     public void setActive(boolean value) {
         WorldPartition.assertOwner();
-        settings().activeSiege = value;
+        getSettings().activeSiege = value;
     }
 
     public void setSiegeInstance(Siegable siege) {
         WorldPartition.assertOwner();
-        settings().siege = siege;
+        getSettings().siege = siege;
     }
 
     public void banishForeigners(int owningClanId) {

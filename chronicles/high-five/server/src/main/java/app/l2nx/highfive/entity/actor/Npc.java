@@ -428,19 +428,19 @@ public class Npc extends Creature {
     @Override
     public NpcStat getStat() {
         WorldPartition.assertOwner();
-        return (NpcStat) uncheckedStat();
+        return (NpcStat) super.getStat();
     }
 
     @Override
     public void initCharStat() {
         WorldPartition.assertOwner();
-        setStat(new NpcStat(this, statAccess()));
+        setStat(new NpcStat(this));
     }
 
     @Override
     public NpcStatus getStatus() {
         WorldPartition.assertOwner();
-        return (NpcStatus) uncheckedStatus();
+        return (NpcStatus) super.getStatus();
     }
 
     @Override
@@ -452,7 +452,7 @@ public class Npc extends Creature {
     @Override
     public NpcTemplate getTemplate() {
         WorldPartition.assertOwner();
-        return (NpcTemplate) uncheckedTemplate();
+        return (NpcTemplate) super.getTemplate();
     }
 
     @Override
@@ -470,7 +470,7 @@ public class Npc extends Creature {
     @Override
     public int getLevel() {
         WorldPartition.assertOwner();
-        return ((NpcTemplate) uncheckedTemplate()).getLevel();
+        return getTemplate().getLevel();
     }
 
     public boolean isAggressive() {

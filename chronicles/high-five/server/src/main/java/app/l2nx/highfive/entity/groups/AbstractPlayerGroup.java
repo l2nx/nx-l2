@@ -36,49 +36,32 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * The public methods check the owner and reach the members through unchecked internals the subclasses implement, so
- * a command channel walks all its parties under one check.
  * @author Battlecruiser
  */
 @SingleWriter
 public abstract class AbstractPlayerGroup {
-    /** Adds the members to the target in the order the client shows them, the leader first. */
-    protected abstract void addMembersTo(List<? super Player> target);
-
-    protected abstract boolean hasMember(Player player);
-
-    protected abstract int memberCount();
-
-    /** @return the leader, {@code null} for a group with no members */
-    protected abstract Player leader();
-
     /** @return a read-only snapshot of the members, the leader first */
     public final List<Player> getMembers() {
         WorldPartition.assertOwner();
-        final ObjectArrayList<Player> members = new ObjectArrayList<>(memberCount());
-        addMembersTo(members);
+        final ObjectArrayList<Player> members = new ObjectArrayList<>(getMemberCount());
+        collectMembers(members);
         return ObjectLists.unmodifiable(members);
     }
 
     /**
-     * Adds the members to the target, the leader first. A caller that walks the members passes a
-     * {@link ScratchBuffers} lease, which spares the copy {@link #getMembers()} allocates.
+     * Adds the members to the target in the order the client shows them, the leader first. A caller that walks the
+     * members passes a {@link ScratchBuffers} lease, which spares the copy {@link #getMembers()} allocates.
      */
-    public final void collectMembers(List<? super Player> target) {
-        WorldPartition.assertOwner();
-        addMembersTo(target);
-    }
+    public abstract void collectMembers(List<? super Player> target);
 
-    public final Player getLeader() {
-        WorldPartition.assertOwner();
-        return leader();
-    }
+    /** @return the leader, {@code null} for a group with no members */
+    public abstract Player getLeader();
 
     public abstract void setLeader(Player leader);
 
     public final int getLeaderObjectId() {
         WorldPartition.assertOwner();
-        final Player leader = leader();
+        final Player leader = getLeader();
         if (leader == null) {
             return 0;
         }
@@ -92,7 +75,7 @@ public abstract class AbstractPlayerGroup {
             return false;
         }
 
-        final Player leader = leader();
+        final Player leader = getLeader();
         if (leader == null) {
             return false;
         }
@@ -100,17 +83,14 @@ public abstract class AbstractPlayerGroup {
         return leader.getObjectId() == player.getObjectId();
     }
 
-    public final int getMemberCount() {
-        WorldPartition.assertOwner();
-        return memberCount();
-    }
+    public abstract int getMemberCount();
 
     public abstract int getLevel();
 
     public final void broadcastPacket(ServerPacket packet) {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            addMembersTo(members);
+            collectMembers(members);
             for (Player member : members) {
                 if (member != null) {
                     member.sendPacket(packet);
@@ -133,7 +113,7 @@ public abstract class AbstractPlayerGroup {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty();
                 ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.empty()) {
-            addMembersTo(members);
+            collectMembers(members);
             for (Player member : members) {
                 if ((member != null) && !BlockList.isBlocked(member, sender)) {
                     receivers.add(member);
@@ -144,15 +124,12 @@ public abstract class AbstractPlayerGroup {
         }
     }
 
-    public final boolean containsPlayer(Player player) {
-        WorldPartition.assertOwner();
-        return hasMember(player);
-    }
+    public abstract boolean containsPlayer(Player player);
 
     public final Player getRandomPlayer() {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            addMembersTo(members);
+            collectMembers(members);
             return members.get(ClockBridge.random().nextInt(members.size()));
         }
     }
@@ -161,7 +138,7 @@ public abstract class AbstractPlayerGroup {
     public final boolean forEachMember(Function<Player, Boolean> procedure) {
         WorldPartition.assertOwner();
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            addMembersTo(members);
+            collectMembers(members);
             for (Player member : members) {
                 if (!procedure.apply(member)) {
                     return false;

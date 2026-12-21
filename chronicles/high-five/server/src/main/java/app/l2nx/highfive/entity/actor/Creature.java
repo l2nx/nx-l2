@@ -229,8 +229,6 @@ public abstract class Creature extends WorldObject {
 
     private CreatureStat stat;
 
-    private final CreatureStat.CreatureAccess statAccess = new StatAccess();
-
     private CreatureStatus status;
 
     private CreatureTemplate template;
@@ -512,15 +510,6 @@ public abstract class Creature extends WorldObject {
         return stat;
     }
 
-    /** Unchecked {@link #getStat()}, for the typed getters of the subclasses after their own check. */
-    protected final CreatureStat uncheckedStat() {
-        return stat;
-    }
-
-    protected final CreatureStat.CreatureAccess statAccess() {
-        return statAccess;
-    }
-
     public void setStat(CreatureStat stat) {
         WorldPartition.assertOwner();
         this.stat = stat;
@@ -528,11 +517,6 @@ public abstract class Creature extends WorldObject {
 
     public CreatureStatus getStatus() {
         WorldPartition.assertOwner();
-        return status;
-    }
-
-    /** Unchecked {@link #getStatus()}, for the typed getters of the subclasses after their own check. */
-    protected final CreatureStatus uncheckedStatus() {
         return status;
     }
 
@@ -546,10 +530,7 @@ public abstract class Creature extends WorldObject {
         return template;
     }
 
-    /**
-     * Unchecked {@link #getTemplate()}, for the typed getters of the subclasses after their own check and for toString,
-     * which logging calls from any thread, where the checked getter would throw.
-     */
+    // For toString only: logging calls it from any thread, where the checked getter would throw.
     protected final CreatureTemplate uncheckedTemplate() {
         return template;
     }
@@ -768,13 +749,8 @@ public abstract class Creature extends WorldObject {
         return false;
     }
 
-    public final Transform getTransformation() {
+    public Transform getTransformation() {
         WorldPartition.assertOwner();
-        return transformation();
-    }
-
-    /** Unchecked {@link #getTransformation()}, the one subclasses override. */
-    protected Transform transformation() {
         return null;
     }
 
@@ -2694,7 +2670,7 @@ public abstract class Creature extends WorldObject {
 
     public void initCharStat() {
         WorldPartition.assertOwner();
-        stat = new CreatureStat(this, statAccess);
+        stat = new CreatureStat(this);
     }
 
     public void initCharStatus() {
@@ -4884,18 +4860,12 @@ public abstract class Creature extends WorldObject {
 
     public double calcStat(Stat stat, double init) {
         WorldPartition.assertOwner();
-        return calculate(stat, init, null, null);
+        return calcStat(stat, init, null, null);
     }
 
     public double calcStat(Stat stat, double init, Creature target, Skill skill) {
         WorldPartition.assertOwner();
-        return calculate(stat, init, target, skill);
-    }
-
-    // Here rather than in CreatureStat: the creature owns the calculators and the transformation, so the calculation
-    // reads them without a check per field; the stat reaches it through statAccess() after its own check.
-    private double calculate(Stat stat, double initVal, Creature target, Skill skill) {
-        double value = initVal;
+        double value = init;
         if (stat == null) {
             return value;
         }
@@ -4906,7 +4876,7 @@ public abstract class Creature extends WorldObject {
             return value;
         }
 
-        final Transform transform = transformation();
+        final Transform transform = getTransformation();
         if (transform != null) {
             final double val = transform.getStat(asPlayer(), stat);
             if (val > 0) {
@@ -5571,7 +5541,7 @@ public abstract class Creature extends WorldObject {
     @Override
     public void collectListeners(EventType type, List<? super AbstractEventListener> into) {
         WorldPartition.assertOwner();
-        collectOwn(type, into);
+        super.collectListeners(type, into);
         template.collectListeners(type, into);
         if (isMonster()) {
             Containers.Monsters().collectListeners(type, into);
@@ -5704,17 +5674,5 @@ public abstract class Creature extends WorldObject {
     public void removeBuffInfoTime(BuffInfo info) {
         WorldPartition.assertOwner();
         buffFinishTask.removeBuffInfo(info);
-    }
-
-    private final class StatAccess implements CreatureStat.CreatureAccess {
-        @Override
-        public double calculate(Stat stat, double initVal, Creature target, Skill skill) {
-            return Creature.this.calculate(stat, initVal, target, skill);
-        }
-
-        @Override
-        public CreatureTemplate template() {
-            return template;
-        }
     }
 }
