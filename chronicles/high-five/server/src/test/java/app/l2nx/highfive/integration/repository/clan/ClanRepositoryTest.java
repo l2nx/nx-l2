@@ -362,6 +362,9 @@ class ClanRepositoryTest extends RepositoryTest {
         @ValueSource(strings = {"crest_id", "crest_large_id", "ally_crest_id"})
         void updateCrest_shouldWriteCrestAndClearOnZero(String column) {
             final UUID clanId = insertClan();
+            // An ally crest without an alliance is a leftover: the concurrent clearAllianceLeftovers test would wipe
+            // it.
+            setAlliance(JDBC, clanId, clanId, "Ally");
             final int clanHandle = registry.handleOf(clanId);
             final int crestId = insertCrest(JDBC);
 
