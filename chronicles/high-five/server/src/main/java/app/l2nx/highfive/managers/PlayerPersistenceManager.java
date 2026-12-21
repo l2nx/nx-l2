@@ -93,7 +93,6 @@ public class PlayerPersistenceManager {
         characterRepository.resetOnlineStatus();
         skillSaveRepository.deleteExpiredReuse(now);
         instanceTimeRepository.deleteExpired(now);
-        itemRepository.deleteVoid();
     }
 
     public UUID characterIdOf(int objectId) {

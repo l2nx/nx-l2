@@ -26,6 +26,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -53,6 +55,7 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     private static final String BY_OWNER = "owner_id = :owner";
     private static final String BY_OWNER_OR_HELD = "owner_id = :owner OR id IN (:held)";
     private static final String BY_OWNER_AND_LOCATIONS = "owner_id = :owner AND location IN (:locations)";
+    private static final String SAVED_ON_GROUND = "id IN (SELECT id FROM ground_items)";
     private static final String SELECT_AUGMENTATIONS =
             "SELECT item_id, augmentation_id FROM item_augmentations WHERE item_id IN (:items)";
     private static final String SELECT_ELEMENTALS =
@@ -78,8 +81,11 @@ public class ItemRepository implements PartWriter<ItemEntity> {
         """;
     // Equipped items only: other locations have no slot to keep.
     private static final String UNEQUIP_ALL =
-            "UPDATE items SET location = 'INVENTORY', version = version + 1 WHERE owner_id = ? AND location = 'PAPERDOLL'";
+            "UPDATE items SET location = 'INVENTORY', version = version + 1 WHERE owner_id = ? AND location ="
+                    + " 'PAPERDOLL'";
     private static final String DELETE_VOID = "DELETE FROM items WHERE location = 'VOID'";
+    private static final String AND_NOT_SAVED_ON_GROUND =
+            " AND NOT EXISTS (SELECT 1 FROM ground_items g WHERE g.id = items.id)";
     private static final String DELETE_BY_OWNER = "DELETE FROM items WHERE owner_id = ? RETURNING id";
     private static final String DELETE_BY_OWNER_AND_TEMPLATE =
             "DELETE FROM items WHERE owner_id = ? AND item_template_id = ?";
@@ -299,9 +305,19 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .update();
     }
 
-    /** Rows of items dropped on the ground; none of them is held once the server starts. */
+    /** Rows of items dropped on the ground, for a start that restores none of them. */
     public void deleteVoid() {
         jdbcClient.sql(DELETE_VOID).update();
+    }
+
+    /** Rows of dropped items the ground does not get back at start. */
+    public void deleteVoidNotSavedOnGround() {
+        jdbcClient.sql(DELETE_VOID + AND_NOT_SAVED_ON_GROUND).update();
+    }
+
+    /** The rows of the items saved on the ground, wherever a row says its item is. */
+    public Map<UUID, ItemEntity> findSavedOnGround() {
+        return find(SAVED_ON_GROUND, Map.of()).stream().collect(Collectors.toMap(ItemEntity::id, Function.identity()));
     }
 
     private List<Integer> deletedHandles(int handle, String sql) {

@@ -511,12 +511,5 @@ class PlayerPersistenceManagerTest {
             verify(skillSaves).deleteExpiredReuse(now);
             verify(instanceTimes).deleteExpired(now);
         }
-
-        @Test
-        void cleanUpAtStart_shouldDeleteTheRowsOfDroppedItems() {
-            WorldLoopExtension.runInPass(() -> manager.cleanUpAtStart(Instant.EPOCH));
-
-            verify(items).deleteVoid();
-        }
     }
 }

@@ -243,6 +243,21 @@ class ItemRepositoryTest extends RepositoryTest {
                             .list())
                     .containsExactlyInAnyOrder(held, inMail);
         }
+
+        @Test
+        void deleteVoidNotSavedOnGround_shouldKeepTheRowsTheGroundGetsBack() {
+            final UUID saved = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            final UUID lost = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            JDBC.sql("""
+                INSERT INTO ground_items (id, item_template_id, count, enchant_level, x, y, z, protected)
+                VALUES (?, ?, 1, 0, 0, 0, 0, false)\
+                """).params(saved, SWORD).update();
+
+            repository.deleteVoidNotSavedOnGround();
+
+            assertThat(repository.findSavedOnGround()).containsKey(saved).doesNotContainKey(lost);
+            assertThat(count("SELECT count(*) FROM items WHERE id = ?", lost)).isZero();
+        }
     }
 
     @Nested

@@ -19,8 +19,10 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -30,6 +32,8 @@ import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.GroundItemRepository;
+import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -66,7 +70,10 @@ class GroundItemsAggregateWriteTest extends RepositoryTest {
     private static final int TEMPLATE_ID = 57;
 
     private final GroundItemRepository groundRows = DATA.repository(GroundItemRepository.class);
-    private final ItemsOnGroundManager manager = new ItemsOnGroundManager(groundRows, DATA.template());
+    private final ItemsOnGroundManager manager = new ItemsOnGroundManager(
+            groundRows,
+            new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry)),
+            DATA.template());
     private final EtcItem template =
             new EtcItem(new StatSet(Map.of("item_id", TEMPLATE_ID, "name", "Adena", "is_stackable", true)));
     private final List<SaveOutcome> outcomes = new ArrayList<>();
@@ -86,20 +93,13 @@ class GroundItemsAggregateWriteTest extends RepositoryTest {
         final ItemData items = mock(ItemData.class);
         when(items.getTemplate(anyInt())).thenReturn(template);
         bind(ItemData.class, ItemData::getInstance, items);
+        bind(OptionData.class, OptionData::getInstance, mock(OptionData.class));
         bind(CursedWeaponsManager.class, CursedWeaponsManager::getInstance, mock(CursedWeaponsManager.class));
         WorldLoopExtension.runInPass(World::init);
-        WorldLoopExtension.installWriteBehind(new AggregateWriter(
-                JDBC_TEMPLATE,
-                new DataSourceTransactionManager(DATA_SOURCE),
-                Runnable::run,
-                new SimpleMeterRegistry()));
+        installWriteBehind();
 
         JDBC.sql("DELETE FROM ground_items").update();
-        storedId = EntityIds.next();
-        JDBC.sql("""
-            INSERT INTO ground_items (id, item_template_id, count, enchant_level, x, y, z, dropped_at, protected)
-            VALUES (?, ?, 100, 0, 10, 20, -30, NULL, true)\
-            """).params(storedId, TEMPLATE_ID).update();
+        storedId = insertGroundItem();
         WorldLoopExtension.runInPass(manager::load);
     }
 
@@ -126,10 +126,83 @@ class GroundItemsAggregateWriteTest extends RepositoryTest {
         return (Item) World.findObject(registry.handleOf(storedId));
     }
 
+    private static UUID insertGroundItem() {
+        final UUID id = EntityIds.next();
+        JDBC.sql("""
+            INSERT INTO ground_items (id, item_template_id, count, enchant_level, x, y, z, dropped_at, protected)
+            VALUES (?, ?, 100, 0, 10, 20, -30, NULL, true)\
+            """).params(id, TEMPLATE_ID).update();
+        return id;
+    }
+
+    private static void insertItemRow(UUID id, UUID ownerId, ItemLocation location) {
+        JDBC.sql("""
+            INSERT INTO items (
+                id, owner_id, item_template_id, count, enchant_level, location, location_slot,
+                custom_type1, custom_type2, version)
+            VALUES (?, ?, ?, 100, 0, ?, ?, 0, 0, 7)\
+            """)
+                .param(id)
+                .param(ownerId)
+                .param(TEMPLATE_ID)
+                .param(location.name())
+                .param(ownerId == null ? null : 0)
+                .update();
+    }
+
+    private static void installWriteBehind() {
+        WorldLoopExtension.installWriteBehind(new AggregateWriter(
+                JDBC_TEMPLATE,
+                new DataSourceTransactionManager(DATA_SOURCE),
+                Runnable::run,
+                new SimpleMeterRegistry()));
+    }
+
+    private void restart() {
+        installWriteBehind();
+        WorldLoopExtension.runInPass(manager::load);
+    }
+
     private void save() {
         WorldLoopExtension.runInPass(
                 () -> WorldPartition.writeBehind().save(GROUND_ITEMS_ID, CommitMode.SYNCHRONOUS, outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
+    }
+
+    @Nested
+    class Load {
+        @Test
+        void load_shouldGoOnWithTheRowOfTheItem_whenItWasSavedOnTheGround() {
+            final UUID dropped = insertGroundItem();
+            insertItemRow(dropped, null, ItemLocation.VOID);
+            JDBC.sql("INSERT INTO item_augmentations (item_id, augmentation_id) VALUES (?, 12345)")
+                    .param(dropped)
+                    .update();
+            JDBC.sql("INSERT INTO item_elementals (item_id, element, element_value) VALUES (?, 0, 150)")
+                    .param(dropped)
+                    .update();
+
+            restart();
+
+            final Item actual = (Item) World.findObject(registry.handleOf(dropped));
+            assertThat(actual.getVersion()).isEqualTo(7);
+            assertThat(actual.getCount()).isEqualTo(100);
+            assertThat(actual.isSpawned()).isTrue();
+            assertThat(actual.isAugmented()).isTrue();
+            assertThat(actual.getElementals()).hasSize(1);
+        }
+
+        @Test
+        void load_shouldLeaveTheItemWithItsOwner_whenACrashKeptItOnTheGroundToo() {
+            final UUID pickedUp = insertGroundItem();
+            insertItemRow(pickedUp, insertCharacter(), ItemLocation.INVENTORY);
+
+            restart();
+
+            assertThat(World.findObject(registry.handleOf(pickedUp))).isNull();
+            save();
+            assertThat(groundRows.existsById(pickedUp)).isFalse();
+        }
     }
 
     @Nested

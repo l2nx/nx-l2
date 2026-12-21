@@ -36,14 +36,18 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.GroundItemRepository;
+import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.GroundItem;
+import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -65,10 +69,15 @@ public class ItemsOnGroundManager {
     private final ObjectLinkedOpenHashSet<Item> items = new ObjectLinkedOpenHashSet<>();
 
     private final GroundItemRepository groundItemRepository;
+    private final ItemRepository itemRepository;
     private final JdbcAggregateOperations template;
 
-    public ItemsOnGroundManager(GroundItemRepository groundItemRepository, JdbcAggregateOperations template) {
+    public ItemsOnGroundManager(
+            GroundItemRepository groundItemRepository,
+            ItemRepository itemRepository,
+            JdbcAggregateOperations template) {
         this.groundItemRepository = groundItemRepository;
+        this.itemRepository = itemRepository;
         this.template = template;
         instance = this;
     }
@@ -82,9 +91,12 @@ public class ItemsOnGroundManager {
         }
 
         if (!GeneralConfig.SAVE_DROPPED_ITEM) {
+            itemRepository.deleteVoid();
             return;
         }
 
+        itemRepository.deleteVoidNotSavedOnGround();
+        final Map<UUID, ItemEntity> itemRows = itemRepository.findSavedOnGround();
         final List<GroundItem> stored = groundItemRepository.findAll();
         int count = 0;
         for (GroundItem row : stored) {
@@ -94,10 +106,19 @@ public class ItemsOnGroundManager {
                 continue;
             }
 
+            final ItemEntity itemRow = itemRows.get(row.id());
+            if ((itemRow != null) && (itemRow.location() != ItemLocation.VOID)) {
+                // A crash between the save of whoever picked it up and the save of the ground.
+                log.warn("Skipped ground item {}: it is in {} already.", row.id(), itemRow.location());
+                continue;
+            }
+
             final long dropTime = unprotected(row, itemTemplate)
                     ? ClockBridge.wallMillis()
                     : row.protectedItem() ? PROTECTED : epochMillisOrZero(row.droppedAt());
-            final Item item = new Item(IdManager.getInstance().handleOf(row.id()), itemTemplate);
+            final int handle = IdManager.getInstance().handleOf(row.id());
+            // An item never held by a character has no row of its own.
+            final Item item = itemRow == null ? new Item(handle, itemTemplate) : Item.restoreStored(0, handle, itemRow);
             World.addObject(item);
 
             if (item.isStackable() && (row.count() > 1)) {
