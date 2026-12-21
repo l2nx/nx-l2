@@ -11,6 +11,11 @@ flow inside a partition, and how state shared by several partitions is owned. Pa
   migration; its public surface for scripts stays.
 - **Components are data, systems hold the logic.** A component is mutated only by its system, on the partition
   thread. Cross-component logic lives in systems, not in the facade.
+- **`Player` and `Creature` only shrink.** `EntityFacadeSizeTest` in `chronicles/high-five/boot` limits their number of
+  fields and methods ([#348](https://github.com/l2nx/nx-l2/issues/348)); the limits are only ever lowered. A change
+  that takes state out may add the field and accessor of its component, as long as the count falls in total. The limit is an
+  upper bound, not an exact count: with an exact one every parallel change that shrinks a class would edit the same
+  number. It is lowered to the actual size after each merge train.
 - **Data-oriented storage only where measured.** A hot path the profiler points at (positions for visibility,
   timers, combat stats in sieges) may move into primitive arrays or structure-of-arrays storage behind its
   component's API (fastutil collections). Nothing is moved on speculation.
