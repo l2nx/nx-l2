@@ -15,10 +15,10 @@ dependencyResolutionManagement {
 
 rootProject.name = "nx-l2"
 
-include(":libs:boot", ":libs:database", ":libs:gslink", ":libs:logging", ":libs:network")
+include(":libs:boot", ":libs:database", ":libs:gslink", ":libs:logging", ":libs:network", ":libs:protocol-p557")
 include(":engine:core", ":engine:geo", ":engine:mail")
 include(":login:server", ":login:boot")
-include(":tools:load:core", ":tools:load:protocol-p267", ":tools:load:app")
+include(":tools:load:core", ":tools:load:protocol-p267", ":tools:load:protocol-p557", ":tools:load:app")
 
 // -Pchronicles=high-five,essence limits the build; the default is every directory under chronicles/.
 val chronicles = providers.gradleProperty("chronicles").orNull?.split(',')?.map { it.trim() }
